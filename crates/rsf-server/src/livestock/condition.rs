@@ -1,7 +1,8 @@
 //! port: LivestockAnimal.TickCondition on the needs queue (rsf-ai `Livestock::tick_condition`), with
 //! `SaveCondition`/`LoadCondition` (`breedingPaused`). `conditionSecondsSpent`/`Skipped` are
-//! `GetConditionDebugInfo`'s only: never saved or sent. The health write is live mode's only
-//! ([`health_writes`]).
+//! `GetConditionDebugInfo`'s only: never saved or sent. `conditionUnsentHealth` is never saved
+//! either: a capture's start-mark pin (`ClockPins.livestock_cond`, tools/tap LivestockTap) seeds it,
+//! and only then does `SetHealth`/`DieOfNeglect` reach the world by default ([`Condition::health_writes`]).
 
 use std::collections::HashMap;
 
@@ -24,6 +25,30 @@ pub struct Condition {
     pub unsent_health: f32,
     pub seconds_spent: f32,
     pub seconds_skipped: f32,
+    /// The window start's `conditionUnsentHealth` is known (pinned) or live mode drives the herd.
+    pub health_writes: bool,
+}
+
+impl Condition {
+    /// `LoadCondition` (InitCondition keeps a loaded save's value), plus the start pin `start`
+    /// (`conditionUnsentHealth` bits, `DecayStarted`).
+    fn loaded(world: &World, e: Entity, id: u64, start: Option<(u32, bool)>) -> Self {
+        let rec = record(world, e);
+        let live = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.ai.livestock_live);
+        match start {
+            Some((_, decay)) if decay != rec.is_some_and(|l| l.decay_started) => {
+                tracing::debug!(target: "rsf_server::validate", "livestock {id}: DecayStarted pinned {decay}, the record's differs");
+            }
+            None if !live => tracing::debug!(target: "rsf_server::validate", "livestock {id}: no livestock_cond at the window start; TickCondition's health write stays pinned"),
+            _ => {}
+        }
+        Self {
+            breeding_paused: rec.is_some_and(|l| l.breeding_paused),
+            unsent_health: start.map_or(0.0, |(bits, _)| f32::from_bits(bits)),
+            health_writes: live || start.is_some(),
+            ..Default::default()
+        }
+    }
 }
 
 fn record(world: &World, e: Entity) -> Option<&rsf_proto::generated::protobuf::LivestockAnimal> {
@@ -32,10 +57,9 @@ fn record(world: &World, e: Entity) -> Option<&rsf_proto::generated::protobuf::L
 
 /// `TickCondition(timeSince)` at the head of `TickNeeds`, before the needs decay; `needs` are the
 /// queue's values before this job.
-pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, id: u64, needs: &Needs, dt: f32) {
+pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, start: Option<(u32, bool)>, id: u64, needs: &Needs, dt: f32) {
+    let st = all.entry(id).or_insert_with(|| Condition::loaded(world, e, id, start));
     let rec = record(world, e);
-    // LoadCondition; InitCondition keeps a loaded save's value.
-    let st = all.entry(id).or_insert_with(|| Condition { breeding_paused: rec.is_some_and(|l| l.breeding_paused), ..Default::default() });
     let mut o = Livestock {
         genes: super::sync::of(world, e).genes,
         needs: needs.iter().map(|n| n.0).collect(),
@@ -48,12 +72,14 @@ pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, id:
     o.life.condition_seconds_spent = st.seconds_spent;
     o.life.condition_seconds_skipped = st.seconds_skipped;
     let night = crate::metabolism::sun::is_night(world);
-    o.tick_condition(&mut Env { world, e, night }, &Convars::default(), dt);
+    let writes = st.health_writes;
+    o.tick_condition(&mut Env { world, e, night, writes }, &Convars::default(), dt);
     *st = Condition {
         breeding_paused: o.breeding_paused,
         unsent_health: o.life.condition_unsent_health,
         seconds_spent: o.life.condition_seconds_spent,
         seconds_skipped: o.life.condition_seconds_skipped,
+        health_writes: writes,
     };
 }
 
@@ -62,9 +88,14 @@ fn state(world: &World, e: Entity) -> Option<&Condition> {
     world.get_resource::<SpawnPins>()?.clocks.conditions.get(&id)
 }
 
-/// `conditionUnsentHealth` (0 before the first tick).
+/// `conditionUnsentHealth` (before the first tick: the start pin's, else 0).
 pub fn unsent_health(world: &World, e: Entity) -> f32 {
-    state(world, e).map_or(0.0, |c| c.unsent_health)
+    if let Some(c) = state(world, e) {
+        return c.unsent_health;
+    }
+    let id = world.get::<Networkable>(e).map(|n| n.id.0);
+    let pin = id.and_then(|id| world.get_resource::<SpawnPins>()?.clocks.livestock_cond.get(&id).copied());
+    pin.map_or(0.0, |(bits, _)| f32::from_bits(bits))
 }
 
 /// port: LivestockAnimal.SaveCondition — once a tick ran (before that the loaded value stands).
@@ -79,6 +110,8 @@ struct Env<'a> {
     world: &'a mut World,
     e: Entity,
     night: bool,
+    /// [`Condition::health_writes`]; without it the health stays the pin's (untouched).
+    writes: bool,
 }
 
 impl Env<'_> {
@@ -132,12 +165,6 @@ impl LivestockEnv for Env<'_> {
     }
 }
 
-/// Whether `SetHealth`/`DieOfNeglect` reach the world.
-// TODO(exact): only under rsf.livestock.live until the window start's conditionUnsentHealth is an input (never saved; tap pending)
-fn health_writes(world: &World) -> bool {
-    world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.ai.livestock_live)
-}
-
 impl ConditionEnv for Env<'_> {
     fn max_health(&mut self) -> f32 {
         health_port::max_health(self.world, self.e)
@@ -146,12 +173,12 @@ impl ConditionEnv for Env<'_> {
         health_port::get_health(self.world, self.e)
     }
     fn set_health(&mut self, v: f32) {
-        if health_writes(self.world) {
+        if self.writes {
             health_port::set_health_and_send(self.world, self.e, v);
         }
     }
     fn die(&mut self, hunger: Option<f32>) {
-        if !health_writes(self.world) {
+        if !self.writes {
             return;
         }
         let mut info = HitInfo { hit_entity: Some(self.e), ..Default::default() };
