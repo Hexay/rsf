@@ -9,6 +9,7 @@ pub mod library;
 pub mod math;
 pub mod mesh;
 mod narrow;
+pub mod pruner_aabb;
 pub mod rigid;
 pub mod shape;
 pub mod terrain;
