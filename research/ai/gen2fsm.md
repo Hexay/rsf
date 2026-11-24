@@ -116,9 +116,39 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
 
 - Push 8 (invokes): `Invoke` needs the invoking state's name (a `DoDamage` delegate is bound to
   its state: Attack vs AttackWithTracking body), and `Predator.invokes` must persist on `Graph`
-  between ticks (Predator lives only for a tick). Actions: DoDamage, UpdateBurst/EndBurst/
-  UpdateAngle (CircleDynamic), StartRagdoll/KillOwner (Dead), ally Bark/Howl calls.
+  between ticks (Predator lives only for a tick; coordinator OK'd Graph). Actions: DoDamage,
+  UpdateBurst/EndBurst/UpdateAngle (CircleDynamic), StartRagdoll/KillOwner (Dead), ally Bark/Howl.
+- Same-time order (coordinator: must match vanilla's InvokeHandler, else keep the TODO + pin).
+  Plan: under `+rsf.lockstep` register each queued invoke into `entity::invoke_handler::InvokeHandler`
+  (named `Key` for DoDamage/bursts, `invoke_closure` for ally calls: a closure is its own delegate,
+  so `CancelInvoke(action)` skips it) right after the writer's brain is put back. Vanilla registers
+  at the `Invoke` call inside the tick and nothing else registers between, so the list order matches;
+  CancelInvoke → `cancel_invoke`. Without lockstep there is no shared list: keep
+  TODO(exact) and the pin. The bite (`bite.rs` `bite_at`) has the same gap.
+- **Order: do the tick wiring (old push 3) before or with the invokes.** A due lockstep invoke
+  runs via `entity/invoke_tick.rs:92` `invoke_actions::run(world, a)` (dispatch by `Key.method`).
+  A predator DoDamage/burst arm there must build a `Predator` host from the world: the same
+  construction the tick wiring needs (`host::tick` returns early for predators, host.rs:78;
+  `Predator` is never built yet). Build that constructor once and use it from both.
+- Gotcha: `invoke_tick.rs` `visit_order` takes vanilla's same-frame order only with a census
+  `InvokeOrder`; our list lacks vanilla's other invokes, so its swap-removes differ. Same-time
+  exactness = lockstep + census; otherwise TODO(exact) + pin.
+- Push 7 proof (b1720097e vs base 880cba3c9 = master tip, HEAD^2): control A/A and A/B, 221/221
+  pass, 1948 files same, 0 diff (coverage.json too); dirs under out/gen2fsm/ab/.
 - Port State_AttackUnreachable (202 lines) before the live switch: Wolf2 reaches it.
+
+## Files read (push 7)
+
+- rsf-ai fsm/states: anim.rs (PlayBase/PlayAnimation/PlayAnimLoop), attack.rs (Attack, AttackWithTracking,
+  DO_DAMAGE), react.rs (Hurt, TurnToTarget), predator.rs (PredatorEnv, bark/howl/wolf_hurt enter),
+  circle.rs (Circle, CircleDynamic, UPDATE_BURST/END_BURST/UPDATE_ANGLE), food.rs, reachable.rs,
+  movers.rs (plain, take_payload), generic.rs (OwnerEnv, roam_reset, DriftEnv); guards.rs (GuardEnv).
+- rsf-ai animal: chase.rs (MoveToTarget, Flee), bodies.rs (record builders, now pub(crate)), env.rs (AnimalEnv).
+- rsf-server brain: predator_env.rs (Known, Effect), predator_kinds.rs, predator_hunt.rs (FoodWrite),
+  guard_env.rs (host GuardEnv stubs), bite.rs:44 (bite_at slot, InvokeHandler doc),
+  entity/invoke_handler.rs (Key, invoke_closure, cancel_invoke), entity/invoke_tick.rs (do_tick, visit_order).
+- Vanilla: State_Growl/ApproachFire/FleeFire/Intimidated/PlayRandomAnimation/PlayAnimationRM, State_Flee.OnStateEnter,
+  State_MoveToTarget.OnStateEnter, State_MoveToLastReachablePointNearTarget update/exit, BlackboardComponent.Increment (30 s).
 
 ## Older plan (push 6+: live predators)
 
