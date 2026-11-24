@@ -46,8 +46,22 @@ pub(super) fn repeat(world: &mut World, pop: usize) {
     world.into_inner().insert_resource(s);
 }
 
-/// `SpawnHandler.FillPopulations` called at runtime (a plugin), drawing from the unpinned stream.
+/// port: ConVar.Spawn.fill_populations — `SpawnHandler.FillPopulations` when the handler exists.
+#[crate::probe::hit]
+pub fn fill_populations_command(world: &mut World, _: &crate::console::Arg) -> String {
+    fill_all(world);
+    String::new()
+}
+
+/// `SpawnHandler.FillPopulations` called at runtime (the command, a plugin). In a recorded world
+/// it draws vanilla's SubFill calls and each spawn takes the pin of vanilla's same spawn
+/// ([`super::claim`]).
 pub(super) fn fill_all(world: &mut World) {
+    if super::pinned::active(world) && !crate::rand::recorded(world, super::SUB_FILL) {
+        // TODO(exact): without recorded SubFill calls the fill's draws are unknown; the pins place its spawns.
+        tracing::debug!("spawn: FillPopulations left to the pins (no SubFill calls recorded)");
+        return;
+    }
     let Some(mut s) = world.remove_resource::<Spawner>() else {
         return;
     };
@@ -89,7 +103,12 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
                 return place_live(world, d, ids[d.population]);
             }
             let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
-            let Some(e) = place(world, None, d.prefab_id, tf, ids[d.population], &w, true) else { return false };
+            let id = super::claim::claim(world, d.prefab_id, d.position).map(NetId);
+            if let Some(id) = id {
+                // its children's ids follow it, as vanilla's (spawn_group::create_in)
+                world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);
+            }
+            let Some(e) = place(world, id, d.prefab_id, tf, ids[d.population], &w, true) else { return false };
             crate::spawn_group::junk::spawned(world, e);
             true
         })
