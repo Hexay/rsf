@@ -13,7 +13,6 @@ use crate::entity::invoke::Invoke;
 use crate::entity::invoke_lockstep;
 use crate::entity::Networkable;
 use crate::math::unity as u;
-use crate::weapons::explosive::Explosive;
 
 /// `Vis.Entities` mask of the neighbour check (Deployed).
 const NEIGHBOUR_MASK: i32 = 256;
@@ -133,14 +132,6 @@ fn explosion(world: &mut World, e: Entity, fx: &str, at: PVec3, rot: Quat) {
     let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(fx) else { return };
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let Some(x) = crate::entity::spawn::create_prefab(world, prefab, at.into(), u::euler_angles(rot).into(), one) else { return };
-    let body = crate::weapons::flight::Body::new(world, x, PVec3::ZERO);
-    world.entity_mut(x).insert((Explosive::new(None), body));
-    if !crate::weapons::server_projectile::spawn(world, x) {
-        return;
-    }
     let creator = world.get::<Creator>(e).map(|c| c.0).filter(|&c| world.get_entity(c).is_ok());
-    if let Some(mut ex) = world.get_mut::<Explosive>(x) {
-        ex.creator = creator;
-    }
-    crate::weapons::explosive::explode_virtual(world, x);
+    crate::weapons::explosive::spawn_and_explode(world, x, creator);
 }

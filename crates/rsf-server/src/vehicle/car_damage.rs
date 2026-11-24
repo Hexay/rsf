@@ -168,10 +168,10 @@ fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &H
     }
 }
 
-/// port: VehicleModuleStorage.Hurt — TODO(exact): `TrySpawnExplosion` (a crude-oil storage
-/// unit's explosion) is not ported; then BaseVehicleModule's.
+/// port: VehicleModuleStorage.Hurt — `TrySpawnExplosion`, then BaseVehicleModule's.
 #[crate::probe::hit]
 fn storage_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
+    super::crude_explosion::try_spawn_explosion(world, module, info);
     vehicle_module_hurt(world, module, info);
 }
 

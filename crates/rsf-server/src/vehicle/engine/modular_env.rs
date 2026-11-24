@@ -3,7 +3,6 @@
 //! leaves have a body; the rest are still the server's inline code, so those leaves panic with the
 //! vanilla member (see entity_env.rs).
 
-use rsf_vehicle::math::V3;
 use rsf_vehicle::modular::ModularEnv;
 use rsf_vehicle::modular_inventory::{Hit, ModularItemEnv};
 use rsf_vehicle::module_engine::EngineParts;
@@ -108,22 +107,6 @@ impl StorageEnv for WorldEnv<'_> {
 
     fn is_fully_spawned(&mut self, _ent: u64) -> bool {
         unimplemented!("BaseEntity.IsFullySpawned")
-    }
-
-    fn liquid_item(&mut self, _container: u64) -> Option<(u64, String, i32)> {
-        unimplemented!("LiquidContainer.GetLiquidItem")
-    }
-
-    fn use_item_amount(&mut self, _item: u64, _amount: i32) {
-        unimplemented!("Item.UseItem")
-    }
-
-    fn explode_projectile(&mut self, _ent: u64, _creator: Option<u64>) -> bool {
-        unimplemented!("TimedExplosive.Explode")
-    }
-
-    fn run_effect_at(&mut self, _path: &str, _pos: V3) {
-        unimplemented!("Effect.server.Run")
     }
 
     fn engine_parts(&mut self, _module: u64) -> Option<EngineParts> {

@@ -15,6 +15,19 @@ pub struct CarSpawnSettings {
     pub admin_tier: i32,
 }
 
+/// `VehicleModuleStorage`'s crude-oil explosion fields; the paths are `None` when the
+/// `GameObjectRef` is not `isValid`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CrudeExplosion {
+    pub explosion_threshold: f32,
+    pub minimum_time_between_explosions: f32,
+    pub oil_to_consume_per_explosion: i32,
+    pub entity: Option<String>,
+    pub effect: Option<String>,
+    /// `storage.storageUnitPrefab` (lowercase): `storageUnitInstance`'s prefab.
+    pub storage_unit: Option<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ModularFields {
     /// `moduleSockets.Length` (a car; 0 otherwise).
@@ -29,6 +42,8 @@ pub struct ModularFields {
     pub boost_slots: [i32; 3],
     /// `VehicleModuleSeating.seating.doorsAreLockable`.
     pub doors_lockable: bool,
+    /// A `VehicleModuleStorage`'s (`None` otherwise).
+    pub crude: Option<CrudeExplosion>,
 }
 
 pub fn parse(v: &Value, chain: &[String]) -> Option<ModularFields> {
@@ -61,5 +76,19 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<ModularFields> {
         internal_damage: v.get("internalDamageMultiplier").and_then(Value::as_f64).unwrap_or(0.5) as f32,
         boost_slots: ["accelerationBoostSlots", "topSpeedBoostSlots", "fuelEconomyBoostSlots"].map(|k| v.get(k).and_then(Value::as_i64).unwrap_or(0) as i32),
         doors_lockable: v.get("seating").and_then(|s| s.get("doorsAreLockable")).and_then(Value::as_bool).unwrap_or(false),
+        crude: is("VehicleModuleStorage").then(|| crude(v)),
     })
+}
+
+fn crude(v: &Value) -> CrudeExplosion {
+    let f = |k: &str, d: f64| v.get(k).and_then(Value::as_f64).unwrap_or(d) as f32;
+    let path = |k: &str| v.get(k).and_then(Value::as_str).filter(|p| !p.is_empty()).map(str::to_owned);
+    CrudeExplosion {
+        explosion_threshold: f("explosionThreshold", 50.0),
+        minimum_time_between_explosions: f("minimumTimeBetweenExplosions", 5.0),
+        oil_to_consume_per_explosion: v.get("oilToConsumePerExplosion").and_then(Value::as_i64).unwrap_or(100) as i32,
+        entity: path("crudeExplosionEntity"),
+        effect: path("crudeExplosionEffect"),
+        storage_unit: v.get("storage").and_then(|s| s.get("storageUnitPrefab")).and_then(Value::as_str).map(str::to_lowercase),
+    }
 }

@@ -18,18 +18,18 @@ enum At {
 }
 
 #[derive(Resource, Debug)]
-pub struct PopulationTick(At);
+pub struct PopulationTick(At, pub crate::livestock::statics::LivestockStatics);
 
 impl Default for PopulationTick {
     /// The wait starts at boot's end (lockstep's start frame).
     fn default() -> Self {
-        Self(At::Wait(SpawnConvars::default().tick_populations))
+        Self(At::Wait(SpawnConvars::default().tick_populations), Default::default())
     }
 }
 
 /// The coroutine's mid-frame resume: the wait's end runs the first population.
 pub fn mid_frame(world: &mut World) {
-    let Some(&PopulationTick(At::Wait(until))) = world.get_resource::<PopulationTick>() else { return };
+    let Some(&PopulationTick(At::Wait(until), _)) = world.get_resource::<PopulationTick>() else { return };
     if pinned::active(world) || time(world) < until {
         return;
     }
@@ -39,7 +39,7 @@ pub fn mid_frame(world: &mut World) {
 
 /// The coroutine's end-of-frame resume.
 pub fn end_of_frame(world: &mut World) {
-    let Some(&PopulationTick(at)) = world.get_resource::<PopulationTick>() else { return };
+    let Some(&PopulationTick(at, _)) = world.get_resource::<PopulationTick>() else { return };
     let slots = world.get_resource::<Spawner>().map_or(0, |s| s.slots.len());
     let next = match at {
         At::Walk(i) if i < slots => {

@@ -6,6 +6,8 @@
 //   "rc origin dir p0 p1 r"                            Gu::intersectRayCapsule
 //   "bx half q p origin r dir length flags"            sweepCapsule_BoxGeom, a sphere (q: xyzw)
 //   "hf q p origin r dir length flags"                 sweepCapsule_HeightFieldGeom, a sphere
+//   "ef force pos radius up mode bmin bmax q p com"    Rigidbody.AddExplosionForce (oracle_rigid.c)
+//   "cp pos actor-pose cmass n shapes…"                Rigidbody.ClosestPointOnBounds (oracle_rigid.c)
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
 // the live Gu::HeightField and geometry words, the samples pointer patched to our copy.
 #define _GNU_SOURCE
@@ -129,6 +131,8 @@ static int load_hf(const char* samples_path, const char* terrain_path) {
     return 1;
 }
 
+#include "oracle_rigid.c"
+
 int main(int argc, char** argv) {
     const char* so = argc > 1 ? argv[1] : "/srv/agents/work/rust-builds/26139947/UnityPlayer.so";
     void* h = dlopen(so, RTLD_LAZY | RTLD_LOCAL);
@@ -147,10 +151,10 @@ int main(int argc, char** argv) {
     if (have_tree && !load_tree(argv[3])) { fprintf(stderr, "cannot load %s\n", argv[3]); return 1; }
     int have_hf = !have_tree && argc > 3 && load_hf(argv[2], argv[3]);
     if (!have_tree && argc > 3 && !have_hf) { fprintf(stderr, "cannot load %s / %s\n", argv[2], argv[3]); return 1; }
-    char line[4096];
+    static char line[1 << 17];
     while (fgets(line, sizeof line, stdin)) {
-        char* tok[64]; int n = 0;
-        for (char* t = strtok(line, " \t\n"); t && n < 64; t = strtok(0, " \t\n")) tok[n++] = t;
+        static char* tok[1 << 14]; int n = 0;
+        for (char* t = strtok(line, " \t\n"); t && n < (1 << 14); t = strtok(0, " \t\n")) tok[n++] = t;
         if (n == 0) continue;
         if (have_tree && tok[0][0] == 't') {
             tree_line(tok, n, base);
@@ -190,6 +194,10 @@ int main(int argc, char** argv) {
             int r = sweep_hf((const Geom*)hf_geom, &hp, &cap, &cp, &lss, dir, f(tok[15]), &hit, &fl, 0.0f);
             unsigned face; memcpy(&face, hit.head + 0x10, 4);
             printf("%d %08x %08x %08x %08x %08x %08x %08x %u  %.9g\n", r & 1, b(hit.dist), b(hit.pos[0]), b(hit.pos[1]), b(hit.pos[2]), b(hit.nrm[0]), b(hit.nrm[1]), b(hit.nrm[2]), face, hit.dist);
+        } else if (!strcmp(tok[0], "ef") && n >= 24) {
+            ef_line(tok, base);
+        } else if (!strcmp(tok[0], "cp") && n >= 15) {
+            cp_line(tok, n, base);
         } else {
             printf("? bad line\n");
         }

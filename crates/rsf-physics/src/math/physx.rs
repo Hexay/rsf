@@ -55,6 +55,16 @@ pub fn basis_vector0(q: Quat) -> Vec3 {
     v3((q.w * w2) - 1.0 + q.x * x2, (q.z * w2) + q.y * x2, (-q.y * w2) + q.z * x2)
 }
 
+/// `PxQuat::operator*(q)`, terms summed left to right.
+pub fn quat_mul(a: Quat, b: Quat) -> Quat {
+    quat(
+        a.w * b.x + b.w * a.x + a.y * b.z - b.y * a.z,
+        a.w * b.y + b.w * a.y + a.z * b.x - b.z * a.x,
+        a.w * b.z + b.w * a.z + a.x * b.y - b.x * a.y,
+        a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+    )
+}
+
 /// `PxQuat::rotate`, transcribed: `w*w - 0.5` and doubled components round differently from the
 /// textbook form.
 pub fn rotate(q: Quat, v: Vec3) -> Vec3 {

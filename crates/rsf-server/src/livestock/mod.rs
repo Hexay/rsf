@@ -9,6 +9,7 @@ use rsf_net::RpcMessage;
 use crate::entity::rpc_server::RpcError;
 
 pub mod condition;
+pub mod convars;
 pub mod familiarity;
 pub mod genes;
 pub mod herd;
@@ -18,9 +19,12 @@ pub mod lead;
 pub mod milk;
 pub mod overgrazed;
 pub mod save_pose;
+pub mod spawn_env;
+pub mod statics;
 pub mod stats;
 pub mod sync;
 pub mod trust;
+pub mod world_env;
 
 /// A livestock animal's delayed calls (`Invoke::Livestock`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -20,6 +20,7 @@ mod host;
 pub mod hurt;
 mod leaves;
 mod live;
+mod navtiles;
 mod prefab;
 mod reactions;
 mod records;
@@ -84,6 +85,8 @@ struct Shadow {
     live: bool,
     /// `OvergrazedArea.GrazedCells` (a static), live only (graze.rs).
     grazed: rsf_ai::livestock::overgrazing::GrazedCells,
+    /// `rsf.livestock.navtiles`: vanilla's recorded tile landings (navtiles.rs).
+    tiles: navtiles::Tiles,
 }
 
 thread_local! {
@@ -151,7 +154,8 @@ fn restore_all(world: &World) -> Option<Vec<u64>> {
     let live = cfg.ai.livestock_live;
     let ids = live.then(|| animals.iter().map(|a| a.ls.id).collect());
     let grazed = if live { graze::start_cells(world) } else { Default::default() };
-    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed };
+    let tiles = cfg.ai.livestock_navtiles.as_deref().map_or_else(Default::default, |p| navtiles::Tiles::load(p, opened));
+    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed, tiles };
     SHADOW.with_borrow_mut(|s| *s = Some((world.id(), sh)));
     ids
 }
@@ -165,6 +169,13 @@ pub fn frame(world: &mut World) {
             return;
         }
         let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<crate::sim::SimTime>().delta);
+        // ServerMgr.Update runs RustNavigation.Tick before FSMComponent.defaultWorkQueue.RunList
+        if let Some(nav) = sh.nav.as_mut() {
+            let n = sh.tiles.land(nav, now as f32);
+            if n > 0 {
+                tracing::debug!(target: "rsf_server::npc", "livestock navtiles t{now:.3}: {n} tile changes landed");
+            }
+        }
         let mut animals = std::mem::take(&mut sh.animals);
         let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
         // TODO(exact): vanilla's brain grid moves as each animal does; this is the pass's start

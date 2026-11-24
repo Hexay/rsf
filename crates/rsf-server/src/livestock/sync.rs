@@ -33,7 +33,7 @@ pub fn ranges(b: &[u8]) -> Option<[Range<usize>; 7]> {
     (b.len() >= at).then_some(out)
 }
 
-fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
+pub fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
     ranges(b).map(Vec::from)
 }
 

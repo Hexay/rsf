@@ -128,12 +128,6 @@ pub fn item_filter(env: &mut dyn ModularItemEnv, vehicle: u64, inv: &ModularInve
     module_can_be_added(env, vehicle, inv, item, target_slot).is_ok()
 }
 
-/// port: VehicleModuleStorage.Hurt(HitInfo) — the crude-oil explosion check, then `base_hurt`.
-pub fn storage_hurt(env: &mut dyn ModularItemEnv, s: &mut crate::module_storage::ModuleStorage, hit: Hit, creator: Option<u64>, base_hurt: impl FnOnce(&mut dyn ModularItemEnv)) {
-    crate::module_storage::try_spawn_explosion(env, s, hit.damage_types, creator);
-    base_hurt(env);
-}
-
 /// port: Rust.Modular.ModularVehicleInventory.OnSocketInventoryAddRemove(Item,Boolean,BasePlayer)
 pub fn on_socket_inventory_add_remove(env: &mut dyn ModularItemEnv, vehicle: u64, item: u64, added: bool) {
     if added {
