@@ -57,6 +57,14 @@ namespace Rsf.Truth
                         ["rotation"] = ser.Value(Quaternion.Inverse(go.transform.rotation) * box.transform.rotation),
                         ["$path"] = PathOf(box.transform, go.transform),
                     });
+                // Pruner membership (dynamic iff under a Rigidbody): see research/physics/query-order.md.
+                foreach (var rb in go.GetComponentsInChildren<Rigidbody>(true))
+                    comps.Add(new SortedDictionary<string, object>(StringComparer.Ordinal)
+                    {
+                        ["$type"] = "Rigidbody", ["$path"] = PathOf(rb.transform, go.transform),
+                        ["isKinematic"] = rb.isKinematic, ["detectCollisions"] = rb.detectCollisions,
+                        ["$active"] = rb.gameObject.activeInHierarchy,
+                    });
                 VehicleDump.Add(ser, go, ent, comps);
                 ParentDump.Add(ser, go, comps);
                 var rec = Out.Obj();
