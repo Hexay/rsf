@@ -36,7 +36,9 @@ pub fn start(world: &mut World, e: Entity) {
 /// `ToggleNetworkPositionTick` at `rate`; the ±5 % `Random.Range` per run is left out (its mean;
 /// no draw on the shared stream).
 /// A pinned body vanilla had at rest starts past the stop tail ([`super::rest_pins`]).
-/// TODO(exact): the tick phase is unpinned (net-handover § TransformChanged's NetCache).
+/// TODO(exact): no botfarm window has a subscriber at its start, so every pinned body starts
+/// changed; missing input: each body's `ticksSinceStopped` at the start mark. The tick phase is
+/// unpinned too (net-handover § TransformChanged's NetCache).
 pub fn start_with(world: &mut World, e: Entity, rate: f32, fixed_time: bool) {
     let now = world.resource::<SimTime>().seconds();
     let rest = super::rest_pins::at_rest(world, e);
