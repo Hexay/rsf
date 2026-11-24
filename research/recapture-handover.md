@@ -85,6 +85,20 @@ lsspawn2.sh, posparent.sh, siege3.sh (`<scratchpad>/recapture/`). Every up/run/d
 - Open: the recorder's flight contact point/pose (ours' rot.y 270.0 = spawn rotation: Body has no
   angular tumble for it).
 
+### 6. To do (next agent): gather-clock recaptures for fix-livestock
+
+- sja3-npcshots-s25 (hunt-15 s25 = template `reach`, seed 26) and combat4-hurtparent-s16 (hunt-6 s16
+  = `gaps`, seed 17) predate the gather clock (pins have update_phases only), so admission::grid_after
+  models the frame and calf 35349 / cow 34384 get their first snapshot one gather late
+  (rf-livestock research/ai/livestock.md § Round 9). Hunt windows can't be re-run: take fresh windows
+  of the template, e.g. `tools/locked.sh vanilla target/sim/botfarm --run recap6 --bots 3 --vanillas 1
+  --scenarios reach --max-scenarios 1 --seed 26 --probes data/probes.auto.toml --server-dir <clone>
+  --port 29620 --colliders out/physics/26139947/colliders5.bin`, then check rand.jsonl has
+  `"clock":"gather"` records and a livestock first-snapshot. Pin new names in a private root, all-entries
+  A/B, install script if an existing name is re-pinned (`out/recapture/install-lsspawn-r4.sh` pattern),
+  retire superseded entries naming replacements. Consumer fix-livestock via the coordinator.
+- Don't touch livestock-spawninit: the livestock agent recaptures it itself.
+
 ### 5. StartAgeTimer draw (livestock-agetimer)
 
 - data/repro/livestock-ageup.txt (livestock.ageScale 0.002, familiarityRate 20, trustToLead 1):
