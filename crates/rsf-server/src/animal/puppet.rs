@@ -156,13 +156,6 @@ pub fn init(world: &mut World) {
             }
         }
     }
-    // Gotcha: a child unseen at the start hides till its own first step, not its root's (net-handover § Held children).
-    for c in npcs.iter().filter(|n| n.parent != 0 && n.start.is_none()) {
-        if let Some(e) = entity(world, c.uid) {
-            world.entity_mut(e).remove::<crate::npc::HiddenWithParent>();
-            world.entity_mut(e).insert(LimitNetworking);
-        }
-    }
     // Gotcha: an NPC root's track repeats its animal pin's steps; stepped twice, each delivery went out twice.
     let animal_steps: HashSet<(u64, u64, u64)> =
         pins.pins.iter().flat_map(|p| p.track.iter().map(|s| (p.uid, s.t.to_bits(), s.viewer))).collect();
