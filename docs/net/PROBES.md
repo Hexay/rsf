@@ -298,7 +298,9 @@ offline in milliseconds (no vanilla, no replay, no gate).
   or calls a `Rust.Ai.Gen2.` fn gets the bench's `Ai` (data/ai/prefabs, the m2 save's navmesh,
   `RSF_RUSTNATIVE`). Each pre animal of a covered class gets a brain as InitShared leaves it, then those
   components' fields by type, whatever their `_components.<i>` (`vector/gen2.rs`, `animal/brain/vector.rs`).
-  A Target with GetEyeTransform on the path skips: no capture records the sense memory FindLKP reads.
+  FindLKP's sense memory (`entitiesWeAreAwareOf`, `recentAttackers`; § Record) is rebuilt from pre; a
+  Target with GetEyeTransform on the path skips only in captures without it (before 2026-11-23).
+  Vectors with it: data/vectors/server/npc-networking-sense (botfarm repro beside the bigmap bears).
   Needs out/truth/26139947 and the m2 map, else every vector skips. `<dir>/known.txt` (`<fn> <src> #
   why`, one per vector dir; the test fails on a line naming no vector of its dir) lists explained fails: reported KNOWN, test green, still fails for `porttags select
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:
