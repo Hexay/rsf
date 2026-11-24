@@ -111,14 +111,33 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
      B = 77c0bd69d + staged via `RSF_REGRESS_TRUTH`; nothing reads the field: expect same but coverage).
   2. `logab.sh` → `log-ab.log`, `log-ab/{control,ab}.txt` (7eb23e6c4 vs 77c0bd69d, its parent's binary), then
      `spoil.sh diag` → `out/physorder/spoil-diag/` (NoClip lines carry `part <AABB> at <owner Transform>`).
-  3. `crane-ab.sh 5bfca7218` → `crane-ab.log`, `crane-ab/{control,ab,changed}.txt`, per changed entry `crane-ab/<e>/{a,b}`
-     + snapcount L1 + too_far count (A = 7eb23e6c4 binary + live library; B = 5bfca7218 + staged library via
-     `RSF_REGRESS_COLLIDERS`).
-- Push 3 (5bfca7218, local, not pushed): `.crn` sidecar (`library/crane_poses.rs`) + `vehicle/crane_colliders.rs`;
+  3. `crane-ab.sh 685aa29b1 10c227d26` → `crane-ab.log`, `crane-ab/{control,ab,changed}.txt`, per changed entry
+     `crane-ab/<e>/{a,b}` + snapcount L1 + too_far count (A = the master merge 10c227d26 + live library; B =
+     685aa29b1 + staged library via `RSF_REGRESS_COLLIDERS`). Vanilla worlditem-spoil: 24 forced positions.
+- Push 3 (5bfca7218 + spawn-frame fix 685aa29b1, on master merge 10c227d26): `.crn` sidecar (`library/crane_poses.rs`) + `vehicle/crane_colliders.rs`;
   `Vehicle::animator_steps` counts fixed steps (`engine::fixed_step` end). Staged bake
   `out/physics-stage/physorder/26139947/` (`cranebake.sh`): every other file byte-equal to live, `.bv4` reflinked;
   crane 38 paired / 1 unpaired (fuel_storage, constant), 15 posed, steps 128, period 8 (proved over the 600-step
   default run). `crn.py <.crn>` summarises it. Unit tests `crane_poses::` 2 pass.
+- Step count (why derived, not estimated). Vanilla ticks a crane once per fixed step from ServerInit on:
+  BaseMountable.cs:863-865 `if (isMobile && …) { AllMountables.Add(this); }` (ServerInit), ServerMgr.cs:1666
+  `BaseMountable.FixedUpdateCycle();` (ServerMgr.FixedUpdate), BaseMountable.cs:885-887 `else if
+  (baseMountable.isSpawned) { baseMountable.VehicleFixedUpdate(); }`; MagnetCrane.cs:222
+  `animator.updateMode = AnimatorUpdateMode.Fixed;` and :471 `UpdateAnimator(UnityEngine.Time.fixedDeltaTime);`
+  (the trajectory's step = that VehicleFixedUpdate plus the Animator's fixed step). Unity runs a frame's fixed
+  steps before Update, where a command spawn lands, so the spawn frame's own steps don't count. Ours runs Inbound
+  (schedule/mod.rs:74-75) before the fixed chain, so `animator_step` skips `creation_frame == SimTime.frame`
+  (fix after 5bfca7218; that sha counted one step early). TODO(exact): a spawn inside vanilla's FixedUpdate.
+- Design: `CranePoses { steps, period, parts: (part, [(first step, chain)]) }`; `pose(i, n)` maps n past `steps`
+  back by whole periods (period 0 → step 1); `moves_at(n)` = a part's chain entry changed; rsf-server
+  `entity::colliders` branch `target_colliders::parts(..).or_else(crane_colliders::parts)`; `animator_step` at
+  the end of `vehicle::engine::fixed_step`, net id order, `move_colliders` on a move.
+- Step 4 plan (not started): DynamicSet keeps an `AabbPruner` (Mutex) of colliders on a root Rigidbody
+  (`PrefabInfo.components.rigidbodies` holds `""`); add/remove/set_geom → add/remove/mark_dirty (inflated);
+  `after_sync` once per fixed step after `weapons::fixed_step`; `near_box` = non-body hits in slot order
+  (TODO(exact): BVHPruner), then body hits in `visit` order (`flush_updates` first; rank cache by version).
+  Body moves via set_geom, not remove+add. TODO(exact): child Rigidbodies, `$active`, shape creation order,
+  boot pruner phase. Crude Vis stays known.
 - Install after acceptance: craneposes.json → out/truth/26139947/, `.crn` → out/physics/26139947/ (cp .tmp + mv).
 - Staged, not installed: `out/truth-stage/physorder/truth-26139947/` (installed truth + new components.json, byte
   diff = only Rigidbody records added), `out/truth-stage/physorder/craneposes.json`.
