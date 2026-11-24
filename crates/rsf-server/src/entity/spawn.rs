@@ -157,6 +157,7 @@ pub fn finish_entity(world: &mut World, e: Entity) {
     crate::lifecycle::server_init(world, e);
     crate::spawn_group::npc_server_init(world, e);
     super::network::send_network_update_immediate(world, e);
+    crate::lifecycle::spawned(world, e);
     crate::children::spawn_for(world, e);
 }
 
