@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
-# usage: [AB_J=6] tools/ab-bytes.sh <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
+# usage: [AB_J=6] [AB_CACHE=0] tools/ab-bytes.sh <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
+# Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
+# this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
 set -u
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
@@ -14,21 +16,81 @@ if [ -z "${AB_HELD:-}" ]; then
   AB_HELD=1 exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
 fi
 log=$(mktemp -d)
+cache=out/ab-cache
 # other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs)
 export RSF_REGRESS_LEASE=$$
 release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
 trap 'release; rm -rf "$log"' EXIT
+declare -A dir_a dir_b key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
-declare -A dir_a dir_b
-for side in a b; do
-  bin=$a; [ $side = b ] && bin=$b
-  "$bin" regress run --fresh -j "${AB_J:-6}" --keep 200 "$@" >"$log/$side" 2>&1
+run() {
+  local side=$1 bin=$2 d e; shift 2
+  "$bin" regress run --fresh -j "${AB_J:-6}" --keep 200 "$@" >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
   # an ERROR line names its run's log, not a dir
   while read -r d; do
     e=${d#out/regress/}; e=${e%%/*}
-    if [ $side = a ]; then dir_a[$e]=$d; else dir_b[$e]=$d; fi
+    if [ "$side" = a ]; then dir_a[$e]=$d; else dir_b[$e]=$d; fi
   done < <(grep -v '^ERROR' "$log/$side" | grep -o 'out/regress/[^/ ]*/last-[^ ]*')
+}
+at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
+outputs() { (cd "$1" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'; }
+# `<file> <sha256>` per compared output of run dir $1, then randlog's without "at" line numbers as `randlog.jsonl@`
+sums() {
+  local f
+  for f in $(outputs "$1"); do echo "$f $(sha256sum <"$1/$f" | cut -c1-64)"; done
+  [ -f "$1/randlog.jsonl" ] && echo "randlog.jsonl@ $(at_file "$1/randlog.jsonl" | sha256sum | cut -c1-64)"
+}
+# store <entry> <key> <run dir>: newest 12 per entry
+store() {
+  [ -n "$2" ] && [ -n "$3" ] || return 0
+  local dir=$cache/$1
+  mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
+  ls -t "${dir:?}"/*.sums | tail -n +13 | xargs -r rm -f
+}
+# keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then)
+keys() {
+  local -n into=$1
+  local e k
+  while read -r e k; do into[$e]=$k; done < <("$2" regress key "${@:3}" 2>/dev/null)
+}
+# same_lines <A sums> <B sums>: the `same` lines when every A output matches, else exit 1
+same_lines() {
+  local at
+  at=$(awk '$1 == "randlog.jsonl@" { print $2 }' "$1")
+  awk -v at="$at" 'NR == FNR { b[$1] = $2; next }
+       $1 ~ /@$/ { next }
+       b[$1] != "" && b[$1] == $2 { print "  same " $1; next }
+       $1 == "randlog.jsonl" && at != "" && b["randlog.jsonl@"] == at { print "  same " $1 " (except \"at\" line numbers)"; next }
+       { bad = 1; exit }
+       END { exit bad }' "$2" "$1"
+}
+if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
+# hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
+hit=() miss=()
+for e in "$@"; do
+  k=${key_a[$e]:-}
+  if [ -n "$k" ] && [ -s "$cache/$e/$k.sums" ]; then hit+=("$e"); else miss+=("$e"); fi
+done
+run b "$b" "$@"
+for e in "$@"; do
+  [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" >"$log/$e.b.sums"
+done
+declare -A cached
+rerun=()
+for e in "${hit[@]}"; do
+  if [ -s "$log/$e.b.sums" ] && same_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.same"; then
+    cached[$e]=1
+  else
+    rerun+=("$e")
+  fi
+done
+todo=("${miss[@]}" "${rerun[@]}")
+if [ ${#todo[@]} -gt 0 ]; then run a "$a" "${todo[@]}"; fi
+echo "a: ${#cached[@]} of $# entries same from cached outputs (out/ab-cache), ${#todo[@]} replayed"
+for e in "$@"; do
+  [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}"
+  [ -n "${dir_a[$e]:-}" ] && store "$e" "${key_a[$e]:-}" "${dir_a[$e]}"
 done
 # cause <ERROR line>: the reason, from the per-entry log it names (regress/run.rs, child.rs)
 cause() {
@@ -41,13 +103,18 @@ cause() {
   else echo "$text: $(grep -v '^[[:space:]]*$' "$l" | tail -n 1 | cut -c1-300)"; fi
 }
 bad=0
-at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
 for e in "$@"; do
   da=${dir_a[$e]:-} db=${dir_b[$e]:-}
+  if [ -n "${cached[$e]:-}" ]; then
+    echo "== $e cached:${key_a[$e]} $db"
+    cat "$log/$e.same"
+    echo "  statediff: skipped (A outputs cached, all same)"
+    continue
+  fi
   if [ -z "$da" ] || [ -z "$db" ]; then
     echo "== $e: no run dir from $([ -z "$da" ] && echo "$a" || echo "$b")"
     for side in a b; do
-      v=$(awk -v e="$e" '$2 == e' "$log/$side" | tail -n 1)
+      v=$(awk -v e="$e" '$2 == e' "$log/$side" 2>/dev/null | tail -n 1)
       case $v in
         ERROR*) echo "  $side ERROR: $(cause "$v")" ;;
         PASS*) ;;
@@ -60,7 +127,7 @@ for e in "$@"; do
   fi
   echo "== $e $da $db"
   # report.txt/report.json carry run-dir paths and timings: statediff covers their content
-  for f in $( (cd "$da" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'); do
+  for f in $(outputs "$da"); do
     if cmp -s "$da/$f" "$db/$f"; then echo "  same $f"
     # randlog "at" is the draw's caller file:line, which moves with any edit above it
     elif cmp -s <(at_file "$da/$f") <(at_file "$db/$f"); then echo "  same $f (except \"at\" line numbers)"
