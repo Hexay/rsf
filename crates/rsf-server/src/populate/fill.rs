@@ -100,19 +100,25 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
         // the spawn's draws (ServerInit, junk pile timers, group clocks) are the SubFill call's
         crate::rand::with_nested(&mut world, super::SUB_FILL, |world| {
             let recorded = crate::entity::id_pins::population_uid(world, ids[d.population]);
-            if let Some(id) = recorded {
-                super::claim::claim_uid(world, id.0);
+            if recorded.is_none() && super::pinned::active(world) && crate::entity::id_pins::population_recorded(world) {
+                // TODO(exact): vanilla's fill made no more of this population (ours' port diverged): not placed
+                tracing::debug!(target: "rsf_server::validate", "spawn: fill spawn of prefab {} at {:?} past the recorded ones; not placed", d.prefab_id, d.position);
+                return true;
             }
-            if super::live_only(world, d.prefab_id) {
-                return place_live(world, recorded, d, ids[d.population]);
+            // a recorded spawn a client saw: its pin's prefab and pose (ours' differ only where the port does)
+            let seen = recorded.and_then(|id| super::claim::claim_uid(world, id.0)).map(|p| (p.prefab, p.pose()));
+            let (prefab, (position, rotation)) = seen.unwrap_or((d.prefab_id, (d.position, d.rotation.to_euler())));
+            if super::live_only(world, prefab) {
+                let d = SpawnDecision { prefab_id: prefab, position, rotation: crate::spawn::quat::Quat::euler(rotation), ..d.clone() };
+                return place_live(world, recorded, &d, ids[d.population]);
             }
-            let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
-            let id = recorded.or_else(|| super::claim::claim(world, d.prefab_id, d.position).map(NetId));
+            let tf = Transform { position, rotation };
+            let id = recorded.or_else(|| super::claim::claim(world, prefab, position).map(NetId));
             if let Some(id) = id {
                 // its children's ids follow it, as vanilla's (spawn_group::create_in)
                 world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);
             }
-            let Some(e) = place(world, id, d.prefab_id, tf, ids[d.population], &w, true) else { return false };
+            let Some(e) = place(world, id, prefab, tf, ids[d.population], &w, true) else { return false };
             crate::spawn_group::junk::spawned(world, e);
             true
         })

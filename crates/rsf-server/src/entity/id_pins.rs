@@ -72,6 +72,11 @@ pub fn population_uid(world: &mut World, population: u32) -> Option<NetId> {
     pins.stream.ids.population_ids.get_mut(&population.to_string())?.pop_front().map(NetId)
 }
 
+/// Whether the recording lists its in-window population spawns (`population_ids`).
+pub fn population_recorded(world: &World) -> bool {
+    world.get_resource::<SpawnPins>().is_some_and(|p| !p.stream.ids.population_ids.is_empty())
+}
+
 /// An id `ServerInit` takes for a loaded entity: in a replayed window vanilla took it at its own
 /// boot, long before (`NetIds::aside`).
 pub fn take_for_loaded(world: &mut World) -> u64 {
