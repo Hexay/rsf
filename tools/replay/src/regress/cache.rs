@@ -157,34 +157,35 @@ mod tests {
 
     /// tools/ab-bytes.sh skips an A replay on a key match, so every input must move the key.
     #[test]
-    fn binary_bakes_data_and_env_each_change_the_key_and_entries_do_not() {
+    fn binary_bakes_data_and_env_each_change_the_key_and_entries_do_not() -> Result<(), String> {
         let root = std::env::temp_dir().join(format!("rsf-cache-key-{}", std::process::id()));
-        let w = |rel: &str, body: &str| {
+        let w = |rel: &str, body: &str| -> Result<(), String> {
             let p = root.join(rel);
-            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            std::fs::write(p, body).unwrap();
+            let dir = p.parent().ok_or("no parent")?;
+            std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&p, body)).map_err(|e| format!("{}: {e}", p.display()))
         };
         for (rel, body) in [("bin/replay", "exe"), ("out/truth/t.bin", "t"), ("data/pins.toml", "p"), ("data/regress/e.toml", "e")] {
-            w(rel, body);
+            w(rel, body)?;
         }
         let exe = root.join("bin/replay");
-        let key = |env: &str| super::inputs(&root, &exe, env).unwrap();
-        let mut seen = vec![key("")];
+        let key = |env: &str| super::inputs(&root, &exe, env);
+        let mut seen = vec![key("")?];
         let mut changed = |what: &str, k: String| {
             assert!(!seen.contains(&k), "{what} did not change the key");
             seen.push(k);
         };
-        w("bin/replay", "exe2");
-        changed("binary", key(""));
-        w("out/truth/t.bin", "t-longer");
-        changed("bake", key(""));
-        w("data/pins.toml", "p2");
-        changed("data/", key(""));
-        changed("env", key("RSF_LIVE_CRITTERS=\"1\"\n"));
-        let last = key("");
-        w("data/regress/e.toml", "e2");
-        assert_eq!(last, key(""), "an entry toml is keyed per entry, not globally");
+        w("bin/replay", "exe2")?;
+        changed("binary", key("")?);
+        w("out/truth/t.bin", "t-longer")?;
+        changed("bake", key("")?);
+        w("data/pins.toml", "p2")?;
+        changed("data/", key("")?);
+        changed("env", key("RSF_LIVE_CRITTERS=\"1\"\n")?);
+        let last = key("")?;
+        w("data/regress/e.toml", "e2")?;
+        assert_eq!(last, key("")?, "an entry toml is keyed per entry, not globally");
         _ = std::fs::remove_dir_all(&root);
+        Ok(())
     }
 
     #[test]
