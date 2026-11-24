@@ -31,6 +31,8 @@ ModularCar.PropagateDamageToModules graph children # the engine storages AcceptP
 ModularCar.ModuleHurt graph children # as PropagateDamageToModules
 *VehicleModule*.Hurt state <AttachedModuleEntities>k__BackingField # the car (<Vehicle>) list PropagateDamageToModules walks, one draw per module
 *VehicleModule*.Hurt state transform.position # each car-hierarchy level's world position, against PostConditionalRefresh's re-place (vehicle/car_pose_vector.rs)
+*VehicleModule*.Hurt state lastExplosionSpawned # TrySpawnExplosion's 5 s gate (a TimeSince: its stamp)
+VehicleModuleStorage.TrySpawnExplosion state lastExplosionSpawned # the gate it reads and zeroes
 *Module*.Hurt graph children # the car's other modules ModuleHurt propagates to, and the engine's storage
 *Module*.Hurt state <PropagateDamage>k__BackingField # ModuleHurt reads the hurt module's (off inside AcceptPropagatedDamage)
 *Module*.Hurt state deathDamageCounter # ModuleHurt on a dead car
