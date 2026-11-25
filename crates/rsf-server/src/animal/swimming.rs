@@ -11,12 +11,16 @@ use crate::truth::Prefabs;
 const MIN_FLOOR_DIST: f32 = 0.2;
 const MIN_SURFACE_DIST: f32 = 0.2;
 
-/// `SwimmingNPC.destination` and `currentSpeed` (both unsaved). TODO: `ServerSwim`, which steers
-/// to the destination and is `currentSpeed`'s only writer (`UpdateSpeed`).
+/// `SwimmingNPC`'s unsaved swim state; `ServerSwim` is [`super::swim_tick`].
 #[derive(Component, Clone, Copy, Default)]
 pub struct Swim {
     pub destination: Vec3,
     pub current_speed: f32,
+    /// `lastSwimTick` (a TimeSince): the `Time.time` it was zeroed.
+    pub last_swim_tick: f32,
+    pub cached_obstacle_normal: Vec3,
+    pub obstacle_avoidance_scale: f32,
+    pub time_since_last_obstacle_check: f32,
 }
 
 fn is_swimming(world: &World, e: Entity) -> bool {
@@ -37,13 +41,22 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         colliders::move_colliders(world, e);
     }
-    world.entity_mut(e).insert(Swim { destination: clamped, current_speed: 0.0 });
+    let now = crate::clocks::vanilla::time(world) as f32;
+    world.entity_mut(e).insert(Swim { destination: clamped, last_swim_tick: now, ..Swim::default() });
+}
+
+/// `WaterLevel.GetOverallWaterDepth(point, waves: false, volumes: false)` — what `CanSwimAt` tests.
+/// TODO: `WaterSystem.Collision` ignore volumes, as [`water_clamp`].
+pub(super) fn water_depth(world: &World, point: Vec3) -> f32 {
+    let surface = world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(point.x, point.z));
+    let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(point.x, point.z));
+    crate::math::mathf::max(0.0, surface - terrain)
 }
 
 /// port: SwimmingNPC.WaterClamp — `WaterLevel.GetWaterAndTerrainSurface(waves: false, volumes:
 /// false)`; TODO: `WaterSystem.Collision` ignore volumes, SeaTurtle's `forceSurfaceAmount` convar (0).
 #[crate::probe::hit]
-fn water_clamp(world: &World, _this: Entity, point: Vec3) -> Vec3 {
+pub(super) fn water_clamp(world: &World, _this: Entity, point: Vec3) -> Vec3 {
     let surface = world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(point.x, point.z));
     let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(point.x, point.z));
     let top = surface - MIN_SURFACE_DIST;
