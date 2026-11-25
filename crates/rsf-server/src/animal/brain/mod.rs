@@ -14,6 +14,7 @@ mod encounter;
 pub mod env;
 pub mod fire;
 pub mod food;
+pub(crate) mod gen2;
 mod guard_env;
 pub mod hazards;
 mod host;
