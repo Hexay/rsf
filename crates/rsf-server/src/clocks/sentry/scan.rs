@@ -56,10 +56,11 @@ pub(crate) fn is_entity_hostile(world: &World, e: Entity, asleep_for: Option<f32
     asleep_for.is_some_and(|s| s >= SLEEPER_HOSTILE_DELAY) || is_hostile(world, e)
 }
 
-/// port: NPCAutoTurret.Ignore
+/// port: NPCAutoTurret.Ignore — by class only (`player is ScientistNPC || player is BanditGuard`):
+/// a restored ScientistNPC without our `Npc` marker is still ignored.
 #[crate::probe::hit]
 pub(crate) fn ignore(world: &World, e: Entity) -> bool {
-    crate::npc::is(world, e) && (ctx::is(world, e, "ScientistNPC") || ctx::is(world, e, "BanditGuard"))
+    ctx::is(world, e, "ScientistNPC") || ctx::is(world, e, "BanditGuard")
 }
 
 /// port: AutoTurret.ShouldTarget (no pets or controlled drones here)
