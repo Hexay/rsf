@@ -261,6 +261,35 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 16 (a56d55c0c): NpcFireManager + NpcNoiseManager (item 2a, pure)
+
+- animal/brain/hazards.rs: `Ai.hazards` = `Managers {food, fire, noise}`; `Pass.hazards` is the
+  pass's loan (`lend`/`take_back`/`with`/`with_read`, as push 14's food). `tick` at
+  ServerMgr.cs:1258 "NpcManagers.Tick" (brain `frame`, after the Pass guard, before the FSM queue):
+  Fire then Noise Tick, `Random.Range(4,6)` via `crate::rand::range` on census keys
+  "NpcFireManager.Tick" / "NpcNoiseManager.Tick" (rsf-ai noise site renamed to match). `late` =
+  RemoveOldNoises after the queue (InvokeRepeating 0/0 in LateUpdate; only TickHearing reads noises).
+  TODO(exact): NpcCoverManager.Tick.
+- fire.rs hooks: flags_port `npc_fire_add/remove` (OnFlagsChanged OnFire, BaseEntity.cs:1664-1680;
+  the dead `NpcFireManager` resource removed); `OvenEnv::npc_fire` in rsf-deploy Start/StopCooking
+  when hasOpenFlame (BaseOven.cs:774/808); kill.rs Remove (DoServerDestroy :3258); Move at the
+  start of both `transform_changed` (:3138), TorchWeapon.UseFuel (owner item), FlameThrower.FlameTick
+  (before ReduceAmmo, :417); rpc_server BroadcastSignalFromClient → OnReceivedSignalServer (:3562,
+  before Chainsaw's override body). `fire::seed` at Ai's insert: OnFire entities (Load's
+  OnFlagsChanged, :4993-4999) then queued open-flame ovens (PostServerLoad StartCooking), net id order.
+  TODO(exact): BasePlayer.NetworkPositionTick's Move (network.rs), BowWeapon.UpdateFireFlag unported.
+- voice.rs: OnVoiceChat after the relay (BasePlayer.cs:15256): recent voice + a Low noise.
+- Senses: detect.rs `run` = TickFoodDetection then TickFireDetection (TickHearing TODO(exact), 2b);
+  `perceive` returns onFireMelee; predator_tick triggers Wolf2's `fire_melee` before the FSM tick
+  (Wolf2FSM.cs:105-109; Tiger TODO(exact)). Predator guards: FindFire (SenseComponent.cs:1252),
+  HasPlayerSpokenNear(owner, player, 16) (Trans_TargetIsNearFire.cs:27).
+- Test: animals.rs `an_entity_on_fire_is_in_the_fire_grid_until_killed_and_the_managers_tick`.
+- Proof: A out/bin/03721a5f5, B out/bin/a56d55c0c, base at a56d55c0c: control 2011 same 0 DIFF;
+  A/B 228/228, 1985 same, statediff 0. Traced: randlog.jsonl 13× (ai5-ai12) = only new B lines at
+  NpcFire/NoiseManager.Tick (12-19 each, own stream) + the `i` index shift; with those dropped and
+  `i` ignored, 0 lines differ. det-spawns.jsonl 6× = kill `site` net_position.rs:94→95 (line shift)
+  only. coverage.json 7×. Vectors: rsf-server 2007 pass / 211 known / 0 fail; rsf-deploy 1095 / 0 fail.
+
 ## Push 15 (789d9fc77): TickFoodDetection + FindFood (item 1, part 2)
 
 - rsf-ai: `Prefab.detect` (life/vision.rs `detect`: SenseComponent noiseRangeMultiplier,
