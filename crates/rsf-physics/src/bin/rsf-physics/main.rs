@@ -21,12 +21,16 @@
 //!   rsf-physics force-check --oracle <physx_oracle> [--n N] [--seed S]       (force_check.rs)
 //!   rsf-physics closest-check --oracle <physx_oracle> [--n N] [--seed S]     (closest_check.rs)
 //!   rsf-physics body-check --oracle <physx_oracle> [--n N] [--seed S]        (body_check.rs)
+//!   rsf-physics mass-check --oracle <physx_oracle> [--n N] [--lines FILE]    (mass_check.rs)
+//!   rsf-physics pose-check --oracle <physx_oracle> [--n N] [--lines FILE]    (pose_check.rs)
 //!   rsf-physics terrain-sweep-check --oracle <physx_oracle> --samples F --terrain F --map M … (terrain_check.rs)
 //!   rsf-physics pruner-check --oracle <physx_oracle> --pruner <dump> [--n N]   (pruner_check.rs)
 //!   compare / probe take `--pruner <dump>`: vanilla's static pruner tree (tools/truth PxPruner.cs)
 
 mod bench;
 mod body_check;
+mod mass_check;
+mod pose_check;
 mod box_check;
 mod closest_check;
 mod coast;
@@ -64,6 +68,8 @@ fn main() -> ExitCode {
         Some("force-check") => force_check::run(&argv),
         Some("closest-check") => closest_check::run(&argv),
         Some("body-check") => body_check::run(&argv),
+        Some("mass-check") => mass_check::run(&argv),
+        Some("pose-check") => pose_check::run(&argv),
         Some("terrain-sweep-check") => terrain_check::run(&argv),
         Some("pruner-check") => pruner_check::run(&argv),
         _ => {

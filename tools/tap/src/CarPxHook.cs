@@ -11,7 +11,7 @@ namespace Rsf.Tap
     /// as `px <name> <actor> args… b2w … cm …` (before) and `px <name> done b2w … inv … cm …` (after), then run the
     /// original. Slots (NpRigidDynamic, build 26139947): +0xa0 setGlobalPose(pose, wake), +0xd8 setCMassLocalPose(pose),
     /// +0xe8 setMass(f32), +0x100 setMassSpaceInertiaTensor(vec3). Answers what Unity's sync writes when the
-    /// automatic inertia is re-derived (research/vehicles/car-sim.md § Push 4).
+    /// automatic inertia is re-derived (research/vehicles/car-sim.md § Push 4). Its shapes' setLocalPose too (`HookShape`).
     /// </summary>
     internal static class CarPxHook
     {
@@ -53,6 +53,52 @@ namespace Rsf.Tap
             Marshal.WriteIntPtr(copy, 0x100, Marshal.GetFunctionPointerForDelegate(_setInertia));
             Marshal.WriteIntPtr((IntPtr)actor, copy);
             Hooked[actor] = copy;
+            foreach (var shape in PxShapes.List(actor)) HookShape(shape);
+        }
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate void SetLocalPoseFn(IntPtr self, IntPtr pose);
+        [StructLayout(LayoutKind.Sequential)] private struct DlInfo { public IntPtr Fname, Fbase, Sname, Saddr; }
+        [DllImport("libc")] private static extern IntPtr mmap(IntPtr addr, UIntPtr len, int prot, int flags, int fd, IntPtr off);
+        [DllImport("libc")] private static extern int dladdr(IntPtr addr, out DlInfo info);
+        private static SetLocalPoseFn _setLocal, _setLocalOrig;
+        private static IntPtr _shapeVt, _retSlot;
+        private static long _base;
+
+        /// A shape's +0x98 setLocalPose through a native stub that keeps the caller's return address (`mov rax,[rsp];
+        /// mov [slot],rax; jmp hook`): `px setLocalPose <shape> ret <UnityPlayer offset> arg q p old q p`.
+        private static void HookShape(long shape)
+        {
+            if (_shapeVt == IntPtr.Zero)
+            {
+                var vt = PxIds.P(shape);
+                _setLocalOrig = Orig<SetLocalPoseFn>(vt, 0x98);
+                dladdr((IntPtr)PxIds.P(vt + 0x98), out var info);
+                _base = info.Fbase.ToInt64();
+                _setLocal = (s, p) =>
+                {
+                    var sb = new StringBuilder(256).Append("px setLocalPose ").Append(s.ToInt64().ToString("x"));
+                    sb.Append(" ret ").Append((Marshal.ReadInt64(_retSlot) - _base).ToString("x"));
+                    Words(sb, " arg", p.ToInt64(), 7);
+                    sb.Append(" old");
+                    foreach (var w in PxShapes.Sret(s.ToInt64(), 0xa0, 7)) sb.Append(' ').Append(w.ToString("x8"));
+                    _log(sb.ToString());
+                    _setLocalOrig(s, p);
+                };
+                var page = mmap(IntPtr.Zero, (UIntPtr)4096, 7, 0x22, -1, IntPtr.Zero);
+                _retSlot = page + 64;
+                var code = new List<byte> { 0x48, 0x8b, 0x04, 0x24, 0x49, 0xbb };
+                code.AddRange(BitConverter.GetBytes(_retSlot.ToInt64()));
+                code.AddRange(new byte[] { 0x49, 0x89, 0x03, 0x48, 0xb8 });
+                code.AddRange(BitConverter.GetBytes(Marshal.GetFunctionPointerForDelegate(_setLocal).ToInt64()));
+                code.AddRange(new byte[] { 0xff, 0xe0 });
+                Marshal.Copy(code.ToArray(), 0, page, code.Count);
+                _shapeVt = Marshal.AllocHGlobal(VtBytes);
+                var bytes = new byte[VtBytes];
+                Marshal.Copy((IntPtr)vt, bytes, 0, VtBytes);
+                Marshal.Copy(bytes, 0, _shapeVt, VtBytes);
+                Marshal.WriteIntPtr(_shapeVt, 0x98, page);
+            }
+            Marshal.WriteIntPtr((IntPtr)shape, _shapeVt);
         }
 
         private static T Orig<T>(long vt, int slot) where T : Delegate =>

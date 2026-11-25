@@ -2,5 +2,5 @@ VehicleModuleStorage.Hurt vec-hurt-crude#48 # Vis.Entities order (round-9 line "
 VehicleModuleStorage.Hurt vec-hurt-crude#97 # as #48
 VehicleModuleStorage.TrySpawnExplosion vec-hurt-crude#49 # as #48 (same 41010-ulp tank health)
 VehicleModuleStorage.TrySpawnExplosion vec-hurt-crude#98 # as #48 (same 47364-ulp tank health as #97)
-BaseVehicleModule.Hurt vec-hurt-crude#136 # in-call automatic inertia: the hit's module refresh moves child colliders and AddExplosionForce's sync re-derives mass, inertia and the COM frame (PxInvInertia and PxBody2WorldQ change pre→post), so the torque goes through vanilla's new frame (mount_env.rs add_explosion_force TODO(exact), research/vehicles/car-sim.md § Push 4; step d)
+BaseVehicleModule.Hurt vec-hurt-crude#136 # in-call shape removal: the hit's refresh deactivates a fuel-tank (4015) conditional, its 3 shapes (sphere, capsule, sphere) leave the actor (50 → 47) and the sync re-derives mass, inertia and the COM frame; ours keeps them (car_sync.rs moves only, research/vehicles/car-sim.md § Push 6)
 VehicleModuleEngine.Hurt vec-hurt-crude#158 # as #136

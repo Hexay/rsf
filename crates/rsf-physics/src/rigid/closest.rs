@@ -12,9 +12,10 @@ pub struct Pose {
     pub p: Vec3,
 }
 
-/// One PxShape of the actor: its local pose and geometry.
+/// One PxShape of the actor: its PxShapeFlags (+0x138; slot 0x28 reads every shape), local pose and geometry.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Shape {
+    pub flags: u8,
     pub local: Pose,
     pub geom: Geom,
 }
@@ -92,10 +93,10 @@ pub fn oracle_cp_line(fields: &[&str]) -> String {
                     let (scale, scale_rot) = if kind == 5 { (t.vec(), quat(t.f(), t.f(), t.f(), t.f())) } else { (Vec3::ONE, Quat::IDENTITY) };
                     let (center, extents) = (t.vec(), t.vec());
                     let vertices = (0..t.int()).map(|_| t.vec()).collect();
-                    Geom::Convex { center, extents, vertices, tight, scale, scale_rot }
+                    Geom::Convex { center, extents, vertices, tight, scale, scale_rot, mass: Default::default() }
                 }
             };
-            Shape { local, geom }
+            Shape { flags: 1, local, geom }
         })
         .collect();
     let (p, s) = closest_point_on_bounds(actor, cmass, &shapes, point)

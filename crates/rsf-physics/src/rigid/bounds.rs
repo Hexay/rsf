@@ -13,8 +13,9 @@ pub enum Geom {
     Capsule { radius: f32, half_height: f32 },
     Box { half: Vec3 },
     /// `PxConvexMeshGeometry`: the hull's padded local bounds and vertices, `tight` = eTIGHT_BOUNDS, `scale` the
-    /// PxMeshScale's scale and rotation (the rotation is read only when the scale is not identity).
-    Convex { center: Vec3, extents: Vec3, vertices: Vec<Vec3>, tight: bool, scale: Vec3, scale_rot: Quat },
+    /// PxMeshScale's scale and rotation (the rotation is read only when the scale is not identity), `mass` the
+    /// mesh's mass information (mass.rs).
+    Convex { center: Vec3, extents: Vec3, vertices: Vec<Vec3>, tight: bool, scale: Vec3, scale_rot: Quat, mass: super::mass::ConvexMass },
 }
 
 /// One f32 op under FTZ/DAZ: denormal inputs read as signed zero, a tiny result (x86 detects tininess after

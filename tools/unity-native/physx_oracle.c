@@ -11,6 +11,8 @@
 //   "ac invMass invI cmass body2World accs F T step"   PxRigidDynamic eFORCE + Rigidbody reads (oracle_rigid.c)
 //   "sg cmass pose"                                    PxRigidDynamic::setGlobalPose (oracle_rigid.c)
 //   "sc cmass body2World newCmass"                     PxRigidDynamic::setCMassLocalPose (oracle_rigid.c)
+//   "ma mass com? com n shapes…"                       PxRigidBodyExt::setMassAndUpdateInertia (oracle_mass.c)
+//   "rp center nc levels… nb levels…"                  BoxCollider's shape pose in its body (oracle_pose.c)
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
 // the live Gu::HeightField and geometry words, the samples pointer patched to our copy.
 #define _GNU_SOURCE
@@ -137,6 +139,8 @@ static int load_hf(const char* samples_path, const char* terrain_path) {
 }
 
 #include "oracle_rigid.c"
+#include "oracle_mass.c"
+#include "oracle_pose.c"
 
 int main(int argc, char** argv) {
     const char* so = argc > 1 ? argv[1] : "/srv/agents/work/rust-builds/26139947/UnityPlayer.so";
@@ -209,6 +213,10 @@ int main(int argc, char** argv) {
             sg_line(tok, base);
         } else if (!strcmp(tok[0], "sc") && n >= 22) {
             sc_line(tok, base);
+        } else if (!strcmp(tok[0], "ma") && n >= 7) {
+            ma_line(tok, n, base);
+        } else if (!strcmp(tok[0], "rp") && n >= 25) {
+            rp_line(tok, n, base);
         } else {
             printf("? bad line\n");
         }
