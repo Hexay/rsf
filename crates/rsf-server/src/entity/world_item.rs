@@ -20,9 +20,32 @@ use crate::truth::Prefabs;
 
 pub const GENERIC_WORLD_PREFAB: &str = "assets/prefabs/misc/burlap sack/generic_world.prefab";
 
-/// `WorldItem.item`.
+/// `WorldItem.item`, and whether its `Item.worldEnt` is set: [`WorldItem::created`] leaves it unset
+/// until [`set_world_entity`].
 #[derive(Component, Debug, Clone)]
-pub struct WorldItem(pub Item);
+pub struct WorldItem(pub Item, pub bool);
+
+impl WorldItem {
+    pub fn new(item: Item) -> Self {
+        Self(item, true)
+    }
+
+    /// Item.CreateWorldObject's: InitializeItem's `SetWorldEntity(this)` runs before Spawn, while
+    /// the entity isn't valid, so it clears `worldEnt`.
+    pub fn created(item: Item) -> Self {
+        Self(item, false)
+    }
+}
+
+/// port: Item.SetWorldEntity — CreateWorldObject's, after Spawn (whose snapshot went without
+/// `worldEntity`); its MarkDirty → WorldItem.OnItemDirty's InvalidateNetworkCache.
+#[crate::probe::hit]
+pub fn set_world_entity(world: &mut World, e: Entity) {
+    if let Some(mut w) = world.get_mut::<WorldItem>(e) {
+        w.1 = true;
+    }
+    super::net_cache::invalidate(world, e);
+}
 
 /// `Item.Drop` at rest: falls from `pos` (`item_physics`).
 pub fn drop(world: &mut World, item: Item, pos: Vec3) -> Option<Entity> {
@@ -99,7 +122,7 @@ pub fn drop_turned(
         position: pos,
         rotation: stored.map_or(Vec3::ZERO, |s| s.euler),
     };
-    let e = world.spawn((net, tf, WorldItem(item.clone()))).id();
+    let e = world.spawn((net, tf, WorldItem::created(item.clone()))).id();
     if let Some(s) = stored {
         world.entity_mut(e).insert(s);
     }
@@ -113,6 +136,7 @@ pub fn drop_turned(
     crate::persist::held_saving::restore(world, &item);
     // Spawn's SendNetworkUpdateImmediate; the group enter's queued update follows.
     super::network::send_network_update_immediate(world, e);
+    set_world_entity(world, e);
     // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
     super::invoke_lockstep::send_item_update(world, e);
     start_despawn(world, e);
@@ -191,7 +215,7 @@ pub fn spawn_pickup(world: &mut World, e: Entity) {
     };
     item.skin = f.skin;
     // Spawn's snapshot went out itemless; vanilla's next network tick carries one with the item.
-    world.entity_mut(e).insert((WorldItem(item), super::NetworkDirty));
+    world.entity_mut(e).insert((WorldItem::new(item), super::NetworkDirty));
     // At startup the update can reach no one; our first frames run only once a player joins
     // (lockstep's run from its start frame, with the invoke in its list).
     if super::invoke_lockstep::on_handler(world) || world.query::<&super::player::Player>().iter(world).any(|p| p.owner.is_some()) {
@@ -199,10 +223,13 @@ pub fn spawn_pickup(world: &mut World, e: Entity) {
     }
 }
 
-/// `Item.Save` of a world item: `worldEntity` is its WorldItem (`Item.SetWorldEntity`).
+/// `Item.Save` of a world item: `worldEntity` is its WorldItem once `Item.SetWorldEntity` set it.
 fn saved(world: &World, e: Entity) -> Option<rsf_proto::generated::protobuf::Item> {
-    let mut item = save_item(&world.get::<WorldItem>(e)?.0);
-    item.world_entity = NetworkableId(world.get::<Networkable>(e)?.id.0);
+    let w = world.get::<WorldItem>(e)?;
+    let mut item = save_item(&w.0);
+    if w.1 {
+        item.world_entity = NetworkableId(world.get::<Networkable>(e)?.id.0);
+    }
     Some(item)
 }
 
