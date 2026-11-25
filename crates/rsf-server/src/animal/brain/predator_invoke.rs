@@ -22,8 +22,9 @@ const METHODS: [(&str, &str); 4] = [
     (UPDATE_ANGLE, "State_CircleDynamic.UpdateAngle"),
 ];
 
-/// TODO(exact): the census name of State_Bark/State_Howl's ally closure (compiler-generated)
-const CLOSURE: &str = "State_Bark.AllyCall";
+/// State_Bark's and State_Howl's ally closure as InvokeLog names it (IL: both
+/// `<>c__DisplayClass1_1::<OnStateEnter>b__0`, so one name for either).
+const CLOSURE: &str = "<>c__DisplayClass1_1.<OnStateEnter>b__0";
 
 /// A named action's key `seq`: this bit over its state's index. Gotcha: closure seqs count up
 /// from 1 (`invoke_closure`) and reach this range only after 2^31 closures.
