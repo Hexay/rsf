@@ -64,16 +64,19 @@ else
   touched=$(git diff --name-only origin/master...HEAD | while read -r f; do
     while read -r d n; do [[ $f == "$d"/* ]] && echo "$n"; done <<<"$dirs"; done | sort -u)
   # Close over reverse dependencies inside the gate set: a changed API breaks its dependents.
-  pk=$touched
+  # space-joined: the `" $pk "` membership tests below miss newline-separated names
+  pk=$(echo $touched)
   while :; do
     more=$(while read -r n rest; do
       [[ " $gate " == *" $n "* && " $pk " != *" $n "* ]] || continue
       for d in $rest; do [[ " $pk " == *" $d "* ]] && { echo "$n"; break; }; done
     done <<<"$deps")
     [ -z "$more" ] && break
-    pk=$(printf '%s\n' $pk $more | sort -u)
+    pk=$(printf '%s\n' $pk $more | sort -u | tr '\n' ' ')
   done
-  pk=$(for n in $pk; do [[ " $gate " == *" $n "* ]] && echo "$n"; done)
+  # clippy -p lints only the named packages: keep touched non-gate crates too (mods/ are wasm-only)
+  own=$(echo $(while read -r d n; do [[ $d == crates/* || $d == tools/* ]] && [[ " $(echo $touched) " == *" $n "* ]] && echo "$n"; done <<<"$dirs"))
+  pk=$(for n in $pk; do [[ " $gate $own " == *" $n "* ]] && echo "$n"; done)
 fi
 log=out/prepush-$(basename "$root"); mkdir -p "$log"
 flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)

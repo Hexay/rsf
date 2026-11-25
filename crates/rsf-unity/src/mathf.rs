@@ -83,7 +83,8 @@ pub fn ceil(f: f32) -> f32 {
 
 /// port: Mathf.Abs(int) — `Math.Abs` throws OverflowException on `int.MinValue`.
 pub fn abs_i(value: i32) -> i32 {
-    value.checked_abs().expect("vanilla throws: System.OverflowException")
+    let Some(a) = value.checked_abs() else { panic!("vanilla throws: System.OverflowException") };
+    a
 }
 
 /// port: Mathf.Sin — `(float)Math.Sin(f)` (glibc `sin`).
