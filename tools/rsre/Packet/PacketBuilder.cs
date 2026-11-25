@@ -65,7 +65,8 @@ internal sealed class PacketBuilder
     {
         var dot = typeDotMethod.LastIndexOf('.');
         if (dot <= 0) throw new ArgumentException("expected Type.Method or a system name from data/systems.toml");
-        var q = new MemberQuery(typeDotMethod[..dot], typeDotMethod[(dot + 1)..], null);
+        // `Outer+Inner` (port-tag spelling) is Cecil's `Outer/Inner`; the packet keeps the name as given.
+        var q = new MemberQuery(typeDotMethod[..dot].Replace('+', '/'), typeDotMethod[(dot + 1)..], null);
         var roots = _b.Methods.Where(m => !IlHasher.IsGenerated(m) && q.Matches(m)).ToList();
         if (roots.Count == 0) throw new ArgumentException("no method " + typeDotMethod);
         // Subclasses too: a virtual call in the closure reaches their overrides.

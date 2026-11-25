@@ -5,29 +5,36 @@ use super::genes::{self, Gene};
 use crate::math::mathf::{clamp01, inverse_lerp_exact, lerp_exact};
 use crate::truth::livestock::LivestockFields;
 
-/// `Livestock.trustToFollow`, `trustToTolerate`, `trustToLead`, `maxTrust`.
-pub const TRUST: [f32; 4] = [5.0, 30.0, 300.0, 900.0];
+/// `Livestock.trustToFollow`, `trustToTolerate`, `trustToLead`, `maxTrust` (convars).
+pub fn trust(world: &bevy_ecs::world::World) -> [f32; 4] {
+    thresholds(&super::convars::of(world))
+}
 
-/// port: LivestockAnimal.TierFor — Stranger 0 … Herd 4.
+/// [`trust`] of a convar set.
+pub fn thresholds(c: &rsf_ai::livestock::Convars) -> [f32; 4] {
+    [c.trust_to_follow, c.trust_to_tolerate, c.trust_to_lead, c.max_trust]
+}
+
+/// port: LivestockAnimal.TierFor — Stranger 0 … Herd 4 (`trust`: the four thresholds).
 #[crate::probe::hit]
-pub fn tier_for(seconds: f32) -> i32 {
-    TRUST.iter().rposition(|&t| seconds >= t).map_or(0, |i| i as i32 + 1)
+pub fn tier_for(seconds: f32, trust: &[f32; 4]) -> i32 {
+    trust.iter().rposition(|&t| seconds >= t).map_or(0, |i| i as i32 + 1)
 }
 
 /// port: LivestockAnimal.ThresholdFor
 #[crate::probe::hit]
-fn threshold_for(tier: i32) -> f32 {
-    usize::try_from(tier - 1).ok().and_then(|i| TRUST.get(i)).copied().unwrap_or(0.0)
+fn threshold_for(tier: i32, trust: &[f32; 4]) -> f32 {
+    usize::try_from(tier - 1).ok().and_then(|i| trust.get(i)).copied().unwrap_or(0.0)
 }
 
 /// port: LivestockAnimal.ProgressInTier
 #[crate::probe::hit]
-pub fn progress_in_tier(seconds: f32) -> f32 {
-    let tier = tier_for(seconds);
+pub fn progress_in_tier(seconds: f32, trust: &[f32; 4]) -> f32 {
+    let tier = tier_for(seconds, trust);
     if tier == 4 {
         return 1.0;
     }
-    let (lo, hi) = (threshold_for(tier), threshold_for(tier + 1));
+    let (lo, hi) = (threshold_for(tier, trust), threshold_for(tier + 1, trust));
     if hi > lo { clamp01((seconds - lo) / (hi - lo)) } else { 0.0 }
 }
 

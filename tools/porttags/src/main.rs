@@ -34,6 +34,7 @@
 //! files included). `--base` defaults to origin/master.
 
 mod census;
+mod comments;
 mod coverage;
 mod deps;
 mod diff;

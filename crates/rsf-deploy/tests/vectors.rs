@@ -13,7 +13,8 @@ fn vectors() {
             hook(p)
         }
     }));
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors");
+    // RSF_VECTORS_DIR: a private capture's vectors (docs/net/PASSIVE-CAPTURE.md)
+    let dir = std::env::var_os("RSF_VECTORS_DIR").map_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors"), Into::into);
     let rep = match rsf_vectors::check::run_dir(&dir, &DeployPort) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),

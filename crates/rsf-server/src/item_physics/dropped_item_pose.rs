@@ -48,7 +48,7 @@ impl DroppedItem {
     }
 
     /// port: DroppedItem.TransformChanged — `NpcFoodManager.Move(this)` after the base.
-    /// TODO(exact): needs BaseEntity.TransformChanged; NpcFoodManager is not ported.
+    /// TODO(exact): needs BaseEntity.TransformChanged; the live Move is animal::brain::food.
     #[crate::probe::hit]
     pub fn transform_changed(&self, g: &mut crate::item::graph::ItemGraph) {
         g.effects.push(crate::item::graph::Effect::Log(format!("NpcFoodManager.Move({})", self.entity)));

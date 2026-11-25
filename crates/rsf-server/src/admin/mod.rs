@@ -49,6 +49,7 @@ const COMMANDS: &[(&str, Command)] = &[
     ("catapult.fire", crate::vehicle::catapult::fire::fire_command),
     ("eventschedule.triggerevent", crate::events::schedule::trigger_event_command),
     ("debug.puzzlereset", crate::spawn_group::puzzlereset_command),
+    ("spawn.fill_populations", crate::populate::fill_populations_command),
     ("cargoship.egress", crate::events::cargo::egress_command),
     ("bradleyapc.spawnroadbradley", crate::events::bradley::road::spawn_command),
     ("travellingvendor.startevent", crate::events::vendor::start_event_command),

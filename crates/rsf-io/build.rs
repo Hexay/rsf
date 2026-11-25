@@ -10,7 +10,10 @@ fn scan(dir: &Path, names: &mut BTreeSet<String>, computed: &mut usize) -> io::R
     entries.sort();
     for p in entries {
         if p.is_dir() {
-            scan(&p, names, computed)?;
+            // the emit pilot's harness re-traces hand-port names under the emitted bodies
+            if !p.ends_with("emit") {
+                scan(&p, names, computed)?;
+            }
             continue;
         }
         if p.extension().is_none_or(|e| e != "rs") || p.ends_with("trace.rs") {

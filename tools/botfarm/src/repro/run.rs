@@ -74,10 +74,11 @@ fn rearm(st: &mut State, probes: &Path) -> Result<(), String> {
     }
     let expanded = config(&st.args)?.probes.ok_or("--probes lost")?;
     let expanded = std::path::absolute(expanded).map_err(|e| e.to_string())?;
-    // ~24 ms per patched method on vanilla (probes.auto.toml: 1,299 in 31 s); its "not patched"
+    // ~24 ms per patched method on vanilla (probes.auto.toml: 1,299 in 31 s), ~130 ms per vector
+    // probe (passive capture: 1,533 in 194 s, docs/net/PASSIVE-CAPTURE.md); its "not patched"
     // warnings arrive first under the same Identifier.
     let summary = |m: &str| m.starts_with("rsf.probes: ");
-    let reply = st.handle.console_until(&format!("rsf.probes \"{}\"", expanded.display()), summary, Duration::from_secs(300))?;
+    let reply = st.handle.console_until(&format!("rsf.probes \"{}\"", expanded.display()), summary, Duration::from_secs(900))?;
     println!("{}", reply.trim());
     if !reply.contains("rsf.probes: unpatched") {
         return Err(format!("vanilla did not re-arm its probes: {}", reply.trim()));

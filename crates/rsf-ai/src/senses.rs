@@ -141,8 +141,13 @@ impl Senses {
     /// port: Rust.Ai.Gen2.SenseComponent.InSameTeam
     /// `other.team` = its `SenseComponent`'s team (None: no component); teams compare by name.
     pub fn in_same_team(&self, other: &Facts) -> bool {
+        self.in_same_team_as(other.team.as_deref())
+    }
+
+    /// `in_same_team` against the other's team name.
+    pub fn in_same_team_as(&self, other: Option<&str>) -> bool {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.InSameTeam");
-        self.team.as_ref().is_some_and(|t| other.team.as_deref() == Some(t.name.as_str()))
+        self.team.as_ref().is_some_and(|t| other == Some(t.name.as_str()))
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.ForgetOldAttackers
@@ -220,12 +225,12 @@ impl Senses {
         has_player_in_vicinity || (self.target.is_some() && target_is_non_npc_player)
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.ChangedTargetRecently
+    /// port: Rust.Ai.Gen2.SenseComponent.get_ChangedTargetRecently
     pub fn changed_recently(&self, now: f64) -> bool {
         self.target.is_some() && self.last_target_time.is_some_and(|t| now - t < f64::from(self.targeting_cooldown))
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.SwitchedTargetToFocusAggressorRecently
+    /// port: Rust.Ai.Gen2.SenseComponent.get_SwitchedTargetToFocusAggressorRecently
     pub fn switched_recently(&self, now: f64) -> bool {
         self.target.is_some() && self.last_switch_to_aggressor.is_some_and(|t| now - t < f64::from(self.switch_cooldown))
     }

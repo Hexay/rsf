@@ -20,9 +20,14 @@ pub(crate) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
 /// `population`: SpawnHandler.Spawn's `Spawnable.Population`, set before `Spawn` (ServerInit's
 /// `IsPopulationSpawn` reads it).
 pub(crate) fn create_in(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool, population: Option<u32>) -> Option<Entity> {
+    create_in_as(world, None, prefab, pos, rot, unsaved, population)
+}
+
+/// [`create_in`] with `id` (vanilla's recorded uid) in place of a claimed pin's.
+pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool, population: Option<u32>) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
     let nested = info.is("NPCDwelling").then(|| npc::dwelling_awake(world, prefab, pos, rot));
-    let id = crate::populate::claim::claim(world, prefab, pos).map(crate::entity::NetId);
+    let id = id.or_else(|| crate::populate::claim::claim(world, prefab, pos).map(crate::entity::NetId));
     if let Some(id) = id {
         // its contents' ids follow it, as vanilla's
         world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);

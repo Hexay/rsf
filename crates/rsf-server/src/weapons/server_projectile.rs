@@ -204,7 +204,7 @@ fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: ServerProjecti
 }
 
 /// port: ServerProjectile.ProcessHit → TimedExplosive.ProjectileImpact: forward to 0.1 m short of
-/// the hit, the hit normal, then `Explode`.
+/// the hit, the hit normal, then `Explode`, then NpcNoiseManager.OnServerProjectileHit.
 #[crate::probe::hit]
 fn process_hit(world: &mut World, e: Entity, mut b: Body, pos: PVec3, h: &Hit) {
     let at = pos + b.forward * mathf::max(0.0, h.distance - 0.1);
@@ -214,5 +214,9 @@ fn process_hit(world: &mut World, e: Entity, mut b: Body, pos: PVec3, h: &Hit) {
     if let Some(mut x) = world.get_mut::<super::explosive::Explosive>(e) {
         x.hit_normal = Some(h.normal);
     }
+    let id = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0);
     super::explosive::dud::explode(world, e);
+    if let Some(id) = id {
+        crate::animal::brain::noise::server_projectile_hit(world, id, at.into());
+    }
 }

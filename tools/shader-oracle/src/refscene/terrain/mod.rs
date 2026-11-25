@@ -100,7 +100,7 @@ pub fn setup<'a>(
 }
 
 /// The terrain material's meld values republished as same-named globals, as the client's
-/// TerrainTexturing does (Terrain Blend materials carry none); see research/il2cpp/terrain-meld.md.
+/// TerrainTexturing does (Terrain Blend materials carry none); see docs/archive/il2cpp/terrain-meld.md.
 fn layer_globals<'a>(
     res: &'a Resolver<'a>,
     cfg: &config::TerrainConfig<'_>,

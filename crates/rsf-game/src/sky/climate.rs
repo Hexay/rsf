@@ -1,5 +1,5 @@
 //! Climate.Update's fogginess floor (ClampsMin): the camera's dominant biome's FogDensity at the
-//! time of day; TOD fogginess = max(weather fog, floor). research/il2cpp/sky-environment.md.
+//! time of day; TOD fogginess = max(weather fog, floor). docs/archive/il2cpp/sky-environment.md.
 
 use super::celestial::Celestial;
 use super::state::inverse_lerp;

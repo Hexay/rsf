@@ -119,6 +119,7 @@ Facepunch.Rust.Profiling.LagSpikeProfiler.ConsoleCommand                        
 Facepunch.Rust.Profiling.LagSpikeProfiler.RconCommand                                          # analytics: LagSpikeProfiler appends slow-command rows to an AnalyticsTable; callers only time commands
 Facepunch.Rust.Profiling.RuntimeProfiler.Update                                                # profiling: RuntimeProfiler.Update samples per-frame stats into the bulk-upload profiler; reads convars, writes nothing else
 Facepunch.Rust.TickLogging.RegisterForAnalytics                                                # analytics: AnalyticsManager/AnalyticsTable/EventRecord buffer and upload records to Facepunch backends; nothing reads them back
+LadderMinMountHeight.Update                                                                    # empty: the 26139947 decompile's Start and Update bodies are both empty
 MapImageRenderer.EncodeToFile                                                                  # rendering: map image pixels for Rust+ and the backend image upload (the URL comes from the backend, not the pixels)
 MapImageRenderer.Render                                                                        # rendering: map image pixels for Rust+ and the backend image upload (the URL comes from the backend, not the pixels)
 ParticleSystemContainer.PreProcess                                                             # rendering: client-side visual component (materials, meshes, camera, lights, particles); writes no server state

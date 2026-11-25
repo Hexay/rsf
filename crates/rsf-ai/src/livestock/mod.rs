@@ -87,22 +87,24 @@ pub trait LivestockEnv {
 pub struct Livestock {
     pub params: Params,
     pub age: AgeStage,
-    /// port: Rust.Ai.Gen2.LivestockAnimal.IsMale
+    /// port: Rust.Ai.Gen2.LivestockAnimal.get_IsMale — the setter also queues the syncvar (the host's).
     pub is_male: bool,
     pub species: Option<Species>,
-    /// port: Rust.Ai.Gen2.LivestockAnimal.DecayStarted
+    /// port: Rust.Ai.Gen2.LivestockAnimal.get_DecayStarted
+    /// port: Rust.Ai.Gen2.LivestockAnimal.set_DecayStarted
     pub decay_started: bool,
-    /// port: Rust.Ai.Gen2.LivestockAnimal.BreedingPaused
+    /// port: Rust.Ai.Gen2.LivestockAnimal.get_BreedingPaused
     pub breeding_paused: bool,
     pub startled: bool,
-    /// port: Rust.Ai.Gen2.LivestockAnimal.IsCurious
+    /// port: Rust.Ai.Gen2.LivestockAnimal.get_IsCurious
+    /// port: Rust.Ai.Gen2.LivestockAnimal.set_IsCurious
     pub is_curious: bool,
     pub calf_ever_threatened: bool,
     /// `needs[i].NeedValue`.
     pub needs: Vec<f32>,
     /// `needs[i].NextTick`.
     pub need_ticks: Vec<f32>,
-    /// port: Rust.Ai.Gen2.LivestockAnimal.IsFindingItsFeet
+    /// port: Rust.Ai.Gen2.LivestockAnimal.get_IsFindingItsFeet
     pub finding_its_feet: bool,
     pub breed_cooldown: PersistentTimer,
     pub penalty_charged: f32,

@@ -22,7 +22,7 @@ pub fn get_sub_grid_axis(position: f32, axis: f32) -> i32 {
     round_to_int(position / SUB + axis / SUB)
 }
 
-/// port: ServerOcclusion.OcclusionEnabled — `-disable-server-occlusion` is `rsf.serverocclusion`.
+/// port: ServerOcclusion.get_OcclusionEnabled —`-disable-server-occlusion` is `rsf.serverocclusion`.
 #[crate::probe::hit]
 pub fn occlusion_enabled(convars: &OcclusionConvars) -> bool {
     convars.enabled

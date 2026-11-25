@@ -55,6 +55,8 @@ struct Raw {
     components: Vec<serde_json::Map<String, serde_json::Value>>,
     #[serde(default)]
     category: String,
+    #[serde(rename = "Traits", default)]
+    traits: String,
     #[serde(rename = "isRedirectOf")]
     is_redirect_of: Option<String>,
     #[serde(rename = "treatAsComponentForRepairs", default)]
@@ -239,6 +241,7 @@ impl ItemDefinitions {
                 redirect_of: None,
                 steam_dlc: !r.steam_dlc.is_null(),
                 display_name: r.display_name,
+                meat: r.traits.split(',').any(|t| t.trim() == "Meat"),
             });
         }
         let mut out = Self::new(defs);

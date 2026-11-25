@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::tick::Frame;
-use rsf_ai::fsm::Fsm;
+use rsf_ai::fsm::{Fsm, StateId};
 
 use super::host::Host;
 use crate::clocks::pins::{ClockPins, Tick};
@@ -24,6 +24,9 @@ use crate::rand::UnityRandom;
 pub struct Entry {
     pub rec: Tick,
     frames: Vec<(f64, f32)>,
+    /// The recorded `deltaTime`s of the frames from the entry's to the save's (excluded), when the
+    /// record runs unbroken over them (`recorded_dts`).
+    clip: Option<Vec<f32>>,
     /// First recorded after the save: entered at its own time, from its own pose.
     after: bool,
     /// Pin: a `WaitForNavMesh` entry's recorded exit — vanilla's async navmesh build finishing,
@@ -81,6 +84,21 @@ fn frames_between(c: &ClockPins, from: f64, to: f64) -> Vec<(f64, f32)> {
     out
 }
 
+/// The recorded frames whose `Time.time` (f32, as the entry's and the save's) is in [`from`,
+/// `to`): their `deltaTime`s, or None across a break in the record (a run's own clock restarts:
+/// within one, each start is the last plus its own dt, bit for bit: `clocks::grid::recorded`).
+fn recorded_dts(c: &ClockPins, from: f32, to: f32) -> Option<Vec<f32>> {
+    let rec = crate::clocks::grid::recorded(c);
+    let i = rec.iter().position(|r| r.0 as f32 >= from).filter(|&i| rec[i].0 as f32 == from)?;
+    let n = rec[i..].iter().position(|r| r.0 as f32 >= to).filter(|&n| rec[i + n].0 as f32 == to)?;
+    // the save's frame too: the record runs on into it. A run (one tap flush) restarts at its own
+    // f32 `Time.time`, which the f64 sum of f32 dts drifts from by under an f32 ulp: it follows
+    // on (no frame missing) when it starts within half its own dt of the last start plus that dt.
+    let span = &rec[i..=i + n];
+    let follows = |a: &(f64, f32), b: &(f64, f32)| (b.0 - (a.0 + f64::from(b.1))).abs() < f64::from(b.1) / 2.0;
+    span.windows(2).all(|w| follows(&w[0], &w[1])).then(|| span[..n].iter().map(|r| r.1).collect())
+}
+
 /// Startup: the entries the save's time already passed (later ones are vanilla's own decisions).
 pub fn install(world: &mut World) {
     let loaded = world.get_resource::<crate::persist::clocks::LoadedAt>().map(|l| l.time);
@@ -91,12 +109,13 @@ pub fn install(world: &mut World) {
         let Ok(id) = k.parse::<u64>() else { continue };
         let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)) else {
             if let Some(first) = q.iter().find(|t| t.tt.is_some() && t.state.as_deref() != Some("Dead")) {
-                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), after: true, nav_ready: None, hist: Vec::new(), pre: Vec::new() });
+                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), clip: Some(Vec::new()), after: true, nav_ready: None, hist: Vec::new(), pre: Vec::new() });
             }
             continue;
         };
         let from = last.tt.map_or(0.0, |tt| f64::from(f32::from_bits(tt)));
         let frames = if c.frames.is_empty() { Vec::new() } else { frames_between(c, from, f64::from(loaded)) };
+        let clip = recorded_dts(c, from as f32, loaded);
         let waiting = last.state.as_deref() == Some(WAIT_NAV);
         let exit = q.iter().filter_map(|t| Some((t.state.as_deref()?, f64::from(f32::from_bits(t.tt?))))).find(|&(s, tt)| tt > from && s != WAIT_NAV);
         // no exit recorded: vanilla still waited when the capture ended
@@ -107,7 +126,7 @@ pub fn install(world: &mut World) {
             Some(&(_, t0)) if t0 < from && !c.frames.is_empty() => frames_between(c, t0, from),
             _ => Vec::new(),
         };
-        p.before.insert(id, Entry { rec: last.clone(), frames, after: false, nav_ready, hist, pre });
+        p.before.insert(id, Entry { rec: last.clone(), frames, clip, after: false, nav_ready, hist, pre });
     }
     tracing::info!("ai restore: {} animals' states before the save, {} first entered after it", p.before.len(), p.after.len());
     world.insert_resource(p);
@@ -153,6 +172,81 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
         h.parts.bodies.set_home(r, bits(home));
     }
     let entered = f64::from(f32::from_bits(tt));
+    let saved = seed(h, e, entered, pos);
+    let now = std::mem::replace(&mut h.now, entered);
+    h.forced = Some(UnityRandom::from_state(s0));
+    fsm.set_state(h, id, (), None);
+    h.forced = None;
+    // captures before HerdTap's `home` lose the roam's away-from-home scoring: vanilla's pick stands
+    if let (None, Some(t), "Roam", Some(a), Some(nav)) = (rec.home, rec.target, name, &mut h.parts.agent, &h.nav)
+        && a.following
+        && !rsf_ai::math::approx_eq(a.destination(), bits(t))
+    {
+        a.retarget(nav, bits(t), entered as f32);
+    }
+    h.now = now;
+    if let Some((hist, ticks)) = clock(fsm, e, entered) {
+        super::restore_ticks::restore_checks(fsm, &hist, &ticks);
+    }
+    super::restore_ticks::apply_mark(fsm, rec);
+    if let (Some(c), Some(b)) = (&mut h.parts.critter, rec.interest) {
+        c.mind.last_interest = f32::from_bits(b);
+    }
+    walk(h, e, saved);
+}
+
+/// [`enter`] for a predator graph `fsm` over `p` (its bodies lent): the same entry, the predator
+/// Roam body's home. Wolf2 has no `Trans_NoPlayerConnectionsInRange`, so no checks to restore.
+pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut super::predator::Predator, e: &Entry) {
+    let rec = &e.rec;
+    let (Some(name), Some(s0), Some(tt), Some(pos)) = (rec.state.as_deref(), rec.s0, rec.tt, rec.pos) else { return };
+    if name == "Dead" {
+        return;
+    }
+    let Some(id) = fsm.find(name) else { return tracing::warn!("ai restore: no state {name}") };
+    if let Some(home) = rec.home {
+        p.bodies.set_roam_home(bits(home));
+    }
+    let entered = f64::from(f32::from_bits(tt));
+    let saved = seed(&mut p.host, e, entered, pos);
+    let now = std::mem::replace(&mut p.host.now, entered);
+    p.host.forced = Some(UnityRandom::from_state(s0));
+    fsm.set_state(p, id, Default::default(), None);
+    p.host.forced = None;
+    p.host.now = now;
+    step_clip(&mut p.host, e);
+    clock(fsm, e, entered);
+    super::restore_ticks::apply_mark_clock(fsm, rec);
+    walk(&mut p.host, e, saved);
+}
+
+/// The entry's clip through vanilla's `PlayServerTick`s up to the save: one per recorded frame
+/// from the entry's on, each by its `deltaTime`. TODO(exact): a broken record's frames (the
+/// filled `frames` instead); a root-motion clip's moves (left at the entry's pose).
+fn step_clip(h: &mut Host, e: &Entry) {
+    let dt = h.dt;
+    let filled: Vec<f32>;
+    let dts = match &e.clip {
+        Some(d) => d,
+        None => {            filled = e.frames.iter().map(|f| f.1).collect();
+            &filled
+        }
+    };
+    for &d in dts {
+        let Some(i) = h.parts.current.filter(|&i| h.parts.clips[i].rm.is_none()) else { break };
+        h.dt = d;
+        h.montage_tick();
+        if h.parts.current != Some(i) {
+            break;
+        }
+    }
+    h.dt = dt;
+}
+
+/// The host side of an entry at `entered`: the pinned navmesh exit, the senses' target and tick
+/// phase, the agent warped to the entry's pose; the pose it had.
+fn seed(h: &mut Host, e: &Entry, entered: f64, pos: [u32; 3]) -> Option<rsf_ai::math::V3> {
+    let rec = &e.rec;
     h.parts.nav_ready_at = e.nav_ready;
     if let Some(t) = rec.other {
         h.parts.senses.target = Some(t);
@@ -171,31 +265,30 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
             a.rotation = [q.x, q.y, q.z, q.w];
         }
     }
-    let now = std::mem::replace(&mut h.now, entered);
-    h.forced = Some(UnityRandom::from_state(s0));
-    fsm.set_state(h, id, (), None);
-    h.forced = None;
-    // captures before HerdTap's `home` lose the roam's away-from-home scoring: vanilla's pick stands
-    if let (None, Some(t), "Roam", Some(a), Some(nav)) = (rec.home, rec.target, name, &mut h.parts.agent, &h.nav)
-        && a.following
-        && !rsf_ai::math::approx_eq(a.destination(), bits(t))
-    {
-        a.retarget(nav, bits(t), entered as f32);
-    }
-    h.now = now;
+    saved
+}
+
+/// A restored entry's history (state, entry time) and vanilla's ticks over it (time, state).
+type Clock = (Vec<(StateId, f64)>, Vec<(f64, StateId)>);
+
+/// The FSM clock after the entry: vanilla's ticks over the recorded frames when the history maps
+/// onto `fsm`'s states (returned with them), else the entry's own refresh phase.
+fn clock<H: rsf_ai::fsm::Host>(fsm: &mut Fsm<H>, e: &Entry, entered: f64) -> Option<Clock> {
     fsm.last_tick = Some(entered);
     fsm.next_refresh = refresh_phase(entered, &e.frames);
     let hist: Vec<_> = e.hist.iter().filter_map(|(s, t)| Some((fsm.find(s)?, *t))).collect();
-    if hist.len() == e.hist.len() && !e.frames.is_empty() {
-        let frames: Vec<_> = e.pre.iter().chain(&e.frames).copied().collect();
-        let (ticks, next) = super::restore_ticks::ticks(fsm, &hist, &frames);
-        fsm.next_refresh = next;
-        super::restore_ticks::restore_checks(fsm, &hist, &ticks);
+    if hist.len() != e.hist.len() || e.frames.is_empty() {
+        return None;
     }
-    super::restore_ticks::apply_mark(fsm, rec);
-    if let (Some(c), Some(b)) = (&mut h.parts.critter, rec.interest) {
-        c.mind.last_interest = f32::from_bits(b);
-    }
+    let frames: Vec<_> = e.pre.iter().chain(&e.frames).copied().collect();
+    let (ticks, next) = super::restore_ticks::ticks(fsm, &hist, &frames);
+    fsm.next_refresh = next;
+    Some((hist, ticks))
+}
+
+/// A moving agent walks vanilla's frames up to the save (without them: back to the saved pose,
+/// re-pathed).
+fn walk(h: &mut Host, e: &Entry, saved: Option<rsf_ai::math::V3>) {
     let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) else { return };
     if !a.following || e.after {
         return;

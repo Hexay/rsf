@@ -83,7 +83,7 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   and #1507 have no target and should reach the body. #4784 has a target, so it skips on the gap.
 - ScientistNPC2 Tick vectors (#14900 …): ScientistNPC2 isn't an animal-brain class. Its live
   brain is npc/sci2 (Scientist2FSM, `+rsf.npc.live`). The bench's Gen2 senses attach only via
-  data/ai classes, so the Sci2 bench brain needs its own attach. Next item.
+  data/ai classes, so the Sci2 bench brain needs its own attach. Done in push 23.
 
 ## Proof log
 
@@ -136,8 +136,8 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
 - Invokes: `InvokeOp::{Add, Closure, Cancel}` tagged with the body index (`Predator.state`, set
   by `with_body`). Lockstep: Add/Cancel = `queue_add`/`queue_remove` of key
   (method `State_Attack.DoDamage` / `State_CircleDynamic.{UpdateBurst,EndBurst,UpdateAngle}`,
-  seq `1<<31 | state`); Closure = `invoke_closure("State_Bark.AllyCall")` (census name
-  TODO(exact)), call kept on `Graph.pending` by seq. `invoke_actions::run` arm →
+  seq `1<<31 | state`); Closure = `invoke_closure("<>c__DisplayClass1_1.<OnStateEnter>b__0")`
+  (push 19), call kept on `Graph.pending` by seq. `invoke_actions::run` arm →
   `run_predator_invoke`. Non-lockstep: `Graph.pending` with due, run by `land_due_predator_invokes`
   after the bites (schedule/invokes.rs), order TODO(exact). rsf-ai `Bodies::invoked` dispatches.
 - Gotcha: vanilla CancelInvoke is an unconditional QueueRemove (InvokeHandler.cs:79); ours'
@@ -240,19 +240,229 @@ Reached and open:
   at :849-853); Contains ← FindFood (:1194). Grid default ctor = (32, 8096) as rsf-ai's. Ours: corpses
   from animal/corpse.rs `server_init`, combat/corpse.rs, npc/corpse.rs `create_corpse`; rsf-ai
   sense/detect.rs `Detect` (state) needs a home on Parts.
-- New: `NPCEncounterTimer.onShouldGiveUp` → `EncounterEndTrans` (Wolf2FSM.cs:110; wolf.rs
+- Done (push 18): `NPCEncounterTimer.onShouldGiveUp` → `EncounterEndTrans` (Wolf2FSM.cs:110; wolf.rs
   `encounter_end`, basic.rs too) is never triggered: rsf-ai encounter.rs unwired in rsf-server. Bears
   share the gap (behaviour change for live bears). Vanilla order (FSMComponent.cs:16-35, RunJob):
   Senses.Tick → NPCEncounterTimer.Tick → FSM Tick → NpcBarkComponent.Tick → NPCNetworking.Tick.
   Tick writes allies inline (StartTimer/GiveUp of initial allies). giveUpDurationSeconds: gen2.json
   `encounter` (120; Tiger/Panther 300, Croc 60): not in prefabs jsonl yet (ai-gen2-init + fill).
   Rate reads Trans_TargetIsNearFire.Test (needs fire, item 3).
-- To check, settled: Kind::Attack is State_Attack (no Track: `track` unreached by Wolf2). Open:
-  invoke order outside lockstep (predator_invoke.rs:72/105, live only, replay is lockstep); Bark/Howl
-  closure census name (:25; rsre xref shows `Invoke(Action, float)`, not the ldftn target);
-  restored predator state (predator_tick.rs:129); player Known fields (:108).
+- To check, settled: Kind::Attack is State_Attack (no Track: `track` unreached by Wolf2). Item 4
+  (push 19) settled the other four: see § Push 19.
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
+
+## Install (2026-11-24): gen2.json with `rootMotionPlayer`
+
+- out/truth/26139947/gen2.json = out/truth-stage/gen2fsm/run/gen2.json (cp .tmp + mv; old one at
+  gen2.json.bak-20261124-gen2fsm). Proof: master 3a6f1cc23's binary, base tree at master, all 223:
+  control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
+  staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
+
+## Push 23 (3f4c59968): ScientistNPC2 bench brain (pure)
+
+- Vanilla NPCNetworking.Tick (NPCNetworking.cs:40) reads `Senses.GetEyeTransform`,
+  `Agent.desiredSwimDepth`, `Senses.FindTarget`: the shared Gen2 components, also on a
+  ScientistNPC2. The three vectors (npc-networking#14900/14908/14916) have no Target.
+- `animal::brain::gen2`: `Gen2 { senses, sight, agent }` and `with_gen2`, over an animal Brain
+  or a `Sci2Brain` (`npc::sci2::with_gen2`). The traced queries (sense_component.rs), the
+  NPCNetworking invoke and the bench's field set/read (vector.rs, vector_sense.rs) use it.
+- `npc::sci2::bench_attach`: `init_shared` (factored out of `attach`) with the agent on the bench
+  navmesh. Gotcha: the agent's rotation must be the pre's recorded quaternion
+  (`bounds::rotation_of`). `euler(transform.rotation)` was 3 ulps off LookDirection.
+- Sci2 `Parts` gain `senses`/`sight` as SenseComponent.InitShared leaves them (allies spawn time).
+  Live scientists never read them. TODO(exact): Scientist2's sense fields (gen2.json team,
+  timeToForgetSightings 300, vision) aren't in data/ai; its SenseComponent.Tick isn't ported.
+- Proof: NPCNetworking.Tick 26 pass / 0 skip (was 23 / 3). All server vectors: 2010 pass / 211 known /
+  0 fail (was 2007). Byte A/B (A 3164c26e2's binary = ed57644f8,
+  B 3f4c59968): control 2011 same, A/B 228/228, 2011 same, 0 DIFF, statediff 0.
+
+## Live switch (push 22): `rsf.wolf.live`, opt-in
+
+- convars.rs `wolf_live` (`+rsf.wolf.live 1`); mod.rs `brained`: Wolf2 classes get the predator
+  brain only when set, and `live_class` (pins dropped under `rsf.ai.live`) follows. Default off:
+  wolves pinned, no brain (A/B below: byte-identical). Sea predators: no brain (TODO(exact)).
+- Fixes the opt-in trace found (ai9-bears, the only regress source with wolves under
+  `live_animals`; its probe has 2 wolves, 27878/27879):
+  - d6fff561d rsf-ai `Prefab::clip_length` reads array fields (`randomIdle.animations.*.name` /
+    `.length`) by index: every Random idle had length 0 and ended on entry.
+  - 0f5b5838e predator mid-life restore: restore.rs `seed`/`clock`/`walk` shared, `enter_predator`
+    over the predator graph (Roam body home, forced s0, FSM clock, mark phase). Push 19 called this
+    unreached; wrong: HerdTap's gen2_state holds both wolves (keyed by uid, so a tap.jsonl grep for
+    wolf2 missed them).
+  - aa844cbed + 3164c26e2 the entry clip runs vanilla's PlayServerTicks to the save: the recorded
+    dts (`recorded_dts`, unbroken record from the entry's frame to the save's) — frames_between's
+    filled list over-counts (27879: 5.537 s vs 5.397 s).
+- aicmp (ai9-bears, on): 27878 matches its first 6 entries (to 22.8 s), 27879 its first 4; all
+  animals 106/178 entries ±0.5 s (off: 98/142, the wolves absent). Statediff 0 both ways.
+- Open (reachable; why the switch stays opt-in):
+  - Replay pins: State_PlayRandomAnimation's `animations.GetRandom()` (ArrayEx.GetRandom) is not in
+    the capture's rand.jsonl, so ours draws it unpinned (27879's 2nd Random idle picks another
+    clip). Fix path: pin each entry's draws from its gen2_state `s0` (shared with basic animals).
+  - 27878's 2nd roam: destination 25 m off with every tagged draw equal (not traced yet).
+  - Invoke order without lockstep (push 19); livestock's montage step (push 20).
+  - Wolf eating: predator_hunt.rs Kill hooks order, `IsDead()` after Hurt; predator_tick.rs
+    DroppedItem amount/DestroyItem; detect.rs asleep body / HeadDispenser.SourceEntity.
+  - An invoke body's guards: no noise/fire (predator_guards.rs:89/96).
+  - restore: a broken record's clip frames; a root-motion entry clip's moves.
+- Proof: default A/B A out/bin/5aebabdb3 (the switch, = p21 bytes), B out/bin/3164c26e2: control 2011
+  same; A/B 228/228, 2011 same, 0 DIFF, statediff 0; server vectors 2007 pass / 211 known / 0 fail.
+  Opt-in: tools: scratch ab-wolf.sh (a wrapper sets RSF_REGRESS_SERVER="+rsf.wolf.live 1"), then
+  `replay aicmp` / `replay firstdiv out/botfarm/ai9/r3 <last dir>`.
+
+## Push 21 (197486935): CL_StopMontage on PlayServer's interrupt (item 6, behaviour)
+
+- env.rs `play_server`: a current (so playing: `current` is Some only while playing) clip is
+  stopped as StopServer(current, interrupt: true) (RootMotionPlayer.cs:254-257, 311-326): cancel,
+  unpause, then `CL_StopMontage` to the network group, before `CL_PlayMontageDelayed`. Shared by
+  basic animals, critters, predators and livestock (its Host).
+- Proof: A out/bin/4930b5de2, B out/bin/197486935, base at 197486935: control 2011 same 0 DIFF;
+  A/B 228/228, 2011 same, 0 DIFF, statediff 0. No regress entry plays over a still-playing clip
+  (ai8-roam2 sends 129 CL_PlayMontageDelayed, 31 CL_StopMontage, unchanged), so no byte to trace.
+
+## Push 20 (315ba6e4d + 4930b5de2): PlayServerTick's slot (item 5, behaviour)
+
+- brain/montage.rs (montage_tick + root_motion_tick moved out of host.rs): PlayServer's
+  `InvokeRepeating(PlayServerTickAction, 0, 0)` (RootMotionPlayer.cs:264) and StopServer's
+  `CancelInvoke` (:318) are `Host.montage_invokes` (env.rs play_server / stop_montage, the clip's
+  end), landed by tick.rs `land` as QueueAdd/QueueRemove of key (owner, `RootMotionPlayer.PlayServerTick`)
+  under lockstep (repeat 0 → NaN due, every frame: InvokeHandlerBase.DoTick; det-invokes logs NaN
+  dues too); invoke_actions.rs arm → `montage::run`. Without lockstep `land_due` in
+  run_late_invokes after the predators' invokes (order TODO(exact), as push 19's settled item).
+  So vanilla's order holds: FSM, agent, NPCNetworking send, then the step (a root-motion move
+  lands after the send). Livestock keeps its own step (TODO(exact) livestock/mod.rs).
+- Gotcha (4930b5de2): `run` lends the parts without take/insert of Brain; the first cut's
+  take + insert moved the table row and reordered next pass's brains (randlog same draws,
+  swapped order in 8 ai entries; ours/aitrace in 13).
+- Proof: A out/bin/cb7d0f59e, B out/bin/4930b5de2, base at 4930b5de2: control 228 same (cached
+  keys); A/B 228/228, 1912 same, statediff 0; only det-spawns.jsonl (99×), all site shifts
+  (schedule/invokes.rs:32-35, +1 line). No regress byte moves: basic animals' clips are in place,
+  wolves pinned.
+
+## Push 19 (cb7d0f59e): the four to-checks (item 4)
+
+- Bark/Howl closure (fixed, pure): IL (`ilspycmd -il`, DOTNET_ROLL_FORWARD=Major; rsre wildcards
+  ordinals) has both as `State_{Bark,Howl}/<>c__DisplayClass1_1::<OnStateEnter>b__0`; InvokeLog
+  logs `<>c__DisplayClass1_1.<OnStateEnter>b__0` (det-invokes.txt format, as BoatAI's), which
+  census.rs `ported_name` passes through. predator_invoke.rs `CLOSURE` is that name.
+- Invoke order outside lockstep (settled, not Wolf2's): without `+rsf.lockstep` the server keeps no
+  InvokeHandler list at all (invoke_handler.rs: lockstep only; `entity::invoke` one-shots), so every
+  system's invokes share that model. Named open for `rsf.wolf.live` (live, non-lockstep only).
+- Restored predator state (wrong, see § Live switch: reached in ai9-bears): vanilla saves no FSM state (Wolf2FSM.InitShared
+  `SetState(state_Nothing)` + SetFsmActive, Wolf2FSM.cs:342-343; ours `predator::start` when
+  `current` is none). The gap is replay-only (restore.rs re-enters HerdTap `gen2_state` records for
+  `Fsm<Host>` only): no regress source has a wolf2 record (tap.jsonl grep). Needed with the first
+  wolf capture.
+- Player Known fields (settled, unreached): `sprinting`/`ducked`/`estimated_speed`/`protection`/
+  `velocity` are read only by State_FastSneak.SetSpeed, State_DeadlyAttack.DoDamage (tiger) and
+  State_AttackWithTracking.DoDamage (`doesStrafeDodge`; tiger/croc); Wolf2's Attack is State_Attack.
+  `combat` for non-Combat entities: CanTarget admits only non-NPC players and IsNpc (SenseComponent.cs:1306-1336).
+- Proof: A out/bin/74080ab49, B out/bin/cb7d0f59e, base at cb7d0f59e: control 2011 same 0 DIFF;
+  A/B 228/228, 2011 same, 0 DIFF, statediff 0.
+
+## Push 18 (598b7737b): NPCEncounterTimer → EncounterEndTrans (item 3, behaviour)
+
+- brain/encounter.rs: `Parts.encounter` (rsf-ai `Encounter`, giveUp 120 = every hosted class in
+  truth gen2.json; Crocodile 60, Tiger/Panther 300 once hosted). `tick` in tick.rs after `perceive`,
+  before the FSM (RunJob, FSMComponent.cs:20-24), when queued: FindTarget (host.rs `find_target`,
+  shared with `Host::find_target`), SecondsSinceAttacked, rate 12 mounted non-NPC player / 4
+  `Trans_TargetIsNearFire.Test` (rsf-ai `guards::near_fire` split out; FindFire + HasPlayerSpokenNear
+  over the world) / 1. Attacked < 5 s: each initial ally's StartTimer; giving up: own
+  EncounterEndTrans, then each ally's GiveUp (+ its EncounterEndTrans), inline on the ally's Brain
+  (`with_ally`; vanilla's `GetComponent<NPCEncounterTimer>()` calls).
+- `Handles.encounter_end`: BasicAnimalFsm's (BasicAnimalFsm.cs:103), Wolf2's (Wolf2FSM.cs:111);
+  critters none. TODO(exact): TigerFSM / CrocodileFSM handles.
+- Proof: A out/bin/4f2329d39 (= ccf6c43cc's code), B out/bin/598b7737b, base at 598b7737b: control
+  2011 same 0 DIFF; A/B 228/228, 1783 same, statediff 0, only coverage.json (228×): instrumented
+  5468→5469, NPCEncounterTimer.Tick hit where brains tick; ai8-hunt loses a SenseComponent.Forget
+  hit: the encounter's FindTarget now clears an untargetable target (memory.remove, as
+  Host::find_target) before the next sense tick's `target_look` would forget it, vanilla's order.
+
+## Push 17 (4f2329d39): TickHearing + noise sources (item 2b, behaviour)
+
+- detect.rs `run`: TickHearing (SenseComponent.cs:1114-1156) first, each noise heard →
+  `critter::Hearing::on_heard_noise` (CritterAnimal.OnHeardNoise: lastLoudNoise on ≥ Medium);
+  SimulateSighting inside rsf-ai `tick_hearing`. Hearing ranges: Bear/Boar/Chicken/PolarBear/Stag 0;
+  Crabs/Rabbit/Wolf2/Jellyfish 50; Squirrel 25. Livestock stays 0 (TODO(exact), no records).
+- brain/noise.rs sources (vanilla call points): BaseProjectile.CLProject :1668 (guns/fire.rs; new
+  `attachments::is_silenced` = BaseProjectile.IsSilenced, truth `isSilencer`); BallistaGun
+  SERVER_OnProjectileFired :1067 (last); BaseMelee.CLProject :406 (throw.rs, truth `canAiHearIt`:
+  false on all 56 melee prefabs this build); BaseMelee.DoAttackShared :445 (inside DoHitEffects,
+  weapon alive); BasePlayer.OnProjectileAttack :9360 (attack.rs, after the effects; `hitInfo.Weapon`);
+  TimedExplosive.Explode :461 (inside the damage block, creator alive); ServerProjectile.ProcessHit
+  :202 (after the impact's Explode; the projectile's net id, it is killed by then). Voice moved here.
+  rsf-ai: `HitWeapon`, `on_projectile_hit`, `on_npc_weapon_shot`, `on_weapon_thrown`, `on_melee_hit`.
+  TODO(exact): NpcShootingComponent.Update's OnNpcWeaponShot (unported), CLEntityThrow (no throw).
+- Test: managers.rs `projectile_hit_noise_follows_the_weapon`.
+- Proof: A out/bin/920c91982, B out/bin/4f2329d39, base at 4f2329d39: control 2011 same 0 DIFF;
+  A/B 228/228, 1659 same, statediff 0, no randlog diff. Traced: det-spawns.jsonl 124× = kill
+  `site` line shifts only (melee/mod.rs 296→299, explosive/mod.rs 249→251; 0 non-site lines);
+  coverage.json 228× = instrumented 5467→5468 (the IsSilenced probe) + IsSilenced hits where guns
+  fire (e.g. ai9-bears). No replay entry reaches a live brain that hears: animals are pinned.
+
+## Push 16 (a56d55c0c): NpcFireManager + NpcNoiseManager (item 2a, pure)
+
+- animal/brain/hazards.rs: `Ai.hazards` = `Managers {food, fire, noise}`; `Pass.hazards` is the
+  pass's loan (`lend`/`take_back`/`with`/`with_read`, as push 14's food). `tick` at
+  ServerMgr.cs:1258 "NpcManagers.Tick" (brain `frame`, after the Pass guard, before the FSM queue):
+  Fire then Noise Tick, `Random.Range(4,6)` via `crate::rand::range` on census keys
+  "NpcFireManager.Tick" / "NpcNoiseManager.Tick" (rsf-ai noise site renamed to match). `late` =
+  RemoveOldNoises after the queue (InvokeRepeating 0/0 in LateUpdate; only TickHearing reads noises).
+  TODO(exact): NpcCoverManager.Tick.
+- fire.rs hooks: flags_port `npc_fire_add/remove` (OnFlagsChanged OnFire, BaseEntity.cs:1664-1680;
+  the dead `NpcFireManager` resource removed); `OvenEnv::npc_fire` in rsf-deploy Start/StopCooking
+  when hasOpenFlame (BaseOven.cs:774/808); kill.rs Remove (DoServerDestroy :3258); Move at the
+  start of both `transform_changed` (:3138), TorchWeapon.UseFuel (owner item), FlameThrower.FlameTick
+  (before ReduceAmmo, :417); rpc_server BroadcastSignalFromClient → OnReceivedSignalServer (:3562,
+  before Chainsaw's override body). `fire::seed` at Ai's insert: OnFire entities (Load's
+  OnFlagsChanged, :4993-4999) then queued open-flame ovens (PostServerLoad StartCooking), net id order.
+  TODO(exact): BasePlayer.NetworkPositionTick's Move (network.rs), BowWeapon.UpdateFireFlag unported.
+- voice.rs: OnVoiceChat after the relay (BasePlayer.cs:15256): recent voice + a Low noise.
+- Senses: detect.rs `run` = TickFoodDetection then TickFireDetection (TickHearing TODO(exact), 2b);
+  `perceive` returns onFireMelee; predator_tick triggers Wolf2's `fire_melee` before the FSM tick
+  (Wolf2FSM.cs:105-109; Tiger TODO(exact)). Predator guards: FindFire (SenseComponent.cs:1252),
+  HasPlayerSpokenNear(owner, player, 16) (Trans_TargetIsNearFire.cs:27).
+- Test: animals.rs `an_entity_on_fire_is_in_the_fire_grid_until_killed_and_the_managers_tick`.
+- Proof: A out/bin/03721a5f5, B out/bin/a56d55c0c, base at a56d55c0c: control 2011 same 0 DIFF;
+  A/B 228/228, 1985 same, statediff 0. Traced: randlog.jsonl 13× (ai5-ai12) = only new B lines at
+  NpcFire/NoiseManager.Tick (12-19 each, own stream) + the `i` index shift; with those dropped and
+  `i` ignored, 0 lines differ. det-spawns.jsonl 6× = kill `site` net_position.rs:94→95 (line shift)
+  only. coverage.json 7×. Vectors: rsf-server 2007 pass / 211 known / 0 fail; rsf-deploy 1095 / 0 fail.
+
+## Push 15 (789d9fc77): TickFoodDetection + FindFood (item 1, part 2)
+
+- rsf-ai: `Prefab.detect` (life/vision.rs `detect`: SenseComponent noiseRangeMultiplier,
+  hearingRange, foodDetectionRange, fireDetectionRange; defaults 1/50/30/20). `Sight::tick_with`
+  runs a `detect` step before ForgetOldAttackers (SenseComponent.cs:849-853 order).
+  `DetectEnv::corpse_source_team` + `Senses::in_same_team_as` (own-kill check).
+- rsf-server animal/brain/detect.rs `ServerDetect` (sight + agent + navmesh): IsFoodImmobile =
+  PhysxBody asleep (no body: asleep, TODO(exact)); corpse_source_team None, TODO(exact): HeadDispenser
+  SourceEntity is not in the truth dump. Predator `find_food` / `ignore_food` / `water_factor` wired;
+  `known_of` fills food kind + item amount. Livestock records have no SenseComponent ranges: all 0,
+  TODO(exact).
+- Proof: A out/bin/9adc83b38, B out/bin/789d9fc77, base tree at 789d9fc77: control 2011 same 0 DIFF;
+  A/B 228/228, 2011 same, 0 DIFF, statediff 0 (out/gen2fsm/ab/sum-p15.txt). Vector bench 32/0/3.
+
+## Push 14 (cf9141a82 + merge f365a2c59): food grid (item 1, part 1)
+
+- rsf-server animal/brain/food.rs: `Ai.food` = rsf-ai `FoodManager`. Hooks (vanilla call points):
+  Add at `lifecycle::server_init` (BaseCorpse.ServerInit, every corpse) and WorldItem.InitializeItem
+  (world_item.rs `drop_turned`, weapons/world_object.rs, rehydrate.rs `world_item` = Load); Move at
+  item_physics/net_position.rs and entity/position_net.rs `transform_changed`, after the base; Remove
+  at kill.rs `destroy` after the children (DestroyShared / DoServerDestroy → DestroyItem; pickup,
+  merge and RemoveFromWorld kill in the same call). `food::seed` at Ai's insert: Ai comes after
+  `init_restored`, so the boot's food is added then, in net id order (= the restore's Spawn+Load order).
+- Gotcha: the brain pass (mod.rs `frame`) and predator_invoke.rs `invoke_body` hold `Ai` out of the
+  world while ragdolls and bites land. `food::lend` moves the grid onto `Pass` (the existing pass
+  resource, now `{at, food}`) and `take_back` returns it; hooks look at Pass's loan first
+  (predator_inline puts a lent-out Ai back). Re-inserting Ai around the lands was rejected: hurt.rs
+  and livestock `with_animal` would then run their Ai branches for in-pass bites (behaviour change).
+- `ItemDefinition.meat` from items.json `Traits`: no 26139947 item has Meat, so DroppedItem food is
+  dead code this build; corpses are the only food.
+- Test: animals.rs `a_corpse_dropped_inside_the_brain_pass_is_food_until_killed`.
+- Proof: A out/bin/80781b7f9 (= ca34914bb), B out/bin/cf9141a82, base tree at cf9141a82: control
+  1966 same 0 DIFF; A/B 223/223, only coverage.json (223×), statediff 0 (out/gen2fsm/ab/sum-p14.txt).
+  kill.rs changed on master too: merged, prepush on the merge.
 
 ## Push 13 (80781b7f9): root motion (item 5)
 
@@ -276,6 +486,12 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   (it used to: `ours` matched the `--teams` lines too). Re-ran for Wolf2 and Jellyfish: only the new key.
 - Unreached live (predators pinned): pure. Livestock's rmData plays stay in place
   (TODO(exact) livestock/prefab.rs).
+- Proof (pushed ccb806b4d): A = master 3a62f848c (out/bin, run via a cd wrapper into rf-gen2fsm-base at
+  3a62), B = out/bin/80781b7f9. Control A/A 223/223, 1967 same, 0 diff (out/gen2fsm/ab/control-p13.txt).
+  A/B 223/223, only coverage.json differs (223×, the new `root_motion_tick` hit), statediff 0
+  (ab-p13.txt). prepush PASS at 80781b7f9 and ccb806b4d. Clone removed.
+- Next: item 1 food (plan in "Reached and open"), then fire/noise, encounter, to-checks, `rsf.wolf.live`
+  (convars.rs AiConvars + mod.rs `prefab_of`/`live_class`; regress args are run.rs `ai_args`).
 
 ## Item (c): inline OnAttacked at the call point (c49c6347e; accepted)
 
@@ -314,7 +530,7 @@ Steps at the call, each against vanilla's order (one shared helper on the host, 
 - A/B can't see it: `prefab_of` gives no predator a brain until the live switch.
 - Then the live switch: drop `is_predator` from `prefab_of`/`live_class` (mod.rs); A/B all,
   trace every changed entry with aicmp/firstdiv/statediff.
-- ScientistNPC2 bench brain (npc-networking#14900/14908/14916), then `task port:queue -- ai`.
+- ScientistNPC2 bench brain: done (push 23). Next: `task port:queue -- ai`.
 - After the fix-speedup wave lands: merge master (ab-bytes cache makes controls cheap).
 
 ## Files read (push 13)

@@ -1,5 +1,5 @@
 //! What the client's water code sets as globals for the ocean draws (traced:
-//! research/il2cpp/water.md): the dumped look and settings (`Ocean::globals`), the camera
+//! docs/archive/il2cpp/water.md): the dumped look and settings (`Ocean::globals`), the camera
 //! matrices the water passes use, the lights, and features an offline frame has not (fog,
 //! volumetric fog, cloud shadows, tropical shore, culling volumes, interaction map) switched off.
 

@@ -13,25 +13,21 @@ Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't
 - gatherfarm-handover.md — gather/farm · plugins-handover.md — Oxide plugin host
 - harness-handover.md — vector harness (turret/sentry codes) · tooling-handover.md — replay/probe tooling
 - commerce-handover.md — signs/vending/farming breadth ports (rsf-deploy, rsf-farm)
-- core-handover.md — core-type breadth ports in rsf-server; index of research/core/*.md (one file per agent)
+- core-handover.md — core-type ports in rsf-server: passes, open items, gotchas (+ core/snapshot-order.md)
 
 ## Plans and designs (live)
 
-- porting-plan.md — system order, process rules · 11-parity-tooling.md — tooling plan
+- porting-plan.md — system order, process rules, built tooling
 - port-harness-design.md — vector harness design · physx-stage14-vehicles.md — PhysX vehicle bodies (not started)
 - boat-building-scope.md — PlayerBoat building scope (not started)
 
 ## Recon (reference; cited by docs/ or code)
 
-- 08-protocol-handshake.md — join handshake spec · 09-protobuf-pipeline.md — protobuf codegen
-- 10-transport.md — RakNet transport · 17-auth-users-moderation.md — auth, users, moderation
+- 08-protocol-handshake.md — join handshake spec · 17-auth-users-moderation.md — auth, users, moderation
 - 12-mod-compat.md — Oxide/Harmony compat goal · plugins-oxide-recon.md — Oxide internals
 - 12-client-assets.md — Unity bundle loading · 14-client-benchmark-scenes.md — client bench scenes
-- il2cpp/{clouds,clouds-temporal,clouds-upscale-kernel,grass,lod-distance,reflection-probe,sky-environment,
-  terrain-meld,water}.md — client formulas from GameAssembly.dll
 - ai/{brain-map,human-brain-map,human-nav-weapons,locomotion,tooling}.md — Gen1/Gen2 AI recon · bradley-recon.md
 - determinism-spike.md — T4 determinism record · physx-spike.md, physx-pruner.md — PhysX port records
-- physx-stage9…14.md — PhysX stage notes (summaries in docs/server/PHYSX.md; cited by rsf-physx sources)
 - iteration-speed.md + iteration-speed-{mine,regress,phases}.py — hunt-loop measurements 11-04/11-08 (cited by
   REPLAY.md § 4, BOTFARM-RUN.md § 3)
 
@@ -61,3 +57,15 @@ Shape: Start here / Tools / Live queue (+ Gotchas), ≤150 lines; rewrite, don't
 - spawn-handover.md — spawn line, merged into npc-handover.md
 - deploy-handover-1.md — signs … fix-deploy9 checkpoints
 - heli-handover.md — heli line, merged into events-handover.md
+
+## Deleted, moved or archived 2026-11-24 (see git history)
+
+- core/{breadth-r5,core-vectors-r6,bench-gaps-r6,core-tail,entities,items,players,world,exact-pass}.md —
+  per-agent core passes; open items folded into core-handover.md
+- 09-protobuf-pipeline.md — 10-17 protobuf design; superseded by docs/proto/PROTO-PIPELINE.md
+- 10-transport.md — 10-17 transport survey; verdicts in docs/net/RAKNET.md (§ Report 10 inferences, § Transport choice)
+- 11-parity-tooling.md — 10-17 tooling plan; every step built (porting-plan.md § Tooling)
+- 00-SYNTHESIS.md — rewritten to the live direction (the 10-17 synthesis is in git history)
+- Moved to docs/archive/: il2cpp/*.md (client formulas from GameAssembly.dll, idle since 10-29) →
+  docs/archive/il2cpp/; physx-stage9…14.md (summaries in docs/server/PHYSX.md) → docs/archive/physx/.
+  docs/archive/ holds cold records still cited by code; each file says why in its header.

@@ -7,8 +7,9 @@
 //! ```text
 //! replay probes-gen --vectors <system> [--fns A.B,C.D] [--packets out/packets/26139947]
 //!                   [--exclude data/vector-probes/server/exclude.txt] [--include …/include.txt]
-//!                   [--cap 200] [--when '{ prefab = "player.prefab" }'] [--out …/<system>.toml]
+//!                   [--cap 200] [--max N] [--when '{ prefab = "player.prefab" }'] [--out …/<system>.toml]
 //! ```
+//! `--max N`: each probe's `max` (records per arm; passive capture, docs/net/PROBES.md § Passive capture).
 //! `--when`: every probe's `when` (PROBES.md § When), verbatim: a hot fn records only the scenario's entities.
 //! Without `--fns`: the ported methods of `<packets>/<system>.json`. Each fn needs its own packet
 //! (`task rsre -- packet 26139947 A.B,C.D`): its closure is the fn's, not the system's.
@@ -221,7 +222,7 @@ fn list(items: &BTreeSet<String>) -> String {
     format!("[{}]", q.join(", "))
 }
 
-fn probe(fn_name: &str, k: &Keys, cap: u32, when: Option<&str>) -> String {
+fn probe(fn_name: &str, k: &Keys, cap: u32, max: Option<u32>, when: Option<&str>) -> String {
     let mut s = format!("[[probe]]\nfn = \"{fn_name}\"\nsave = true\nclock = true\nret = true\n");
     // the save keeps Euler angles only; the harness holds the real quaternion (vector/scope.rs)
     let mut state = k.state.clone();
@@ -240,6 +241,9 @@ fn probe(fn_name: &str, k: &Keys, cap: u32, when: Option<&str>) -> String {
     if let Some(w) = when {
         _ = writeln!(s, "when = {w}");
     }
+    if let Some(m) = max {
+        _ = writeln!(s, "max = {m}");
+    }
     _ = writeln!(s, "cap = {cap}\n");
     s
 }
@@ -254,6 +258,7 @@ pub fn main(system: &str, args: &[(String, String)]) -> Result<(), String> {
     let incl_path = get("include", "data/vector-probes/server/include.txt");
     let incl = include::parse(&std::fs::read_to_string(&incl_path).unwrap_or_default()).map_err(|e| format!("{incl_path}: {e}"))?;
     let cap: u32 = get("cap", "200").parse().map_err(|_| "--cap: a count")?;
+    let max: Option<u32> = args.iter().rev().find(|a| a.0 == "max").map(|a| a.1.parse().map_err(|_| "--max: a count")).transpose()?;
     let when = args.iter().rev().find(|a| a.0 == "when").map(|a| a.1.clone());
     let fns: Vec<String> = match args.iter().rev().find(|a| a.0 == "fns") {
         Some((_, v)) => v.split(',').map(str::trim).filter(|f| !f.is_empty()).map(str::to_owned).collect(),
@@ -275,7 +280,7 @@ pub fn main(system: &str, args: &[(String, String)]) -> Result<(), String> {
         let mut k = keys(&p, &excl, &type_name(this_ty));
         include::apply(&incl, f, &mut k);
         println!("{f}: state {} graph {} statics {} rng {} invokes {}", k.state.len(), k.graph.len(), k.statics.len(), k.rng, k.invokes);
-        body.push_str(&probe(f, &k, cap, when.as_deref()));
+        body.push_str(&probe(f, &k, cap, max, when.as_deref()));
         build = p.build;
     }
     let out = get("out", &format!("data/vector-probes/server/{system}.toml"));

@@ -1,6 +1,6 @@
 # rsf-physics — server physics queries
 
-M2 workstream W3 (docs/design/M2.md): our own query engine — no rigid bodies. Terrain heightfield,
+M2 workstream W3: our own query engine — no rigid bodies. Terrain heightfield,
 static prefab colliders in a BVH, dynamic entity colliders in a hash grid, Unity layer masks.
 
 ## API (`crates/rsf-physics`)

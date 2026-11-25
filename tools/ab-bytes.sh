@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
 # Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
-# usage: [AB_J=6] [AB_CACHE=0] tools/ab-bytes.sh <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
+# usage: [AB_J=6] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
 # this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
+# Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
+# summary.txt (`<verdict> <entry>`), <entry>.diff and {a,b}/<entry>/ run dirs of DIFF/ERROR entries only; a `same`
+# entry's run dirs are deleted at the end (~20 GB per full A/B otherwise). --keep-runs keeps every entry's.
 set -u
+while [ $# -gt 0 ]; do
+  case $1 in
+    --keep-runs) export AB_KEEP_RUNS=1; shift ;;
+    --out) AB_OUT=$(realpath -m "$2") && export AB_OUT; shift 2 ;;
+    *) break ;;
+  esac
+done
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
@@ -17,6 +27,11 @@ if [ -z "${AB_HELD:-}" ]; then
 fi
 log=$(mktemp -d)
 cache=out/ab-cache
+keep=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
+mkdir -p "$keep" || exit 2
+exec > >(tee "$keep/report.txt")
+teepid=$!
+: >"$keep/summary.txt"
 # other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs)
 export RSF_REGRESS_LEASE=$$
 release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
@@ -112,20 +127,23 @@ cause() {
   elif p=$(grep -m 1 -A 1 'panicked at' "$l"); then echo "panic: $(tr '\n' ' ' <<<"$p" | cut -c1-300) ($l)"
   else echo "$text: $(grep -v '^[[:space:]]*$' "$l" | tail -n 1 | cut -c1-300)"; fi
 }
-bad=0
-for e in "$@"; do
-  da=${dir_a[$e]:-} db=${dir_b[$e]:-}
+# judge <entry>: its block of the report; sets verdict[<entry>] = control|cached|same|DIFF|ERROR
+declare -A verdict
+judge() {
+  local e=$1 da=${dir_a[$1]:-} db=${dir_b[$1]:-} side v f same=1
   if [ -n "${skip[$e]:-}" ]; then
     echo "== $e control:${key_a[$e]}"
     echo "  same: this key's control passed earlier, not replayed"
-    continue
+    verdict[$e]=control
+    return
   fi
   if [ -n "${cached[$e]:-}" ]; then
     echo "== $e cached:${key_a[$e]} $db"
     cat "$log/$e.same"
     echo "  statediff: skipped (A outputs cached, all same)"
     control "$e" && passed "$e"
-    continue
+    verdict[$e]=cached
+    return
   fi
   if [ -z "$da" ] || [ -z "$db" ]; then
     echo "== $e: no run dir from $([ -z "$da" ] && echo "$a" || echo "$b")"
@@ -138,19 +156,53 @@ for e in "$@"; do
         *) echo "  $side: ${v:0:300}" ;;
       esac
     done
-    bad=1
-    continue
+    verdict[$e]=ERROR
+    return
   fi
   echo "== $e $da $db"
-  same=1
   # report.txt/report.json carry run-dir paths and timings: statediff covers their content
   for f in $(outputs "$da"); do
     if cmp -s "$da/$f" "$db/$f"; then echo "  same $f"
     # randlog "at" is the draw's caller file:line, which moves with any edit above it
     elif cmp -s <(at_file "$da/$f") <(at_file "$db/$f"); then echo "  same $f (except \"at\" line numbers)"
-    else echo "  DIFF $f"; bad=1; same=; fi
+    else echo "  DIFF $f"; same=; fi
   done
   "$b" statediff --ab "$da" "$db" 2>&1 | tail -n 4
   [ -n "$same" ] && control "$e" && passed "$e"
+  verdict[$e]=$([ -n "$same" ] && echo same || echo DIFF)
+}
+# settle <entry>: DIFF/ERROR (or --keep-runs) run dirs move to $keep/{a,b}/<entry>; a same entry's are deleted
+settle() {
+  local e=$1 side d
+  for side in a b; do
+    if [ $side = a ]; then d=${dir_a[$e]:-}; else d=${dir_b[$e]:-}; fi
+    [ -n "$d" ] && [ -d "$d" ] || continue
+    rm -f "$d/.lease"
+    case ${verdict[$e]}/${AB_KEEP_RUNS:-} in
+      DIFF/* | ERROR/* | */1) mkdir -p "$keep/$side" && mv "$d" "$keep/$side/$e" && mv "$d.log" "$keep/$side/$e.log" 2>/dev/null ;;
+      *) rm -rf "${d:?}" "${d:?}.log" ;;
+    esac
+  done
+  # an ERROR side has no run dir, only the per-entry log its line names
+  if [ "${verdict[$e]}" = ERROR ]; then
+    for side in a b; do
+      d=$(awk -v e="$e" '$1 == "ERROR" && $2 == e' "$log/$side" 2>/dev/null | grep -o '(see [^)]*)' | tail -n 1)
+      d=${d#(see }; d=${d%)}
+      [ -f "$d" ] && mkdir -p "$keep/$side" && cp "$d" "$keep/$side/$e.log"
+    done
+  fi
+  [ -d "$keep/a/$e" ] || [ -d "$keep/b/$e" ] && echo "  runs: $keep/{a,b}/$e"
+}
+bad=0
+for e in "$@"; do
+  judge "$e" >"$log/$e.block"
+  cat "$log/$e.block"
+  echo "${verdict[$e]} $e" >>"$keep/summary.txt"
+  case ${verdict[$e]} in DIFF | ERROR) bad=1; cp "$log/$e.block" "$keep/$e.diff" ;; esac
+  settle "$e"
 done
+echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
+# report.txt and the caller's log complete before we exit
+exec >&-
+wait "$teepid" 2>/dev/null
 exit $bad

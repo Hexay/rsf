@@ -1,7 +1,7 @@
 # Runtime-trace session 2 (tools/il2cpp/tracer): the fog floor per biome and time of day, and its
 # easing between scenes. Map 26139947 (out/m2-26139947); biome spots found from the map's biome
 # layer (dominant weight > 200, land): temperate noon floor 0.05, arid 0, arctic 0.35, jungle 0.05,
-# tundra 0.25 at noon and 0.55 at dawn/dusk (research/il2cpp/sky-environment.md). Order: each
+# tundra 0.25 at noon and 0.55 at dawn/dusk (docs/archive/il2cpp/sky-environment.md). Order: each
 # teleport changes the biome or the time band, so the trace's TOD_Fogginess series shows easing.
 
 [run]

@@ -1,2 +1,1 @@
 # V7: see vehicles-vendor2/known.txt (recorded in world load: PostInitShared's SetAttachedNPC)
-InvisibleVendingMachine.SetAttachedNPC vendor3#0 # V7

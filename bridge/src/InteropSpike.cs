@@ -10,7 +10,7 @@ namespace Rsf.Bridge
     /// <summary>
     /// Measures what the bridge design depends on, inside the real server process: call overhead
     /// per binding style, batched struct transfer, panic containment and shadow-copy reload.
-    /// See docs/spike/INTEROP-SPIKE.md.
+    /// See docs/archive/spike/INTEROP-SPIKE.md.
     /// </summary>
     internal static unsafe class InteropSpike
     {

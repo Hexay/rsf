@@ -39,7 +39,7 @@ pub fn dist_to_line_yz(start: V3, dir: V3, p: V3) -> f32 {
 pub const EYE_OFFSET: V3 = [0.0, 1.5, 0.0];
 pub const DUCK_OFFSET: V3 = [0.0, -0.6, 0.0];
 
-/// port: Rust.Ai.Gen2.SenseComponent.EyePosition
+/// port: Rust.Ai.Gen2.SenseComponent.get_EyePosition
 /// `scientist` = the owner is a `ScientistNPC2`, `ducked` its Reserved5 flag; else `CenterPoint()`.
 pub fn eye_position(scientist: bool, ducked: bool, position: V3, center: V3) -> V3 {
     if !scientist {
@@ -49,7 +49,7 @@ pub fn eye_position(scientist: bool, ducked: bool, position: V3, center: V3) -> 
     math::add(position, off)
 }
 
-/// port: Rust.Ai.Gen2.SenseComponent.EyeOffset
+/// port: Rust.Ai.Gen2.SenseComponent.get_EyeOffset
 pub fn eye_offset(scientist: bool, ducked: bool, position: V3, center: V3) -> V3 {
     math::sub(eye_position(scientist, ducked, position, center), position)
 }

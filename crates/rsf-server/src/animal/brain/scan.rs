@@ -28,6 +28,6 @@ pub(super) fn attachable(world: &World, ai: &Ai, animals: &[Entity]) -> bool {
     let live = world.resource::<crate::config::ServerConfig>().ai.live;
     animals.iter().any(|&e| {
         let Some(uid) = world.get::<Networkable>(e).filter(|_| world.get::<Brain>(e).is_none()).map(|n| n.id.0) else { return false };
-        (live && crate::animal::puppet::holds(world, uid) && class_of(world, ai, e).is_some_and(|p| live_class(&p))) || prefab_of(world, ai, e).is_some()
+        (live && crate::animal::puppet::holds(world, uid) && class_of(world, ai, e).is_some_and(|p| live_class(world, &p))) || prefab_of(world, ai, e).is_some()
     })
 }

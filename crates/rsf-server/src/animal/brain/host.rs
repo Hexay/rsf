@@ -49,6 +49,8 @@ pub struct Host {
     pub(super) state_pause: bool,
     /// `target`'s `GetMounted() != null` (the water cache's 0.5 m sample, guard_env.rs).
     pub(super) target_mounted: bool,
+    /// `InvokeRepeating(PlayServerTickAction, 0, 0)` (true) / `CancelInvoke` (false), in call order.
+    pub(super) montage_invokes: Vec<bool>,
 }
 
 /// [`Host::target_mounted`] for `target`.
@@ -134,6 +136,7 @@ impl Host {
             last_attacked: last_attacked_of(world, e),
             state_pause: false,
             target_mounted,
+            montage_invokes: Vec::new(),
         }
     }
 
@@ -143,54 +146,6 @@ impl Host {
         if let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) {
             a.tick(nav, Frame { dt: self.dt, smooth_dt: self.dt, time: self.now as f32 });
         }
-    }
-
-    /// `PlayServerTick`: the current clip's end stops it (unpausing the agent).
-    pub(super) fn montage_tick(&mut self) {
-        let Some(i) = self.parts.current else { return };
-        if self.parts.clips[i].rm.is_some() {
-            // TODO(exact): vanilla moves the owner in its InvokeRepeating(PlayServerTick, 0, 0) slot (InvokeHandler.LateUpdate,
-            // after the frame's whole FSM queue, bite.rs `land_due`); ours right after its own agent tick, so later brains see the moved pose
-            self.root_motion_tick(i);
-        } else {
-            self.parts.clips[i].m.tick(self.dt);
-        }
-        if !self.parts.clips[i].m.playing {
-            self.parts.current = None;
-            self.unpause(i);
-        }
-    }
-
-    /// port: Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick
-    /// The `rmData` branch for clip `i`: `Step` from the owner's pose, then `Agent.Move` by the
-    /// nav-space delta (`constrainToNavmesh`, which `Reset` sets) or the position, then the rotation.
-    #[crate::probe::hit]
-    fn root_motion_tick(&mut self, i: usize) {
-        let (mut loc, mut rot) = self.parts.agent.as_ref().map_or(self.pose, |a| (a.position, a.rotation));
-        let prefab = self.parts.prefab.clone();
-        let c = &mut self.parts.clips[i];
-        let Some(s) = c.rm.as_deref_mut() else { return };
-        let name = s.rm.as_ref().map(|d| d.name.clone()).unwrap_or_default();
-        let playing = s.step(&mut RmCurves::of(&prefab.curves, &name), self.dt, &mut loc, &mut rot, prefab.root_bone_local_z_offset);
-        c.m.elapsed = s.elapsed;
-        c.m.playing = playing;
-        let constrain = s.constrain_to_navmesh;
-        let mut env = super::predator_ground::GroundEnv { physics: None, dt: self.dt };
-        let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) else {
-            // TODO(exact): an owner without an agent or navmesh (vanilla's `Agent.Move` throws without one)
-            self.pose = (loc, rot);
-            return;
-        };
-        if constrain {
-            let delta = math::sub(a.world_to_nav_space(loc, &env), a.world_to_nav_space(a.position, &env));
-            // a lone unbatched move: vanilla's `transformBatchActive` is false outside path following
-            let mut batch = rsf_ai::agent::batch::TransformBatch::default();
-            let mut m = rsf_ai::agent::moves::Moving { agents: std::slice::from_mut(a), batch: &mut batch, navs: &[nav], alive: |_: usize| true };
-            m.move_by(0, Some(0), delta, &mut env);
-        } else {
-            a.position = loc;
-        }
-        a.rotation = rsf_ai::agent::rotation::store_rotation(rot);
     }
 
     pub(super) fn unpause(&mut self, clip: usize) {
@@ -203,18 +158,29 @@ impl Host {
     /// An untargetable target is cleared and forgotten.
     #[crate::probe::hit]
     pub(super) fn find_target(&mut self) -> Option<Facts> {
-        let s = &mut self.parts.senses;
-        if s.can_target(self.target.as_ref(), self.now) {
+        if find_target(&mut self.parts, self.target.as_ref(), self.now) {
             return self.target.clone();
         }
-        if let Some(t) = s.target {
-            self.parts.sight.memory.remove(t);
-        }
-        s.clear_target();
         self.target = None;
         None
     }
+}
 
+/// `Senses.FindTarget` with `target` = the target's facts: false clears an untargetable one (and
+/// its memory).
+pub(super) fn find_target(parts: &mut Parts, target: Option<&Facts>, now: f64) -> bool {
+    let s = &mut parts.senses;
+    if s.can_target(target, now) {
+        return true;
+    }
+    if let Some(t) = s.target {
+        parts.sight.memory.remove(t);
+    }
+    s.clear_target();
+    false
+}
+
+impl Host {
     /// port: Rust.Ai.Gen2.Trans_TargetInRange.EvaluateInternal
     /// (`TimeToPredict` and `MaxHeightDifference` are 0 in BasicAnimalFsm.)
     #[crate::probe::hit]

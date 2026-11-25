@@ -56,10 +56,14 @@ pub fn set_is_on(world: &mut World, e: Entity, on: bool) {
     }
 }
 
-/// port: TorchWeapon.UseFuel — the owner item loses 1/12 condition (no NPC fire manager).
+/// port: TorchWeapon.UseFuel — the owner item loses 1/12 condition, then NpcFireManager.Move.
 #[crate::probe::hit]
 pub fn use_fuel(world: &mut World, e: Entity) {
-    owner_item_lose_condition(world, e, FUEL_TICK);
+    let owned = super::held::owner_player(world, e).is_some() && world.get::<Held>(e).is_some();
+    if owned {
+        owner_item_lose_condition(world, e, FUEL_TICK);
+        crate::animal::brain::fire::move_entity(world, e);
+    }
 }
 
 /// port: ToggleableLightWeapon.OnHeldChanged — a holstered (Disabled) light goes out. It does

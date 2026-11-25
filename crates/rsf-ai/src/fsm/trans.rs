@@ -38,7 +38,8 @@ pub enum TransKind<L, P> {
     /// port: Rust.Ai.Gen2.Trans_Triggerable.EvaluateInternal
     /// port: Rust.Ai.Gen2.Trans_Triggerable.OnStateEnter
     /// port: Rust.Ai.Gen2.Trans_Triggerable.OnStateExit
-    /// port: Rust.Ai.Gen2.Trans_Triggerable.Triggered
+    /// port: Rust.Ai.Gen2.Trans_Triggerable.get_Triggered
+    /// port: Rust.Ai.Gen2.Trans_Triggerable.set_Triggered
     Triggerable { triggered: bool, param: Option<P> },
     /// port: Rust.Ai.Gen2.Trans_TriggeredWithin.EvaluateInternal
     /// port: Rust.Ai.Gen2.Trans_TriggeredWithin.OnStateEnter

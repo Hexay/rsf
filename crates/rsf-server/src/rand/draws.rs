@@ -102,8 +102,8 @@ impl Draws {
 
     /// The generator for `site`'s current call and that call's index, opening the next one (of
     /// this scope's) when the last is done or another scope's. A labelled caller that drew its
-    /// call to the end and opens the next is a spill: ours draws more than vanilla's call did, so
-    /// the next caller lands a call late; it is logged and counted where it starts.
+    /// call to the end is a spill (ours draws more than vanilla's call did): it draws on past the
+    /// call's end, so the next caller (a SubFill's next population) still opens its own call.
     pub(super) fn generator(&mut self, site: &str) -> Option<(&mut UnityRandom, usize)> {
         for p in std::mem::take(&mut self.pending) {
             if p != site {
@@ -113,17 +113,18 @@ impl Draws {
         let (cursor, scope) = (self.cursor, self.scope);
         let s = self.sites.get_mut(site)?;
         let want = if s.tagged { scope } else { 0 };
-        if s.live.as_ref().is_none_or(|(g, end, tag)| g.s == *end || (s.tagged && *tag != want)) {
-            let ran_out = s.live.as_ref().is_some_and(|(g, end, _)| g.s == *end);
+        let ran_out = s.live.as_ref().is_some_and(|(g, end, _)| g.s == *end);
+        let spill = ran_out && self.label_site == site && !self.label.is_empty() && s.labels.last() == Some(&self.label);
+        if spill && let Some((_, end, _)) = s.live.as_mut() {
+            self.spills += 1;
+            tracing::warn!(target: "rsf_server::rand", "spill: {site} call {} ({}) drawn to its end; its caller draws on past it (not vanilla's draws) until the next opens", s.opened - 1, self.label);
+            // no xorshift state is all zeros: the call stays live until its caller's next `enter`
+            *end = [0; 4];
+        } else if s.live.as_ref().is_none_or(|(g, end, tag)| g.s == *end || (s.tagged && *tag != want)) {
             let i = if s.tagged { s.calls.iter().position(|c| c.1 == want)? } else { 0 };
             let ((s0, s1), tag) = s.calls.remove(i)?;
             s.live = Some((UnityRandom::from_state(s0), s1, tag));
             s.opened += 1;
-            let prev = s.labels.last().cloned().unwrap_or_default();
-            if ran_out && self.label_site == site && !self.label.is_empty() && prev == self.label {
-                self.spills += 1;
-                tracing::warn!(target: "rsf_server::rand", "spill: {site} call {} ({prev}) drawn to its end; {} draws on into call {}, so the next caller starts a call late", s.opened - 2, self.label, s.opened - 1);
-            }
             if self.label_site == site {
                 tracing::debug!(target: "subfill", "open {site} call {} for {}", s.opened - 1, self.label);
             }

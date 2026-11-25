@@ -97,11 +97,15 @@ static void cp_line(char** tok, int n, char* base) {
         if (type == 0) g[1] = f(tok[t++]);
         else if (type == 2) { g[1] = f(tok[t++]); g[2] = f(tok[t++]); }
         else if (type == 3) { for (int i = 0; i < 3; i++) g[1 + i] = f(tok[t++]); }
-        else if (type == 4) {
+        else if (type == 4 || type == 5) {
             unsigned char* m = cp_meshes[s];
             memset(m, 0, 0x50);
             g[1] = g[2] = g[3] = 1; g[7] = 1; // PxMeshScale identity: scale 1, rotation (0, 0, 0, 1)
+            int four = 4;
+            memcpy(sh->geom, &four, 4);
             sh->geom[0x28] = (unsigned char)atoi(tok[t++]);
+            // 5: a scaled convex, its PxMeshScale (scale xyz, rotation xyzw) after the flags
+            if (type == 5) for (int i = 0; i < 7; i++) g[1 + i] = f(tok[t++]);
             for (int i = 0; i < 6; i++) { float v = f(tok[t++]); memcpy(m + 0x20 + 4 * i, &v, 4); }
             int nv = atoi(tok[t++]);
             for (int i = 0; i < 3 * nv; i++) cp_verts[s][i] = f(tok[t++]);

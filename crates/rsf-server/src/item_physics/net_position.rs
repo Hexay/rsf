@@ -89,6 +89,7 @@ pub fn tick(t: &mut PositionTick) -> bool {
 /// kinematic here) the position; outside `ValidBounds`, `OnInvalidPosition` kills it instead.
 #[crate::probe::hit]
 fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
+    crate::animal::brain::fire::move_entity(world, e);
     crate::entity::net_cache::invalidate(world, e);
     if world.get::<crate::entity::groups::GlobalBroadcast>(e).is_none() && !crate::entity::valid_bounds::test(world, e) {
         crate::entity::kill::kill(world, e);
@@ -98,4 +99,5 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
     try_schedule_group_update(&mut world.entity_mut(e), now);
     let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(now, |c| c.0) } else { now };
     send_position_at(world, e, stamp);
+    crate::animal::brain::food::transform_changed(world, e);
 }
