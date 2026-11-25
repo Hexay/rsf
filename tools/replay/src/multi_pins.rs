@@ -30,11 +30,17 @@ pub fn build(
     names: &Names,
     (live_save, uid_base): (bool, Option<u64>),
     probe_bites: Option<Vec<animals::Bite>>,
+    draws_from: Option<f64>,
 ) -> Value {
     let (plan, span) = (&g.merged, &g.span);
+    // Draws from vanilla's start save on (save_gap::save_unix), not the start mark.
+    let draw_span = &crate::plan::Life {
+        finish_loading: draws_from.map_or(span.finish_loading, |t| span.finish_loading.min(t - plan.session.start)),
+        ..span.clone()
+    };
     let mut w = world::runtime_world_since(plan, span, saved, names, uid_base);
     world::apply_spawn_records(&mut w, spawns, plan, span);
-    let subfill_ids = draws::subfill_ids(rand, plan, span, spawns);
+    let subfill_ids = draws::subfill_ids(rand, plan, draw_span, spawns);
     let mut gives = Vec::new();
     let mut consumes = Vec::new();
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();
@@ -110,7 +116,7 @@ pub fn build(
         "consumes": consumes.into_iter().map(|x| x.1).collect::<Vec<_>>(),
         "launches": pins::launches(plan, span, names),
         "fireballs": fire::fireballs(plan, span, names).into_iter().filter(|f| !spreads.iter().any(|s| s.uid == f.uid)).collect::<Vec<_>>(),
-        "draws": draws::for_life(rand, plan, span),        "ballista_ticks": aim_ticks::for_life(aim, plan, span),
+        "draws": draws::for_life(rand, plan, draw_span),        "ballista_ticks": aim_ticks::for_life(aim, plan, span),
         "ballista_sends": aim_ticks::sends(aim, plan, span, names),
         "animals": a,
         "lookups": pins::lookups(plan, span, names),
@@ -147,8 +153,8 @@ pub fn build(
     // json!'s recursion limit caps the literal's keys.
     let rest = [
         ("contacts_sends", json!(contacts)),
-        ("draw_tags", json!(draws::tags_for_life(rand, plan, span))),
-        ("draw_tag_times", json!(draws::tag_times(rand, plan, span, g.origin()))),
+        ("draw_tags", json!(draws::tags_for_life(rand, plan, draw_span))),
+        ("draw_tag_times", json!(draws::tag_times(rand, plan, draw_span, g.origin()))),
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
         ("inventory_periods_by_user", json!(periods)),

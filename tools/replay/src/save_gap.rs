@@ -33,6 +33,14 @@ pub fn preroll(start: Clocks, end: Clocks, span: f64) -> Option<(f64, &'static s
     Some(((d - span).max(0.0), clock))
 }
 
+/// Vanilla's start save on the capture's unix clock: the last ClockTap record of a frame at or
+/// before the save's `Time.time` (`start.time`). Calls after it and before the start mark run in
+/// ours' preroll (social2-lootcountdowns-s23: a loot refresh 0.54 s before the mark).
+pub fn save_unix(clocks: &[crate::clock_ticks::Rec], start: Clocks) -> Option<f64> {
+    let save = start.time? as f32;
+    clocks.iter().filter(|r| r.tt.is_some_and(|tt| f32::from_bits(tt) <= save)).map(|r| r.t).max_by(f64::total_cmp)
+}
+
 /// How far a save's realtime runs ahead of its `Time.time` (`rsf_server::sim::RealTimeSkew`).
 pub fn real_skew(c: Clocks) -> Option<f64> {
     Some(c.real? - c.time?)
