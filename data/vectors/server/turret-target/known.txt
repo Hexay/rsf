@@ -4,7 +4,7 @@
 # T4 probe limit: Reload's HasReserveAmmo reads totalAmmo, which the probe does not record (ours' bench node: 0)
 # T5 open: TargetScan/SetTarget timers (nextShotTime +0.1/+1, lastScanTime) differ, not traced
 # T7 as AutoTurret.IdleTick server-turrets#1: forward/LookRotation chain ulps
-# T8 open: NPCAutoTurret.Ignore true in vanilla, false in ours for this target type
+# T8 fixed (fix-sentryignore): ours' Ignore read `this` as the target; now `(turret, player)` by class
 # T9 open: the map ElevatorLiftStatic's live save has no elevatorLift; ours writes one
 # T11 open: kill-tick SetTarget(null): vanilla's nextVisCheck stays 0, ours sets it (dead target), not traced
 # T12 open: SetTarget's lastTargetAimOffset (AimOffset of the new target) differs, target pose source not traced
