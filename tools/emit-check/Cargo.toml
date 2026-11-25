@@ -1,0 +1,17 @@
+# Type-checks out/emit/rsf-server against its generated traits. tools/emit-server.sh copies this crate
+# to out/emit/check/ and builds it there: its own workspace, so its lockfile and target stay untracked.
+[package]
+name = "emit-check"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+rsf-emit = { path = "../../../crates/rsf-emit" }
+rsf-physics = { path = "../../../crates/rsf-physics" }
+rsf-unity = { path = "../../../crates/rsf-unity" }
+
+[workspace]
