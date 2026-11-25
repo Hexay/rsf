@@ -83,7 +83,7 @@ first, then the ScientistNPC2/Jellyfish bench skips, then `task port:queue -- ai
   and #1507 have no target and should reach the body. #4784 has a target, so it skips on the gap.
 - ScientistNPC2 Tick vectors (#14900 …): ScientistNPC2 isn't an animal-brain class. Its live
   brain is npc/sci2 (Scientist2FSM, `+rsf.npc.live`). The bench's Gen2 senses attach only via
-  data/ai classes, so the Sci2 bench brain needs its own attach. Next item.
+  data/ai classes, so the Sci2 bench brain needs its own attach. Done in push 23.
 
 ## Proof log
 
@@ -258,6 +258,24 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   gen2.json.bak-20261124-gen2fsm). Proof: master 3a6f1cc23's binary, base tree at master, all 223:
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
+
+## Push 23 (3f4c59968): ScientistNPC2 bench brain (pure)
+
+- Vanilla NPCNetworking.Tick (NPCNetworking.cs:40) reads `Senses.GetEyeTransform`,
+  `Agent.desiredSwimDepth`, `Senses.FindTarget`: the shared Gen2 components, also on a
+  ScientistNPC2. The three vectors (npc-networking#14900/14908/14916) have no Target.
+- `animal::brain::gen2`: `Gen2 { senses, sight, agent }` and `with_gen2`, over an animal Brain
+  or a `Sci2Brain` (`npc::sci2::with_gen2`). The traced queries (sense_component.rs), the
+  NPCNetworking invoke and the bench's field set/read (vector.rs, vector_sense.rs) use it.
+- `npc::sci2::bench_attach`: `init_shared` (factored out of `attach`) with the agent on the bench
+  navmesh. Gotcha: the agent's rotation must be the pre's recorded quaternion
+  (`bounds::rotation_of`). `euler(transform.rotation)` was 3 ulps off LookDirection.
+- Sci2 `Parts` gain `senses`/`sight` as SenseComponent.InitShared leaves them (allies spawn time).
+  Live scientists never read them. TODO(exact): Scientist2's sense fields (gen2.json team,
+  timeToForgetSightings 300, vision) aren't in data/ai; its SenseComponent.Tick isn't ported.
+- Proof: NPCNetworking.Tick 26 pass / 0 skip (was 23 / 3). All server vectors: 2010 pass / 211 known /
+  0 fail (was 2007). Byte A/B (A 3164c26e2's binary = ed57644f8,
+  B 3f4c59968): control 2011 same, A/B 228/228, 2011 same, 0 DIFF, statediff 0.
 
 ## Live switch (push 22): `rsf.wolf.live`, opt-in
 
@@ -512,7 +530,7 @@ Steps at the call, each against vanilla's order (one shared helper on the host, 
 - A/B can't see it: `prefab_of` gives no predator a brain until the live switch.
 - Then the live switch: drop `is_predator` from `prefab_of`/`live_class` (mod.rs); A/B all,
   trace every changed entry with aicmp/firstdiv/statediff.
-- ScientistNPC2 bench brain (npc-networking#14900/14908/14916), then `task port:queue -- ai`.
+- ScientistNPC2 bench brain: done (push 23). Next: `task port:queue -- ai`.
 - After the fix-speedup wave lands: merge master (ab-bytes cache makes controls cheap).
 
 ## Files read (push 13)
