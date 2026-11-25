@@ -206,6 +206,25 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
     `cars`.
   - hurt-load / hurt-crude recaptured (the new tags). Bench RSF_VECTORS=Hurt on the staged dump: 144 pass, 2 known
     (#48/#97, Vis order), 0 fail. On the installed dump: #158 passes, #136 is known until the install.
+- Push 8 (the two TODO(exact)s on the Hurt path, plus OnDied's).
+  - Sync by change tick: car_sync `synced` re-places every owner whose chain (owner up to the car) had a pose
+    component (`Transform`, `Parented`, `StoredRotation`) assigned since the body's last sync (`Car::synced_tick`, a
+    Bevy change tick), which is how Unity's transform-change dispatch treats any assignment. That replaces the camper's
+    `mark_moved` queue. The bench stamps the baseline before the call (`mark_all_synced`: the probe read pre synced);
+    an unstamped body (0, the vector's setters reset it) counts as synced, because the bench checks held pre keys
+    before the call.
+  - Re-attach: `Body::detached` keeps what a deactivation took. `refresh_car` runs RefreshConditional's SetActive in
+    index order; an off→on conditional re-attaches its detached colliders whose every holding conditional is active
+    at that point (PhysX attachShape appends), in their order under it [inferred: the same order as the detach
+    rounds], then one mass round each. A box is placed from the transforms; another kind keeps its stored pose,
+    else `unimplemented!` when its chain moved since the last sync.
+  - ModularCar.OnDied: DismountAllPlayers (BaseVehicle's) and ModularCarCodeLock.RemoveLock (code cleared in
+    `DiskOnly`, `hasLock` off in `Restored`, network update), in vanilla's order.
+  - Install A/B (staged vs installed vehiclemodules, one HEAD binary, B via an env wrapper): 0 DIFF of 228. A
+    positive control (B with no file) DIFFs vehicles3-deepsea (it has a fuel-tank car), so the env reaches the replay
+    children.
+  - Bench, installed / staged: Hurt 143 pass + 3 known / 144 + 2, 0 fail; TrySpawnExplosion 4 + 2 known on both.
+    #49/#98 are not stale (the Hurt filter never ran them).
 
 ## Files read
 
@@ -223,9 +242,9 @@ Steps 1–3c done (pushes 2–5). Capture: scratchpad car-sim/capture.sh under `
 rust-builds/26139947-car-sim, port 29560, TAP_BIN out/car-sim/tap-bin); hurt-load needs the private save + .map in
 out/car-sim/veh26r6 (tap-run copies both). Regenerate tomls with `probes-gen --fns` in the HEAD toml's fn order.
 - Step d1 claim: once the staged vehiclemodules.json is installed (a merge-wave data install, full A/B: a fuel-tank
-  car's module now has conditionals and colliders), drop hurt-crude #136 from known.txt. Before claiming
-  ModularCar.ModuleHurt / BaseVehicleModule.Hurt, settle the TODO(exact)s on their path: car_sync `mark_moved` (only
-  the camper's child poses queue) and `conditional_off` (no re-attach on activation).
+  car's module now has conditionals and colliders; installer out/car-sim/install-vehiclemodules.sh), drop hurt-crude
+  #136 from known.txt and claim ModularCar.ModuleHurt / BaseVehicleModule.Hurt. Left on their path: `Car::body`'s
+  live-server TODO(exact) (only a vector sets it, step d2).
 - Queued (census handover): BaseEntity.GetLocalVelocity on RHIBs (data/vectors/server/passive-gather, 18 known):
   BaseVehicle's `rigidBody.linearVelocity`, needs the probe key, a setter and a body velocity.
 - Step d2: integration, then WheelCollider. Live servers: `Car::body` is set only by vectors (TODO(exact)).
