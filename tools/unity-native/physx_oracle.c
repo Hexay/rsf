@@ -11,12 +11,9 @@
 //   "ac invMass invI cmass body2World accs F T step"   PxRigidDynamic eFORCE + Rigidbody reads (oracle_rigid.c)
 //   "sg cmass pose"                                    PxRigidDynamic::setGlobalPose (oracle_rigid.c)
 //   "sc cmass body2World newCmass"                     PxRigidDynamic::setCMassLocalPose (oracle_rigid.c)
-<<<<<<< HEAD
 //   "ma mass com? com n shapes…"                       PxRigidBodyExt::setMassAndUpdateInertia (oracle_mass.c)
 //   "rp center nc levels… nb levels…"                  BoxCollider's shape pose in its body (oracle_pose.c)
-=======
 //   "bn/bc/bd/bm/bh/bq …"                              BVHPruner's b2 tree insert/remove/move (oracle_b2.c)
->>>>>>> origin/master
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
 // the live Gu::HeightField and geometry words, the samples pointer patched to our copy.
 #define _GNU_SOURCE
@@ -143,12 +140,9 @@ static int load_hf(const char* samples_path, const char* terrain_path) {
 }
 
 #include "oracle_rigid.c"
-<<<<<<< HEAD
 #include "oracle_mass.c"
 #include "oracle_pose.c"
-=======
 #include "oracle_b2.c"
->>>>>>> origin/master
 
 int main(int argc, char** argv) {
     const char* so = argc > 1 ? argv[1] : "/srv/agents/work/rust-builds/26139947/UnityPlayer.so";
