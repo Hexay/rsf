@@ -324,10 +324,24 @@ Before the team data: 27/17, 7/4, 14/5.
   227 equal, 0 worse; elsewhere coverage only).
 - TODO(exact) in `age::fire`: AdvanceAgeStage (grow up, die of old age) is not ported.
 
-## Open
+## Round 10 item 5 (a fresh spawn's record, livestock-spawninit)
 
-- Item 5: fresh spawns (FillPopulations' fill sheep, livestock-spawninit) still lack the
-  livestockAnimal record's needs, homePosition, lineStem, nameLocale and the dung timer (id 4).
+- `livestock/record.rs`: ServerInit writes rsf-ai's `Livestock::save` record onto the spawn, so the
+  save's passes (needs `clocks::save`, `familiarity::save`, `persist::clocks` timers) move it on as a
+  loaded one's. `livestock/timers.rs`: invoke-backed PersistentTimer start/save in
+  `PersistentTimerSet.Register` order (2, 3, 1, 4, 5, 6); age and dung (`livestock/dung.rs`) use it.
+- `record::save`: LivestockAnimal.Save writes `livestockAnimal` only `forDisk`. Ours networked the
+  loaded record all along (a loaded sheep's first snapshot 218 B → 132 B; vanilla 137 B).
+- A/B 40aa00a38 → 9d8185f32, 228 entries: L1 22 better, 206 equal, 0 worse; livestock-spawninit
+  state≠ 416→79 (the 25 fill sheep's records match), livestock-firstsnap-r1 103→45, -r2 110→63.
+  21 ratcheted; livestock-spawninit not (shared out/regress rand.jsonl re-pinned elsewhere).
+- Left on livestock-spawninit: 3 sheep's lineStem (the syncVars name gap), `curious` (not ported),
+  and console spawns 32248/32323's homePosition.y (ours 3.66/3.89 = svspawn's pos, vanilla 3.99997
+  for both: svspawn → CreateEntity places no snap, so the move is engine-side on instantiate;
+  unverified which component).
+- TODO(exact) in `dung::fire`: DropDung (SpawnDung, StartDungTimer's restart draw).
+
+## Open
 
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
   (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
