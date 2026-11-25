@@ -65,7 +65,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// The `PersistentTimer.Start`s `ServerInit` made (InitAging, InitDung), from this step's `Time.time`.
 // TODO(exact): Sheep.ServerInit's shear timer (6) and the pregnancy/breed timers have no invoke yet
-fn start_timers(world: &mut World, e: Entity, timers: &[(i32, f32)]) {
+pub(super) fn start_timers(world: &mut World, e: Entity, timers: &[(i32, f32)]) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     for &(id, secs) in timers {
         match id {
@@ -78,7 +78,7 @@ fn start_timers(world: &mut World, e: Entity, timers: &[(i32, f32)]) {
 
 /// `AutoSaveSyncVars`' bytes onto the record the snapshot carries, then `QueueSyncVar` of each var
 /// `ServerInit`'s setters changed.
-fn write_sync_vars(world: &mut World, e: Entity, l: &Livestock, sheep: bool, out: Outputs) {
+pub(super) fn write_sync_vars(world: &mut World, e: Entity, l: &Livestock, sheep: bool, out: Outputs) {
     let mut bytes = Vec::new();
     let mut env = WorldEnv { world, e, night: false, writes: false, pre_spawn: true, out: Outputs::default() };
     if sheep {

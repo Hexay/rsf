@@ -67,9 +67,18 @@ internal sealed partial class Translator
             ps.Add((v.Index < 0 || decl.StartsWith('&') ? "" : "mut ") + name + ": " + decl);
             if (_s.Cells.Contains(v)) body.AppendLine($"    let {name} = std::rc::Rc::new(std::cell::Cell::new({name}));");
         }
-        var sig = $"pub fn {Names.EmittedFn(m)}<C: Cx>({string.Join(", ", ps)})" + (_ret == Rt.Unit ? "" : " -> " + SafeName(_ret, m.ReturnType));
-        // the decompiler rebuilt the state machine's body: its leaves don't return the Task/IEnumerator
-        refuse ??= fn.IsAsync ? "async method" : fn.IsIterator ? "YieldReturn (iterator method)" : null;
+        var ret = _ret == Rt.Unit ? "" : " -> " + SafeName(_ret, m.ReturnType);
+        var sig = $"pub fn {Names.EmittedFn(m)}<C: Cx>({string.Join(", ", ps)})" + ret;
+        // the decompiler rebuilt the state machine's body: its leaves don't return the Task/IEnumerator,
+        // and its parameters are the state machine's, so the stub takes the method's own
+        if (fn.IsAsync || fn.IsIterator)
+        {
+            refuse ??= fn.IsAsync ? "async method" : "YieldReturn (iterator method)";
+            var own = new List<string> { "cx: &mut C" };
+            if (!m.IsStatic) own.Add("this: C::R");
+            own.AddRange(m.Parameters.Select(p => ParamType(p.Type).Decl is var d && d.StartsWith('&') ? $"{Names.Ident(p.Name)}: {d}" : $"mut {Names.Ident(p.Name)}: {d}"));
+            sig = $"pub fn {Names.EmittedFn(m)}<C: Cx>({string.Join(", ", own)})" + ret;
+        }
         if (refuse is not null) return header + sig + " { " + Todo(refuse) + " }\n";
         DeclareLocals(fn, body);
         EmitContainer(_body);

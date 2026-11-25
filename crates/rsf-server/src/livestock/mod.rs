@@ -14,6 +14,7 @@ pub mod convars;
 pub mod dung;
 pub mod familiarity;
 pub mod genes;
+mod grow;
 pub mod herd;
 pub mod husbandry;
 pub mod init;

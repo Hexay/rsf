@@ -146,6 +146,7 @@ namespace Rsf.Truth
             o.Run("npcs", NpcDump.Npcs);
             o.Run("gen2", Gen2Dump.Gen2);
             o.Run("livestockspecials", LivestockDump.Specials);
+            o.Run("livestockspecies", LivestockDump.Species);
             o.Run("bones", BoneDump.Bones);
             o.Run("doornav", DoorNavDump.DoorNav);
             o.Run("doorposes", DoorPoseDump.DoorPoses);

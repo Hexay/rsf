@@ -41,6 +41,7 @@ pub mod excavator;
 pub mod mailbox;
 pub mod livestock;
 pub mod livestock_params;
+pub mod livestock_species;
 pub mod livestock_specials;
 pub mod loot;
 pub mod medical;
@@ -192,6 +193,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     if let Ok(text) = read(livestock_specials::FILE) {
         truth.prefabs.livestock_specials = livestock_specials::from_json(&text)?;
+    }
+    if let Ok(text) = read(livestock_species::FILE) {
+        truth.prefabs.livestock_species = livestock_species::from_json(&text)?;
     }
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;
