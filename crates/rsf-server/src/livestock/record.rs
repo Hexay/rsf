@@ -7,10 +7,11 @@ use bevy_ecs::prelude::*;
 use rsf_ai::livestock::Livestock;
 use rsf_ai::livestock::persist::{PersistEnv, Saved};
 use rsf_proto::generated::global::NetworkableId;
-use rsf_proto::generated::protobuf::{LivestockAnimal, LivestockNeed};
+use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAnimal, LivestockNeed};
 use rsf_proto::generated::unityengine::Vector3;
 
 use super::world_env::{Outputs, WorldEnv};
+use crate::entity::save::SaveInfo;
 use crate::entity::saved::Restored;
 
 /// Only `Livestock::save` drives a `WorldEnv` as its `PersistEnv`; the host writes timers and
@@ -48,6 +49,14 @@ fn proto_of(s: &Saved) -> LivestockAnimal {
         home_position: Vector3 { x, y, z },
         breeding_paused: s.breeding_paused,
         ..Default::default()
+    }
+}
+
+/// port: LivestockAnimal.Save — `livestockAnimal` only `if (info.forDisk)`: the network form has none.
+#[crate::probe::hit]
+pub fn save(info: SaveInfo, msg: &mut ProtoEntity) {
+    if !info.for_disk {
+        msg.livestock_animal = None;
     }
 }
 
