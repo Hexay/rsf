@@ -213,7 +213,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
         ent.insert(LimitNetworking);
     }
     // Gotcha: the load runs before `Prefabs` is a resource, so `insert_prefab_global_broadcast`'s hook misses here.
-    if info.global_broadcast.is_some() {
+    if super::regroup::prefab_global_broadcast(info) {
         ent.insert(super::groups::GlobalBroadcast);
     }
     if super::colliders::root_body(info) {

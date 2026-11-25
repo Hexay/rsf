@@ -27,9 +27,14 @@ pub fn insert_prefab_global_broadcast(world: &mut bevy_ecs::world::DeferredWorld
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
         return;
     };
-    if world.get_resource::<Prefabs>().and_then(|p| p.get(prefab)).is_some_and(|i| i.global_broadcast.is_some()) {
+    if world.get_resource::<Prefabs>().and_then(|p| p.get(prefab)).is_some_and(prefab_global_broadcast) {
         world.commands().entity(e).insert(super::groups::GlobalBroadcast);
     }
+}
+
+/// The prefab's serialized `globalBroadcast`: spawned (the hook above) and restored (`saved::spawn`) entities start with it.
+pub fn prefab_global_broadcast(info: &crate::truth::PrefabInfo) -> bool {
+    info.global_broadcast.is_some()
 }
 
 /// port: BaseEntity.UpdateNetworkGroup — global broadcast: its global group; a parent ref that no
