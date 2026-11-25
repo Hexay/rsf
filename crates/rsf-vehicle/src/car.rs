@@ -38,11 +38,13 @@ pub struct Car {
     pub death: crate::modular_inventory::CarDeath,
     /// The car Rigidbody's PhysX mass and force state. TODO(exact): only a vector sets it; ours has no live car body.
     pub body: rsf_physics::rigid::body::Body,
+    /// The server world's change tick at `body`'s last transform sync (rsf-server vehicle/car_sync.rs).
+    pub synced_tick: u32,
 }
 
 impl Default for Car {
     fn default() -> Self {
-        Self { seats: Vec::new(), modules: Vec::new(), last_engine_on_time: 0.0, last_set_engine_state: EngineState::Off, death: Default::default(), body: Default::default() }
+        Self { seats: Vec::new(), modules: Vec::new(), last_engine_on_time: 0.0, last_set_engine_state: EngineState::Off, death: Default::default(), body: Default::default(), synced_tick: 0 }
     }
 }
 
