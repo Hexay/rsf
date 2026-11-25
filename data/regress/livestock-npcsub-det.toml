@@ -1,4 +1,4 @@
-note = "det vanilla, walking viewer: 18 start-None puppets enter its subscription batch; det-twice B/C (REPRO.md § det-twice)"
+note = "det vanilla, one bot walking on bigmap's beach: 18 in-window spawns, per-send sf and step tt; det-twice B/C (REPRO.md § det-twice)"
 source = "out/livestock/det/B"
 
 [replay]
