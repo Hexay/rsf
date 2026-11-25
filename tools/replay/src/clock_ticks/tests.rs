@@ -37,6 +37,20 @@ fn sends_join_their_turret_and_batches_split_per_id_on_the_pins_clock() {
 }
 
 #[test]
+fn a_start_marks_pre_roll_goes_before_the_slices_frames_and_moves_their_indices() {
+    let run = |clock: &str, f: i64, tt: u32, dts: Vec<u32>| Rec { f: Some(f), tt: Some(tt), dts, ..rec(14.0, clock, None, vec![], None) };
+    let save = Rec { rt: Some(8), ..rec(15.0, "save_rt", Some(5), vec![], None) };
+    // the slice's run (frames 10..) is also the ring's last; the older ones reach frame 10
+    let recs = [run("frames", 10, 7, vec![5, 6]), save, run("frames_pre", 2, 3, vec![1, 2]), run("frames_pre", 8, 4, vec![3, 4, 5]), run("frames_pre", 10, 7, vec![5, 6])];
+    let v = value(&recs, 10.0);
+    assert_eq!(v["frames"], json!([1, 2, 3, 4, 5, 6]));
+    assert_eq!(v["frame_runs"], json!([[0, 3], [2, 4], [4, 7]]));
+    assert_eq!(v["frames_pre"], json!(4));
+    assert_eq!(v["save_rt"]["5"][0]["fi"], json!(6));
+    assert!(v.get("frames_pre").is_some() && value(&recs[..2], 10.0).get("frames_pre").is_none());
+}
+
+#[test]
 fn seen_writes_join_their_run_and_save_reads_keep_their_order() {
     let rel = Rec { user: Some(76), rt: Some(9), ..rec(13.0, "relations", None, vec![], Some(4)) };
     let seen = Rec { user: Some(76), pairs: vec![[77, 10]], ..rec(13.0, "seen", None, vec![], None) };

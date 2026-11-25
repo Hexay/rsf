@@ -33,11 +33,14 @@ pub fn print(tap: &Path, top: usize) -> Result<(), String> {
 /// Each frame's realtime (f32 bits) at `HalloweenDungeon.Update`, index for index with
 /// `clock_ticks`' `frames`; empty when a run predates the field.
 pub fn frame_realtimes(recs: &[Rec]) -> Vec<u32> {
+    let all: Vec<&Rec> = recs.iter().collect();
+    let pre = super::pre_roll::selected(&all);
+    let slice = recs.iter().filter(|r| r.clock == "frames" && r.tt.is_some()).map(|r| (r, r.dts.len()));
     let mut out = Vec::new();
-    for r in recs.iter().filter(|r| r.clock == "frames" && r.tt.is_some()) {
+    for (r, n) in pre.into_iter().chain(slice) {
         let Some(mut rt) = r.rt.filter(|_| r.drts.len() + 1 == r.dts.len()) else { return Vec::new() };
         out.push(rt);
-        for d in &r.drts {
+        for d in r.drts.iter().take(n.saturating_sub(1)) {
             rt = rt.wrapping_add(*d);
             out.push(rt);
         }
