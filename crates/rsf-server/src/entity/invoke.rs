@@ -155,6 +155,16 @@ impl Invokes {
 /// `StartBonusGame`) replace a pending call.
 pub fn schedule(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     let at = world.resource::<SimTime>().seconds() + delay;
+    schedule_at(world, e, kind, at);
+}
+
+/// [`schedule`] from a caller's `Time.time` `now` (a pinned tick's `tt`, not this step's clock):
+/// due at `now + delay`.
+pub fn schedule_from(world: &mut World, e: Entity, kind: Invoke, now: f32, delay: f32) {
+    schedule_at(world, e, kind, now + delay);
+}
+
+fn schedule_at(world: &mut World, e: Entity, kind: Invoke, at: f32) {
     let mut inv = world.get::<Invokes>(e).cloned().unwrap_or_default();
     if kind.keeps_first() && inv.0.iter().any(|(_, k)| *k == kind) {
         return;

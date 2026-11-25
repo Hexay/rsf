@@ -7,7 +7,7 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAcquaintance};
 
-use super::husbandry::TRUST;
+use super::husbandry::trust;
 use crate::clocks::pins::Tick;
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex};
@@ -68,11 +68,10 @@ impl Familiarity {
 
     /// port: LivestockAnimal.CreditFamiliarity
     #[crate::probe::hit]
-    pub fn credit(&mut self, now: f32, user: u64, seconds: f32) {
+    pub fn credit(&mut self, now: f32, user: u64, seconds: f32, max_trust: f32) {
         if user == 0 || mathf::approximately(seconds, 0.0) {
             return;
         }
-        let max_trust = TRUST[3];
         let slots = self.slots.get_or_insert([Acquaintance::default(); MAX_ACQUAINTANCES]);
         let mut free = None;
         let mut weakest = 0;
@@ -115,12 +114,12 @@ impl Familiarity {
     /// port: LivestockAnimal.TickFamiliarity — `elapsed` is `lastFamiliarityTick`, reset with
     /// `lastNeedsTick` in the same job: the needs tick's dt. Whether any acquaintance decayed.
     #[crate::probe::hit]
-    pub fn tick(&mut self, now: f32, elapsed: f32) -> bool {
+    pub fn tick(&mut self, now: f32, elapsed: f32, max_trust: f32) -> bool {
         let Some(slots) = self.slots.as_mut().filter(|_| elapsed > 0.0) else { return false };
         let forget = elapsed / FORGET_SCALE;
         let mut decayed = false;
         for a in slots.iter_mut() {
-            if a.user != 0 && a.seconds < TRUST[3] && now - a.credited > TRUSTED_NEARBY_TIMEOUT {
+            if a.user != 0 && a.seconds < max_trust && now - a.credited > TRUSTED_NEARBY_TIMEOUT {
                 a.seconds -= forget;
                 decayed = true;
                 if a.seconds <= 0.0 {
@@ -129,7 +128,7 @@ impl Familiarity {
             }
         }
         let p = &mut self.probation;
-        if p.user != 0 && p.seconds < TRUST[3] && now - self.probation_credited > TRUSTED_NEARBY_TIMEOUT {
+        if p.user != 0 && p.seconds < max_trust && now - self.probation_credited > TRUSTED_NEARBY_TIMEOUT {
             p.seconds -= forget;
             if p.seconds <= 0.0 {
                 *p = Acquaintance::default();
@@ -163,13 +162,16 @@ fn state(world: &mut World, e: Entity) -> Option<Mut<'_, Familiarity>> {
     world.get_mut::<Familiarity>(e)
 }
 
-/// port: LivestockAnimal.RefreshHusbandryClocks — the `IsLeadable` flag. Not ported: what
-/// becoming leadable starts (`DecayStarted`, `StartAgeTimerIfIdle`'s `Random.Range`).
+/// port: LivestockAnimal.RefreshHusbandryClocks — the `IsLeadable` flag; leadable, `age::on_leadable`
+/// (`now`: the caller's `Time.time`).
 #[crate::probe::hit]
-fn refresh_husbandry_clocks(world: &mut World, e: Entity) {
-    let leadable = world.get::<Familiarity>(e).is_some_and(|f| f.any_at(TRUST[2]));
+fn refresh_husbandry_clocks(world: &mut World, e: Entity, now: f32) {
+    let leadable = world.get::<Familiarity>(e).is_some_and(|f| f.any_at(trust(world)[2]));
     if crate::base::flags::has(world, e, LEADABLE) != leadable {
         super::herd::set_networked_flag(world, e, LEADABLE, leadable);
+    }
+    if leadable {
+        super::age::on_leadable(world, e, now);
     }
 }
 
@@ -178,10 +180,11 @@ fn refresh_husbandry_clocks(world: &mut World, e: Entity) {
 pub fn add_pinned(world: &mut World, id: u64, at: f32, tick: &Tick) {
     let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
     let (Some(user), Some(seconds)) = (tick.other, tick.dt()) else { return };
+    let max_trust = trust(world)[3];
     if let Some(mut f) = state(world, e) {
-        f.credit(at, user, seconds);
+        f.credit(at, user, seconds, max_trust);
     }
-    refresh_husbandry_clocks(world, e);
+    refresh_husbandry_clocks(world, e, at);
 }
 
 /// The needs queue's `TickFamiliarity` (a live animal) at `at`, `dt` after its last.
@@ -189,8 +192,9 @@ pub fn tick(world: &mut World, e: Entity, at: f32, dt: f32) {
     if world.get::<Familiarity>(e).is_none() && world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).is_none_or(|l| l.acquaintances.is_empty()) {
         return;
     }
-    if state(world, e).is_some_and(|mut f| f.tick(at, dt)) {
-        refresh_husbandry_clocks(world, e);
+    let max_trust = trust(world)[3];
+    if state(world, e).is_some_and(|mut f| f.tick(at, dt, max_trust)) {
+        refresh_husbandry_clocks(world, e, at);
     }
 }
 
