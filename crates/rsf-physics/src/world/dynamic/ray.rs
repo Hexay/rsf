@@ -54,4 +54,14 @@ impl DynamicSet {
         }
         self.resolve(ids, |_| true)
     }
+
+    /// The body colliders a ray (`radius` 0) or sphere sweep from `dist` meets, in the dynamic pruner's
+    /// order (`Bodies::cast`); `hit` may shrink the distance.
+    pub(crate) fn cast_bodies(&self, origin: Vec3, dir: Vec3, dist: f32, radius: f32, mut hit: impl FnMut(DynamicHandle, &Collider, &mut f32)) {
+        self.bodies.cast(origin, dir, dist, radius, |index, d| {
+            if let Some((h, c)) = self.live(index as u32) {
+                hit(h, c, d);
+            }
+        });
+    }
 }

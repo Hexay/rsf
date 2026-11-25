@@ -1,0 +1,163 @@
+//! The generated table (`out/emit/rsf-server-core/table.rs`) as vector invokers: arguments decoded
+//! as the hand ports' invokers decode them (`vector::Dec`), `this` as an [`H::Ent`], the emitted body
+//! run on [`EcsCx`], its return encoded as theirs (`vector::ret_json`).
+
+use bevy_ecs::prelude::{Entity, World};
+
+use super::bind::{EcsCx, H};
+use super::emitted::*;
+use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _, V};
+use crate::vector::{Json, Vector};
+
+/// A vector call of an emitted body (`vector::Invoker::call`'s shape).
+pub type Call = fn(&mut World, &Vector) -> Result<Option<Json>, String>;
+
+/// An emitted fn's return as the hand port's probe records it.
+pub trait Ret {
+    fn v(&self) -> Option<V>;
+
+    fn json(&self, world: &World) -> Option<Json> {
+        crate::vector::ret_json(world, self.v())
+    }
+}
+
+impl Ret for () {
+    fn v(&self) -> Option<V> {
+        None
+    }
+}
+
+macro_rules! probed_ret {
+    ($($t:ty),*) => {$(
+        impl Ret for $t {
+            fn v(&self) -> Option<V> {
+                (&crate::probe::Arg(self)).probe_arg()
+            }
+        }
+    )*};
+}
+probed_ret!(bool, i8, u8, i16, u16, i32, u32, i64, u64, f32, f64, rsf_physics::Vec3, rsf_physics::Quat);
+
+impl Ret for H {
+    fn v(&self) -> Option<V> {
+        let e: Option<Entity> = match *self {
+            H::Ent(e) => Some(e),
+            H::Null => None,
+            H::Str(s) => return Some(V::Str(s.to_string())),
+        };
+        (&crate::probe::Arg(&e)).probe_arg().or_else(|| (&crate::probe::EntOf(&e)).probe_ent())
+    }
+}
+
+/// The `+rsf.trace` record `#[port(this = …)]` opens for `tag`, so the emitted body's callees
+/// nest under it as the hand port's do (`rsf_vectors::check::Trace`).
+fn open_record(world: &World, tag: &'static str, this: H) -> Option<crate::probe::Call> {
+    let e = match this {
+        H::Ent(e) => Some(e),
+        _ => None,
+    };
+    crate::probe::open(tag, true, e.is_none(), || None, |s| {
+        if let Some(e) = e {
+            s.ent = crate::probe::ent(world, e);
+            s.user = crate::probe::user(world, e);
+        }
+    })
+}
+
+/// A decoded argument as the emitted fn takes it (`table.rs` kinds, `rsre emit`'s `Rt`).
+pub trait FromDec<D> {
+    fn from_dec(d: D) -> Self;
+}
+
+impl FromDec<Option<Entity>> for H {
+    fn from_dec(d: Option<Entity>) -> Self {
+        H::of(d)
+    }
+}
+
+macro_rules! same_dec {
+    ($($t:ty),*) => {$(
+        impl FromDec<$t> for $t {
+            fn from_dec(d: $t) -> Self {
+                d
+            }
+        }
+    )*};
+}
+same_dec!(bool, i8, u8, i16, u16, i32, u32, i64, u64, f32);
+
+/// `table.rs` kind names → (decoded type, emitted type).
+#[allow(non_camel_case_types, dead_code)]
+mod kinds {
+    pub type I8 = i8;
+    pub type U8 = u8;
+    pub type I16 = i16;
+    pub type U16 = u16;
+    pub type I32 = i32;
+    pub type U32 = u32;
+    pub type I64 = i64;
+    pub type U64 = u64;
+    pub type Bool = bool;
+    pub type F32 = f32;
+    pub type Ref = Option<bevy_ecs::prelude::Entity>;
+    pub type ByRef = ();
+    pub type Unsupported = ();
+}
+
+/// Runs `body`; a binding gap or an emitter `todo!` comes back as a skip reason, not a failure.
+fn guarded<R>(body: impl FnOnce() -> R) -> Result<R, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)).map_err(|p| {
+        let s = p.downcast_ref::<String>().map(String::as_str).or_else(|| p.downcast_ref::<&str>().copied()).unwrap_or("");
+        if s.starts_with(rsf_emit::UNBOUND) || s.starts_with("not yet implemented: emit") {
+            s.chars().take(120).collect()
+        } else {
+            std::panic::resume_unwind(p)
+        }
+    })
+}
+
+// an `unrunnable` row's arg kinds have no decoder, so its body must not mention them
+macro_rules! call_body {
+    (unrunnable, $f:ident, $name:literal, $w:ident, $vec:ident, $($v:ident $p:literal : $t:ident),*) => {{
+        let _ = ($w, $vec);
+        Err("emit: a parameter or return has no Rust type".into())
+    }};
+    ($kind:ident, $f:ident, $name:literal, $w:ident, $vec:ident, $($v:ident $p:literal : $t:ident),*) => {{
+        #[allow(unused_imports)]
+        use crate::vector::{DecArg as _, DecSkip as _};
+        let mut dcx = crate::vector::Cx::new(&*$w, $vec);
+        let this = call_body!(@this $kind, dcx);
+        $(let $v = (&crate::vector::Dec::<kinds::$t>::new()).dec(&mut dcx, $p)?;)*
+        let rec = open_record($w, $name, this);
+        let r = guarded(|| {
+            let cx = &mut EcsCx::new($w);
+            call_body!(@call $kind, $f, cx, this, $(FromDec::from_dec($v)),*)
+        })?;
+        crate::probe::exit(rec, || r.v());
+        Ok(r.json($w))
+    }};
+    (@this this, $dcx:ident) => { H::Ent((&crate::vector::Dec::<Entity>::new()).dec(&mut $dcx, "__this")?) };
+    (@this static, $dcx:ident) => { H::Null };
+    (@call this, $f:ident, $cx:ident, $this:expr, $($a:expr),*) => { $f($cx, $this, $($a),*) };
+    (@call static, $f:ident, $cx:ident, $this:expr, $($a:expr),*) => {{ let _ = $this; $f($cx, $($a),*) }};
+}
+
+macro_rules! emit_table {
+    ($($name:literal => $f:ident, $kind:ident, ($($v:ident $p:literal : $t:ident),*);)*) => {
+        /// The emitted fn for vanilla `f`, as a vector [`Call`].
+        #[allow(unreachable_patterns, unused_variables, unused_mut, clippy::let_unit_value, clippy::unit_arg)]
+        pub fn get(f: &str) -> Option<Call> {
+            Some(match f {
+                $($name => {
+                    fn call(w: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+                        call_body!($kind, $f, $name, w, v, $($v $p : $t),*)
+                    }
+                    call as Call
+                })*
+                _ => return None,
+            })
+        }
+    };
+}
+
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-core/table.rs"));

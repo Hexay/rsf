@@ -24,6 +24,8 @@ default = []
 steam = ["dep:steamworks", "dep:steamworks-sys"]
 # `+rsf.physx 1`: dropped items as PhysX 4.1.2 bodies (builds PhysX from source; research/physx-spike.md).
 physx = ["dep:rsf-physx"]
+# `rsre emit` core binding: generated bodies from out/emit/rsf-server-core (untracked) over the ECS (src/emit, research/emit/CORE.md)
+emit = ["dep:rsf-emit"]
 
 [dependencies]
 bevy_ecs = { version = "0.20.0", default-features = false, features = ["std"] }
@@ -50,6 +52,7 @@ rsf-port = { path = "../rsf-port" }
 rsf-proto = { path = "../rsf-proto" }
 rsf-raknet = { path = "../rsf-raknet" }
 rsf-unity = { path = "../rsf-unity" }
+rsf-emit = { path = "../rsf-emit", optional = true }
 # The per-function vector harness (`vector/`, tests/vectors.rs).
 rsf-vectors = { path = "../rsf-vectors" }
 rustc-hash = "2.1.3"

@@ -5,6 +5,7 @@
 # command runs directly; a nested flock on the same file would block forever.
 # heavy (HEAVY_SLOTS, default 1) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
+# Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
 # build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
 # install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) and the head takes whichever slot
 # frees first.
