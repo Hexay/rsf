@@ -224,7 +224,7 @@ pub(super) fn take_back(world: &mut World, ai: &mut Ai, lent: bool) {
     }
 }
 
-/// port: ServerMgr.Update's "NpcManagers.Tick" — NpcFireManager.Tick, NpcNoiseManager.Tick,
+/// ServerMgr.Update's "NpcManagers.Tick" — NpcFireManager.Tick, NpcNoiseManager.Tick,
 /// right before the FSM work queue. TODO(exact): NpcCoverManager.Tick (no cover manager hosted).
 pub(super) fn tick(world: &mut World) {
     with(world, |m, w| {
