@@ -51,9 +51,7 @@ pub fn discharge(world: &mut World, e: Entity, id: u64) {
     let (damage, self_frac) = super::with_io(world, |io| rsf_io::tesla::discharge(io, id));
     let Some(p) = position(world, e) else { return };
     let eyes = p + rotation_of(world, e).rotate(v3(0.0, DAMAGE_EYES_Y, 0.0));
-    let mut inside = world.resource::<Physics>().clone().world.overlap_owners(&Volume::Sphere { center: p, radius: TRIGGER_RADIUS }, &QueryFilter::mask(TRIGGER_LAYERS));
-    inside.sort_unstable();
-    inside.dedup();
+    let inside = world.resource::<Physics>().clone().world.overlap_owners_ordered(&Volume::Sphere { center: p, radius: TRIGGER_RADIUS }, &QueryFilter::mask(TRIGGER_LAYERS));
     let targets: Vec<Entity> = inside.into_iter().filter_map(|o| world.resource::<NetIndex>().0.get(&NetId(o)).copied()).collect();
     for t in targets {
         if world.get::<crate::combat::hurt::Combat>(t).is_none() && world.get::<crate::entity::player::Player>(t).is_none() {

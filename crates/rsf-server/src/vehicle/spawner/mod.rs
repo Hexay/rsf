@@ -45,9 +45,7 @@ pub fn get_vehicle_occupying(world: &World, spawner: Entity) -> Option<Entity> {
     let d = def(world, spawner)?;
     let (at, _) = spawn_point(world, spawner, &d);
     let volume = rsf_physics::Volume::Sphere { center: at, radius: d.occupy_radius };
-    let mut ids = world.resource::<crate::physics::Physics>().world.overlap_owners(&volume, &QueryFilter::mask(d.occupy_layer));
-    ids.sort_unstable();
-    ids.dedup();
+    let ids = world.resource::<crate::physics::Physics>().world.overlap_owners_ordered(&volume, &QueryFilter::mask(d.occupy_layer));
     let index = &world.resource::<crate::entity::NetIndex>().0;
     ids.into_iter().filter_map(|id| index.get(&crate::entity::NetId(id)).copied()).find(|&e| is_spawn_user(world, e))
 }

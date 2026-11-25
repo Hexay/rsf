@@ -1,13 +1,12 @@
 //! port: Sq::AABBTree's build (GuAABBTreeBuild.cpp `subdivide`/`split`, SqAABBTree.cpp
-//! `progressiveBuild`/`flatten`) and Sq::AABBTreeUpdateMap. Only the topology and the leaves'
-//! primitive arrays are kept: the overlap order needs nothing else (node boxes are refit before
-//! every query and never change which leaves a conservative test reaches).
-//! TODO(exact): node bounds and refit, for ray/sweep traversal order over the dynamic tree.
+//! `progressiveBuild`/`flatten`) and Sq::AABBTreeUpdateMap. Node boxes and their refit:
+//! `tree_refit.rs`; the ray/sweep walk over them: `ray.rs`.
 
 use std::collections::VecDeque;
 
 use super::Box3;
 use super::pool::INVALID;
+use super::tree_refit::{vmax, vmin};
 
 /// `NB_OBJECTS_PER_NODE` (SqAABBPruner.cpp:61).
 pub(crate) const LIMIT: u32 = 4;
@@ -33,6 +32,12 @@ pub(crate) struct Tree {
     pub(crate) nodes: Vec<Node>,
     pub(crate) indices: Vec<u32>,
     pub(crate) total_prims: u32,
+    /// `mBV` by node.
+    pub(crate) bv: Vec<Box3>,
+    /// `mParentIndices` (the root is its own parent).
+    pub(crate) parents: Vec<u32>,
+    /// `mRefitBitmask`.
+    pub(crate) marked: Vec<bool>,
 }
 
 /// An in-progress build over a snapshot of the pool's boxes (`mBuilder` + `mNewTree`'s stack).
@@ -70,9 +75,8 @@ impl Build {
             let (b, c) = (&self.boxes[p as usize], &self.cache[p as usize]);
             for k in 0..3 {
                 means[k] += c[k];
-                min[k] = min[k].min(b.min[k]);
-                max[k] = max[k].max(b.max[k]);
             }
+            (min, max) = (vmin(min, b.min), vmax(max, b.max));
         }
         let node = &mut self.nodes[at as usize];
         (node.min, node.max) = (min, max);
@@ -154,7 +158,7 @@ impl Build {
 
     /// PhysX:AABBTree.buildEnd / flatten — runtime nodes in allocation order.
     pub(crate) fn finish(self) -> Tree {
-        let nodes = self
+        let nodes: Vec<Node> = self
             .nodes
             .iter()
             .map(|n| match n.pos {
@@ -162,7 +166,16 @@ impl Build {
                 None => Node::Leaf { start: n.node_index, nb: n.nb },
             })
             .collect();
-        Tree { nodes, indices: self.indices, total_prims: self.total_prims }
+        let mut parents = vec![0; nodes.len()];
+        for (i, n) in nodes.iter().enumerate() {
+            if let Node::Inner { pos } = *n {
+                parents[pos as usize] = i as u32;
+                parents[pos as usize + 1] = i as u32;
+            }
+        }
+        let bv = self.nodes.iter().map(|n| Box3 { min: n.min, max: n.max }).collect();
+        let marked = vec![false; nodes.len()];
+        Tree { nodes, indices: self.indices, total_prims: self.total_prims, bv, parents, marked }
     }
 }
 

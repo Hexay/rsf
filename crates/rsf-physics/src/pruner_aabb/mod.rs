@@ -11,14 +11,23 @@ mod core;
 mod incremental;
 mod incremental_rotate;
 mod pool;
+mod ray;
 mod step;
 #[cfg(test)]
 mod tests;
 mod tree;
+mod tree_refit;
 
 use crate::math::Aabb;
 use pool::{INVALID, Pool};
+pub use ray::sphere_sweep_box;
 use tree::{Build, LIMIT, Tree, TreeMap};
+
+/// `mNewTree`: building progressively, then (from BUILD_NEW_MAPPING) flattened.
+enum NewTree {
+    Building(Build),
+    Built(Tree),
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Box3 {
@@ -59,7 +68,7 @@ pub struct AabbPruner {
     pool: Pool,
     tree: Option<Tree>,
     tree_map: TreeMap,
-    new_tree: Option<Build>,
+    new_tree: Option<NewTree>,
     nb_cached: u32,
     progress: Stage,
     rebuild_rate: u32,
@@ -68,8 +77,10 @@ pub struct AabbPruner {
     nb_calls: u32,
     needs_new_tree: bool,
     uncommitted: bool,
-    /// `mNewTreeFixups`: removals while a new tree builds (`mToRefit` only fixes boxes: not kept).
+    /// `mNewTreeFixups`: removals while a new tree builds.
     fixups: Vec<(u32, u32)>,
+    /// `mToRefit`: pool indices updated in BUILD_NEW_MAPPING / BUILD_FULL_REFIT (`release` keeps it, as PhysX does).
+    to_refit: Vec<u32>,
     bucket: core::Core,
     /// `PrunerExt::mDirtyList` (with its bitmap as `dirty_set`).
     dirty: Vec<Handle>,
@@ -97,6 +108,7 @@ impl AabbPruner {
             needs_new_tree: false,
             uncommitted: false,
             fixups: Vec::new(),
+            to_refit: Vec::new(),
             bucket: core::Core::default(),
             dirty: Vec::new(),
             dirty_set: Vec::new(),
@@ -176,6 +188,7 @@ impl AabbPruner {
             self.needs_new_tree = true;
             let node = self.tree_map.get(pool_index);
             if node != INVALID {
+                tree.mark(node);
                 if pool_index != last {
                     self.bucket.relocate(pool_index, last);
                 }
@@ -205,14 +218,19 @@ impl AabbPruner {
             self.pool.boxes[i] = self.dirty_bounds[h as usize];
         }
         self.uncommitted = true;
-        if self.tree.is_none() {
-            return;
-        }
+        let Some(tree) = &mut self.tree else { return };
         self.needs_new_tree = true;
+        let staged = matches!(self.progress, Stage::NewMapping | Stage::FullRefit);
         for &h in &dirty {
             let pool_index = self.pool.index(h);
-            if self.tree_map.get(pool_index) == INVALID {
-                self.bucket.update(pool_index, &self.pool.boxes);
+            match self.tree_map.get(pool_index) {
+                INVALID => {
+                    self.bucket.update(pool_index, &self.pool.boxes);
+                }
+                node => tree.mark(node),
+            }
+            if staged {
+                self.to_refit.push(pool_index);
             }
         }
     }

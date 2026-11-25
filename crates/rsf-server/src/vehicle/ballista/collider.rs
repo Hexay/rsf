@@ -23,7 +23,7 @@ pub fn toggle(world: &mut World, e: Entity, active: bool) {
         return;
     }
     let Some(collider) = placed(world, e) else { return };
-    let h = phys.world.add_dynamic(collider);
+    let h = crate::entity::collider_bodies::add(world, e, &phys, collider);
     world.entity_mut(e).insert(ToggledCollider(h));
 }
 
