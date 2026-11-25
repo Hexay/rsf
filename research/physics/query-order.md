@@ -221,6 +221,26 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
     item_drop has a root Rigidbody, so their colliders now sort after statics and move in place. Not
     scored against vanilla: no idmap pairing for window-spawned items.
 
+## Dynamic ray walk (push 5, pure): `pruner_aabb::{ray, tree_refit}`
+
+- `AabbPruner::cast(origin, dir, &mut dist, sweep_extents, hit)`: AABBPruner.raycast/sweep: `AABBTreeRaycast`
+  (GuAABBTreeQuery.h:126-245) over the main tree, then the bucket core's trees 0 and 1 (each walk starts a fresh
+  `RayAABBTest` at the current distance). Both children hit: `dot(c1 − c0, 2·dir) > 0` (summed `(x+z)+y`) → child 0
+  first, child 1 pushed. A leaf of 2+ prims box-tests each against the pool box; a hit shrinks the distance and the
+  test's segment. `sphere_sweep_box` = ShapeData's pruner AABB (`(0 + r)·1.01`, then centre/extents).
+- Main-tree boxes: build boxes (`minps/maxps` as `subdivide`), `markNodeForRefit` on in-tree updates and removals,
+  `refitMarkedNodes` at every commit (highest index first; empty leaf = (E, −E), E = √(0.25e33)). The rebuild's
+  staging as SqAABBPruner.cpp:380-500/600-670: the progressive build flattens at NEW_MAPPING, whose fixups so far
+  invalidate the new tree before FULL_REFIT's `fullRefit` (pool boxes); later fixups mark + invalidate at the swap;
+  updates during NEW_MAPPING/FULL_REFIT queue in `mToRefit` (marked at the swap; `release` keeps it). Updates in
+  LAST_FRAME aren't recorded, so the new tree keeps their stale box until the next mark (PhysX's behaviour).
+- Oracle: crates/rsf-physx `pruner-order-check --casts N` (`rsfpx_pruner_cast`: the real `AABBPruner::raycast` /
+  `sweep` with a callback shrinking the distance on a third of the payloads, splitmix64). Rays from ±30 m around a
+  cluster, mostly aimed through it, 10 % unbounded; half sphere sweeps r 0.05–4. 65 seeds × 3,000 steps × 12 casts
+  per query step: 334,620 casts, 2,105,300 visits, visit order and final distance bit-equal, sweep box bit-equal to
+  ShapeData's; the full-order and subsequence overlap checks still equal on every seed. (A first run caught the
+  child order inverted.)
+
 ## Capture requests (queued; need a vanilla server)
 
 1. Dynamic AABBPruner layout: extend tools/truth `PxPruner.cs` to the AABBPruner (vtable GOT 0x222e228;
@@ -236,9 +256,8 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   CreateProxy on add, DestroyProxy on remove, slot 3 (inflate + MoveProxy) on move; casts walk them in the
   tree, overlaps sort static hits by child1-first DFS position. Only worlds with a dump change (m2).
   TODO(exact): the dump's own entity leaves are the capture's, not ours.
-- AABBTree ray walk order for bodies (GuAABBTreeQuery.h:165-245 `AABBTreeRaycast`, the bucket pruner's
-  raycast/sweep): needs node boxes + refit in `pruner_aabb::tree`, `Gu::RayAABBTest`; oracle: extend
-  crates/rsf-physx cpp/pruner_oracle.cpp with raycast/sweep and a distance-shrinking callback.
+- Wire `AabbPruner::cast` into `World::cast` for body colliders (replacing their overlap-order visit in
+  `DynamicSet::near_ray`); non-body entity colliders keep slot order until the b2 wiring.
 
 ## Files read
 
