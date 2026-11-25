@@ -20,6 +20,23 @@ use crate::math::unity as u;
 /// `MLRS.FLAG_FIRING_ROCKETS`, `FLAG_HAS_AIMING_MODULE`.
 pub const FIRING: i32 = flags::RESERVED6;
 pub const HAS_MODULE: i32 = flags::RESERVED8;
+/// port: MLRS.get_HasAimingModule
+#[crate::probe::hit]
+pub fn has_aiming_module(world: &World, e: Entity) -> bool {
+    flags::has(world, e, HAS_MODULE)
+}
+
+/// port: MLRS.get_IsFiringRockets
+#[crate::probe::hit]
+pub fn is_firing_rockets(world: &World, e: Entity) -> bool {
+    flags::has(world, e, FIRING)
+}
+
+/// `MLRS.CanBeUsed`.
+pub fn can_be_used(world: &World, e: Entity) -> bool {
+    rsf_vehicle::air_misc_port::mlrs_can_be_used(flags::get(world, e))
+}
+
 /// `MLRS.brokenDownMinutes`.
 const BROKEN_DOWN_MINUTES: f32 = 20.0;
 const FIXED_DT: f32 = 0.0625;
@@ -178,7 +195,7 @@ pub fn fixed_update(world: &mut World) {
 
 fn quiet_realign(world: &mut World, e: Entity) {
     let Some(mut m) = world.get::<Mlrs>(e).cloned() else { return };
-    if flags::has(world, e, flags::BROKEN) || flags::has(world, e, FIRING) {
+    if flags::has(world, e, flags::BROKEN) || is_firing_rockets(world, e) {
         return;
     }
     realign(world, e, &mut m, false);
@@ -214,8 +231,7 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, now: f32) {
     }
     let ammo_before = m.ammo;
     fire::update_storage_state(world, e, &mut m);
-    let usable = flags::has(world, e, HAS_MODULE) && !flags::has(world, e, flags::BROKEN);
-    if usable && crate::vehicle::mount::mounted_on(world, e).is_some() {
+    if can_be_used(world, e) && crate::vehicle::mount::mounted_on(world, e).is_some() {
         let w = |a: f32| f64::from(a);
         let fwd = (w(m.up_down) * 75.0 * w(FIXED_DT)) as f32;
         let right = (w(m.left_right) * 75.0 * w(FIXED_DT)) as f32;
@@ -224,7 +240,7 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, now: f32) {
         p.x = (w(p.x) + w(right)) as f32;
         aim::set_user_target_hit_pos(world, &mut m, p);
     }
-    if !flags::has(world, e, FIRING) {
+    if !is_firing_rockets(world, e) {
         realign(world, e, &mut m, true);
     }
     let changed = !u::eq_v(m.user_target, m.last_sent.0) || !u::eq_v(m.true_hit, m.last_sent.1) || m.ammo != ammo_before;

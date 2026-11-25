@@ -44,6 +44,8 @@ probes patched 1,533 methods.
 - Installed: `data/vectors/server/passive-gather/`, the 131 fns with a pass or a fail (2.6 MB). Its
   `known.txt` names each fail's class. The skip-only files are mostly large `pre` graphs
   (`BaseNetworkable.Spawn` alone is 34 MB).
+- `BaseNetworkable.SendNetworkUpdateImmediate` was recaptured alone with its viewers
+  (`net.group.subscribers.*.player`) and a corpse's `parentEnt` (include.txt): 6/19 → 15/20 pass.
 - The second capture's skips: arg not recorded (427 vectors), no invoker (397), signature (327),
   not ported (319), pre field not settable (297).
 

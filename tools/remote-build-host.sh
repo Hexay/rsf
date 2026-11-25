@@ -21,7 +21,8 @@ benched() {
   return 1
 }
 export PATH=$HOME/.cargo/bin:$PATH RUSTUP_TOOLCHAIN=1.99.0 CARGO_HOME=$R/.cargo SCCACHE_DIR=$R/sccache \
-  SCCACHE_SERVER_PORT=4227 SCCACHE_CACHE_SIZE=25G RSF_RUSTC_SLOT=remote
+  SCCACHE_SERVER_PORT=4227 SCCACHE_CACHE_SIZE=25G RSF_RUSTC_SLOT=remote \
+  RSF_REMOTE_HEAVY=$R/heavy.lock RSF_REMOTE_HEAVY_LOG=$J/heavy.log
 mode=${1:-}
 shift
 case $mode in

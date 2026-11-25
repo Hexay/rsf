@@ -7,7 +7,6 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
-use rsf_physics::Vec3;
 
 use super::{Brain, aim, realtime, scan, schedule, tick, with_brain};
 use crate::clocks::pins::Turret;
@@ -62,7 +61,7 @@ pub fn frame(world: &mut World, turrets: &mut HashMap<u64, Turret>, now: f32) {
         let online = scan::is_online(world, e);
         let aim_dir = with_brain(world, e, |w, b| {
             if !online {
-                b.aim_dir = Vec3::UP;
+                aim::offline_tick(b);
             }
             let dt = (rt - b.last_server_tick) as f32;
             b.last_server_tick = rt;

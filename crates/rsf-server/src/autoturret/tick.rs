@@ -70,7 +70,7 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
     if crate::clocks::sentry::scan::alive(world, t) {
         b.last_offset = aim_offset(world, t);
     }
-    let pk = ctx::flags(world, e) & rsf_io::graph::RESERVED1 != 0;
+    let pk = super::scan::peacekeeper(world, e);
     fire::fire_attached_gun(world, e, b, w, pk.then_some(t), 1.0, speed);
     let flags = ctx::flags(world, w);
     let delay = if f.is_burst_weapon && !f.can_change_fire_modes {

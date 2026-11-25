@@ -13,8 +13,9 @@ use crate::probe::V;
 use crate::vector::FromValue;
 use crate::watch::Field;
 
-fn body(w: &World, e: Entity) -> Option<&Body> {
-    w.get::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).map(|en| &en.0.car.body)
+/// The body as the probe reads it: synced first (tools/tap ProbePx), so a refresh's moved shapes are re-placed.
+fn body(w: &World, e: Entity) -> Option<Body> {
+    super::car_sync::synced(w, e).map(|r| r.unwrap_or_else(|why| unimplemented!("{why}")))
 }
 
 fn with_body(w: &mut World, e: Entity, put: impl FnOnce(&mut Body)) -> Result<(), String> {
@@ -46,6 +47,11 @@ macro_rules! held_field {
             Field { path: $path, read: |w, e| body(w, e).map(|$b| V::from($read)), set: None }
         }
     };
+    (unsynced $path:literal, |$b:ident| $read:expr) => {
+        crate::probe::inventory::submit! {
+            Field { path: $path, read: |w, e| super::car_sync::car_body(w, e).map(|$b| V::from($read)), set: None }
+        }
+    };
 }
 
 set_field!("rigidBody.mass", f32, |b| b.mass);
@@ -64,23 +70,33 @@ fn shape_words(v: &Value) -> Option<Vec<Vec<u32>>> {
     v.as_array()?.iter().map(|s| s.as_array()?.iter().map(|w| u32::from_str_radix(w.as_str()?.strip_prefix("0x")?, 16).ok()).collect()).collect()
 }
 
-crate::probe::inventory::submit! {
-    Field {
-        path: "rigidBody.PxShapes",
-        read: |w, e| {
-            let words = |s: &Vec<u32>| Value::Array(s.iter().map(|b| Value::String(format!("0x{b:08x}"))).collect());
-            body(w, e).map(|b| V::Json(Value::Array(b.shapes.iter().map(words).collect())))
-        },
-        set: Some(|w, e, v| {
-            let words = shape_words(v).ok_or_else(|| format!("not a shape list: {v}"))?;
-            with_body(w, e, |b| b.shapes = words)
-        }),
-    }
+fn words_value(list: &[Vec<u32>]) -> V {
+    let words = |s: &Vec<u32>| Value::Array(s.iter().map(|b| Value::String(format!("0x{b:08x}"))).collect());
+    V::Json(Value::Array(list.iter().map(words).collect()))
 }
+
+macro_rules! words_field {
+    ($path:literal, |$b:ident| $place:expr) => {
+        crate::probe::inventory::submit! {
+            Field {
+                path: $path,
+                read: |w, e| body(w, e).map(|$b| words_value(&$place)),
+                set: Some(|w, e, v| {
+                    let words = shape_words(v).ok_or_else(|| format!("not a shape list: {v}"))?;
+                    with_body(w, e, |$b| $place = words)
+                }),
+            }
+        }
+    };
+}
+
+words_field!("rigidBody.PxShapes", |b| b.shapes);
+words_field!("rigidBody.PxShapeOwners", |b| b.owners);
 
 held_field!("rigidBody.position", |b| b.global_pose().p);
 held_field!("rigidBody.rotation", |b| b.global_pose().q);
 held_field!("rigidBody.inertiaTensor", |b| b.inertia());
-// the probe calls them with Unity's default step, Time.fixedDeltaTime
-held_field!("rigidBody.GetAccumulatedForce()", |b| b.accumulated_force(crate::item_physics::FIXED_DT));
-held_field!("rigidBody.GetAccumulatedTorque()", |b| b.accumulated_torque(crate::item_physics::FIXED_DT));
+// the probe calls them with Unity's default step, Time.fixedDeltaTime; they don't sync [inferred: vec-hurt-load#18's
+// torque reads the frame before a refresh that followed the call's AddExplosionForce, its Px keys the frame after]
+held_field!(unsynced "rigidBody.GetAccumulatedForce()", |b| b.accumulated_force(crate::item_physics::FIXED_DT));
+held_field!(unsynced "rigidBody.GetAccumulatedTorque()", |b| b.accumulated_torque(crate::item_physics::FIXED_DT));

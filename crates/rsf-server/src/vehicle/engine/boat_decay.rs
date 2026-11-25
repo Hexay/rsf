@@ -20,7 +20,7 @@ fn rowboat(world: &World, e: Entity) -> Option<&Vehicle> {
 /// timeSinceLastUsedFuel, motorrowboat's decay convars, preventDecayIndoors)`.
 #[crate::probe::hit]
 pub fn boat_decay(world: &mut World, e: Entity) {
-    if crate::base::flags::has(world, e, crate::base::flags::BROKEN) {
+    if crate::vehicle::boat_load::is_dying(world, e) {
         return;
     }
     let Some(last_used_fuel) = rowboat(world, e).map(|v| v.boat.last_used_fuel) else { return };

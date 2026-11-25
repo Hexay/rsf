@@ -196,6 +196,17 @@ impl ServerPort {
     pub fn root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
     }
+
+    /// The emitted bodies (`emit::harness::get`) in place of the hand ports, for every tag both have.
+    #[cfg(feature = "emit")]
+    pub fn with_emitted(mut self) -> Self {
+        for (tag, inv) in self.invokers.iter_mut() {
+            if let Some(call) = crate::emit::harness::get(tag) {
+                *inv = Box::leak(Box::new(Invoker { tag, site: "emit", call }));
+            }
+        }
+        self
+    }
 }
 
 impl Port for ServerPort {

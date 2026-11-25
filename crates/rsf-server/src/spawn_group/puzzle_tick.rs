@@ -25,6 +25,7 @@ pub struct Cfg {
     pub radius: f32,
     pub min_height: f32,
     pub time_between: f32,
+    pub scale_with_server_population: bool,
     pub pause_until_looted: bool,
     pub radiation_reset: bool,
     pub ignore_above_ground: bool,
@@ -38,8 +39,7 @@ impl Cfg {
         let reset_world = p.get("$resetWorld").and_then(Value::as_array).map_or_else(Vec::new, |a| {
             a.iter().map(|v| Vec3::new(f(v, "x"), f(v, "y"), f(v, "z"))).collect()
         });
-        // TODO: scaleWithServerPopulation, broadcastResetMessage (no active reset of 26139947's
-        // sets them)
+        // TODO: broadcastResetMessage (no active reset of 26139947's sets it)
         Self {
             position: vec(p, "$position"),
             origin,
@@ -48,6 +48,7 @@ impl Cfg {
             radius: f(p, "playerDetectionRadius"),
             min_height: f(p, "minimumHeightOffset"),
             time_between: f(p, "timeBetweenResets"),
+            scale_with_server_population: b(p, "scaleWithServerPopulation"),
             pause_until_looted: b(p, "pauseUntilLooted"),
             radiation_reset: b(p, "radiationReset"),
             ignore_above_ground: b(p, "ignoreAboveGroundPlayers"),
@@ -217,6 +218,25 @@ fn has_partial_looted(world: &World, sender: Entity) -> bool {
     false
 }
 
+/// port: PuzzleReset.get_canUseRadiationReset
+#[crate::probe::hit]
+pub fn can_use_radiation_reset(cfg: &Cfg, c: &Convars) -> bool {
+    cfg.radiation_reset && c.radiation
+}
+
+/// port: PuzzleReset.GetResetSpacing — `PlayerCount` as the spawn fill's (`populate::fill`).
+#[crate::probe::hit]
+pub fn get_reset_spacing(world: &World, cfg: &Cfg) -> f32 {
+    let scale = if cfg.scale_with_server_population {
+        let c = crate::spawn::SpawnConvars::default();
+        let players = world.resource::<crate::entity::groups::SubscriberIndex>().0.len() as u32;
+        1.0 - c.player_lerp(c.min_rate, c.max_rate, players)
+    } else {
+        1.0
+    };
+    cfg.time_between * scale
+}
+
 /// port: PuzzleReset.ResetTick
 #[crate::probe::hit]
 pub fn reset_tick(world: &mut World, sender: Entity) {
@@ -229,7 +249,7 @@ pub fn reset_tick(world: &mut World, sender: Entity) {
         world.entity_mut(sender).insert(t);
         return;
     }
-    let can_rad = t.cfg.radiation_reset && c.radiation;
+    let can_rad = can_use_radiation_reset(&t.cfg, &c);
     if can_rad {
         let blocked = !passes_reset_check(world, &t.cfg);
         if blocked {
@@ -250,7 +270,7 @@ pub fn reset_tick(world: &mut World, sender: Entity) {
     } else {
         t.blocked += num;
     }
-    let spacing = t.cfg.time_between;
+    let spacing = get_reset_spacing(world, &t.cfg);
     if t.elapsed > spacing && (!can_rad || t.empty_with_rads > c.empty_time) {
         puzzle::do_reset(world, sender, &t.cfg, false);
         t.last_rad = 0.0;

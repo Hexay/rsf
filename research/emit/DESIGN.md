@@ -4,7 +4,8 @@
 method bodies into Rust fns written against generated per-type traits. Output goes to
 `out/emit/<crate>/` (untracked): `emitted.rs`, `traits.rs`, `table.rs` (vector harness rows),
 `defaults.rs` (empty impls for unbound traits), `report.json`. Code: `tools/rsre/Emit/`. Runtime: `crates/rsf-emit`.
-Pilot binding: `crates/rsf-io/src/emit/`. Results: PILOT.md.
+Pilot binding: `crates/rsf-io/src/emit/`. Results: PILOT.md. ECS binding (BaseEntity/BasePlayer):
+`crates/rsf-server/src/emit/`, CORE.md.
 
 ## Source: ILAst, not C# text or raw IL
 
@@ -61,13 +62,33 @@ vanilla throws.
 
 - Every reference (entity, slot, collection, string, delegate) is an opaque `C::R` from the
   binding.
-- Game and BCL structs are handles too: a field read through a struct address asks for
-  `T__f__ref`.
-- Unity `Vector3`/`Quaternion` are rsf-physics values. Other Unity structs and `Nullable` get
-  `todo!`.
-- The binding has to treat a struct handle as a value. Copying a handle aliases it, which is
-  exact only while nothing mutates a copy. This holds for enumerators, `IORef` and
-  `FlagsUpdateScope`.
+- Game and BCL structs are handles too, and each handle is a value: the binding must never let two
+  handles share mutable state. A field store on a struct is functional:
+  `set_T__f(this, v) -> Self::R` returns the new struct, and the emitter writes it back to the
+  place that held the old one (local, field, array element), recursively. A struct `this` is that
+  value; an in-place `.ctor(addr, …)` makes the place take the new value. `default(S)` is
+  `cx.default_of("S")`.
+- Unity values (`UnityValues` in RustTy.cs) are Rust values: `Vector3`/`Quaternion` from
+  rsf-physics, and `Vector2`/`Ray`/`Bounds` from `rsf_unity::unity::structs`. `Matrix4x4` is
+  `[[f32;4];4]`. The emitter maps their private fields (`m_Origin` → `origin`). Their members go to
+  tagged rsf-unity ports only (UnityMap); an untagged member gets `todo!`. Other Unity structs
+  (RaycastHit, LayerMask) are handles; `Vector4`/`Color` are unsupported.
+- `Nullable<T>` is `Option<T>`. `HasValue` is `.is_some()`, `.Value` panics as vanilla throws,
+  and `GetValueOrDefault` is a match. Lifted operators match `(Some, Some)`. Lifted `==` is true on
+  `(None, None)`; any other lifted compare is false when either side is null. Lifted arithmetic
+  and conversion yield `None`, and a wrapped f32 rounds where the Nullable stores it.
+- `?.` chains: the decompiler's `nullable.rewrap` is a labeled block, and each `nullable.unwrap`
+  breaks out of it with the null of the chain's type (`None`, `C::null()` or `()`). `??` is a match
+  on the left side. With a non-nullable fallback the result is the stack type, so it stays wide.
+- Boxing is `cx.box_("T", v)` (generic over the value); `unbox.any` is `cx.unbox::<T>("T", o)`.
+  `newarr` is `cx.new_arr("Elem", len)`; initializers then store each element.
+- Constrained calls: a reference or generic `T` calls through the reference. A value type's own
+  override takes the value. Otherwise the value is boxed and called virtually, as the IL
+  specifies. A primitive receiver is a value (`this: i32` on `T_System_Int32`).
+- By-ref arguments: a local is `&mut local`. Any other place (field, array element) is copied in
+  and out around the call, and only when the callee is outside Assembly-CSharp. A game method
+  could otherwise see the field mid-call. The other arguments must have no effects. Anything else
+  gets `todo!`.
 
 Each vanilla declaring type gets `trait T_<Type>: Core`:
 
@@ -76,13 +97,16 @@ Each vanilla declaring type gets `trait T_<Type>: Core`:
 - methods named after their mangled key. Overloads append their parameter types; generic
   instantiations append their type arguments.
 - A `call` (not `callvirt`) of a virtual method is `…__nv`: the base implementation, as written
-  in `base.X()`.
+  in `base.X()`. A struct's method is final, so a `call` to it is never `__nv`.
+- A delegate type `D` has `D__closure(Box<dyn FnMut(&mut Self, args) -> ret>) -> Self::R`
+  (§ Lambdas).
 
 Every member has a default body, `unbound("T.m")`, which panics with the `emit-unbound:` prefix;
 the vector harness counts that as a skip. A binding writes `impl T_X for Cx` once per vanilla
 type (field → component or index, call → our port or the emitted fn). `--bind` scans those impls
 and generates empty ones for the rest. `Core` covers `null`, `isinst`/`castclass` (by reflection
-name), array `len`, string literals and method-group delegates.
+name), array `len`, string literals, method-group delegates, `box_`/`unbox`, `new_arr` and
+`default_of`.
 
 Every call into the binding hoists its arguments into ordered `let` temps when they touch `cx`.
 That keeps C# left-to-right evaluation and satisfies the borrow checker.
@@ -101,11 +125,28 @@ That keeps C# left-to-right evaluation and satisfies the borrow checker.
 - `lock` runs its body (one server thread).
 - `try/catch` and exception filters get `todo!`. A vanilla `throw` panics.
 
+## Lambdas
+
+A lambda (an `ILFunction` of kind Delegate) is a `Box<dyn FnMut(&mut C, …) -> R>` handed to the
+delegate type's `__closure` member. Its body is translated by a child Translator that shares
+names, temps and traits. A captured variable that either side stores becomes
+`Rc<Cell<T>>`: every read is `.get()`, every write `.set()`, and the closure moves in a
+`.clone()`. A captured variable that is never stored is copied in. `Core::R` is `'static`, so a
+closure inside a generic fn compiles. Closures with by-ref or unsupported parameter types get
+`todo!`.
+
 ## Unsupported means `todo!`
 
 Anything the emitter cannot translate exactly raises `Unsupported(construct)` at the statement
-where it occurs, and the statement becomes `todo!("emit: <construct>")`. This covers lambdas and
-closures, nullables, `catch`, LINQ delegates, methods on primitives, Unity structs other than
-Vector3/Quaternion, multi-dimensional arrays, checked arithmetic, and pattern matching beyond
-`is T v`. The fn still compiles. The report counts methods with at least one `todo!` and ranks
-the constructs.
+where it occurs, and the statement becomes `todo!("emit: <construct>")`. This covers `catch`,
+`yield`, `await`, deconstruction, multi-dimensional arrays, checked arithmetic, `Vector4`/`Color`,
+and any Unity member without a tagged rsf-unity port. The fn still compiles. The report counts
+methods with at least one `todo!` and ranks the constructs.
+
+## Gates
+
+- `tools/rsre.Tests/EmitTests.cs` asserts the exact Rust for each shape in `EmitFixtures.cs`.
+- `tools/emit-server.sh` emits every rsf-server tag into `out/emit/rsf-server` (untracked) and
+  type-checks it through `tools/emit-check` (copied to out/emit/check: its own workspace, so no
+  tracked lockfile changes).
+- `tools/emit-io.sh` / `emit-check.sh` / `emit-ab.sh` run the rsf-io pilot (PILOT.md).

@@ -1,4 +1,5 @@
 using ICSharpCode.Decompiler.IL;
+using ICSharpCode.Decompiler.TypeSystem;
 
 namespace Rsre.Emit;
 
@@ -69,11 +70,29 @@ internal sealed partial class Translator
             CompoundTargetKind.Property => PropertyPlace(nca.Target),
             _ => throw new Unsupported("compound assignment to a " + nca.TargetKind),
         };
-        var cur = new RExpr("cur", p.Ty);
-        var next = Binary(nca.Operator, nca.Sign, nca.ResultType, nca.CheckForOverflow || nca.IsLifted, cur, Expr(nca.Value));
-        var store = Coerce.To(next, p.Ty);
-        var keep = nca.EvalMode == CompoundEvalMode.EvaluatesToNewValue ? "next" : "cur";
-        return new RExpr(p.Wrap($"{{ let cur = {p.Get}; let next = {store}; {p.Set("next")}; {keep} }}"), p.Ty);
+        var (cur, next) = (Temp(), Temp());
+        var v = Binary(nca.Operator, nca.Sign, nca.ResultType, nca.CheckForOverflow || nca.IsLifted, new RExpr(cur, p.Ty), Expr(nca.Value));
+        return CompoundStore(p, cur, next, Coerce.To(v, p.Ty), nca.EvalMode);
+    }
+
+    /// <summary><c>x op= v</c> with a user-defined operator (<c>Vector3 +=</c>, <c>Quaternion *=</c>).</summary>
+    private RExpr UserCompound(UserDefinedCompoundAssign uca)
+    {
+        var p = uca.TargetKind switch
+        {
+            CompoundTargetKind.Address => Place(uca.Target),
+            CompoundTargetKind.Property => PropertyPlace(uca.Target),
+            _ => throw new Unsupported("compound assignment to a " + uca.TargetKind),
+        };
+        var (cur, next) = (Temp(), Temp());
+        var v = OperatorCall(uca.Method, [new RExpr(cur, p.Ty), Expr(uca.Value)]);
+        return CompoundStore(p, cur, next, Coerce.To(v, p.Ty), uca.EvalMode);
+    }
+
+    private static RExpr CompoundStore(Place p, string cur, string next, string store, CompoundEvalMode mode)
+    {
+        var keep = mode == CompoundEvalMode.EvaluatesToNewValue ? next : cur;
+        return new RExpr(p.Wrap($"{{ let {cur} = {p.Get}; let {next} = {store}; {p.Set(next)}; {keep} }}"), p.Ty);
     }
 
     private static RExpr Convert(Conv cv, RExpr src)

@@ -112,6 +112,9 @@ fn length(d: Vec3) -> f32 {
 pub mod body;
 pub mod bounds;
 pub mod closest;
+pub mod mass;
+pub mod record;
+pub mod shape_pose;
 
 #[cfg(test)]
 mod tests;

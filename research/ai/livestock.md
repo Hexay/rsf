@@ -322,7 +322,6 @@ Before the team data: 27/17, 7/4, 14/5.
   (18 ulps off otherwise). Sheep 12681's saved remaining is bit-exact (310.7056); state≠ 32→27.
 - A/B 14f2f058d → f0a3cf216, private root, 228 entries: only livestock-agetimer moves (L1 better,
   227 equal, 0 worse; elsewhere coverage only).
-- TODO(exact) in `age::fire`: AdvanceAgeStage (grow up, die of old age) is not ported.
 
 ## Round 10 item 5 (a fresh spawn's record, livestock-spawninit)
 
@@ -339,7 +338,21 @@ Before the team data: 27/17, 7/4, 14/5.
   and console spawns 32248/32323's homePosition.y (ours 3.66/3.89 = svspawn's pos, vanilla 3.99997
   for both: svspawn → CreateEntity places no snap, so the move is engine-side on instantiate;
   unverified which component).
-- TODO(exact) in `dung::fire`: DropDung (SpawnDung, StartDungTimer's restart draw).
+
+## Round 10 item 3 (DropDung, AdvanceAgeStage)
+
+- `dung::fire` / `age::fire` run rsf-ai's DropDung / OnAgeTimerElapsed on `lifecycle::live` (the
+  loaded vars + needs, acquaintances, conditionUnsentHealth, DecayStarted as they stand), in the
+  animal's rand scope. SpawnDung: `ItemManager.Create(DungItem)`, ownership `ownership.pooped` by
+  name or Categorize, the 3 velocity draws + insideUnitSphere, `Item.Drop` (`drop_turned`); every
+  livestock prefab's DungSpawnPoint is null in entities.json (the position is exact). An adult's
+  age timer is DieOfOldAge's `Die()`.
+- TODO(exact) left: `Random.rotationUniform` (native icall `get_rotationUniform_Injected`; the name
+  has no rip-relative or relocation xref in UnityPlayer.so, so the registration table is reached
+  indirectly; route: find it and run it with a seeded tools/unity-native oracle, as oracle_b2.c);
+  the infant's GrowIntoAdult (AdultForm + ReplaceWith/TransferStateTo); LivestockCensus.RecordDung
+  (no host census).
+- No regress window fires either timer: tests/server/tests/livestock_timers.rs fires them directly.
 
 ## Queued capture: SpawnTick's SubFill calls (item 1, deferred)
 
@@ -366,9 +379,27 @@ Before the team data: 27/17, 7/4, 14/5.
   Vanilla sends one ordered snapshot per puppet step (conn2 4.441, conn1 +8 ms, conn3 10.69). Ours
   (DBGPIN trace, admits None, cached false, join false on all three): conn1 gets 2 (its queue + the
   step), conn2's goes out of its queue 115 ms late, unordered from the cache conn1's send refilled,
-  and conn3's queue sends a cached copy 3 ms before the step's ordered one. Next: find which of ours'
-  `Subscriber` queue fills (pose's `switch_group` → subscribers-enter, or the join's snapshot queue)
-  vanilla lacks or sends at the step, and why ours' conn2 drain lags 115 ms (`uidsends.py` per conn).
+  and conn3's queue sends a cached copy 3 ms before the step's ordered one.
+  - Cause: `puppet::init` hides a puppet with no start pose in Limbo (the pin artifact, ANIMALS.md).
+    Vanilla had it in its cell: conn2's subscription batch (stamps 4.4386–4.4424, ~400 entities)
+    holds 28974, 28979, 31305, 31310, 31505. Ours' batch (4.4393) lacks them; the first step puts
+    them in the group a frame later, subscribers-enter queues them, and conn2's next update sends
+    them 121 ms late. The same ~120 ms late sends occur on frame-grid entries (deaths2-npchits-s9:
+    19, build2-portal: 7; scratchpad livestock/puplate.py), whose steps carry no `tt` (0 of 4147
+    / 7293). So recording frames or tt alone would not fix it.
+  - Tried, not kept (branch exp-unhide, local; A/B vs 4f37d699f, 228 entries):
+    (b) unseen puppets keep the save's pose: late sends drop (8→1, 19→6) but 25 entries get worse
+    (+1–3 differ) and the subscription and step each send (extra sends 54→74, 309→339).
+    Round 1, grid-gated, plus a count pin (a step that ours' own sends already matched is pose
+    only): 6 worse, 0 better; build2-portal late 7→75, missing 122→155 (ours' earlier extras
+    swallowed later steps). Round 2, the pin only on an unseen puppet's first step per conn: the
+    same 6 worse (build2-portal, car2-damage, ckpt-gather-r1, deaths3-mountpickup-s33,
+    frames-siege-r2, msgs-holster-s36: +1 differ each; car2-damage's is a destroy shifted across an
+    action, not an extra one). Un-hiding itself moves them.
+  - Open: the step stamp lands a recorded frame after vanilla's subscription batch (+3.9 ms on
+    deaths2), so frame membership from stamps isn't enough. Needs vanilla's per-send frame (a tap of
+    the SnapshotQueue's sends with Time.frameCount), then the step that is the subscription's send
+    poses before ours' subscription.
 - No reached leaf is unported (TrustOf 6812ed186; TrySetTarget, PlayServerAdditive after it).
 - Victim timing is frame phase. herd2-savepose-r4 cow 12640: wolf 26310's bite lands late in frame
   tt 77.60857, GetUp on the next frame 77.61795 (frames bracketed from rand.jsonl's per-frame records
