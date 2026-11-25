@@ -175,6 +175,21 @@ fn refresh_husbandry_clocks(world: &mut World, e: Entity, now: f32) {
     }
 }
 
+/// port: LivestockAnimal.CopyAcquaintancesTo — `to`'s acquaintances become a copy of `from`'s 8
+/// (none: nothing happens), then `to`'s RefreshHusbandryClocks at `now`.
+#[crate::probe::hit]
+pub(super) fn copy_acquaintances_to(world: &mut World, from: Entity, to: Entity, now: f32) {
+    let slots = match world.get::<Familiarity>(from) {
+        Some(f) => f.slots,
+        None => Familiarity::loaded(&acquaintances(world, from)).slots,
+    };
+    let Some(slots) = slots else { return };
+    if let Some(mut f) = state(world, to) {
+        f.slots = Some(slots);
+    }
+    refresh_husbandry_clocks(world, to, now);
+}
+
 /// Pinned: port: LivestockAnimal.AddFamiliarity — the senses' credit (`other` = the player,
 /// `dt` = the seconds) at vanilla's `Time.time` `at`.
 pub fn add_pinned(world: &mut World, id: u64, at: f32, tick: &Tick) {

@@ -350,8 +350,15 @@ Before the team data: 27/17, 7/4, 14/5.
 - TODO(exact) left: `Random.rotationUniform` (native icall `get_rotationUniform_Injected`; the name
   has no rip-relative or relocation xref in UnityPlayer.so, so the registration table is reached
   indirectly; route: find it and run it with a seeded tools/unity-native oracle, as oracle_b2.c);
-  the infant's GrowIntoAdult (AdultForm + ReplaceWith/TransferStateTo); LivestockCensus.RecordDung
-  (no host census).
+  LivestockCensus.RecordDung (no host census).
+- GrowIntoAdult ported (livestock/grow.rs, rsf-ai transfer.rs): AdultForm from livestockspecies.json
+  (truth `livestockspecies`; staged out/truth-stage/livestock-species, install
+  out/livestock/install-species.sh). ReplaceWith: CreateEntity at the pose, parent, OwnerID, skinID,
+  Spawn (the adult's own ServerInit draws), TransferStateTo, send, Kill. Ours has no NPC mount or
+  pregnancy/breed timers, so HandOverMountTo and their CopyTo are no-ops. Test:
+  livestock_timers.rs `an_infants_age_timer_grows_it_into_its_species_adult`.
+  - Follow-up: `LivestockSpecies.SaleValueScale` is 0.6 for sheep (the dump); husbandry.rs
+    `sale_value` uses 1.
 - No regress window fires either timer: tests/server/tests/livestock_timers.rs fires them directly.
 
 ## Queued capture: SpawnTick's SubFill calls (item 1, deferred)
