@@ -13,11 +13,34 @@ impl DynamicSet {
     /// A fresh copy of the world's tree; live entity colliders join it in slot order.
     pub(crate) fn set_static_tree(&mut self, tree: Option<StaticTree>) {
         self.tree = tree;
+        self.moves.clear();
         for i in 0..self.slots.len() as u32 {
             if let Some(s) = self.slots[i as usize].as_mut() {
                 s.proxy = None;
+                s.queued = false;
             }
             self.join_tree(i);
+        }
+    }
+
+    pub(crate) fn static_moves_pending(&self) -> bool {
+        !self.moves.is_empty()
+    }
+
+    /// port: BVHPruner::updateObjectsAndInflateBounds (UnityPlayer.so 26139947 0x1f90d10) as one
+    /// transform sync (the next query, `autoSyncTransforms`, or the step) runs it: each moved collider
+    /// once, at its last bounds, in creation order (tools/truth MoveOrderOracle; PHYSICS.md § Exact ties).
+    /// TODO(exact): vanilla's order is its pool's, which a swap-remove may reorder.
+    pub(crate) fn flush_static_moves(&mut self) {
+        let mut moves = std::mem::take(&mut self.moves);
+        moves.sort_by_key(|&i| self.slots[i as usize].as_ref().map_or(0, |s| s.seq));
+        for i in moves {
+            if let (Some(tree), Some(Some(s))) = (self.tree.as_mut(), self.slots.get_mut(i as usize)) {
+                s.queued = false;
+                if let Some(p) = s.proxy {
+                    tree.move_entity(p, &s.aabb);
+                }
+            }
         }
     }
 
