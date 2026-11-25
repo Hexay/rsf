@@ -128,7 +128,7 @@ impl Attribute {
         changed
     }
 
-    /// port: MetabolismAttribute.greatFraction
+    /// port: MetabolismAttribute.get_greatFraction
     #[crate::probe::hit]
     pub fn great_fraction(&self) -> f32 {
         (self.fraction() / 0.1).floor() / 10.0
