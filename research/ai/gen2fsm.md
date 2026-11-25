@@ -136,8 +136,8 @@ the sense tick) and the new `Known` fields, then drain `ally_writes` via `apply_
 - Invokes: `InvokeOp::{Add, Closure, Cancel}` tagged with the body index (`Predator.state`, set
   by `with_body`). Lockstep: Add/Cancel = `queue_add`/`queue_remove` of key
   (method `State_Attack.DoDamage` / `State_CircleDynamic.{UpdateBurst,EndBurst,UpdateAngle}`,
-  seq `1<<31 | state`); Closure = `invoke_closure("State_Bark.AllyCall")` (census name
-  TODO(exact)), call kept on `Graph.pending` by seq. `invoke_actions::run` arm →
+  seq `1<<31 | state`); Closure = `invoke_closure("<>c__DisplayClass1_1.<OnStateEnter>b__0")`
+  (push 19), call kept on `Graph.pending` by seq. `invoke_actions::run` arm →
   `run_predator_invoke`. Non-lockstep: `Graph.pending` with due, run by `land_due_predator_invokes`
   after the bites (schedule/invokes.rs), order TODO(exact). rsf-ai `Bodies::invoked` dispatches.
 - Gotcha: vanilla CancelInvoke is an unconditional QueueRemove (InvokeHandler.cs:79); ours'
@@ -240,17 +240,15 @@ Reached and open:
   at :849-853); Contains ← FindFood (:1194). Grid default ctor = (32, 8096) as rsf-ai's. Ours: corpses
   from animal/corpse.rs `server_init`, combat/corpse.rs, npc/corpse.rs `create_corpse`; rsf-ai
   sense/detect.rs `Detect` (state) needs a home on Parts.
-- New: `NPCEncounterTimer.onShouldGiveUp` → `EncounterEndTrans` (Wolf2FSM.cs:110; wolf.rs
+- Done (push 18): `NPCEncounterTimer.onShouldGiveUp` → `EncounterEndTrans` (Wolf2FSM.cs:110; wolf.rs
   `encounter_end`, basic.rs too) is never triggered: rsf-ai encounter.rs unwired in rsf-server. Bears
   share the gap (behaviour change for live bears). Vanilla order (FSMComponent.cs:16-35, RunJob):
   Senses.Tick → NPCEncounterTimer.Tick → FSM Tick → NpcBarkComponent.Tick → NPCNetworking.Tick.
   Tick writes allies inline (StartTimer/GiveUp of initial allies). giveUpDurationSeconds: gen2.json
   `encounter` (120; Tiger/Panther 300, Croc 60): not in prefabs jsonl yet (ai-gen2-init + fill).
   Rate reads Trans_TargetIsNearFire.Test (needs fire, item 3).
-- To check, settled: Kind::Attack is State_Attack (no Track: `track` unreached by Wolf2). Open:
-  invoke order outside lockstep (predator_invoke.rs:72/105, live only, replay is lockstep); Bark/Howl
-  closure census name (:25; rsre xref shows `Invoke(Action, float)`, not the ldftn target);
-  restored predator state (predator_tick.rs:129); player Known fields (:108).
+- To check, settled: Kind::Attack is State_Attack (no Track: `track` unreached by Wolf2). Item 4
+  (push 19) settled the other four: see § Push 19.
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
 
@@ -260,6 +258,27 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   gen2.json.bak-20261124-gen2fsm). Proof: master 3a6f1cc23's binary, base tree at master, all 223:
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
+
+## Push 19 (cb7d0f59e): the four to-checks (item 4)
+
+- Bark/Howl closure (fixed, pure): IL (`ilspycmd -il`, DOTNET_ROLL_FORWARD=Major; rsre wildcards
+  ordinals) has both as `State_{Bark,Howl}/<>c__DisplayClass1_1::<OnStateEnter>b__0`; InvokeLog
+  logs `<>c__DisplayClass1_1.<OnStateEnter>b__0` (det-invokes.txt format, as BoatAI's), which
+  census.rs `ported_name` passes through. predator_invoke.rs `CLOSURE` is that name.
+- Invoke order outside lockstep (settled, not Wolf2's): without `+rsf.lockstep` the server keeps no
+  InvokeHandler list at all (invoke_handler.rs: lockstep only; `entity::invoke` one-shots), so every
+  system's invokes share that model. Named open for `rsf.wolf.live` (live, non-lockstep only).
+- Restored predator state (settled, unreached): vanilla saves no FSM state (Wolf2FSM.InitShared
+  `SetState(state_Nothing)` + SetFsmActive, Wolf2FSM.cs:342-343; ours `predator::start` when
+  `current` is none). The gap is replay-only (restore.rs re-enters HerdTap `gen2_state` records for
+  `Fsm<Host>` only): no regress source has a wolf2 record (tap.jsonl grep). Needed with the first
+  wolf capture.
+- Player Known fields (settled, unreached): `sprinting`/`ducked`/`estimated_speed`/`protection`/
+  `velocity` are read only by State_FastSneak.SetSpeed, State_DeadlyAttack.DoDamage (tiger) and
+  State_AttackWithTracking.DoDamage (`doesStrafeDodge`; tiger/croc); Wolf2's Attack is State_Attack.
+  `combat` for non-Combat entities: CanTarget admits only non-NPC players and IsNpc (SenseComponent.cs:1306-1336).
+- Proof: A out/bin/74080ab49, B out/bin/cb7d0f59e, base at cb7d0f59e: control 2011 same 0 DIFF;
+  A/B 228/228, 2011 same, 0 DIFF, statediff 0.
 
 ## Push 18 (598b7737b): NPCEncounterTimer → EncounterEndTrans (item 3, behaviour)
 
