@@ -261,6 +261,28 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 17 (4f2329d39): TickHearing + noise sources (item 2b, behaviour)
+
+- detect.rs `run`: TickHearing (SenseComponent.cs:1114-1156) first, each noise heard →
+  `critter::Hearing::on_heard_noise` (CritterAnimal.OnHeardNoise: lastLoudNoise on ≥ Medium);
+  SimulateSighting inside rsf-ai `tick_hearing`. Hearing ranges: Bear/Boar/Chicken/PolarBear/Stag 0;
+  Crabs/Rabbit/Wolf2/Jellyfish 50; Squirrel 25. Livestock stays 0 (TODO(exact), no records).
+- brain/noise.rs sources (vanilla call points): BaseProjectile.CLProject :1668 (guns/fire.rs; new
+  `attachments::is_silenced` = BaseProjectile.IsSilenced, truth `isSilencer`); BallistaGun
+  SERVER_OnProjectileFired :1067 (last); BaseMelee.CLProject :406 (throw.rs, truth `canAiHearIt`:
+  false on all 56 melee prefabs this build); BaseMelee.DoAttackShared :445 (inside DoHitEffects,
+  weapon alive); BasePlayer.OnProjectileAttack :9360 (attack.rs, after the effects; `hitInfo.Weapon`);
+  TimedExplosive.Explode :461 (inside the damage block, creator alive); ServerProjectile.ProcessHit
+  :202 (after the impact's Explode; the projectile's net id, it is killed by then). Voice moved here.
+  rsf-ai: `HitWeapon`, `on_projectile_hit`, `on_npc_weapon_shot`, `on_weapon_thrown`, `on_melee_hit`.
+  TODO(exact): NpcShootingComponent.Update's OnNpcWeaponShot (unported), CLEntityThrow (no throw).
+- Test: managers.rs `projectile_hit_noise_follows_the_weapon`.
+- Proof: A out/bin/920c91982, B out/bin/4f2329d39, base at 4f2329d39: control 2011 same 0 DIFF;
+  A/B 228/228, 1659 same, statediff 0, no randlog diff. Traced: det-spawns.jsonl 124× = kill
+  `site` line shifts only (melee/mod.rs 296→299, explosive/mod.rs 249→251; 0 non-site lines);
+  coverage.json 228× = instrumented 5467→5468 (the IsSilenced probe) + IsSilenced hits where guns
+  fire (e.g. ai9-bears). No replay entry reaches a live brain that hears: animals are pinned.
+
 ## Push 16 (a56d55c0c): NpcFireManager + NpcNoiseManager (item 2a, pure)
 
 - animal/brain/hazards.rs: `Ai.hazards` = `Managers {food, fire, noise}`; `Pass.hazards` is the
