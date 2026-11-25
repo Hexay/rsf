@@ -144,6 +144,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         let p = std::path::Path::new(&dir).join(format!("{}.jsonl", v.src.replace('#', "_")));
         crate::rand::log::install(world, Some(&p), 6);
     }
+    crate::vehicle::car_sync::mark_all_synced(world);
     let tracer = super::callees::install(world, cfg.probed)?;
     super::save_arg::take_msg();
     let ret = {

@@ -105,9 +105,8 @@ impl super::body::Body {
     /// Unity's transform sync for the `moved` owners: each of their shapes, in getShapes order [inferred from the
     /// one camper capture: the bbq's two boxes in that order], re-placed (`box_local_pose`, setLocalPose) and the mass
     /// distribution re-derived after each — BoxCollider 0xd650a0 then the Rigidbody's update 0xd7a850, one round per
-    /// shape. `chain(net id)` is the owner's transform chain, `body` the Rigidbody's, root first. Clears `moved`.
-    pub fn sync_moved(&mut self, chain: impl Fn(u64) -> Option<Vec<Trs>>, body: &[Trs]) -> Result<(), String> {
-        let moved = std::mem::take(&mut self.moved);
+    /// shape. `chain(net id)` is the owner's transform chain, `body` the Rigidbody's, root first.
+    pub fn sync_moved(&mut self, moved: &[u64], chain: impl Fn(u64) -> Option<Vec<Trs>>, body: &[Trs]) -> Result<(), String> {
         for i in 0..self.shapes.len() {
             let Some(o) = self.owners.get(i).and_then(|w| owner(w)).filter(|o| moved.contains(&o.entity)) else { continue };
             if o.kind != 1 {
@@ -134,8 +133,34 @@ impl super::body::Body {
         orders.sort_unstable();
         for order in orders {
             let Some(i) = self.owners.iter().position(|w| tagged(w) == Some(order)) else { continue };
-            self.shapes.swap_remove(i);
-            self.owners.swap_remove(i);
+            let shape = self.shapes.swap_remove(i);
+            self.detached.push((shape, self.owners.swap_remove(i)));
+            self.update_mass_distribution()?;
+        }
+        Ok(())
+    }
+
+    /// Conditional `k` of module `module` activated: its detached colliders whose every holding conditional is now
+    /// active (`active(index)`; a nested one under an inactive conditional stays off) come back in their order under it
+    /// (OnEnable per collider), each NpShapeManager::attachShape's append, placed by `place` (`None` keeps the stored
+    /// pose), then one mass round. [inferred: Unity enables a hierarchy in GetComponentsInChildren order, the order
+    /// the detach rounds showed]
+    pub fn attach_conditional_shapes(&mut self, module: u64, k: u32, active: impl Fn(u32) -> bool, place: impl Fn(&Owner) -> Result<Option<(Vec3, Quat)>, String>) -> Result<(), String> {
+        let order = |w: &Vec<u32>| {
+            let o = owner(w).filter(|o| o.entity == module && o.conditionals.iter().all(|c| active(c.0)))?;
+            o.conditionals.iter().find(|c| c.0 == k).map(|c| c.1)
+        };
+        let mut orders: Vec<u32> = self.detached.iter().filter_map(|(_, w)| order(w)).collect();
+        orders.sort_unstable();
+        for at in orders {
+            let Some(i) = self.detached.iter().position(|(_, w)| order(w) == Some(at)) else { continue };
+            let (shape, words) = self.detached.remove(i);
+            let pose = owner(&words).map(|o| place(&o)).transpose()?.flatten();
+            self.shapes.push(shape);
+            self.owners.push(words);
+            if let Some((p, q)) = pose {
+                self.set_shape_local_pose(self.shapes.len() - 1, p, q);
+            }
             self.update_mass_distribution()?;
         }
         Ok(())
