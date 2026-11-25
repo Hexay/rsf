@@ -225,6 +225,11 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
     children.
   - Bench, installed / staged: Hurt 143 pass + 3 known / 144 + 2, 0 fail; TrySpawnExplosion 4 + 2 known on both.
     #49/#98 are not stale (the Hurt filter never ran them).
+  - Coordinator installed the staged dump (out/truth/26139947/vehiclemodules.json = cf1aa683…, backup
+    `.bak-20261125-carsim`); hurt-crude #136 dropped from known.txt. Claim: ModularCar.ModuleHurt and
+    BaseVehicleModule.Hurt (every vector passes, 0 skip, no known line). TODO(exact)s still reachable from them,
+    both loud: `Car::body` exists only for vectors (live servers: step d2), and rsf-physics mass.rs's
+    ill-conditioned-tensor fallback returns Err (no vector reaches it).
 
 ## Files read
 
@@ -241,10 +246,7 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
 Steps 1–3c done (pushes 2–5). Capture: scratchpad car-sim/capture.sh under `locked.sh vanilla` (clone
 rust-builds/26139947-car-sim, port 29560, TAP_BIN out/car-sim/tap-bin); hurt-load needs the private save + .map in
 out/car-sim/veh26r6 (tap-run copies both). Regenerate tomls with `probes-gen --fns` in the HEAD toml's fn order.
-- Step d1 claim: once the staged vehiclemodules.json is installed (a merge-wave data install, full A/B: a fuel-tank
-  car's module now has conditionals and colliders; installer out/car-sim/install-vehiclemodules.sh), drop hurt-crude
-  #136 from known.txt and claim ModularCar.ModuleHurt / BaseVehicleModule.Hurt. Left on their path: `Car::body`'s
-  live-server TODO(exact) (only a vector sets it, step d2).
+- Step d1 claimed (push 8). Left on its path: `Car::body`'s live-server TODO(exact) (step d2).
 - Queued (census handover): BaseEntity.GetLocalVelocity on RHIBs (data/vectors/server/passive-gather, 18 known):
   BaseVehicle's `rigidBody.linearVelocity`, needs the probe key, a setter and a body velocity.
 - Step d2: integration, then WheelCollider. Live servers: `Car::body` is set only by vectors (TODO(exact)).

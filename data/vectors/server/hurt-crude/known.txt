@@ -2,4 +2,3 @@ VehicleModuleStorage.Hurt vec-hurt-crude#48 # Vis.Entities order (round-9 line "
 VehicleModuleStorage.Hurt vec-hurt-crude#97 # as #48
 VehicleModuleStorage.TrySpawnExplosion vec-hurt-crude#49 # as #48 (same 41010-ulp tank health)
 VehicleModuleStorage.TrySpawnExplosion vec-hurt-crude#98 # as #48 (same 47364-ulp tank health as #97)
-BaseVehicleModule.Hurt vec-hurt-crude#136 # needs the staged truth vehiclemodules.json (out/car-sim/vehiclemodules.staged.json: + 2module_fuel_tank, which the installed dump lacks): without its def ours never refreshes the tank 4015, so its 3 shapes stay on the actor (research/vehicles/car-sim.md § Push 7); passes on the staged file
