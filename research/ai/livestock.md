@@ -322,7 +322,6 @@ Before the team data: 27/17, 7/4, 14/5.
   (18 ulps off otherwise). Sheep 12681's saved remaining is bit-exact (310.7056); state≠ 32→27.
 - A/B 14f2f058d → f0a3cf216, private root, 228 entries: only livestock-agetimer moves (L1 better,
   227 equal, 0 worse; elsewhere coverage only).
-- TODO(exact) in `age::fire`: AdvanceAgeStage (grow up, die of old age) is not ported.
 
 ## Round 10 item 5 (a fresh spawn's record, livestock-spawninit)
 
@@ -339,7 +338,21 @@ Before the team data: 27/17, 7/4, 14/5.
   and console spawns 32248/32323's homePosition.y (ours 3.66/3.89 = svspawn's pos, vanilla 3.99997
   for both: svspawn → CreateEntity places no snap, so the move is engine-side on instantiate;
   unverified which component).
-- TODO(exact) in `dung::fire`: DropDung (SpawnDung, StartDungTimer's restart draw).
+
+## Round 10 item 3 (DropDung, AdvanceAgeStage)
+
+- `dung::fire` / `age::fire` run rsf-ai's DropDung / OnAgeTimerElapsed on `lifecycle::live` (the
+  loaded vars + needs, acquaintances, conditionUnsentHealth, DecayStarted as they stand), in the
+  animal's rand scope. SpawnDung: `ItemManager.Create(DungItem)`, ownership `ownership.pooped` by
+  name or Categorize, the 3 velocity draws + insideUnitSphere, `Item.Drop` (`drop_turned`); every
+  livestock prefab's DungSpawnPoint is null in entities.json (the position is exact). An adult's
+  age timer is DieOfOldAge's `Die()`.
+- TODO(exact) left: `Random.rotationUniform` (native icall `get_rotationUniform_Injected`; the name
+  has no rip-relative or relocation xref in UnityPlayer.so, so the registration table is reached
+  indirectly; route: find it and run it with a seeded tools/unity-native oracle, as oracle_b2.c);
+  the infant's GrowIntoAdult (AdultForm + ReplaceWith/TransferStateTo); LivestockCensus.RecordDung
+  (no host census).
+- No regress window fires either timer: tests/server/tests/livestock_timers.rs fires them directly.
 
 ## Queued capture: SpawnTick's SubFill calls (item 1, deferred)
 

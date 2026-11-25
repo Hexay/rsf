@@ -1,5 +1,6 @@
-//! The rest of `LifeEnv` over [`WorldEnv`] for a fresh spawn's `ServerInit`: draws at their
-//! `rand` sites, the name packs (the install's, beside the truth dump), sync var queueing, timers.
+//! The rest of `LifeEnv` over [`WorldEnv`] for a fresh spawn's `ServerInit` and the timers'
+//! `Fire`s: draws at their `rand` sites, the name packs (the install's, beside the truth dump),
+//! sync var queueing, timers, SpawnDung's item.
 
 use rsf_ai::animal::syncvars::{SyncBase, SyncRead};
 use rsf_ai::livestock::LifeEnv;
@@ -27,6 +28,13 @@ impl SyncQueue for WorldEnv<'_> {
     fn queue_sync_var(&mut self, id: u8) {
         self.out.queued.push(id);
     }
+}
+
+/// `DungItem`'s item id.
+fn dung_item(world: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity) -> Option<i32> {
+    let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
+    let name = world.resource::<crate::truth::Prefabs>().get(prefab)?.fields.livestock.as_ref()?.dung_item.clone()?;
+    world.resource::<crate::truth::ItemDefinitions>().by_name(&name).map(|d| d.itemid)
 }
 
 fn names(v: &Value, k: &str) -> Option<Vec<String>> {
@@ -75,6 +83,7 @@ impl LifeEnv for WorldEnv<'_> {
     fn is_population_spawn(&mut self) -> bool {
         self.world.get::<crate::entity::spawn::Spawnable>(self.e).is_some_and(|s| s.population != 0)
     }
+    // TODO(exact): AdultForm (Species.AdultFor) and ReplaceWith/TransferStateTo; an infant never grows
     fn has_adult_form(&mut self) -> bool {
         false
     }
@@ -89,16 +98,31 @@ impl LifeEnv for WorldEnv<'_> {
     fn draw_inside_unit_sphere(&mut self, site: &'static str) -> V3 {
         crate::rand::inside_unit_sphere(self.world, site)
     }
+    // TODO(exact): Random.rotationUniform is native (get_rotationUniform_Injected, no IL); port it from
+    // UnityPlayer.so with a seeded tools/unity-native oracle (oracle_b2.c's route). Identity, no draw.
     fn draw_rotation_uniform(&mut self, _site: &'static str) -> [f32; 4] {
         [0.0, 0.0, 0.0, 1.0]
     }
-    fn create_dung(&mut self, _owner: &str) -> bool {
-        false
+    /// `ItemManager.Create(DungItem, 1)`, then `SetItemOwnership(owner, ItemOwnershipPhrases.Pooped)`.
+    fn create_dung(&mut self, owner: &str) -> bool {
+        let Some(mut item) = dung_item(self.world, self.e).and_then(|id| crate::item_create::create(self.world, id, 1)) else {
+            return false;
+        };
+        item.set_ownership(owner, "ownership.pooped");
+        self.out.dung = Some(item);
+        true
     }
-    fn drop_dung(&mut self, _pos: V3, _velocity: V3, _rotation: [f32; 4]) {}
+    /// `Item.Drop(pos, velocity, rotation)` of the created item.
+    fn drop_dung(&mut self, pos: V3, velocity: V3, rotation: [f32; 4]) {
+        let Some(item) = self.out.dung.take() else { return };
+        let [x, y, z, w] = rotation;
+        let (at, vel) = (rsf_physics::v3(pos[0], pos[1], pos[2]), rsf_physics::v3(velocity[0], velocity[1], velocity[2]));
+        crate::entity::world_item::drop_turned(self.world, item, at.into(), vel, Some(rsf_physics::quat(x, y, z, w)));
+    }
+    // TODO(exact): LivestockCensus.RecordDung — the census (rsf-ai `Census`) has no host resource yet
     fn record_dung(&mut self, _pos: V3) {}
     fn categorize(&mut self) -> String {
-        String::new()
+        crate::combat::death::categorize(self.world, self.e)
     }
 }
 
