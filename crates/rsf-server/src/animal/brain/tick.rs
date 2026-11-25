@@ -26,18 +26,19 @@ pub(super) struct Left {
     pub flags: Vec<(i32, bool)>,
     pub bite: Option<(u64, super::bite::BiteParams)>,
     pub ragdoll: bool,
+    pub montage_invokes: Vec<bool>,
 }
 
 /// `h`'s navmesh, layers and draws back to `ai`, `layers` and the world; its parts and writes.
 pub(super) fn give_back(world: &mut World, ai: &mut Ai, layers: &mut Option<TerrainLayers>, h: Host) -> (Parts, Left) {
-    let Host { parts, nav, layers: l, rand, pose, target, bite_now, ragdoll_now, sends, flags, .. } = h;
+    let Host { parts, nav, layers: l, rand, pose, target, bite_now, ragdoll_now, sends, flags, montage_invokes, .. } = h;
     ai.nav = nav.map(Excl);
     *layers = l;
     give_back_detached(world, rand);
     let at = parts.agent.as_ref().map_or(pose, |a| (a.position, a.rotation));
     let bite = bite_now.then(|| target.as_ref().map(|f: &Facts| f.id)).flatten().map(|t| (t, super::bite::params(&parts.prefab)));
     let moved = parts.agent.is_some();
-    (parts, Left { moved, pose: at, sends, flags, bite, ragdoll: ragdoll_now })
+    (parts, Left { moved, pose: at, sends, flags, bite, ragdoll: ragdoll_now, montage_invokes })
 }
 
 /// `l`'s writes, its brain back on `e`; `place` = the agent's pose goes to the transform.
@@ -52,6 +53,7 @@ pub(super) fn land(world: &mut World, e: Entity, l: Left, place_pose: bool) {
         let id = world.resource::<StringPool>().get(name);
         rpc_to_group(world, e, id, args);
     }
+    super::montage::queue(world, e, &l.montage_invokes);
     if let Some((t, b)) = l.bite {
         super::bite::do_damage(world, e, t, &b, l.pose);
     }
@@ -111,7 +113,6 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         }
     }
     h.agent_tick();
-    h.montage_tick();
     if let Some(p) = h.asleep_pose([tf.position.x, tf.position.y, tf.position.z])
         && let Some(a) = &mut h.parts.agent
     {

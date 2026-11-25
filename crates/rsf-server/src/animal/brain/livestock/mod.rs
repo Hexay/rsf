@@ -223,7 +223,9 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
     if was && let Some(g) = ls.h.parts.agent.as_ref().filter(|g| !g.following) {
         sh.trace.arrived(ls.id, g.position, now);
     }
+    // TODO(exact): livestock steps its clip here, not in PlayServerTick's invoke slot (montage.rs)
     ls.h.montage_tick();
+    ls.h.montage_invokes.clear();
     let marks = if sh.live { graze::tally(world, &mut sh.grazed, now, &mut ls.grazes) } else {
         ls.grazes.clear();
         Vec::new()

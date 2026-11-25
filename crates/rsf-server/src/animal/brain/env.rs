@@ -60,6 +60,7 @@ impl Host {
     fn play_server(&mut self, clip: &Clip, speed: f32, pause: bool, rm: Option<Box<rsf_ai::root_motion::PlayServerState>>) -> MontageId {
         if let Some(c) = self.parts.current.take() {
             self.parts.clips[c].m.playing = false;
+            self.montage_invokes.push(false);
             self.unpause(c);
         }
         self.parts.clips.push(super::Clip { m: Montage::start(clip.length, speed), pauses: pause, rm });
@@ -69,6 +70,7 @@ impl Host {
         if pause && let Some(a) = &mut self.parts.agent {
             a.pause();
         }
+        self.montage_invokes.push(true);
         id as MontageId
     }
 }
@@ -184,6 +186,7 @@ impl AnimalEnv for Host {
         c.m.playing = false;
         if self.parts.current == Some(id) {
             self.parts.current = None;
+            self.montage_invokes.push(false);
             self.unpause(id);
             if interrupt {
                 self.sends.push(("CL_StopMontage", Vec::new()));

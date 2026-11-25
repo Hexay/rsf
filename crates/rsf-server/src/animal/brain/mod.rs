@@ -19,6 +19,7 @@ pub mod hazards;
 mod host;
 mod hurt;
 mod livestock;
+mod montage;
 mod nav_ready;
 mod networking;
 pub mod noise;
@@ -44,6 +45,7 @@ mod trace;
 pub(crate) mod vector;
 
 pub use bite::land_due as land_due_bites;
+pub use montage::{PLAY_SERVER_TICK, land_due as land_due_montages, run as run_montage};
 pub use predator_invoke::{is_method as is_predator_invoke, land_due as land_due_predator_invokes, run as run_predator_invoke};
 pub use death::on_died;
 pub use hurt::on_hurt;
@@ -111,7 +113,7 @@ pub struct Ai {
 pub(crate) struct Clip {
     pub m: Montage,
     pub pauses: bool,
-    /// A `RootMotionData` play's state (its clock, which `m` mirrors: host.rs `root_motion_tick`).
+    /// A `RootMotionData` play's state (its clock, which `m` mirrors: montage.rs `root_motion_tick`).
     pub rm: Option<Box<rsf_ai::root_motion::PlayServerState>>,
 }
 
