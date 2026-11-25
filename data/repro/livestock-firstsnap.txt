@@ -1,0 +1,15 @@
+# botfarm repro script (docs/net/REPRO.md), 3 bots: a console-spawned calf and cow beside connected bots,
+# as sja3-npcshots-s25 (calfmale 35349) and combat4-hurtparent-s16 (cow 34384): the spawn's first
+# snapshot to the existing conns, with the gather clock (update_frames_by_user) recorded.
+wait 25000
+teleport -190 395
+joined
+wait 3000
+only 0 spawn calfmale 5
+wait 4000
+only 1 spawn cow 6
+wait 4000
+only 2 spawn calfmale 4
+wait 1500
+only 0 spawn cow 7
+wait 6000

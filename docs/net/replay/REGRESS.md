@@ -168,8 +168,14 @@ row only, `*`) a hit in one regress run's coverage: `--coverage FILE|DIR|last-<w
 the newest `out/merge-wave/<stamp>/coverage.json` whose `head` is `--rev` (else every
 `out/regress/*/coverage.json`, which concurrent runs rewrite, with a warning; the run used is printed); both also
 call-weighted. `TODO(exact)` = such lines under `crates`/`tools` at the rev (Breadth pass,
-FIX-AGENT-BRIEF.md). It ends with called/covered/verified/unported per census system (`--top N`);
-`--systems` prints only that table, every system, at `--rev`. Regress fixes, pins and timing work don't
+FIX-AGENT-BRIEF.md). It ends with called/covered/verified/unobs/unported per census system (`--top N`);
+`--systems` prints only that table, every system, at `--rev`. `unobs` = uncovered methods listed in
+`data/census/unobservable.txt` (no server-side observable effect: analytics, EAC, rendering, logging; one
+`Type.Method  # reason` per line, the reason from xref, doubtful ones never listed); they count as called,
+never as unported, and a summary line says how many listed names got tagged or left the census.
+`porttags unported [--top N] [--md]` ranks the rest by calls, with a by-type rollup
+(research/census/top-unported.md); `porttags unvectored` lists wired (coverage-hit) covered methods without
+a vector file (PROBES.md § Passive capture). Regress fixes, pins and timing work don't
 move it; a tag sweep over existing code does (`porttags1`, 2026-11-20), so read jumps against
 `+lines`. Methods new since the census build don't count until `rsre census` reruns.
 

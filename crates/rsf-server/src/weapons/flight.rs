@@ -225,6 +225,9 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     world.entity_mut(e).insert(b);
     set_pose(world, e, at, None);
     let target = hit_entity(world, &h);
+    if crate::deployable::media::recorder::is_recorder(world, e) {
+        return crate::deployable::media::recorder::on_collision(world, e, &h, target);
+    }
     stick::on_collision(world, e, &h, target, speed, b.last_bounce);
 }
 

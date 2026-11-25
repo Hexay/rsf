@@ -1,0 +1,23 @@
+# Who parents a thrown cassette recorder (DeployedRecorder), and who sends a mortar shell's
+# EntityPosition twice in consecutive frames (round 9 capture; research/recapture-handover.md).
+# Repro: data/repro/cassette-backpack.txt, data/repro/siege.txt.
+
+[[probe]]
+fn = "BaseEntity.SetParent"
+watch = ["this.parentEntity.uid", "this.transform.position"]
+stack = 8
+when = { prefab = "cassetterecorder" }
+
+[[probe]]
+fn = "BaseEntity.TransformChanged"
+args = []
+watch = ["this.net.group.subscribers.Count", "this.transform.position", "this.transform.hasChanged"]
+stack = 6
+when = { prefab = "mortar_shell" }
+
+[[probe]]
+fn = "BaseNetworkable.SendNetworkUpdate_Position"
+args = []
+watch = ["this.net.group.subscribers.Count", "this.transform.position"]
+stack = 6
+when = { prefab = "mortar_shell" }

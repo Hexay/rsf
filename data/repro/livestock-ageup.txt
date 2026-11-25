@@ -1,0 +1,16 @@
+# botfarm repro script (docs/net/REPRO.md): LivestockAnimal.StartAgeTimer's draw (rand.jsonl site).
+# A fresh spawn never draws it (IsAging needs DecayStarted). Beside the bigmap herd (rally -258,440)
+# trust builds in a second (`livestock.trustToLead 1`, familiarity 20x), so each sheep near the bot
+# turns leadable: RefreshHusbandryClocks sets DecayStarted and StartAgeTimerIfIdle draws. At
+# `livestock.ageScale 0.002` the timers elapse within the window (age stage, old age).
+wait 25000
+teleport -190 395
+wait 3000
+console livestock.ageScale 0.002
+console livestock.familiarityRate 20
+console livestock.trustToLead 1
+wait 30000
+console livestock.trustToLead 300
+console livestock.familiarityRate 1
+console livestock.ageScale 1
+wait 3000
