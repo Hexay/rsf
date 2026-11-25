@@ -154,7 +154,7 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   back by whole periods (period 0 → step 1); `moves_at(n)` = a part's chain entry changed; rsf-server
   `entity::colliders` branch `target_colliders::parts(..).or_else(crane_colliders::parts)`; `animator_step` at
   the end of `vehicle::engine::fixed_step`, net id order, `move_colliders` on a move.
-- Step 4 plan (not started): DynamicSet keeps an `AabbPruner` (Mutex) of colliders on a root Rigidbody
+- Step 4 plan (done: § Step 4): DynamicSet keeps an `AabbPruner` (Mutex) of colliders on a root Rigidbody
   (`PrefabInfo.components.rigidbodies` holds `""`); add/remove/set_geom → add/remove/mark_dirty (inflated);
   `after_sync` once per fixed step after `weapons::fixed_step`; `near_box` = non-body hits in slot order
   (TODO(exact): BVHPruner), then body hits in `visit` order (`flush_updates` first; rank cache by version).
@@ -175,6 +175,32 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   diff = only Rigidbody records added), `out/truth-stage/physorder/craneposes.json`.
 - Install (after the pins land, A/B clean): `cp <staged> out/truth/26139947/<f>.tmp && mv` onto `<f>`, old one kept as
   `<f>.bak-<date>`; craneposes.json has no consumer until the bake sidecar lands (its own staged rebake + A/B).
+
+## Step 4 (push 239ca7d6d on 90e3ab245): dynamic pruner wired
+
+- Shape: docs/physics/PHYSICS.md § Pruner order, "Dynamic pruner" bullet. Membership:
+  `entity::collider_bodies::in_dynamic_pruner`. In-place moves: `move_in_place`. Ordered owners:
+  `PhysicsWorld::overlap_owners_ordered`. Unit test `world::dynamic::bodies::tests` replays
+  adds/moves/removes/steps against a reference `AabbPruner`.
+- Tests: rsf-physics `world:: pruner_aabb::` 17 pass. rsf-server vectors: 2007 pass, 211 known, 0 fail
+  (hurt-crude #48/#49/#97/#98 still KNOWN; reason text updated). Server named tests (explosives,
+  ballista, explosive_fall, event_world): 49 pass. Prepush PASS.
+- A/B (`<scratchpad>/physorder/step4-ab.sh`, out/physorder/step4-ab*; A = 90e3ab245, B = 239ca7d6d): control
+  0 DIFF. det-spawns.jsonl differs in all 223 entries only in `site` (entity/mod.rs line +1). Real changes:
+  33 entries, all with an equal verdict (differ/kicked/unmapped/causes), snapcount L1 equal (0 moved),
+  too_far equal.
+  - Order inside action windows, inversions to vanilla (`orderdist.py`, `replay actions --all`), A → B:
+    better in 10: attacked-fireball 5967→5304, combat-bites-s4 26291→26260, decay-vehicles-s20 7454→7358,
+    gather8-reach-w1 5606→5571, inv5-beartrap-s31 12498→12345, itemphys-poses-s10 6434→6386, mortar-r6
+    447→323, siege-wire-s4 15311→15251, sja2-firespread-s35 30851→30737, vehicles-gunpairing 26291→26260.
+    Worse in 1: sja2-flamepin-s10 32977→33853. The rest are equal on this measure.
+  - Worse cause: FireBall radial damage (`fireball_damage.rs:60`, Vis.Entities) over several players. All
+    are bodies, so their order is our pruner's, which differs from vanilla's. A's net-id order happened to
+    match. Inputs pinned as TODO(exact): pruner state before the window, per-step move/sync interleaving.
+  - Content changes (mutate-r4/r6, siege-wire-s2/s3/s4, inv2-corpsepair-s3, mount-staletick,
+    vehicles-ramupdate): only `generic_world` (dropped item) snapshots and RPC 0xd42a3d33 to them change.
+    item_drop has a root Rigidbody, so their colliders now sort after statics and move in place. Not
+    scored against vanilla: no idmap pairing for window-spawned items.
 
 ## Open / next
 
