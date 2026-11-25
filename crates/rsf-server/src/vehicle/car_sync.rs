@@ -1,61 +1,140 @@
-//! Unity's transform sync on a modular car's Rigidbody (`Car::body`): a child entity's assigned transform re-places
-//! its colliders' shapes and re-derives the automatic inertia at the next sync (`Body::sync_moved`). Syncs: any
-//! Rigidbody API with autoSyncTransforms on (AddExplosionForce), and the probe's `rigidBody.*` reads.
+//! Unity's transform sync on a modular car's Rigidbody (`Car::body`): an owner entity whose transform chain up to the
+//! car was assigned since the last sync has its colliders' shapes re-placed and the automatic inertia re-derived
+//! (`Body::sync_moved`). "Assigned" is a Bevy change tick on a pose component, as Unity's transform-change dispatch
+//! flags any assignment. Syncs: any Rigidbody API with autoSyncTransforms on (AddExplosionForce), and the probe's
+//! `rigidBody.*` reads. A conditional going off or on detaches or re-attaches its shapes at once.
 
+use bevy_ecs::change_detection::{DetectChanges, Tick};
 use bevy_ecs::prelude::*;
 use rsf_physics::library::Trs;
 use rsf_physics::rigid::body::Body;
+use rsf_physics::rigid::shape_pose::{Owner, box_local_pose};
+use rsf_vehicle::car::Car;
 
-use super::ballista::pose::{entity_chain, root_parent};
+use super::ballista::pose::{entity_chain, parent};
 use super::engine::Engine;
 use crate::entity::Networkable;
+use crate::entity::Transform;
+use crate::entity::bounds::StoredRotation;
+use crate::weapons::world_object::Parented;
+
+fn car(world: &World, e: Entity) -> Option<&Car> {
+    world.get::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).map(|en| &en.0.car)
+}
+
+fn car_mut(world: &mut World, e: Entity) -> Option<Mut<'_, Engine>> {
+    world.get_mut::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar)
+}
 
 /// `car`'s body as it stands, no sync.
-pub fn car_body(world: &World, car: Entity) -> Option<&Body> {
-    world.get::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).map(|en| &en.0.car.body)
+pub fn car_body(world: &World, e: Entity) -> Option<&Body> {
+    car(world, e).map(|c| &c.body)
 }
 
 fn chain(world: &World, e: Entity) -> Vec<Trs> {
     entity_chain(world, e).into_iter().map(|l| Trs { position: l.position, rotation: l.rotation, scale: l.scale }).collect()
 }
 
-/// `e`'s transform was assigned: queue its net id on its root car's body. TODO(exact): only the camper refresh's
-/// child poses mark; other transform writes under a car (module attach, sockets) don't yet.
-pub fn mark_moved(world: &mut World, e: Entity) {
-    let (car, Some(id)) = (root_parent(world, e), world.get::<Networkable>(e).map(|n| n.id.0)) else { return };
-    if let Some(mut en) = world.get_mut::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar)
-        && !en.0.car.body.moved.contains(&id)
-    {
-        en.0.car.body.moved.push(id);
+/// Whether a pose of `e` or an ancestor below `car` was assigned after `since`.
+fn chain_changed(world: &World, mut e: Entity, car: Entity, since: Tick) -> bool {
+    let now = world.read_change_tick();
+    for _ in 0..8 {
+        if e == car {
+            return false;
+        }
+        let Ok(r) = world.get_entity(e) else { return false };
+        let newer = |t: Option<Tick>| t.is_some_and(|t| t.is_newer_than(since, now));
+        if newer(r.get_ref::<Transform>().map(|c| c.last_changed()))
+            || newer(r.get_ref::<Parented>().map(|c| c.last_changed()))
+            || newer(r.get_ref::<StoredRotation>().map(|c| c.last_changed()))
+        {
+            return true;
+        }
+        let Some(p) = parent(world, e) else { return false };
+        e = p;
+    }
+    false
+}
+
+/// Every car body counts as synced now: the probe syncs transforms before its pre read (tools/tap ProbePx), so a
+/// vector's pre state is a synced one.
+pub fn mark_all_synced(world: &mut World) {
+    let tick = world.increment_change_tick().get();
+    let mut q = world.query::<&mut Engine>();
+    for mut en in q.iter_mut(world) {
+        en.0.car.synced_tick = tick;
     }
 }
 
 /// `module`'s conditional `k` went inactive (`ConditionalObject.SetActive(false)`): its colliders' shapes leave
-/// `car`'s actor now, not at a sync (`Body::remove_conditional_shapes`). TODO(exact): one going active re-attaches
-/// shapes the record doesn't hold; ours keeps the list as it stands.
+/// `car`'s actor now, not at a sync (`Body::remove_conditional_shapes`).
 pub fn conditional_off(world: &mut World, car: Entity, module: Entity, k: usize) {
     let Some(id) = world.get::<Networkable>(module).map(|n| n.id.0) else { return };
-    let Some(mut en) = world.get_mut::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar) else { return };
+    let Some(mut en) = car_mut(world, car) else { return };
     if let Err(why) = en.0.car.body.remove_conditional_shapes(id, k as u32) {
         unimplemented!("{why}")
     }
 }
 
-/// `car`'s body as a sync leaves it: `Body::sync_moved` over the world's transform chains.
-pub fn synced(world: &World, car: Entity) -> Option<Result<Body, String>> {
-    let mut body = car_body(world, car)?.clone();
-    if body.moved.is_empty() {
+/// `module`'s conditional `k` went active, `active(j)` each conditional's state at that point of the refresh: its
+/// detached colliders come back (`Body::attach_conditional_shapes`), each box placed from the transforms as they
+/// stand; another kind keeps its stored pose, which only holds while its chain is unassigned since the last sync.
+pub fn conditional_on(world: &mut World, car: Entity, module: Entity, k: usize, active: &dyn Fn(u32) -> bool) {
+    let (Some(id), Some(c)) = (world.get::<Networkable>(module).map(|n| n.id.0), self::car(world, car)) else { return };
+    if c.body.detached.is_empty() {
+        return;
+    }
+    let (mut body, since) = (c.body.clone(), Tick::new(c.synced_tick));
+    let body_chain = chain(world, car);
+    let place = |o: &Owner| -> Result<_, String> {
+        let e = crate::farming::entity_of(world, o.entity).ok_or_else(|| format!("shape pose: owner {} has no entity", o.entity))?;
+        if o.kind == 1 {
+            let mut collider = chain(world, e);
+            collider.extend(o.levels.iter().copied());
+            return Ok(Some(box_local_pose(&collider, o.center, &body_chain)));
+        }
+        if chain_changed(world, e, car, since) {
+            return Err(format!("shape pose: collider kind {} not ported", o.kind));
+        }
+        Ok(None)
+    };
+    if let Err(why) = body.attach_conditional_shapes(id, k as u32, active, place) {
+        unimplemented!("{why}")
+    }
+    if let Some(mut en) = car_mut(world, car) {
+        en.0.car.body = body;
+    }
+}
+
+/// `car`'s body as a sync leaves it: `Body::sync_moved` over the owners whose chains were assigned since the last.
+pub fn synced(world: &World, e: Entity) -> Option<Result<Body, String>> {
+    let c = car(world, e)?;
+    let since = Tick::new(c.synced_tick);
+    let mut body = c.body.clone();
+    // never stamped: the body as a vector set it, which the probe read synced (the bench's pre checks run here)
+    if c.synced_tick == 0 {
         return Some(Ok(body));
     }
-    let owner = |id: u64| crate::farming::entity_of(world, id).map(|e| chain(world, e));
-    Some(body.sync_moved(owner, &chain(world, car)).map(|()| body))
+    let mut moved: Vec<u64> = Vec::new();
+    for o in body.owners.iter().filter_map(|w| rsf_physics::rigid::shape_pose::owner(w)) {
+        if !moved.contains(&o.entity) && crate::farming::entity_of(world, o.entity).is_some_and(|x| chain_changed(world, x, e, since)) {
+            moved.push(o.entity);
+        }
+    }
+    if moved.is_empty() {
+        return Some(Ok(body));
+    }
+    let owner = |id: u64| crate::farming::entity_of(world, id).map(|x| chain(world, x));
+    Some(body.sync_moved(&moved, owner, &chain(world, e)).map(|()| body))
 }
 
 /// Runs the pending sync on `car`'s body in place.
 pub fn sync(world: &mut World, car: Entity) -> Result<(), String> {
     let Some(body) = synced(world, car).transpose()? else { return Ok(()) };
-    if let Some(mut en) = world.get_mut::<Engine>(car) {
+    let tick = world.increment_change_tick().get();
+    if let Some(mut en) = car_mut(world, car) {
         en.0.car.body = body;
+        en.0.car.synced_tick = tick;
     }
     Ok(())
 }
