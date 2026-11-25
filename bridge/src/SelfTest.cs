@@ -9,7 +9,7 @@ namespace Rsf.Bridge
     /// In-server end-to-end check of the hook layer against <c>mods/hello</c>, enabled by
     /// <c>RSF_SELFTEST=1</c>. Exercises the real Harmony patches on Spawn and Hurt and the
     /// PlayerInit patch body; a real client join is the only way to cover the PlayerInit patch
-    /// itself. See docs/spike/HOOKS-SELFTEST.md.
+    /// itself. See docs/archive/spike/HOOKS-SELFTEST.md.
     /// </summary>
     internal static class SelfTest
     {

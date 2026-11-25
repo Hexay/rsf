@@ -1,5 +1,7 @@
 # VolumeClouds (client 26140533): config blending, globals, render path
 
+> Archived 2026-11-24: client-render trace record, idle since Oct 29; cited by rsf-game sources.
+
 Traced in the client IL2CPP (Ghidra server, `tools/il2cpp`); decompiles live under
 `out/il2cpp/26140533/trace/clouds/` (never tracked). Checked against our port in
 `crates/rsf-game/src/sky/clouds/` (already implemented): this report says what the client does

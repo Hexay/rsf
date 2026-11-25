@@ -1,5 +1,7 @@
 # LOD switch distances: mesh.quality, tree.quality, lodbias (client 26140533 IL2CPP)
 
+> Archived 2026-11-24: client-render trace record, idle since Oct 29; cited by rsf-game sources.
+
 Traced with `tools/il2cpp/decomp.py` plus capstone disassembly. Decompiles and helper scripts are in
 `out/il2cpp/26140533/trace/lod/` (untracked): `gadis.py` disassembles with names, `litwin.py`
 decrypts the ConsoleGen literals in a VA window, and `statoff.py` maps static-field offsets per

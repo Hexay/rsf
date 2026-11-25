@@ -1,5 +1,7 @@
 # Ocean globals set by client code (build 26140533)
 
+> Archived 2026-11-24: client-render trace record, idle since Oct 29; cited by rsf-game sources.
+
 Traced in the client IL2CPP (`tools/il2cpp`, Ghidra). Property names are decrypted literals (the
 `%2a27ecf9` LCG helpers; `out/il2cpp/tools/declit.py` gives the same names). Scene values come from
 `out/client/water/beh-WaterSystem.txt` and `out/client/water/census.txt`.

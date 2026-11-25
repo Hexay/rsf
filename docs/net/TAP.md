@@ -1,6 +1,6 @@
 # tap + capcheck — real-traffic check of the game message codecs
 
-Step 3a of the parity tooling (research/11-parity-tooling.md §6). Three pieces:
+Three pieces:
 
 | Piece | Path | Role |
 |---|---|---|

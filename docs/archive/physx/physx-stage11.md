@@ -1,5 +1,7 @@
 # PhysX stage 11: vanilla's actor lifecycle, RigidSim IDs recorded and forced (2026-11-11)
 
+> Archived 2026-11-24: stage record; conclusions in docs/server/PHYSX.md § Results.
+
 Answers and windows (gitignored): `out/physx/s11/{ids,ids2}-answers.txt` (two bigmap boots of the
 stage-10 case file with the ID probe), `out/botfarm/physx11/r1`, `r2` (repro drops.txt, then
 `--keep-bodies`, BodyTap with `rid`). Context: physx-stage10.md.

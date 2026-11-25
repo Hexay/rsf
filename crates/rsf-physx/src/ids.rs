@@ -1,4 +1,4 @@
-//! PhysX's RigidSim ID pool (`cpp/ids.cpp`; research/physx-stage11.md). A dynamic pair's body
+//! PhysX's RigidSim ID pool (`cpp/ids.cpp`; docs/archive/physx/physx-stage11.md). A dynamic pair's body
 //! order follows these IDs (higher first), and vanilla's come from its whole actor history, so a
 //! body can be given vanilla's recorded ID instead.
 

@@ -1,5 +1,7 @@
 # Terrain Blend meld globals: client code (build 26140533)
 
+> Archived 2026-11-24: client-render trace record, idle since Oct 29; cited by rsf-game sources.
+
 Static IL2CPP analysis of `GameAssembly.dll` 26140533 with `tools/il2cpp/decomp.py`. Working files:
 `out/il2cpp/26140533/trace/terrain-meld/` (untracked).
 

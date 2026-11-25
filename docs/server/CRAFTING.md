@@ -1,6 +1,6 @@
 # rsf-server — M3 W1: crafting
 
-M3 workstream W1 (docs/design/M3.md): `ItemCrafter`'s queue with vanilla timing, cancel and
+M3 workstream W1: `ItemCrafter`'s queue with vanilla timing, cancel and
 refunds, ingredient checks, the default blueprints and workbench levels. Research, the tech tree
 and blueprint unlocks are deferred. Citations are build 25902425; every port carries
 `/// port: Type.Method`.

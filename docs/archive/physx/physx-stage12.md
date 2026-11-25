@@ -1,5 +1,7 @@
 # PhysX stage 12: the woken body's pose is not re-rounded; quiet-world oracle (2026-11-11)
 
+> Archived 2026-11-24: stage record; conclusions in docs/server/PHYSX.md § Results.
+
 Answers (gitignored): `out/physx/s12/{core1,core2,act,quiet,quiet2,cd,cd2}-answers.txt`, seven bigmap
 boots of pile-r1 alone (`pile-cases.txt`). Context: physx-stage11.md.
 

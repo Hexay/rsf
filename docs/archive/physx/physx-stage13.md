@@ -1,5 +1,7 @@
 # PhysX stage 13: Unity's broadphase is not NVIDIA's; pile-r1 bit-exact end to end (2026-11-11)
 
+> Archived 2026-11-24: stage record; conclusions in docs/server/PHYSX.md § Results.
+
 Answers (gitignored): `out/physx/s13/bp{1,2,3}-answers.txt`, three bigmap boots of pile-r1
 (`pile-cases.txt`, `RSF_DROP_IDS=1 RSF_DROP_CORE=1 RSF_DROP_QUIET=…`). Context: physx-stage12.md.
 

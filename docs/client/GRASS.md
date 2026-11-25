@@ -102,7 +102,7 @@ up = `normalize(nx, 1, nz)`, X = `normalize(cross(up, (-cos θ, 0, sin θ)))`, Z
 
 ## Not reproduced (assumptions)
 
-- Traced since (research/il2cpp/grass.md): `_quality` = `grass.distance × (0.5 + 0.5 ×
+- Traced since (docs/archive/il2cpp/grass.md): `_quality` = `grass.distance × (0.5 + 0.5 ×
   saturate(grass.quality / 100))` (the user's `client.cfg` → exactly 50 m, so `--grass-distance`
   is `_quality`, not `grass.distance`); vanilla has NO grass LOD: every placement draws mesh0 at
   all distances (ported: mesh1/mesh2 are no longer loaded); the 80-byte

@@ -1,6 +1,6 @@
 # rsf-antihack — vanilla movement AntiHack
 
-M2 workstream W4 (docs/design/M2.md): vanilla's movement checks ported over `rsf-physics` as a pure
+M2 workstream W4: vanilla's movement checks ported over `rsf-physics` as a pure
 library, verified against vanilla with a fuzz/replay oracle (acacia's physics loop:
 `C:\Users\Hexay\acacia\acacia\docs\testing.md` §"Movement physics").
 

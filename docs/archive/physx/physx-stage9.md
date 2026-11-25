@@ -1,5 +1,7 @@
 # PhysX stage 9: centre of mass and piles (2026-11-10, build 26139947)
 
+> Archived 2026-11-24: stage record; conclusions in docs/server/PHYSX.md § Results.
+
 Answers: `out/physx/s9/{com,pile,pile2}-answers.txt` (gitignored). Context: research/physx-spike.md.
 
 - **Centre of mass.** DropOracle `at@x,z` (real world, absolute position), `flat@x,y,z`, and

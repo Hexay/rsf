@@ -21,7 +21,7 @@ pub struct PlacementDef {
     /// Index into the material list.
     pub material: usize,
     /// mesh0: vanilla's FoliageGrid draws it at every distance, never mesh1/mesh2
-    /// (research/il2cpp/grass.md).
+    /// (docs/archive/il2cpp/grass.md).
     pub mesh: Located<'static>,
     pub keys: GrassKeys,
 }

@@ -1,5 +1,7 @@
 # The "Primary Reflection Probe" (client 26140533)
 
+> Archived 2026-11-24: client-render trace record, idle since Oct 29; cited by rsf-game sources.
+
 What fills `global_SkyReflection`, the 64² RGBA16F cube that RRP's indirect diffuse
 (`albedo × (SH + probe(R, mip 6))`) and specular sample. Sources: TOD/RRP C#
 (`out/decomp/firstpass/TOD_Sky.cs`, `out/decomp/renderpipeline/`), the client bundles
@@ -10,7 +12,7 @@ the values that client statics could override.
 ## Summary
 
 - **Owner: TOD_Sky**, not ReflectionProbeEx (that one is WaterSystem's 256 px ocean probe,
-  research/il2cpp/water.md). `TOD_Sky.ReflectionProbeState.InitializePrimary` instantiates the
+  docs/archive/il2cpp/water.md). `TOD_Sky.ReflectionProbeState.InitializePrimary` instantiates the
   scene's `Reflection.ProbePrefab` as "Primary Reflection Probe" with an infinite box
   (`TOD_Sky.cs:25-45`). It is a plain Unity **realtime `ReflectionProbe`**.
 - **Scene settings** (`BuildPlayer-Procedural Map`, TOD_Sky `Reflection`): `Mode = 1` (Cubemap),
@@ -42,7 +44,7 @@ the values that client statics could override.
   transparents. No post (cameraType > SceneView).
 - **Binding**: `ApplyCameraOverrides` / RustCamera's reflection update set
   `global_SkyReflection = probe.texture` and `global_SkyReflection_HDR =
-  (GammaToLinearSpace(probe.intensity), 1)` (research/il2cpp/sky-environment.md § 3).
+  (GammaToLinearSpace(probe.intensity), 1)` (docs/archive/il2cpp/sky-environment.md § 3).
 - **Mips**: Unity's own realtime-probe convolution. Against a box reduction of the captured
   mip 0, mip 1 differs by 2 %, mips 2-5 by 8-29 % (blurrier), mip 6 (1×1) by 1-5 %: **mip 6 is
   the face mean**, which is all the indirect diffuse reads. Specular reads mips ≈ 5-6 on rough
