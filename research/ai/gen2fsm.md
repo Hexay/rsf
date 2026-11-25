@@ -261,6 +261,20 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 15 (789d9fc77): TickFoodDetection + FindFood (item 1, part 2)
+
+- rsf-ai: `Prefab.detect` (life/vision.rs `detect`: SenseComponent noiseRangeMultiplier,
+  hearingRange, foodDetectionRange, fireDetectionRange; defaults 1/50/30/20). `Sight::tick_with`
+  runs a `detect` step before ForgetOldAttackers (SenseComponent.cs:849-853 order).
+  `DetectEnv::corpse_source_team` + `Senses::in_same_team_as` (own-kill check).
+- rsf-server animal/brain/detect.rs `ServerDetect` (sight + agent + navmesh): IsFoodImmobile =
+  PhysxBody asleep (no body: asleep, TODO(exact)); corpse_source_team None, TODO(exact): HeadDispenser
+  SourceEntity is not in the truth dump. Predator `find_food` / `ignore_food` / `water_factor` wired;
+  `known_of` fills food kind + item amount. Livestock records have no SenseComponent ranges: all 0,
+  TODO(exact).
+- Proof: A out/bin/9adc83b38, B out/bin/789d9fc77, base tree at 789d9fc77: control 2011 same 0 DIFF;
+  A/B 228/228, 2011 same, 0 DIFF, statediff 0 (out/gen2fsm/ab/sum-p15.txt). Vector bench 32/0/3.
+
 ## Push 14 (cf9141a82 + merge f365a2c59): food grid (item 1, part 1)
 
 - rsf-server animal/brain/food.rs: `Ai.food` = rsf-ai `FoodManager`. Hooks (vanilla call points):
