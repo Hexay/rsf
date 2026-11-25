@@ -87,7 +87,8 @@ pub struct Shooting {
     /// port: Rust.Ai.Gen2.NpcShootingComponent.get_AllowBeingAccurate
     /// port: Rust.Ai.Gen2.NpcShootingComponent.set_AllowBeingAccurate
     pub allow_being_accurate: bool,
-    /// port: Rust.Ai.Gen2.NpcShootingComponent.OnlyShootIfTargetIsVisible
+    /// port: Rust.Ai.Gen2.NpcShootingComponent.get_OnlyShootIfTargetIsVisible
+    /// port: Rust.Ai.Gen2.NpcShootingComponent.set_OnlyShootIfTargetIsVisible
     pub only_shoot_if_target_is_visible: bool,
 }
 
