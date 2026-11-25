@@ -2,8 +2,8 @@
 //! reads and eFORCE calls over it. Object layout, vtable 0x221bcc8 and the functions transcribed here:
 //! research/vehicles/car-sim.md § Push 3. Every op is scalar f32 in the native order.
 
-use super::bounds::Geom;
-use super::closest::{Pose, Shape};
+use super::closest::Pose;
+pub use super::record::shape_list;
 use crate::math::physx::{quat_mul, rotate, rotate_inv};
 use crate::{Quat, Vec3, quat, v3};
 
@@ -26,6 +26,10 @@ pub struct Body {
     pub ang_acc: Vec3,
     pub lin_dv: Vec3,
     pub ang_dv: Vec3,
+    /// Each shape's collider as tools/tap PxShapes.Owners words, parallel to `shapes` (`shape_pose::owner`).
+    pub owners: Vec<Vec<u32>>,
+    /// Net ids of owners whose transforms were assigned since the last sync (`Body::sync_moved`).
+    pub moved: Vec<u64>,
 }
 
 const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
@@ -33,34 +37,9 @@ const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
 impl Default for Body {
     fn default() -> Self {
         let z = Vec3::ZERO;
-        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z }
+        let (owners, moved) = (Vec::new(), Vec::new());
+        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, owners, moved }
     }
-}
-
-/// `Body::shapes` as slot 0x28's shapes; `Err(type)` for a geometry type the bounds don't port.
-pub fn shape_list(words: &[Vec<u32>]) -> Result<Vec<Shape>, u32> {
-    words.iter().map(|w| shape(w)).collect()
-}
-
-fn shape(w: &[u32]) -> Result<Shape, u32> {
-    let kind = *w.first().ok_or(u32::MAX)?;
-    let f = |i: usize| w.get(i).map(|&b| f32::from_bits(b)).ok_or(kind);
-    let v = |i: usize| Ok::<_, u32>(v3(f(i)?, f(i + 1)?, f(i + 2)?));
-    let q = |i: usize| Ok::<_, u32>(quat(f(i)?, f(i + 1)?, f(i + 2)?, f(i + 3)?));
-    let local = Pose { q: q(1)?, p: v(5)? };
-    let geom = match kind {
-        0 => Geom::Sphere { radius: f(8)? },
-        2 => Geom::Capsule { radius: f(8)?, half_height: f(9)? },
-        3 => Geom::Box { half: v(8)? },
-        4 => {
-            let flags = *w.get(8).ok_or(kind)?;
-            let n = *w.get(22).ok_or(kind)? as usize;
-            let vertices = (0..n).map(|i| v(23 + 3 * i)).collect::<Result<_, _>>()?;
-            Geom::Convex { center: v(16)?, extents: v(19)?, vertices, tight: flags & 1 == 1, scale: v(9)?, scale_rot: q(12)? }
-        }
-        _ => return Err(kind),
-    };
-    Ok(Shape { local, geom })
 }
 
 /// A symmetric 3×3 as columns.
@@ -111,6 +90,36 @@ impl Body {
     pub fn add_force(&mut self, f: Vec3) {
         let m = self.inv_mass;
         self.lin_acc = v3(self.lin_acc.x + f.x * m, self.lin_acc.y + f.y * m, self.lin_acc.z + f.z * m);
+    }
+
+    /// Native NpRigidBodyTemplate::setMass (vfunc +0xe8, 0x1ebd230): `invMass = m > 0 ? 1/m : 0`.
+    pub fn set_mass(&mut self, m: f32) {
+        self.inv_mass = if m > 0.0 { 1.0 / m } else { 0.0 };
+    }
+
+    /// Native setMassSpaceInertiaTensor (vfunc +0x100, 0x1ebd340): per lane `x == 0 ? 0 : 1/x`.
+    pub fn set_mass_space_inertia_tensor(&mut self, d: Vec3) {
+        let inv = |x: f32| if x == 0.0 { 0.0 } else { 1.0 / x };
+        self.inv_inertia = v3(inv(d.x), inv(d.y), inv(d.z));
+    }
+
+    /// Unity's automatic mass distribution (0x15c2aa0) for an explicit centre of mass (`cmass.p`: a modular car's
+    /// `centerOfMass` is assigned, BaseModularVehicle.cs:374) and an automatic tensor: `setMassAndUpdateInertia
+    /// (getMass(), &com, false)` over the shapes (mass.rs), else (no non-trigger shape) tensor (1,1,1) in an
+    /// identity frame.
+    pub fn update_mass_distribution(&mut self) -> Result<(), String> {
+        let shapes = shape_list(&self.shapes).map_err(|t| format!("setMassAndUpdateInertia: geometry type {t} not ported"))?;
+        let com = self.cmass.p;
+        if !super::mass::computes(&shapes) {
+            self.set_mass_space_inertia_tensor(Vec3::ONE);
+            self.set_cmass_local_pose(Pose { q: Quat::IDENTITY, p: com });
+            return Ok(());
+        }
+        let (m, diag, q, p) = super::mass::set_mass_and_update_inertia(&shapes, self.physx_mass(), Some(com))?;
+        self.set_mass(m);
+        self.set_mass_space_inertia_tensor(diag);
+        self.set_cmass_local_pose(Pose { q, p });
+        Ok(())
     }
 
     /// `Rigidbody.AddExplosionForce` (`rigid::explosion_force`) with ForceMode.Force over this body:
@@ -201,7 +210,7 @@ pub fn oracle_ac_line(fields: &[&str]) -> String {
     let w: Vec<f32> = fields.iter().map(|s| f32::from_bits(u32::from_str_radix(s, 16).unwrap_or(0))).collect();
     let v = |i: usize| v3(w[i], w[i + 1], w[i + 2]);
     let pose = |i: usize| Pose { q: quat(w[i], w[i + 1], w[i + 2], w[i + 3]), p: v(i + 4) };
-    let mut b = Body { shapes: Vec::new(), mass: 0.0, inv_mass: w[0], inv_inertia: v(1), cmass: pose(4), body2world: pose(11), lin_acc: v(18), ang_acc: v(21), lin_dv: v(24), ang_dv: v(27) };
+    let mut b = Body { inv_mass: w[0], inv_inertia: v(1), cmass: pose(4), body2world: pose(11), lin_acc: v(18), ang_acc: v(21), lin_dv: v(24), ang_dv: v(27), ..Body::default() };
     b.add_force(v(30));
     b.add_torque(v(33));
     let g = b.global_pose();
@@ -237,8 +246,9 @@ fn pose_answer(b: &Body) -> String {
     out.map(|x| format!("{:08x}", x.to_bits())).join(" ")
 }
 
-/// `q · (1/√(((x²+y²)+z²)+w²))`, the reciprocal taken once (setGlobalPose, setCMassLocalPose).
-fn normalized(q: Quat) -> Quat {
+/// `q · (1/√(((x²+y²)+z²)+w²))`, the reciprocal taken once (setGlobalPose, setCMassLocalPose, Jacobi steps,
+/// NpShape::setLocalPose 0x1ed4b30).
+pub(super) fn normalized(q: Quat) -> Quat {
     let s = 1.0 / (((q.x * q.x + q.y * q.y) + q.z * q.z) + q.w * q.w).sqrt();
     quat(q.x * s, q.y * s, q.z * s, q.w * s)
 }
