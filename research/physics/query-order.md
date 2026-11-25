@@ -269,13 +269,21 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   regress world doesn't (capture request 2), so the regress A/B checks only that nothing else moved:
   out/physorder/b2-ab* (A = 7666c146d), control 0 DIFF, A/B 0 DIFF in all 228 entries.
 - m2 dump (pruner.1000.12345.txt): 1,254 solid entity leaves to claim (217 entity triggers stay Skip).
-  How many our m2 boot claims is unmeasured (needs an m2 boot with the server's entity spawns).
+  Measured (d6df6ef20, shutdown line `pruner tree entities`, events28-keycard): 710 took a capture leaf,
+  3833 new proxies (every insert, re-inserts included), 544 capture leaves untaken.
+- df3ad0ec7 (reverted f56dcbd9d): nearest `<=`, fit removed. A/B vs a79c2dc36: control 0 DIFF, 40 DIFF, totals
+  and snapcount equal; of EntityPosition positions one side alone sent, 1840 (fit) vs 339 (`<=`) are in
+  vanilla's tap (22 entries fit closer, 8 `<=`, 10 even; out/physorder/tie-epmatch-pos.txt). All 40 boot
+  without a tree, so entity colliders off a body come in slot order and `<=` takes the later slot, not the
+  later b2 visit. Next: a pruner dump of 2000.2026, then the `<=` A/B again.
+- 45fa86873: overlaps order entity colliders off a body by `StaticTree::overlap_key` (BVHPruner::overlap
+  0x1f90f10, child1-first preorder). A/B vs a79c2dc36 (with the two above, out/physorder/ovl-ab): 0 DIFF,
+  events28-keycard included.
 
 ## Open / next
 
-- Overlaps still list entity colliders off a body in slot order: port BVHPruner's overlap walk (not
-  disassembled yet) and order them by it.
-- Measure claimed vs created entity proxies on an m2 boot (log `StaticTree` counts after spawn).
+- Pruner dump of the regress world 2000.2026 (`task physics:pruner` recipe on its map + save), staged.
+- Overlaps don't interleave statics with entity colliders as BVHPruner's walk would.
 - Box sweeps and trigger casts still take body colliders in overlap order (`sweep_triggers`, the box
   sweep's `near_box`): the same walk with the box's ShapeData AABB.
 
