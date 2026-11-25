@@ -23,6 +23,12 @@ fn is_boat(world: &World, e: Entity) -> bool {
     super::prefab(world, e).is_some_and(|i| i.is("MotorRowboat"))
 }
 
+/// port: MotorRowboat.get_IsDying
+#[crate::probe::hit]
+pub fn is_dying(world: &World, e: Entity) -> bool {
+    flags::has(world, e, BROKEN)
+}
+
 /// port: MotorRowboat.PostServerLoad
 #[crate::probe::hit]
 pub fn post_load(world: &mut World, e: Entity) {
@@ -46,7 +52,7 @@ pub fn on_died(world: &mut World, e: Entity) -> bool {
     if !is_boat(world, e) {
         return false;
     }
-    if !flags::has(world, e, BROKEN) {
+    if !is_dying(world, e) {
         flags::set(world, e, BROKEN, true);
         crate::combat::repair_enabled::disable(world, e);
         invoke(world, e, Invoke::DismountAllPlayers, DISMOUNT_DELAY);

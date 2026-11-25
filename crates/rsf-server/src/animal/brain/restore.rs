@@ -64,15 +64,19 @@ fn bits(a: [u32; 3]) -> [f32; 3] {
 }
 
 /// Vanilla's frames starting in [`from`, `to`), as `clocks::frames` times them; a stretch the
-/// records miss is filled with their mean dt (the agent walks it, not exactly).
+/// records miss (before the first, between runs, after the last) is filled with their mean dt
+/// (the agent walks it, not exactly). A run's frames follow on by construction (`recorded`).
 fn frames_between(c: &ClockPins, from: f64, to: f64) -> Vec<(f64, f32)> {
     let dts: Vec<f32> = c.frames.iter().map(|&d| f32::from_bits(d)).collect();
     let rec = crate::clocks::grid::recorded(c);
     let fill = if dts.is_empty() { 1.0 / 30.0 } else { dts.iter().map(|&d| f64::from(d)).sum::<f64>() / dts.len() as f64 };
+    let runs: std::collections::HashSet<usize> = c.frame_runs.iter().map(|r| r[0] as usize).collect();
     let mut out = Vec::new();
     let mut t = from;
-    for &(s, dt) in rec.iter().filter(|r| r.0 >= from && r.0 < to) {
-        while s - t > fill {
+    for (k, &(s, dt)) in rec.iter().enumerate().filter(|(_, r)| r.0 >= from && r.0 < to) {
+        // gotcha: `dt` is deltaTime (since the frame before), so a long frame after a short one is no gap
+        let may_gap = out.is_empty() || runs.contains(&k);
+        while may_gap && s - t > fill {
             out.push((t, fill as f32));
             t += fill;
         }

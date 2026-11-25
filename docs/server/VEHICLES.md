@@ -741,7 +741,9 @@ A module's colliders are compound shapes of its car's Rigidbody: ours places the
 world pose and moves them with the car. `RefreshConditionals` (module add, `SetUpModule`,
 `OnHealthChanged`) switches parts off (bumpers, wheel covers, panels); parts match truth
 `vehiclemodules.json` (tools/truth VehicleModuleDump, `RSF_VEHICLEMODULES_JSON` overrides) by
-module-space centre. Without that file modules have no colliders. Checks:
+module-space centre. Without that file modules have no colliders. Dumps since 2026-11-25 hold every
+`module_entities` prefab (a module no car preset spawns, 2module_fuel_tank, from a lone spawn); older
+ones miss the fuel tank, whose conditionals then never refresh. Checks:
 `conditionals_match_vanilla`, `conditional_colliders_match_parts`. Their layer-15 `Main_WorldCOL`
 boxes reach spawn bounds checks (`populate::validate::bounds_check`, whose box is half the bounds:
 probed with tools/tap `rsf.overlapbox` / `rsf.dumpcolliders`). npc:world tiles 414/53/0.
