@@ -100,6 +100,7 @@ fn swimmer(world: &World, e: Entity) -> Option<Swimmer> {
 }
 
 /// port: SwimmingNPC.UpdateObstacleAvoidance
+#[crate::probe::hit]
 fn update_obstacle_avoidance(world: &World, m: &mut Swimmer, delta: f32) {
     m.s.time_since_last_obstacle_check += delta;
     if m.s.time_since_last_obstacle_check < 0.5 {
@@ -131,6 +132,7 @@ fn update_obstacle_avoidance(world: &World, m: &mut Swimmer, delta: f32) {
 
 /// port: SwimmingNPC.GetTurnSpeed
 /// port: SeaTurtle.GetTurnSpeed
+#[crate::probe::hit]
 fn turn_speed(m: &Swimmer) -> f32 {
     if m.fleeing == Some(true) {
         return m.f.max_turn_speed;
@@ -142,6 +144,7 @@ fn turn_speed(m: &Swimmer) -> f32 {
 }
 
 /// port: SwimmingNPC.UpdateDirection — true when it set `transform.rotation`.
+#[crate::probe::hit]
 fn update_direction(world: &World, e: Entity, m: &mut Swimmer, delta: f32) -> bool {
     let right = unity::rotate(m.rot, RIGHT);
     let dest = water_clamp(world, e, m.s.destination).into();
@@ -168,12 +171,14 @@ fn update_direction(world: &World, e: Entity, m: &mut Swimmer, delta: f32) -> bo
 /// port: SwimmingNPC.UpdateSpeed
 /// port: SwimmingNPC.GetDesiredSpeed
 /// port: SeaTurtle.GetDesiredSpeed
+#[crate::probe::hit]
 fn update_speed(m: &mut Swimmer, delta: f32) {
     let desired = if m.fleeing == Some(true) { m.f.max_speed } else { m.f.min_speed };
     m.s.current_speed = mathf::lerp_exact(m.s.current_speed, desired, delta * 4.0);
 }
 
 /// port: SwimmingNPC.UpdatePosition — true when it set `transform.position`.
+#[crate::probe::hit]
 fn update_position(world: &World, e: Entity, m: &mut Swimmer, delta: f32) -> bool {
     let forward = unity::rotate(m.rot, FORWARD);
     let point = unity::add_v(m.pos, unity::scale_v(unity::scale_v(forward, m.s.current_speed), delta));
