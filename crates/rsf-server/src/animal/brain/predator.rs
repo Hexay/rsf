@@ -189,6 +189,14 @@ impl fsm::Host for Predator {
         <Host as fsm::Host>::should_refresh_fast(&mut self.host)
     }
 
+    fn set_state_begin(&mut self, name: &str) {
+        self.host.entry_begin(name);
+    }
+
+    fn set_state_end(&mut self) {
+        self.host.entry_end();
+    }
+
     fn enter(&mut self, name: &str, s: &mut Kind, p: &Payload) -> Status {
         self.with_body(name, |b, e| b.enter(e, name, s, p.hit.as_ref(), p.entity))
     }
