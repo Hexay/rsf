@@ -172,7 +172,7 @@ fn distribute_items(world: &mut World, player: Entity, e: Entity) {
 /// entity removed (`Item.RemoveFromWorld`), the player's `pickup_item` gesture.
 #[crate::probe::hit]
 fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
-    let Some(WorldItem(item)) = world.get::<WorldItem>(e).cloned() else {
+    let Some(WorldItem(item, _)) = world.get::<WorldItem>(e).cloned() else {
         return;
     };
     let hooked = rsf_plugins::HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };

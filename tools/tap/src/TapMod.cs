@@ -110,6 +110,7 @@ namespace Rsf.Tap
 
         private static void ReadPrefix(NetRead read)
         {
+            if (InputLock.Withheld) return;
             try { _tap?.In(read); }
             catch (Exception ex) { _tap?.Fail(ex); }
         }

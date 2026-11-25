@@ -70,6 +70,17 @@ impl Bot {
         Ok(reached)
     }
 
+    /// The script's `walk <x> <z>`: [`walk_to`](Self::walk_to) all the way (no teleport), noted.
+    pub async fn walk_step(&mut self, x: f32, z: f32) -> Result<()> {
+        let to = Vector3 { x, y: self.view().pos.y, z };
+        let seen = self.client()?.corrections();
+        let reached = self.walk_to(&to, 0.5).await?;
+        let corrections = (self.client()?.corrections() - seen) as u32;
+        let o = Outcome { corrections, error: (!reached).then(|| "stopped short".into()), ..Outcome::default() };
+        self.note("move", "walk", serde_json::json!([x, z]), &o);
+        Ok(())
+    }
+
     /// Gets within `stand` m of `to`: a walk when it is short, else an admin teleport to the
     /// near side (a 40 m walk is 16 s of a bot doing nothing else).
     pub async fn go_to(&mut self, to: &Vector3, stand: f32) -> Result<bool> {
