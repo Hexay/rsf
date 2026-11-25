@@ -122,12 +122,12 @@ A capture is expensive to repeat, and most re-captures happen because something 
 ## 6. Waiting and builds
 
 - **Binaries:** `tools/replay-at.sh <sha>` returns `out/bin/<sha>/replay` when archived (every master
-  sha is). It is serial: one `rf-bisect` worktree, about 10 min per remote build, and 78 builds took
-  12.8 h of slots in one day. Ask for a sha once and reuse it; A/B against merge bases, which are
-  archived.
+  sha is). Its build slots are few, about 10 min per remote build, and 78 builds took 12.8 h of slots
+  in one day. Ask for a sha once and reuse it; A/B against merge bases, which are archived.
 - **One heavy job at a time:** a build, ≤2 replays, one world check or one vanilla.
 - **Iterate** with `cargo check -p <crate>` and single named tests; prepush once, backgrounded, after
-  your last merge of origin/master.
+  your last merge of origin/master. Prepush is quick by default (`cargo check` + porttags); the wave
+  owns clippy and the tests and reports a failure as `NOT LANDED <branch>: <check>: <files>`.
 - **Wait on files:** run the job with run_in_background and end the turn; for a condition, background
   a capped `timeout N bash -c 'until <cond>; do sleep 30; done'` on a file the job writes, then read
   the job's own rc line (the loop exits 0 either way). Never `pgrep`, `tail --pid`, Monitor or

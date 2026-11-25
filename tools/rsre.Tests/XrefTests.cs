@@ -39,6 +39,15 @@ public class XrefTests
     }
 
     [Fact]
+    public void Star_member_matches_every_member_of_the_type()
+    {
+        var callers = Refs(Xref.Callers(Build, MemberQuery.Parse("BaseEntity::*"))).Select(r => r.To).ToList();
+        Assert.Contains("BaseEntity::Hurt(System.Single)", callers);
+        var writes = Refs(Xref.FieldAccess(Build, MemberQuery.Parse("BaseEntity::*"), writes: true)).Select(r => r.To).ToList();
+        Assert.Contains("BaseEntity::_health", writes);
+    }
+
+    [Fact]
     public void Callees_include_folded_lambda_bodies() =>
         Assert.Contains(Refs(Xref.Callees(Build, MemberQuery.Parse("BaseEntity::Hurt(Single)"))), r => r.To.StartsWith("System.Array::ForEach"));
 

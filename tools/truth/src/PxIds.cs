@@ -91,6 +91,14 @@ namespace Rsf.Truth
             return 0;
         }
 
+        /// A Rigidbody's PxRigidDynamic*, 0 if unread (Find's slot must hold the actor itself, not a shape).
+        internal static long Actor(Rigidbody rb)
+        {
+            if (O == null || CachedPtr == null || Find(rb, "rb") == 0) return 0;
+            var a = P(Native(rb) + Slot["rb"]);
+            return SimOf(a, false) != 0 ? a : 0;
+        }
+
         /// Whether RigidSim `sim`'s body2World position is `p` (to 1 mm).
         private static bool Holds(long sim, Vector3 p)
         {

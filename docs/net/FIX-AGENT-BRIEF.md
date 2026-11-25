@@ -1,6 +1,6 @@
 # Agent brief
 
-Read first; the task names area and causes. Fast paths and reasons: docs/WORKFLOWS.md (§ n).
+Fast paths and reasons: docs/WORKFLOWS.md (§ n).
 
 ## Setup
 - `git -C /srv/agents/work/rustframework worktree add /srv/agents/work/rf-<area> -b fix-<area> origin/master`,
@@ -17,8 +17,7 @@ Read first; the task names area and causes. Fast paths and reasons: docs/WORKFLO
    `regress checkpoint <entry> --at-firstdiv` → `tools/retry.sh <entry>@k`, checkpoint-pinned windows only.
 4. `task port:queue -- <x> --ready`, callees first. Never approximate an unported callee: port or tag
    its equivalent.
-5. Prefer engine-free crates; replay is for wiring. Big unported system: port the bounded part or
-   write up its size.
+5. Prefer engine-free crates; replay is for wiring. Port a big system's bounded part or write up its size.
 - REPLAY.md § Which tool before any temporary trace; never a scratch decoder.
 - Find runs via `regress mine`, not mtime; copy yours out (prunes).
 - A/Bs and on/off checks need `--fresh`.
@@ -46,36 +45,37 @@ Read first; the task names area and causes. Fast paths and reasons: docs/WORKFLO
 - Iterate: `cargo check -p`, named tests; no clippy, `task test`/`lint`, workspace tests.
   rsf-server: `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`.
 - Filtered regress: `nice -n 10`, ≤10 entries, `-j 2`, never full.
-- Proof (§ 2): first `tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD`; on `skip: …`
-  no A/B, trailer `AB-Skip: <reason>`; else A/B the entries it prints.
-- After your last merge: `tools/prepush.sh` once (backgrounded) + touched crates' module tests (≥1 ran).
-  Push on PASS; re-run after a new commit or `merge-tree` overlap.
+- Proof (§ 2): first `tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD`; `skip: …` → no
+  A/B, trailer `AB-Skip: <reason>`; else A/B its entries vs the merge-base binary (replay-at), never a
+  stale base, newest out/bin, dirty tree or private -base worktree. ab-bytes keeps only DIFF/ERROR run
+  dirs; don't copy them out (tools/README.md § A/B run dirs).
+- After your last merge: `tools/prepush.sh` once, backgrounded (quick; `--full` adds clippy, tests) +
+  touched crates' module tests (≥1 ran). Push on PASS; re-run after a new commit or `merge-tree`
+  overlap.
 - Trailers: `Vector-Skip: <T.M>: <why>` (new vanilla-called port, no vectors); `Pin-Add: <T.M>: <why>`
   + a pins.toml entry per pin section read, unseedable state only; `Regress-Accept: <entry>: <reason>`
   with `--accept`, on vanilla evidence, never blanket. Never `--update`.
-- A/B vs the merge-base binary (replay-at), never a stale base, newest out/bin, dirty tree or private
-  -base worktree. Never edit a running job's scripts.
-- Pin 1–3 cleared windows (`task regress:pin`, `<area>-<cause>`). Fixgate only on request.
+- Never edit a running job's scripts. Pin 1–3 cleared windows (`task regress:pin`, `<area>-<cause>`). Fixgate only on request.
 
 ## Breadth pass
 - Goal: empty queue, not parity; callees first, plus type entry points.
-- Port faithfully (branches, order, constants, float widths); unclear → `// TODO(exact): <what>`.
+- Port faithfully (branches, order, constants, float widths; Unity math from rsf-unity); unclear →
+  `// TODO(exact): <what>`, never memory.
 - System code: its engine-free crate + unit tests; unowned callee → `Env` method.
 - Core types: new rsf-server files, `pub fn` + `#[port]`, uncalled, trailer
   `Vector-Skip: <T.M>: breadth pass, unwired; capture in exact pass`.
-- Unity math from rsf-unity, else `TODO(exact)`, never memory.
 - No wiring, fixgate, regress or vanilla. Prepush; push every 20–50 methods.
 
 ## Rules
 - No pgrep -f/-x, pkill -f, killall, even read-only: printed pids or `ps --ppid`.
 - Never rm lock or marker files under out/; rm targets as `"${x:?}"`.
 - No rebase, amend, force-push or `git stash -u` (eats `out`); merge.
-- No new ECS component or Resource (a first insert reorders sends); byte A/B wide.
+- No new ECS component or Resource (reorders sends); byte A/B wide.
 - Stable `validate` wording (cause key). `RSF_WORLD_TRUTH` must be absolute.
 - Don't stop for context (§ 7). Message a named consumer directly (§ 8).
 
 ## Handover, report
 - Each push: update `out/<area>/handover.md` (results, run dirs, staged truth, edits in progress,
   path:range → fact); commit it with code, never alone.
-- Report ≤20 lines to "main" (SendMessage): per cause fixed/partly/not, before→after, shas, scores,
+- Report ≤20 lines to "main": per cause fixed/partly/not, before→after, shas, scores,
   clones left, deferred work + size, tools used/missing; breadth adds queue position, `TODO(exact)`, `Env`.

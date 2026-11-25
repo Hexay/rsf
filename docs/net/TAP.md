@@ -146,6 +146,9 @@ corpse, world `pos`, `q`, `v`, `w`, `max` = mass bits; postfixes on `Item.Drop`,
 The replay adds `save_rt_user` and `until_user` (each replayed player's `save_rt` by SteamID),
 `wall` (vanilla's wall − `Time.time` offsets, `warp::wall_offsets`: `Epoch.Current`) and
 `frame_lag` (its 1 ms packet delay).
+`CarShapesTap.cs` (`RSF_TAP_CAR_SHAPES=1`, off by default): `carshapes.txt`, a modular car Rigidbody's PhysX
+shape list at each `ModularCar.ModuleHurt` and its force accumulators around `DoExplosionForce`, read through
+the native actor's vtable (format: the class header; findings: research/vehicles/car-sim.md).
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
 `botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and

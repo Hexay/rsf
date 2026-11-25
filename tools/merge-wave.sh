@@ -26,6 +26,8 @@ git config merge.regress.driver >/dev/null || {
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
 # merges jump the build/gate queues and stay local: the warm local target beats a remote slot (tools/locked.sh)
 export LOCK_PRIO=1 REMOTE_SLOTS=0
+# run dirs outlive other runs' prunes until the byte hashes are taken (regress/lease.rs)
+export RSF_REGRESS_LEASE=$$
 # .merge-pending (gate requests wait) only from the regress on: while the merge builds, the gate stays usable
 mkdir -p out/regress && : >"out/regress/.merge-building.$$" &&
   trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
@@ -51,6 +53,7 @@ for b in "${branches[@]}"; do
       awk -v b="$b" 'match($0, /^[^:[:space:]]+:[[:space:]]*/) { e = substr($0, 1, index($0, ":") - 1); r = substr($0, RLENGTH + 1); if (r != "") print b "\t" e "\t" r }' >>"$accepts"
   else
     stamp "SKIP $b: conflict in $(git diff --name-only --diff-filter=U | tr '\n' ' ')"
+    echo "WAVE FAIL $b merge: conflict with master or an earlier branch of the wave ($log/merge-$b.txt)"
     git merge --abort
     skipped+=("$b")
   fi
@@ -58,11 +61,46 @@ done
 stamp "merged ${#merged[@]}: ${merged[*]:-none}; skipped ${#skipped[@]}: ${skipped[*]:-none}; $(wc -l <"$accepts") accept trailer(s)"
 [ ${#merged[@]} -gt 0 ] || exit 1
 
+# `WAVE FAIL <branch> <check>: <detail>` per branch the failed fixgate stage's files point at (all merged
+# branches when none does); merge-batch.sh hands these lines back to the agents
+blame_gate() {
+  local st glog files b hit blamed=() others=()
+  st=$(awk '$2 == "FAIL" { print $1; exit }' "$log/build.txt")
+  glog=$(sed -n 's/^gate .* → //p' "$log/build.txt" | head -n 1)
+  files=$(grep -ohE '(-->|panicked at) [^ :]+\.rs' "$glog/$st.txt" 2>/dev/null | awk '{ print $NF }' | sed "s#^$PWD/##" | sort -u)
+  for b in "${merged[@]}"; do
+    hit=$(git diff --name-only "$base...${ref_of[$b]}" | grep -xF -f <(printf '%s\n' $files) | head -n 3 | tr '\n' ' ')
+    if [ -n "$hit" ]; then echo "WAVE FAIL $b ${st:-build}: ${hit% } ($glog/$st.txt)"; blamed+=("$b"); else others+=("$b"); fi
+  done
+  if [ ${#blamed[@]} = 0 ]; then
+    for b in "${merged[@]}"; do echo "WAVE FAIL $b ${st:-build}: no branch's file named; wave of ${merged[*]} ($log/build.txt)"; done
+  else
+    for b in "${others[@]}"; do echo "WAVE FAIL $b held: ${st:-build} failed on ${blamed[*]}; re-queue"; done
+  fi
+}
+pass_push() {
+  git rev-parse HEAD >"$log/head"
+  stamp "PASS; HEAD $(git rev-parse --short HEAD)"
+  [ -n "$push" ] && git push -q origin "HEAD:$push" && stamp "pushed to origin/$push"
+}
+# Docs-only wave: nothing a build, test or replay reads changed (tools/docs-only.sh), so the base's binary,
+# outcomes and coverage stand; MERGING.md § Docs-only waves
+if nondoc=$(tools/docs-only.sh "$base"); then
+  stamp "docs-only diff: build, tests, clippy and regress skipped"
+  for d in $(ls -d out/merge-wave/*/ 2>/dev/null | sort -r); do
+    [ "$(cat "$d/head" 2>/dev/null)" = "$base" ] && [ -f "$d/coverage.json" ] &&
+      { cp "$d/coverage.json" "$log/coverage.json"; stamp "coverage carried from $d"; break; }
+  done
+  pass_push
+  exit 0
+fi
+stamp "not docs-only (${nondoc%%$'\n'*}): full gate"
+
 bin=target/sim/replay
 if [ -n "$test" ]; then
   # build + test + clippy in one build-lock hold
   tools/fixgate.sh --no-regress >"$log/build.txt" 2>&1 ||
-    { stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"; exit 1; }
+    { stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"; blame_gate; exit 1; }
   stamp "built, tests + clippy pass"
 else
   tools/locked.sh build cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
@@ -106,15 +144,28 @@ else
   stamp "no coverage.json written (${#covs[@]} runs)"
 fi
 
+# Byte ratchet: every entry's output digests against the nearest earlier wave's on master (MERGING.md § Byte ratchet)
+mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
+tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}"
+if prev=$(tools/wave-hashes.sh prev "$base"); then
+  tools/wave-hashes.sh diff "$prev" "$log/hashes" >"$log/bytes.txt"
+  p=${prev##*/}
+  stamp "$(tail -n 1 "$log/bytes.txt") vs ${p:0:9} (wave: ${merged[*]}; $log/bytes.txt)"
+  grep -v '^bytes:' "$log/bytes.txt" | head -n 8 | sed 's/^/  /'
+  n=$(grep -vc '^bytes:' "$log/bytes.txt")
+  [ "$n" -gt 8 ] && echo "  … $((n - 8)) more"
+else
+  stamp "bytes: no earlier wave hashes on master's first-parent line; $(ls "$log/hashes" | wc -l) entries stored"
+fi
+
 if [ ${#fails[@]} -eq 0 ]; then
   git add data/regress
   git diff --cached --quiet || git commit -q -m "regress: ratchet after merge wave (${merged[*]})"
-  git rev-parse HEAD >"$log/head"
-  stamp "PASS; HEAD $(git rev-parse --short HEAD)"
-  if [ -n "$push" ]; then
-    git push -q origin "HEAD:$push" && stamp "pushed to origin/$push"
-    [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe "$bin" 2>&1 | tail -n 1
-  fi
+  h=$(git rev-parse HEAD)
+  mkdir -p out/wave-hashes && rm -rf "out/wave-hashes/${h:?}" && cp -r "$log/hashes" "out/wave-hashes/.$h.$$" && mv -T "out/wave-hashes/.$h.$$" "out/wave-hashes/$h"
+  ls -dt out/wave-hashes/*/ | tail -n +201 | xargs -r rm -rf
+  pass_push
+  [ -n "$push" ] && [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe "$bin" 2>&1 | tail -n 1
   exit 0
 fi
 
@@ -164,4 +215,5 @@ done
 stamp "FAIL: ${fails[*]} — attribution in $report"
 cat "$report"
 echo "merges are committed locally; regress ceilings tightened but uncommitted. Undo: git reset --hard $base"
+for b in "${merged[@]}"; do echo "WAVE FAIL $b regress: ${fails[*]:0:6} (attribution: $report)"; done
 exit 1
