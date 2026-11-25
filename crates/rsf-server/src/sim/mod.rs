@@ -244,6 +244,7 @@ impl Sim {
         let mut out = self.step(now, events);
         crate::plugins::shutdown(&mut self.world);
         crate::animal::puppet::log_sends(&self.world);
+        crate::physics::log_tree_entities(&self.world);
         let mut conns: Vec<_> = self
             .world
             .resource::<Connections>()
