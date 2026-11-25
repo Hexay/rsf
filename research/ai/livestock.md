@@ -361,6 +361,14 @@ Before the team data: 27/17, 7/4, 14/5.
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
   (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
   (cow 34384, conn 344); then re-score both, no code change expected in puppet.rs.
+- Net-cache gap (round 10 item 2), decay-vehicles-s20 NPC 28974 + its m92 28979: a subscription-queue
+  timing gap, not cache validity; no pin (one in `puppet::step`'s queued branch changed no byte).
+  Vanilla sends one ordered snapshot per puppet step (conn2 4.441, conn1 +8 ms, conn3 10.69). Ours
+  (DBGPIN trace, admits None, cached false, join false on all three): conn1 gets 2 (its queue + the
+  step), conn2's goes out of its queue 115 ms late, unordered from the cache conn1's send refilled,
+  and conn3's queue sends a cached copy 3 ms before the step's ordered one. Next: find which of ours'
+  `Subscriber` queue fills (pose's `switch_group` → subscribers-enter, or the join's snapshot queue)
+  vanilla lacks or sends at the step, and why ours' conn2 drain lags 115 ms (`uidsends.py` per conn).
 - No reached leaf is unported (TrustOf 6812ed186; TrySetTarget, PlayServerAdditive after it).
 - Victim timing is frame phase. herd2-savepose-r4 cow 12640: wolf 26310's bite lands late in frame
   tt 77.60857, GetUp on the next frame 77.61795 (frames bracketed from rand.jsonl's per-frame records
