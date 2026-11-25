@@ -249,12 +249,18 @@ pub fn covers(world: &World, e: Entity) -> bool {
 /// Whether `+rsf.ai.live` replaces `e`'s replay pins with ours' brain: covered and not a critter
 /// (docs/server/ANIMALS.md § Pins).
 pub fn drives_pinned(world: &World, e: Entity) -> bool {
-    world.get_resource::<Ai>().and_then(|ai| class_of(world, ai, e)).is_some_and(|p| live_class(&p))
+    world.get_resource::<Ai>().and_then(|ai| class_of(world, ai, e)).is_some_and(|p| live_class(world, &p))
 }
 
 // TODO: trial switch while critters are pinned; goes when they run live by default
-fn live_class(p: &Prefab) -> bool {
-    !predator::is_predator(p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
+fn live_class(world: &World, p: &Prefab) -> bool {
+    brained(world, p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
+}
+
+/// Whether class `p` gets ours' brain: every non-predator; Wolf2 under `rsf.wolf.live`.
+/// TODO(exact): the sea predators' (Jellyfish, SeaTurtle) bodies on the host
+fn brained(world: &World, p: &Prefab) -> bool {
+    !predator::is_predator(p) || (p.wolf.is_some() && world.resource::<crate::config::ServerConfig>().ai.wolf_live)
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -263,8 +269,7 @@ fn prefab_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     if crate::animal::puppet::is_puppet(world, n.id.0) || world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
         return None;
     }
-    // TODO(exact): live predator brains once their state bodies run on the host (predator.rs); the bench's are graph-only
-    class_of(world, ai, e).filter(|p| !predator::is_predator(p))
+    class_of(world, ai, e).filter(|p| brained(world, p))
 }
 
 /// The prefab data of animal `e`'s class, if `+rsf.ai` covers it.
@@ -291,7 +296,7 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
     for e in fresh {
         if world.resource::<crate::config::ServerConfig>().ai.live
             && let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0)
-            && class_of(world, ai, e).is_some_and(|p| live_class(&p))
+            && class_of(world, ai, e).is_some_and(|p| live_class(world, &p))
             && crate::animal::puppet::release(world, uid)
         {
             tracing::info!("rsf.ai.live: {uid} spawned in the window, its pins dropped");
