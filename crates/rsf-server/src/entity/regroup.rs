@@ -41,15 +41,6 @@ pub fn insert_prefab_global_broadcast(world: &mut bevy_ecs::world::DeferredWorld
 /// port: BaseNetworkable.UpdateNetworkGroup
 #[crate::probe::hit]
 pub fn update_world_entity_group(world: &mut World, e: Entity) {
-    update_group(world, e, false);
-}
-
-/// `DoServerDestroy`'s `SetParent(null, true)`: `UpdateNetworkGroup` with `parentEntity` cleared.
-pub fn update_unparented_group(world: &mut World, e: Entity) {
-    update_group(world, e, true);
-}
-
-fn update_group(world: &mut World, e: Entity, unparented: bool) {
     super::network::group_update_ran(world, e);
     let Some(net) = world.get::<Networkable>(e) else {
         return;
@@ -63,8 +54,8 @@ fn update_group(world: &mut World, e: Entity, unparented: bool) {
         return;
     }
     let inherits = inherits_network_group(world, e);
-    let parent = super::networkable_port::get_parent_entity(world, e).filter(|_| !unparented);
-    if parent.is_none() && !unparented && parent_ref_set(world, e) && inherits {
+    let parent = super::networkable_port::get_parent_entity(world, e);
+    if parent.is_none() && parent_ref_set(world, e) && inherits {
         if !world.contains_resource::<crate::stability::LoadingSave>() {
             tracing::warn!("UpdateNetworkGroup: Missing parent entity {:?}", world.get::<Networkable>(e).map(|n| n.id));
             let at = world.resource::<crate::sim::SimTime>().seconds() + MISSING_PARENT_RETRY;
@@ -82,6 +73,24 @@ fn update_group(world: &mut World, e: Entity, unparented: bool) {
         let group = grid_group(world, e);
         switch_and_send(world, e, group);
     }
+}
+
+/// `DoServerDestroy`'s regroup, still the pre-port grid-only one: a root, unlimited entity in a grid cell
+/// moves to its position's cell; special-group, limited, player, slot-child and held entities keep theirs.
+// TODO(exact): vanilla's `SetParent(null, true)` → UpdateNetworkGroup unparented; needs lifecycle.rs's load-pass TODO first.
+pub fn kill_regroup(world: &mut World, e: Entity) {
+    super::network::group_update_ran(world, e);
+    let Some(old) = world.get::<Networkable>(e).and_then(|n| n.group) else { return };
+    if world.resource::<VisibilityGrid>().is_special(old)
+        || world.get::<LimitNetworking>(e).is_some()
+        || world.get::<super::player::Player>(e).is_some()
+        || world.get::<crate::base::slots::Child>(e).is_some()
+        || super::held::owner_player(world, e).is_some()
+    {
+        return;
+    }
+    let group = grid_group(world, e);
+    switch_and_send(world, e, group);
 }
 
 /// `UpdateNetworkGroup`'s `Invoke(UpdateNetworkGroup, 2f)` for a missing parent.
