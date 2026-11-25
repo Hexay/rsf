@@ -41,11 +41,37 @@ pub fn get_health(world: &World, e: Entity) -> f32 {
     health(world, e)
 }
 
-/// port: BaseCombatEntity.set_health — clamped to `[0, MaxHealth()]`; a change runs
-/// `OnHealthChanged` (`state::set_any_health`'s).
+/// port: BaseCombatEntity.set_health — clamped to `[0, MaxHealth()]`; a change runs the virtual
+/// `OnHealthChanged`: a player's and the overrides' run from `state::set_any_health` / their own
+/// systems, the base one here for every other type.
 #[crate::probe::hit]
 pub fn set_health(world: &mut World, e: Entity, value: f32) {
+    let old = health(world, e);
     set_any_health(world, e, mathf_clamp(value, 0.0, max_health(world, e)));
+    let new = health(world, e);
+    if new != old && world.get::<Player>(e).is_none() && !overrides_on_health_changed(world, e) {
+        on_health_changed(world, e, old, new);
+    }
+}
+
+/// Vanilla's `OnHealthChanged` overrides below BaseCombatEntity (26139947; BasePlayer runs on the player path).
+const ON_HEALTH_CHANGED_OVERRIDES: &[&str] = &[
+    "AttackHelicopter",
+    "BaseVehicleModule",
+    "BatteringRam",
+    "BatteringRamHead",
+    "BoatBuildingBlock",
+    "BradleyAPC",
+    "BuildingBlock",
+    "HotAirBalloon",
+    "MonumentBlocker",
+    "ScrapTransportHelicopter",
+    "StagedResourceEntity",
+    "VehicleModuleEngine",
+];
+
+fn overrides_on_health_changed(world: &World, e: Entity) -> bool {
+    ON_HEALTH_CHANGED_OVERRIDES.iter().any(|c| crate::deployable::ctx::is(world, e, c))
 }
 
 /// `Mathf.Clamp`: never panics (a max below the min wins), NaN passes through.
