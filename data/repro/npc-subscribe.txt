@@ -1,0 +1,12 @@
+# botfarm repro script (docs/net/REPRO.md): animals no viewer sees at the window start enter a walking
+# viewer's subscription batch (research/ai/livestock.md § Open: unseen-start puppets). bigmap's
+# beach strip at z = 400 is dry west of x = -120; walking west crosses 32 m cell boundaries
+# (VisibilityGrid layer 1, radius 8), so cells 8 west of each new one join the batch. Vanilla stops
+# the walk near (-215, 403) (ForcePosition), past 3 boundaries. Ending near the start keeps a later
+# run's join (the sleeper's spot) outside them. One bot; det-twice recipe: REPRO.md § det-twice.
+god
+wait 3000
+walk -320 400
+wait 5000
+walk -120 400
+wait 3000
