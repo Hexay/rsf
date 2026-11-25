@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, replay-at, ab-bytes, out-prune) on a toy
+# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, replay-at, ab-bytes, out-prune, prepush --dry) on a toy
 # repo with stub porttags/locked.sh; no real build, lock or out/ touched (~10 s).
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
@@ -164,5 +164,26 @@ check "out-prune: dry run deletes nothing" 0 test -d "$d/out/area/ab-old-runs"
 op --apply >/dev/null
 check "out-prune: --apply deletes it" 0 test ! -e "$d/out/area/ab-old-runs" -a -d "$d/out/area/ab-held-runs" -a -d "$d/out/area/ab-new-runs"
 kill "$hp" 2>/dev/null
+
+# prepush --dry's package set on its own toy workspace: rsf-unity (non-gate) <- rsf-physics <- rsf-server; rsf-farm alone
+p=$d-prepush
+rm -rf "${p:?}" "$p.git" && mkdir -p "$p/tools" || exit 2
+gp() { git -C "$p" "$@"; }
+gp init -q -b master && gp config user.email t@t && gp config user.name t
+cp "$wt/tools/prepush.sh" "$p/tools/"
+printf '[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n' >"$p/Cargo.toml"
+crate() { # crate <name> [dep]
+  mkdir -p "$p/crates/$1/src" && echo 'pub fn f() {}' >"$p/crates/$1/src/lib.rs"
+  printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\n\n[dependencies]\n' "$1" >"$p/crates/$1/Cargo.toml"
+  [ -z "${2:-}" ] || printf '%s = { path = "../%s" }\n' "$2" "$2" >>"$p/crates/$1/Cargo.toml"
+}
+crate rsf-unity; crate rsf-physics rsf-unity; crate rsf-server rsf-physics; crate rsf-farm
+echo /target >"$p/.gitignore"; echo /out >>"$p/.gitignore"
+gp add -A && gp commit -q -m base
+git clone -q --bare "$p" "$p.git" && gp remote add origin "$p.git" && gp fetch -q origin
+echo 'pub fn g() {}' >>"$p/crates/rsf-unity/src/lib.rs"; echo 'pub fn g() {}' >>"$p/crates/rsf-farm/src/lib.rs"
+gp add -A && gp commit -q -m two
+pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
+check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
 
 exit $bad

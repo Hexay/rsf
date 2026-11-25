@@ -3,7 +3,7 @@ using ICSharpCode.Decompiler.TypeSystem;
 
 namespace Rsre.Emit;
 
-/// <summary>Value instructions (DESIGN.md § Floats, § Integers).</summary>
+/// <summary>Value instructions (DESIGN.md § Floats, § Integers); nullable forms in Nullable.cs, objects in Values.cs.</summary>
 internal sealed partial class Translator
 {
     private string Bool(ILInstruction inst) => Coerce.To(Expr(inst), Rt.Bool);
@@ -15,10 +15,9 @@ internal sealed partial class Translator
             case LdLoc ld when ld.Variable.Type is ByReferenceType:
                 throw new Unsupported("by-ref value");
             case LdLoc ld:
-                return Var(ld.Variable).Ty is Rt.Unsupported ? throw new Unsupported("local of type " + ld.Variable.Type.FullName)
-                    : new RExpr(Var(ld.Variable).Name, Var(ld.Variable).Ty);
+                return Read(ld.Variable);
             case StLoc st:
-                return new RExpr($"{{ {Assign(st)}; {Var(st.Variable).Name} }}", Var(st.Variable).Ty);
+                return new RExpr($"{{ {Assign(st)}; {Read(st.Variable).Code} }}", Var(st.Variable).Ty);
             case LdcI4 c:
                 return new RExpr(Coerce.Literal(c.Value, Rt.I32), Rt.I32, c.Value);
             case LdcI8 c:
@@ -41,18 +40,32 @@ internal sealed partial class Translator
             case StObj so:
             {
                 var p = Place(so.Target);
-                return new RExpr(p.Wrap(p.Set(Coerce.To(Expr(so.Value), p.Ty))), Rt.Unit);
+                var v = Coerce.To(Expr(so.Value), p.Ty);
+                if (so.Parent is Block b && b.FinalInstruction != so) return new RExpr(p.Wrap(p.Set(v)), Rt.Unit);
+                // an inline assignment (`a = (b.f = x)`): its value is what the field now holds
+                var t = Temp();
+                return new RExpr(p.Wrap($"{{ let {t} = {v}; {p.Set(t)}; {t} }}"), p.Ty);
             }
             case NumericCompoundAssign nca:
                 return Compound(nca);
+            case UserDefinedCompoundAssign uca:
+                return UserCompound(uca);
             case CallInstruction call:
                 return Call(call);
             case Comp c:
                 return Compare(c);
+            case BinaryNumericInstruction b when b.IsLifted && !b.CheckForOverflow:
+                return LiftedBinary(b);
             case BinaryNumericInstruction b:
-                return Binary(b.Operator, b.Sign, b.ResultType, b.CheckForOverflow || b.IsLifted, Expr(b.Left), Expr(b.Right));
+                return Binary(b.Operator, b.Sign, b.ResultType, b.CheckForOverflow, Expr(b.Left), Expr(b.Right));
+            case BitNot bn when !bn.IsLifted:
+            {
+                var rt = RustTy.Stack(bn.ResultType);
+                if (!RustTy.IsInt(rt)) throw new Unsupported("~ on " + bn.ResultType);
+                return new RExpr($"(!{Coerce.To(Coerce.Stack(Expr(bn.Argument)), rt)})", rt);
+            }
             case Conv cv:
-                return Convert(cv);
+                return cv.IsLifted ? LiftedConvert(cv) : Convert(cv);
             case IfInstruction ifi:
                 return IfExpr(ifi);
             case SwitchInstruction sw when sw.ResultType != StackType.Void:
@@ -67,31 +80,57 @@ internal sealed partial class Translator
                 var call = CxCall("len", [a]);
                 return len.ResultType == StackType.I4 ? new RExpr(call, Rt.I32) : new RExpr($"({call} as i64)", Rt.I64);
             }
-            case NullCoalescingInstruction nc when nc.Kind == NullCoalescingKind.Ref:
-                return new RExpr($"{{ let t = {Coerce.To(Expr(nc.ValueInst), Rt.Ref)}; if t != C::null() {{ t }} else {{ {Coerce.To(Expr(nc.FallbackInst), Rt.Ref)} }} }}", Rt.Ref);
+            case NullCoalescingInstruction nc:
+                return Coalesce(nc);
+            case NullableRewrap rw:
+                return Rewrap(rw);
+            case NullableUnwrap nu:
+                return Unwrap(nu);
+            case Box bx:
+                return BoxValue(bx);
+            case UnboxAny ua:
+                return UnboxValue(ua.Type, Expr(ua.Argument));
+            case NewArr na:
+                return NewArray(na);
             case MatchInstruction mi:
                 return Match(mi);
             case Block b when b.Kind != BlockKind.ControlFlow:
                 return BlockExpr(b);
             case LdVirtDelegate vd when !vd.Method.Name.StartsWith('<'):
                 return new RExpr(CxCall("delegate", [Coerce.To(Expr(vd.Argument), Rt.Ref), Names.Str(vd.Method.DeclaringType.ReflectionName + "." + vd.Method.Name)]), Rt.Ref);
+            case ILFunction lf:
+                return Lambda(lf);
             case LdFtn:
-            case ILFunction:
                 throw new Unsupported("delegate or lambda");
         }
         throw new Unsupported(inst.OpCode.ToString());
     }
 
-    /// <summary><c>x is T v</c> / <c>x is {} v</c>: assigns <c>v</c>, yields whether it matched.</summary>
+    /// <summary>
+    /// <c>x is T v</c> / <c>x is {} v</c>, then any property subpatterns (bool tests on <c>v</c>, in
+    /// order, short-circuit): assigns <c>v</c>, yields whether it all matched.
+    /// </summary>
     private RExpr Match(MatchInstruction mi)
     {
-        if (mi.SubPatterns.Count > 0 || mi.IsDeconstructCall || mi.IsDeconstructTuple || mi.HasDesignator && Var(mi.Variable).Ty != Rt.Ref)
-            throw new Unsupported("pattern match beyond `is T v`");
+        if (mi.IsDeconstructCall || mi.IsDeconstructTuple) throw new Unsupported("pattern match beyond `is T v`");
+        var vt = Var(mi.Variable).Ty;
+        if (vt is Rt.Unsupported) throw new Unsupported("local of type " + mi.Variable.Type.FullName);
         var operand = Coerce.To(Expr(mi.TestedOperand), Rt.Ref);
+        var subs = mi.SubPatterns.Select(Bool).ToList();
+        var rest = string.Concat(subs.Select(s => $" && {s}"));
+        if (vt != Rt.Ref)
+        {
+            // `o is int v`: a type test on the box, then its value
+            if (!mi.CheckType || mi.Variable.Type.IsReferenceType != false) throw new Unsupported("pattern match beyond `is T v`");
+            var o = Temp();
+            var ty = Names.Str(mi.Variable.Type.ReflectionName);
+            var unbox = $"cx.unbox::<{RustTy.Name(vt)}>({ty}, {o})";
+            return new RExpr($"{{ let {o} = {operand}; if {CxCall("isinst", [o, ty])} != C::null() {{ {Write(mi.Variable, unbox)}; true{rest} }} else {{ false }} }}", Rt.Bool);
+        }
         var test = mi.CheckType ? CxCall("isinst", [operand, Names.Str(mi.Variable.Type.ReflectionName)]) : operand;
-        var v = Var(mi.Variable).Name;
+        var v = Read(mi.Variable).Code;
         var matched = mi.CheckType || mi.CheckNotNull ? $"{v} != C::null()" : "true";
-        return new RExpr($"{{ {v} = {test}; {matched} }}", Rt.Bool);
+        return new RExpr($"{{ {Write(mi.Variable, test)}; {matched}{rest} }}", Rt.Bool);
     }
 
     /// <summary>An initializer / inline-assignment block: its statements, then its final value.</summary>
@@ -102,24 +141,6 @@ internal sealed partial class Translator
             parts.Add(inst is StLoc st ? Assign(st) + ";" : Expr(inst) is var e && e.Ty is Rt.Unit or Rt.Never ? e.Code + ";" : $"let _ = {e.Code};");
         var fin = Expr(b.FinalInstruction);
         return new RExpr($"{{ {string.Join(" ", parts)} {fin.Code} }}", fin.Ty);
-    }
-
-    private (string Name, Rt Ty) Var(ILVariable v) =>
-        _vars.TryGetValue(v, out var x) ? x : throw new Unsupported("variable " + v.Name);
-
-    private string Assign(StLoc st)
-    {
-        var (name, ty) = Var(st.Variable);
-        if (ty is Rt.Unsupported or Rt.Unit) throw new Unsupported("local of type " + st.Variable.Type.FullName);
-        return $"{name} = {Coerce.To(Expr(st.Value), ty)}";
-    }
-
-    private RExpr Default(IType t)
-    {
-        var rt = RustTy.Of(t);
-        if (rt is Rt.Unsupported) throw new Unsupported("default(" + t.FullName + ")");
-        if (rt == Rt.Ref && t.Kind == TypeKind.Struct) throw new Unsupported("default(" + t.FullName + ") of a handle struct");
-        return new RExpr(RustTy.Default(rt), rt);
     }
 
     private RExpr IfExpr(IfInstruction ifi)
@@ -152,19 +173,25 @@ internal sealed partial class Translator
 
     private RExpr Compare(Comp c)
     {
+        if (c.LiftingKind == ComparisonLiftingKind.CSharp) return LiftedCompare(c);
         if (c.LiftingKind != ComparisonLiftingKind.None) throw new Unsupported("lifted (nullable) comparison");
-        var op = c.Kind switch
-        {
-            ComparisonKind.Equality => "==",
-            ComparisonKind.Inequality => "!=",
-            ComparisonKind.LessThan => "<",
-            ComparisonKind.LessThanOrEqual => "<=",
-            ComparisonKind.GreaterThan => ">",
-            ComparisonKind.GreaterThanOrEqual => ">=",
-            _ => throw new Unsupported("comparison " + c.Kind),
-        };
-        var l = Expr(c.Left);
-        var r = Expr(c.Right);
+        return CompareValues(c, Expr(c.Left), Expr(c.Right));
+    }
+
+    private static string CompareOp(Comp c) => c.Kind switch
+    {
+        ComparisonKind.Equality => "==",
+        ComparisonKind.Inequality => "!=",
+        ComparisonKind.LessThan => "<",
+        ComparisonKind.LessThanOrEqual => "<=",
+        ComparisonKind.GreaterThan => ">",
+        ComparisonKind.GreaterThanOrEqual => ">=",
+        _ => throw new Unsupported("comparison " + c.Kind),
+    };
+
+    private static RExpr CompareValues(Comp c, RExpr l, RExpr r)
+    {
+        var op = CompareOp(c);
         if (c.InputType == StackType.O)
             return new RExpr($"({Coerce.To(l, Rt.Ref)} {op} {Coerce.To(r, Rt.Ref)})", Rt.Bool);
         if (l.Ty == Rt.Bool && r.Lit is 0 && op is "==" or "!=")
