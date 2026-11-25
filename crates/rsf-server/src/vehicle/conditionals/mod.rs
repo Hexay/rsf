@@ -142,7 +142,7 @@ pub fn conditional_active(c: &Conditional, me: Placed, look: Look, adjacent: &mu
 }
 
 pub(crate) fn health_fraction(world: &World, e: Entity) -> f32 {
-    let max = crate::clocks::decay::max_health(world, e);
+    let max = crate::combat::health_port::max_health(world, e);
     if max > 0.0 { crate::combat::state::health(world, e) / max } else { 0.0 }
 }
 

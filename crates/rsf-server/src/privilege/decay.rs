@@ -8,7 +8,8 @@ use rsf_physics::{Vec3, v3};
 use super::cupboard::{Privilege, recalculate_group_upkeep};
 use super::defs::{DecayDefs, DecayKind};
 use super::lookup::{building_id, dominating, privilege_at};
-use crate::building::{Block, Placed};
+use crate::building::Block;
+use crate::combat::health_port::max_health;
 use crate::combat::hurt::{Combat, seconds_since_attacked, set_health};
 use crate::config::ServerConfig;
 use crate::entity::Networkable;
@@ -81,22 +82,6 @@ fn kind(world: &World, e: Entity) -> Option<DecayKind> {
 
 fn block_grade(world: &World, e: Entity) -> Option<i32> {
     world.get::<Block>(e).map(|b| b.grade)
-}
-
-/// port: BaseCombatEntity.MaxHealth — a block's grade health, else the prefab's start health.
-#[crate::probe::hit]
-pub fn max_health(world: &World, e: Entity) -> f32 {
-    if let (Some(b), Some(p)) = (world.get::<Block>(e), world.get::<Placed>(e)) {
-        return p
-            .construction
-            .grade(b.grade, b.skin)
-            .map_or(0.0, |g| g.max_health);
-    }
-    world
-        .get::<Networkable>(e)
-        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
-        .and_then(|p| p.start_health)
-        .unwrap_or(0.0)
 }
 
 /// port: DecayEntity.GetBuildingPrivilege — the building's dominating cupboard (a block never

@@ -70,7 +70,7 @@ count:
 |---|---|---|---|
 | 1 | `BaseCombatEntity.set_health` | never ran the base `OnHealthChanged` for a type without an override | fixed: fix-healthchanged |
 | 2 | farm `BaseCombatEntity.Heal` | re-implemented the setter with `f32::clamp(0, max.max(0))`, not `Mathf.Clamp` | fixed: fix-healthchanged |
-| 3 | `NPCAutoTurret.Ignore` (`clocks/sentry/scan.rs`) | also requires our `Npc` marker; vanilla tests the class only (`ScientistNPC` / `BanditGuard`), so a restored ScientistNPC is targeted | open |
-| 4 | `BaseCombatEntity.MaxHealth` | two implementations: `health_port::max_health` (MaxHealthState, prefab) and `clocks::decay::max_health` (saved override, balloon, module) | open |
+| 3 | `NPCAutoTurret.Ignore` (`clocks/sentry/scan.rs`) | also requires our `Npc` marker; vanilla tests the class only (`ScientistNPC` / `BanditGuard`), so a restored ScientistNPC is targeted | fixed: fix-sentryignore |
+| 4 | `BaseCombatEntity.MaxHealth` | three implementations (`health_port`, `privilege::decay`, `clocks::decay`), each missing some of the saved override, module item condition, balloon, player and NPC overrides | fixed: fix-maxhealth (`combat::max_health`) |
 
 One emitted fail remains, Heal. It passes once finding 1 lands.
