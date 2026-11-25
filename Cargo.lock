@@ -5123,6 +5123,7 @@ dependencies = [
  "rsf-antihack",
  "rsf-client",
  "rsf-deploy",
+ "rsf-emit",
  "rsf-farm",
  "rsf-io",
  "rsf-map",
