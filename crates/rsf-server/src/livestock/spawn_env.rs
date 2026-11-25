@@ -64,7 +64,7 @@ impl NameEnv for WorldEnv<'_> {
 
 impl LifeEnv for WorldEnv<'_> {
     fn log_combat(&mut self, _level: i32, _msg: &str) {}
-    // TODO(exact): the dung/age timers start (their draws are vanilla's) but don't fire yet; the save's `timers` are next
+    // the caller starts these (`init::start_timers`, `age::start_if_idle`)
     fn start_timer(&mut self, id: i32, seconds: f32) {
         self.out.timers.retain(|t| t.0 != id);
         self.out.timers.push((id, seconds));

@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::husbandry::TRUST;
+use super::husbandry::trust;
 use crate::entity::{NetId, NetIndex};
 
 /// `Livestock.trustFloor`: a housemate's (home cupboard or team) partial credit.
@@ -24,10 +24,11 @@ pub fn trust_of(world: &World, player: Entity, e: Entity) -> f32 {
     let cupboard = world.resource::<NetIndex>().0.get(&NetId(home_tc)).and_then(|&c| world.get::<crate::privilege::cupboard::Privilege>(c));
     let team = crate::teams::current_team(world, player);
     let teams = world.get_resource::<crate::teams::Teams>();
+    let lead = trust(world)[2];
     let teamed = team != 0
         && acquaintances
             .iter()
-            .any(|a| a.user_id != 0 && a.seconds >= TRUST[2] && teams.and_then(|t| t.players_team(a.user_id)) == Some(team));
+            .any(|a| a.user_id != 0 && a.seconds >= lead && teams.and_then(|t| t.players_team(a.user_id)) == Some(team));
     let housemate = cupboard.is_some_and(|c| c.is_authed(userid)) || teamed;
     stored.max(if housemate { TRUST_FLOOR } else { 0.0 })
 }
@@ -35,5 +36,5 @@ pub fn trust_of(world: &World, player: Entity, e: Entity) -> f32 {
 /// port: LivestockAnimal.TrustsToHandle — `TrustOf ≥ Livestock.trustToLead`.
 #[crate::probe::hit]
 pub fn trusts_to_handle(world: &World, player: Entity, e: Entity) -> bool {
-    trust_of(world, player, e) >= TRUST[2]
+    trust_of(world, player, e) >= trust(world)[2]
 }

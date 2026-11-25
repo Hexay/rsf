@@ -9,6 +9,7 @@ fn a_wild_calf_reports_vanillas_yield_and_sale_value() {
     assert_eq!((y.amount, y.interval, y.best_of_breed), (1, 300.0, 0.3125));
     assert_eq!(a.dung(), None, "a calf has no DungItem");
     assert_eq!(a.sale_value().to_bits(), 0x3e21_47ac, "hunt-10 s7 calfmale 33309");
-    assert_eq!((tier_for(0.2), tier_for(30.0), tier_for(900.0)), (0, 2, 4));
-    assert_eq!(progress_in_tier(165.0), 0.5);
+    let t = thresholds(&rsf_ai::livestock::Convars::default());
+    assert_eq!((tier_for(0.2, &t), tier_for(30.0, &t), tier_for(900.0, &t)), (0, 2, 4));
+    assert_eq!(progress_in_tier(165.0, &t), 0.5);
 }

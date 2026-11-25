@@ -34,6 +34,7 @@ pub fn build(
     let (plan, span) = (&g.merged, &g.span);
     let mut w = world::runtime_world_since(plan, span, saved, names, uid_base);
     world::apply_spawn_records(&mut w, spawns, plan, span);
+    let subfill_ids = draws::subfill_ids(rand, plan, span, spawns);
     let mut gives = Vec::new();
     let mut consumes = Vec::new();
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();
@@ -109,8 +110,7 @@ pub fn build(
         "consumes": consumes.into_iter().map(|x| x.1).collect::<Vec<_>>(),
         "launches": pins::launches(plan, span, names),
         "fireballs": fire::fireballs(plan, span, names).into_iter().filter(|f| !spreads.iter().any(|s| s.uid == f.uid)).collect::<Vec<_>>(),
-        "draws": draws::for_life(rand, plan, span),
-        "ballista_ticks": aim_ticks::for_life(aim, plan, span),
+        "draws": draws::for_life(rand, plan, span),        "ballista_ticks": aim_ticks::for_life(aim, plan, span),
         "ballista_sends": aim_ticks::sends(aim, plan, span, names),
         "animals": a,
         "lookups": pins::lookups(plan, span, names),
@@ -176,6 +176,7 @@ pub fn build(
     out["at_rest"] = rest["at_rest"].clone();
     out["rest_unproven"] = rest["rest_unproven"].clone();
     out["spawn_ids"] =json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
+    out["subfill_ids"] = json!(subfill_ids);
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
 }
