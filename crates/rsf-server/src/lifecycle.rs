@@ -73,17 +73,11 @@ pub fn init_restored(world: &mut World) {
         .map(|(e, n)| (n.id.0, e))
         .collect();
     es.sort_unstable();
-    for &(_, e) in &es {
+    for (_, e) in es {
         server_init(world, e);
         crate::npc::spawn::restored_start_health(world, e);
     }
     crate::persist::load::post_load(world);
-    // SaveRestore.Load's per-record UpdateNetworkGroup (before each PostServerLoad): the saved group is the save-time one.
-    for (_, e) in es {
-        if world.get_entity(e).is_ok() {
-            crate::entity::regroup::update_world_entity_group(world, e);
-        }
-    }
     crate::io::spawn::post_server_load(world);
     crate::loot::fridge_disk::post_server_load_all(world);
     crate::vehicle::balloon_equip::post_server_load(world);
