@@ -104,11 +104,11 @@ impl StateEnv for Predator {
     }
 
     fn range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
-        self.host.draw_range(site, min, max)
+        self.host.draw_range(super::host::site_name(site), min, max)
     }
 
     fn value(&mut self, site: &'static str) -> f32 {
-        self.host.draw_value(site)
+        self.host.draw_value(super::host::site_name(site))
     }
 
     fn agent_reset_path(&mut self) {
