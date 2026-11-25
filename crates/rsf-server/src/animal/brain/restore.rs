@@ -91,8 +91,8 @@ fn frames_between(c: &ClockPins, from: f64, to: f64) -> Vec<(f64, f32)> {
 /// within one, each start is the last plus its own dt, bit for bit: `clocks::grid::recorded`).
 fn recorded_dts(c: &ClockPins, from: f32, to: f32) -> Option<Vec<f32>> {
     let rec = crate::clocks::grid::recorded(c);
-    let Some(i) = rec.iter().position(|r| r.0 as f32 >= from).filter(|&i| rec[i].0 as f32 == from) else { return None };
-    let Some(n) = rec[i..].iter().position(|r| r.0 as f32 >= to).filter(|&n| rec[i + n].0 as f32 == to) else { return None };
+    let i = rec.iter().position(|r| r.0 as f32 >= from).filter(|&i| rec[i].0 as f32 == from)?;
+    let n = rec[i..].iter().position(|r| r.0 as f32 >= to).filter(|&n| rec[i + n].0 as f32 == to)?;
     // the save's frame too: the record runs on into it. A run (one tap flush) restarts at its own
     // f32 `Time.time`, which the f64 sum of f32 dts drifts from by under an f32 ulp: it follows
     // on (no frame missing) when it starts within half its own dt of the last start plus that dt.
@@ -274,9 +274,12 @@ fn seed(h: &mut Host, e: &Entry, entered: f64, pos: [u32; 3]) -> Option<rsf_ai::
     saved
 }
 
+/// A restored entry's history (state, entry time) and vanilla's ticks over it (time, state).
+type Clock = (Vec<(StateId, f64)>, Vec<(f64, StateId)>);
+
 /// The FSM clock after the entry: vanilla's ticks over the recorded frames when the history maps
 /// onto `fsm`'s states (returned with them), else the entry's own refresh phase.
-fn clock<H: rsf_ai::fsm::Host>(fsm: &mut Fsm<H>, e: &Entry, entered: f64) -> Option<(Vec<(StateId, f64)>, Vec<(f64, StateId)>)> {
+fn clock<H: rsf_ai::fsm::Host>(fsm: &mut Fsm<H>, e: &Entry, entered: f64) -> Option<Clock> {
     fsm.last_tick = Some(entered);
     fsm.next_refresh = refresh_phase(entered, &e.frames);
     let hist: Vec<_> = e.hist.iter().filter_map(|(s, t)| Some((fsm.find(s)?, *t))).collect();
