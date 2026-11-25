@@ -259,6 +259,39 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Live switch (push 22): `rsf.wolf.live`, opt-in
+
+- convars.rs `wolf_live` (`+rsf.wolf.live 1`); mod.rs `brained`: Wolf2 classes get the predator
+  brain only when set, and `live_class` (pins dropped under `rsf.ai.live`) follows. Default off:
+  wolves pinned, no brain (A/B below: byte-identical). Sea predators: no brain (TODO(exact)).
+- Fixes the opt-in trace found (ai9-bears, the only regress source with wolves under
+  `live_animals`; its probe has 2 wolves, 27878/27879):
+  - d6fff561d rsf-ai `Prefab::clip_length` reads array fields (`randomIdle.animations.*.name` /
+    `.length`) by index: every Random idle had length 0 and ended on entry.
+  - 0f5b5838e predator mid-life restore: restore.rs `seed`/`clock`/`walk` shared, `enter_predator`
+    over the predator graph (Roam body home, forced s0, FSM clock, mark phase). Push 19 called this
+    unreached; wrong: HerdTap's gen2_state holds both wolves (keyed by uid, so a tap.jsonl grep for
+    wolf2 missed them).
+  - aa844cbed + 3164c26e2 the entry clip runs vanilla's PlayServerTicks to the save: the recorded
+    dts (`recorded_dts`, unbroken record from the entry's frame to the save's) — frames_between's
+    filled list over-counts (27879: 5.537 s vs 5.397 s).
+- aicmp (ai9-bears, on): 27878 matches its first 6 entries (to 22.8 s), 27879 its first 4; all
+  animals 106/178 entries ±0.5 s (off: 98/142, the wolves absent). Statediff 0 both ways.
+- Open (reachable; why the switch stays opt-in):
+  - Replay pins: State_PlayRandomAnimation's `animations.GetRandom()` (ArrayEx.GetRandom) is not in
+    the capture's rand.jsonl, so ours draws it unpinned (27879's 2nd Random idle picks another
+    clip). Fix path: pin each entry's draws from its gen2_state `s0` (shared with basic animals).
+  - 27878's 2nd roam: destination 25 m off with every tagged draw equal (not traced yet).
+  - Invoke order without lockstep (push 19); livestock's montage step (push 20).
+  - Wolf eating: predator_hunt.rs Kill hooks order, `IsDead()` after Hurt; predator_tick.rs
+    DroppedItem amount/DestroyItem; detect.rs asleep body / HeadDispenser.SourceEntity.
+  - An invoke body's guards: no noise/fire (predator_guards.rs:89/96).
+  - restore: a broken record's clip frames; a root-motion entry clip's moves.
+- Proof: default A/B A out/bin/5aebabdb3 (the switch, = p21 bytes), B out/bin/3164c26e2: control 2011
+  same; A/B 228/228, 2011 same, 0 DIFF, statediff 0; server vectors 2007 pass / 211 known / 0 fail.
+  Opt-in: tools: scratch ab-wolf.sh (a wrapper sets RSF_REGRESS_SERVER="+rsf.wolf.live 1"), then
+  `replay aicmp` / `replay firstdiv out/botfarm/ai9/r3 <last dir>`.
+
 ## Push 21 (197486935): CL_StopMontage on PlayServer's interrupt (item 6, behaviour)
 
 - env.rs `play_server`: a current (so playing: `current` is Some only while playing) clip is
@@ -297,7 +330,7 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
 - Invoke order outside lockstep (settled, not Wolf2's): without `+rsf.lockstep` the server keeps no
   InvokeHandler list at all (invoke_handler.rs: lockstep only; `entity::invoke` one-shots), so every
   system's invokes share that model. Named open for `rsf.wolf.live` (live, non-lockstep only).
-- Restored predator state (settled, unreached): vanilla saves no FSM state (Wolf2FSM.InitShared
+- Restored predator state (wrong, see § Live switch: reached in ai9-bears): vanilla saves no FSM state (Wolf2FSM.InitShared
   `SetState(state_Nothing)` + SetFsmActive, Wolf2FSM.cs:342-343; ours `predator::start` when
   `current` is none). The gap is replay-only (restore.rs re-enters HerdTap `gen2_state` records for
   `Fsm<Host>` only): no regress source has a wolf2 record (tap.jsonl grep). Needed with the first
