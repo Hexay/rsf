@@ -58,12 +58,15 @@ impl DynamicSet {
         ids.dedup();
         let slot = |i: u32| self.slots[i as usize].as_ref();
         ids.retain(|&i| slot(i).is_some_and(|s| keep(&s.aabb)));
-        // Vanilla's scene query: the static pruner, then the dynamic one. TODO(exact): the static
-        // pruner's overlap walk (BVHPruner) for entity colliders.
+        // Vanilla's scene query: the static pruner, then the dynamic one.
         let statics = ids.iter().filter(|&&i| slot(i).is_some_and(|s| s.body.is_none())).count();
         if statics < ids.len() {
             ids.sort_by_key(|&i| slot(i).is_some_and(|s| s.body.is_some()));
             self.bodies.sort(&mut ids[statics..]);
+        }
+        // TODO(exact): a box sweep walks by direction (BVHPruner::sweep), not in overlap order.
+        if let Some(tree) = &self.tree {
+            ids[..statics].sort_by_cached_key(|&i| slot(i).and_then(|s| s.proxy).map(|p| tree.overlap_key(p)));
         }
         ids.into_iter()
             .filter_map(|i| slot(i).map(|s| (DynamicHandle { index: i, generation: s.generation }, &s.collider)))
