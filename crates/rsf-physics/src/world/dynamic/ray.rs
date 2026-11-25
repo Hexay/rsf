@@ -59,8 +59,8 @@ impl DynamicSet {
     /// order (`Bodies::cast`); `hit` may shrink the distance.
     pub(crate) fn cast_bodies(&self, origin: Vec3, dir: Vec3, dist: f32, radius: f32, mut hit: impl FnMut(DynamicHandle, &Collider, &mut f32)) {
         self.bodies.cast(origin, dir, dist, radius, |index, d| {
-            if let Some(s) = self.slots.get(index as usize).and_then(Option::as_ref) {
-                hit(DynamicHandle { index: index as u32, generation: s.generation }, &s.collider, d);
+            if let Some((h, c)) = self.live(index as u32) {
+                hit(h, c, d);
             }
         });
     }

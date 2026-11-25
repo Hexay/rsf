@@ -504,12 +504,17 @@ re-tested against the shrunk distance), then the dynamics. Without a dump the te
 - Data: `pruner.<size>.<seed>.txt` beside the collider library (`physics::tree_path`), from
   `task physics:pruner` (vanilla booted on the m2 save, as the event checks are). A file from
   another world (under half its leaves match) is dropped. Only m2 has one; bigmap keeps
-  terrain-first. Entities inserted later (spawns) are not replayed into the tree.
+  terrain-first.
+- Entity colliders off a Rigidbody join the tree (`pruner/entities.rs`, BVHPruner slots 0/1/3): one the
+  capture held (a solid entity leaf of its kind and layer whose box fits, as statics match) takes that
+  leaf, any other is a CreateProxy; removal is DestroyProxy, a bounds change MoveProxy. Casts then visit
+  them in tree order among the statics. Each `DynamicSet` holds its own copy of the dumped tree
+  (`clear_dynamics` starts from the dump). TODO(exact): the dump holds the capture's entities.
 - Native oracle: `rsf-physics pruner-check --oracle <physx_oracle> --pruner <dump>` runs
   UnityPlayer.so's own `sweep` (0x1f91e00) / `raycast` (0x1f92450) on a fake pruner over the dumped
   nodes (`ts`/`tr` lines) with a callback that shrinks the distance on a third of the leaves:
   100,000 queries on each of two dumps, 0 differences in visit order or final distance.
-- Tree edits (`pruner_b2`, not wired yet): the b2 tree's CreateProxy / DestroyProxy / MoveProxy
+- Tree edits (`pruner_b2`): the b2 tree's CreateProxy / DestroyProxy / MoveProxy
   (b2InsertLeaf, b2FindBestSibling, b2RotateNodes, b2RemoveLeaf, pool growth). Oracle: `rsf-physics
   b2-check --oracle <physx_oracle>` runs UnityPlayer.so's own functions on one native tree (`b*` lines,
   allocating through a fake PxFoundation) with the same random ops and compares each proxy and a hash of
@@ -521,8 +526,8 @@ re-tested against the shrunk distance), then the dynamics. Without a dump the te
   (`add_dynamic_body`; rsf-server `entity::collider_bodies`: components.json root `Rigidbody`, or a
   `BodyChild` of one) sit in PhysX's `AABBPruner`. `set_dynamic_geom` = `markForUpdate`, every query
   (`count_query`) flushes it, `dynamic_after_sync` runs once per fixed step (`physics::after_sync_steps`).
-  Overlaps, casts and `overlap_owners_ordered` (Vis.Entities/Vis.Buffer) list non-body dynamics first
-  (slot order: Unity's static BVHPruner insert isn't ported), then bodies in the pruner's overlap order.
+  Overlaps and `overlap_owners_ordered` (Vis.Entities/Vis.Buffer) list non-body dynamics first (slot
+  order: BVHPruner's overlap walk isn't ported), then bodies in the pruner's overlap order.
   `AabbPruner::cast` ports the pruner's raycast/sweep walk (node boxes + PhysX's refit staging; oracle
   `pruner-order-check --casts`, research/physics/query-order.md § Dynamic ray walk); raycasts and sphere casts
   meet body colliders in its order (`DynamicSet::cast_bodies`), after the entity colliders off a body.

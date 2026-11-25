@@ -81,6 +81,22 @@ impl B2Tree {
         t
     }
 
+    /// A dumped tree (`PxPruner.cs`: its allocated nodes); the rest go on the free list in index order.
+    /// TODO(exact): the capture's free list and capacity (node indices never change a walk's order).
+    pub fn from_nodes(mut nodes: Vec<B2Node>, root: i32) -> B2Tree {
+        let (mut free, mut count, mut proxies) = (NULL, 0, 0);
+        for i in (0..nodes.len()).rev() {
+            if nodes[i].flags & ALLOCATED == 0 {
+                nodes[i].parent = free;
+                free = i as i32;
+            } else {
+                count += 1;
+                proxies += i32::from(nodes[i].is_leaf());
+            }
+        }
+        B2Tree { nodes, root, count, proxies, free }
+    }
+
     fn chain(&mut self, from: usize) {
         let last = self.nodes.len() - 1;
         for i in from..last {

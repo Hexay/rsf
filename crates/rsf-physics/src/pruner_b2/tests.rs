@@ -26,7 +26,7 @@ fn proxies_stay_reachable_through_creates_moves_destroys_and_growth() {
         s ^= s << 5;
         (s % 1000) as f32 / 10.0
     };
-    let mut b = |r: &mut dyn FnMut() -> f32| {
+    let b = |r: &mut dyn FnMut() -> f32| {
         let (x, y, z, e) = (r(), r(), r(), r() / 20.0);
         ([x, y, z], [x + e, y + e, z + e])
     };
