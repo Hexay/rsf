@@ -41,7 +41,7 @@ impl SyncRead for Reader<'_> {
     }
 }
 
-fn is_livestock(world: &World, e: Entity) -> bool {
+pub(super) fn is_livestock(world: &World, e: Entity) -> bool {
     world.get::<Networkable>(e).and_then(|n| world.get_resource::<Prefabs>()?.get(n.prefab_id)).is_some_and(|i| i.fields.livestock.is_some())
 }
 
