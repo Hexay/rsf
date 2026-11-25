@@ -32,6 +32,22 @@ impl Persistent {
         due_at(world, e, self.fire).is_some()
     }
 
+    /// port: PersistentTimerSet.CopyTo of this timer from `from` onto `to` at `now`: a running one
+    /// starts on `to` for its `Remaining`, else `to`'s stops. `onStarted` is the caller's.
+    #[crate::probe::hit]
+    pub fn copy(&self, world: &mut World, from: Entity, to: Entity, now: f32) -> bool {
+        match due_at(world, from, self.fire) {
+            Some(at) => {
+                self.start(world, to, now, (at - now).max(0.0));
+                true
+            }
+            None => {
+                crate::entity::invoke::cancel(world, to, self.fire);
+                false
+            }
+        }
+    }
+
     /// port: PersistentTimerSet.Save — this timer's entry while running (`RemainingFrom(time)`), in
     /// registration order among `timers`.
     #[crate::probe::hit]

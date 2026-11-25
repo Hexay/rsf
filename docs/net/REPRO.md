@@ -54,7 +54,8 @@ Each agent runs its own install clone and port (docs/net/FIX-AGENT-BRIEF.md § V
 One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 `only <bot> <step>` (that step for bot index `<bot>` alone, under `up --bots N`; e.g.
 `data/repro/car-calf.txt` places 3 bots apart) · `template <name>` (any bot template: `siege`,
-`box_loot`, …) · `teleport <x> <z>` ·
+`box_loot`, …) · `teleport <x> <z>` · `walk <x> <z>` (on the terrain at walking speed, no teleport, so
+vanilla's subscription changes by cell crossing, not Teleport's reload; dry ground only, the bot does not swim) ·
 `give <itemid> <amount>` · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
 file name (`script_ent.rs`): `place <itemid> <prefab> [ahead]` (DoPlace on the ground),
@@ -87,6 +88,21 @@ switch ammo, reload, fire, `ballistagun.reload` / `cannon.adminfire`, dismount. 
 `--probes data/probes.toml` on `up` to pair the gun's probes (docs/net/PROBES.md; status in
 docs/server/VEHICLES.md § Siege guns); `--probes data/probes.auto.toml` arms every ported fn.
 `run`'s report.txt ends in `== triage`: each cause's first differing fn and an offline repro.
+
+## det-twice
+
+A capture is det-twice when two captures of it agree on the replay's pins (`replay/pins.json`: the
+same uids, start pose seen or not, step count and every step's `tt`) and on the per-send frames (each
+out record's `sf` relative to the run's first, in order, per message type). Live `repro run`s never
+do: the world, AI and join frames follow wall time, so the same script twice gives different uids
+and step times. Det vanilla does (docs/net/TAP.md § Deterministic mode): record the bot once
+(`RSF_DET_INPUT=record`), then two runs with `RSF_DET_INPUT=replay:<A>/det-input.bin` and the same
+FRAMES, `rsf.mark start-1` over RCON once det.jsonl has its `start` line and `end-1` after the bot
+leaves, `RSF_DET_START_SAVE=1`'s det-start.sav as `window.sav`. Those two are the pair; the
+replay-mode tap leaves out the live client's withheld packets (`InputLock.Withheld`), so the capture's
+input is the recording's. Seen to differ between the pair: only `app.serverid`'s ConsoleReplicatedVars
+value. Example: `livestock-npcsub-det` (`data/repro/npc-subscribe.txt`, research/ai/livestock.md
+§ Open).
 
 ## Timing
 

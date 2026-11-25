@@ -350,8 +350,15 @@ Before the team data: 27/17, 7/4, 14/5.
 - TODO(exact) left: `Random.rotationUniform` (native icall `get_rotationUniform_Injected`; the name
   has no rip-relative or relocation xref in UnityPlayer.so, so the registration table is reached
   indirectly; route: find it and run it with a seeded tools/unity-native oracle, as oracle_b2.c);
-  the infant's GrowIntoAdult (AdultForm + ReplaceWith/TransferStateTo); LivestockCensus.RecordDung
-  (no host census).
+  LivestockCensus.RecordDung (no host census).
+- GrowIntoAdult ported (livestock/grow.rs, rsf-ai transfer.rs): AdultForm from livestockspecies.json
+  (truth `livestockspecies`; staged out/truth-stage/livestock-species, install
+  out/livestock/install-species.sh). ReplaceWith: CreateEntity at the pose, parent, OwnerID, skinID,
+  Spawn (the adult's own ServerInit draws), TransferStateTo, send, Kill. Ours has no NPC mount or
+  pregnancy/breed timers, so HandOverMountTo and their CopyTo are no-ops. Test:
+  livestock_timers.rs `an_infants_age_timer_grows_it_into_its_species_adult`.
+  - Follow-up: `LivestockSpecies.SaleValueScale` is 0.6 for sheep (the dump); husbandry.rs
+    `sale_value` uses 1.
 - No regress window fires either timer: tests/server/tests/livestock_timers.rs fires them directly.
 
 ## Queued capture: SpawnTick's SubFill calls (item 1, deferred)
@@ -400,6 +407,22 @@ Before the team data: 27/17, 7/4, 14/5.
     deaths2), so frame membership from stamps isn't enough. Needs vanilla's per-send frame (a tap of
     the SnapshotQueue's sends with Time.frameCount), then the step that is the subscription's send
     poses before ours' subscription.
+  - The tap already records it: `sf`/`stt` on every out send since fix-tapframes. Capture with it:
+    `livestock-npcsub-det` (det vanilla, one bot walking west from (-107, 407) on bigmap's beach,
+    stopped by ForcePosition near (-215, 403); `data/repro/npc-subscribe.txt`). It is det-twice
+    (REPRO.md § det-twice): B and C agree on pins and every per-send frame. Live repro runs never
+    agree (different uids, step times). It does not hold the case: its 18 start-None puppets are
+    in-window spawns (uid > the start mark's 35935). Runner out/livestock/det/detsub.sh (record A,
+    replay B/C; detcmp.py compares), private copy out/livestock/det, install out/livestock/install-npcsub.sh.
+  - Not captured, capped (3 walks). What the walk needs: a saved puppet (livestock, horse) whose cell is
+    9+ cells from the join and comes within 8 along the walk. NPCs and Gen2 wild animals aren't
+    saved, so a det run from a save has none unseen at the start. `replay sav near <sav> x z r` lists
+    candidates: from the det save, sheep 12683 at (-210, 86) is 10 cells south of the sleeper. It also
+    needs a dry path with no map statics (`rsf-physics probe` down rays; scratchpad hgrid.sh), because
+    walk_to only steers around entities and vanilla corrects a walk into a rock (NoClip) or the sea
+    floor. Tried: west along z 400 (rock near -215), east (rocks at (-80..-65, 405)), and south of
+    them (blocked by entities 17 m along z 392, then corrected 46 m into the south leg). Next: a path from a probe
+    grid of the whole route at 2 m, or a `walk` that follows the navmesh.
 - No reached leaf is unported (TrustOf 6812ed186; TrySetTarget, PlayServerAdditive after it).
 - Victim timing is frame phase. herd2-savepose-r4 cow 12640: wolf 26310's bite lands late in frame
   tt 77.60857, GetUp on the next frame 77.61795 (frames bracketed from rand.jsonl's per-frame records

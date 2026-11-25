@@ -12,9 +12,12 @@ Generated Rust stays in out/emit/ (untracked) until the user approves committing
 - rsf-io pilot regression: `tools/emit-io.sh && tools/emit-check.sh && tools/emit-ab.sh`: unchanged
   (1952 both, 0 emitted fails).
 
-- Core ECS binding (CORE.md): `tools/emit-core.sh`, then the rsf-server `emit_vectors` test (local).
-  Of 193 vectors: 76 pass emitted, 2 fail, 115 skip. The 2 fails come from a hand-port gap
-  (`health_port::set_health` skips the base OnHealthChanged).
+- ECS binding as a hand-port bug finder (CORE.md): `tools/emit-vectors.sh`, then the rsf-server
+  `emit_vectors` test (local); `HAND-BUG?` lines are candidates, CORE.md § Hand-port findings the list.
+  Numbers and the ranked skip causes are in CORE.md § Results; the biggest lever is a handle for
+  non-entity reference args (HitInfo, RPCMessage).
+- Each confirmed hand-port bug ships as its own branch from origin/master with a byte A/B
+  (fix-healthchanged is the pattern).
 
 ## Gotchas
 - A binding member must call the tagged probed port. Vanilla-inlined callees (`[AggressiveInlining]`)

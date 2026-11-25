@@ -31,6 +31,8 @@ const SETTLE_MS: u64 = 1000;
 pub enum Step {
     Template(Template),
     Teleport(f32, f32),
+    /// `walk <x> <z>`: on foot (`walk_to`), crossing network cells as a player does, not a Teleport.
+    Walk(f32, f32),
     Give(i32, i32),
     /// `drop <itemid> <amount>`: ItemCmd drop of the first stack holding that item.
     Drop(i32, i32),
@@ -123,6 +125,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             }
             "template" => Step::Template(Template::by_name(rest.trim()).ok_or_else(|| format!("unknown template: {line}"))?),
             "teleport" => Step::Teleport(num(w.next(), line)?, num(w.next(), line)?),
+            "walk" => Step::Walk(num(w.next(), line)?, num(w.next(), line)?),
             "give" => Step::Give(num(w.next(), line)?, num(w.next(), line)?),
             "drop" => Step::Drop(num(w.next(), line)?, num(w.next(), line)?),
             "console" if !rest.trim().is_empty() => Step::Console(rest.trim().to_owned()),
@@ -185,6 +188,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
     match step {
         Step::Template(t) => t.run(bot).await,
         Step::Teleport(x, z) => bot.teleport(*x, 0.0, *z).await.map(drop),
+        Step::Walk(x, z) => bot.walk_step(*x, *z).await,
         Step::Give(id, n) => {
             let line = format!("inventory.giveid {id} {n}");
             bot.intent("setup", "inventory.giveid", json!([id, n]), 0, 700, |c| c.console(&line)).await.map(drop)
