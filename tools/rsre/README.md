@@ -66,8 +66,8 @@ re-checked first: a live install that has updated since the snapshot is refused,
 
 | query | arg | rows |
 |---|---|---|
-| `callers` / `callees` | `Type::Method` or `Type::Method(P1,P2)` | call, callvirt, newobj, ldftn sites |
-| `reads` / `writes` | `Type::field` | ldfld/stfld (static too); `ldflda` counts as both |
+| `callers` / `callees` | `Type::Method` or `Type::Method(P1,P2)`; `Type::*` = every member | call, callvirt, newobj, ldftn sites |
+| `reads` / `writes` | `Type::field`; `Type::*` = every field | ldfld/stfld (static too); `ldflda` counts as both |
 | `subclasses` | `Type` | transitive subclasses and interface implementers, with depth |
 | `strings` | .NET regex | every `ldstr` literal matching, with its method |
 | `convars` | — | members with a `ConsoleVar`-derived attribute (`ServerVar`, `ClientVar`, `ServerUserVar`, `ServerAllVar`, `ReplicatedVar`, `RconVar`) |
