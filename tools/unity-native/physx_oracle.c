@@ -8,10 +8,11 @@
 //   "hf q p origin r dir length flags"                 sweepCapsule_HeightFieldGeom, a sphere
 //   "ef force pos radius up mode bmin bmax q p com"    Rigidbody.AddExplosionForce (oracle_rigid.c)
 //   "cp pos actor-pose cmass n shapes…"                Rigidbody.ClosestPointOnBounds (oracle_rigid.c)
+//   "wb pos actor-pose cmass n shapes…"                NpRigidDynamic::getWorldBounds(1.01) (oracle_rigid.c)
 //   "ac invMass invI cmass body2World accs F T step"   PxRigidDynamic eFORCE + Rigidbody reads (oracle_rigid.c)
 //   "sg cmass pose"                                    PxRigidDynamic::setGlobalPose (oracle_rigid.c)
 //   "sc cmass body2World newCmass"                     PxRigidDynamic::setCMassLocalPose (oracle_rigid.c)
-//   "ma mass com? com n shapes…"                       PxRigidBodyExt::setMassAndUpdateInertia (oracle_mass.c)
+//   "ma mass com? com n shapes… [bounds pose]"         PxRigidBodyExt::setMassAndUpdateInertia (oracle_mass.c)
 //   "rp center nc levels… nb levels…"                  BoxCollider's shape pose in its body (oracle_pose.c)
 //   "bn/bc/bd/bm/bh/bq …"                              BVHPruner's b2 tree insert/remove/move (oracle_b2.c)
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
@@ -211,6 +212,8 @@ int main(int argc, char** argv) {
             ef_line(tok, base);
         } else if (!strcmp(tok[0], "cp") && n >= 15) {
             cp_line(tok, n, base);
+        } else if (!strcmp(tok[0], "wb") && n >= 15) {
+            wb_line(tok, n, base);
         } else if (!strcmp(tok[0], "ac") && n >= 38) {
             ac_line(tok, base);
         } else if (!strcmp(tok[0], "sg") && n >= 15) {

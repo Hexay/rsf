@@ -1,6 +1,7 @@
 //! `closest-check --oracle <physx_oracle> [--n N] [--seed S]`: random bodies of sphere/capsule/box/convex shapes
 //! through `rigid::closest::closest_point_on_bounds` and UnityPlayer.so's dispatch slot 0x28 (tools/unity-native,
-//! `cp` lines); counts answers whose point or squared-distance bits differ.
+//! `cp` lines); counts answers whose point or squared-distance bits differ. `--bounds`: the same bodies through
+//! `rigid::bounds::actor_world_bounds` and NpRigidDynamic::getWorldBounds (`wb` lines).
 
 use rsf_physics::{Quat, Vec3, quat};
 
@@ -95,6 +96,14 @@ pub fn run(argv: &[String]) -> Result<(), String> {
     };
     if let Some(path) = flag(argv, "--dump") {
         std::fs::write(&path, lines.concat()).map_err(|e| format!("{path}: {e}"))?;
+    }
+    // --bounds: the same bodies as `wb` lines, NpRigidDynamic::getWorldBounds(1.01) against `bounds::actor_world_bounds`
+    if argv.iter().any(|a| a == "--bounds") {
+        let lines: Vec<String> = lines.iter().map(|l| format!("wb{}", l.strip_prefix("cp").unwrap_or(l))).collect();
+        let answers = compare(argv, "bounds-check", &lines, 6, rsf_physics::rigid::closest::oracle_wb_line)?;
+        let none = answers.iter().filter(|a| a.starts_with("7fc0dead")).count();
+        println!("bounds-check: {none} without bounds");
+        return Ok(());
     }
     let answers = compare(argv, "closest-check", &lines, 4, rsf_physics::rigid::closest::oracle_cp_line)?;
     let count = |p: fn(&str) -> bool| answers.iter().filter(|a| p(a)).count();
