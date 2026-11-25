@@ -259,6 +259,24 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 27: restore fills no gap inside a recorded frame run (behaviour)
+
+- restore.rs `frames_between`: a recorded frame's dt is Unity's deltaTime (since the frame before),
+  so `s - (prev_s + prev_dt) > fill` inside a run is no gap. The old code filled it and counted the
+  time twice. Fill now goes only before the first record, at a run's start and after the last record.
+- Cause (ai9-bears 26188): interior fills, 11 frames = 51 ms, ended the restored wolf_idle_5 before
+  the 469.36 FSM tick, so every state ran about 0.5 s early. Stage results (`+rsf.wolf.live 1`):
+  26188 1/7 → 6/7 states, total 254 → 259/292, roams 121/122; off unchanged (216/245).
+- Byte A/B (master d26cde8fc vs d16e2b753, all 228 entries, control 0 DIFF): 8 entries changed bytes
+  (ai12-critters, ai12-hunt, ai5-roam-warm, ai6-roam, ai7-roam, ai8-hunt, ai8-roam2, ai9-bears).
+  All but ai12-hunt keep their differ, state≠ and cause counts.
+- ai12-hunt: 10 → 11 differ (`ConsoleCommand extra destroy bear`, #96). Bear 28863's Roam was
+  entered at -7.84 s, before the first recorded frame (237.47), so it restores over filler. The
+  pose moves 5 mm and later destinations about 3e-5 m. Near a slope, native `CorridorMoveWithQuery`
+  holds y for 0.5 s and then jumps 1.76 m; the bear stops 0.45 s early and leaves view at 50.33 s.
+  Entry max_differ is now 11 (coordinator-accepted). TODO(exact): tap pre-roll frames back to the
+  oldest restored entry retire the filler; after a recapture, set it back to 10.
+
 ## Push 26: ai9-bears recaptured with the Wolf2FSM roam home (data)
 
 - Capture: private clone 26139947-gen2fsm, `BOTFARM_REPRO_RUN=gen2fsm-ai9`, push 25's tap, stag/boar/
