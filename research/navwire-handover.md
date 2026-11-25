@@ -57,6 +57,21 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
   branch: global broadcast, parent inherit, Limbo, RoomOcclusion branches are inlined/approximated),
   PlayerHelicopter VehicleFixedUpdate (body not simulated), BasePlayer.ServerUpdateParallel family.
 
+- Push 7 (965d3cf54, 18718b8ef): BaseEntity.UpdateNetworkGroup's branches in entity/regroup.rs (global
+  broadcast → GetGlobalNetworkGroup(behavior); unresolved parent ref → warn + retry in 2 s unless loading;
+  inheriting child → parent's group; Limbo; RoomOcclusion stub; base grid), OnNetworkGroupChange children
+  (inherit → switch, else their own UpdateNetworkGroup), GhostShip.ShouldChildrenInheritNetworkGroup false,
+  EnableGlobalBroadcast through it, kill's `SetParent(null, true)` regroup unparented (`update_unparented_group`).
+  A/B vs master f2fc921ee (control A/A 0 DIFF): 21 entries change. L1 (report.json totals): 2 better
+  (cassette-stick, inv4-droplos-s21: cassette recorder GroupChange now as vanilla), 7 worse by differ +1/+2
+  or state +2, 12 same. Every worse one is a restored entity whose saved group is 0 without GlobalBroadcast
+  (ghost-ship hackable crates 14785/14881 in the shared s2 save, supply_drop in ckpt-hunt-r2, confetti
+  cannon in deaths4/hang-spread): its unparented regroup leaves 0 for a grid cell, while vanilla already
+  regrouped it at load (SaveRestore.Load runs UpdateNetworkGroup per record). Tried: porting that load pass
+  (lifecycle.rs TODO) — 228/228 entries worse (Entities −11.., deep-sea/global restored entities hidden):
+  our grid/global grouping of restored deep-sea entities isn't vanilla's yet. Reverted (857d72e13 → 5d5f189c7).
+  Scripts: `<scratchpad>/navwire/l1.py` (A/B L1 from report.json), `idmsgs.py`, `perid.py`, `snapids.py`.
+
 ## Left
 
 - SwimmingNPC.ServerSwim ported (animal/swim_tick.rs; truth npc_fields `SwimFields`), run only for swimmers
