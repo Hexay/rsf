@@ -341,6 +341,21 @@ Before the team data: 27/17, 7/4, 14/5.
   unverified which component).
 - TODO(exact) in `dung::fire`: DropDung (SpawnDung, StartDungTimer's restart draw).
 
+## Queued capture: SpawnTick's SubFill calls (item 1, deferred)
+
+- livestock-lsspawn r1's SubFill calls 44–52 are SpawnHandler.SpawnTick's SpawnRepeating walk (one
+  slot per frame; vanilla tt 62.88236, 62.88725, 63.13556, 63.18977, 63.22463, 63.25077, 63.28429,
+  63.29601, 63.32571 by the per-frame clock rows); only call 49 spawned (10 × prefab 1244235496,
+  pop 2943403063, uids 32238–32247, pins already place them). RandTap writes only calls that draw,
+  so slots below a cluster leave no row: the walk's slots, start frame and each `num` are unknown.
+- Recipe: as lsspawn r5 (scratchpad livestock/lsspawn5.sh) with
+  `RSF_TAP_RAND_SITES=DensitySpawnPopulation.SubFill,SpawnHandler.SpawnRepeating` (each slot's
+  `Random.Range` num as a call, SubFill nested at depth 1), and a RandTap change stamping those rows
+  with the population (`population.name`, arg 0) and `tt` (`Time.time`). Window: the command plus
+  one SpawnTick walk (`spawn.tick_populations` 60 s, or set it lower in the boot convars).
+- Then: populate/tick.rs walks in pinned replays with recorded SpawnRepeating calls (its mid_frame
+  gate `pinned::active`), each slot at its recorded tt, num from its call.
+
 ## Open
 
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture

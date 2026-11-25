@@ -7,7 +7,11 @@ use crate::truth::livestock::LivestockFields;
 
 /// `Livestock.trustToFollow`, `trustToTolerate`, `trustToLead`, `maxTrust` (convars).
 pub fn trust(world: &bevy_ecs::world::World) -> [f32; 4] {
-    let c = super::convars::of(world);
+    thresholds(&super::convars::of(world))
+}
+
+/// [`trust`] of a convar set.
+pub fn thresholds(c: &rsf_ai::livestock::Convars) -> [f32; 4] {
     [c.trust_to_follow, c.trust_to_tolerate, c.trust_to_lead, c.max_trust]
 }
 
