@@ -8,6 +8,7 @@ use rsf_net::RpcMessage;
 
 use crate::entity::rpc_server::RpcError;
 
+pub mod age;
 pub mod condition;
 pub mod convars;
 pub mod familiarity;
@@ -32,11 +33,14 @@ pub mod world_env;
 pub enum Timer {
     /// The milk `PersistentTimer`'s `Fire` → `Cow.EnableMilking`.
     EnableMilking,
+    /// The age `PersistentTimer`'s `Fire` → `OnAgeTimerElapsed`.
+    Age,
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::EnableMilking => milk::enable_milking(world, e),
+        Timer::Age => age::fire(world, e),
     }
 }
 
@@ -44,6 +48,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 pub fn load(world: &mut World, e: Entity, disk: &rsf_proto::generated::protobuf::Entity) {
     lifecycle::on_load(world, e);
     if disk.livestock_animal.is_some() {
+        age::load(world, e, disk);
         milk::load(world, e, disk);
         lead::load(world, e);
     }
