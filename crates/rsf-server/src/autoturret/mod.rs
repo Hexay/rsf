@@ -47,6 +47,8 @@ pub struct Brain {
     last_seen: f64,
     last_damage: f64,
     last_scan: f64,
+    /// port: AutoTurret.get_nextShotTime
+    /// port: AutoTurret.set_nextShotTime
     pub next_shot: f64,
     last_shot: f64,
     peek: usize,
