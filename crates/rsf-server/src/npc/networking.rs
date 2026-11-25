@@ -47,8 +47,8 @@ pub fn tick_component(world: &mut World, e: Entity) -> Option<()> {
 
 fn invoke_tick(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
     let e = crate::vector::host(world, v)?;
-    if world.get::<crate::animal::brain::Brain>(e).is_none() {
-        return Err("no Gen2 brain on this (class not in rsf.ai data)".into());
+    if !crate::animal::brain::gen2::hosts(world, e) {
+        return Err(crate::animal::brain::gen2::NO_HOST.into());
     }
     tick_component(world, e).ok_or("no agent")?;
     Ok(None)

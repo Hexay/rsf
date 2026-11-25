@@ -1,6 +1,6 @@
 //! The agent's engine side for `RustNavMeshAgent.SampleGroundPositionWithPhysics` on a predator
 //! (`GamePhysics.TraceRealm` over the `Physics` its lend cloned, predator_tick.rs `lend`) and for
-//! the root-motion tick's `Agent.Move` (host.rs `root_motion_tick`, no physics). The ground
+//! the root-motion tick's `Agent.Move` (montage.rs `root_motion_tick`, no physics). The ground
 //! sample reads only `use_unity_navmesh`, `independant_built`, `log_error` and `trace_down`; the
 //! rest answer as ours' agents run (no Unity agent, no independent navmesh, no batch).
 

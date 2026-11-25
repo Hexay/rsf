@@ -56,6 +56,8 @@ impl LsPrefab {
             // the team (`Senses.team.*`, ai-gen2-fill); the rest is per-animal state
             senses: rsf_ai::senses::Senses { team: rsf_ai::life::facts::at_tick(&sub_rec(&fields, ""), false).team, ..Default::default() },
             sight: Default::default(),
+            // TODO(exact): the record has no SenseComponent ranges (gen2.json's prefabs do); detection off
+            detect: rsf_ai::sense::detect::Detect { hearing_range: 0.0, food_range: 0.0, fire_range: 0.0, ..Default::default() },
             critter: None,
             wolf: None,
             sea: None,

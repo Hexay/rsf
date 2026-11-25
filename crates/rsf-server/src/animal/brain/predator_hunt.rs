@@ -3,7 +3,7 @@
 
 use rsf_ai::agent::DestParams;
 use rsf_ai::animal::env::Gait;
-use rsf_ai::fsm::guards::{self, GuardEnv};
+use rsf_ai::fsm::guards;
 use rsf_ai::fsm::states::StateEnv;
 use rsf_ai::fsm::states::attack::CombatEnv;
 use rsf_ai::fsm::states::hunt_env::{FoodKind, HuntEnv};
@@ -47,21 +47,27 @@ impl HuntEnv for Predator {
         StateEnv::try_set_target(self, id)
     }
 
-    // TODO(exact): Senses.FindFood (NpcFoodManager) is unported; every food body below is unreached
+    /// `Senses.FindFood` over the tick's world (an invoke's body has none: TODO(exact), no food).
     fn find_food(&mut self) -> Option<u64> {
-        GuardEnv::find_food(&mut self.host)
+        let (Some(world), Some(ai)) = (self.world.as_ref(), self.ai.as_ref()) else { return None };
+        let sight = super::sight::ServerSight { me: Some(self.me), ..super::sight::ServerSight::new(world, ai) };
+        let mut env = super::detect::ServerDetect { sight, agent: self.host.parts.agent.as_ref(), nav: None };
+        let detect = &self.host.parts.detect;
+        super::hazards::with_read(world, |m| detect.find_food(&mut env, &m.food)).flatten()
     }
 
-    // TODO(exact): Senses.IgnoreFood, with FindFood
-    fn ignore_food(&mut self, _id: u64) {}
+    fn ignore_food(&mut self, id: u64) {
+        self.host.parts.detect.ignore_food(id);
+    }
 
     fn entity_position(&mut self, id: u64) -> V3 {
         StateEnv::position(self, id)
     }
 
-    // TODO(exact): BaseEntity.WaterFactor() of a food entity, with FindFood
-    fn water_factor(&mut self, _id: u64) -> f32 {
-        0.0
+    /// `BaseEntity.WaterFactor()` (shore_drift.rs's: the ocean, no water volumes) over the tick's world.
+    fn water_factor(&mut self, id: u64) -> f32 {
+        let Some(world) = self.world.as_ref() else { return 0.0 };
+        world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).map_or(0.0, |&e| crate::vehicle::shore_drift::water_factor(world, e))
     }
 
     fn can_reach(&mut self, p: V3) -> bool {

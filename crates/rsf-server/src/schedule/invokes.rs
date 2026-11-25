@@ -19,6 +19,7 @@ pub fn run_late_invokes(world: &mut World) {
     crate::animal::puppet::land_late_bites(world);
     crate::animal::brain::land_due_bites(world);
     crate::animal::brain::land_due_predator_invokes(world);
+    crate::animal::brain::land_due_montages(world);
     crate::events::bradley::spawner::frame(world);
 }
 

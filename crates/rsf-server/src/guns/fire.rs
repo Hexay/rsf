@@ -137,7 +137,8 @@ pub fn cl_project(
         }
     }
     crate::plugins::combat_hooks::weapon_fired(world, w, player, mag.ammo_type, args);
-    // MakeNoise, NPC noise, Steam stats and EAC logging have no subject yet.
+    // MakeNoise, Steam stats and EAC logging have no subject yet.
+    crate::animal::brain::noise::weapon_shot(world, player, Some(w));
     let fired = format!("{}_fired", ammo.category);
     crate::entity::life_story::add_life_stat(world, player, &fired, shoot.projectiles.len() as i32);
     let held_flags = world.get::<Held>(w).map_or(0, |h| h.flags);
