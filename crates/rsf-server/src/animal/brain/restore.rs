@@ -17,7 +17,7 @@ use rsf_ai::fsm::{Fsm, StateId};
 
 use super::host::Host;
 use crate::clocks::pins::{ClockPins, Tick};
-use crate::rand::UnityRandom;
+use super::entry_pins::{self, Forced};
 
 /// An animal's last entry before the save and vanilla's frames from it to the save
 /// (`Time.time` at each frame's start, `deltaTime`).
@@ -36,6 +36,8 @@ pub struct Entry {
     /// first to this one: the FSM clock before it (`restore_ticks`).
     hist: Vec<(String, f64)>,
     pre: Vec<(f64, f32)>,
+    /// Its recorded entries after this one (entry_pins.rs).
+    later: std::collections::VecDeque<entry_pins::Pin>,
 }
 
 const WAIT_NAV: &str = "WaitForNavMesh";
@@ -109,7 +111,8 @@ pub fn install(world: &mut World) {
         let Ok(id) = k.parse::<u64>() else { continue };
         let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)) else {
             if let Some(first) = q.iter().find(|t| t.tt.is_some() && t.state.as_deref() != Some("Dead")) {
-                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), clip: Some(Vec::new()), after: true, nav_ready: None, hist: Vec::new(), pre: Vec::new() });
+                let later = first.tt.map(|tt| entry_pins::after(q, tt)).unwrap_or_default();
+                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), clip: Some(Vec::new()), after: true, nav_ready: None, hist: Vec::new(), pre: Vec::new(), later });
             }
             continue;
         };
@@ -126,7 +129,8 @@ pub fn install(world: &mut World) {
             Some(&(_, t0)) if t0 < from && !c.frames.is_empty() => frames_between(c, t0, from),
             _ => Vec::new(),
         };
-        p.before.insert(id, Entry { rec: last.clone(), frames, clip, after: false, nav_ready, hist, pre });
+        let later = last.tt.map(|tt| entry_pins::after(q, tt)).unwrap_or_default();
+        p.before.insert(id, Entry { rec: last.clone(), frames, clip, after: false, nav_ready, hist, pre, later });
     }
     tracing::info!("ai restore: {} animals' states before the save, {} first entered after it", p.before.len(), p.after.len());
     world.insert_resource(p);
@@ -174,9 +178,10 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
     let entered = f64::from(f32::from_bits(tt));
     let saved = seed(h, e, entered, pos);
     let now = std::mem::replace(&mut h.now, entered);
-    h.forced = Some(UnityRandom::from_state(s0));
+    h.forced = Some(Forced::restore(s0));
     fsm.set_state(h, id, (), None);
     h.forced = None;
+    h.parts.entry_pins = e.later.clone();
     // captures before HerdTap's `home` lose the roam's away-from-home scoring: vanilla's pick stands
     if let (None, Some(t), "Roam", Some(a), Some(nav)) = (rec.home, rec.target, name, &mut h.parts.agent, &h.nav)
         && a.following
@@ -204,15 +209,18 @@ pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut s
         return;
     }
     let Some(id) = fsm.find(name) else { return tracing::warn!("ai restore: no state {name}") };
+    // TODO(exact): captures before HerdTap's predator `home` leave the roam's home at ours' first
+    // roam (ai9-bears 27878: vanilla's 2nd roam heads home from beyond homeRadius, ours' doesn't)
     if let Some(home) = rec.home {
         p.bodies.set_roam_home(bits(home));
     }
     let entered = f64::from(f32::from_bits(tt));
     let saved = seed(&mut p.host, e, entered, pos);
     let now = std::mem::replace(&mut p.host.now, entered);
-    p.host.forced = Some(UnityRandom::from_state(s0));
+    p.host.forced = Some(Forced::restore(s0));
     fsm.set_state(p, id, Default::default(), None);
     p.host.forced = None;
+    p.host.parts.entry_pins = e.later.clone();
     p.host.now = now;
     step_clip(&mut p.host, e);
     clock(fsm, e, entered);

@@ -110,7 +110,7 @@ fn server_vectors() {
         assert!(moved.is_empty(), "outcomes differ between shuffled runs (leak): {moved:?}");
     }
     let known = known(&root);
-    let (mut unknown, mut pass, mut skip, mut kn) = (Vec::new(), 0, 0, 0);
+    let (mut unknown, mut pass, mut skip, mut kn, mut fu) = (Vec::new(), 0, 0, 0, 0);
     for (k, o) in &rep.outcomes {
         match (o, known.get(k)) {
             (Outcome::Fail(_), Some(why)) => {
@@ -125,9 +125,11 @@ fn server_vectors() {
                 }
             }
             (Outcome::Skip(_), _) => skip += 1,
+            // not a test failure: rsf_vectors::Outcome::FailUnmodelled
+            (Outcome::FailUnmodelled(_), _) => fu += 1,
         }
     }
     // std::io::stderr() bypasses libtest's capture: the summary shows without --nocapture
-    _ = writeln!(std::io::stderr(), "vectors: {pass} pass, {kn} known, {skip} skip, {} fail", unknown.len());
+    _ = writeln!(std::io::stderr(), "vectors: {pass} pass, {kn} known, {skip} skip, {fu} fail-unmodelled, {} fail", unknown.len());
     assert!(unknown.is_empty(), "vector failures: {unknown:?}");
 }

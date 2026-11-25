@@ -10,6 +10,7 @@ BaseEntity::_serverSyncVarQueue # network sync bookkeeping
 BaseEntity::syncPosition # network sync
 BasePlayer::ActivePlayerInd # index into activePlayerList
 BasePlayer::UserIDString # userID's cached string; userid is in the save
+BasePlayer::basePlayer.loadingTimeout # save leaf: a RealTimeUntil read at save time (realtimeSinceStartup), wall clock, no exact value in a capture
 state: NPCShopKeeper::invisibleVendingMachineRef* # in the save (shopKeeper.vendingRef)
 state: InvisibleVendingMachine::cachedShopKeeper* # in the save (npcVendingMachine.attachedNpc)
 state: VendingMachine::customerPanel # prefab constant ("vendingmachine.customer")

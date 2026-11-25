@@ -42,6 +42,7 @@ fn print_all_fails(dir: &Path) {
     for v in &all {
         match rsf_vectors::check::check(&NpcPort, v, &probed) {
             rsf_vectors::Outcome::Fail(e) => println!("FAIL {}: {e}", v.src),
+            rsf_vectors::Outcome::FailUnmodelled(e) => println!("FAIL-UNMODELLED {}: {e}", v.src),
             rsf_vectors::Outcome::Skip(e) if !e.starts_with("not ported") => println!("SKIP {} {}: {e}", v.f, v.src),
             _ => {}
         }

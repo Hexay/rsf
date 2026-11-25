@@ -24,8 +24,10 @@ pub struct Host {
     pub(super) layers: Option<TerrainLayers>,
     /// The world's draw resources for the tick (vanilla's `Random` sites).
     pub(super) rand: Lent,
-    /// Every draw from this generator instead (vanilla's global stream, `restore::enter`).
-    pub(super) forced: Option<crate::rand::UnityRandom>,
+    /// Every draw from this generator instead (vanilla's global stream: `restore::enter`, entry_pins.rs).
+    pub(super) forced: Option<super::entry_pins::Forced>,
+    /// `SetState` nesting depth.
+    pub(super) set_depth: u32,
     pub(super) now: f64,
     pub(super) dt: f32,
     pub(super) health: f32,
@@ -123,6 +125,7 @@ impl Host {
             layers: layers.take(),
             rand: lend_detached(world),
             forced: None,
+            set_depth: 0,
             now,
             dt,
             health: health_fraction(world, e),
@@ -223,7 +226,7 @@ impl fsm::Host for Host {
 
     fn value(&mut self, site: &'static str) -> f32 {
         match &mut self.forced {
-            Some(g) => g.value(),
+            Some(f) => f.draw(&mut self.rand.0, site_name(site), crate::rand::UnityRandom::value),
             None => crate::rand::value(&mut self.rand.0, site_name(site)),
         }
     }
@@ -231,6 +234,14 @@ impl fsm::Host for Host {
     fn should_refresh_fast(&mut self) -> bool {
         let player = self.target.as_ref().is_some_and(Facts::non_npc_player);
         self.parts.senses.should_refresh_fast(self.parts.sight.has_player, player)
+    }
+
+    fn set_state_begin(&mut self, name: &str) {
+        self.entry_begin(name);
+    }
+
+    fn set_state_end(&mut self) {
+        self.entry_end();
     }
 
     fn enter(&mut self, name: &str, s: &mut Kind, _p: &()) -> Status {

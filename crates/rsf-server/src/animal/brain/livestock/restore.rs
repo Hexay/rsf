@@ -126,6 +126,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         current: None,
         critter: None,
         nav_ready_at: None,
+        entry_pins: Default::default(),
     };
     let now = f64::from(start.at);
     let h = Host {
@@ -134,6 +135,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         layers: None,
         rand: lent_draws(world, id, start, calls),
         forced: None,
+        set_depth: 0,
         now,
         dt: 0.0,
         health: 1.0,
