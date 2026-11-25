@@ -56,17 +56,17 @@ pub(crate) fn is_entity_hostile(world: &World, e: Entity, asleep_for: Option<f32
     asleep_for.is_some_and(|s| s >= SLEEPER_HOSTILE_DELAY) || is_hostile(world, e)
 }
 
-/// port: NPCAutoTurret.Ignore
+/// port: NPCAutoTurret.Ignore — by class only (`player is ScientistNPC || player is BanditGuard`).
 #[crate::probe::hit]
-pub(crate) fn ignore(world: &World, e: Entity) -> bool {
-    crate::npc::is(world, e) && (ctx::is(world, e, "ScientistNPC") || ctx::is(world, e, "BanditGuard"))
+pub(crate) fn ignore(world: &World, _turret: Entity, player: Entity) -> bool {
+    ctx::is(world, player, "ScientistNPC") || ctx::is(world, player, "BanditGuard")
 }
 
 /// port: AutoTurret.ShouldTarget (no pets or controlled drones here)
 #[crate::probe::hit]
 /// `as BasePlayer`: a player or a player-type NPC.
 pub fn base_player(world: &World, e: Entity) -> bool {
-    world.get::<Player>(e).is_some() || crate::npc::is(world, e)
+    world.get::<Player>(e).is_some() || crate::npc::is(world, e) || ctx::is(world, e, "BasePlayer")
 }
 
 pub fn should_target(world: &World, e: Entity) -> bool {
@@ -225,7 +225,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
     s.auth_dirty = false;
     s.scanned = now;
     for t in s.inside.clone() {
-        if world.get::<Player>(t).is_some() && ignore(world, t) {
+        if base_player(world, t) && ignore(world, e, t) {
             continue;
         }
         if is_entity_hostile(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, t) && object_visible(world, e, rig, st, t, s.peek).is_some() {

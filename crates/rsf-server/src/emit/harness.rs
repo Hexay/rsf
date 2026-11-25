@@ -1,4 +1,4 @@
-//! The generated table (`out/emit/rsf-server-core/table.rs`) as vector invokers: arguments decoded
+//! The generated table (`out/emit/rsf-server-vectors/table.rs`) as vector invokers: arguments decoded
 //! as the hand ports' invokers decode them (`vector::Dec`), `this` as an [`H::Ent`], the emitted body
 //! run on [`EcsCx`], its return encoded as theirs (`vector::ret_json`).
 
@@ -12,17 +12,17 @@ use crate::vector::{Json, Vector};
 /// A vector call of an emitted body (`vector::Invoker::call`'s shape).
 pub type Call = fn(&mut World, &Vector) -> Result<Option<Json>, String>;
 
-/// An emitted fn's return as the hand port's probe records it.
+/// An emitted fn's return as the hand port's probe records it (`#[hit]`'s `Arg(&ret).probe_arg()`).
 pub trait Ret {
-    fn v(&self) -> Option<V>;
+    fn v(&self, world: &World) -> Option<V>;
 
     fn json(&self, world: &World) -> Option<Json> {
-        crate::vector::ret_json(world, self.v())
+        crate::vector::ret_json(world, self.v(world))
     }
 }
 
 impl Ret for () {
-    fn v(&self) -> Option<V> {
+    fn v(&self, _: &World) -> Option<V> {
         None
     }
 }
@@ -30,7 +30,7 @@ impl Ret for () {
 macro_rules! probed_ret {
     ($($t:ty),*) => {$(
         impl Ret for $t {
-            fn v(&self) -> Option<V> {
+            fn v(&self, _: &World) -> Option<V> {
                 (&crate::probe::Arg(self)).probe_arg()
             }
         }
@@ -38,12 +38,17 @@ macro_rules! probed_ret {
 }
 probed_ret!(bool, i8, u8, i16, u16, i32, u32, i64, u64, f32, f64, rsf_physics::Vec3, rsf_physics::Quat);
 
+/// As the hand port typed it: an entity `Option<Entity>`, `GetSubscribers` its `Option<Vec<ConnId>>`,
+/// a `Connection` an `Option<ConnId>`; a Transform or Networkable handle no port returns.
 impl Ret for H {
-    fn v(&self) -> Option<V> {
+    fn v(&self, world: &World) -> Option<V> {
         let e: Option<Entity> = match *self {
             H::Ent(e) => Some(e),
             H::Null => None,
             H::Str(s) => return Some(V::Str(s.to_string())),
+            H::Subs(e) => return (&crate::probe::Arg(&super::bind::subscribers(world, e))).probe_arg(),
+            H::Conn(c) => return (&crate::probe::Arg(&Some(c))).probe_arg(),
+            H::Tf(_) | H::Net(_) | H::Group(_) => return None,
         };
         (&crate::probe::Arg(&e)).probe_arg().or_else(|| (&crate::probe::EntOf(&e)).probe_ent())
     }
@@ -84,7 +89,7 @@ macro_rules! same_dec {
         }
     )*};
 }
-same_dec!(bool, i8, u8, i16, u16, i32, u32, i64, u64, f32);
+same_dec!(bool, i8, u8, i16, u16, i32, u32, i64, u64, f32, rsf_physics::Vec3, rsf_physics::Quat);
 
 /// `table.rs` kind names → (decoded type, emitted type).
 #[allow(non_camel_case_types, dead_code)]
@@ -99,6 +104,8 @@ mod kinds {
     pub type U64 = u64;
     pub type Bool = bool;
     pub type F32 = f32;
+    pub type Vec3 = rsf_physics::Vec3;
+    pub type Quat = rsf_physics::Quat;
     pub type Ref = Option<bevy_ecs::prelude::Entity>;
     pub type ByRef = ();
     pub type Unsupported = ();
@@ -133,7 +140,7 @@ macro_rules! call_body {
             let cx = &mut EcsCx::new($w);
             call_body!(@call $kind, $f, cx, this, $(FromDec::from_dec($v)),*)
         })?;
-        crate::probe::exit(rec, || r.v());
+        crate::probe::exit(rec, || r.v($w));
         Ok(r.json($w))
     }};
     (@this this, $dcx:ident) => { H::Ent((&crate::vector::Dec::<Entity>::new()).dec(&mut $dcx, "__this")?) };
@@ -160,4 +167,4 @@ macro_rules! emit_table {
     };
 }
 
-include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-core/table.rs"));
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-vectors/table.rs"));

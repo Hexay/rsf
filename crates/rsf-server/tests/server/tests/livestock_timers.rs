@@ -20,6 +20,11 @@ use rsf_proto::generated::protobuf::LivestockNeed;
 const DUNG: i32 = 2_000_001;
 
 fn content() -> Content {
+    Content { truth: crate::truth::parse(&files()).unwrap(), ..Default::default() }
+}
+
+/// The fixture's truth with the cow's dung and age fields and the dung item.
+fn files() -> Vec<String> {
     let mut files = truth_files();
     patch_truth(&mut files);
     let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
@@ -32,7 +37,7 @@ fn content() -> Content {
     items.push(json!({"itemid": DUNG, "shortname": "horsedung", "stackable": 100, "flags": "0",
         "itemType": "Generic", "category": "Resources"}));
     files[3] = Value::Array(items).to_string();
-    Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
+    files
 }
 
 /// A fed cow at the fixture's player A, trusting user 1 for `seconds`.
@@ -71,6 +76,70 @@ fn a_strangers_cow_only_re_arms() {
     run_timer(w, c, Timer::Dung);
     assert_eq!(dung_near(w, at), 0, "CanDung needs IsLeadable (trustToLead 300)");
     assert!(due_at(w, c, Invoke::Livestock(Timer::Dung)).is_some());
+}
+
+const CALF: u32 = 1_700_627_756;
+const COW: u32 = 1_272_743_192;
+const SPECIES: &str = r#"{"LivestockSpecies:Cow.Species": {"AdultFemale": "assets/rust.ai/agents/cow/cow.prefab",
+    "AdultMale": "assets/rust.ai/agents/bull/bull.prefab"}}"#;
+
+/// [`content`] with a female calf (truth 26139947's fields) and the cow's species (livestockspecies.json).
+fn grow_content() -> Content {
+    let mut files = files();
+    let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
+    let cow = e.last_mut().unwrap()["fields"].as_object_mut().unwrap();
+    cow.insert("Species".into(), json!("LivestockSpecies:Cow.Species"));
+    e.push(json!({"prefabID": CALF, "path": "assets/rust.ai/agents/calf/calf.prefab", "type": "Cow",
+        "typeChain": ["Cow", "LivestockAnimal", "BaseNPC2", "BaseCombatEntity", "BaseEntity"],
+        "fields": {"startHealth": 450.0, "Age": "Infant", "Form": "Female", "MilkDef": "item:milk",
+            "Species": "LivestockSpecies:Cow.Species", "TimeToGrow": 3600.0}}));
+    files[1] = Value::Array(e).to_string();
+    let mut truth = crate::truth::parse(&files).unwrap();
+    truth.prefabs.livestock_species = crate::truth::livestock_species::from_json(SPECIES).unwrap();
+    Content { truth, ..Default::default() }
+}
+
+/// `WriteAutoSaveSyncVars`: female, `name`, `genes`; no partner, leader or home.
+fn sync_vars(name: &str, genes: i32) -> Vec<u8> {
+    let mut b = vec![0u8; 9];
+    b.extend((name.len() as u32).to_le_bytes());
+    b.extend(name.as_bytes());
+    b.extend([0u8; 16]);
+    b.extend(genes.to_le_bytes());
+    b.extend(0i32.to_le_bytes());
+    b
+}
+
+#[test]
+fn an_infants_age_timer_grows_it_into_its_species_adult() {
+    let mut f = Fight::with(grow_content());
+    let at = Vec3::new(f.a_pos.x + 2.0, f.a_pos.y, f.a_pos.z);
+    let w = f.h.sim.world_mut();
+    let calf = crate::entity::spawn::spawn_prefab(w, CALF, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
+    crate::lifecycle::server_init(w, calf);
+    {
+        let mut r = w.get_mut::<Restored>(calf).unwrap();
+        r.0.base_entity.get_or_insert_with(Default::default).sync_vars = Some(sync_vars("Daisy", 0x1234));
+        let l = r.0.livestock_animal.get_or_insert_with(Default::default);
+        l.needs = vec![LivestockNeed { need_value: 0.25, need_tick: 0.0 }, LivestockNeed { need_value: 0.5, need_tick: 0.0 }];
+        l.breeding_paused = true;
+        l.curious = true;
+    }
+    crate::combat::health_port::set_health(w, calf, 225.0);
+    run_timer(w, calf, Timer::Age);
+    assert!(!crate::entity::is_valid(w, Some(calf)), "ReplaceWith kills the infant");
+    let cow_id = w.resource::<crate::truth::Prefabs>().runtime_id(COW);
+    let mut q = w.query::<(Entity, &crate::entity::Networkable, &Transform)>();
+    let grown: Vec<Entity> = q.iter(w).filter(|(_, n, t)| n.prefab_id == cow_id && t.position == at).map(|(e, _, _)| e).collect();
+    let [cow] = grown[..] else { panic!("one cow (AdultFor(female)) at the calf's pose: {grown:?}") };
+    let bytes = crate::entity::sync_vars::bytes(w, cow).unwrap().to_vec();
+    assert_eq!(&bytes[13..18], b"Daisy", "AnimalName");
+    assert_eq!(crate::livestock::sync::of(w, cow).genes, 0x1234, "Genes");
+    let l = w.get::<Restored>(cow).unwrap().0.livestock_animal.as_deref().unwrap();
+    assert_eq!(l.needs.iter().map(|n| n.need_value).collect::<Vec<_>>()[..2], [0.25, 0.5], "needs");
+    assert!(l.breeding_paused && l.curious && l.decay_started, "TransferConditionTo, IsCurious, DecayStarted");
+    assert_eq!(crate::combat::health_port::get_health(w, cow), 150.0, "MaxHealth 300 × healthFraction 0.5");
+    assert!(due_at(w, cow, Invoke::Livestock(Timer::Age)).is_some(), "RestartLifespanForGenes on the adult");
 }
 
 #[test]

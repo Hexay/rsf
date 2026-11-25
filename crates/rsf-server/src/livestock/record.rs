@@ -52,6 +52,22 @@ fn proto_of(s: &Saved) -> LivestockAnimal {
     }
 }
 
+/// [`proto_of`]'s inverse: the record as `Load` reads it.
+pub(super) fn saved_of(r: &LivestockAnimal) -> Saved {
+    let Vector3 { x, y, z } = r.home_position;
+    Saved {
+        needs: Some(r.needs.iter().map(|n| (n.need_value, n.need_tick)).collect()),
+        mother: r.mother.0,
+        father: r.father.0,
+        generation: r.generation,
+        name_locale: r.name_locale.clone(),
+        line_stem: r.line_stem.clone(),
+        heir_named: r.heir_named,
+        home_position: [x, y, z],
+        breeding_paused: r.breeding_paused,
+    }
+}
+
 /// port: LivestockAnimal.Save — `livestockAnimal` only `if (info.forDisk)`: the network form has none.
 #[crate::probe::hit]
 pub fn save(info: SaveInfo, msg: &mut ProtoEntity) {

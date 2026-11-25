@@ -54,8 +54,8 @@ pub trait LifeEnv: ConditionEnv + NameEnv + Draws + SyncQueue {
     fn is_population_spawn(&mut self) -> bool;
     /// `AdultForm?.isValid` (`Species.AdultFor(IsMale)`).
     fn has_adult_form(&mut self) -> bool;
-    /// `GrowIntoAdult() != null`: `ReplaceWith(AdultForm.resourcePath, GrowEffect)`.
-    // TODO(exact): ReplaceWith/TransferStateTo (spawn the next prefab and hand over every subsystem) are the host's.
+    /// `GrowIntoAdult() != null`: `ReplaceWith(AdultForm.resourcePath, GrowEffect)` (the host's
+    /// spawn and kill around [`super::transfer`]'s TransferStateTo).
     fn grow_into_adult(&mut self) -> bool;
     /// `frailtyAgent.gaitPenalty = v` (no agent: nothing).
     fn set_gait_penalty(&mut self, v: i32);

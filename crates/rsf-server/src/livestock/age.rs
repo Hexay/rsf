@@ -27,7 +27,7 @@ pub(super) fn decay_started(world: &World, e: Entity) -> bool {
 }
 
 /// `DecayStarted = true`.
-fn set_decay_started(world: &mut World, e: Entity) {
+pub(super) fn set_decay_started(world: &mut World, e: Entity) {
     if let Some(mut l) = record(world, e) {
         l.decay_started = true;
     }

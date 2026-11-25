@@ -24,6 +24,7 @@ mod pose;
 mod social;
 pub mod specials;
 pub mod sync;
+pub mod transfer;
 pub mod trust;
 
 pub use config::*;
