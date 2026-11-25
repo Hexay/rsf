@@ -22,7 +22,7 @@ fn record(world: &mut World, e: Entity) -> Option<Mut<'_, Box<LivestockAnimal>>>
     Some(Mut::map_unchanged(r, |r| r.0.livestock_animal.get_or_insert_with(Default::default)))
 }
 
-fn decay_started(world: &World, e: Entity) -> bool {
+pub(super) fn decay_started(world: &World, e: Entity) -> bool {
     world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).is_some_and(|l| l.decay_started)
 }
 
@@ -69,12 +69,18 @@ pub fn start(world: &mut World, e: Entity, now: f32, duration: f32) {
     set_decay_started(world, e);
 }
 
-/// port: PersistentTimer.Fire of the age timer → OnAgeTimerElapsed: `DecayStarted = true`.
-// TODO(exact): AdvanceAgeStage (GrowIntoAdult's replacement, DieOfOldAge) is not ported
+/// port: PersistentTimer.Fire of the age timer → OnAgeTimerElapsed: `DecayStarted = true`, then
+/// rsf-ai's AdvanceAgeStage when alive and `AgingEnabled` (an adult: DieOfOldAge's `Die()`).
 #[crate::probe::hit]
 pub fn fire(world: &mut World, e: Entity) {
     set_decay_started(world, e);
-    tracing::debug!(target: "rsf_server::validate", "livestock {e:?}: age timer elapsed; AdvanceAgeStage not ported");
+    let cv = super::convars::of(world);
+    let uid = world.get::<Networkable>(e).map(|n| n.id.0);
+    crate::rand::with_scope(world, uid, |world| {
+        let Some(mut l) = super::lifecycle::live(world, e) else { return };
+        let mut env = WorldEnv { world, e, night: false, writes: true, pre_spawn: false, out: Outputs::default() };
+        l.on_age_timer_elapsed(&mut env, &cv);
+    });
 }
 
 /// port: PersistentTimerSet.Load of the age timer (`LivestockAnimal.Load`, fromDisk): a running one
