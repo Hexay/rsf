@@ -13,7 +13,7 @@ use crate::entity::{NetId, NetIndex, Networkable};
 
 /// `LivestockAnimal.DungTimerId`.
 pub const DUNG_TIMER: i32 = 4;
-const TIMER: Persistent = Persistent { id: DUNG_TIMER, fire: Invoke::Livestock(Timer::Dung) };
+pub(super) const TIMER: Persistent = Persistent { id: DUNG_TIMER, fire: Invoke::Livestock(Timer::Dung) };
 
 /// `dungTimer.Start(duration)` from `now` (rsf-ai's StartDungTimer drew the duration).
 pub fn start(world: &mut World, e: Entity, now: f32, duration: f32) {

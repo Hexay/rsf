@@ -83,12 +83,11 @@ impl LifeEnv for WorldEnv<'_> {
     fn is_population_spawn(&mut self) -> bool {
         self.world.get::<crate::entity::spawn::Spawnable>(self.e).is_some_and(|s| s.population != 0)
     }
-    // TODO(exact): AdultForm (Species.AdultFor) and ReplaceWith/TransferStateTo; an infant never grows
     fn has_adult_form(&mut self) -> bool {
-        false
+        super::grow::adult_form(self.world, self.e).is_some()
     }
     fn grow_into_adult(&mut self) -> bool {
-        false
+        self.writes && super::grow::grow_into_adult(self.world, self.e)
     }
     fn set_gait_penalty(&mut self, _v: i32) {}
     fn set_roam_home_radius_scale(&mut self, _v: f32) {}
