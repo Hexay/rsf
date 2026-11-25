@@ -259,6 +259,16 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 21 (197486935): CL_StopMontage on PlayServer's interrupt (item 6, behaviour)
+
+- env.rs `play_server`: a current (so playing: `current` is Some only while playing) clip is
+  stopped as StopServer(current, interrupt: true) (RootMotionPlayer.cs:254-257, 311-326): cancel,
+  unpause, then `CL_StopMontage` to the network group, before `CL_PlayMontageDelayed`. Shared by
+  basic animals, critters, predators and livestock (its Host).
+- Proof: A out/bin/4930b5de2, B out/bin/197486935, base at 197486935: control 2011 same 0 DIFF;
+  A/B 228/228, 2011 same, 0 DIFF, statediff 0. No regress entry plays over a still-playing clip
+  (ai8-roam2 sends 129 CL_PlayMontageDelayed, 31 CL_StopMontage, unchanged), so no byte to trace.
+
 ## Push 20 (315ba6e4d + 4930b5de2): PlayServerTick's slot (item 5, behaviour)
 
 - brain/montage.rs (montage_tick + root_motion_tick moved out of host.rs): PlayServer's
