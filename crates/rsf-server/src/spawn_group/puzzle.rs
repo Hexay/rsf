@@ -165,7 +165,7 @@ pub fn reset_timer(world: &mut World, sender: Entity) {
 pub fn do_reset(world: &mut World, sender: Entity, cfg: &super::puzzle_tick::Cfg, skip_alerts: bool) {
     let objects = world.get::<ResetObjects>(sender).map_or(0, |o| o.0.len());
     tracing::debug!("puzzle reset at {:?} (skip alerts {skip_alerts}, {objects} reset objects)", cfg.position);
-    let can_rad = cfg.radiation_reset && world.get_resource::<super::puzzle_tick::Convars>().copied().unwrap_or_default().radiation;
+    let can_rad = super::puzzle_tick::can_use_radiation_reset(cfg, &world.get_resource::<super::puzzle_tick::Convars>().copied().unwrap_or_default());
     super::puzzle_rad::set_amount(world, sender, cfg, can_rad, 0.0);
     if let Some(mut t) = world.get_mut::<super::puzzle_tick::Timer>(sender) {
         t.last_rad = 0.0;

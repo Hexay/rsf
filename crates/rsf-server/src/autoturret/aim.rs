@@ -116,6 +116,12 @@ fn get_angle(from: Vec3, to: Vec3, velocity: f32, gravity_scale: f32) -> f32 {
     }
 }
 
+/// port: AutoTurret.OfflineTick
+#[crate::probe::hit]
+pub fn offline_tick(b: &mut Brain) {
+    b.aim_dir = Vec3::UP;
+}
+
 /// port: AutoTurret.IdleTick — a new idle heading every 4–5 s (realtime), ±45° off the turret's
 /// forward.
 #[crate::probe::hit(vector = super::vector::idle_tick)]

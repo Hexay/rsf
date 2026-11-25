@@ -60,8 +60,7 @@ pub fn storage_ids(world: &mut World, e: Entity) -> (u64, u64) {
 pub fn fire(world: &mut World, e: Entity, owner: Entity) {
     let Some(mut m) = world.get::<Mlrs>(e).cloned() else { return };
     update_storage_state(world, e, &mut m);
-    let usable = flags::has(world, e, HAS_MODULE) && !flags::has(world, e, flags::BROKEN);
-    let can_fire = usable && m.ammo > 0 && !flags::has(world, e, FIRING) && !m.realigning;
+    let can_fire = super::can_be_used(world, e) && m.ammo > 0 && !super::is_firing_rockets(world, e) && !m.realigning;
     if can_fire
         && crate::vehicle::mount::mounted_on(world, e).is_some()
         && !crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnMlrsFire, e, owner)
@@ -89,10 +88,10 @@ fn add_item(world: &mut World, storage: Entity, shortname: &str, amount: i32) {
 /// count reaches capacity × stack size (each a full stack), repaired.
 #[crate::probe::hit]
 pub fn admin_fix_up(world: &mut World, e: Entity) -> bool {
-    if crate::combat::state::is_dead(world, e) || flags::has(world, e, FIRING) {
+    if crate::combat::state::is_dead(world, e) || super::is_firing_rockets(world, e) {
         return false;
     }
-    if !flags::has(world, e, HAS_MODULE)
+    if !super::has_aiming_module(world, e)
         && let Some(dash) = storage(world, e, "dashboardStoragePrefab")
     {
         add_item(world, dash, "aiming.module.mlrs", 1);

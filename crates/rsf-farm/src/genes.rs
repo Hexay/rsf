@@ -14,7 +14,9 @@ pub const SLOTS: usize = 6;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Gene {
+    /// port: GrowableGene.get_Type
     pub ty: i32,
+    /// port: GrowableGene.get_PreviousType
     pub previous: i32,
 }
 
