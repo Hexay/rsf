@@ -6,7 +6,7 @@ namespace Rsf.Bridge
 {
     /// <summary>
     /// C# → Rust host → wasm mod round trips inside the server: load cost, per-hook cost, command
-    /// drain, trap and runaway containment, reload. Drives <c>mods/hello</c>. See docs/spike/WASM-SPIKE.md.
+    /// drain, trap and runaway containment, reload. Drives <c>mods/hello</c>. See docs/archive/spike/WASM-SPIKE.md.
     /// </summary>
     internal static unsafe class WasmSpike
     {

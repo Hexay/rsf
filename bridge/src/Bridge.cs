@@ -41,7 +41,7 @@ namespace Rsf.Bridge
 
         /// <summary>
         /// Unpatches and drops mods but keeps the host DLL mapped: wasmtime's process-global trap
-        /// handling must not outlive its code (docs/spike/WASM-SPIKE.md).
+        /// handling must not outlive its code (docs/archive/spike/WASM-SPIKE.md).
         /// </summary>
         public static void Stop()
         {

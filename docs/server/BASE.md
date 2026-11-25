@@ -1,8 +1,7 @@
 # Base life (M5 W1)
 
 `crates/rsf-server/src/base/`: doors, code and key locks in entity slots, storage boxes (locks,
-pickup), sleeping bags/beds and respawning at them, ovens (campfire, furnace). Scope:
-docs/design/M5.md. Citations: build 26139947 (`out/decomp/26139947/src/Assembly-CSharp/`):
+pickup), sleeping bags/beds and respawning at them, ovens (campfire, furnace). Citations: build 26139947 (`out/decomp/26139947/src/Assembly-CSharp/`):
 Door.cs, AnimatedBuildingBlock.cs, BaseLock.cs, CodeLock.cs, KeyLock.cs, Deployer.cs,
 BaseEntity.cs (slots, `SetParent`, `Save`), StorageContainer.cs, BoxStorage.cs,
 BaseCombatEntity.cs (pickup), SleepingBag.cs, BasePlayer.cs (`SendRespawnOptions`,

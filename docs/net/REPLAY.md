@@ -87,7 +87,7 @@ changed: re-pin), `ERROR`, `WARN` (live-animal entry without records). Runs land
 `out/regress/<name>/last-<worktree>-<pid>/`; the verdict line ends with yours. `--quick <area>` = that
 area's entries plus every `rng_canary` entry (replay/REGRESS.md § Quick tier). A reused outcome ends
 `[…s cached]` with no run dir: `--fresh` to get one. Gate rules (update, accept, pins, trailers):
-docs/net/FIX-AGENT-BRIEF.md § Gate before pushing.
+docs/net/FIX-AGENT-BRIEF.md § Before pushing.
 
 ## Checkpoints
 

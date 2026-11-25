@@ -1,6 +1,5 @@
 # ProtoBuf pipeline — wire-identical Rust codecs per game build
 
-Step 2a of the parity tooling (`research/11-parity-tooling.md` §5, design `research/09-protobuf-pipeline.md`).
 Every `IProto` message in a build's `Rust.Data.dll` becomes a Rust struct whose decode, encode and
 delta encode reproduce the game's bytes and exceptions. Results below are from 2026-10-17.
 

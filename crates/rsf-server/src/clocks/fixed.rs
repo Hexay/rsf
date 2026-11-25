@@ -45,6 +45,11 @@ pub fn fixed_time(world: &World) -> f32 {
     s.now.or_else(|| s.next.map(|n| (n - FIXED_DT) as f32)).unwrap_or(0.0)
 }
 
+/// How many fixed steps are due this frame.
+pub fn due_steps(world: &World) -> usize {
+    world.get_resource::<FixedSteps>().map_or(0, |s| s.due.len())
+}
+
 /// Runs `step` once per fixed step due this frame, `Time.time` reading that step's time.
 pub fn each_step(world: &mut World, mut step: impl FnMut(&mut World, f32)) {
     let due = world.get_resource::<FixedSteps>().map(|s| s.due.clone()).unwrap_or_default();

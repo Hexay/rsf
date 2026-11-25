@@ -1,7 +1,7 @@
 //! Vanilla's RigidSim IDs (BodyTap `rid`, replays only). A dynamic pair's body order follows them
 //! (higher ID first: `rsf_physx::ids`), and vanilla's come from its whole actor history since
 //! boot, so a recorded body takes its own ID; ours' other actors draw theirs from
-//! `UNFORCED_BASE` up. research/physx-stage11.md.
+//! `UNFORCED_BASE` up. docs/archive/physx/physx-stage11.md.
 
 use bevy_ecs::prelude::*;
 use rsf_physx::ids::UNFORCED_BASE;

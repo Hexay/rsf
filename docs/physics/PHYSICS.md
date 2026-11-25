@@ -1,6 +1,6 @@
 # rsf-physics — server physics queries
 
-M2 workstream W3 (docs/design/M2.md): our own query engine — no rigid bodies. Terrain heightfield,
+M2 workstream W3: our own query engine — no rigid bodies. Terrain heightfield,
 static prefab colliders in a BVH, dynamic entity colliders in a hash grid, Unity layer masks.
 
 ## API (`crates/rsf-physics`)
@@ -509,9 +509,24 @@ re-tested against the shrunk distance), then the dynamics. Without a dump the te
   UnityPlayer.so's own `sweep` (0x1f91e00) / `raycast` (0x1f92450) on a fake pruner over the dumped
   nodes (`ts`/`tr` lines) with a callback that shrinks the distance on a third of the leaves:
   100,000 queries on each of two dumps, 0 differences in visit order or final distance.
+- Tree edits (`pruner_b2`, not wired yet): the b2 tree's CreateProxy / DestroyProxy / MoveProxy
+  (b2InsertLeaf, b2FindBestSibling, b2RotateNodes, b2RemoveLeaf, pool growth). Oracle: `rsf-physics
+  b2-check --oracle <physx_oracle>` runs UnityPlayer.so's own functions on one native tree (`b*` lines,
+  allocating through a fake PxFoundation) with the same random ops and compares each proxy and a hash of
+  the whole node array: 2.1M ops, 0 differences (research/physics/query-order.md § Static b2 tree).
 - hf probes (out/events17/hf, fresh answers and tree from one boot): terrain 100 % exact; one
   `other` probe (3034, a box hit 1 ulp off: its reach comes from a mesh visited first) moves the
   other way. `probe --cast … --pruner <dump>` prints each narrow-phase visit with its reach.
+- Dynamic pruner (`world/dynamic/bodies.rs`, `pruner_aabb`): entity colliders on a Rigidbody
+  (`add_dynamic_body`; rsf-server `entity::collider_bodies`: components.json root `Rigidbody`, or a
+  `BodyChild` of one) sit in PhysX's `AABBPruner`. `set_dynamic_geom` = `markForUpdate`, every query
+  (`count_query`) flushes it, `dynamic_after_sync` runs once per fixed step (`physics::after_sync_steps`).
+  Overlaps, casts and `overlap_owners_ordered` (Vis.Entities/Vis.Buffer) list non-body dynamics first
+  (slot order: Unity's static BVHPruner insert isn't ported), then bodies in the pruner's overlap order.
+  `AabbPruner::cast` ports the pruner's raycast/sweep walk (node boxes + PhysX's refit staging; oracle
+  `pruner-order-check --casts`, research/physics/query-order.md § Dynamic ray walk); casts don't use it yet.
+  Open (TODO(exact)): shape bounds, child-node Rigidbodies, the ray walk order, per-step move/sync
+  interleaving, the boot-time pruner state. Details: research/physics/query-order.md.
 
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
 
