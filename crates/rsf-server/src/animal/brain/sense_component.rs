@@ -34,7 +34,7 @@ pub fn get_eye_transform(world: &mut World, e: Entity) -> Option<[f32; 4]> {
         let pose = parts.agent.as_ref().map_or(([position.x, position.y, position.z], [rotation.x, rotation.y, rotation.z, rotation.w]), |a| (a.position, a.rotation));
         let me = me(w, e, pose, now)?;
         let sw = ServerSight { me: Some(e), ..ServerSight::new(w, ai) };
-        let lkp = parts.senses.target.filter(|_| found).and_then(|t| parts.sight.find_lkp(&parts.senses, &sw, t, true, false, false, now));
+        let lkp = parts.senses.target.filter(|_| found).and_then(|t| parts.sight.find_lkp(parts.senses, &sw, t, true, false, false, now));
         let override_direction = parts.agent.as_ref().is_some_and(|a| a.override_dir.is_some());
         parts.senses.agent_cached |= lkp.is_some();
         Some(eye_transform(me.center, me.position, me.rotation, lkp, override_direction, false).1)
