@@ -93,7 +93,9 @@ fn cell(p: Vec3) -> Cell {
 }
 
 fn near(c: Cell) -> impl Iterator<Item = Cell> {
-    (-1..=1).flat_map(move |dx| (-1..=1).flat_map(move |dy| (-1..=1).map(move |dz| (c.0 + dx, c.1 + dy, c.2 + dz))))
+    // Saturating: a collider far off the map (a parked 1e30 pose) has a saturated cell.
+    let add = |a: i32, d: i32| a.saturating_add(d);
+    (-1..=1).flat_map(move |dx| (-1..=1).flat_map(move |dy| (-1..=1).map(move |dz| (add(c.0, dx), add(c.1, dy), add(c.2, dz)))))
 }
 
 fn node_box(n: &B2Node) -> Aabb {
