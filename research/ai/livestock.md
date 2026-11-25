@@ -311,7 +311,23 @@ Before the team data: 27/17, 7/4, 14/5.
   ordered at every send with a new time, ours unordered): a cache-validity gap the stale clock
   now shows, unfixed.
 
+## Round 10 item 2 (age timer, livestock-agetimer)
+
+- `livestock/age.rs`: the age PersistentTimer (id 1) as a pending invoke (milk.rs' shape). Started by
+  RefreshHusbandryClocks' leadable branch → StartAgeTimerIfIdle (rsf-ai's StartAgeTimer, per-site
+  draw pinned), saved first in `timers` (InitAging registers before InitDung), loaded from disk.
+- The capture runs `trustToLead 1` (data/repro/livestock-ageup.txt): trust thresholds now read the
+  `Livestock.*` convars (`husbandry::trust`); the hard-coded 300 started it 14.4 s late.
+- TimeUntil is stamped at the credit tick's `tt` (`invoke::schedule_from`), not ours' step clock
+  (18 ulps off otherwise). Sheep 12681's saved remaining is bit-exact (310.7056); state≠ 32→27.
+- A/B 14f2f058d → f0a3cf216, private root, 228 entries: only livestock-agetimer moves (L1 better,
+  227 equal, 0 worse; elsewhere coverage only).
+- TODO(exact) in `age::fire`: AdvanceAgeStage (grow up, die of old age) is not ported.
+
 ## Open
+
+- Item 5: fresh spawns (FillPopulations' fill sheep, livestock-spawninit) still lack the
+  livestockAnimal record's needs, homePosition, lineStem, nameLocale and the dung timer (id 4).
 
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
   (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
