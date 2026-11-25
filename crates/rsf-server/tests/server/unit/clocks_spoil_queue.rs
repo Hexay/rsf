@@ -15,7 +15,7 @@ fn left(world: &World, e: Entity) -> f32 {
 fn every_food_item_spoils_each_frame_from_its_first_job() {
     let mut world = World::new();
     let def = ItemDefinition { spoil_hours: Some(48.0), ..Default::default() };
-    let a = world.spawn(WorldItem(Item::new(1, &def, 1, 0))).id();
+    let a = world.spawn(WorldItem::new(Item::new(1, &def, 1, 0))).id();
     let step =|w: &mut World, t: f32| {
         w.insert_resource(SimTime { now: std::time::Duration::from_secs_f32(t), ..Default::default() });
         run(w, JOBS_PER_FRAME, None);
@@ -31,8 +31,8 @@ fn every_food_item_spoils_each_frame_from_its_first_job() {
 fn a_pinned_item_holds_its_place_but_runs_no_job() {
     let mut world = World::new();
     let def = ItemDefinition { spoil_hours: Some(48.0), ..Default::default() };
-    let a = world.spawn(WorldItem(Item::new(1, &def, 1, 0))).id();
-    let b = world.spawn(WorldItem(Item::new(2, &def, 1, 0))).id();
+    let a = world.spawn(WorldItem::new(Item::new(1, &def, 1, 0))).id();
+    let b = world.spawn(WorldItem::new(Item::new(2, &def, 1, 0))).id();
     let spoil = HashMap::from([("1".to_string(), VecDeque::new())]);
     let alias = HashMap::new();
     for t in [10.0, 10.5, 11.0, 11.5] {

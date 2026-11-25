@@ -37,7 +37,7 @@ BaseEntity.GetLocalVelocity r2#94983 # RHIB rigidBody.linearVelocity: not record
 BaseNetworkable.SendNetworkUpdateImmediate r2#11144 # vanilla's net.group is null at the call (pre and post); ours' build puts the collectible in a group
 BaseNetworkable.SendNetworkUpdateImmediate r2#11145 # vanilla's net.group is null at the call (pre and post); ours' build puts the collectible in a group
 BaseNetworkable.SendNetworkUpdateImmediate r2#11812 # vanilla's net.group is null at the call (pre and post); ours' build puts the loot container in a group
-BaseNetworkable.SendNetworkUpdateImmediate r2#12168 # Spawn's snapshot precedes Item.SetWorldEntity (Item.CreateWorldObject): vanilla has no worldEntity, ours' world_item.rs always writes it
+BaseNetworkable.SendNetworkUpdateImmediate r2#12168 # CreateWorldObject's Spawn snapshot, before SetWorldEntity: a save can't hold the unset worldEnt (WorldItem.Load sets it), so the bench's has worldEntity
 BaseNetworkable.SendNetworkUpdateImmediate r2#12170 # vanilla's net.group is null at the call (pre and post); ours' build puts the NPC corpse in a group
 BasePlayer.GetDropPosition r2#1376137 # passive capture 2026-11-25, untriaged: ret: vanilla [\"0xc3872b93\",\"0x408a1fe0\",\"0x43f35750\"] ours [\"0xc3872b93\",\"0x40aee
 BasePlayer.LifeStoryUpdate r2#53518 # passive capture 2026-11-25, untriaged: call 0: vanilla BasePlayer.LifeStoryUpdate ours none
