@@ -259,6 +259,24 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 25 (0ae339747): HerdTap roam home for every Gen2 FSM (tap only)
+
+- HerdTap.cs `RoamOf`: the FSM's public `roam` field (BasicAnimalFsm, CritterAnimalFSM, Wolf2FSM,
+  TigerFSM, CrocodileFSM; cached per type) instead of `BasicAnimalFsm.roam` alone. Replay side
+  unchanged: `restore::enter_predator` already reads `home`.
+- Tap det A/B (scratch tap-ab.sh: tools/determinism-run.sh on the private clone
+  26139947-gen2fsm-det, TAP_BIN under out/gen2fsm/tapab/, master 40861a49a's tap vs this branch
+  merged with it, so only HerdTap.cs differs):
+  - m2 save, 3200 frames: rand.jsonl 17695/17695 lines identical after removing wall-time fields
+    (line `t`, `rt`/`drts`, frames' `f`, the tt-0 boot frames record); det.jsonl per-frame hashes
+    identical (wall/start aside). That run has no wolf or critter roam: home lines 28 = 28.
+  - bigmap (ai9-bears' window.sav), 9600 frames: the save isn't run-to-run deterministic (the
+    streams part at line 7686, ItemBasedFlowRestrictor decay), so by kind: the same 53 record
+    kinds with the same key sets (one more kind in the run with the tap fix, State_Circle.OnStateEnter, from the
+    streams parting); Roam entries with `home`: BasicAnimalFsm 541/541 vs 522/522, Wolf2FSM 0/75
+    vs 56/56.
+- `tools/ab-needed.sh`: skip (no port fn the replay runs).
+
 ## Push 24 (6bda14ec8): entry pins from gen2_state s0 (behaviour)
 
 - HerdTap `gen2_state` (HerdTap.cs `StatePrefix`/`StatePostfix` on FSMComponent.SetState) records
