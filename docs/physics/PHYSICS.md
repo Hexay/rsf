@@ -524,8 +524,9 @@ re-tested against the shrunk distance), then the dynamics. Without a dump the te
   Overlaps, casts and `overlap_owners_ordered` (Vis.Entities/Vis.Buffer) list non-body dynamics first
   (slot order: Unity's static BVHPruner insert isn't ported), then bodies in the pruner's overlap order.
   `AabbPruner::cast` ports the pruner's raycast/sweep walk (node boxes + PhysX's refit staging; oracle
-  `pruner-order-check --casts`, research/physics/query-order.md § Dynamic ray walk); casts don't use it yet.
-  Open (TODO(exact)): shape bounds, child-node Rigidbodies, the ray walk order, per-step move/sync
+  `pruner-order-check --casts`, research/physics/query-order.md § Dynamic ray walk); raycasts and sphere casts
+  meet body colliders in its order (`DynamicSet::cast_bodies`), after the entity colliders off a body.
+  Open (TODO(exact)): shape bounds, child-node Rigidbodies, per-step move/sync
   interleaving, the boot-time pruner state. Details: research/physics/query-order.md.
 
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)

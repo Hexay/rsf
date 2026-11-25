@@ -256,8 +256,8 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   CreateProxy on add, DestroyProxy on remove, slot 3 (inflate + MoveProxy) on move; casts walk them in the
   tree, overlaps sort static hits by child1-first DFS position. Only worlds with a dump change (m2).
   TODO(exact): the dump's own entity leaves are the capture's, not ours.
-- Wire `AabbPruner::cast` into `World::cast` for body colliders (replacing their overlap-order visit in
-  `DynamicSet::near_ray`); non-body entity colliders keep slot order until the b2 wiring.
+- Box sweeps and trigger casts still take body colliders in overlap order (`sweep_triggers`, the box
+  sweep's `near_box`): the same walk with the box's ShapeData AABB.
 
 ## Files read
 

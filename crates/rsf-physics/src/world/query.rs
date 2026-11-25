@@ -198,15 +198,28 @@ impl PhysicsWorld {
             });
         }
         let dynamic = self.read_dynamic();
-        // TODO(exact): bodies come in the pruner's overlap order; its ray walk (AABBTreeRaycast) needs the node boxes.
-        for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius, filter.mask) {
+        let entity = |handle, c: &Collider, sink: &mut Sink| {
             if filter.accepts(c.layer, c.owner)
                 && let Some(hit) = narrow(c, radius, origin, dir, sink.reach, backfaces)
             {
                 sink.part = dynamic.tie_order(handle);
                 sink.record(hit, ColliderRef::Dynamic(handle), c.layer, c.owner);
             }
+        };
+        // TODO(exact): entity colliders off a Rigidbody in Unity's static pruner's order (pruner_b2).
+        for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius, filter.mask) {
+            if !dynamic.on_body(handle) {
+                entity(handle, c, &mut sink);
+            }
         }
+        // NpSceneQueries.cpp:736-738: a sweep's distance is clamped to PX_MAX_SWEEP_DISTANCE.
+        let start = if radius > 0.0 { sink.reach.min(1e8) } else { sink.reach };
+        dynamic.cast_bodies(origin, dir, start, radius, |handle, c, d| {
+            entity(handle, c, &mut sink);
+            if sink.collect == Collect::Nearest {
+                *d = d.min(sink.reach);
+            }
+        });
         let reach = sink.reach;
         for (r, hit, layer, owner) in self.cast_triggers(filter, |c| narrow(c, radius, origin, dir, reach, backfaces), origin, dir, reach, radius) {
             sink.part = None;
