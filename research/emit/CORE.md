@@ -1,89 +1,76 @@
-# rsre emit: core binding (BaseEntity / BasePlayer over the ECS)
+# rsre emit over the ECS: a hand-port bug finder
 
 Design: DESIGN.md. Pilot on rsf-io: PILOT.md. Build 26139947.
-Reproduce: `tools/emit-core.sh`, then
-`cargo test --profile sim -p rsf-server --features emit --test emit_vectors -- --nocapture` (run it
-locally, because it includes the untracked out/emit/rsf-server-core).
+Reproduce: `tools/emit-vectors.sh [<suite>…]`, then
+`cargo test --profile sim -p rsf-server --features emit --test emit_vectors -- --nocapture`. Run the
+test locally, because it includes the untracked out/emit/rsf-server-vectors. Pass `RSF_EMIT_DIRS` for
+the same suites you emitted.
 
-## Subsystem
+## What it does
 
-The core vector sets: `data/vectors/server/core-{entity,entity2,entity3,bag,player,player2,player3}`.
-They hold 89 vanilla fns on BaseNetworkable, BaseEntity, BaseCombatEntity, BasePlayer,
-BaseMountable, DecayEntity and SleepingBag. All of them have wired hand ports, and every vector
-passes through the hand port. `tools/emit-core.sh` emits every fn these sets name (89 of 89, all
-free of `todo!`) into `out/emit/rsf-server-core/`. Generated code stays untracked until the user
+`tools/emit-vectors.sh` emits every vanilla fn the `data/vectors/server` suites name. That is 533
+fns, 516 of them free of `todo!`. A script hint table picks overloads by the vectors' recorded args.
+The generated code goes into `out/emit/rsf-server-vectors/` and stays untracked until the user
 approves committing it.
+
+The test runs every vector twice: once through the hand port, and once with each emitted fn's
+invoker swapped in (`ServerPort::with_emitted()`). The binding routes every callee to its hand
+port, so each run tests one vanilla body against its hand port, with every callee held fixed. The
+output reads like this:
+
+- `HAND-BUG? <fn>`: the emitted body passes a vector the hand port fails. This is a hand-port bug
+  candidate, either in its value or in its callee trace.
+- `EMIT-FAIL <fn>`: only the hand port passes. This is a binding or emitter bug.
+- `SKIP <n> <cause>`: skip causes, ranked.
 
 ## Handles
 
-`crates/rsf-server/src/emit/bind/`: `EcsCx<'w> { world: &'w mut World }` implements every
-generated `T_<Type>` trait it binds. `Core::R` is `H`:
+`crates/rsf-server/src/emit/bind/`: `EcsCx<'w> { world: &'w mut World }` implements the generated
+`T_<Type>` traits it binds. `Core::R` is `H`:
 
-- `H::Ent(Entity)` is any vanilla entity reference. `H::Null` is `null`. `H::Str` is a string literal.
-- `isinst` / `castclass` check the type by vanilla name: the ROOTS list plus the
-  `deployable::ctx::is` kind map.
-- Each member goes to the hand port that owns the state. The binding never holds state of its own.
-  - Flags go through `base::flags` / `flags_port`.
-  - Health and lifestate go through `health_port` / `hurt`, which handle players and non-players.
-  - Player flags go through `player_flags`.
-  - Parents go through `networkable_port`.
-  - `Time.time` comes from `SimTime`.
-- A call to a probed vanilla method goes to its tagged `#[hit]`/`#[port]` fn, never to an untagged
-  helper. The vector check compares callees by their probe records (`GetParentEntity` through
-  `hierarchy_port` recorded nothing).
-- A callee that vanilla inlines records no call, so its binding computes the result instead of
-  calling the port. One case so far: the static `HasPlayerFlag(flags, f)`, which is
-  `[AggressiveInlining]`.
+- `H::Ent(Entity)` is any vanilla entity, `H::Null` is `null`, `H::Str` is a string literal.
+- `H::Tf(e)` is `e.transform` / `_transformHandle`. It reads the same frame the hand ports read
+  (`entity::bounds`), and the direction getters use `rotate_native`.
+- `H::Net(e)` is `e.net`, `H::Group(e)` is `net.group`, `H::Subs(e)` is the group's subscribers,
+  and `H::Conn(c)` is `net.connection`. Each `Ret` encodes as the hand port typed it.
+- `isinst` / `castclass` check the type by vanilla name: the ROOTS list plus `deployable::ctx::is`.
+- Rules:
+  - A vanilla method call goes to its tagged `#[hit]`/`#[port]` fn, because callees compare by
+    probe record.
+  - Engine getters and fields read the ECS without a probe, because vanilla records none for them.
+  - An `[AggressiveInlining]` callee is computed in place, because vanilla records no call for it
+    (static `HasPlayerFlag(flags, f)`).
+- Vector3 and Quaternion args decode as the hand invokers decode them.
 
-`emit/harness.rs` turns `table.rs` into vector invokers. Arguments decode as the hand invokers
-decode them, and returns encode as theirs do. Each emitted call opens its fn's `+rsf.trace` record,
-the way `#[port(this = …)]` does, so callees nest under it. An `emit-unbound:` or emitter `todo!`
-panic is a skip. `ServerPort::with_emitted()` swaps in the emitted invokers.
+## Results (82 suites, 532 fns with an emitted invoker, 3290 vectors)
 
-## Results
+| | pass | fail | skip |
+|---|---|---|---|
+| hand port | 2404 | 380 | 506 |
+| emitted body | 407 | 17 | 2866 |
 
-| measure | value |
+Emitted and hand both pass 405 vectors. Only the emitted body passes 2, and only the hand port
+passes 1999, almost all of them skips. The binding covers BaseNetworkable, BaseEntity,
+BaseCombatEntity, BasePlayer flags, Transform and net. These are the top skip causes, by vector
+count:
+
+| vectors | cause |
 |---|---|
-| fns emitted / without `todo!` | 89 / 89 |
-| vectors (all pass through the hand port) | 193 |
-| emitted body passes | **76** |
-| emitted body fails | 2 (one cause, below) |
-| emitted body skips (unbound member or unrunnable signature) | 115 |
-| fns where the emitted body passes every vector | 26 |
-
-The emitted bodies bind 13/29 members of BaseCombatEntity, 8/33 of BaseEntity, 4/19 of
-BaseNetworkable and 13/76 of BasePlayer. These are the skip causes, by vector count:
-
-- `Component.get_transform()`: 11. Transform is not a handle yet.
-- `BaseNetworkable.net`: 8. `UseParallelSaves`: 7.
-- `BasePlayer.userID`: 5. `entitySlots`: 5.
-- Four vectors whose signatures take a Vector3 or Quaternion (`set_ServerPosition`, `set_ServerRotation`,
-  `set_LastAttackedDir`). The table's kinds have no Unity value decoder yet.
-- The rest are single player fields (`modifiers`, `modelState`, the stall times, …).
+| 352 + 24 + 18 | an argument that is a non-entity reference (`info`, `from`, `msg`: HitInfo, RPCMessage): `H` has no such handle |
+| 179 | `Transform.hasChanged` |
+| 135 | a `this` that is not an entity (AI components: PatrolHelicopterAI, AIHelicopterAnimation, brains) |
+| 64 | a parameter or return with no Rust type |
+| 287 | PatrolHelicopterAI / AIHelicopterAnimation / HelicopterTurret members (the 10 in the top 40) |
+| 34 + 33 + 24 | `TimeWarning.New`, `Time.realtimeSinceStartup(AsDouble)` |
+| 24 each | BaseMountable / BaseVehicle mount points, `WaterLevel.GetWaterAndTerrainSurface` |
 
 ## Hand-port findings
 
-The emitted bodies brought up three things in the hand ports. All three are recorded here, not
-fixed on this branch.
+| # | fn | finding | status |
+|---|---|---|---|
+| 1 | `BaseCombatEntity.set_health` | never ran the base `OnHealthChanged` for a type without an override | fixed: fix-healthchanged |
+| 2 | farm `BaseCombatEntity.Heal` | re-implemented the setter with `f32::clamp(0, max.max(0))`, not `Mathf.Clamp` | fixed: fix-healthchanged |
+| 3 | `NPCAutoTurret.Ignore` (`clocks/sentry/scan.rs`) | also requires our `Npc` marker; vanilla tests the class only (`ScientistNPC` / `BanditGuard`), so a restored ScientistNPC is targeted | open |
+| 4 | `BaseCombatEntity.MaxHealth` | two implementations: `health_port::max_health` (MaxHealthState, prefab) and `clocks::decay::max_health` (saved override, balloon, module) | open |
 
-1. **`BaseCombatEntity.set_health` (`combat/health_port.rs`) never calls `OnHealthChanged`** for a
-   type with no override. Vanilla's setter always calls it (`if (isServer && _health != num)
-   OnHealthChanged(…)`). The `hurt::set_health` dispatch reaches only the overrides (vehicles,
-   balloons, cars), and `state::set_any_health` reaches the player path. The base method is empty,
-   so state is identical, but the callee trace differs. This is the 2 emitted Heal fails:
-   vanilla's call 0 is `BaseCombatEntity.OnHealthChanged`, ours `GetSubscribers`. The hand Heal
-   passes only because `deployable/farm/animal.rs` calls `on_health_changed` itself, which
-   duplicates the setter. A fix belongs in `health_port::set_health`, with a regress A/B.
-2. **The farm Heal clamp (`deployable/farm/animal.rs` `heal`)** uses
-   `f32::clamp(0.0, max.max(0.0))`. `Mathf.Clamp(v, 0, max)` returns `max` when `max < 0` and `v`
-   when `max` is NaN. Ours returns 0 in both cases. The cause is point 1: this fn re-implements
-   the setter, which already has a `mathf_clamp`. Routing it through `health_port::set_health`
-   fixes both.
-3. **The static `HasPlayerFlag` gotcha** is already in `player_flags.rs`. The binding had to learn
-   it too.
-
-## Next
-
-- Bind Transform (`get_transform`, `ServerPosition`) and `net` / `UseParallelSaves`: 26 skips.
-- Decode Vector3 and Quaternion args in the table (4 skips).
-- Fix finding 1 in the hand port. Then Heal passes on both sides.
+One emitted fail remains, Heal. It passes once finding 1 lands.
