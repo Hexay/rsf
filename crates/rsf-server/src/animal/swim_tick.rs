@@ -20,10 +20,6 @@ const FORWARD: PVec3 = v3(0.0, 0.0, 1.0);
 const RIGHT: PVec3 = v3(1.0, 0.0, 0.0);
 const UP: PVec3 = v3(0.0, 1.0, 0.0);
 
-/// The vanilla instant [`frame`] last ran at.
-#[derive(Resource)]
-struct Pass(f64);
-
 /// port: PersistentObjectWorkQueue.RunList for `swimQueue` — every swimmer with a live brain; the
 /// `ocean_critters_movement_frametime` budget is taken as never hit. A brainless swimmer is a
 /// replay puppet or one whose FSM ours doesn't run, so nothing would set its `destination` or
@@ -31,12 +27,6 @@ struct Pass(f64);
 // ServerSwim reads only the static world (its casts' mask has no AI layer), so swimmer order can't matter
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
-    let now = crate::clocks::vanilla::time(world);
-    // one pass per vanilla instant, as `animal::brain::frame`: a repeat would re-store the rotation
-    if world.get_resource::<Pass>().is_some_and(|p| p.0 >= now) {
-        return;
-    }
-    world.insert_resource(Pass(now));
     let swimmers: Vec<Entity> =
         crate::entity::net_cached::with_query::<Entity, (With<Swim>, With<super::brain::Brain>), _>(world, |q, w| q.iter(w).collect());
     for e in swimmers {
@@ -81,7 +71,14 @@ pub fn server_swim(world: &mut World, e: Entity) {
         return;
     }
     let Some(mut m) = swimmer(world, e) else { return };
-    let now = crate::clocks::vanilla::time(world) as f32;
+    let instant = crate::clocks::vanilla::time(world);
+    // one pass per vanilla instant, as `animal::brain::frame`: a repeat would re-store the rotation.
+    // Per swimmer, not a resource: a new resource reorders bevy's output (memory: bevy-order)
+    if m.s.last_pass.is_some_and(|t| t >= instant) {
+        return;
+    }
+    m.s.last_pass = Some(instant);
+    let now = instant as f32;
     let delta = mathf::min(now - m.s.last_swim_tick, MAX_SWIM_DELTA);
     m.s.last_swim_tick = now;
     update_obstacle_avoidance(world, &mut m, delta);

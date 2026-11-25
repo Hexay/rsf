@@ -21,6 +21,8 @@ pub struct Swim {
     pub cached_obstacle_normal: Vec3,
     pub obstacle_avoidance_scale: f32,
     pub time_since_last_obstacle_check: f32,
+    /// The vanilla instant `ServerSwim` last ran at (ours may split a frame).
+    pub last_pass: Option<f64>,
 }
 
 fn is_swimming(world: &World, e: Entity) -> bool {
