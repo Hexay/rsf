@@ -40,6 +40,8 @@ struct Puppet {
     uid: u64,
     /// Time order.
     events: VecDeque<(f64, Event)>,
+    /// Vanilla's frame (`Time.time`) of its first snapshot to anyone.
+    first_tt: Option<f32>,
 }
 
 #[derive(Resource, Default)]
@@ -235,12 +237,13 @@ pub fn count_flush_frame(world: &mut World, admitted: &[Entity]) {
 }
 
 fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
+    let first_tt = p.track.iter().filter(|s| s.group.is_some()).min_by(|a, b| a.t.total_cmp(&b.t)).and_then(|s| s.tt);
     events.extend(p.track.into_iter().map(|s| (s.t, Event::Step(s))));
     events.extend(p.leaves.into_iter().map(|t| (t, Event::Leave)));
     events.extend(p.regroups.into_iter().map(|r| (r.t, Event::Regroup(r.group))));
     events.extend(p.rpcs.into_iter().map(|r| (r.t, Event::Rpc(r))));
     events.sort_by(|a, b| a.0.total_cmp(&b.0));
-    Puppet { uid: p.uid, events: events.into() }
+    Puppet { uid: p.uid, events: events.into(), first_tt }
 }
 
 /// When the next pinned event is due, as a loop deadline (`Sim::next_deadline`): vanilla's
@@ -415,14 +418,16 @@ fn step(world: &mut World, e: Entity, s: &Step) {
     deliver(world, e, v, conn, s.cached);
 }
 
-/// A serialized step in the frame ours spawned `e`, to a subscriber of its group, while ours' cache
-/// is still valid: Spawn's `SendNetworkUpdateImmediate` (BaseNetworkable.cs:803), which ours' spawn
-/// already sent that viewer. Vanilla serializes again only after an invalidation, which ours' port
-/// makes too (the cache then fails and the step delivers).
+/// A serialized step of an in-window spawn on its first snapshot's frame, to a subscriber of its
+/// group, while ours' cache is still valid: Spawn's `SendNetworkUpdateImmediate`
+/// (BaseNetworkable.cs:803), which ours' spawn already sent that viewer. Vanilla serializes again
+/// only after an invalidation, which ours' port makes too (the cache then fails and the step
+/// delivers). The frame is vanilla's `Time.time`: ours splits a join's frame into several steps.
 fn spawn_sent(world: &World, e: Entity, v: Entity, conn: crate::net::ConnId, s: &Step) -> bool {
     let Some(net) = world.get::<Networkable>(e) else { return false };
+    let first_tt = world.get_resource::<Puppets>().and_then(|p| p.list.iter().find(|a| a.uid == net.id.0)?.first_tt);
     let subscribed = net.group.is_some_and(|g| world.get::<crate::entity::groups::Subscriber>(v).is_some_and(|sub| sub.subscribed.contains(&g)));
-    !s.cached && net.creation_frame == world.resource::<SimTime>().frame && subscribed && crate::entity::net_cache::cached_for(world, e, v, conn)
+    !s.cached && net.creation_frame != 0 && s.tt.is_some() && s.tt == first_tt && subscribed && crate::entity::net_cache::cached_for(world, e, v, conn)
 }
 
 /// Deliveries to a viewer whose pinned update runs this frame, held for [`deliver_held`].
