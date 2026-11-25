@@ -6,7 +6,9 @@
 # Every local rsf_server compile (12–14 GB at opt 2) holds a tools/locked.sh build slot, however cargo
 # was started (inside a slot holder it re-enters), and then the one `heavy` lock, re-entry or not: two
 # at once in a 32 GB scope thrashed every job 8× (2026-11-23). Order slot -> heavy; only rustc holds heavy.
-# RSF_RUSTC_SLOT: held = has the slot, heavy = has both, remote = a buildbox job (no gate).
+# RSF_RUSTC_SLOT: held = has the slot, heavy = has both, remote = a buildbox job, remote-heavy = has its heavy lock.
+# On buildbox (31 GB, both REMOTE_SLOTS) two overlapping rsf_server rustcs OOM-killed builds (2026-11-25):
+# each takes the host's one heavy flock (RSF_REMOTE_HEAVY, tools/remote-build-host.sh); other crates don't.
 rustc=$1
 shift
 case " $* " in
@@ -14,6 +16,14 @@ case " $* " in
     case ${RSF_RUSTC_SLOT:-} in
     "") RSF_RUSTC_SLOT=held REMOTE_SLOTS=0 LOCK_REMOTE_OK= LOCK_SAME_TREE=$PWD exec "$(dirname "$0")/locked.sh" build "$0" "$rustc" "$@" ;;
     held) RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;;
+    remote)
+        l=${RSF_REMOTE_HEAVY:-$HOME/rsf-build/heavy.lock}
+        # `<epoch> wait|got|done <tree>` lines: how long a heavy rustc queued (RSF_REMOTE_HEAVY_LOG)
+        log=${RSF_REMOTE_HEAVY_LOG:-$l.log}
+        echo "$(date +%s) wait $PWD" >>"$log"
+        RSF_RUSTC_SLOT=remote-heavy exec flock -o "$l" sh -c \
+            'echo "$(date +%s) got $PWD" >>"$0"; "$@"; rc=$?; echo "$(date +%s) done $PWD rc=$rc" >>"$0"; exit $rc' \
+            "$log" "$0" "$rustc" "$@" ;;
     esac ;;
 esac
 case " $* " in

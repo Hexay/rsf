@@ -4,7 +4,8 @@
 method bodies into Rust fns written against generated per-type traits. Output goes to
 `out/emit/<crate>/` (untracked): `emitted.rs`, `traits.rs`, `table.rs` (vector harness rows),
 `defaults.rs` (empty impls for unbound traits), `report.json`. Code: `tools/rsre/Emit/`. Runtime: `crates/rsf-emit`.
-Pilot binding: `crates/rsf-io/src/emit/`. Results: PILOT.md.
+Pilot binding: `crates/rsf-io/src/emit/`. Results: PILOT.md. ECS binding (BaseEntity/BasePlayer):
+`crates/rsf-server/src/emit/`, CORE.md.
 
 ## Source: ILAst, not C# text or raw IL
 
