@@ -72,6 +72,7 @@ impl Host {
             self.parts.entry_pins.clear();
             return;
         }
+        // TODO(exact): retire once ours makes the unrecorded TrySetRoamDestination/RandomChance/GetRandom draws in vanilla's order unaided
         self.forced = Some(Forced { g: UnityRandom::from_state(*s0), pinned: true, depth: self.set_depth });
         self.parts.entry_pins.pop_front();
     }
