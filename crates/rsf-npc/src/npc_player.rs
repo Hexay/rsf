@@ -179,8 +179,10 @@ pub fn try_think(server_think_internal: &mut dyn FnMut()) {
     server_think_internal();
 }
 
-/// port: HumanNPC.Brain — a `ScientistBrain` handle.
-/// port: ScarecrowNPC.Brain — a `ScarecrowBrain` handle.
+/// port: HumanNPC.get_Brain — a `ScientistBrain` handle.
+/// port: HumanNPC.set_Brain
+/// port: ScarecrowNPC.get_Brain — a `ScarecrowBrain` handle.
+/// port: ScarecrowNPC.set_Brain
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BrainRef(pub Option<u64>);
 

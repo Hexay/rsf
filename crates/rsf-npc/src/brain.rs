@@ -73,7 +73,8 @@ pub struct Core {
 
 impl Core {
     /// port: BaseAIBrain+BasicAIState.IsInState
-    /// port: BaseAIBrain+BasicAIState.StateType — states are keyed by it ([`AiState`]).
+    /// port: BaseAIBrain+BasicAIState.get_StateType — states are keyed by it ([`AiState`]).
+    /// port: BaseAIBrain+BasicAIState.set_StateType
     pub fn is_in_state(&self, s: AiState) -> bool {
         self.current == Some(s)
     }

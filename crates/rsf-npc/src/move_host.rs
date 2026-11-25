@@ -28,7 +28,8 @@ pub struct Motion {
     /// port: BaseNavigator.get_BaseEntity — the entity id.
     /// port: BaseNavigator.set_BaseEntity
     pub entity: Option<u64>,
-    /// port: NPCPlayerNavigator.NPCPlayerEntity
+    /// port: NPCPlayerNavigator.get_NPCPlayerEntity — `entity as NPCPlayer` at `Init`.
+    /// port: NPCPlayerNavigator.set_NPCPlayerEntity
     pub npc_player_entity: Option<u64>,
     /// port: BaseNavigator.get_Agent — a host handle.
     /// port: BaseNavigator.set_Agent

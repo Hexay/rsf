@@ -24,7 +24,7 @@ pub trait OwnerEnv {
     fn kill(&mut self);
 }
 
-/// port: Rust.Ai.Gen2.State_Roam.HealsWhenUndisturbed
+/// port: Rust.Ai.Gen2.State_Roam.get_HealsWhenUndisturbed
 pub const HEALS_WHEN_UNDISTURBED: bool = true;
 
 /// port: Rust.Ai.Gen2.State_Roam.Reset
@@ -52,7 +52,7 @@ impl Roam {
         self.home_radius = *authored * clamp01(scale);
     }
 
-    /// port: Rust.Ai.Gen2.State_Roam.HomePosition
+    /// port: Rust.Ai.Gen2.State_Roam.get_HomePosition
     pub fn home_position(&self, env: &mut impl AnimalEnv) -> V3 {
         self.spawn.unwrap_or_else(|| env.position())
     }

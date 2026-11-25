@@ -80,7 +80,8 @@ pub trait Host {
 }
 
 pub struct StateNode<S> {
-    /// port: Rust.Ai.Gen2.FSMStateBase.Name
+    /// port: Rust.Ai.Gen2.FSMStateBase.get_Name
+    /// port: Rust.Ai.Gen2.FSMStateBase.set_Name
     /// Set by the builder; unset, vanilla's default is [`default_state_name`].
     pub name: String,
     pub parent: Option<StateId>,
