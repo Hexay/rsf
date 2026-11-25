@@ -100,6 +100,7 @@ impl DetectEnv for ServerDetect<'_> {
     /// port: NpcFoodManager.IsFoodImmobile — the rigidbody's `IsSleeping()`: a PhysX body's
     /// sleep flag, an `ItemBody` (ours' sphere) awake until it rests and leaves.
     /// TODO(exact): a body following recorded poses (`item_physics::track`) or with none counts as asleep.
+    #[crate::probe::hit]
     fn food_immobile(&mut self, id: u64) -> bool {
         let Some(e) = self.entity(id) else { return false };
         let w = self.sight.world;
