@@ -33,7 +33,8 @@ pub struct Sight {
     /// `_lastTickTime` (read through [`Sight::last_tick_time`]).
     pub last_tick: Option<f64>,
     pub next_refresh: f64,
-    /// port: Rust.Ai.Gen2.SenseComponent.HasPlayerInVicinity
+    /// port: Rust.Ai.Gen2.SenseComponent.get_HasPlayerInVicinity
+    /// port: Rust.Ai.Gen2.SenseComponent.set_HasPlayerInVicinity
     pub has_player: bool,
     /// `_alliesWeAreAwareOf` and `spawnTime`.
     pub allies: crate::sense::allies::Allies,

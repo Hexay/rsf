@@ -116,8 +116,15 @@ pub fn critter_interested_transition() -> InterestSlot {
 /// `TickFSMWorkQueue`s.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorkQueue {
+    /// `FSMComponent.defaultWorkQueue` (budget `AI.fsm_frametime`).
+    Default,
     /// `CritterAnimalFSM.critterWorkQueue` (budget `AI.critters_frametime`).
     Critter,
+}
+
+/// port: Rust.Ai.Gen2.FSMComponent.get_workQueue
+pub fn default_work_queue() -> WorkQueue {
+    WorkQueue::Default
 }
 
 /// port: Rust.Ai.Gen2.CritterAnimalFSM.get_workQueue

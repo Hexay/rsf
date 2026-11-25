@@ -46,6 +46,37 @@ impl PhysicsWorld {
         out
     }
 
+    /// The non-zero owners `overlap` lists for `volume`, each once at its first collider: the static
+    /// pruner's (map statics, entity colliders off a Rigidbody) by owner (TODO(exact): Unity's
+    /// BVHPruner order), then the dynamic pruner's in its overlap order.
+    pub fn overlap_owners_ordered(&self, volume: &Volume, filter: &QueryFilter) -> Vec<Owner> {
+        self.count_query();
+        let query = volume.aabb();
+        let keep = |c: &Collider| c.owner != 0 && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume);
+        let mut out = Vec::new();
+        if self.owned_statics && filter.mask & self.static_layers != 0 {
+            self.static_bvh.query(&query, |i| {
+                let c = &self.statics[i as usize];
+                if keep(c) {
+                    out.push(c.owner);
+                }
+            });
+        }
+        let dynamic = self.read_dynamic();
+        let near = dynamic.near_box(&query, filter.mask);
+        let split = near.partition_point(|&(h, _)| !dynamic.on_body(h));
+        out.extend(near[..split].iter().filter(|(_, c)| keep(c)).map(|(_, c)| c.owner));
+        out.sort_unstable();
+        out.dedup();
+        let statics = out.len();
+        for (_, c) in &near[split..] {
+            if keep(c) && out[..statics].binary_search(&c.owner).is_err() && !out[statics..].contains(&c.owner) {
+                out.push(c.owner);
+            }
+        }
+        out
+    }
+
     /// `overlap_owners` of a sphere through `cache`, sorted (still one query for `query_count`).
     pub fn overlap_owners_cached<'c>(&self, center: Vec3, radius: f32, filter: &QueryFilter, cache: &'c mut OwnersCache) -> &'c [Owner] {
         let volume = Volume::Sphere { center, radius };

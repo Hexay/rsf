@@ -31,19 +31,19 @@ impl GridGroups {
 }
 
 impl VisibilityGrid {
-    /// port: NetworkVisibilityGrid.SmallCellSize — `baseCellSize * 0.5` (layer 1's cell is `baseCellSize`).
+    /// port: NetworkVisibilityGrid.get_SmallCellSize —`baseCellSize * 0.5` (layer 1's cell is `baseCellSize`).
     #[crate::probe::hit]
     pub fn small_cell_size(&self) -> f32 {
         self.default_cell_size() * 0.5
     }
 
-    /// port: NetworkVisibilityGrid.DefaultCellSize
+    /// port: NetworkVisibilityGrid.get_DefaultCellSize
     #[crate::probe::hit]
     pub fn default_cell_size(&self) -> f32 {
         self.layer(1).map_or(32.0, |l| l.cell_size)
     }
 
-    /// port: NetworkVisibilityGrid.LargeCellSize
+    /// port: NetworkVisibilityGrid.get_LargeCellSize
     #[crate::probe::hit]
     pub fn large_cell_size(&self) -> f32 {
         self.default_cell_size() * 2.0

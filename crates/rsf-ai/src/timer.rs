@@ -44,6 +44,7 @@ impl PersistentTimer {
         self.time_left.get(now).max(0.0)
     }
 
+    /// port: PersistentTimer.get_IsRunning
     pub fn is_running(&self) -> bool {
         self.running
     }

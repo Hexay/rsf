@@ -59,7 +59,7 @@ pub fn desync_clamped(world: &World, player: Option<Entity>) -> Option<f32> {
     Some(raw.min(MAX_DESYNC))
 }
 
-/// port: BasePlayer.desyncTimeRaw — the frame's cached value (`Player::desync_time_raw`).
+/// port: BasePlayer.get_desyncTimeRaw —the frame's cached value (`Player::desync_time_raw`).
 #[crate::probe::hit]
 pub fn desync_raw(world: &World, player: Entity) -> Option<f32> {
     Some(world.get::<Player>(player)?.desync_time_raw)

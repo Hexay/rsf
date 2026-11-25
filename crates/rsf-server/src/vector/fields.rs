@@ -80,8 +80,12 @@ fn held(got: Value, want: &Value) -> Result<(), String> {
     if &got == want { Ok(()) } else { Err(format!("not settable (ours {got}, vanilla {want})")) }
 }
 
+/// [`set`]'s and [`set_static`]'s error for a field ours has no reader or setter for (it isn't
+/// modelled), as opposed to a modelled one holding another value.
+pub const UNMODELLED: &str = "not settable";
+
 pub fn set(world: &mut World, e: Entity, path: &str, val: &Value) -> Result<(), String> {
-    let f = field(world, e, path).ok_or("not settable")?;
+    let f = field(world, e, path).ok_or(UNMODELLED)?;
     match f.set {
         Some(set) => set(world, e, val),
         None => held((f.read)(world, e).unwrap_or(V::Null).json(), val),
@@ -100,7 +104,7 @@ pub fn set_static(world: &mut World, path: &str, val: &Value, undo: &mut Vec<(St
     let vars = world.get_resource::<crate::conn::convars::ConsoleVars>().ok_or("no convars")?;
     // a property convar's backing field (`ConVar.Time._missiontimerscale`) has the property as source
     let property = path.rsplit_once("._").map(|(ty, f)| format!("{ty}.{f}"));
-    let name = vars.name_of_source(path).or_else(|| vars.name_of_source(property.as_deref()?)).ok_or("not settable")?.to_owned();
+    let name = vars.name_of_source(path).or_else(|| vars.name_of_source(property.as_deref()?)).ok_or(UNMODELLED)?.to_owned();
     let text = match val {
         Value::Bool(b) => b.to_string(),
         Value::Number(n) => n.to_string(),

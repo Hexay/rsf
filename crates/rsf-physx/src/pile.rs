@@ -69,7 +69,7 @@ fn print_touches(world: &crate::World, ids: &[Option<u32>], k: usize) {
 }
 
 /// `RSF_RESYNC=1`: DropPile's Physics.SyncTransforms before a spawn, as a setGlobalPose of each
-/// sleeping body to its own pose (research/physx-stage11.md § Separation).
+/// sleeping body to its own pose (docs/archive/physx/physx-stage11.md § Separation).
 pub fn resync_sleeping(world: &mut crate::World, ids: &[Option<u32>]) {
     if std::env::var_os("RSF_RESYNC").is_none() {
         return;

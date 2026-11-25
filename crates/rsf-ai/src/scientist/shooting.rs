@@ -81,11 +81,14 @@ pub struct Shooting {
     pub burst_end_time: f64,
     pub next_burst_begin_time: f64,
     pub toggle_light_at_night: bool,
-    /// port: Rust.Ai.Gen2.NpcShootingComponent.AllowShooting
+    /// port: Rust.Ai.Gen2.NpcShootingComponent.get_AllowShooting
+    /// port: Rust.Ai.Gen2.NpcShootingComponent.set_AllowShooting
     pub allow_shooting: bool,
-    /// port: Rust.Ai.Gen2.NpcShootingComponent.AllowBeingAccurate
+    /// port: Rust.Ai.Gen2.NpcShootingComponent.get_AllowBeingAccurate
+    /// port: Rust.Ai.Gen2.NpcShootingComponent.set_AllowBeingAccurate
     pub allow_being_accurate: bool,
-    /// port: Rust.Ai.Gen2.NpcShootingComponent.OnlyShootIfTargetIsVisible
+    /// port: Rust.Ai.Gen2.NpcShootingComponent.get_OnlyShootIfTargetIsVisible
+    /// port: Rust.Ai.Gen2.NpcShootingComponent.set_OnlyShootIfTargetIsVisible
     pub only_shoot_if_target_is_visible: bool,
 }
 

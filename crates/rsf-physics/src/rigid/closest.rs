@@ -3,7 +3,7 @@
 
 use super::bounds::{Geom, world_bounds};
 use crate::math::physx::{quat_mul, rotate};
-use crate::{Quat, Vec3, v3};
+use crate::{Quat, Vec3, quat, v3};
 
 /// A `PxTransform`: rotation `q`, position `p`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -87,10 +87,12 @@ pub fn oracle_cp_line(fields: &[&str]) -> String {
                 2 => Geom::Capsule { radius: t.f(), half_height: t.f() },
                 3 => Geom::Box { half: t.vec() },
                 _ => {
+                    // 5: a convex mesh with its PxMeshScale (scale, rotation) after the flags
                     let tight = t.int() & 1 == 1;
+                    let (scale, scale_rot) = if kind == 5 { (t.vec(), quat(t.f(), t.f(), t.f(), t.f())) } else { (Vec3::ONE, Quat::IDENTITY) };
                     let (center, extents) = (t.vec(), t.vec());
                     let vertices = (0..t.int()).map(|_| t.vec()).collect();
-                    Geom::Convex { center, extents, vertices, tight, scale: Vec3::ONE }
+                    Geom::Convex { center, extents, vertices, tight, scale, scale_rot }
                 }
             };
             Shape { local, geom }

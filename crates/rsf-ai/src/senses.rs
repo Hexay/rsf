@@ -225,12 +225,12 @@ impl Senses {
         has_player_in_vicinity || (self.target.is_some() && target_is_non_npc_player)
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.ChangedTargetRecently
+    /// port: Rust.Ai.Gen2.SenseComponent.get_ChangedTargetRecently
     pub fn changed_recently(&self, now: f64) -> bool {
         self.target.is_some() && self.last_target_time.is_some_and(|t| now - t < f64::from(self.targeting_cooldown))
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.SwitchedTargetToFocusAggressorRecently
+    /// port: Rust.Ai.Gen2.SenseComponent.get_SwitchedTargetToFocusAggressorRecently
     pub fn switched_recently(&self, now: f64) -> bool {
         self.target.is_some() && self.last_switch_to_aggressor.is_some_and(|t| now - t < f64::from(self.switch_cooldown))
     }

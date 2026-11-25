@@ -1,0 +1,8 @@
+BaseVehicleModule.Hurt vec-hurt-load#0 # in-call automatic inertia: AddExplosionForce's sync re-derives the camper car's COM frame after a module refresh (PxBody2WorldQ/P change pre→post, 1 ulp in P.y), ours keeps the pre frame (mount_env.rs add_explosion_force TODO(exact), research/vehicles/car-sim.md § Push 4; step d)
+BaseVehicleModule.Hurt vec-hurt-load#4 # as #0
+BaseVehicleModule.Hurt vec-hurt-load#18 # as #0
+ModularCar.ModuleHurt vec-hurt-load#1 # as #0
+BaseVehicleModule.Hurt vec-hurt-load#14 # as #0: the torque goes back through vanilla's re-derived frame
+ModularCar.ModuleHurt vec-hurt-load#15 # as #14
+VehicleModuleEngine.Hurt vec-hurt-load#12 # as #14
+VehicleModuleStorage.Hurt vec-hurt-load#13 # as #14

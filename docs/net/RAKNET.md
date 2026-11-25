@@ -1,7 +1,7 @@
 # rsf-raknet: sans-IO RakNet for Facepunch's RakNet.dll
 
 `crates/rsf-raknet` — forked from `acacia-raknet @ cbebe75` (the user's Bedrock RakNet). Design
-basis: `research/10-transport.md`; this file records what the interop tests against the real
+basis: report 10, the 2026-10-17 transport survey (git history); this file records what the interop tests against the real
 `RakNet.dll` established (2026-10-17, staging-25675327).
 
 ## Layout
@@ -126,4 +126,13 @@ Proposed Taskfile entries (not added; Taskfile is owned elsewhere):
   that would have arrived. Fine for correctness; tune if it flakes.
 - The datagram time unit (µs) is read off native's increments; we only echo it, never trust it.
 - Native internal-address list leaks host IPs; ours does not. A vanilla client ignores the list.
-- Steam/A2S `ptrak` tag and app-layer encryption are out of scope (report 10 §3–4).
+- App-layer encryption is out of scope.
+
+## Transport choice
+
+Default RakNet. Vanilla advertises `pt<ProtocolId>` (`ptrak`/`ptsw`) in its Steam gametags
+(ServerMgr.cs:1825) and `server.netprotocol` says clients must match it (ConVar.Server.cs:1383). The
+IL2CPP client holds both `Facepunch.Network.Raknet.Client` and `SteamNetworking.Client`; it most likely
+picks the transport from the server's `pt` tag (server browser or an A2S query), falling back to RakNet
+(inferred, not readable without IL2CPP dumping). So ours answers A2S_INFO with `ptrak`
+(`rsf-server net/query.rs`; test: docs/server/REAL-CLIENT-JOIN.md § 4).

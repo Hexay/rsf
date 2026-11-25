@@ -111,12 +111,23 @@ fn vector_skip_trailers_need_a_reason() {
 #[test]
 fn vectors_pass_needs_min_and_no_fail_or_skip() -> Result<(), String> {
     let path = std::env::temp_dir().join(format!("porttags-status-{}", std::process::id()));
-    let status = r#"{"A.a":{"pass":2,"fail":0,"skip":0},"B.b":{"pass":5,"fail":0,"skip":1},"C.c":{"pass":1,"fail":0,"skip":0}}"#;
+    let status = r#"{"A.a":{"pass":2,"fail":0,"skip":0},"B.b":{"pass":5,"fail":0,"skip":1},"C.c":{"pass":1,"fail":0,"skip":0},"E.e":{"pass":3,"fail":0,"skip":0,"fail_unmodelled":1}}"#;
     std::fs::write(&path, status).map_err(|e| e.to_string())?;
     let p = path.to_string_lossy().into_owned();
     let pass = |t: &[&str]| crate::vectors::all_pass(&p, &t.iter().map(|s| s.to_string()).collect());
-    let got = [pass(&["A.a"])?, pass(&["A.a", "B.b"])?, pass(&["C.c"])?, pass(&["A.a", "D.d"])?];
+    let got = [pass(&["A.a"])?, pass(&["A.a", "B.b"])?, pass(&["C.c"])?, pass(&["A.a", "D.d"])?, pass(&["E.e"])?];
     _ = std::fs::remove_file(&path);
-    assert_eq!(got, [true, false, false, false]);
+    assert_eq!(got, [true, false, false, false, false]);
     Ok(())
+}
+
+#[test]
+fn comment_only_changes_keep_the_code() {
+    let base = "//! m\n/// port: A.get_X\npub fn x() -> &'static str { \"// a\" } // t\n";
+    let same = crate::comments::same_code;
+    assert!(same(base, "//! m2\n/// port: A.X — note\n/// more\npub fn x() -> &'static str { \"// a\" }\n"));
+    assert!(same(base, "#![doc = \"m\"]\n#[doc = \"d\"]\npub fn x() -> &'static str {\n    \"// a\"\n}\n"));
+    assert!(!same(base, "/// port: A.get_X\npub fn x() -> &'static str { \"// b\" }\n"));
+    assert!(!same(base, "/// port: A.get_X\n#[inline]\npub fn x() -> &'static str { \"// a\" }\n"));
+    assert!(!same(base, "pub fn x( {"));
 }

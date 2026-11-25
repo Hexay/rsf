@@ -76,7 +76,7 @@ Never copy them into tracked files.
   AutoExposure or adds an exposure or brightness factor (searched, medium confidence).
 - No light calibration remains: the former `SUN_SCALE` (0.66) stood in for the fogginess
   factor (sun visibility = 1 - fogginess) that the 0.25 floor now supplies.
-- The fogginess floor is per biome and time of day, not 0.25 (traced, research/il2cpp/sky-environment.md):
+- The fogginess floor is per biome and time of day, not 0.25 (traced, docs/archive/il2cpp/sky-environment.md):
   Climate.Update eases ClampsMin.Fogginess toward the camera's dominant biome's
   `ClimateParameters.FogDensity` (Dawn/Noon/Dusk/Night), then TOD fogginess = max(weather fog,
   floor). 0.25 is tundra noon; temperate noon 0.05 (ours −0.34 EV direct sun with `weather.fog 0`),
@@ -96,7 +96,7 @@ Never copy them into tracked files.
 - Not rendered: volumetric clouds (VolumeClouds, Clear_VClouds), the froxel biome/atmosphere fog,
   stars, moon mesh. VolumeClouds' client side (config pick by weather-seed hash, per-frame lerp,
   every pass global, quality step counts, shadow map, wind clock, 4x4 block march) is traced in
-  research/il2cpp/clouds.md. Ported from it: 8 shadow steps, the shadow eye on the R + 2500
+  docs/archive/il2cpp/clouds.md. Ported from it: 8 shadow steps, the shadow eye on the R + 2500
   sphere, the seed-hash config pick, the convar colour-scale override. The runtime tracer
   (2026-10-25, tools/il2cpp/tracer) corrected two points: the march uploads `_StepCount` 64 /
   `_StepCountLow` 64 (the user's client at QualityLevel Low; ported), and

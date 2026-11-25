@@ -22,6 +22,16 @@ lists, per failing entry, each branch's committed ceilings and the failing entri
 each branch worktree's own `target/sim/replay` (and the base's `out/bin/<base>/replay`), so the
 branch whose numbers moved is named without a rebuild.
 
+### Retries
+
+A failure pinned on some but not all merged branches drops those and re-runs the wave (merge, gate,
+regress) on the rest from the same base; the failed try's logs move to `<wave>/try<n>/`. Pinned:
+a fixgate stage failure on the branches whose diff holds a file its log names (`-->`, `panicked at`);
+a regress failure on the branches whose own worktree binary fails an entry the base binary passes
+(the attribution above; a one-branch wave is that branch). Each dropped branch gets
+`WAVE FAIL <branch> <check>: <detail>`, which merge-batch prints as `NOT LANDED <branch>: …`. Nothing
+pinned, or every branch pinned: the wave fails and the rest get `WAVE FAIL <branch> held: …`.
+
 ### Docs-only waves
 
 When the merged tree's diff against the base passes `tools/docs-only.sh <base>` (every path is `*.md`

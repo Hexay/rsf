@@ -1,8 +1,7 @@
 # Building privilege, upkeep and decay (M4 W1)
 
 `crates/rsf-server/src/privilege/`: the tool cupboard (`BuildingPrivlidge`), privilege lookups and
-the building-blocked checks, upkeep paid from the cupboard, `DecayEntity` decay. Decisions:
-docs/design/M4.md. Citations: build 26139947 (`out/decomp/26139947/src/Assembly-CSharp/`):
+the building-blocked checks, upkeep paid from the cupboard, `DecayEntity` decay. Citations: build 26139947 (`out/decomp/26139947/src/Assembly-CSharp/`):
 BuildingPrivlidge.cs, DecayEntity.cs, Decay.cs (+ BuildingBlockDecay, BuildingGradeDecay,
 DeployableDecay, Upkeep), ConVar/Decay.cs, BuildingManager.cs, ServerBuildingManager.cs,
 BaseEntity.cs (`GetBuildingPrivilege(OBB)`, `IsOutside`), BasePlayer.cs (`CanBuild`,

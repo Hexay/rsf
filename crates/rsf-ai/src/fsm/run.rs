@@ -1,6 +1,6 @@
 //! `FSMComponent.Tick` / `SetState` / `EvaluateEndTransitions` / `TakeTransition`.
 
-use super::{Fsm, Host, MAX_STATE_CHANGES, SLOW_REFRESH, StateId, Status, TransId};
+use super::{Fsm, Host, MAX_STATE_CHANGES, StateId, Status, TransId};
 
 impl<H: Host> Fsm<H> {
     /// port: Rust.Ai.Gen2.FSMComponent.Tick
@@ -10,8 +10,8 @@ impl<H: Host> Fsm<H> {
         if now < self.next_refresh {
             return;
         }
-        self.next_refresh = now + if host.should_refresh_fast() { 0.0 } else { SLOW_REFRESH };
-        let last = *self.last_tick.get_or_insert(now);
+        self.next_refresh = now + f64::from(Self::refresh_interval(host.should_refresh_fast()));
+        let last = self.last_tick_time(now);
         let dt = (now - last) as f32;
         self.last_tick = Some(now);
         host.on_ticked(dt);

@@ -43,7 +43,7 @@ pub struct Params {
     pub can_steer: bool,
     /// `letUnityMoveAgentIfPossible`: Gen1 NPCs' agents; no steering, Unity-style braking.
     pub let_unity_move: bool,
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.agentTypeRadius
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_agentTypeRadius — its lazy `_agentTypeRadius` cache, filled at load.
     /// The agent type's NavMesh settings radius, 0.5 if unset (the host resolves `GetSettingsByID`).
     pub agent_type_radius: f32,
     pub can_swim: bool,
@@ -95,7 +95,7 @@ pub struct Agent {
     /// `_nextPositionNS`.
     pub next: V3,
     prev: V3,
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.AgentTransform
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_AgentTransform
     /// The owner's transform (position, rotation).
     pub position: V3,
     pub rotation: Quat,
@@ -213,18 +213,18 @@ impl Agent {
         self.unported.get_or_insert(what);
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.npcDoorsWillOpen
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_npcDoorsWillOpen
     pub fn npc_doors(&self) -> bool {
         self.p.can_open_doors || self.p.npc_doors_open_for_entity
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.currentPolyRef
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_currentPolyRef — the corridor always exists here.
     pub fn current_poly(&self) -> u64 {
         self.corridor.first_poly()
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.nextPosition
-    /// The new-navmesh branch (`useUnityNavmesh` is not modelled here).
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_nextPosition — the new-navmesh branch (`useUnityNavmesh` is a boot flag, off here).
+    /// `WorldToNavSpace` through `space`, the bound independent navmesh's (the host binds only a built one).
     pub fn next_position(&self) -> V3 {
         if self.current_poly() != 0 { self.next } else { space::to_nav(self.space.as_ref(), self.position) }
     }
@@ -249,7 +249,7 @@ impl Agent {
         self.stopping_override = -1.0;
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.isOnNavMesh
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_isOnNavMesh — the new-navmesh branch; `nav` = the bound mesh.
     pub fn is_on_navmesh(&mut self, nav: &NavMesh) -> bool {
         let poly = self.current_poly();
         if poly == 0 {
@@ -312,7 +312,7 @@ impl Agent {
         self.set_gait(rsf_unity::mathf::clamp_int(g + offset, min, max));
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.currentStoppingDistance
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_currentStoppingDistance
     pub fn stopping(&self) -> f32 {
         if self.stopping_override >= 0.0 { self.stopping_override } else { self.p.stopping_distance }
     }

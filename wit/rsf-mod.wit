@@ -1,6 +1,6 @@
 package rsf:mods@0.1.0;
 
-/// Shapes shared by events and commands. Hook names mirror Oxide's (see research/00-SYNTHESIS.md § Decisions).
+/// Shapes shared by events and commands. Hook names mirror Oxide's (see research/00-SYNTHESIS.md § Standing decisions).
 interface types {
     type steam-id = u64;
     type entity-id = u64;

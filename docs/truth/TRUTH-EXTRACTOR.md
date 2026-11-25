@@ -1,6 +1,6 @@
 # truth — in-server data extractor
 
-The java-truth pattern from research/11-parity-tooling.md §4. A Harmony mod (`tools/truth/`) runs
+The java-truth pattern. A Harmony mod (`tools/truth/`) runs
 inside a vanilla RustDedicated after the world loads and dumps the game's own runtime data to
 JSON. Run it with `pwsh -File tools/truth-run.ps1 [-ServerDir <install>]`. Output goes to
 `out/truth/<steam buildid>/`, which is gitignored because it is game data.

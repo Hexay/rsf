@@ -2,7 +2,7 @@
 //! developer.valvesoftware.com/wiki/Server_queries), with the 2020 challenge. Vanilla answers
 //! through Steamworks on `server.queryport`, the game port when 0; its gametags are built in
 //! ServerMgr.UpdateServerInformation (ServerMgr.cs:1835), including `pt<ProtocolId>` (`ptrak`),
-//! which a client may use to pick the transport (research/10-transport.md). A2S_PLAYER and
+//! which a client may use to pick the transport (docs/net/RAKNET.md § Transport choice). A2S_PLAYER and
 //! A2S_RULES are not answered.
 
 use std::hash::BuildHasher;

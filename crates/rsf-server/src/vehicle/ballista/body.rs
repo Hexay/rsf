@@ -77,6 +77,6 @@ pub fn place(world: &mut World, e: Entity) {
     for h in old {
         phys.world.remove_dynamic(h);
     }
-    let handles = out.into_iter().map(|c| phys.world.add_dynamic(c)).collect();
+    let handles = out.into_iter().map(|c| crate::entity::collider_bodies::add(world, e, &phys, c)).collect();
     world.entity_mut(e).insert(EntityColliders(handles));
 }
