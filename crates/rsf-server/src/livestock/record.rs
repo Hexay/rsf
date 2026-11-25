@@ -1,0 +1,61 @@
+//! A fresh spawn's `livestockAnimal` disk record: rsf-ai's `Livestock::save` (port
+//! LivestockAnimal.Save) of the animal `ServerInit` built. Each save then moves it on as it does a
+//! loaded record's: needs (`clocks::save`), acquaintances (`familiarity::save`), timers
+//! (`persist::clocks`, `timers::Persistent`).
+
+use bevy_ecs::prelude::*;
+use rsf_ai::livestock::Livestock;
+use rsf_ai::livestock::persist::{PersistEnv, Saved};
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{LivestockAnimal, LivestockNeed};
+use rsf_proto::generated::unityengine::Vector3;
+
+use super::world_env::{Outputs, WorldEnv};
+use crate::entity::saved::Restored;
+
+/// Only `Livestock::save` drives a `WorldEnv` as its `PersistEnv`; the host writes timers and
+/// familiarity itself, and runs Load/DoServerDestroy as `livestock::load` / `lifecycle::on_destroy`.
+impl PersistEnv for WorldEnv<'_> {
+    fn save_timers(&mut self) {}
+    fn save_familiarity(&mut self, _saved: &mut Saved) {}
+    fn load_timers(&mut self) {
+        unreachable!("livestock::load runs the timers' Load")
+    }
+    fn load_familiarity(&mut self, _saved: &Saved) {
+        unreachable!("familiarity loads from the record")
+    }
+    fn release_leader_speed(&mut self) {
+        unreachable!("lifecycle::on_destroy runs DoServerDestroy")
+    }
+    fn leave_needs_queue(&mut self) {
+        unreachable!("lifecycle::on_destroy runs DoServerDestroy")
+    }
+    fn base_do_server_destroy(&mut self) {
+        unreachable!("lifecycle::on_destroy runs DoServerDestroy")
+    }
+}
+
+fn proto_of(s: &Saved) -> LivestockAnimal {
+    let [x, y, z] = s.home_position;
+    LivestockAnimal {
+        needs: s.needs.iter().flatten().map(|&(need_value, need_tick)| LivestockNeed { need_value, need_tick }).collect(),
+        mother: NetworkableId(s.mother),
+        father: NetworkableId(s.father),
+        generation: s.generation,
+        name_locale: s.name_locale.clone(),
+        line_stem: s.line_stem.clone(),
+        heir_named: s.heir_named,
+        home_position: Vector3 { x, y, z },
+        breeding_paused: s.breeding_paused,
+        ..Default::default()
+    }
+}
+
+/// `l`'s disk record onto `e`'s (`Restored`), the fields its `ServerInit` set.
+pub fn write(world: &mut World, e: Entity, l: &Livestock) {
+    let mut env = WorldEnv { world, e, night: false, writes: false, pre_spawn: true, out: Outputs::default() };
+    let Some(saved) = l.save(&mut env, true) else { return };
+    if let Some(mut r) = world.get_mut::<Restored>(e) {
+        r.0.livestock_animal = Some(Box::new(proto_of(&saved)));
+    }
+}

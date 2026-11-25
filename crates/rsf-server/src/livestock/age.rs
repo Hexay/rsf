@@ -1,20 +1,21 @@
 //! The age `PersistentTimer` (id 1, `LivestockAnimal.InitAging`: `onStarted` = OnAgeTimerStarted,
-//! `onElapsed` = OnAgeTimerElapsed). Running = its invoke pending (milk.rs' shape); `DecayStarted`
-//! lives on the record (`livestockAnimal.decayStarted`), which the save carries.
+//! `onElapsed` = OnAgeTimerElapsed) as `timers::Persistent`. `DecayStarted` lives on the record
+//! (`livestockAnimal.decayStarted`), which the save carries.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::livestock::specials::Specials;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAnimal, PersistentTimer};
 
 use super::Timer;
+use super::timers::Persistent;
 use super::world_env::{Outputs, WorldEnv};
-use crate::entity::invoke::{Invoke, due_at, schedule_from};
+use crate::entity::invoke::Invoke;
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex, Networkable};
 
 /// `LivestockAnimal.AgeTimerId`.
-const AGE_TIMER: i32 = 1;
-const FIRE: Invoke = Invoke::Livestock(Timer::Age);
+pub const AGE_TIMER: i32 = 1;
+const TIMER: Persistent = Persistent { id: AGE_TIMER, fire: Invoke::Livestock(Timer::Age) };
 
 fn record(world: &mut World, e: Entity) -> Option<Mut<'_, Box<LivestockAnimal>>> {
     let r = world.get_mut::<Restored>(e)?;
@@ -44,7 +45,7 @@ pub fn on_leadable(world: &mut World, e: Entity, now: f32) {
 /// rsf-ai's StartAgeTimer (its draw at the animal's tagged site) on the animal as loaded.
 #[crate::probe::hit]
 fn start_if_idle(world: &mut World, e: Entity, now: f32) {
-    if due_at(world, e, FIRE).is_some() {
+    if TIMER.is_running(world, e) {
         return;
     }
     let cv = super::convars::of(world);
@@ -62,11 +63,9 @@ fn start_if_idle(world: &mut World, e: Entity, now: f32) {
     }
 }
 
-/// port: PersistentTimer.Start of the age timer — `timeLeft = TimeUntil(max(0, duration))` from
-/// `now`, `Invoke(Fire)`, then `onStarted` = OnAgeTimerStarted (`DecayStarted = true`).
-#[crate::probe::hit]
-fn start(world: &mut World, e: Entity, now: f32, duration: f32) {
-    schedule_from(world, e, FIRE, now, duration.max(0.0));
+/// The age timer's `Start` from `now`, then `onStarted` = OnAgeTimerStarted (`DecayStarted = true`).
+pub fn start(world: &mut World, e: Entity, now: f32, duration: f32) {
+    TIMER.start(world, e, now, duration);
     set_decay_started(world, e);
 }
 
@@ -91,13 +90,9 @@ pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
     }
 }
 
-/// port: PersistentTimerSet.Save of the age timer: running = its invoke pending, `RemainingFrom`
-/// the save time; first, as `InitAging` registers it before `InitDung`.
-#[crate::probe::hit]
+/// The age timer's save entry: the loaded record's is dropped (a pending invoke is the timer).
 pub fn save(world: &World, uid: u64, time: f32, timers: &mut Vec<PersistentTimer>) {
     let Some(e) = world.resource::<NetIndex>().0.get(&NetId(uid)).copied() else { return };
     timers.retain(|t| t.id != AGE_TIMER);
-    if let Some(at) = due_at(world, e, FIRE) {
-        timers.insert(0, PersistentTimer { id: AGE_TIMER, remaining: (at - time).max(0.0) });
-    }
+    TIMER.save(world, e, time, timers);
 }

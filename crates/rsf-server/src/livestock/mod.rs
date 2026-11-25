@@ -11,6 +11,7 @@ use crate::entity::rpc_server::RpcError;
 pub mod age;
 pub mod condition;
 pub mod convars;
+pub mod dung;
 pub mod familiarity;
 pub mod genes;
 pub mod herd;
@@ -20,11 +21,13 @@ pub mod lead;
 pub mod lifecycle;
 pub mod milk;
 pub mod overgrazed;
+pub mod record;
 pub mod save_pose;
 pub mod spawn_env;
 pub mod statics;
 pub mod stats;
 pub mod sync;
+pub mod timers;
 pub mod trust;
 pub mod world_env;
 
@@ -35,12 +38,15 @@ pub enum Timer {
     EnableMilking,
     /// The age `PersistentTimer`'s `Fire` → `OnAgeTimerElapsed`.
     Age,
+    /// The dung `PersistentTimer`'s `Fire` → `DropDung`.
+    Dung,
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::EnableMilking => milk::enable_milking(world, e),
         Timer::Age => age::fire(world, e),
+        Timer::Dung => dung::fire(world, e),
     }
 }
 

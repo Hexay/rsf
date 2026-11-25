@@ -80,6 +80,7 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
             }
             t.remaining > 0.0
         });
+        crate::livestock::dung::save(world, uid, info.time, &mut l.timers);
         crate::livestock::age::save(world, uid, info.time, &mut l.timers);
         crate::livestock::milk::save(world, uid, info.time, &mut l.timers);
     }
