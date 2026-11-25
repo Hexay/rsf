@@ -109,7 +109,7 @@ pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) ->
     let combat = player || world.get::<Combat>(t).is_some();
     // TODO(exact): a player's estimatedVelocity, modelState sprinting/ducked, estimatedSpeed and
     // baseProtection: only tiger/croc bodies read them
-    let mut hz = super::food::WorldHazards(world);
+    let mut hz = super::hazards::WorldHazards(world);
     let food = match hz.dropped_item_is_meat(id) {
         Some(_) => Some(FoodKind::DroppedItem),
         None => hz.is_corpse(id).then_some(FoodKind::Corpse),
@@ -137,7 +137,12 @@ fn has_target(world: &World, ai: &Ai, e: Entity, now: f64) -> bool {
 }
 
 /// The FSM part of brain `e`'s tick (tick.rs runs the rest). TODO(exact): a restored predator's state.
-pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, g: &mut Graph, h: Host, queued: bool) -> (Host, Writes, Option<Inputs>) {
+/// `fire_melee`: the sense tick's `onFireMelee` fired (Wolf2FSM's listener triggers FireMeleeTrans;
+/// TODO(exact): TigerFSM's, no tiger handles).
+pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, g: &mut Graph, h: Host, queued: bool, fire_melee: bool) -> (Host, Writes, Option<Inputs>) {
+    if fire_melee && let Some(w) = g.wolf {
+        g.fsm.trigger(h.now, w.fire_melee, None);
+    }
     let mut p = lend(world, e, ai, g, h);
     p.world = Some(move_out(world));
     p.ai = Some(std::mem::take(ai));

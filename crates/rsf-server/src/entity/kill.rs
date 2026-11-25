@@ -63,6 +63,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         kill(world, child);
     }
     crate::animal::brain::food::destroy_shared(world, e);
+    crate::animal::brain::fire::remove(world, e);
     crate::parent::on_parent_removed(world, e);
     crate::events::heli::on_parent_removed(world, e);
     crate::spawn_group::on_destroy(world, e);

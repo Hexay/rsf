@@ -11,8 +11,10 @@ mod critter;
 mod death;
 mod detect;
 pub mod env;
+pub mod fire;
 pub mod food;
 mod guard_env;
+pub mod hazards;
 mod host;
 mod hurt;
 mod livestock;
@@ -98,8 +100,8 @@ pub struct Ai {
     pub nav: Option<Excl<NavMesh>>,
     /// Each Gen2 prefab's `SenseComponent.team` name by prefab id (rsf-ai `prefab::teams`).
     pub teams: HashMap<u32, String>,
-    /// `NpcFoodManager`'s grid (food.rs).
-    pub food: rsf_ai::hazards::FoodManager,
+    /// The NPC food / fire / noise managers (hazards.rs).
+    pub hazards: hazards::Managers,
 }
 
 /// A montage ours' player started: its clock and whether it paused the agent.
@@ -209,8 +211,9 @@ pub fn init(world: &mut World) {
         _ => None,
     };
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());
-    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams: rsf_ai::prefab::teams(&text), food: Default::default() });
+    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams: rsf_ai::prefab::teams(&text), hazards: Default::default() });
     food::seed(world);
+    fire::seed(world);
     trace::install(world);
     restore::install(world);
 }
@@ -344,11 +347,11 @@ pub(crate) fn with_parts<R>(world: &mut World, e: Entity, f: impl FnOnce(&World,
     Some(r)
 }
 
-/// The vanilla time of the last brain pass; while a pass holds `Ai`, its food grid (food.rs).
+/// The vanilla time of the last brain pass; while a pass holds `Ai`, its managers (hazards.rs).
 #[derive(Resource)]
 struct Pass {
     at: f64,
-    food: Option<rsf_ai::hazards::FoodManager>,
+    hazards: Option<hazards::Managers>,
 }
 
 /// The frame's brains: attach new animals, then tick each (`tick::tick`).
@@ -360,11 +363,12 @@ pub fn frame(world: &mut World) {
     }
     match world.get_resource_mut::<Pass>() {
         Some(mut p) => p.at = now,
-        None => world.insert_resource(Pass { at: now, food: None }),
+        None => world.insert_resource(Pass { at: now, hazards: None }),
     }
+    hazards::tick(world);
     livestock::frame(world);
     let Some(mut ai) = world.remove_resource::<Ai>() else { return };
-    let lent = food::lend(world, &mut ai);
+    let lent = hazards::lend(world, &mut ai);
     let animals = scan::animals(world);
     attach(world, &mut ai, &animals);
     let mut layers = world.remove_resource::<crate::world::layers::TerrainLayers>();
@@ -390,6 +394,7 @@ pub fn frame(world: &mut World) {
     if let Some(l) = layers {
         world.insert_resource(l);
     }
-    food::take_back(world, &mut ai, lent);
+    hazards::take_back(world, &mut ai, lent);
     world.insert_resource(ai);
+    hazards::late(world);
 }

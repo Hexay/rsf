@@ -85,14 +85,20 @@ impl GuardEnv for Predator {
         GuardEnv::owner_in_safe_zone(&self.host)
     }
 
-    // TODO(exact): NpcNoiseManager.HasPlayerSpokenNear
+    /// `NpcNoiseManager.HasPlayerSpokenNear(owner, player)` over the tick's world (an invoke's body
+    /// has none: TODO(exact), nobody spoke).
     fn has_player_spoken_near(&self, player: u64) -> bool {
-        GuardEnv::has_player_spoken_near(&self.host, player)
+        let Some(world) = self.world.as_ref() else { return false };
+        let Some(me) = world.get::<crate::entity::Networkable>(self.me).map(|n| n.id.0) else { return false };
+        super::hazards::with_read(world, |m| m.noise.has_player_spoken_near(&mut super::hazards::WorldHazards(world), me, player, 16.0)).unwrap_or(false)
     }
 
-    // TODO(exact): Senses.FindFire (NpcFireManager)
+    /// `Senses.FindFire` over the tick's world (an invoke's body has none: TODO(exact), no fire).
     fn find_fire(&mut self) -> Option<u64> {
-        GuardEnv::find_fire(&mut self.host)
+        let (Some(world), Some(ai)) = (self.world.as_ref(), self.ai.as_ref()) else { return None };
+        let sight = super::sight::ServerSight { me: Some(self.me), ..super::sight::ServerSight::new(world, ai) };
+        let mut env = super::detect::ServerDetect { sight, agent: self.host.parts.agent.as_ref(), nav: None };
+        self.host.parts.detect.find_fire(&mut env)
     }
 
     fn find_food(&mut self) -> Option<u64> {

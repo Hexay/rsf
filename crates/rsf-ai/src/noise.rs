@@ -135,7 +135,7 @@ impl NoiseManager {
         if env.now() < self.next_tick_time {
             return;
         }
-        self.next_tick_time = env.now() + f64::from(env.draw_range("Rust.Ai.Gen2.NpcNoiseManager.Tick", 4.0, 6.0));
+        self.next_tick_time = env.now() + f64::from(env.draw_range("NpcNoiseManager.Tick",4.0, 6.0));
         let now = env.now();
         let stale: Vec<u64> =
             self.recent_voice.iter().filter(|v| !env.is_valid(v.0) || now - v.1 > 1.0).map(|v| v.0).collect();

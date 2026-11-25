@@ -1,6 +1,5 @@
-//! The sense tick's detection steps on the server (rsf-ai `sense::detect`: TickFoodDetection; hearing
-//! and fire are TODO(exact), unhosted managers) over the world, the food grid (food.rs) and the
-//! brain's own agent and navmesh.
+//! The sense tick's detection steps on the server (rsf-ai `sense::detect`) over the world, the
+//! NPC managers (hazards.rs) and the brain's own agent and navmesh.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::Agent;
@@ -11,7 +10,7 @@ use rsf_ai::senses::{Facts, Senses};
 use rsf_ai::vision::{Body, Me, SightWorld};
 use rsf_nav::NavMesh;
 
-use super::food::WorldHazards;
+use super::hazards::WorldHazards;
 use super::sight::ServerSight;
 use crate::entity::{NetId, NetIndex};
 
@@ -136,8 +135,13 @@ impl DetectEnv for ServerDetect<'_> {
     }
 }
 
-/// The detection steps of one sense tick (`Sight::tick_with`'s `detect`).
-pub(super) fn run(d: &mut Detect, senses: &Senses, env: &mut ServerDetect, me: &Me) {
+/// The detection steps of one sense tick (`Sight::tick_with`'s `detect`): TickFoodDetection,
+/// TickFireDetection; true when `onFireMelee` fired. TODO(exact): TickHearing first.
+pub(super) fn run(d: &mut Detect, senses: &Senses, env: &mut ServerDetect, me: &Me) -> bool {
     let w = env.sight.world;
-    super::food::with_grid_read(w, |g| d.tick_food_detection(senses, env, me, g));
+    super::hazards::with_read(w, |m| {
+        d.tick_food_detection(senses, env, me, &m.food);
+        d.tick_fire_detection(senses, env, me, &m.fire)
+    })
+    .unwrap_or(false)
 }

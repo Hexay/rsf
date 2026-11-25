@@ -254,6 +254,8 @@ pub trait OvenEnv: Env {
     fn invoke(&mut self, _oven: &Oven, _method: &'static str, _delay: f32) {}
     /// `OnFlagsChanged` + the update mode's send, after `oven.flags` changed from `old`.
     fn flags_changed(&mut self, _oven: &Oven, _old: i32, _update: Option<Update>) {}
+    /// `SingletonComponent<NpcFireManager>.Instance.Add(this)` (`on`) / `.Remove(this)`.
+    fn npc_fire(&mut self, _oven: &Oven, _on: bool) {}
     /// `SendNetworkUpdate` without a flag change.
     fn send_update(&mut self, _oven: &Oven) {}
     /// `SendNetworkUpdate_Flags` without a flag change.

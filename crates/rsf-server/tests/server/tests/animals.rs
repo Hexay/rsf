@@ -145,7 +145,7 @@ fn a_brained_animal_drops_its_corpse_from_state_dead() {
 }
 
 fn in_food_grid(f: &Fight, id: u64) -> bool {
-    f.h.sim.world().resource::<crate::animal::brain::Ai>().food.grid.contains(&id)
+    f.h.sim.world().resource::<crate::animal::brain::Ai>().hazards.food.grid.contains(&id)
 }
 
 #[test]
@@ -169,6 +169,25 @@ fn a_corpse_dropped_inside_the_brain_pass_is_food_until_killed() {
     assert!(in_food_grid(&f, id), "BaseCorpse.ServerInit's Add reached the grid lent to the pass");
     crate::entity::kill::kill(f.h.sim.world_mut(), corpse);
     assert!(!in_food_grid(&f, id), "BaseCorpse.DestroyShared's Remove");
+}
+
+#[test]
+fn an_entity_on_fire_is_in_the_fire_grid_until_killed_and_the_managers_tick() {
+    let mut f = Fight::with(content());
+    with_brains(&mut f);
+    let (e, id) = bear(&mut f);
+    f.wait(0.25);
+    let hz = |f: &Fight| -> (bool, f64, f64) {
+        let m = &f.h.sim.world().resource::<crate::animal::brain::Ai>().hazards;
+        (m.fire.grid.contains(&id), m.fire.next_tick_time, m.noise.next_tick_time)
+    };
+    let (lit, fire_next, noise_next) = hz(&f);
+    assert!(!lit);
+    assert!(fire_next >= 4.0 && noise_next >= 4.0, "NpcManagers.Tick drew Range(4, 6): {fire_next} {noise_next}");
+    crate::base::flags::set(f.h.sim.world_mut(), e, crate::base::flags::ON_FIRE, true);
+    assert!(hz(&f).0, "OnFlagsChanged's NpcFireManager.Add");
+    crate::entity::kill::kill(f.h.sim.world_mut(), e);
+    assert!(!hz(&f).0, "DoServerDestroy's NpcFireManager.Remove");
 }
 
 #[test]

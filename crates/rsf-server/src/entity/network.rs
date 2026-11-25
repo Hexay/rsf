@@ -194,6 +194,7 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
 /// gated on `serverTickInterval`), EntityPosition to the group's subscribers, the owner
 /// included (with server occlusion: its `unoccludedSubscribers`), ReliableUnordered + Immediate.
 /// Each also `TryScheduleUpdateNetworkGroup`s — a turn alone starts the 5 s group invoke too.
+/// TODO(exact): each one's `NpcFireManager.Move` (a burning player's fire stays where it was added).
 #[crate::probe::hit]
 pub fn send_network_positions(
     mut commands: Commands,

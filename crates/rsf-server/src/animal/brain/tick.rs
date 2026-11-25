@@ -78,7 +78,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         world.entity_mut(e).insert(brain);
         return;
     }
-    if queued { super::sight::perceive(world, e, ai, grids, &mut parts, pose, now); }
+    let fire_melee = queued && super::sight::perceive(world, e, ai, grids, &mut parts, pose, now);
     let target = super::sight::target_facts(world, e, ai, &parts.senses);
     let is_critter = parts.critter.is_some();
     let mut h = Host::lend(world, e, ai, layers, parts, pose, target);
@@ -103,7 +103,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
             }
         }
         Graph::Predator(g) => {
-            let (back, w, n) = super::predator_tick::tick(world, e, ai, g, h, queued);
+            let (back, w, n) = super::predator_tick::tick(world, e, ai, g, h, queued, fire_melee);
             (h, writes, net) = (back, Some(w), n);
         }
     }

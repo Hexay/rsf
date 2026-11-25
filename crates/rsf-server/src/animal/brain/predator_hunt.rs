@@ -53,7 +53,7 @@ impl HuntEnv for Predator {
         let sight = super::sight::ServerSight { me: Some(self.me), ..super::sight::ServerSight::new(world, ai) };
         let mut env = super::detect::ServerDetect { sight, agent: self.host.parts.agent.as_ref(), nav: None };
         let detect = &self.host.parts.detect;
-        super::food::with_grid_read(world, |g| detect.find_food(&mut env, g)).flatten()
+        super::hazards::with_read(world, |m| detect.find_food(&mut env, &m.food)).flatten()
     }
 
     fn ignore_food(&mut self, id: u64) {

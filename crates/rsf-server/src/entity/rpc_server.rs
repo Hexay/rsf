@@ -166,6 +166,7 @@ pub fn broadcast_signal_from_client(world: &mut World, player: Entity, target: E
     }
     let source = world.get::<Player>(player).map_or(0, |p| p.userid);
     super::rpc::signal_broadcast(world, target, signal, &arg, source);
+    crate::animal::brain::fire::on_received_signal_server(world, target, signal);
     crate::weapons::chainsaw::on_received_signal_server(world, target, signal);
     Ok(())
 }
