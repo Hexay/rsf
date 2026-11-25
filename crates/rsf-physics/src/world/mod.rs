@@ -70,7 +70,7 @@ pub struct PhysicsWorld {
     /// The layers any static is on: a query masking all of them out skips the static BVH.
     static_layers: i32,
     static_bvh: Bvh,
-    /// Vanilla's static pruner tree: casts visit terrain and statics in its order (`pruner`).
+    /// Vanilla's static pruner tree as dumped; queries walk the `DynamicSet`'s copy, which holds our entity colliders.
     static_tree: Option<StaticTree>,
     /// `Collider.excludeLayers` of the statics that have any, by index.
     static_excludes: std::collections::HashMap<u32, i32>,
@@ -120,11 +120,13 @@ impl PhysicsWorld {
     pub fn set_static_tree(&mut self, dump: &str) -> Result<TreeStats, String> {
         let (tree, stats) = StaticTree::parse(dump, &self.statics)?;
         self.static_tree = Some(tree);
+        self.write_dynamic(|set| set.set_static_tree(self.static_tree.clone()));
         Ok(stats)
     }
 
     pub fn clear_static_tree(&mut self) {
         self.static_tree = None;
+        self.write_dynamic(|set| set.set_static_tree(None));
     }
 
     pub fn set_ocean(&mut self, ocean: Option<crate::water::Ocean>) {
@@ -237,7 +239,10 @@ impl PhysicsWorld {
     /// Drops every dynamic collider. Sims share a loaded world through an `Arc`, so one sim
     /// after another in a process (tools/fuzz) must start from none.
     pub fn clear_dynamics(&self) {
-        self.write_dynamic(|set| *set = DynamicSet::default());
+        self.write_dynamic(|set| {
+            *set = DynamicSet::default();
+            set.set_static_tree(self.static_tree.clone());
+        });
     }
 
     pub fn dynamic_count(&self) -> usize {
