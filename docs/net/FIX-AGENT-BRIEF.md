@@ -29,7 +29,7 @@ Fast paths and reasons: docs/WORKFLOWS.md (§ n).
 - `tools/botfarm repro up|run|down`. Truth: pass the world, stage in `out/truth-stage/<you>/`.
 - Never write shared out/{truth,regress,physics,building,tap-bin,plugins} in place; install by
   script (§ 5). Plugin host: branch-local.
-- Stop all you start, remove clones.
+- Stop all you start (pids gone), remove clones.
 
 ## Locks and waiting
 - `tools/locked.sh build|gate|vanilla <cmd>`: no raw flock, one hold per job. Cargo building
@@ -71,7 +71,7 @@ Fast paths and reasons: docs/WORKFLOWS.md (§ n).
 - Never rm lock or marker files under out/; rm targets as `"${x:?}"`.
 - No rebase, amend, force-push or `git stash -u` (eats `out`); merge.
 - No new ECS component or Resource (reorders sends); byte A/B wide.
-- Stable `validate` wording (cause key). `RSF_WORLD_TRUTH` must be absolute.
+- Stable `validate` wording. `RSF_WORLD_TRUTH` must be absolute.
 - Don't stop for context (§ 7). Message a named consumer directly (§ 8).
 
 ## Handover, report
