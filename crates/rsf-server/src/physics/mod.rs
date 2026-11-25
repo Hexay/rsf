@@ -154,6 +154,16 @@ pub fn attach_tree(physics: &mut Physics, path: Option<&Path>) {
     }
 }
 
+/// How entity colliders off a Rigidbody joined the world's pruner tree (research/physics/query-order.md).
+pub fn log_tree_entities(world: &bevy_ecs::prelude::World) {
+    if let Some(s) = world.get_resource::<Physics>().and_then(|p| p.world.static_tree_entities()) {
+        tracing::info!(
+            "physics: pruner tree entities: {} took a capture leaf, {} new proxies, {} capture leaves untaken",
+            s.claimed, s.created, s.unclaimed
+        );
+    }
+}
+
 impl From<Vec3> for rsf_physics::Vec3 {
     fn from(v: Vec3) -> Self {
         rsf_physics::v3(v.x, v.y, v.z)
