@@ -259,6 +259,25 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 20 (315ba6e4d + 4930b5de2): PlayServerTick's slot (item 5, behaviour)
+
+- brain/montage.rs (montage_tick + root_motion_tick moved out of host.rs): PlayServer's
+  `InvokeRepeating(PlayServerTickAction, 0, 0)` (RootMotionPlayer.cs:264) and StopServer's
+  `CancelInvoke` (:318) are `Host.montage_invokes` (env.rs play_server / stop_montage, the clip's
+  end), landed by tick.rs `land` as QueueAdd/QueueRemove of key (owner, `RootMotionPlayer.PlayServerTick`)
+  under lockstep (repeat 0 → NaN due, every frame: InvokeHandlerBase.DoTick; det-invokes logs NaN
+  dues too); invoke_actions.rs arm → `montage::run`. Without lockstep `land_due` in
+  run_late_invokes after the predators' invokes (order TODO(exact), as push 19's settled item).
+  So vanilla's order holds: FSM, agent, NPCNetworking send, then the step (a root-motion move
+  lands after the send). Livestock keeps its own step (TODO(exact) livestock/mod.rs).
+- Gotcha (4930b5de2): `run` lends the parts without take/insert of Brain; the first cut's
+  take + insert moved the table row and reordered next pass's brains (randlog same draws,
+  swapped order in 8 ai entries; ours/aitrace in 13).
+- Proof: A out/bin/cb7d0f59e, B out/bin/4930b5de2, base at 4930b5de2: control 228 same (cached
+  keys); A/B 228/228, 1912 same, statediff 0; only det-spawns.jsonl (99×), all site shifts
+  (schedule/invokes.rs:32-35, +1 line). No regress byte moves: basic animals' clips are in place,
+  wolves pinned.
+
 ## Push 19 (cb7d0f59e): the four to-checks (item 4)
 
 - Bark/Howl closure (fixed, pure): IL (`ilspycmd -il`, DOTNET_ROLL_FORWARD=Major; rsre wildcards
