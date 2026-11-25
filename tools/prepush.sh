@@ -103,7 +103,7 @@ elif [ -n "$pk" ]; then
   case $rc in
     0) echo "clippy + test build ok in $(($(date +%s) - t)) s" ;;
     11) grep -E '^(error|warning)' -A 3 "$log/clippy.txt" | head -n 20; echo "clippy FAIL ($log/clippy.txt)"; exit 1 ;;
-    12) grep -E '^error' -A 3 "$log/test-build.txt" | head -n 20; echo "test build FAIL ($log/test-build.txt)"; exit 1 ;;
+    12) grep -E '^error' -A 3 "$log/test-build.txt" | head -n 20 | cut -c1-300; echo "test build FAIL ($log/test-build.txt)"; exit 1 ;;
     *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
   esac
 else
