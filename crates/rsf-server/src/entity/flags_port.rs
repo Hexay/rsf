@@ -2,12 +2,11 @@
 //! unwired; `base::flags` stays what systems call.
 
 use bevy_ecs::prelude::*;
-use rustc_hash::FxHashMap;
 
 use crate::base::flags::{self, BROKEN, BUSY, DEBUGGING, DISABLED, LOCKED, ON, ON_FIRE, OPEN, PROTECTED, TRANSFERRING};
 use crate::building::Placed;
 use crate::entity::saved::Restored;
-use crate::entity::{NetworkDirty, Transform};
+use crate::entity::NetworkDirty;
 use crate::entity::state_port::has_flag;
 
 /// `BaseEntity.FlagsUpdateMode`.
@@ -91,27 +90,16 @@ pub fn is_transferring(world: &World, e: Entity) -> bool {
     has_flag(world,e, TRANSFERRING)
 }
 
-/// `NpcFireManager.fireGrid`: entities on fire by their x/z when added.
-#[derive(Resource, Debug, Default)]
-pub struct NpcFireManager(pub FxHashMap<Entity, (f32, f32)>);
-
-/// port: NpcFireManager.Add — TODO(exact): the grid's cell layout (`GetFiresAround`); no server
-/// host owns the manager yet (rsf-ai `hazards::FireManager`), so without one this records nothing
-/// (a resource made mid-run would shift entity ids: `entity::net_cached`'s gotcha).
+/// port: NpcFireManager.Add — the manager on `Ai` (animal::brain::fire).
 #[crate::probe::hit]
 pub fn npc_fire_add(world: &mut World, e: Entity) {
-    let p = world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
-    if let Some(mut m) = world.get_resource_mut::<NpcFireManager>() {
-        m.0.insert(e, (p.x, p.z));
-    }
+    crate::animal::brain::fire::add(world, e);
 }
 
 /// port: NpcFireManager.Remove
 #[crate::probe::hit]
 pub fn npc_fire_remove(world: &mut World, e: Entity) {
-    if let Some(mut m) = world.get_resource_mut::<NpcFireManager>() {
-        m.0.remove(&e);
-    }
+    crate::animal::brain::fire::remove(world, e);
 }
 
 /// port: BaseEntity.OnFlagsChanged — BaseEntity's own body; the subclass overrides are

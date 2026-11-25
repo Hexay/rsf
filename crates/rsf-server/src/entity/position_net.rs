@@ -46,10 +46,12 @@ pub fn network_position_tick(world: &mut World, e: Entity) {
 /// (`ShouldUpdateNetworkGroup` = `syncPosition`, true for every position ticker).
 #[crate::probe::hit(vector = skip("lockstep handler state"))]
 fn transform_changed(world: &mut World, e: Entity) {
+    crate::animal::brain::fire::move_entity(world, e);
     if world.get::<Networkable>(e).is_some() {
         super::net_cache::invalidate(world, e);
         try_schedule_update_network_group(world, e);
     }
+    crate::animal::brain::food::transform_changed(world, e);
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup — `isCallingUpdateNetworkGroup` is the invoke

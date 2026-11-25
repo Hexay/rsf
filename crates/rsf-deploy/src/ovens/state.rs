@@ -5,8 +5,8 @@ use super::slots::{can_run_with_no_fuel, cooking_temperature, find_burnable, has
 use super::{Kind, Oven, OvenEnv, Update, flags, item_flags, set_flags, traced};
 
 /// port: BaseOven.StartCooking — with fuel (or able to run without): the container at the cooking
-/// temperature, into the cook queue (both `TimeSince`s 0), `On` (SendNetworkUpdate),
-/// `UpdateIsCooking`.
+/// temperature, into the cook queue (both `TimeSince`s 0), `On` (SendNetworkUpdate), an open
+/// flame into NpcFireManager, `UpdateIsCooking`.
 pub fn start_cooking(env: &mut dyn OvenEnv, o: &mut Oven) {
     let me = o.clone();
     traced(env, "BaseOven.StartCooking", &me, &[], |env| {
@@ -19,12 +19,15 @@ pub fn start_cooking(env: &mut dyn OvenEnv, o: &mut Oven) {
         o.last_cook = now;
         o.last_cook_visuals = now;
         set_flags(env, o, &[(flags::ON, true)], Some(Update::Full));
+        if o.def.has_open_flame {
+            env.npc_fire(o, true);
+        }
         update_is_cooking(env, o);
     })
 }
 
 /// port: BaseOven.StopCooking — 15° again, every item's OnFire (else Cooking) cleared, out of the
-/// queue, `On` / `Reserved10` off (SendNetworkUpdate_Flags).
+/// queue, `On` / `Reserved10` off (SendNetworkUpdate_Flags), an open flame out of NpcFireManager.
 pub fn stop_cooking(env: &mut dyn OvenEnv, o: &mut Oven) {
     let me = o.clone();
     traced(env, "BaseOven.StopCooking", &me, &[], |env| {
@@ -38,6 +41,9 @@ pub fn stop_cooking(env: &mut dyn OvenEnv, o: &mut Oven) {
         }
         o.queued = false;
         set_flags(env, o, &[(flags::ON, false), (flags::RESERVED10, false)], Some(Update::Flags));
+        if o.def.has_open_flame {
+            env.npc_fire(o, false);
+        }
     })
 }
 

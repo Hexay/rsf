@@ -38,7 +38,8 @@ pub struct ProjectileStrike {
 }
 
 /// port: BasePlayer.OnProjectileAttack (guard `FromOwner`) — a decode failure kicks; an invalid
-/// hit is dropped (`AddViolation(projectile_penalty 0)`).
+/// hit is dropped (`AddViolation(projectile_penalty 0)`); a valid one ends in
+/// NpcNoiseManager.OnProjectileHit.
 #[crate::probe::hit]
 pub fn on_projectile_attack(
     world: &mut World,
@@ -46,7 +47,9 @@ pub fn on_projectile_attack(
     args: &[u8],
 ) -> Result<(), NetError> {
     if let Some(s) = register_hit(world, player, args)? {
+        let (at, weapon) = (s.info.hit_position_world, s.info.weapon);
         apply(world, &s.projectile, s.info, s.hits);
+        crate::animal::brain::noise::projectile_hit(world, player, at.into(), weapon);
     }
     Ok(())
 }

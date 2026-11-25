@@ -79,6 +79,7 @@ fn wolf_prefab_data() -> Result<(), String> {
     let w = &prefabs["Wolf2"];
     assert!(w.clip_length("wolf_bark").is_some_and(|l| l > 0.0) && w.clip_length("wolf_run_atk_rm_InPlace").is_some_and(|l| l > 0.0));
     assert_eq!(w.clip_length("wolf_run_atk_rm_RootMotionData"), None, "a RootMotionData plays its inPlaceAnimation");
+    assert_eq!(w.clip_length("wolf_idle_1"), Some(f32::from_bits(0x411d_5556)), "randomIdle.animations.*: by index");
     let clip = w.root_motion_clip("wolf_run_atk_rm_RootMotionData").ok_or("no in-place clip")?;
     assert_eq!((clip.name.as_str(), Some(clip.length)), ("wolf_run_atk_rm_InPlace", w.clip_length("wolf_run_atk_rm_InPlace")));
     let offset = "\"AnimPlayer.rootBoneLocalZOffset\":\"0x00000000\"";

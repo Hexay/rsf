@@ -16,6 +16,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::gather::resource::server_init(world, e);
     crate::combat::hurt::server_init(world, e);
     crate::animal::corpse::server_init(world, e);
+    crate::animal::brain::food::server_init(world, e);
     crate::animal::swimming::server_init(world, e);
     crate::npc::networking::server_init(world, e);
     crate::livestock::init::server_init(world, e);
