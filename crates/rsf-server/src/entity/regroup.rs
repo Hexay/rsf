@@ -41,6 +41,15 @@ pub fn insert_prefab_global_broadcast(world: &mut bevy_ecs::world::DeferredWorld
 /// port: BaseNetworkable.UpdateNetworkGroup
 #[crate::probe::hit]
 pub fn update_world_entity_group(world: &mut World, e: Entity) {
+    update_group(world, e, false);
+}
+
+/// `DoServerDestroy`'s `SetParent(null, true)`: `UpdateNetworkGroup` with `parentEntity` cleared.
+pub fn update_unparented_group(world: &mut World, e: Entity) {
+    update_group(world, e, true);
+}
+
+fn update_group(world: &mut World, e: Entity, unparented: bool) {
     super::network::group_update_ran(world, e);
     let Some(net) = world.get::<Networkable>(e) else {
         return;
@@ -54,8 +63,8 @@ pub fn update_world_entity_group(world: &mut World, e: Entity) {
         return;
     }
     let inherits = inherits_network_group(world, e);
-    let parent = super::networkable_port::get_parent_entity(world, e);
-    if parent.is_none() && parent_ref_set(world, e) && inherits {
+    let parent = super::networkable_port::get_parent_entity(world, e).filter(|_| !unparented);
+    if parent.is_none() && !unparented && parent_ref_set(world, e) && inherits {
         if !world.contains_resource::<crate::stability::LoadingSave>() {
             tracing::warn!("UpdateNetworkGroup: Missing parent entity {:?}", world.get::<Networkable>(e).map(|n| n.id));
             let at = world.resource::<crate::sim::SimTime>().seconds() + MISSING_PARENT_RETRY;
@@ -113,8 +122,7 @@ fn try_get_room_group(_world: &World, _e: Entity) -> Option<u32> {
     None
 }
 
-/// port: BaseEntity.EnableGlobalBroadcast — on a change, `UpdateNetworkGroup`: the global group,
-/// or back to its cell; children follow.
+/// port: BaseEntity.EnableGlobalBroadcast — on a change, `UpdateNetworkGroup`.
 #[crate::probe::hit]
 pub fn enable_global_broadcast(world: &mut World, e: Entity, wants: bool) {
     if world.get::<super::groups::GlobalBroadcast>(e).is_some() == wants {
@@ -125,11 +133,7 @@ pub fn enable_global_broadcast(world: &mut World, e: Entity, wants: bool) {
     } else {
         world.entity_mut(e).remove::<super::groups::GlobalBroadcast>();
     }
-    let group = if wants { super::visibility::GLOBAL_GROUP } else { grid_group(world, e) };
-    if switch_group(world, e, group) {
-        send_network_group_change(world, e);
-        children_follow(world, e, group);
-    }
+    update_world_entity_group(world, e);
 }
 
 /// `ShouldInheritNetworkGroup` overrides returning false (their `UpdateNetworkGroup` is not ported).
