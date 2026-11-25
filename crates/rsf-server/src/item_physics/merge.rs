@@ -53,7 +53,7 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     idle_destroy(world, from);
     a.amount = sum;
     let despawn = despawn_duration(world, &a);
-    world.entity_mut(into).insert(WorldItem(a));
+    world.entity_mut(into).insert(WorldItem::new(a));
     // Item.MarkDirty → WorldItem.OnItemDirty → DoItemNetworking.
     crate::entity::invoke_lockstep::send_item_update(world, into);
     crate::entity::invoke_lockstep::invoke(world, into, Invoke::IdleDestroy, despawn);

@@ -5,6 +5,7 @@
 
 pub mod graze;
 pub mod livestock;
+mod pre_roll;
 pub mod realtime;
 mod tick;
 mod tod;
@@ -183,6 +184,9 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
             frames.extend(&r.dts);
             continue;
         }
+        if r.clock == "frames_pre" {
+            continue;
+        }
         if r.clock == "seen" {
             join_seen(&mut out, r);
             continue;
@@ -235,7 +239,17 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
             per.entry(*id).or_default().push(tick);
         }
     }
+    let (pre_runs, pre) = pre_roll::runs(&recs);
+    let n = u32::try_from(pre.len()).unwrap_or(u32::MAX);
+    if n > 0 {
+        pre_roll::shift_save_rt(&mut out, n);
+        runs = pre_runs.into_iter().chain(runs.into_iter().map(|[at, tt]| [at + n, tt])).collect();
+        frames = pre.into_iter().chain(frames).collect();
+    }
     let mut v = ClockTicks::new(out);
+    if n > 0 {
+        v.set("frames_pre", json!(n));
+    }
     // An older capture's anchored vehicle decays alone are not the clock hooks.
     v.set("recorded", json!(recs.iter().any(|r| r.clock != crate::decay_ticks::UNTIMED)));
     if !tod_frac.is_empty() {

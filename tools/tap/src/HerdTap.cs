@@ -63,6 +63,7 @@ namespace Rsf.Tap
             var line = sb.Append(",\"s0\":").Append(RandTap.Ints(__state))
                 .Append(",\"state\":\"").Append(__instance.CurrentState.Name).Append("\"}").ToString();
             HerdLast[a.net.ID.Value] = line;
+            LastAt[a.net.ID.Value] = Time.time;
             RandTap.Write(line);
         }
 
@@ -90,6 +91,7 @@ namespace Rsf.Tap
             var line = sb.Append(",\"s0\":").Append(RandTap.Ints(before))
                 .Append(",\"state\":\"").Append(fsm.CurrentState.Name).Append("\"}").ToString();
             Gen2Last[npc.net.ID.Value] = line;
+            LastAt[npc.net.ID.Value] = Time.time;
             RandTap.Write(line);
         }
 
@@ -115,9 +117,19 @@ namespace Rsf.Tap
         // its save, long after most animals entered their state (wild Gen2 animals are not saved).
         private static readonly System.Collections.Generic.Dictionary<ulong, string> Gen2Last = new System.Collections.Generic.Dictionary<ulong, string>();
 
-        public static void Mark()
+        // Each animal's last entry's Time.time (Gen2Last's and HerdLast's): a start mark's pre-roll reaches the oldest live one.
+        private static readonly System.Collections.Generic.Dictionary<ulong, float> LastAt = new System.Collections.Generic.Dictionary<ulong, float>();
+
+        public static void Mark(string label)
         {
             if (!RandTap.OnMain) return;
+            if (label.StartsWith("start", StringComparison.Ordinal))
+            {
+                var since = float.MaxValue;
+                foreach (var kv in LastAt)
+                    if (kv.Value < since && BaseNetworkable.serverEntities.Find(new NetworkableId(kv.Key)) is BaseNPC2 n && n.IsValid()) since = kv.Value;
+                if (since < float.MaxValue) SaveClockTap.PreRoll(since);
+            }
             foreach (var kv in Gen2Last)
                 if (BaseNetworkable.serverEntities.Find(new NetworkableId(kv.Key)) is BaseNPC2 npc && npc.IsValid())
                     RandTap.Write(Gen2PhaseTap.With(WithSense(kv.Value, npc.GetComponent<SenseComponent>()), npc));

@@ -28,6 +28,8 @@ pub struct Outputs {
     pub timers: Vec<(i32, f32)>,
     pub languages: Vec<String>,
     pub dung: Option<crate::item::Item>,
+    /// `ReplaceWith`'s old animal while `TransferStateTo` runs on its replacement (`grow`).
+    pub replacing: Option<Entity>,
 }
 
 impl WorldEnv<'_> {
