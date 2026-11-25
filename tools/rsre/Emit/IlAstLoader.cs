@@ -18,11 +18,13 @@ internal sealed class IlAstLoader
 
     public DecompilerSettings Settings { get; } = new() { ThrowOnAssemblyResolveErrors = false };
 
-    public IlAstLoader(string managedDir)
+    /// <param name="searchDirs">More dirs to resolve references from (a test assembly's BCL).</param>
+    public IlAstLoader(string managedDir, string mainAssembly = "Assembly-CSharp", params string[] searchDirs)
     {
         _managedDir = managedDir;
-        _resolver = new UniversalAssemblyResolver(Path.Combine(managedDir, "Assembly-CSharp.dll"), false, null);
+        _resolver = new UniversalAssemblyResolver(Path.Combine(managedDir, mainAssembly + ".dll"), false, null);
         _resolver.AddSearchDirectory(managedDir);
+        foreach (var d in searchDirs) _resolver.AddSearchDirectory(d);
     }
 
     public DecompilerTypeSystem TypeSystem(string assembly) => Module(assembly).Ts;

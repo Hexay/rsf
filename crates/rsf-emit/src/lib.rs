@@ -4,6 +4,11 @@
 
 pub mod rt;
 
+#[cfg(feature = "check")]
+extern crate self as rsf_emit;
+#[cfg(feature = "check")]
+pub mod check;
+
 /// Prefix of the panic an unbound accessor or call raises (a vector harness counts it as "not run").
 pub const UNBOUND: &str = "emit-unbound: ";
 
@@ -15,9 +20,11 @@ pub fn unbound(what: &str) -> ! {
 }
 
 /// The object model emitted bodies see: every vanilla reference (entity, slot, collection, string,
-/// delegate, game struct) is an opaque [`Core::R`] the binding resolves.
+/// delegate, boxed value, array, game struct) is an opaque [`Core::R`] the binding resolves.
+/// A game struct's handle is a value: a field store makes a new handle (`set_T__f` returns it).
 pub trait Core {
-    type R: Copy + PartialEq + core::fmt::Debug;
+    /// `'static` so emitted closures can capture handles (`Box<dyn FnMut(&mut Self, …)>`).
+    type R: Copy + PartialEq + core::fmt::Debug + 'static;
 
     /// C# `null`.
     fn null() -> Self::R;
@@ -45,5 +52,27 @@ pub trait Core {
     /// A delegate over `target`'s method `method` (`Type.Method`), as `Invoke(Method, t)` passes it.
     fn delegate(&mut self, target: Self::R, method: &'static str) -> Self::R {
         unbound(&format!("delegate {method} ({target:?})"))
+    }
+
+    /// `box T(v)`: a new object holding `v` (a primitive, a Unity value or a struct handle); `ty`
+    /// is `T`'s reflection name (an enum keeps its own, for `ToString`).
+    fn box_<T: Copy + core::fmt::Debug + 'static>(&mut self, ty: &'static str, v: T) -> Self::R {
+        unbound(&format!("box {ty} {v:?}"))
+    }
+
+    /// `unbox.any T(o)`: the value `o` holds; vanilla throws on null or another type.
+    fn unbox<T: Copy + 'static>(&mut self, ty: &'static str, o: Self::R) -> T {
+        unbound(&format!("unbox {ty} ({o:?})"))
+    }
+
+    /// `new T[len]` (`elem` = `T`'s reflection name), every element at its default; vanilla throws
+    /// on a negative length.
+    fn new_arr(&mut self, elem: &'static str, len: i32) -> Self::R {
+        unbound(&format!("new {elem}[{len}]"))
+    }
+
+    /// `default(T)` of a game or BCL struct: every field zero.
+    fn default_of(&mut self, ty: &'static str) -> Self::R {
+        unbound(&format!("default({ty})"))
     }
 }

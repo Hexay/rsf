@@ -4958,6 +4958,10 @@ dependencies = [
 [[package]]
 name = "rsf-emit"
 version = "0.1.0"
+dependencies = [
+ "rsf-physics",
+ "rsf-unity",
+]
 
 [[package]]
 name = "rsf-farm"

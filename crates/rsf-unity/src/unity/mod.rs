@@ -8,8 +8,11 @@ pub mod matrix;
 pub mod native;
 pub mod native_vec;
 pub mod sse;
+pub mod structs;
 pub mod transform;
 pub mod vec;
+
+pub use structs::{Bounds, Matrix4x4, Ray, Vec2};
 
 use rsf_physics::{Quat, Vec3, quat, v3};
 
@@ -205,15 +208,10 @@ pub fn move_towards_v(current: Vec3, target: Vec3, max_delta: f32) -> Vec3 {
     v3(step(current.x, d.x), step(current.y, d.y), step(current.z, d.z))
 }
 
-/// port: Vector3.Normalize() — in place: zero unless the magnitude is above 1e-5.
-fn normalize_in_place(v: Vec3) -> Vec3 {
-    let n = magnitude(v);
-    if n > 1e-5 { v3((wide(v.x) / wide(n)) as f32, (wide(v.y) / wide(n)) as f32, (wide(v.z) / wide(n)) as f32) } else { Vec3::ZERO }
-}
-
 /// port: Plane..ctor(Vector3,Vector3,Vector3) — (normal, distance).
 pub fn plane3(a: Vec3, b: Vec3, c: Vec3) -> (Vec3, f32) {
-    let normal = normalize_in_place(cross_v(sub_v(b, a), sub_v(c, a)));
+    let mut normal = cross_v(sub_v(b, a), sub_v(c, a));
+    structs::normalize(&mut normal);
     // the decompile's `0f - Dot` is IL `neg`: a zero dot gives -0 (oracle rows)
     (normal, -dot_v(normal, a))
 }
