@@ -44,10 +44,13 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
 
 ## Left
 
-- SwimmingNPC.ServerSwim port in progress (animal/swim_tick.rs; truth npc_fields `SwimFields`). Census: ServerSwim
-  8.9M but UpdateDirection 7.9k — almost every call is deactivated. The swim FSM states (Drift, RoamWater,
-  Deactivate, TurtleFlee in rsf-ai predator/sea.rs graphs) aren't dispatched by the server's predator host, so
-  nothing sets `destination` or Reserved12 yet: wire them before or with ServerSwim.
+- SwimmingNPC.ServerSwim ported (animal/swim_tick.rs; truth npc_fields `SwimFields`), run only for swimmers
+  with a live `animal::brain::Brain`: none today. Sea creatures are predator classes and `prefab_of` gives
+  predators no brain (TODO there), and replays puppet the seen ones. Census: ServerSwim 8.9M vs UpdateDirection
+  7.9k, so vanilla's unwatched swimmers sit deactivated; running ours without the FSM would move them forever.
+- Next: the sea FSM states (Drift, RoamWater, Deactivate, TurtleFlee) in rsf-ai predator/dispatch.rs `unported()`
+  (fix-gen2fsm's file; coordinator cleared the hunk). Bodies need SwimFsmEnv/DriftEnv on the predator host
+  (rsf-ai animal/swimming_fsm.rs, fsm/states/generic.rs `Drift`). Inert until predator brains go live.
 
 - NPCPlayer.ServerInit (spawn_group/npc.rs `server_init`): `randomOffset` is drawn and dropped. Only the
   legacy MovementUpdate (DesiredMoveSpeed) reads it, and `NPCPlayer.TickMovement` isn't dispatched
