@@ -289,6 +289,28 @@ Before the team data: 27/17, 7/4, 14/5.
 - Left: the 9 SpawnTick SubFill calls (ServerInit 26, RollAnimalName from call 6); sheep 28038's
   end group is one cell off vanilla's (herd enter_state regroups at once); 3 sheep `curious`.
 
+## Round 10 item 3 (first snapshot, gather8-gaps-calf-s1)
+
+- Vanilla frame 55364 (tt 22.7266): console calf 24233 spawns, Spawn's SendNetworkUpdateImmediate
+  goes to conns 1, 2 (ordered, 127 B); conn 3 joins in the same frame; the gather (users 1, 2 only,
+  user 0 at 55369) flushes the calf to conns 2, 3 unordered from the spawn's cache (same 127 B,
+  `createdThisFrame` set). Ours sent conn 1 a second ordered copy and conns 2, 3 fresh ordered 124 B.
+- Cause 1 (puppet.rs): the calf's track repeats the spawn's own immediate sends as its first two
+  steps; `deliver` re-sent conn 1's and both invalidated the cache. Fix `spawn_sent`: a serialized
+  step of an in-window spawn on its first snapshot's tt, to a subscriber, while ours' cache holds,
+  is pose only (`spawn-pose` in the puppet deliveries line). The tt, not `creation_frame`: ours
+  splits that frame into several steps (cf 1526, step 1528).
+- Cause 2 (net_cache.rs/save.rs): ours' cached send re-serialized with the current clock. Vanilla's
+  ToStreamForNetwork repeats the cache's bytes, so `NetCache { time, frame }` keeps the clock it
+  serialized at and a cached send saves with it (`time`, `createdThisFrame`).
+- Result: the calf's first snapshots match vanilla's sends (order, ordered/unordered, bytes but one
+  1-ulp f32 in field 198). A/B 3c9f6f93c → 5e6fb2955, private root, 228 entries: report L1 equal on
+  all 226 DIFF entries (only ours.jsonl moves); byte-equal Entities payloads vs vanilla 186371 →
+  513806 (out/livestock/abwire.py; 129 entries better, 87 equal, 10 worse by 1–13). The worse ones
+  are sends ours caches where vanilla serialized again (decay-vehicles-s20 uid 28979: vanilla
+  ordered at every send with a new time, ours unordered): a cache-validity gap the stale clock
+  now shows, unfixed.
+
 ## Open
 
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
