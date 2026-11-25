@@ -62,6 +62,7 @@ impl Host {
             self.parts.clips[c].m.playing = false;
             self.montage_invokes.push(false);
             self.unpause(c);
+            self.sends.push(("CL_StopMontage", Vec::new()));
         }
         self.parts.clips.push(super::Clip { m: Montage::start(clip.length, speed), pauses: pause, rm });
         let id = self.parts.clips.len() - 1;
