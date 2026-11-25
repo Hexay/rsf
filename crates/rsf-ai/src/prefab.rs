@@ -10,7 +10,7 @@ use serde_json::Value;
 use crate::agent::Params;
 use crate::animal::basic::BasicParams;
 use crate::animal::critter::{self, CritterParams};
-use crate::life::record::Rec;
+use crate::life::record::{Rec, f32_hex};
 use crate::life::{self, basic_params, facts, loco};
 use crate::montage::Clip;
 use crate::motion_curves::MotionCurves;
@@ -144,12 +144,20 @@ pub fn teams(text: &str) -> HashMap<u32, String> {
 
 impl Prefab {
     /// A clip's `length` by its name, from any state record's `<field>.name` / `<field>.length`
-    /// pair (an `AnimationClip`, or a `RootMotionData`'s `inPlaceAnimation`).
+    /// pair (an `AnimationClip`, or a `RootMotionData`'s `inPlaceAnimation`), or an array
+    /// field's `<field>.*.name` / `<field>.*.length` at the same index (`animations`).
     pub fn clip_length(&self, name: &str) -> Option<f32> {
         self.states.values().find_map(|r| {
             r.pre.iter().find_map(|(k, v)| {
                 let field = k.strip_suffix(".name")?;
-                (v.as_str()? == name).then(|| r.pre_f32(&format!("{field}.length")))?
+                let length = r.pre.get(&format!("{field}.length"))?;
+                match (v, length) {
+                    (Value::Array(names), Value::Array(lengths)) => {
+                        let i = names.iter().position(|n| n.as_str() == Some(name))?;
+                        lengths.get(i).and_then(f32_hex)
+                    }
+                    _ => (v.as_str()? == name).then(|| f32_hex(length))?,
+                }
             })
         })
     }
