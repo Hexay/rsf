@@ -509,6 +509,11 @@ re-tested against the shrunk distance), then the dynamics. Without a dump the te
   UnityPlayer.so's own `sweep` (0x1f91e00) / `raycast` (0x1f92450) on a fake pruner over the dumped
   nodes (`ts`/`tr` lines) with a callback that shrinks the distance on a third of the leaves:
   100,000 queries on each of two dumps, 0 differences in visit order or final distance.
+- Tree edits (`pruner_b2`, not wired yet): the b2 tree's CreateProxy / DestroyProxy / MoveProxy
+  (b2InsertLeaf, b2FindBestSibling, b2RotateNodes, b2RemoveLeaf, pool growth). Oracle: `rsf-physics
+  b2-check --oracle <physx_oracle>` runs UnityPlayer.so's own functions on one native tree (`b*` lines,
+  allocating through a fake PxFoundation) with the same random ops and compares each proxy and a hash of
+  the whole node array: 2.1M ops, 0 differences (research/physics/query-order.md § Static b2 tree).
 - hf probes (out/events17/hf, fresh answers and tree from one boot): terrain 100 % exact; one
   `other` probe (3034, a box hit 1 ulp off: its reach comes from a mesh visited first) moves the
   other way. `probe --cast … --pruner <dump>` prints each narrow-phase visit with its reach.

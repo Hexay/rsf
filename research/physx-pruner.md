@@ -46,6 +46,7 @@ Live read confirmed type 3: the pruner is found from the Sc::Scene by its vtable
 + 0x10), PrunerExt 0x21b0 past Sc::Scene; payload word 0 = NpShape + 48. Leaf flag = node byte
 0x26 bit 2. Done: the dump (`PxPruner.cs`), the walk (native-exact), leaf matching, `World::cast`
 order (docs/physics/PHYSICS.md § Pruner order). Not done:
-- b2 insert/remove for entities spawned after the dump (`b2tree.py` in the fix-events16
-  scratchpad is a model, unverified); our entity colliders stay in the dynamic set after the tree.
+- b2 insert/remove for entities spawned after the dump: ported and oracle-checked
+  (`rsf-physics::pruner_b2`, research/physics/query-order.md § Static b2 tree), not wired; our entity
+  colliders stay in the dynamic set after the tree.
 - A bigmap dump (regress world); the dynamic AABBPruner's order (dynamic ties).

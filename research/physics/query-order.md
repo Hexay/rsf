@@ -117,11 +117,30 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
     player already had. Either way it's group-entry snapshot selection. Owner: fix-snaporder-frames (snapshot
     queues, 4cc8ccc62). Not physics.
 
-## Native b2 (static) functions, for the entity-static insert port
+## Static b2 tree (push 3, pure): `crates/rsf-physics/src/pruner_b2/`
 
-- insert 0x1f90ae0 (255 B, slot 0), first commit 0x1f90df0 (234 B), b2InsertLeaf 0x1f94630 (872 B),
-  b2FindBestSibling 0x1f934a0 (1337 B), b2RotateNodes 0x1f939e0 (3142 B), remove 0x1f94c30 (71 B).
-  Port from box2d v3 `b2_dynamic_tree.c` logic, verify with physx_oracle.c calling these on a fake pruner.
+- Ported: tree init 0x1f93280, AllocateNode 0x1f93360 (grows by half), CreateProxy 0x1f94ba0, DestroyProxy
+  0x1f94c30, MoveProxy 0x1f94c80 (remove + insert, no rotation), b2InsertLeaf 0x1f94630, b2FindBestSibling
+  0x1f934a0, b2RotateNodes 0x1f939e0, b2RemoveLeaf 0x1f949a0. Reference: box2d v3.0.0 `src/dynamic_tree.c`
+  (downloaded to out/physorder/b2/ref/, not tracked). Native vs box2d: surface area `2((dx·dy+dx·dz)+dy·dz)`,
+  leaf = flags bit 4 (not height 0), rotate ORs the enlarged bit (2) in, RemoveLeaf's refit stops at the first
+  ancestor whose recomputed box (f32 ==) and height are unchanged, FreeNode keeps the height. Unions are
+  `minss/maxss(first, second)` with the operand order kept.
+- Tree struct (pruner + 0x38): nodes +0, root +8, nodeCount +0xc, capacity +0x10, proxyCount +0x14, freeList
+  +0x18, stat counters +0x60..+0x88. Default node: c1 = c2 = parent = −1, height 0, flags 1; a leaf: c1 = user
+  data (the PrunerHandle), c2 = 0, flags 5.
+- BVHPruner slots: 0 addObjects 0x1f90ae0 (pool add 0x1f78820, then CreateProxy per added handle iff built
+  `+0xe8`), 1 removeObjects 0x1f90be0 (DestroyProxy iff built, pool remove 0x1f78960; pool empty → tree
+  released, built = 0), 2 updateObjectsAfterManualBoundsUpdates 0x1f90ca0 (MoveProxy with pool bounds),
+  3 updateObjectsAndInflateBounds 0x1f90d10 (pool bounds = new ± (max − min)·0.005, then MoveProxy), 4 commit
+  0x1f90df0 (not built and pool non-empty: init with `n + n/4 + 64`, CreateProxy in pool order, built = 1).
+  handle → proxy map at +0xc8 (size +0xd0).
+- Oracle: `rsf-physics b2-check --oracle out/unity-native/physx_oracle` (`oracle_b2.c` `b*` lines: one native
+  tree; allocations through a fake PxFoundation installed at the variable GOT 0x222d998 points to). Four box
+  modes by seed (integer grid with ties, repeated/flat boxes, world-scale ±4000, clustered); 50 % create, 20 %
+  destroy, 30 % move (a fifth to the same box); init capacity 1–80, so the pool grows. 40 seeds × 3,000 ops
+  hashed after every op, and 200 seeds × 10,000 ops (`--every 64 --seed 1000`): every proxy and every hash
+  equal. Not wired yet (§ Open / next).
 - Helpers: `<scratchpad>/physorder/vt.py <relocs.txt> <vtable>` prints vtable slots; relocs from
   `readelf -r -W UnityPlayer.so | awk '$3=="R_X86_64_RELATIVE"{print $1,$4}'`; FDE ranges from
   `readelf --debug-dump=frames`. Disassembly dumps: `<scratchpad>/physorder/{ov,aov}.s` (not tracked).
@@ -202,13 +221,24 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
     item_drop has a root Rigidbody, so their colliders now sort after statics and move in place. Not
     scored against vanilla: no idmap pairing for window-spawned items.
 
+## Capture requests (queued; need a vanilla server)
+
+1. Dynamic AABBPruner layout: extend tools/truth `PxPruner.cs` to the AABBPruner (vtable GOT 0x222e228;
+   field offsets from crates/rsf-physx SqAABBPruner.h): pool order, main tree, bucket trees, rebuild phase,
+   at a replay's window start. Fixes sja2-flamepin-s10's worse (pre-window state) and the hurt-crude knowns.
+2. Static BVHPruner dump of the regress world (`task physics:pruner` on proceduralmap.2000.2026, the bigmap
+   save): only m2 (1000.12345) has one, so regress casts stay terrain-first and the b2 port can't place
+   entity statics there.
+
 ## Open / next
 
-- Wire: entity colliders on a Rigidbody (library `on_body`/`moved_body`) into an AabbPruner (adds, moves as
-  `mark_dirty` — ours remove+re-add today: `entity/colliders.rs::move_colliders`), `after_sync` per fixed step
-  (clocks/fixed.rs), `flush_updates` before each query; overlap results ordered static pruner → dynamic.
-- Entity statics (no Rigidbody) go in Unity's BVHPruner at once (b2InsertLeaf 0x1f94630, rotate 0x1f939e0,
-  remove 0x1f94c30): not ported.
+- Wire `pruner_b2` into `StaticTree`: the dump's nodes become a `B2Tree`; entity statics (non-body dynamics)
+  CreateProxy on add, DestroyProxy on remove, slot 3 (inflate + MoveProxy) on move; casts walk them in the
+  tree, overlaps sort static hits by child1-first DFS position. Only worlds with a dump change (m2).
+  TODO(exact): the dump's own entity leaves are the capture's, not ours.
+- AABBTree ray walk order for bodies (GuAABBTreeQuery.h:165-245 `AABBTreeRaycast`, the bucket pruner's
+  raycast/sweep): needs node boxes + refit in `pruner_aabb::tree`, `Gu::RayAABBTest`; oracle: extend
+  crates/rsf-physx cpp/pruner_oracle.cpp with raycast/sweep and a distance-shrinking callback.
 
 ## Files read
 
