@@ -24,7 +24,7 @@ default = []
 steam = ["dep:steamworks", "dep:steamworks-sys"]
 # `+rsf.physx 1`: dropped items as PhysX 4.1.2 bodies (builds PhysX from source; research/physx-spike.md).
 physx = ["dep:rsf-physx"]
-# `rsre emit` core binding: generated bodies from out/emit/rsf-server-core (untracked) over the ECS (src/emit, research/emit/CORE.md)
+# `rsre emit` ECS binding: generated bodies from out/emit/rsf-server-vectors (untracked) over the ECS (src/emit, research/emit/CORE.md)
 emit = ["dep:rsf-emit"]
 
 [dependencies]

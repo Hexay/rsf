@@ -5,18 +5,32 @@
 
 mod combat;
 mod entity;
+mod net;
 mod player;
+mod transform;
 
 use bevy_ecs::prelude::{Entity, World};
 use rsf_emit::{Core, unbound};
 
+pub use net::subscribers;
+
 /// A vanilla reference as emitted code holds it: an entity is its ECS id, whatever its class
-/// (BaseNetworkable … BasePlayer); classes are checked against truth's type chain.
+/// (BaseNetworkable … BasePlayer); classes are checked against truth's type chain. The other
+/// handles name an engine object by the entity that owns it.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum H {
     Null,
     Ent(Entity),
     Str(&'static str),
+    /// Its `transform` / `_transformHandle`.
+    Tf(Entity),
+    /// Its `net` (`Network.Networkable`).
+    Net(Entity),
+    /// Its `net.group`.
+    Group(Entity),
+    /// Its `net.group.subscribers`.
+    Subs(Entity),
+    Conn(crate::net::ConnId),
 }
 
 impl H {
@@ -49,8 +63,8 @@ impl<'w> EcsCx<'w> {
     pub fn alive(&self, h: H) -> bool {
         match h {
             H::Null => false,
-            H::Ent(e) => self.world.get_entity(e).is_ok(),
-            H::Str(_) => true,
+            H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) => self.world.get_entity(e).is_ok(),
+            H::Str(_) | H::Conn(_) => true,
         }
     }
 

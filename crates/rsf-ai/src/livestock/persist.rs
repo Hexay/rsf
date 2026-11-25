@@ -128,6 +128,13 @@ impl Livestock {
     /// rsf-server's (`livestock::lead`).
     pub fn load(&mut self, env: &mut impl PersistEnv, s: &Saved) {
         env.load_timers();
+        // LoadFamiliarity sits between LoadName and LoadHome in vanilla; it touches neither
+        env.load_familiarity(s);
+        self.load_saved(s);
+    }
+
+    /// `Load`'s own fields from `s`: needs, mother, father, name, home, condition.
+    pub fn load_saved(&mut self, s: &Saved) {
         if let Some(list) = &s.needs {
             for (i, &(value, tick)) in list.iter().enumerate().take(self.needs.len()) {
                 self.needs[i] = value;
@@ -139,7 +146,6 @@ impl Livestock {
         self.herd.mother = (s.mother != 0).then_some(s.mother);
         self.father = s.father;
         self.load_name(s);
-        env.load_familiarity(s);
         self.load_home(s);
         self.load_condition(s);
     }

@@ -22,6 +22,19 @@ impl T_BaseNetworkable for EcsCx<'_> {
         let e = self.e(this);
         network::send_network_update(self.world, e);
     }
+
+    fn BaseNetworkable__net(&mut self, this: H) -> H {
+        let e = self.e(this);
+        if self.world.get::<crate::entity::Networkable>(e).is_some() { H::Net(e) } else { H::Null }
+    }
+
+    fn BaseNetworkable___transformHandle(&mut self, this: H) -> H {
+        H::Tf(self.e(this))
+    }
+
+    fn BaseNetworkable__get_UseParallelSaves(&mut self) -> bool {
+        crate::entity::networkable_groups_port::use_parallel_saves()
+    }
 }
 
 impl T_BaseNetworkableEx for EcsCx<'_> {

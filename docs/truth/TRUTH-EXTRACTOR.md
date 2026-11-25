@@ -86,6 +86,7 @@ game code.
 | `RandomUsernames.json` | Not the mod's: the run script copies the install's `StreamingAssets/RandomUsernames.json` (`Facepunch.RandomUsernames`, firstpass; a player corpse's `streamerName`). Read by `truth::usernames` (optional). | 5163 |
 | `LivestockNames*.json` | Not the mod's: the run script copies the install's `StreamingAssets/LivestockNames*.json` (`LivestockNames.ReadPack`'s name packs, en + 7 locales). Never commit them. | 8 files |
 | `livestockspecials.json` | `LivestockDump.cs`: `LivestockSpecialTable.Instance`'s fields (`Entries`, `Crosses`), `present: false` when the asset doesn't load. Read by `truth::livestock_specials` onto `Prefabs` (optional). | 11 entries |
+| `livestockspecies.json` | `LivestockDump.cs`: each `LivestockSpecies` a LivestockAnimal prefab's `Species` names (`AdultFemale`/`AdultMale`/`ChildFemale`/`ChildMale` paths, `SaleValueScale`), keyed by the asset ref entities.json writes. Read by `truth::livestock_species` onto `Prefabs` (optional: without it an infant never grows). `RSF_TRUTH_ONLY=livestockspecies`. | 2 |
 | `manifest.json` | The build id, `Rust.Protocol` read by reflection (these are consts, so compiled values would come from the build the mod was compiled against), `BuildInfo.Current`, Unity version, manifest CRC, worldsize/seed, per-file counts, errors, and UTC timestamps. | — |
 
 ## Oracle (`src/Oracle*.cs`, `data/oracle/`)

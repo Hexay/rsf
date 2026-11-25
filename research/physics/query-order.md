@@ -282,7 +282,14 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
 
 ## Open / next
 
-- Pruner dump of the regress world 2000.2026 (`task physics:pruner` recipe on its map + save), staged.
+- Regress-world dump (`task physics:pruner` recipe on out/m2-26139947-2000's map + save, private clone):
+  staged out/physics-stage/physorder/26139947/pruner.2000.2026.txt (44,172 leaves; on boot 30,300 matched,
+  777 unmatched, 3,754 statics outside; entities 8,768 claimed, 228 capture leaves untaken). Install:
+  out/physics-stage/physorder/install.sh. A/B with the tree, fit in (out/physorder/tree-ab2, A = 9daada668
+  without it): 8 DIFF, all equal totals; the moved bytes are same-frame EntityDestroy order, equal
+  inversions to vanilla. The first run panicked in `near` (a 1e30 pose's saturated cell): 9daada668.
+- `<=` on the tree (out/physorder/tie-tree-ab, both sides on the tree): 42 DIFF, totals equal; EntityPosition
+  positions in vanilla's tap 4161 (fit) vs 370 (`<=`), 37 entries fit closer, 1 `<=`. Worse: the fit stays.
 - Overlaps don't interleave statics with entity colliders as BVHPruner's walk would.
 - Box sweeps and trigger casts still take body colliders in overlap order (`sweep_triggers`, the box
   sweep's `near_box`): the same walk with the box's ShapeData AABB.

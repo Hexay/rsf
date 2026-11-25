@@ -50,6 +50,14 @@ fn entity_tree() -> StaticTree {
 }
 
 #[test]
+fn an_entity_collider_far_off_the_map_gets_a_new_proxy() {
+    let mut t = entity_tree();
+    let far = ball(1e30);
+    t.add_entity(4, &far, &far.geom.aabb());
+    assert_eq!(t.entities.created, 1);
+}
+
+#[test]
 fn an_entity_collider_takes_the_captures_leaf_else_a_new_proxy() {
     let mut t = entity_tree();
     let (a, b) = (ball(6.0), ball(-30.0));
