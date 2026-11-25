@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_ai::animal::syncvars::SyncRead;
-use rsf_ai::livestock::{AgeStage, Livestock};
+use rsf_ai::livestock::{Acquaintance, AgeStage, Livestock};
 use rsf_ai::livestock::specials::Specials;
 use rsf_ai::livestock::syncvars::LivestockSyncEnv;
 use rsf_ai::math::V3;
@@ -56,6 +56,18 @@ pub(super) fn loaded(world: &mut World, e: Entity, specials: &mut Specials) -> O
     let mut env = WorldEnv { world, e, night: false, writes: false, pre_spawn: false, out: Outputs::default() };
     let mut r = bytes.as_deref().map(|b| Reader(NetReader::new(b)));
     l.auto_load(&mut env, specials, r.as_mut().map(|r| r as &mut dyn SyncRead));
+    Some(l)
+}
+
+/// `e` as a timer's `Fire` reads it: [`loaded`], then the needs, acquaintances,
+/// `conditionUnsentHealth` and `DecayStarted` as they stand now.
+pub(super) fn live(world: &mut World, e: Entity) -> Option<Livestock> {
+    let mut l = loaded(world, e, &mut Specials::default())?;
+    l.needs = crate::clocks::needs(world, e).iter().map(|n| n.0).collect();
+    let known = super::familiarity::acquaintances(world, e);
+    l.acquaintances = Some(known.iter().map(|a| Acquaintance { user_id: a.user_id, seconds: a.seconds }).collect());
+    l.life.condition_unsent_health = super::condition::unsent_health(world, e);
+    l.decay_started = super::age::decay_started(world, e);
     Some(l)
 }
 

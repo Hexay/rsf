@@ -259,6 +259,66 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 26: ai9-bears recaptured with the Wolf2FSM roam home (data)
+
+- Capture: private clone 26139947-gen2fsm, `BOTFARM_REPRO_RUN=gen2fsm-ai9`, push 25's tap, stag/boar/
+  polarbear killed over RCON just before each `repro run data/repro/hunt-bears.txt --reset`. Three runs:
+  r1 no bear death; r2 1 bear (+3 boars), Wolf2 Roam home 72/72; r3 0 bears. Pinned r2 (coordinator:
+  one bear death plus wolf homes is enough).
+- Pinned in the private root out/gen2fsm/stage-ai9 (own out/regress, data/regress) with master
+  3f79bf0d0's binary, `RSF_REGRESS_FRAME_GRID=1` (then `frame_grid = true`, as the old entry): 30/90
+  differ, 32 state≠, 13 causes. det-twice: 0 of 1 differ (out/gen2fsm/det-ai9).
+- Install: out/gen2fsm/recap/install-ai9-bears-r2.sh (coordinator, before the wave's regress).
+- A/B (scratch wolf-ai9.sh, master binary; out/gen2fsm/wolf-ai9/), aicmp:
+  - old off 98/142 states, roams 51/57; old `+rsf.wolf.live 1` 119/178, 58/65.
+  - new off 216/245, 108/109; new on 254/292, 119/120.
+  - Wolves' own aicmp lines: old 2 wolves 21/36 states, roam Δ 7/8 (27878's 25.17 m: no home);
+    new 4 wolves 34/47, roam Δ 9/9 at 0.00.
+  - Left on the new capture: strays (26185 Roam 3.5 m, 26186/26187 Approach 2.7 m) and 26188's
+    state times running ~0.5 s early (1/7 matched).
+
+## Push 25 (0ae339747): HerdTap roam home for every Gen2 FSM (tap only)
+
+- HerdTap.cs `RoamOf`: the FSM's public `roam` field (BasicAnimalFsm, CritterAnimalFSM, Wolf2FSM,
+  TigerFSM, CrocodileFSM; cached per type) instead of `BasicAnimalFsm.roam` alone. Replay side
+  unchanged: `restore::enter_predator` already reads `home`.
+- Tap det A/B (scratch tap-ab.sh: tools/determinism-run.sh on the private clone
+  26139947-gen2fsm-det, TAP_BIN under out/gen2fsm/tapab/, master 40861a49a's tap vs this branch
+  merged with it, so only HerdTap.cs differs):
+  - m2 save, 3200 frames: rand.jsonl 17695/17695 lines identical after removing wall-time fields
+    (line `t`, `rt`/`drts`, frames' `f`, the tt-0 boot frames record); det.jsonl per-frame hashes
+    identical (wall/start aside). That run has no wolf or critter roam: home lines 28 = 28.
+  - bigmap (ai9-bears' window.sav), 9600 frames: the save isn't run-to-run deterministic (the
+    streams part at line 7686, ItemBasedFlowRestrictor decay), so by kind: the same 53 record
+    kinds with the same key sets (one more kind in the run with the tap fix, State_Circle.OnStateEnter, from the
+    streams parting); Roam entries with `home`: BasicAnimalFsm 541/541 vs 522/522, Wolf2FSM 0/75
+    vs 56/56.
+- `tools/ab-needed.sh`: skip (no port fn the replay runs).
+
+## Push 24 (6bda14ec8): entry pins from gen2_state s0 (behaviour)
+
+- HerdTap `gen2_state` (HerdTap.cs `StatePrefix`/`StatePostfix` on FSMComponent.SetState) records
+  `Random.state` before each SetState. entry_pins.rs: a restored brain keeps its later records
+  (`restore::Entry::later`, mark rewrites deduped); at each outermost SetState
+  (`fsm::Host::set_state_begin`) naming the next record's state, the SetState's draws come from its
+  `s0`: State_PlayRandomAnimation's `ArrayEx.GetRandom` (in no rand record), exit and guard draws.
+  A recorded site draws its pinned call (`rand::pinned`, so its calls stay in order) and the
+  stream resyncs to the call's `s1`. Ours entering another state ends the animal's pins (info log
+  `entry pins end`: the first divergence). Restore entries keep all-forced draws (`Forced::restore`).
+- Default A/B (A bfec347c7, B 0b8a8edbc): control 2002 same; A/B 227/228 (livestock-spawninit
+  missing both sides: its shared rand.jsonl was re-pinned elsewhere), 1974 same, DIFF randlog 13 /
+  aitrace 8 / ours 7, all AI entries, statediff 0. Randlog: the entries' unpinned `sim` draws
+  (GetRandom, unrecorded TrySetRoamDestination/RandomChance calls) now come from s0. aicmp per
+  entry, state entries matched A → B unchanged in all 13; roam destinations < 1 cm: ai10-critters
+  40 → 41/43, ai5-roam-warm 27 → 29/58, ai8-roam2 71 → 72/77, ai9-bears 49 → 51/57, others equal.
+- Opt-in `rsf.wolf.live` (ai9-bears): all animals 106 → 119/178; wolf 27879 16/16 entries (was 4);
+  27878 5/20, the 2nd roam's destination 25 m off (next section).
+- Wolf 27878's 2nd roam: same radius as vanilla's (13.67 m: the distance draw matches), another
+  direction. HerdTap wrote `home` for BasicAnimalFsm only, so a restored wolf's roam home is ours'
+  first roam; vanilla's later roams all head one way (south-west), as `State_Roam`'s away-from-home
+  scoring (`homeRadius` 50) does. Fix: HerdTap records every FSM's `roam` home (0ae339747, not in
+  this push); ai9-bears needs a recapture with it.
+
 ## Push 23 (3f4c59968): ScientistNPC2 bench brain (pure)
 
 - Vanilla NPCNetworking.Tick (NPCNetworking.cs:40) reads `Senses.GetEyeTransform`,

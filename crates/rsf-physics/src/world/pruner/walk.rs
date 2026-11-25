@@ -4,7 +4,8 @@
 //! children passing, child1 goes first when `dot(c2 − c1, dir) > 0`; the other is pushed and
 //! re-tested against the shrunk distance when popped.
 
-use super::{Leaf, Node, StaticTree};
+use super::{Leaf, StaticTree};
+use crate::pruner_b2::{B2Node, NULL};
 use crate::math::Vec3;
 
 type V = [f32; 3];
@@ -49,7 +50,7 @@ impl Query {
     }
 
     /// The node box grown by the query extents: (min, max), and whether the segment passes it.
-    fn test(&self, n: &Node) -> (V, V, bool) {
+    fn test(&self, n: &B2Node) -> (V, V, bool) {
         let m = lanes(|i| n.min[i] - self.e[i]);
         let mx = lanes(|i| n.max[i] + self.e[i]);
         let ext = lanes(|i| (mx[i] - m[i]) * 0.5 + self.e[i]);
@@ -99,15 +100,19 @@ impl StaticTree {
     }
 
     fn walk_query(&self, mut q: Query, mut dist: f32, mut leaf: impl FnMut(u32, Leaf) -> Option<f32>) {
-        let mut stack = vec![self.root];
+        if self.tree.root == NULL {
+            return;
+        }
+        let nodes = &self.tree.nodes;
+        let mut stack = vec![self.tree.root as u32];
         while let Some(mut i) = stack.pop() {
-            if !q.test(&self.nodes[i as usize]).2 {
+            if !q.test(&nodes[i as usize]).2 {
                 continue;
             }
             loop {
-                let n = &self.nodes[i as usize];
-                if n.leaf != Leaf::Inner {
-                    if let Some(d) = leaf(i, n.leaf)
+                let n = &nodes[i as usize];
+                if n.is_leaf() {
+                    if let Some(d) = leaf(i, self.leaves[i as usize])
                         && d < dist
                     {
                         dist = d;
@@ -115,16 +120,17 @@ impl StaticTree {
                     }
                     break;
                 }
-                let (m1, x1, p1) = q.test(&self.nodes[n.c1 as usize]);
-                let (m2, x2, p2) = q.test(&self.nodes[n.c2 as usize]);
+                let (c1, c2) = (n.c1 as u32, n.c2 as u32);
+                let (m1, x1, p1) = q.test(&nodes[c1 as usize]);
+                let (m2, x2, p2) = q.test(&nodes[c2 as usize]);
                 i = match (p1, p2) {
                     (true, true) => {
                         let first = child1_first(&q, (m1, x1), (m2, x2));
-                        stack.push(if first { n.c2 } else { n.c1 });
-                        if first { n.c1 } else { n.c2 }
+                        stack.push(if first { c2 } else { c1 });
+                        if first { c1 } else { c2 }
                     }
-                    (true, false) => n.c1,
-                    (false, true) => n.c2,
+                    (true, false) => c1,
+                    (false, true) => c2,
                     (false, false) => break,
                 };
             }

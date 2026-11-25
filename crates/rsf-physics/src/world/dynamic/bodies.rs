@@ -3,8 +3,8 @@
 
 use std::sync::{Mutex, PoisonError};
 
-use crate::math::Aabb;
-use crate::pruner_aabb::{AabbPruner, Box3, Handle};
+use crate::math::{Aabb, Vec3};
+use crate::pruner_aabb::{AabbPruner, Box3, Handle, sphere_sweep_box};
 
 /// `PxSceneDesc::dynamicTreeRebuildRateHint` as Unity sets it (UnityPlayer.so 26139947 rodata 0x15be20).
 const REBUILD_RATE_HINT: u32 = 100;
@@ -66,6 +66,20 @@ impl Bodies {
         self.inner.lock().unwrap_or_else(PoisonError::into_inner).pruner.flush_updates();
     }
 
+    /// PhysX:AABBPruner.raycast / sweep (a sphere's pruner box when `radius` > 0), after the query's
+    /// `flushUpdates`: `hit(slot index, distance)` in the pruner's order, which may shrink the distance.
+    pub(crate) fn cast(&self, origin: Vec3, dir: Vec3, mut dist: f32, radius: f32, hit: impl FnMut(u64, &mut f32)) {
+        let mut guard = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        guard.pruner.flush_updates();
+        let (o, d) = ([origin.x, origin.y, origin.z], [dir.x, dir.y, dir.z]);
+        if radius > 0.0 {
+            let (centre, extents) = sphere_sweep_box(o, radius);
+            guard.pruner.cast(centre, d, &mut dist, Some(extents), hit);
+        } else {
+            guard.pruner.cast(o, d, &mut dist, None, hit);
+        }
+    }
+
     /// Orders slot indices of body colliders as the pruner's overlap reports them, after its
     /// `flushUpdates` (which a query runs first).
     pub(crate) fn sort(&self, ids: &mut [u32]) {
@@ -107,6 +121,33 @@ mod tests {
         let mut v = Vec::new();
         p.visit(|o| v.push(o));
         v
+    }
+
+    #[test]
+    fn casts_meet_bodies_in_the_pruners_ray_order() {
+        let w = PhysicsWorld::new(None, Vec::new());
+        let f = QueryFilter::mask(bit(layer::PLAYER_SERVER));
+        let mut reference = AabbPruner::new(super::REBUILD_RATE_HINT);
+        let mut handles = Vec::new();
+        for i in 0..60u64 {
+            let c = ball(v3((i * 37 % 61) as f32 - 30.0, (i % 3) as f32 * 0.3, (i * 11 % 7) as f32 * 0.2), i + 1);
+            reference.add(super::bounds(&c.geom.aabb()), i + 1);
+            handles.push(w.add_dynamic_body(c));
+            if i % 9 == 0 {
+                w.dynamic_after_sync();
+                reference.after_sync();
+            }
+        }
+        reference.flush_updates();
+        let (origin, dir) = ([-40.0, 0.3, 0.6], [1.0, 0.0, 0.0]);
+        let mut want = Vec::new();
+        reference.cast(origin, dir, &mut 100.0, None, |o, _| want.push(o));
+        let mut hits = Vec::new();
+        w.raycast_all(v3(origin[0], origin[1], origin[2]), v3(dir[0], dir[1], dir[2]), 100.0, &f, &mut hits);
+        let got: Vec<u64> = hits.iter().map(|h| h.owner).collect();
+        want.retain(|o| got.contains(o));
+        assert!(got.len() > 10);
+        assert_eq!(got, want);
     }
 
     #[test]

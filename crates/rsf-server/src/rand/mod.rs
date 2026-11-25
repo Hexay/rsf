@@ -91,6 +91,14 @@ pub fn recorded(world: &World, site: &str) -> bool {
     world.get_resource::<Draws>().is_some_and(|d| d.sites.contains_key(site))
 }
 
+/// `site`'s pinned draw alone (`None`: no recorded call of it to draw from) and the state after it.
+#[track_caller]
+pub fn pinned<R>(world: &mut World, site: &str, pin: impl FnOnce(&mut UnityRandom) -> R) -> Option<(R, [u32; 4])> {
+    let (r, call, s0, s1) = world.get_resource_mut::<Draws>()?.draw(site, pin)?;
+    log::record(world, site, Gen::Pin(call), s0, s1, Location::caller());
+    Some((r, s1))
+}
+
 /// `site`'s pinned draw when the recording has its calls, else [`sim_draw`] under lockstep fill
 /// key `key` (the census names the innermost vanilla method, recordings the outer one).
 fn draw_keyed<R>(

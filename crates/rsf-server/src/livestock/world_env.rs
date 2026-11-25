@@ -20,13 +20,14 @@ pub struct WorldEnv<'a> {
     pub out: Outputs,
 }
 
-/// `ServerInit`'s traffic with the host (`spawn_env`): queued sync var ids and started timers out,
-/// `Translate.allServerLanguages` in.
+/// `ServerInit`'s and the timers' traffic with the host (`spawn_env`): queued sync var ids and
+/// started timers out, `Translate.allServerLanguages` in, SpawnDung's created item until its Drop.
 #[derive(Debug, Default)]
 pub struct Outputs {
     pub queued: Vec<u8>,
     pub timers: Vec<(i32, f32)>,
     pub languages: Vec<String>,
+    pub dung: Option<crate::item::Item>,
 }
 
 impl WorldEnv<'_> {
