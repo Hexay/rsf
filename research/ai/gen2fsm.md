@@ -259,6 +259,30 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 24 (6bda14ec8): entry pins from gen2_state s0 (behaviour)
+
+- HerdTap `gen2_state` (HerdTap.cs `StatePrefix`/`StatePostfix` on FSMComponent.SetState) records
+  `Random.state` before each SetState. entry_pins.rs: a restored brain keeps its later records
+  (`restore::Entry::later`, mark rewrites deduped); at each outermost SetState
+  (`fsm::Host::set_state_begin`) naming the next record's state, the SetState's draws come from its
+  `s0`: State_PlayRandomAnimation's `ArrayEx.GetRandom` (in no rand record), exit and guard draws.
+  A recorded site draws its pinned call (`rand::pinned`, so its calls stay in order) and the
+  stream resyncs to the call's `s1`. Ours entering another state ends the animal's pins (info log
+  `entry pins end`: the first divergence). Restore entries keep all-forced draws (`Forced::restore`).
+- Default A/B (A bfec347c7, B 0b8a8edbc): control 2002 same; A/B 227/228 (livestock-spawninit
+  missing both sides: its shared rand.jsonl was re-pinned elsewhere), 1974 same, DIFF randlog 13 /
+  aitrace 8 / ours 7, all AI entries, statediff 0. Randlog: the entries' unpinned `sim` draws
+  (GetRandom, unrecorded TrySetRoamDestination/RandomChance calls) now come from s0. aicmp per
+  entry, state entries matched A → B unchanged in all 13; roam destinations < 1 cm: ai10-critters
+  40 → 41/43, ai5-roam-warm 27 → 29/58, ai8-roam2 71 → 72/77, ai9-bears 49 → 51/57, others equal.
+- Opt-in `rsf.wolf.live` (ai9-bears): all animals 106 → 119/178; wolf 27879 16/16 entries (was 4);
+  27878 5/20, the 2nd roam's destination 25 m off (next section).
+- Wolf 27878's 2nd roam: same radius as vanilla's (13.67 m: the distance draw matches), another
+  direction. HerdTap wrote `home` for BasicAnimalFsm only, so a restored wolf's roam home is ours'
+  first roam; vanilla's later roams all head one way (south-west), as `State_Roam`'s away-from-home
+  scoring (`homeRadius` 50) does. Fix: HerdTap records every FSM's `roam` home (0ae339747, not in
+  this push); ai9-bears needs a recapture with it.
+
 ## Push 23 (3f4c59968): ScientistNPC2 bench brain (pure)
 
 - Vanilla NPCNetworking.Tick (NPCNetworking.cs:40) reads `Senses.GetEyeTransform`,
