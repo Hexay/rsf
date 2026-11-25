@@ -273,6 +273,21 @@ Before the team data: 27/17, 7/4, 14/5.
   non-LIVE fill spawns `claim` their pin uid like `spawn_group::create_in`.
 - Pin from a private cwd out/livestock/pcwd (data reflink copy, out/* symlinked, own out/regress);
   install script out/livestock/recap/install-lsspawn-r5.sh (r4 backup beside it).
+- Pushed (0ff25dd94..b57e07e46, r5 toml 6bd895498): fill calls align with vanilla's populations
+  (0–43, Sheep 39) once a labelled spill keeps its call live (rand/draws.rs `generator`); each
+  SubFill call's spawns take that call's recorded uids (`subfill_ids`, tools/replay draws.rs); a
+  seen spawn takes its pin's prefab/pose (`claim::claim_uid`), an unseen sheep its herd FSM's
+  `WaitForNavMesh` pose (`herd::spawn_pose`: ours' own cluster pose put 8 sheep in the viewer's cell,
+  sent then destroyed); spawns past the recorded ones aren't placed (TODO(exact)).
+- livestock-spawninit vs master: 3→2/46 differ (extra `destroy sheep` ×8 and `client_treespawned`
+  gone), 65 missing → 0, state≠ 117→416 (accepted): the 25 fill sheep pair and lack the whole
+  livestockAnimal save record (needs, homePosition, lineStem, nameLocale, timers = item 5), newly
+  paired modular cars differ in pose/physics. randdiff: ServerInit 1→25/26 pinned (26th: a later
+  SpawnTick fill), SubFill 0→44/53, RollAllele/RollMarker/Draw/InitSleep/StartDungTimer all pinned.
+  All-entries A/B in the private root: only livestock-spawninit's outputs move (pins.json gains
+  `subfill_ids`, coverage one more instrumented fn everywhere).
+- Left: the 9 SpawnTick SubFill calls (ServerInit 26, RollAnimalName from call 6); sheep 28038's
+  end group is one cell off vanilla's (herd enter_state regroups at once); 3 sheep `curious`.
 
 ## Open
 
