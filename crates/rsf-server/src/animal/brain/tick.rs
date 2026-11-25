@@ -108,7 +108,8 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
             }
         }
         Graph::Predator(g) => {
-            let (back, w, n) = super::predator_tick::tick(world, e, ai, g, h, queued, fire_melee);
+            let ticking = super::predator_tick::Ticking { queued, fire_melee, restore: restore.as_ref() };
+            let (back, w, n) = super::predator_tick::tick(world, e, ai, g, h, ticking);
             (h, writes, net) = (back, Some(w), n);
         }
     }

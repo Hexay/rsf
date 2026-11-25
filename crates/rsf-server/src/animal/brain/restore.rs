@@ -13,7 +13,7 @@ use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::tick::Frame;
-use rsf_ai::fsm::Fsm;
+use rsf_ai::fsm::{Fsm, StateId};
 
 use super::host::Host;
 use crate::clocks::pins::{ClockPins, Tick};
@@ -153,6 +153,57 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
         h.parts.bodies.set_home(r, bits(home));
     }
     let entered = f64::from(f32::from_bits(tt));
+    let saved = seed(h, e, entered, pos);
+    let now = std::mem::replace(&mut h.now, entered);
+    h.forced = Some(UnityRandom::from_state(s0));
+    fsm.set_state(h, id, (), None);
+    h.forced = None;
+    // captures before HerdTap's `home` lose the roam's away-from-home scoring: vanilla's pick stands
+    if let (None, Some(t), "Roam", Some(a), Some(nav)) = (rec.home, rec.target, name, &mut h.parts.agent, &h.nav)
+        && a.following
+        && !rsf_ai::math::approx_eq(a.destination(), bits(t))
+    {
+        a.retarget(nav, bits(t), entered as f32);
+    }
+    h.now = now;
+    if let Some((hist, ticks)) = clock(fsm, e, entered) {
+        super::restore_ticks::restore_checks(fsm, &hist, &ticks);
+    }
+    super::restore_ticks::apply_mark(fsm, rec);
+    if let (Some(c), Some(b)) = (&mut h.parts.critter, rec.interest) {
+        c.mind.last_interest = f32::from_bits(b);
+    }
+    walk(h, e, saved);
+}
+
+/// [`enter`] for a predator graph `fsm` over `p` (its bodies lent): the same entry, the predator
+/// Roam body's home. Wolf2 has no `Trans_NoPlayerConnectionsInRange`, so no checks to restore.
+pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut super::predator::Predator, e: &Entry) {
+    let rec = &e.rec;
+    let (Some(name), Some(s0), Some(tt), Some(pos)) = (rec.state.as_deref(), rec.s0, rec.tt, rec.pos) else { return };
+    if name == "Dead" {
+        return;
+    }
+    let Some(id) = fsm.find(name) else { return tracing::warn!("ai restore: no state {name}") };
+    if let Some(home) = rec.home {
+        p.bodies.set_roam_home(bits(home));
+    }
+    let entered = f64::from(f32::from_bits(tt));
+    let saved = seed(&mut p.host, e, entered, pos);
+    let now = std::mem::replace(&mut p.host.now, entered);
+    p.host.forced = Some(UnityRandom::from_state(s0));
+    fsm.set_state(p, id, Default::default(), None);
+    p.host.forced = None;
+    p.host.now = now;
+    clock(fsm, e, entered);
+    super::restore_ticks::apply_mark_clock(fsm, rec);
+    walk(&mut p.host, e, saved);
+}
+
+/// The host side of an entry at `entered`: the pinned navmesh exit, the senses' target and tick
+/// phase, the agent warped to the entry's pose; the pose it had.
+fn seed(h: &mut Host, e: &Entry, entered: f64, pos: [u32; 3]) -> Option<rsf_ai::math::V3> {
+    let rec = &e.rec;
     h.parts.nav_ready_at = e.nav_ready;
     if let Some(t) = rec.other {
         h.parts.senses.target = Some(t);
@@ -171,31 +222,27 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
             a.rotation = [q.x, q.y, q.z, q.w];
         }
     }
-    let now = std::mem::replace(&mut h.now, entered);
-    h.forced = Some(UnityRandom::from_state(s0));
-    fsm.set_state(h, id, (), None);
-    h.forced = None;
-    // captures before HerdTap's `home` lose the roam's away-from-home scoring: vanilla's pick stands
-    if let (None, Some(t), "Roam", Some(a), Some(nav)) = (rec.home, rec.target, name, &mut h.parts.agent, &h.nav)
-        && a.following
-        && !rsf_ai::math::approx_eq(a.destination(), bits(t))
-    {
-        a.retarget(nav, bits(t), entered as f32);
-    }
-    h.now = now;
+    saved
+}
+
+/// The FSM clock after the entry: vanilla's ticks over the recorded frames when the history maps
+/// onto `fsm`'s states (returned with them), else the entry's own refresh phase.
+fn clock<H: rsf_ai::fsm::Host>(fsm: &mut Fsm<H>, e: &Entry, entered: f64) -> Option<(Vec<(StateId, f64)>, Vec<(f64, StateId)>)> {
     fsm.last_tick = Some(entered);
     fsm.next_refresh = refresh_phase(entered, &e.frames);
     let hist: Vec<_> = e.hist.iter().filter_map(|(s, t)| Some((fsm.find(s)?, *t))).collect();
-    if hist.len() == e.hist.len() && !e.frames.is_empty() {
-        let frames: Vec<_> = e.pre.iter().chain(&e.frames).copied().collect();
-        let (ticks, next) = super::restore_ticks::ticks(fsm, &hist, &frames);
-        fsm.next_refresh = next;
-        super::restore_ticks::restore_checks(fsm, &hist, &ticks);
+    if hist.len() != e.hist.len() || e.frames.is_empty() {
+        return None;
     }
-    super::restore_ticks::apply_mark(fsm, rec);
-    if let (Some(c), Some(b)) = (&mut h.parts.critter, rec.interest) {
-        c.mind.last_interest = f32::from_bits(b);
-    }
+    let frames: Vec<_> = e.pre.iter().chain(&e.frames).copied().collect();
+    let (ticks, next) = super::restore_ticks::ticks(fsm, &hist, &frames);
+    fsm.next_refresh = next;
+    Some((hist, ticks))
+}
+
+/// A moving agent walks vanilla's frames up to the save (without them: back to the saved pose,
+/// re-pathed).
+fn walk(h: &mut Host, e: &Entry, saved: Option<rsf_ai::math::V3>) {
     let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) else { return };
     if !a.following || e.after {
         return;
