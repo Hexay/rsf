@@ -16,6 +16,17 @@ pub struct NpcFields {
     /// `ScarecrowNPC.RoamAroundHomePoint` (Scarecrow_Dungeon).
     pub roam_around_home_point: bool,
     pub talking: Option<super::talking_fields::TalkingFields>,
+    pub swim: Option<SwimFields>,
+}
+
+/// `SwimmingNPC`'s serialized movement fields.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SwimFields {
+    pub min_speed: f32,
+    pub max_speed: f32,
+    pub min_turn_speed: f32,
+    pub max_turn_speed: f32,
+    pub obstacle_detection_radius: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -101,5 +112,12 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
         }),
         roam_around_home_point: v.get("RoamAroundHomePoint").and_then(Value::as_bool).unwrap_or(false),
         talking: super::talking_fields::parse(v, chain),
+        swim: is("SwimmingNPC").then(|| SwimFields {
+            min_speed: num(v, "minSpeed", 0.0),
+            max_speed: num(v, "maxSpeed", 0.0),
+            min_turn_speed: num(v, "minTurnSpeed", 0.25),
+            max_turn_speed: num(v, "maxTurnSpeed", 2.0),
+            obstacle_detection_radius: num(v, "obstacleDetectionRadius", 1.0),
+        }),
     }
 }

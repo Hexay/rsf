@@ -6,29 +6,49 @@ namespace Rsre.Emit;
 
 /// <summary>
 /// One method's ILAst → a Rust fn over the generated traits. Control flow: DESIGN.md § Control flow;
-/// expressions: Exprs.cs; calls and places: Calls.cs.
+/// expressions: Exprs.cs; calls: Calls.cs; places: Places.cs; lambdas: Lambdas.cs.
 /// </summary>
 internal sealed partial class Translator
 {
-    private readonly TraitSet _traits;
-    private readonly UnityMap _unity;
-    private readonly ICompilation _comp;
+    /// <summary>State one method's translators share (a lambda's body is a child translator).</summary>
+    private sealed class Shared(TraitSet traits, UnityMap unity, ICompilation comp)
+    {
+        public readonly TraitSet Traits = traits;
+        public readonly UnityMap Unity = unity;
+        public readonly ICompilation Comp = comp;
+        public readonly List<string> Todos = new();
+        public readonly HashSet<string> Used = new();
+        /// <summary>Locals a lambda captures and someone may store: <c>Rc&lt;Cell&lt;T&gt;&gt;</c> (Lambdas.cs).</summary>
+        public readonly HashSet<ILVariable> Cells = new();
+        public int Labels, Temps, ScopeIds;
+    }
+
+    private readonly Shared _s;
     private readonly StringBuilder _sb = new();
-    private readonly Dictionary<ILVariable, (string Name, Rt Ty)> _vars = new();
+    private readonly Dictionary<ILVariable, (string Name, Rt Ty)> _vars;
     private readonly Dictionary<BlockContainer, (string Label, bool Machine)> _containers = new();
     private int _indent = 1;
-    private int _labels;
     private BlockContainer _body = null!;
     private Rt _ret;
 
+    private TraitSet _traits => _s.Traits;
+    private UnityMap _unity => _s.Unity;
+    private ICompilation _comp => _s.Comp;
+
     /// <summary>Constructs that became <c>todo!</c>, in order.</summary>
-    public List<string> Todos { get; } = new();
+    public List<string> Todos => _s.Todos;
 
     public Translator(TraitSet traits, UnityMap unity, ICompilation comp)
     {
-        _traits = traits;
-        _unity = unity;
-        _comp = comp;
+        _s = new Shared(traits, unity, comp);
+        _vars = new();
+    }
+
+    /// <summary>A lambda body's translator: the outer variables stay visible (captured).</summary>
+    private Translator(Translator outer)
+    {
+        _s = outer._s;
+        _vars = new(outer._vars);
     }
 
     /// <summary>The fn; with <paramref name="refuse"/>, its signature over one <c>todo!</c> (a body the emitter can't make exact).</summary>
@@ -36,30 +56,53 @@ internal sealed partial class Translator
     {
         _body = (BlockContainer)fn.Body;
         _ret = RustTy.Of(m.ReturnType);
+        foreach (var v in Captured(fn)) _s.Cells.Add(v);
         var ps = new List<string> { "cx: &mut C" };
+        var body = new StringBuilder();
         foreach (var v in fn.Variables.Where(v => v.Kind == VariableKind.Parameter))
         {
             var name = Unique(v.Index < 0 ? "this" : v.Name ?? "p" + v.Index);
             var (decl, rt) = ParamType(v.Type);
             _vars[v] = (name, rt);
             ps.Add((v.Index < 0 || decl.StartsWith('&') ? "" : "mut ") + name + ": " + decl);
+            if (_s.Cells.Contains(v)) body.AppendLine($"    let {name} = std::rc::Rc::new(std::cell::Cell::new({name}));");
         }
         var sig = $"pub fn {Names.EmittedFn(m)}<C: Cx>({string.Join(", ", ps)})" + (_ret == Rt.Unit ? "" : " -> " + SafeName(_ret, m.ReturnType));
+        // the decompiler rebuilt the state machine's body: its leaves don't return the Task/IEnumerator
+        refuse ??= fn.IsAsync ? "async method" : fn.IsIterator ? "YieldReturn (iterator method)" : null;
         if (refuse is not null) return header + sig + " { " + Todo(refuse) + " }\n";
-        foreach (var v in fn.Variables.Where(v => v.Kind != VariableKind.Parameter && v.LoadCount + v.StoreCount + v.AddressCount > 0).OrderBy(v => v.Name))
-        {
-            var rt = RustTy.Of(v.Type);
-            if (rt == Rt.F32 && v.Kind == VariableKind.StackSlot) rt = Rt.Wide;
-            _vars[v] = (Unique(v.Name ?? "v"), rt);
-        }
-        var body = new StringBuilder();
-        foreach (var (v, (name, rt)) in _vars.Where(kv => kv.Key.Kind != VariableKind.Parameter))
-            body.AppendLine(rt is Rt.Unsupported or Rt.Unit
-                ? $"    let mut {name}: () = (); // {v.Type.FullName}: no Rust type"
-                : $"    let mut {name}: {RustTy.Name(rt)} = {RustTy.Default(rt)};");
+        DeclareLocals(fn, body);
         EmitContainer(_body);
         if (_ret != Rt.Unit && _ret != Rt.Unsupported && _ret != Rt.Never) Line("unreachable!()");
         return header + sig + " {\n" + body + _sb + "}\n";
+    }
+
+    private void DeclareLocals(ILFunction fn, StringBuilder body)
+    {
+        foreach (var v in fn.Variables.Where(v => v.Kind != VariableKind.Parameter && v.LoadCount + v.StoreCount + v.AddressCount > 0).OrderBy(v => v.Name))
+        {
+            var rt = RustTy.Of(StackSlotType(v) ?? v.Type);
+            if (rt == Rt.F32 && v.Kind == VariableKind.StackSlot) rt = Rt.Wide;
+            var name = Unique(v.Name ?? "v");
+            _vars[v] = (name, rt);
+            if (rt is Rt.Unsupported or Rt.Unit)
+                body.AppendLine($"    let mut {name}: () = (); // {v.Type.FullName}: no Rust type");
+            else if (_s.Cells.Contains(v))
+                body.AppendLine($"    let {name}: std::rc::Rc<std::cell::Cell<{RustTy.Name(rt)}>> = std::rc::Rc::new(std::cell::Cell::new({RustTy.Default(rt)}));");
+            else
+                body.AppendLine($"    let mut {name}: {RustTy.Name(rt)} = {RustTy.Default(rt)};");
+        }
+    }
+
+    /// <summary>
+    /// A stack slot the ILAst types <c>object</c> (any O-typed value, a struct included): the type its
+    /// stores agree on, or null to keep <c>object</c>.
+    /// </summary>
+    private static IType? StackSlotType(ILVariable v)
+    {
+        if (v.Kind != VariableKind.StackSlot || !v.Type.IsKnownType(KnownTypeCode.Object)) return null;
+        var types = v.StoreInstructions.OfType<StLoc>().Select(s => TypeOf(s.Value)).ToList();
+        return types.Count > 0 && types.All(t => t is not null && t.Equals(types[0])) ? types[0] : null;
     }
 
     private string SafeName(Rt rt, IType t)
@@ -81,16 +124,16 @@ internal sealed partial class Translator
         return (RustTy.Name(rt), rt);
     }
 
-    private readonly HashSet<string> _used = new();
-
     private string Unique(string name)
     {
         var id = Names.Ident(name);
         if (id.StartsWith("r#", StringComparison.Ordinal)) id = id[2..] + "_";
         var n = id;
-        for (var i = 2; !_used.Add(n); i++) n = id + i;
+        for (var i = 2; !_s.Used.Add(n); i++) n = id + i;
         return n;
     }
+
+    private string Temp() => "t" + _s.Temps++;
 
     private void Line(string s) => _sb.Append(' ', _indent * 4).AppendLine(s);
 
@@ -100,9 +143,30 @@ internal sealed partial class Translator
         return RExpr.Todo(construct).Code;
     }
 
+    private (string Name, Rt Ty) Var(ILVariable v) =>
+        _vars.TryGetValue(v, out var x) ? x : throw new Unsupported("variable " + v.Name);
+
+    /// <summary>A variable's value (a captured cell reads through <c>get</c>).</summary>
+    private RExpr Read(ILVariable v)
+    {
+        var (name, ty) = Var(v);
+        if (ty is Rt.Unsupported or Rt.Unit) throw new Unsupported("local of type " + v.Type.FullName);
+        return new RExpr(_s.Cells.Contains(v) ? name + ".get()" : name, ty);
+    }
+
+    /// <summary>A store of <paramref name="code"/> (already of the variable's type).</summary>
+    private string Write(ILVariable v, string code)
+    {
+        var (name, ty) = Var(v);
+        if (ty is Rt.Unsupported or Rt.Unit) throw new Unsupported("local of type " + v.Type.FullName);
+        return _s.Cells.Contains(v) ? $"{name}.set({code})" : $"{name} = {code}";
+    }
+
+    private string Assign(StLoc st) => Write(st.Variable, Coerce.To(Expr(st.Value), Var(st.Variable).Ty));
+
     private void EmitContainer(BlockContainer c)
     {
-        var label = "'c" + _labels++;
+        var label = "'c" + _s.Labels++;
         var loops = c.Blocks.Count > 1 || c.EntryPoint.IncomingEdgeCount > 1;
         _containers[c] = (label, c.Blocks.Count > 1);
         if (!loops)
@@ -211,7 +275,7 @@ internal sealed partial class Translator
                 return;
             case UsingInstruction u when IsBclEnumerator(u.Variable.Type):
                 // a BCL collection enumerator's Dispose does nothing: the body alone is exact
-                Line($"{Var(u.Variable).Name} = {Coerce.To(Expr(u.ResourceExpression), Rt.Ref)};");
+                Line($"{Write(u.Variable, Coerce.To(Expr(u.ResourceExpression), Rt.Ref))};");
                 EmitStmt(u.Body);
                 return;
             case UsingInstruction u:
@@ -234,53 +298,4 @@ internal sealed partial class Translator
 
     private static bool IsBclEnumerator(IType t) =>
         t.Name == "Enumerator" && t.DeclaringType?.Namespace == "System.Collections.Generic" && t.Kind == TypeKind.Struct;
-
-    private void EmitSwitch(SwitchInstruction sw)
-    {
-        var (head, rt) = SwitchHead(sw);
-        Line(head);
-        Indented(() =>
-        {
-            foreach (var s in Sections(sw))
-            {
-                Line(SectionPat(s, rt) + " => {");
-                Indented(() => EmitStmt(s.Body));
-                Line("}");
-            }
-            if (!sw.Sections.Any(IsDefault)) Line("_ => {}");
-        });
-        Line("}");
-    }
-
-    /// <summary>A value switch (C# switch expression): one arm per section, each the section's value.</summary>
-    private RExpr SwitchExpr(SwitchInstruction sw)
-    {
-        var (head, rt) = SwitchHead(sw);
-        var arms = Sections(sw).Select(s => (Pat: SectionPat(s, rt), Value: Expr(s.Body))).ToList();
-        var ty = arms.Select(a => Coerce.Stack(a.Value).Ty).FirstOrDefault(t => t != Rt.Never, Rt.Never);
-        var body = string.Join(" ", arms.Select(a => $"{a.Pat} => {(a.Value.Ty == Rt.Never ? a.Value.Code : Coerce.To(a.Value, ty))},"));
-        var fallback = sw.Sections.Any(IsDefault) ? "" : " _ => unreachable!(),";
-        return new RExpr($"{head} {body}{fallback} }}", ty);
-    }
-
-    private (string Head, Rt Rt) SwitchHead(SwitchInstruction sw)
-    {
-        if (sw.Sections.Any(s => s.HasNullLabel)) throw new Unsupported("switch on null/string");
-        var v = Coerce.Stack(Expr(sw.Value));
-        var rt = v.Ty == Rt.I64 ? Rt.I64 : Rt.I32;
-        return ($"match {Coerce.To(v, rt)} {{", rt);
-    }
-
-    private static IEnumerable<SwitchSection> Sections(SwitchInstruction sw) => sw.Sections.OrderBy(s => IsDefault(s) ? 1 : 0);
-
-    private static string SectionPat(SwitchSection s, Rt rt) => IsDefault(s)
-        ? "_"
-        : string.Join(" | ", s.Labels.Intervals.Select(i => i.Start == i.InclusiveEnd
-            ? Pat(i.Start, rt)
-            : $"{Pat(i.Start, rt)}..={Pat(i.InclusiveEnd, rt)}"));
-
-    private static string Pat(long v, Rt rt) => v == (rt == Rt.I64 ? long.MinValue : int.MinValue) ? RustTy.Name(rt) + "::MIN" : v + RustTy.Name(rt);
-
-    private static bool IsDefault(SwitchSection s) =>
-        s.Labels.Intervals.Any(i => i.Start <= int.MinValue || i.InclusiveEnd >= int.MaxValue);
 }

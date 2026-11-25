@@ -12,7 +12,6 @@ internal sealed partial class Translator
     private sealed record Scope(string Label, ILInstruction Body, string ExitVar, string? RetVar, List<ILInstruction> Exits);
 
     private readonly List<Scope> _scopes = new();
-    private int _scopeIds;
 
     /// <summary>Emits a branch or leave; one that leaves an open scope's body goes through it.</summary>
     private void Jump(ILInstruction inst, string? retValue)
@@ -52,7 +51,7 @@ internal sealed partial class Translator
 
     private void EmitScoped(ILInstruction body, Action emitFinally)
     {
-        var id = _scopeIds++;
+        var id = _s.ScopeIds++;
         var s = new Scope($"'s{id}", body, $"exit{id}", _ret is Rt.Unit or Rt.Unsupported ? null : $"rv{id}", new List<ILInstruction>());
         Line($"let mut {s.ExitVar}: u32 = 0;");
         if (s.RetVar is not null) Line($"let mut {s.RetVar}: {RustTy.Name(_ret)} = {RustTy.Default(_ret)};");
@@ -81,8 +80,8 @@ internal sealed partial class Translator
 
     private void EmitUsing(UsingInstruction u)
     {
-        var (name, _) = Var(u.Variable);
-        Line($"{name} = {Coerce.To(Expr(u.ResourceExpression), Rt.Ref)};");
+        Line($"{Write(u.Variable, Coerce.To(Expr(u.ResourceExpression), Rt.Ref))};");
+        var name = Read(u.Variable).Code;
         var t = u.Variable.Type;
         var dispose = t.GetDefinition()?.Methods.FirstOrDefault(m => m.Parameters.Count == 0 && !m.IsStatic && (m.Name == "Dispose" || m.Name.EndsWith(".Dispose", StringComparison.Ordinal)))
             ?? _comp.FindType(KnownTypeCode.IDisposable).GetMethods(m => m.Name == "Dispose").First();

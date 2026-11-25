@@ -82,7 +82,7 @@ namespace Rsf.Tap
             var agent = npc.GetComponent<RustNavMeshAgent>();
             if (agent != null && agent.hasPath) sb.Vec("target", agent.destinationWS);
             // "home": the roam's home, set at the animal's first roam ever (before most windows)
-            if (fsm is BasicAnimalFsm b && b.roam != null && RoamHome(b.roam) is Vector3 home) sb.Vec("home", home);
+            if (RoamOf(fsm) is State_Roam roam && RoamHome(roam) is Vector3 home) sb.Vec("home", home);
             // "other": the senses' target then (a restored Flee/Chase needs it)
             var senses = npc.GetComponent<SenseComponent>();
             if (senses != null && SenseTarget(senses) is BaseEntity tgt && tgt.net != null)
@@ -95,6 +95,21 @@ namespace Rsf.Tap
 
         private static readonly AccessTools.FieldRef<SenseComponent, BaseEntity> SenseTarget = AccessTools.FieldRefAccess<SenseComponent, BaseEntity>("Target");
         private static readonly AccessTools.FieldRef<State_Roam, Vector3?> RoamHome = AccessTools.FieldRefAccess<State_Roam, Vector3?>("spawnPosition");
+
+        // The FSM's public `roam` field (BasicAnimalFsm, CritterAnimalFSM, Wolf2FSM, TigerFSM, CrocodileFSM).
+        private static readonly System.Collections.Generic.Dictionary<Type, System.Reflection.FieldInfo> RoamFields = new System.Collections.Generic.Dictionary<Type, System.Reflection.FieldInfo>();
+
+        private static State_Roam RoamOf(FSMComponent fsm)
+        {
+            var t = fsm.GetType();
+            if (!RoamFields.TryGetValue(t, out var f))
+            {
+                f = AccessTools.Field(t, "roam");
+                RoamFields[t] = f != null && typeof(State_Roam).IsAssignableFrom(f.FieldType) ? f : null;
+                f = RoamFields[t];
+            }
+            return f?.GetValue(fsm) as State_Roam;
+        }
 
         // Each live animal's last entry, written again at every rsf.mark: a window's slice starts at
         // its save, long after most animals entered their state (wild Gen2 animals are not saved).

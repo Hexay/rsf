@@ -81,7 +81,7 @@ namespace Rsf.Tap
         private static readonly object Gate = new object();
         private static StreamWriter _out;
         private static int _mainThread;
-        private static int _depth;
+        private static int _depth, _open;
         private static long _seq, _records, _bytes, _dropped, _capped, _maxed, _ticks;
 
         public static bool Armed => _out != null;
@@ -138,7 +138,8 @@ namespace Rsf.Tap
             {
                 // A vector probe's skipped call still nests: `replay vectors` must not hand its
                 // children to the next record of this depth.
-                if (b.Vector != null && b.Budget.Max > 0)
+                // under an open record it is that record's callee: its line is written now, as without `max`
+                if (b.Vector != null && b.Budget.Max > 0 && _open == 0)
                     __state = new Call { B = b, Skip = true, RecordsAtEntry = _records, Seq = _seq++, Depth = _depth++ };
                 else if (b.Vector != null)
                 {
@@ -170,6 +171,7 @@ namespace Rsf.Tap
             foreach (var (key, root, members) in b.Watch)
                 Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
             __state = new Call { Sb = sb, B = b, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg };
+            _open++;
             if (b.Vector != null)
             {
                 if (Array.Find(__args, a => a is BaseNetworkable.SaveInfo) is BaseNetworkable.SaveInfo si) __state.Msg = si.msg;
@@ -270,6 +272,7 @@ namespace Rsf.Tap
             if (call.Silent) return;
             var t0 = Stopwatch.GetTimestamp();
             _depth--;
+            if (!call.Skip) _open--;
             var sb = call.Sb;
             if (call.Skip && sb == null)
             {

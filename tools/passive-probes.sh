@@ -1,9 +1,9 @@
 #!/bin/sh
 # Passive vector capture's probe file (docs/net/PROBES.md § Passive capture): one `save = true` vector
 # probe per wired, tagged method vanilla calls that no vector covers (`porttags unvectored`), minus the
-# hot ones, each sampled by `cap` (records per second) and `max` (records per arm). Arm it on any
-# vanilla session (`botfarm repro run --probes $OUT/probes.toml`, `repro up --probes`), then
-# `vectors <probe.jsonl> --out <private dir>` and `RSF_VECTORS_DIR=<dir> task vectors`.
+# hot ones, each sampled by `cap` (records per second) and `max` (records per arm). Arm it on a loaded
+# vanilla (`botfarm repro run --probes $OUT/probes.toml`; never at boot, docs/net/PASSIVE-CAPTURE.md),
+# then `vectors <probe.jsonl> --out <private dir>` and `RSF_VECTORS_DIR=<dir> task vectors`.
 # usage (env): [OUT=out/passive] [REV=origin/master] [HOT=2000000] [CAP=2] [MAX=24] [COVERAGE=<porttags --coverage>]
 #   HOT: census calls per hour above which a method is left out (its prefix alone costs ~1 % of a core
 #   per 30k calls/s); the left-out ones go to $OUT/hot.tsv. Needs target/sim/porttags.
