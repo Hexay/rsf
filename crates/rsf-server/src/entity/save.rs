@@ -203,18 +203,21 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return;
     };
+    let usable = super::net_cache::can_use(world, target, viewer, conn);
+    let cache = world.get::<super::net_cache::NetCache>(target).copied().filter(|_| usable);
+    let (time, frame) = cache.map_or((clock.seconds(), clock.frame), |c| (c.time, c.frame));
     let info = SaveInfo {
         for_connection: conn,
-        time: clock.seconds(),
-        frame: clock.frame,
+        time,
+        frame,
         for_disk: false,
     };
     let Some(mut entity) = save(world, target, info) else {
         return;
     };
     super::net_cache::plugin_saved(world, target, viewer, conn, &mut entity);
-    if world.get::<super::net_cache::NetCache>(target).is_none() && super::net_cache::can_use(world, target, viewer, conn) {
-        world.entity_mut(target).insert(super::net_cache::NetCache);
+    if cache.is_none() && usable {
+        world.entity_mut(target).insert(super::net_cache::NetCache { time, frame });
     }
     let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {
         return;
