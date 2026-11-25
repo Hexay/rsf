@@ -27,9 +27,52 @@ fn order(t: &StaticTree, dir: [f32; 3]) -> Vec<u32> {
 #[test]
 fn the_child_nearer_along_the_ray_goes_first() {
     let t = tree();
-    assert_eq!(t.nodes[0].leaf, Leaf::Terrain);
+    assert_eq!(t.leaves[0], Leaf::Terrain);
     assert_eq!(order(&t, [0.0, -1.0, 0.0]), [1, 0]);
     assert_eq!(order(&t, [0.0, 1.0, 0.0]), [0, 1]);
+}
+
+fn ball(y: f32) -> crate::shape::Collider {
+    crate::shape::Collider { geom: crate::shape::Geom::Sphere { center: crate::math::v3(0.0, y, 0.0), radius: 1.0 }, layer: 16, owner: 7 }
+}
+
+/// Leaf 1 is a capture's entity sphere at y 6.
+fn entity_tree() -> StaticTree {
+    let dump = format!(
+        "pruner root 2 count 3\nn 2 0 1 -1 1 1 {}\nn 0 7 0 2 0 5 {}\nn 1 8 0 2 0 5 {}\nleaf 0 0 0 TerrainCollider 23 0 - Terrain\nleaf 1 0 0 SphereCollider 16 0 a.prefab,0 a\n",
+        hex([-10.0, -10.0, -10.0, 10.0, 10.0, 10.0]),
+        hex([-10.0, -10.0, -10.0, 10.0, 0.0, 10.0]),
+        hex([-1.01, 4.99, -1.01, 1.01, 7.01, 1.01]),
+    );
+    let (t, stats) = StaticTree::parse(&dump, &[]).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(stats.entity_leaves, 1);
+    t
+}
+
+#[test]
+fn an_entity_collider_takes_the_captures_leaf_else_a_new_proxy() {
+    let mut t = entity_tree();
+    let (a, b) = (ball(6.0), ball(-30.0));
+    assert_eq!(t.add_entity(4, &a, &a.geom.aabb()), 1);
+    assert_eq!(t.leaves[1], Leaf::Entity(4));
+    let p = t.add_entity(5, &b, &b.geom.aabb());
+    assert!(p > 2 && t.tree.nodes[p as usize].is_leaf());
+    let mut seen = Vec::new();
+    t.walk_ray([0.0, -40.0, 0.0], [0.0, 1.0, 0.0], 100.0, |_, l| {
+        seen.push(l);
+        None
+    });
+    // The new leaf pairs with the slim entity box (a smaller union than the terrain's), whose
+    // centre is below the terrain's.
+    assert_eq!(seen, [Leaf::Entity(5), Leaf::Entity(4), Leaf::Terrain]);
+    t.remove_entity(1);
+    t.move_entity(p, &ball(20.0).geom.aabb());
+    seen.clear();
+    t.walk_ray([0.0, -40.0, 0.0], [0.0, 1.0, 0.0], 100.0, |_, l| {
+        seen.push(l);
+        None
+    });
+    assert_eq!(seen, [Leaf::Terrain, Leaf::Entity(5)]);
 }
 
 #[test]
