@@ -170,7 +170,7 @@ fn run_scheduled_tick(world: &mut World, e: Entity) {
             b.last_tick_time = now;
         }
         if !scan::is_online(w, e) {
-            b.aim_dir = rsf_physics::Vec3::UP;
+            aim::offline_tick(b);
         } else if !super::is_being_controlled(b) {
             if scan::has_target(w, b) {
                 super::tick::target_tick(w, e, b);

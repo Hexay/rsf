@@ -104,3 +104,8 @@ Rust.Ai.Gen2.SenseComponent.* state entitiesWeAreAwareOf
 Rust.Ai.Gen2.SenseComponent.* state recentAttackers
 NPCNetworking.Tick state entitiesWeAreAwareOf # GetEyeTransform on the _senses node
 NPCNetworking.Tick state recentAttackers
+
+# The viewers SendNetworkUpdate* snapshots to (per-viewer ShouldNetworkTo/SendAsSnapshot): bench vector/subscribers.rs.
+BaseNetworkable.SendNetworkUpdate* graph net.group.subscribers.*.player # the viewing players are built
+BaseNetworkable.SendNetworkUpdate* state net.group.subscribers.*.player
+BaseNetworkable.SendNetworkUpdate* graph parentEnt # a corpse's: BaseCorpse.Save writes parentID only while it's valid

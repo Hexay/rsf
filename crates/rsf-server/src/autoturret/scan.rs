@@ -79,7 +79,9 @@ pub fn has_interference(world: &World, e: Entity) -> bool {
     !ctx::is(world, e, "NPCAutoTurret") && ctx::flags(world, e) & rsf_io::graph::ON_FIRE != 0
 }
 
-fn peacekeeper(world: &World, e: Entity) -> bool {
+/// port: AutoTurret.PeacekeeperMode
+#[crate::probe::hit]
+pub fn peacekeeper(world: &World, e: Entity) -> bool {
     ctx::flags(world, e) & rsf_io::graph::RESERVED1 != 0
 }
 

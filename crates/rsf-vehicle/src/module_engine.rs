@@ -21,6 +21,7 @@ pub struct EngineModule {
     pub idle_fuel_per_sec: f32,
     pub max_fuel_per_sec: f32,
     pub health_fraction: f32,
+    /// port: VehicleModuleEngine.get_IsUsable
     pub is_usable: bool,
     pub perf_acceleration: f32,
     pub perf_top_speed: f32,

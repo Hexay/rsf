@@ -25,7 +25,8 @@ pub struct PopulationDef {
     pub align_to_normal: bool,
     pub enforce_population_limits: bool,
     pub spawn_rate: f32,
-    /// `_targetDensity`, per km²; a convar population's caller overwrites it with the convar.
+    /// port: DensitySpawnPopulation.get_TargetDensity — `_targetDensity`, per km²; a convar
+    /// population's caller overwrites it with the convar.
     pub target_density: f32,
     pub resource_folder: String,
     pub resource_list: Vec<String>,
@@ -85,9 +86,11 @@ impl PopulationDef {
         )
     }
 
+    /// port: DensitySpawnPopulation.GetSpawnPosOverride — the base's `true` is `!rejecting_override()`.
     /// Whether `GetSpawnPosOverride` rejects every sample without drawing, as vanilla's spawn-point
     /// and rail overrides do with no `BaseSpawnPoint` of the type / no `TrainTrackSpline.SidingSplines`.
     /// TODO: the points and sidings (and the rail SubFill's per-siding engine pass).
+    #[crate::probe::hit]
     pub fn rejecting_override(&self) -> bool {
         matches!(self.type_name.as_str(), "ConvarControlledSpawnPointPopulation" | "ConvarControlledSpawnPopulationRail")
     }
