@@ -65,3 +65,9 @@ pub fn sight_aim_cone(world: &mut World, gun: Entity) -> (f32, f32) {
     }
     (scale, offset)
 }
+
+/// port: BaseProjectile.IsSilenced — a silencer child that isn't Broken.
+#[crate::probe::hit]
+pub fn is_silenced(world: &mut World, gun: Entity) -> bool {
+    mods(world, gun).into_iter().any(|(e, m)| m.is_silencer && flags(world, e) & crate::base::flags::BROKEN == 0)
+}

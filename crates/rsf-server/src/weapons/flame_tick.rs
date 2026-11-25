@@ -24,7 +24,7 @@ const PLAYER_MASK: i32 = 133_376;
 const FIREBALL_MASK: i32 = 1_084_293_377;
 
 /// port: FlameThrower.FlameTick (the repeating invoke, `at` its due time) — no owner: nothing,
-/// but it keeps ticking. TODO: an NPC owner's `NpcFireManager.Move` (AI fire avoidance).
+/// but it keeps ticking.
 #[crate::probe::hit]
 pub fn flame_tick(world: &mut World, w: Entity, at: f32) {
     let next = at + TICK_RATE - world.resource::<SimTime>().seconds();
@@ -35,6 +35,7 @@ pub fn flame_tick(world: &mut World, w: Entity, at: f32) {
     s.last_flame_tick = now;
     let (Some(owner), Some(f)) = (owner_player(world, w), fields(world, w)) else { return };
     let npc = crate::npc::is(world, owner);
+    crate::animal::brain::fire::move_entity(world, w);
     reduce_ammo(world, w, &f, dt);
     world.entity_mut(w).insert(NetworkDirty);
     let origin = eyes_position(world, owner);

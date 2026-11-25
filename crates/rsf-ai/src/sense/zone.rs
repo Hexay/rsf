@@ -55,7 +55,8 @@ pub fn get_for_point(zones: &[NpcZone], point: V3, fall_back_to_nearest: bool) -
 /// `NpcZoneComponent`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ZoneComponent {
-    /// port: Rust.Ai.Gen2.NpcZoneComponent.zone
+    /// port: Rust.Ai.Gen2.NpcZoneComponent.get_zone
+    /// port: Rust.Ai.Gen2.NpcZoneComponent.set_zone
     pub zone: Option<usize>,
     pub has_abandoned_zone: bool,
 }

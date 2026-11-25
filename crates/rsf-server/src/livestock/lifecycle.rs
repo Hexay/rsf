@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_ai::animal::syncvars::SyncRead;
-use rsf_ai::livestock::Livestock;
+use rsf_ai::livestock::{AgeStage, Livestock};
 use rsf_ai::livestock::specials::Specials;
 use rsf_ai::livestock::syncvars::LivestockSyncEnv;
 use rsf_ai::math::V3;
@@ -47,10 +47,11 @@ fn is_livestock(world: &World, e: Entity) -> bool {
 
 /// `e`'s species and its auto-saved vars read into a fresh `Livestock` (`AutoLoadSyncVars`) against
 /// `specials`; `None` when `e` is no livestock.
-fn loaded(world: &mut World, e: Entity, specials: &mut Specials) -> Option<Livestock> {
+pub(super) fn loaded(world: &mut World, e: Entity, specials: &mut Specials) -> Option<Livestock> {
     let info = world.get::<Networkable>(e).and_then(|n| world.get_resource::<Prefabs>()?.get(n.prefab_id))?;
     let f = info.fields.livestock.clone()?;
-    let mut l = Livestock { params: f.params, species: f.species, ..Default::default() };
+    let age = if f.infant { AgeStage::Infant } else { AgeStage::Adult };
+    let mut l = Livestock { params: f.params, species: f.species, age, ..Default::default() };
     let bytes = crate::entity::sync_vars::bytes(world, e).map(<[u8]>::to_vec);
     let mut env = WorldEnv { world, e, night: false, writes: false, pre_spawn: false, out: Outputs::default() };
     let mut r = bytes.as_deref().map(|b| Reader(NetReader::new(b)));

@@ -29,7 +29,7 @@ Fast paths and reasons: docs/WORKFLOWS.md (§ n).
 - `tools/botfarm repro up|run|down`. Truth: pass the world, stage in `out/truth-stage/<you>/`.
 - Never write shared out/{truth,regress,physics,building,tap-bin,plugins} in place; install by
   script (§ 5). Plugin host: branch-local.
-- Stop all you start (pids gone), remove clones.
+- Stop all you start, remove clones.
 
 ## Locks and waiting
 - `tools/locked.sh build|gate|vanilla <cmd>`: no raw flock, one hold per job. Cargo building
@@ -49,7 +49,7 @@ Fast paths and reasons: docs/WORKFLOWS.md (§ n).
   A/B, trailer `AB-Skip: <reason>`; else A/B its entries vs the merge-base binary (replay-at), never a
   stale base, newest out/bin, dirty tree or private -base worktree. ab-bytes keeps only DIFF/ERROR run
   dirs; don't copy them out (tools/README.md § A/B run dirs).
-- After your last merge: `tools/prepush.sh` once, backgrounded (quick; `--full` adds clippy, tests) +
+- After your last merge: `tools/prepush.sh` once, backgrounded (clippy + test build; `--quick` = iterating) +
   touched crates' module tests (≥1 ran). Push on PASS; re-run after a new commit or `merge-tree`
   overlap.
 - Trailers: `Vector-Skip: <T.M>: <why>` (new vanilla-called port, no vectors); `Pin-Add: <T.M>: <why>`

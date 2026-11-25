@@ -46,7 +46,7 @@ pub use loadout::{NpcDefs, restored_kit};
 pub use npc::server_init_spawned as npc_server_init;
 pub use members::{Instance, retire};
 pub use npc::{DwellingGroups, awake};
-pub(crate) use create::create_in;
+pub(crate) use create::create_in_as;
 pub use spawn::{fill, spawn_initial, spawn_tick};
 pub use puzzle::{puzzlereset_command, respawn_carried};
 use crate::entity::invoke_handler::{InvokeAction, Key};

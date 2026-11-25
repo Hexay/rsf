@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 
 use super::facts;
 use super::record::{Rec, f32_hex, f64_hex, v3};
+use crate::sense::detect::Detect;
 use crate::senses::{Facts, Senses};
 use crate::vision::{Body, Me, Params, Sight, SightWorld, Status};
 
@@ -38,6 +39,18 @@ pub fn params(r: &Rec) -> Params {
         aimed_at_angle: s("ConVar.AI.aimedAtAngle", d.aimed_at_angle),
         min_refresh: s("Rust.Ai.Gen2.SenseComponent.minRefreshIntervalSeconds", d.min_refresh),
         max_refresh: s("Rust.Ai.Gen2.SenseComponent.maxRefreshIntervalSeconds", d.max_refresh),
+    }
+}
+
+/// The record's `noiseRangeMultiplier`, `hearingRange`, `foodDetectionRange`, `fireDetectionRange`.
+pub fn detect(r: &Rec) -> Detect {
+    let d = Detect::default();
+    Detect {
+        noise_range_multiplier: r.pre_f32("noiseRangeMultiplier").unwrap_or(d.noise_range_multiplier),
+        hearing_range: r.pre_f32("hearingRange").unwrap_or(d.hearing_range),
+        food_range: r.pre_f32("foodDetectionRange").unwrap_or(d.food_range),
+        fire_range: r.pre_f32("fireDetectionRange").unwrap_or(d.fire_range),
+        ..d
     }
 }
 

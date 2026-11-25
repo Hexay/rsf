@@ -36,41 +36,7 @@ const IGNORED: &[&str] = &["<lastUsedPlayer>k__BackingField", "lastResetIndex", 
 
 impl Port for IoPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        let call = calls::get(&v.f).or_else(|| device_calls::get(&v.f));
-        let job = jobs::get(&v.f);
-        if call.is_none() && job.is_none() {
-            return None;
-        }
-        Some(build(v).and_then(|mut io| {
-            io.trace = Some(Trace::new(probed));
-            io.door_finds = Some(v.calls.iter().filter(|c| c.f == "DoorManipulator.FindDoor").map(|c| c.ret.as_ref().and_then(Value::as_u64)).collect());
-            let run = |io: &mut Io| match (call, job) {
-                (Some(call), _) => call(io, v.ent, &v.args),
-                (_, Some(job)) => {
-                    let id = v.ent.filter(|e| io.nodes.contains_key(e)).ok_or("no `this` node")?;
-                    let mut env = jobs::VectorEnv::new(v);
-                    // `cachedSplashables` isn't encodable: a cache kept from before is the first pass's targets
-                    if let Some(crate::kind::Kind::Sprinkler(s)) = io.nodes.get_mut(&id).map(|n| &mut n.kind) {
-                        for w in &env.fluid.wanted {
-                            if !s.cached.contains(w) {
-                                s.cached.push(*w);
-                            }
-                        }
-                    }
-                    Ok(job(io, &mut env, id))
-                }
-                _ => unreachable!(),
-            };
-            let pre_open = door_open(&io);
-            let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&mut io)))
-                .unwrap_or_else(|p| match p.downcast_ref::<String>() {
-                    Some(s) if s.starts_with(kind::UNPORTED) => Err(s.clone()),
-                    _ => std::panic::resume_unwind(p),
-                })?;
-            start_door_animators(&mut io, &pre_open);
-            biofuel::queue_sync_vars(&mut io);
-            Ok(observe(io, ret))
-        }))
+        run_with(v, probed, calls::get(&v.f).or_else(|| device_calls::get(&v.f)), jobs::get(&v.f))
     }
 
     fn ignored(&self, ty: &str, field: &str) -> bool {
@@ -94,6 +60,51 @@ impl Port for IoPort {
     fn normalize_field(&self, _ty: &str, field: &str, v: &Value) -> Value {
         classes::normalize(field, v)
     }
+}
+
+pub use calls::Call;
+
+/// A port panic the harness reports as a skip, not a crash: an unported kind, or (emit pilot) an
+/// unbound member or a `todo!("emit: …")`.
+fn skipped_panic(s: &str) -> bool {
+    s.starts_with(kind::UNPORTED) || s.starts_with("emit-unbound: ") || s.starts_with("not yet implemented: emit: ")
+}
+
+/// [`IoPort::run`] with the fn to run given: the hand port's, or another binding of the same name (crate::emit).
+pub fn run_with(v: &Vector, probed: &HashSet<String>, call: Option<Call>, job: Option<jobs::Job>) -> Option<Result<Observed, String>> {
+    if call.is_none() && job.is_none() {
+        return None;
+    }
+    Some(build(v).and_then(|mut io| {
+        io.trace = Some(Trace::new(probed));
+        io.door_finds = Some(v.calls.iter().filter(|c| c.f == "DoorManipulator.FindDoor").map(|c| c.ret.as_ref().and_then(Value::as_u64)).collect());
+        let run = |io: &mut Io| match (call, job) {
+            (Some(call), _) => call(io, v.ent, &v.args),
+            (_, Some(job)) => {
+                let id = v.ent.filter(|e| io.nodes.contains_key(e)).ok_or("no `this` node")?;
+                let mut env = jobs::VectorEnv::new(v);
+                // `cachedSplashables` isn't encodable: a cache kept from before is the first pass's targets
+                if let Some(crate::kind::Kind::Sprinkler(s)) = io.nodes.get_mut(&id).map(|n| &mut n.kind) {
+                    for w in &env.fluid.wanted {
+                        if !s.cached.contains(w) {
+                            s.cached.push(*w);
+                        }
+                    }
+                }
+                Ok(job(io, &mut env, id))
+            }
+            _ => unreachable!(),
+        };
+        let pre_open = door_open(&io);
+        let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&mut io)))
+            .unwrap_or_else(|p| match p.downcast_ref::<String>().map(String::as_str).or_else(|| p.downcast_ref::<&str>().copied()) {
+                Some(s) if skipped_panic(s) => Err(s.to_string()),
+                _ => std::panic::resume_unwind(p),
+            })?;
+        start_door_animators(&mut io, &pre_open);
+        biofuel::queue_sync_vars(&mut io);
+        Ok(observe(io, ret))
+    }))
 }
 
 fn build(v: &Vector) -> Result<Io, String> {

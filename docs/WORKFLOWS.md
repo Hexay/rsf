@@ -126,8 +126,9 @@ A capture is expensive to repeat, and most re-captures happen because something 
   in one day. Ask for a sha once and reuse it; A/B against merge bases, which are archived.
 - **One heavy job at a time:** a build, ≤2 replays, one world check or one vanilla.
 - **Iterate** with `cargo check -p <crate>` and single named tests; prepush once, backgrounded, after
-  your last merge of origin/master. Prepush is quick by default (`cargo check` + porttags); the wave
-  owns clippy and the tests and reports a failure as `NOT LANDED <branch>: <check>: <files>`.
+  your last merge of origin/master. Prepush runs clippy + the test build (`--quick` =
+  `cargo check`, for iterating only). A wave failure drops only your branch (the rest retry) and comes
+  back as `NOT LANDED <branch>: <check>: <files>` (MERGING.md).
 - **Wait on files:** run the job with run_in_background and end the turn; for a condition, background
   a capped `timeout N bash -c 'until <cond>; do sleep 30; done'` on a file the job writes, then read
   the job's own rc line (the loop exits 0 either way). Never `pgrep`, `tail --pid`, Monitor or

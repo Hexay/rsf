@@ -52,7 +52,7 @@ mount pins and update frames, vehicle wiring, livestock live opt-in, core bench 
 - Fixgate stops at `porttags lint` before regress, so it can't hand you the coverage the trailers
   need. Run `task regress -- -j 4` from a clean detached gate worktree on the commit, read
   `out/regress/*/last-<worktree>-<pid>/coverage.json`, write the trailer commit, then gate again.
-- A changed linked crate (rsf-io, rsf-vectors, rsf-io build.rs) selects ALL entries.
+- A changed linked crate (rsf-io, rsf-vectors, rsf-io build.rs) selects ALL entries, unless only its comments changed.
 
 ## Tools
 

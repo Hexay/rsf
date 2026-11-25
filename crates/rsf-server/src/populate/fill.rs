@@ -46,8 +46,22 @@ pub(super) fn repeat(world: &mut World, pop: usize) {
     world.into_inner().insert_resource(s);
 }
 
-/// `SpawnHandler.FillPopulations` called at runtime (a plugin), drawing from the unpinned stream.
+/// port: ConVar.Spawn.fill_populations — `SpawnHandler.FillPopulations` when the handler exists.
+#[crate::probe::hit]
+pub fn fill_populations_command(world: &mut World, _: &crate::console::Arg) -> String {
+    fill_all(world);
+    String::new()
+}
+
+/// `SpawnHandler.FillPopulations` called at runtime (the command, a plugin). In a recorded world
+/// it draws vanilla's SubFill calls and each spawn takes the pin of vanilla's same spawn
+/// ([`super::claim`]).
 pub(super) fn fill_all(world: &mut World) {
+    if super::pinned::active(world) && !crate::rand::recorded(world, super::SUB_FILL) {
+        // TODO(exact): without recorded SubFill calls the fill's draws are unknown; the pins place its spawns.
+        tracing::debug!("spawn: FillPopulations left to the pins (no SubFill calls recorded)");
+        return;
+    }
     let Some(mut s) = world.remove_resource::<Spawner>() else {
         return;
     };
@@ -85,11 +99,33 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
         let mut world = world.borrow_mut();
         // the spawn's draws (ServerInit, junk pile timers, group clocks) are the SubFill call's
         crate::rand::with_nested(&mut world, super::SUB_FILL, |world| {
-            if super::live_only(world, d.prefab_id) {
-                return place_live(world, d, ids[d.population]);
+            let call = crate::rand::open_call(world, super::SUB_FILL);
+            let recorded = call.and_then(|c| crate::entity::id_pins::subfill_uid(world, c));
+            if recorded.is_none() && super::pinned::active(world) && crate::entity::id_pins::subfill_recorded(world) {
+                // TODO(exact): vanilla's SubFill call made no more spawns (ours' port diverged): not placed
+                tracing::debug!(target: "rsf_server::validate", "spawn: fill spawn of prefab {} at {:?} past the recorded ones; not placed", d.prefab_id, d.position);
+                return true;
             }
-            let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
-            let Some(e) = place(world, None, d.prefab_id, tf, ids[d.population], &w, true) else { return false };
+            if recorded.is_some_and(|id| world.resource::<crate::entity::NetIndex>().0.contains_key(&id)) {
+                // TODO(exact): its pin (`at` = its first snapshot, this frame) placed it before the command ran
+                return true;
+            }
+            // a recorded spawn a client saw: its pin's prefab and pose (ours' differ only where the port does)
+            let seen = recorded.and_then(|id| super::claim::claim_uid(world, id.0)).map(|p| (p.prefab, p.pose()));
+            // an unseen one's: its herd FSM's first recorded pose
+            let unseen = || recorded.and_then(|id| crate::livestock::herd::spawn_pose(world, id.0)).map(|p| (d.prefab_id, p));
+            let (prefab, (position, rotation)) = seen.or_else(unseen).unwrap_or((d.prefab_id, (d.position, d.rotation.to_euler())));
+            if super::live_only(world, prefab) {
+                let d = SpawnDecision { prefab_id: prefab, position, rotation: crate::spawn::quat::Quat::euler(rotation), ..d.clone() };
+                return place_live(world, recorded, &d, ids[d.population]);
+            }
+            let tf = Transform { position, rotation };
+            let id = recorded.or_else(|| super::claim::claim(world, prefab, position).map(NetId));
+            if let Some(id) = id {
+                // its children's ids follow it, as vanilla's (spawn_group::create_in)
+                world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);
+            }
+            let Some(e) = place(world, id, prefab, tf, ids[d.population], &w, true) else { return false };
             crate::spawn_group::junk::spawned(world, e);
             true
         })
@@ -102,7 +138,7 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
     crate::rand::end_call(&mut w, super::SUB_FILL);
     crate::rand::set_label(&mut w, "", "");
     if let Some(n) = w.get_resource::<crate::rand::Draws>().map(|d| d.spills).filter(|&n| n > 0) {
-        tracing::warn!("spawn: {n} SubFill calls spilled into the next (rsf_server::rand spill lines)");
+        tracing::warn!("spawn: {n} SubFill calls overdrawn (rsf_server::rand spill lines)");
     }
     placed
 }
@@ -110,8 +146,8 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
 /// port: SpawnHandler.TrySpawn of an NPC or animal: `SpawnEntity(active: false)`,
 /// `AwakeFromInstantiate`, `Spawn` — as a spawn group's ([`crate::spawn_group::create`]).
 #[crate::probe::hit]
-fn place_live(world: &mut World, d: &SpawnDecision, population: u32) -> bool {
-    crate::spawn_group::create_in(world, d.prefab_id, d.position, d.rotation, false, Some(population)).is_some()
+fn place_live(world: &mut World, id: Option<NetId>, d: &SpawnDecision, population: u32) -> bool {
+    crate::spawn_group::create_in_as(world, id, d.prefab_id, d.position, d.rotation, false, Some(population)).is_some()
 }
 
 /// Spawns a population's prefab (`id`: a net id taken beforehand) with its decor scale; with

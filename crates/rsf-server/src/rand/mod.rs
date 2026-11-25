@@ -80,6 +80,12 @@ pub fn with_scope<R>(world: &mut World, tag: Option<u64>, f: impl FnOnce(&mut Wo
     r
 }
 
+/// The index of `site`'s open recorded call (`None` when none is open).
+pub fn open_call(world: &World, site: &str) -> Option<usize> {
+    let s = world.get_resource::<Draws>()?.sites.get(site)?;
+    s.live.as_ref().map(|_| s.opened - 1)
+}
+
 /// Whether the recording has calls of `site` (its draws replay; snapshot pins are then moot).
 pub fn recorded(world: &World, site: &str) -> bool {
     world.get_resource::<Draws>().is_some_and(|d| d.sites.contains_key(site))

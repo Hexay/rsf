@@ -63,8 +63,8 @@ fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal
     let mut out = LivestockAnimal {
         needs: crate::clocks::needs(world, e).into_iter().map(|(need_value, need_tick)| LivestockNeed { need_value, need_tick }).collect(),
         overgrazed: super::overgrazed::is_overgrazed(world, pos),
-        trust_tier: tier_for(trust),
-        trust_progress: progress_in_tier(trust),
+        trust_tier: tier_for(trust, &super::husbandry::trust(world)),
+        trust_progress: progress_in_tier(trust, &super::husbandry::trust(world)),
         age_seconds: a.age_seconds(),
         age_fraction: a.age_fraction(),
         sale_value_scale: a.sale_value(),

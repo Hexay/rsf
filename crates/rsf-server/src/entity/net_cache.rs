@@ -9,9 +9,13 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 use super::player::{Player, flags};
 use crate::net::ConnId;
 
-/// `_NetworkCache != null`.
+/// `_NetworkCache != null`, with the clock it serialized at: a cached send repeats its bytes
+/// (BaseNetworkable.ToStreamForNetwork), `time` and `createdThisFrame` included.
 #[derive(Component, Debug, Clone, Copy)]
-pub struct NetCache;
+pub struct NetCache {
+    pub time: f32,
+    pub frame: u64,
+}
 
 /// Types whose `CanUseNetworkCache` is always false (overrides, or `ShouldNetworkOwnerInfo`).
 const NEVER_CACHED: &[&str] = &[

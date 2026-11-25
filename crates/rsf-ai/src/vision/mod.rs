@@ -33,7 +33,8 @@ pub struct Sight {
     /// `_lastTickTime` (read through [`Sight::last_tick_time`]).
     pub last_tick: Option<f64>,
     pub next_refresh: f64,
-    /// port: Rust.Ai.Gen2.SenseComponent.HasPlayerInVicinity
+    /// port: Rust.Ai.Gen2.SenseComponent.get_HasPlayerInVicinity
+    /// port: Rust.Ai.Gen2.SenseComponent.set_HasPlayerInVicinity
     pub has_player: bool,
     /// `_alliesWeAreAwareOf` and `spawnTime`.
     pub allies: crate::sense::allies::Allies,
@@ -143,6 +144,12 @@ impl Sight {
     /// `near` = `GetPlayersAndBrainsInSphere(position, long range)` in the grid's order. Returns
     /// false when the refresh interval turned it away.
     pub fn tick(&mut self, senses: &mut Senses, w: &mut impl SightWorld, me: &Me, near: &[u64]) -> bool {
+        self.tick_with(senses, w, me, near, |_, _| {})
+    }
+
+    /// `tick` with `detect` = its TickHearing, TickFoodDetection and TickFireDetection, run after
+    /// the sight pass and before ForgetOldAttackers.
+    pub fn tick_with(&mut self, senses: &mut Senses, w: &mut impl SightWorld, me: &Me, near: &[u64], detect: impl FnOnce(&mut Self, &mut Senses)) -> bool {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.Tick");
         let now = me.now;
         if now < self.next_refresh {
@@ -182,6 +189,7 @@ impl Sight {
                 }
             }
         }
+        detect(self, senses);
         senses.forget_old_attackers(|id| w.facts(id).is_some(), now);
         self.tick_targeting(senses, w, me);
         let fast = senses.should_refresh_fast(self.has_player, senses.target.and_then(|t| w.facts(t)).is_some_and(|f| f.non_npc_player()));

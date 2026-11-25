@@ -113,6 +113,21 @@ fn life_calls<'a>(recs: &'a [Rec], plan: &Plan, life: &Life) -> impl Iterator<It
     outermost(recs).into_iter().filter(move |r| (from..to).contains(&(r.t - start)))
 }
 
+/// Per window call of `DensitySpawnPopulation.SubFill` (`for_life`'s order), the uids of the
+/// population spawns it made: tap `spawn` records with a `pop` after the previous call's end, up
+/// to its own (records are written as calls end). rsf-server's `subfill_ids` (entity::id_pins).
+pub fn subfill_ids(recs: &[Rec], plan: &Plan, life: &Life, spawns: &[capdiff::session::Spawn]) -> Vec<Vec<u64>> {
+    let mut prev = f64::NEG_INFINITY;
+    let mut out = Vec::new();
+    for r in life_calls(recs, plan, life).filter(|r| r.site == "DensitySpawnPopulation.SubFill") {
+        let mut ids: Vec<u64> = spawns.iter().filter(|s| !s.load && s.pop.is_some() && s.t > prev && s.t <= r.t).map(|s| s.uid).collect();
+        ids.sort_unstable();
+        out.push(ids);
+        prev = r.t;
+    }
+    out
+}
+
 /// The life's calls per site, in order.
 pub fn for_life(recs: &[Rec], plan: &Plan, life: &Life) -> BTreeMap<String, Vec<[u32; 8]>> {
     let mut out: BTreeMap<String, Vec<[u32; 8]>> = BTreeMap::new();
