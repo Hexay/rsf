@@ -103,10 +103,11 @@ pub fn sense_read(world: &World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut 
 
 fn sense(world: &World, e: Entity, ai: &Ai, nav: Option<&NavMesh>, parts: &mut Parts, me: &Me, near: &[u64]) -> bool {
     let mut sw = ServerSight { me: Some(e), ..ServerSight::new(world, ai) };
-    let Parts { sight, senses, detect, agent, .. } = parts;
+    let Parts { sight, senses, detect, agent, critter, .. } = parts;
     let mut env = super::detect::ServerDetect { sight: ServerSight { me: Some(e), ..ServerSight::new(world, ai) }, agent: agent.as_ref(), nav };
     let mut fire_melee = false;
-    sight.tick_with(senses, &mut sw, me, near, |_, s| fire_melee = super::detect::run(detect, s, &mut env, me));
+    let hearing = critter.as_mut().map(|c| &mut c.hearing);
+    sight.tick_with(senses, &mut sw, me, near, |sight, s| fire_melee = super::detect::run(detect, sight, s, &mut env, me, hearing));
     fire_melee
 }
 

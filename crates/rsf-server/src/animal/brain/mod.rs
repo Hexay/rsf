@@ -20,6 +20,7 @@ mod hurt;
 mod livestock;
 mod nav_ready;
 mod networking;
+pub mod noise;
 mod npc_target;
 mod place;
 mod predator;

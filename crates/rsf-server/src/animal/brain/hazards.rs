@@ -1,5 +1,5 @@
 //! The Gen2 NPC managers on the server: rsf-ai's `NpcFoodManager` / `NpcFireManager` /
-//! `NpcNoiseManager` on [`Ai`], fed at vanilla's call points (food.rs, fire.rs) and ticked at
+//! `NpcNoiseManager` on [`Ai`], fed at vanilla's call points (food.rs, fire.rs, noise.rs) and ticked at
 //! ServerMgr.Update's "NpcManagers.Tick" ([`tick`]).
 //! Gotcha: a brain pass holds `Ai` out of the world while its writes land (ragdolls make corpses,
 //! bites kill), so the pass lends the managers to `Pass` ([`lend`]) and every hook reaches them there.
@@ -238,10 +238,4 @@ pub(super) fn tick(world: &mut World) {
 /// the FSM queue stands for it.
 pub(super) fn late(world: &mut World) {
     with(world, |m, w| m.noise.remove_old_noises(crate::clocks::vanilla::time(w)));
-}
-
-/// BasePlayer.OnReceivedVoice's `NpcNoiseManager.OnVoiceChat(this)`, after the relay.
-pub fn on_voice_chat(world: &mut World, player: Entity) {
-    let Some(id) = world.get::<Networkable>(player).map(|n| n.id.0) else { return };
-    with(world, |m, w| m.noise.on_voice_chat(&mut WorldHazards(w), id));
 }

@@ -3,11 +3,12 @@
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::Agent;
+use rsf_ai::animal::critter::Hearing;
 use rsf_ai::hazards::HazardEnv;
 use rsf_ai::math::V3;
 use rsf_ai::sense::detect::{DetectEnv, Detect};
 use rsf_ai::senses::{Facts, Senses};
-use rsf_ai::vision::{Body, Me, SightWorld};
+use rsf_ai::vision::{Body, Me, Sight, SightWorld};
 use rsf_nav::NavMesh;
 
 use super::hazards::WorldHazards;
@@ -135,11 +136,18 @@ impl DetectEnv for ServerDetect<'_> {
     }
 }
 
-/// The detection steps of one sense tick (`Sight::tick_with`'s `detect`): TickFoodDetection,
-/// TickFireDetection; true when `onFireMelee` fired. TODO(exact): TickHearing first.
-pub(super) fn run(d: &mut Detect, senses: &Senses, env: &mut ServerDetect, me: &Me) -> bool {
+/// The detection steps of one sense tick (`Sight::tick_with`'s `detect`): TickHearing (a critter's
+/// `ISimpleHearingReceiver.OnHeardNoise` per noise heard), TickFoodDetection, TickFireDetection;
+/// true when `onFireMelee` fired.
+pub(super) fn run(d: &mut Detect, sight: &mut Sight, senses: &Senses, env: &mut ServerDetect, me: &Me, hearing: Option<&mut Hearing>) -> bool {
     let w = env.sight.world;
     super::hazards::with_read(w, |m| {
+        let heard = d.tick_hearing(sight, senses, env, me, &m.noise);
+        if let Some(h) = hearing {
+            for n in &heard {
+                h.on_heard_noise(me.now as f32, n.intensity);
+            }
+        }
         d.tick_food_detection(senses, env, me, &m.food);
         d.tick_fire_detection(senses, env, me, &m.fire)
     })

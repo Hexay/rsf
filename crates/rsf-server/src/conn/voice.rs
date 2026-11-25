@@ -56,7 +56,7 @@ pub fn received_voice(world: &mut World, player: Entity, data: Vec<u8>) {
     let Some(bytes) = crate::net::encode(&VoiceDataS2C { entity, data }) else { return };
     let info = SendInfo { method: SendMethod::Reliable, priority: Priority::Immediate, channel: 0 };
     world.resource_mut::<Outbox>().broadcast(to, &bytes, info);
-    crate::animal::brain::hazards::on_voice_chat(world, player);
+    crate::animal::brain::noise::voice_chat(world, player);
 }
 
 /// port: BaseNetworkable.GetConnectionsWithin — players in the grid's cells (NPCs excluded), by
