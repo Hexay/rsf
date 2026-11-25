@@ -137,8 +137,8 @@ MilkCow/RPC_Lead rows are not these RPCs: bots are strangers, and the missing `u
 are the snapshots of a bot-spawned cow (`entity.spawn Cow`, s15) whose id ours allocates 10
 lower than vanilla's, so its pins (keyed by vanilla's id) never drive it.
 
-Stats gaps: `LivestockSpecies.SaleValueScale` is taken as 1 (the cow's, from hunt-10 s7's calf
-payload; the sheep's is unverified); not ported: remembered aggressors (`IsSoreAt`),
+Stats gaps: `LivestockSpecies.SaleValueScale` comes from livestockspecies.json (cow 1, sheep 0.6)
+and is 1 when that file is absent; not ported: remembered aggressors (`IsSoreAt`),
 `TickCondition`'s unsent health, `LivestockHandling` modifiers.
 
 ## Replay status
