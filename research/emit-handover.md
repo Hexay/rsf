@@ -4,7 +4,7 @@ Design: research/emit/DESIGN.md; rsf-io pilot: PILOT.md; ECS binding: CORE.md (g
 Generated Rust stays in out/emit/ (untracked) until the user approves committing it.
 
 ## State
-- rsf-server tags: `tools/emit-server.sh` (emit + `cargo check -p rsf-emit --features check`).
+- rsf-server tags: `tools/emit-server.sh` (emit, then type-check through tools/emit-check, built in out/emit/check).
   Was 76.9% todo!-free after merging master; push 1 adds Nullable/`?.`/`??`, lifted ops, box/unbox,
   newarr, lambdas (Rc<Cell> captures), struct functional update, constrained calls, by-ref copy-in/out,
   inline field stores, Unity Vec2/Ray/Bounds/Matrix4x4 values; async/iterator methods refuse whole.

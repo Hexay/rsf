@@ -9,12 +9,6 @@ publish.workspace = true
 doctest = false
 
 [dependencies]
-rsf-physics = { path = "../rsf-physics", optional = true }
-rsf-unity = { path = "../rsf-unity", optional = true }
-
-[features]
-# type-check out/emit/rsf-server (tools/emit-server.sh)
-check = ["dep:rsf-physics", "dep:rsf-unity"]
 
 [lints]
 workspace = true

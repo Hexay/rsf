@@ -226,7 +226,7 @@ generated per-type traits, from the decompiler's ILAst (`Emit/`).
   (`Ray.get_origin`) or name the setter fn `set_…`.
 - rsf-io pilot: `tools/emit-io.sh` → `tools/emit-check.sh` → `tools/emit-ab.sh` (emitted vs hand on
   every io vector; `--features emit`).
-- rsf-server: `tools/emit-server.sh` emits every tag and type-checks it (`rsf-emit --features check`);
+- rsf-server: `tools/emit-server.sh` emits every tag and type-checks it (`tools/emit-check`);
   `tools/emit-core.sh` emits the core vector sets for the ECS binding (research/emit/CORE.md).
 - Emitter tests: `tools/rsre.Tests/EmitTests.cs` over `EmitFixtures.cs`.
 

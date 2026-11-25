@@ -4,11 +4,6 @@
 
 pub mod rt;
 
-#[cfg(feature = "check")]
-extern crate self as rsf_emit;
-#[cfg(feature = "check")]
-pub mod check;
-
 /// Prefix of the panic an unbound accessor or call raises (a vector harness counts it as "not run").
 pub const UNBOUND: &str = "emit-unbound: ";
 

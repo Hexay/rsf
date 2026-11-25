@@ -146,5 +146,6 @@ methods with at least one `todo!` and ranks the constructs.
 
 - `tools/rsre.Tests/EmitTests.cs` asserts the exact Rust for each shape in `EmitFixtures.cs`.
 - `tools/emit-server.sh` emits every rsf-server tag into `out/emit/rsf-server` (untracked) and
-  runs `cargo check -p rsf-emit --features check` over it.
+  type-checks it through `tools/emit-check` (copied to out/emit/check: its own workspace, so no
+  tracked lockfile changes).
 - `tools/emit-io.sh` / `emit-check.sh` / `emit-ab.sh` run the rsf-io pilot (PILOT.md).
