@@ -70,6 +70,16 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
   regrouped it at load (SaveRestore.Load runs UpdateNetworkGroup per record). Tried: porting that load pass
   (lifecycle.rs TODO) — 228/228 entries worse (Entities −11.., deep-sea/global restored entities hidden):
   our grid/global grouping of restored deep-sea entities isn't vanilla's yet. Reverted (857d72e13 → 5d5f189c7).
+  Coordinator held 6731941cd for the 7 worse. Follow-up (0ce6fad82, 28ba6a8ce): kill keeps master's
+  grid-only regroup (`regroup::kill_regroup`, TODO(exact)); restored records get their prefab's GlobalBroadcast
+  (`regroup::prefab_global_broadcast`; `saved::load` runs before `Prefabs` is a resource, so the Networkable
+  hook missed — debug: hook `res=false` on ckpt-hunt-r2 supply_drop 47500). A/B vs master 76eaf9d3d (control
+  0 DIFF): 8 entries change; 2 better (cassette-stick, inv4-droplos-s21 state −1), 0 worse, 6 L1 same:
+  mount-dpvshallow (cassette parented to a player now joins the player's group: +3 GroupChange, vanilla 0),
+  gather8-gaps-s11 (cassette 36105's parented GroupChange moves from 42.35 s to the kill, same count, vanilla
+  has neither), clocks3-loot-w8 / combat3-groundwatch-s40 / sja2-firespread-s35 / sja3-npcshots-s25 reorder only.
+  Next item (coordinator): load pass + its deep-sea/global grouping + kill's unparented regroup, driven by a
+  vanilla UpdateNetworkGroup vector (branch + resulting group per entity).
   Scripts: `<scratchpad>/navwire/l1.py` (A/B L1 from report.json), `idmsgs.py`, `perid.py`, `snapids.py`.
 
 ## Left
