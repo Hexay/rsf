@@ -35,6 +35,18 @@ pub struct StaticTree {
     /// Statics no leaf matched: walked after the tree.
     pub(crate) outside: Vec<bool>,
     unclaimed: entities::Unclaimed,
+    pub(crate) entities: EntityStats,
+}
+
+/// How our entity colliders joined the tree (`add_entity`).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct EntityStats {
+    /// Took a capture's leaf.
+    pub claimed: usize,
+    /// Got a new proxy.
+    pub created: usize,
+    /// Capture leaves none of ours took.
+    pub unclaimed: usize,
 }
 
 /// How a dump's leaves matched our statics.
@@ -174,7 +186,8 @@ impl StaticTree {
         }
         let outside: Vec<bool> = used.iter().map(|u| !u).collect();
         stats.statics_outside = outside.iter().filter(|o| **o).count();
-        Ok((StaticTree { tree, leaves: marks, outside, unclaimed }, stats))
+        let entities = EntityStats { unclaimed: stats.entity_leaves, ..Default::default() };
+        Ok((StaticTree { tree, leaves: marks, outside, unclaimed, entities }, stats))
     }
 }
 
