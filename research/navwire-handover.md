@@ -28,16 +28,31 @@ Commit 935b4483c. ab-needed = ALL: any rsf-ai/rsf-npc hunk, comments included, f
 A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of this branch
 (build log out/navwire/build-b.log), control A vs A first, then `tools/ab-bytes.sh A B ALL`.
 
-## Left (5)
+## Pushes 2–4
 
-- FSMComponent.get_Senses, SenseComponent.get_Observer, SenseComponent.get_Agent: lazy sibling-component
-  handles; our hosts hold the component directly (rsf-server animal/brain/mod.rs `Parts.senses/agent`,
-  which fix-gen2fsm is editing). Observer caches null too (`observerResolved`), unlike `??`.
-- NPCPlayer.ServerInit: spread over rsf-server npc/spawn.rs (pinned snapshots), npc/brain/*; a wiring job.
-- FSMComponent.get_workQueue (220 calls): base returns `defaultWorkQueue`; critter_fsm.rs `WorkQueue` has
-  only `Critter`.
+- 02d9ed8c5: porttags select skips comment/doc-only .rs edits outside rsf-server (comments.rs, test
+  `comment_only_changes_keep_the_code`).
+- 9c2faa356, d5a3db8eb: get_/set_ retags in rsf-ai/npc/nav/farm/io (commit message lists them).
+  State_PlayAnimationRM.HasAnimation left: also needs `inPlaceAnimation != null`.
+- Push 4: rsf-server retags (SecondsSinceAttacked, grid cell sizes, ConnectionQueue counts, IsAdmin, IsBot,
+  desyncTimeRaw, greatFraction, OcclusionEnabled, BasePlayer.ToPlayer); ServerInit tag spelling.
+  desyncTimeClamped not retagged: ours clamps to const 0.8, vanilla to the `maxdesync` convar.
+  BaseEntity.currentTemperature not retagged: trigger loop unchecked.
+
+## Left
+
+- NPCPlayer.ServerInit (spawn_group/npc.rs `server_init`): `randomOffset` is drawn and dropped. Only the
+  legacy MovementUpdate (DesiredMoveSpeed) reads it, and `NPCPlayer.TickMovement` isn't dispatched
+  (invokes.rs falls through). LegacyNavigation is true only on vendors/shopkeepers/Zombie/NPCPlayerTest
+  (out/truth entities.json). Storing it changes no bytes until that path is ported; no separate behaviour
+  push made. MovementTickStartDelay = 1.0 on all 58 prefabs (checked). spawnPos/finalDestination/NavAgent
+  unaudited.
 - Not exact, tagged with notes: IsPaused log text lacks the entity name; nextPosition / isOnNavMesh /
   remainingDistance have no `useUnityNavmesh` branch (boot flag; every server AgentEnv returns false).
+- Server `animal/brain/sight.rs::me()` never fills `Me.in_combat` (Reserved3) or `override_direction`
+  (`agent.override_dir`, set only by the vector harness). Inert today: no Gen2 animal sets Reserved3 on
+  itself (DragCorpse/BringFoodBackToWater set it on the food), sci2 doesn't run the sense tick. Wire
+  when either changes; sense()/perceive() are fix-gen2fsm hunks.
 - Unwired: `Agent::is_navmesh_built` (animal nav_ready.rs approximates `agent && nav`).
 - SenseComponent.Tick (vision/mod.rs:151,188) inlines LastTickTime/RefreshInterval: refactor after
   fix-gen2fsm merges (its hunks are at 143/182).
