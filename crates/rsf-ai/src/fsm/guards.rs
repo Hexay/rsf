@@ -98,8 +98,13 @@ pub fn target_is_near_fire(e: &mut impl GuardEnv, only_see_fire_when_close: bool
         return true;
     }
     let Some(fire) = e.find_fire() else { return false };
-    let near_fire = math::distance(e.position(t), e.position(fire)) < 16.0;
-    let near_us = math::distance(e.owner_position(), e.position(t)) < 18.0;
+    near_fire(e.position(t), e.position(fire), e.owner_position(), only_see_fire_when_close)
+}
+
+/// `Trans_TargetIsNearFire.Test`'s distances once a target and a fire are found.
+pub fn near_fire(target: V3, fire: V3, owner: V3, only_see_fire_when_close: bool) -> bool {
+    let near_fire = math::distance(target, fire) < 16.0;
+    let near_us = math::distance(owner, target) < 18.0;
     if only_see_fire_when_close { near_fire && near_us } else { near_fire }
 }
 

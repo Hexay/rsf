@@ -113,6 +113,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
     let parts = Parts {
         senses: gen2.senses.clone(),
         detect: gen2.detect.clone(),
+        encounter: Default::default(),
         prefab: gen2,
         bodies: Default::default(),
         agent,

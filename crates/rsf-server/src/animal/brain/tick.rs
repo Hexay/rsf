@@ -79,6 +79,9 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         return;
     }
     let fire_melee = queued && super::sight::perceive(world, e, ai, grids, &mut parts, pose, now);
+    if queued {
+        super::encounter::tick(world, e, ai, &mut brain, &mut parts, now);
+    }
     let target = super::sight::target_facts(world, e, ai, &parts.senses);
     let is_critter = parts.critter.is_some();
     let mut h = Host::lend(world, e, ai, layers, parts, pose, target);

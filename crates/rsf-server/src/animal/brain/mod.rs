@@ -10,6 +10,7 @@ mod convars;
 mod critter;
 mod death;
 mod detect;
+mod encounter;
 pub mod env;
 pub mod fire;
 pub mod food;
@@ -123,6 +124,9 @@ pub(crate) struct Parts {
     pub sight: Sight,
     /// `SenseComponent`'s hearing / food / fire state.
     pub detect: rsf_ai::sense::detect::Detect,
+    /// `NPCEncounterTimer`. Gotcha: `giveUpDurationSeconds` is the default 120 on every hosted
+    /// class (truth gen2.json); Crocodile 60 and Tiger/Panther 300 once hosted.
+    pub encounter: rsf_ai::encounter::Encounter,
     /// The bite's `DoDamage` invoke time.
     pub bite_at: Option<f64>,
     /// The killing hit's `attackNormal` (`DeathTrans`' payload).
@@ -146,17 +150,19 @@ pub(crate) struct Handles {
     pub death: TransId,
     pub attacked: Option<TransId>,
     pub dead: StateId,
+    /// `EncounterEndTrans` (`NPCEncounterTimer.onShouldGiveUp`'s listener; encounter.rs).
+    pub encounter_end: Option<TransId>,
 }
 
 impl From<BasicHandles> for Handles {
     fn from(h: BasicHandles) -> Self {
-        Self { death: h.death, attacked: Some(h.attacked), dead: h.dead }
+        Self { death: h.death, attacked: Some(h.attacked), dead: h.dead, encounter_end: Some(h.encounter_end) }
     }
 }
 
 impl From<CritterHandles> for Handles {
     fn from(h: CritterHandles) -> Self {
-        Self { death: h.death, attacked: None, dead: h.dead }
+        Self { death: h.death, attacked: None, dead: h.dead, encounter_end: None }
     }
 }
 
@@ -322,7 +328,8 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
         }
         None => match predator::build(&prefab) {
             Some(g) => {
-                let h = Handles { death: g.death, attacked: None, dead: g.dead };
+                // TODO(exact): TigerFSM's / CrocodileFSM's EncounterEndTrans (no handles for them)
+                let h = Handles { death: g.death, attacked: None, dead: g.dead, encounter_end: g.wolf.map(|w| w.encounter_end) };
                 ((Graph::Predator(Box::new(g)), h), None)
             }
             None => (map(basic::build::<Host>(&prefab.basic)), None),
@@ -330,7 +337,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     };
     let mut sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
     sight.allies.init_shared(now);
-    let parts = Parts { senses: prefab.senses.clone(), detect: prefab.detect.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None };
+    let parts = Parts { senses: prefab.senses.clone(), detect: prefab.detect.clone(), encounter: Default::default(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None };
     world.entity_mut(e).insert(Brain { fsm, handles, parts: Some(Excl(parts)) });
 }
 

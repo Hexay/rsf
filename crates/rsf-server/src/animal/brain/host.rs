@@ -203,18 +203,29 @@ impl Host {
     /// An untargetable target is cleared and forgotten.
     #[crate::probe::hit]
     pub(super) fn find_target(&mut self) -> Option<Facts> {
-        let s = &mut self.parts.senses;
-        if s.can_target(self.target.as_ref(), self.now) {
+        if find_target(&mut self.parts, self.target.as_ref(), self.now) {
             return self.target.clone();
         }
-        if let Some(t) = s.target {
-            self.parts.sight.memory.remove(t);
-        }
-        s.clear_target();
         self.target = None;
         None
     }
+}
 
+/// `Senses.FindTarget` with `target` = the target's facts: false clears an untargetable one (and
+/// its memory).
+pub(super) fn find_target(parts: &mut Parts, target: Option<&Facts>, now: f64) -> bool {
+    let s = &mut parts.senses;
+    if s.can_target(target, now) {
+        return true;
+    }
+    if let Some(t) = s.target {
+        parts.sight.memory.remove(t);
+    }
+    s.clear_target();
+    false
+}
+
+impl Host {
     /// port: Rust.Ai.Gen2.Trans_TargetInRange.EvaluateInternal
     /// (`TimeToPredict` and `MaxHeightDifference` are 0 in BasicAnimalFsm.)
     #[crate::probe::hit]
