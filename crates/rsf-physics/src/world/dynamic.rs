@@ -36,6 +36,10 @@ struct Slot {
     collider: Collider,
     aabb: Aabb,
     generation: u32,
+    /// Insertion order, and whether its bounds changed since: an exact tie's order
+    /// (`part_wins_tie`; slot indices are reused, so not the index).
+    seq: u64,
+    moved: bool,
     /// Its handle in the dynamic pruner, when on a Rigidbody (`insert`).
     body: Option<crate::pruner_aabb::Handle>,
     /// Its node in the static pruner, when off a Rigidbody and the world has a tree (`statics`).
@@ -71,8 +75,20 @@ pub(crate) struct DynamicSet {
     /// Union of every box ever inserted; bounds a ray's walk. Never shrinks.
     extent: Option<Aabb>,
     live: usize,
+    inserted: u64,
     bodies: bodies::Bodies,
     tree: Option<super::pruner::StaticTree>,
+}
+
+/// An exact nearest-hit distance tie between two parts (`DynamicSet::tie_order`) of one entity:
+/// once both have moved the later-added part wins, before that the earlier. Fitted on vanilla's
+/// mortar anchor sweep (docs/physics/PHYSICS.md § Sphere sweeps). Other ties keep the first hit.
+pub(crate) fn part_wins_tie(best: Option<(u64, bool)>, hit: Option<(u64, bool)>) -> bool {
+    match (best, hit) {
+        (Some((b, true)), Some((h, true))) => h > b,
+        (Some((b, _)), Some((h, _))) => h < b,
+        _ => false,
+    }
 }
 
 fn cell_of(v: f32) -> i32 {
@@ -112,10 +128,13 @@ impl DynamicSet {
             collider,
             aabb,
             generation,
+            seq: self.inserted,
+            moved: false,
             body,
             proxy: None,
         });
         self.join_tree(index);
+        self.inserted += 1;
         self.live += 1;
         DynamicHandle { index, generation }
     }
@@ -140,6 +159,7 @@ impl DynamicSet {
         self.link(handle.index, &aabb, layer);
         if let Some(Some(slot)) = self.slots.get_mut(handle.index as usize) {
             slot.collider.geom = geom;
+            slot.moved |= aabb != old;
             slot.aabb = aabb;
             if let Some(h) = slot.body {
                 self.bodies.mark(h, &aabb);
@@ -164,6 +184,11 @@ impl DynamicSet {
     /// The dynamic pruner's step (`Bodies::after_sync`).
     pub(crate) fn after_sync(&mut self) {
         self.bodies.after_sync();
+    }
+
+    /// (insertion order, moved since insertion)
+    pub(crate) fn tie_order(&self, handle: DynamicHandle) -> Option<(u64, bool)> {
+        self.slot(handle).map(|s| (s.seq, s.moved))
     }
 
     pub(crate) fn remove(&mut self, handle: DynamicHandle) -> Option<Collider> {
