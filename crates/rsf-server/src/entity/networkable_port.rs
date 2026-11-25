@@ -75,10 +75,10 @@ pub fn get_network_rotation(world: &World, e: Entity) -> Quat {
 }
 
 /// port: BaseNetworkable.ShouldChildrenInheritNetworkGroup — true on BaseNetworkable.
-/// TODO(exact): the overrides (`regroup::should_inherit_network_group` reads the child's side).
+/// port: GhostShip.ShouldChildrenInheritNetworkGroup — false (the only override).
 #[crate::probe::hit]
-pub fn should_children_inherit_network_group(_world: &World, _e: Entity) -> bool {
-    true
+pub fn should_children_inherit_network_group(world: &World, e: Entity) -> bool {
+    !world.get::<Networkable>(e).and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is("GhostShip"))
 }
 
 /// port: BaseNetworkable.SupportsServerOcclusion — false on BaseNetworkable (BasePlayer: `occlusion`).
