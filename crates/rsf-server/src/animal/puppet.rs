@@ -207,6 +207,8 @@ pub struct PuppetSends {
     unconnected: u32,
     /// No viewer known: SendNetworkUpdate to all (the old path).
     unknown: u32,
+    /// Spawn's own immediate send, which ours' spawn made: pose only.
+    spawn: u32,
     /// Direct sends in a frame where ours also flushed that viewer (they go out first).
     flush_frame: u32,
     /// This frame's direct sends' viewers, for `flush_frame`.
@@ -217,8 +219,8 @@ pub struct PuppetSends {
 pub fn log_sends(world: &World) {
     if let Some(s) = world.get_resource::<PuppetSends>() {
         tracing::info!(
-            "puppet deliveries: ordered {} cached {} (cached-but-serialized {}) join-pose {} queued-pose {} unconnected {} unknown-viewer {} same-frame-as-flush {}",
-            s.ordered, s.cached, s.cached_but_serialized, s.join, s.queued, s.unconnected, s.unknown, s.flush_frame
+            "puppet deliveries: ordered {} cached {} (cached-but-serialized {}) join-pose {} queued-pose {} unconnected {} unknown-viewer {} spawn-pose {} same-frame-as-flush {}",
+            s.ordered, s.cached, s.cached_but_serialized, s.join, s.queued, s.unconnected, s.unknown, s.spawn, s.flush_frame
         );
     }
 }
@@ -397,6 +399,9 @@ fn step(world: &mut World, e: Entity, s: &Step) {
     }) else {
         return count(world, |c| c.unconnected += 1);
     };
+    if spawn_sent(world, e, v, conn, s) {
+        return count(world, |c| c.spawn += 1);
+    }
     match crate::entity::admission::pinned_admits_now(world, v) {
         Some(true) => return world.get_resource_or_insert_with(HeldSteps::default).0.push((e, v, conn, s.cached)),
         // Off the viewer's update frames vanilla's send was no flush (SendNetworkUpdateImmediate,
@@ -408,6 +413,16 @@ fn step(world: &mut World, e: Entity, s: &Step) {
         return count(world, |c| c.queued += 1);
     }
     deliver(world, e, v, conn, s.cached);
+}
+
+/// A serialized step in the frame ours spawned `e`, to a subscriber of its group, while ours' cache
+/// is still valid: Spawn's `SendNetworkUpdateImmediate` (BaseNetworkable.cs:803), which ours' spawn
+/// already sent that viewer. Vanilla serializes again only after an invalidation, which ours' port
+/// makes too (the cache then fails and the step delivers).
+fn spawn_sent(world: &World, e: Entity, v: Entity, conn: crate::net::ConnId, s: &Step) -> bool {
+    let Some(net) = world.get::<Networkable>(e) else { return false };
+    let subscribed = net.group.is_some_and(|g| world.get::<crate::entity::groups::Subscriber>(v).is_some_and(|sub| sub.subscribed.contains(&g)));
+    !s.cached && net.creation_frame == world.resource::<SimTime>().frame && subscribed && crate::entity::net_cache::cached_for(world, e, v, conn)
 }
 
 /// Deliveries to a viewer whose pinned update runs this frame, held for [`deliver_held`].
