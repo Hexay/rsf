@@ -250,12 +250,32 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
    save): only m2 (1000.12345) has one, so regress casts stay terrain-first and the b2 port can't place
    entity statics there.
 
+## Cast wiring (7666c146d) and b2 into StaticTree (f3cfdc08a)
+
+- 7666c146d: `World::cast` takes entity colliders off a body first, then bodies through
+  `DynamicSet::cast_bodies` → `Bodies::cast` → `AabbPruner::cast` (flush first), starting from the shrunk
+  distance (a sweep's clamped to 1e8, NpSceneQueries.cpp:736-738); each nearest hit shrinks the walk. Unit
+  test `casts_meet_bodies_in_the_pruners_ray_order` (raycast_all order = reference `cast` order).
+  A/B (`<scratchpad>/physorder/ab.sh`, out/physorder/cast-ab*, A = 98fd12833): control 0 DIFF, A/B 0 DIFF
+  in all 228 entries, coverage included. Open: nearest-hit keeps strict `<` + the fitted part-tie rule
+  (PHYSICS.md § Exact ties), while PhysX's MultiQueryCallback takes `<=` (NpSceneQueries.cpp:549: the later
+  visit wins an exact tie); with the walk order ported, that rule may now be replaceable. Untested.
+- f3cfdc08a: `StaticTree` = `B2Tree::from_nodes` (dump's allocated nodes; the rest on the free list in index
+  order, TODO(exact)) + per-node `Leaf`. Each `DynamicSet` holds a copy (`dynamic/statics.rs`); a non-body
+  insert claims the capture's solid entity leaf of its kind/layer whose box fits (`pruner/entities.rs`,
+  same `fit` as statics), else CreateProxy (inflated AABB, TODO(exact) shape bounds); remove = DestroyProxy;
+  a bounds change = MoveProxy. Casts visit `Leaf::Entity` in tree order; without a tree, slot order.
+  Unit test `an_entity_collider_takes_the_captures_leaf_else_a_new_proxy`. Only m2 has a dump; the
+  regress world doesn't (capture request 2), so the regress A/B checks only that nothing else moved:
+  out/physorder/b2-ab* (A = 7666c146d), control 0 DIFF, A/B 0 DIFF in all 228 entries.
+- m2 dump (pruner.1000.12345.txt): 1,254 solid entity leaves to claim (217 entity triggers stay Skip).
+  How many our m2 boot claims is unmeasured (needs an m2 boot with the server's entity spawns).
+
 ## Open / next
 
-- Wire `pruner_b2` into `StaticTree`: the dump's nodes become a `B2Tree`; entity statics (non-body dynamics)
-  CreateProxy on add, DestroyProxy on remove, slot 3 (inflate + MoveProxy) on move; casts walk them in the
-  tree, overlaps sort static hits by child1-first DFS position. Only worlds with a dump change (m2).
-  TODO(exact): the dump's own entity leaves are the capture's, not ours.
+- Overlaps still list entity colliders off a body in slot order: port BVHPruner's overlap walk (not
+  disassembled yet) and order them by it.
+- Measure claimed vs created entity proxies on an m2 boot (log `StaticTree` counts after spawn).
 - Box sweeps and trigger casts still take body colliders in overlap order (`sweep_triggers`, the box
   sweep's `near_box`): the same walk with the box's ShapeData AABB.
 
