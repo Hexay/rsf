@@ -261,6 +261,24 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 18 (598b7737b): NPCEncounterTimer → EncounterEndTrans (item 3, behaviour)
+
+- brain/encounter.rs: `Parts.encounter` (rsf-ai `Encounter`, giveUp 120 = every hosted class in
+  truth gen2.json; Crocodile 60, Tiger/Panther 300 once hosted). `tick` in tick.rs after `perceive`,
+  before the FSM (RunJob, FSMComponent.cs:20-24), when queued: FindTarget (host.rs `find_target`,
+  shared with `Host::find_target`), SecondsSinceAttacked, rate 12 mounted non-NPC player / 4
+  `Trans_TargetIsNearFire.Test` (rsf-ai `guards::near_fire` split out; FindFire + HasPlayerSpokenNear
+  over the world) / 1. Attacked < 5 s: each initial ally's StartTimer; giving up: own
+  EncounterEndTrans, then each ally's GiveUp (+ its EncounterEndTrans), inline on the ally's Brain
+  (`with_ally`; vanilla's `GetComponent<NPCEncounterTimer>()` calls).
+- `Handles.encounter_end`: BasicAnimalFsm's (BasicAnimalFsm.cs:103), Wolf2's (Wolf2FSM.cs:111);
+  critters none. TODO(exact): TigerFSM / CrocodileFSM handles.
+- Proof: A out/bin/4f2329d39 (= ccf6c43cc's code), B out/bin/598b7737b, base at 598b7737b: control
+  2011 same 0 DIFF; A/B 228/228, 1783 same, statediff 0, only coverage.json (228×): instrumented
+  5468→5469, NPCEncounterTimer.Tick hit where brains tick; ai8-hunt loses a SenseComponent.Forget
+  hit: the encounter's FindTarget now clears an untargetable target (memory.remove, as
+  Host::find_target) before the next sense tick's `target_look` would forget it, vanilla's order.
+
 ## Push 17 (4f2329d39): TickHearing + noise sources (item 2b, behaviour)
 
 - detect.rs `run`: TickHearing (SenseComponent.cs:1114-1156) first, each noise heard →
