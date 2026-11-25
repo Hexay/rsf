@@ -26,13 +26,13 @@ fn proxies_stay_reachable_through_creates_moves_destroys_and_growth() {
         s ^= s << 5;
         (s % 1000) as f32 / 10.0
     };
-    let mut b = |r: &mut dyn FnMut() -> f32| {
+    let b = |r: &mut dyn FnMut() -> f32| {
         let (x, y, z, e) = (r(), r(), r(), r() / 20.0);
         ([x, y, z], [x + e, y + e, z + e])
     };
     for k in 0..2000 {
         match k % 5 {
-            0 | 1 | 2 => live.push(t.create_proxy(b(&mut r), k)),
+            0..=2 => live.push(t.create_proxy(b(&mut r), k)),
             3 if !live.is_empty() => {
                 let p = live.swap_remove(r() as usize % live.len());
                 t.destroy_proxy(p);
