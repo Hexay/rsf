@@ -23,10 +23,21 @@ fn chain(world: &World, e: Entity) -> Vec<Trs> {
 /// child poses mark; other transform writes under a car (module attach, sockets) don't yet.
 pub fn mark_moved(world: &mut World, e: Entity) {
     let (car, Some(id)) = (root_parent(world, e), world.get::<Networkable>(e).map(|n| n.id.0)) else { return };
-    if let Some(mut en) = world.get_mut::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar) {
-        if !en.0.car.body.moved.contains(&id) {
-            en.0.car.body.moved.push(id);
-        }
+    if let Some(mut en) = world.get_mut::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar)
+        && !en.0.car.body.moved.contains(&id)
+    {
+        en.0.car.body.moved.push(id);
+    }
+}
+
+/// `module`'s conditional `k` went inactive (`ConditionalObject.SetActive(false)`): its colliders' shapes leave
+/// `car`'s actor now, not at a sync (`Body::remove_conditional_shapes`). TODO(exact): one going active re-attaches
+/// shapes the record doesn't hold; ours keeps the list as it stands.
+pub fn conditional_off(world: &mut World, car: Entity, module: Entity, k: usize) {
+    let Some(id) = world.get::<Networkable>(module).map(|n| n.id.0) else { return };
+    let Some(mut en) = world.get_mut::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar) else { return };
+    if let Err(why) = en.0.car.body.remove_conditional_shapes(id, k as u32) {
+        unimplemented!("{why}")
     }
 }
 

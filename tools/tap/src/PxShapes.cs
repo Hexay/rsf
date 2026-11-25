@@ -86,7 +86,8 @@ namespace Rsf.Tap
 
         /// Per shape in getShapes order, the Collider its userData (+0x10) names: `owner net id (lo, hi), kind (1 box,
         /// 2 sphere, 3 capsule, 4 mesh, 0 other), center xyz, n, n levels (local position xyz, rotation xyzw, scale
-        /// xyz)` from below the owning BaseEntity's transform down to the collider's, root first; empty when no
+        /// xyz)` from below the owning BaseEntity's transform down to the collider's, root first, then its module
+        /// conditionals holding it: m, then m × (index, order) (`Conditionals`, u32); empty when no
         /// collider under `rb` matches. What Unity re-places the shape from on a transform change.
         internal static object[] Owners(Rigidbody rb, long actor)
         {
@@ -110,7 +111,27 @@ namespace Rsf.Tap
                 var (p, q, sc) = (t.localPosition, t.localRotation, t.localScale);
                 w.AddRange(new[] { p.x, p.y, p.z, q.x, q.y, q.z, q.w, sc.x, sc.y, sc.z });
             }
+            var conds = Conditionals(c, owner as BaseVehicleModule);
+            w.Add(Bits((uint)(conds.Count / 2)));
+            foreach (var x in conds) w.Add(Bits((uint)x));
             return w.ToArray();
+        }
+
+        /// Each index in `module.GetConditionals()` whose GameObject holds `c` (nested ones too), followed by `c`'s
+        /// index in that GameObject's GetComponentsInChildren<Collider>(true).
+        private static List<int> Conditionals(Collider c, BaseVehicleModule module)
+        {
+            var o = new List<int>();
+            if (module == null) return o;
+            var conds = module.GetConditionals();
+            for (int k = 0; k < conds.Count; k++)
+            {
+                var go = conds[k].gameObject;
+                if (go == null || !c.transform.IsChildOf(go.transform)) continue;
+                o.Add(k);
+                o.Add(Array.IndexOf(go.GetComponentsInChildren<Collider>(true), c));
+            }
+            return o;
         }
 
         private static float Bits(uint u) => BitConverter.Int32BitsToSingle((int)u);

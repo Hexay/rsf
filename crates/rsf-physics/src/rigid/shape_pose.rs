@@ -71,6 +71,9 @@ pub struct Owner {
     pub kind: u32,
     pub center: Vec3,
     pub levels: Vec<Trs>,
+    /// Each of the owning module's conditionals holding the collider (nested ones too) and the collider's order
+    /// under it.
+    pub conditionals: Vec<(u32, u32)>,
 }
 
 /// `None` for a shape no collider was matched to (empty words) or short words.
@@ -84,7 +87,10 @@ pub fn owner(w: &[u32]) -> Option<Owner> {
             Some(Trs { position: v(at)?, rotation: quat(f(at + 3)?, f(at + 4)?, f(at + 5)?, f(at + 6)?), scale: v(at + 7)? })
         })
         .collect::<Option<Vec<_>>>()?;
-    Some(Owner { entity: u64::from(w[0]) | u64::from(w[1]) << 32, kind: w[2], center: v(3)?, levels })
+    let at = 7 + 10 * n;
+    let m = w.get(at).map_or(0, |&m| m as usize);
+    let conditionals = w.get(at + 1..at + 1 + 2 * m).map_or_else(Vec::new, |c| c.chunks(2).map(|p| (p[0], p[1])).collect());
+    Some(Owner { entity: u64::from(w[0]) | u64::from(w[1]) << 32, kind: w[2], center: v(3)?, levels, conditionals })
 }
 
 impl super::body::Body {
@@ -111,6 +117,25 @@ impl super::body::Body {
             collider.extend(o.levels);
             let (p, q) = box_local_pose(&collider, o.center, body);
             self.set_shape_local_pose(i, p, q);
+            self.update_mass_distribution()?;
+        }
+        Ok(())
+    }
+
+    /// Conditional `k` of module `module` deactivated: its colliders' shapes (nested conditionals' too) leave the actor
+    /// in their order under it (OnDisable per collider), each NpShapeManager::detachShape's `replaceWithLast`
+    /// (`swap_remove`) then one mass round — the hook log's 50 → 49 → 48 → 47 (research/vehicles/car-sim.md § Push 7).
+    pub fn remove_conditional_shapes(&mut self, module: u64, k: u32) -> Result<(), String> {
+        let tagged = |w: &Vec<u32>| {
+            let o = owner(w).filter(|o| o.entity == module)?;
+            o.conditionals.iter().find(|c| c.0 == k).map(|c| c.1)
+        };
+        let mut orders: Vec<u32> = self.owners.iter().filter_map(tagged).collect();
+        orders.sort_unstable();
+        for order in orders {
+            let Some(i) = self.owners.iter().position(|w| tagged(w) == Some(order)) else { continue };
+            self.shapes.swap_remove(i);
+            self.owners.swap_remove(i);
             self.update_mass_distribution()?;
         }
         Ok(())

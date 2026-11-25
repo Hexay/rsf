@@ -107,7 +107,8 @@ namespace Rsf.Tap
         private static void Around(IntPtr self, string name, IntPtr arg, int words, string extra, Action call)
         {
             var a = self.ToInt64();
-            var sb = new StringBuilder(256).Append("px ").Append(name).Append(' ').Append(a.ToString("x"));
+            var sb = new StringBuilder(256).Append("px ").Append(name).Append(' ').Append(a.ToString("x"))
+                .Append(" nb ").Append(PxShapes.List(a).Length);
             if (words > 0) Words(sb, " arg", arg.ToInt64(), words);
             sb.Append(extra);
             Words(sb, " b2w", a + 0x140, 7);

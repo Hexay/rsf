@@ -187,6 +187,25 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
   - hurt-load / hurt-crude recaptured (the new key; PxShapes in the flags layout). Bench RSF_VECTORS=Hurt: 8 of the
     10 known lines cleared (hurt-load's known.txt gone). Left: hurt-crude #136/#158, where the refresh deactivates a
     fuel-tank conditional and 3 shapes leave the actor (50 → 47); ours has no shape removal yet.
+- Push 7 (step d1 rest, shape removal). The hook log (CarPxHook, now with each round's shape count) shows a
+  conditional going inactive inside `RefreshConditionals`: per collider one detach and one mass round
+  (#136: 50 → 49 → 48 → 47 in the tank 4015's refresh; #158: 47 → 46 in the cockpit-engine 4009's). The detach is
+  NpShapeManager::detachShape's `replaceWithLast`: post slots 30/33/38 = pre 48/49/47, removal order 33, 30, 38.
+  - Order: by conditional index, then by the collider's index in the conditional GameObject's
+    `GetComponentsInChildren<Collider>(true)`. PxShapeOwners now ends with every conditional that holds the collider,
+    nested ones included, with the collider's order under each. #158's single shape is Glass_COL (conditional 11),
+    nested under Front_B_COL (conditional 3).
+  - rsf-server conditionals/mod.rs `refresh_car`: each conditional left inactive → car_sync `conditional_off` →
+    `Body::remove_conditional_shapes` (`swap_remove` + `update_mass_distribution` per shape). That is a no-op when the
+    body holds none of the conditional's shapes, so a load-time refresh and duplicate conditionals (the fuel tank
+    lists the same 4 GameObjects twice) cost nothing. TODO(exact): activation re-attaching shapes.
+  - Found on the way: truth vehiclemodules.json had no 2module_fuel_tank def (VehicleModuleDump read defs only from
+    preset spawns, and no preset has the tank), so ours never refreshed the tank. The dumper now adds every
+    `module_entities` prefab from a lone spawn. Staged: out/car-sim/vehiclemodules.staged.json = the installed dump
+    + that one def; a full re-dump moves other modules' collider centres by 1–2 ulp (spawn order) and reshuffles
+    `cars`.
+  - hurt-load / hurt-crude recaptured (the new tags). Bench RSF_VECTORS=Hurt on the staged dump: 144 pass, 2 known
+    (#48/#97, Vis order), 0 fail. On the installed dump: #158 passes, #136 is known until the install.
 
 ## Files read
 
@@ -203,8 +222,10 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
 Steps 1–3c done (pushes 2–5). Capture: scratchpad car-sim/capture.sh under `locked.sh vanilla` (clone
 rust-builds/26139947-car-sim, port 29560, TAP_BIN out/car-sim/tap-bin); hurt-load needs the private save + .map in
 out/car-sim/veh26r6 (tap-run copies both). Regenerate tomls with `probes-gen --fns` in the HEAD toml's fn order.
-- Step d1 rest: shape removal when a conditional deactivates (hurt-crude #136/#158: record each shape's conditional
-  in PxShapeOwners, hook the detach rounds), then claim ModularCar.ModuleHurt and BaseVehicleModule.Hurt.
+- Step d1 claim: once the staged vehiclemodules.json is installed (a merge-wave data install, full A/B: a fuel-tank
+  car's module now has conditionals and colliders), drop hurt-crude #136 from known.txt. Before claiming
+  ModularCar.ModuleHurt / BaseVehicleModule.Hurt, settle the TODO(exact)s on their path: car_sync `mark_moved` (only
+  the camper's child poses queue) and `conditional_off` (no re-attach on activation).
 - Queued (census handover): BaseEntity.GetLocalVelocity on RHIBs (data/vectors/server/passive-gather, 18 known):
   BaseVehicle's `rigidBody.linearVelocity`, needs the probe key, a setter and a body velocity.
 - Step d2: integration, then WheelCollider. Live servers: `Car::body` is set only by vectors (TODO(exact)).
