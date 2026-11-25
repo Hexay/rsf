@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::vectors::Called;
-use crate::{coverage, diff, shared, tagline, vectors, verified};
+use crate::{census, coverage, diff, shared, tagline, vectors, verified};
 
 pub struct Opts<'a> {
     pub rev: &'a str,
@@ -33,11 +33,13 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
     }
     let total: u64 = census.values().map(|c| c.calls).sum();
     println!("census: {} called methods, {} calls", census.len(), total);
+    let unobs = census::unobservable()?;
     if o.systems {
         let tags = tags_at(o.rev)?;
         let (covered, ver) = proof(&tags, &census, o.rev, Some(o.coverage))?;
         println!("{}: covered {}, verified {} ({:.1}%)", o.rev, covered.len(), ver.len(), pct(ver.len(), census.len()));
-        verified::print_systems(&verified::systems(&census, &covered, &ver), usize::MAX);
+        println!("{}", census::summary(&unobs, &census, &covered));
+        verified::print_systems(&verified::systems(&census, &covered, &ver, &unobs), usize::MAX);
         return Ok(0);
     }
     let log = diff::git(&["log", "--first-parent", "--format=%H %ct %s", &format!("--since={}", o.since), o.rev])?;
@@ -82,13 +84,14 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
     if o.merges {
         merge_yield(&commits, &census)?;
     }
-    verified::print_systems(&verified::systems(&census, &last_covered, &last_ver), o.top);
+    println!("{}", census::summary(&unobs, &census, &last_covered));
+    verified::print_systems(&verified::systems(&census, &last_covered, &last_ver, &unobs), o.top);
     Ok(0)
 }
 
 /// Covered called methods at `rev` and the verified ones; `Some(coverage)` adds that run's hits
 /// (coverage.rs) except those of shared fns' tags (shared.rs) and prints what they would have added.
-fn proof<'a>(
+pub fn proof<'a>(
     tags: &BTreeSet<String>,
     census: &'a BTreeMap<String, Called>,
     rev: &str,
@@ -132,33 +135,42 @@ fn branch(subject: &str) -> Option<&str> {
     Some(&rest[..rest.find(['\'', ' ']).unwrap_or(rest.len())])
 }
 
-/// Every method a `/// port:` line among `lines` names.
-fn line_tags<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
+/// Every method a `/// port:` line among `lines` names, as the tag spells it (`Outer+Inner.M`).
+fn raw_line_tags<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
     // census names carry no overload hint: `A.B(Int32)` counts as `A.B`
     lines
         .filter_map(tagline::port_line)
         .filter_map(|(_, rest)| tagline::split(rest))
         .flat_map(|(t, _)| t)
-        .map(|t| census_name(tagline::name(&t)))
+        .map(|t| tagline::name(&t).to_owned())
         .collect()
 }
 
+fn line_tags<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
+    census_names(raw_line_tags(lines))
+}
+
 /// Tags, vectors and hits spell a nested type `Outer+Inner.M`; the census spells it `Outer.Inner.M`.
-fn census_name(t: &str) -> String {
+pub fn census_name(t: &str) -> String {
     t.replace('+', ".")
 }
 
-fn census_names(s: BTreeSet<String>) -> BTreeSet<String> {
+pub fn census_names(s: BTreeSet<String>) -> BTreeSet<String> {
     s.iter().map(|t| census_name(t)).collect()
 }
 
-fn tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
+/// The tags at `rev` as their `/// port:` lines spell them.
+pub fn raw_tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
     let mut args = vec!["grep", "-h", "-E", r"///\s*port:", rev, "--"];
     args.extend(tagline::ROOTS);
-    Ok(line_tags(diff::git(&args)?.lines()))
+    Ok(raw_line_tags(diff::git(&args)?.lines()))
 }
 
-fn called<'a>(tags: &BTreeSet<String>, census: &'a BTreeMap<String, Called>) -> BTreeSet<&'a String> {
+pub fn tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
+    Ok(census_names(raw_tags_at(rev)?))
+}
+
+pub fn called<'a>(tags: &BTreeSet<String>, census: &'a BTreeMap<String, Called>) -> BTreeSet<&'a String> {
     census.keys().filter(|n| tags.contains(*n)).collect()
 }
 
