@@ -58,6 +58,10 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&st
     let closure = crate::deps::replay_closure()?;
     let mut sel = Sel { head: head.map(str::to_owned), ..Sel::default() };
     for c in diff::changes(&mb, head)? {
+        if let Some(p) = comments_only(&c, &mb, head) {
+            sel.why.push(format!("{p}: comments only"));
+            continue;
+        }
         let whole = c.whole();
         let sides = [(c.old.as_deref(), Some(mb.as_str()), &c.old_ranges), (c.new.as_deref(), head, &c.new_ranges)];
         for (path, rev, ranges) in sides {
@@ -107,6 +111,14 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&st
     eprintln!("porttags select: {} of {} entries ({} changed tags)", picked.len(), names.len(), sel.tags.len());
     picked.keys().for_each(|n| println!("{n}"));
     Ok(0)
+}
+
+/// The path of an in-place `.rs` change whose code tokens are unchanged (`comments.rs`): no binary moves.
+/// Gotcha: not rsf-server, whose `#[hit]`/`#[port]` read the `/// port:` doc line (rsf-port).
+fn comments_only<'a>(c: &'a diff::Change, mb: &str, head: Option<&str>) -> Option<&'a str> {
+    let p = c.new.as_deref().filter(|p| p.ends_with(".rs") && !p.starts_with(SERVER_SRC) && c.old.as_deref() == Some(*p))?;
+    let (a, b) = (diff::content(Some(mb), p)?, diff::content(head, p)?);
+    crate::comments::same_code(&a, &b).then_some(p)
 }
 
 pub fn is_test(path: &str) -> bool {

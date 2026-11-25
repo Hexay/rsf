@@ -21,7 +21,8 @@ Runs `porttags select -v` over the diff. A/B needed: the entry names on stdout (
 `e=$(tools/ab-needed.sh B H) && tools/ab-bytes.sh <A> <B> $e`; `ALL` (a linked crate, `data/`, a
 changed fn reaching no port fn) lists every entry. Not needed: `skip: <reason>` (exit 3) when no
 changed tag is in any entry's coverage (a canary counts only if its coverage holds one) and no entry
-toml changed: tests, tooling, unwired breadth ports. A tag in no coverage that already existed at
+toml changed: tests, tooling, unwired breadth ports, and comment/doc-only edits outside rsf-server
+(same tokens, `porttags/src/comments.rs`; rsf-server's `#[hit]` reads its doc tags). A tag in no coverage that already existed at
 `<base>` (newly instrumented, 800088ffc) forces ALL. Put the line in the commit as `AB-Skip: <reason>`;
 the wave's byte ratchet (docs/net/replay/MERGING.md § Byte ratchet) shows any entry it moved after all.
 
