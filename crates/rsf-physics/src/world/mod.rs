@@ -18,7 +18,7 @@ pub use build::{MapBuild, MapPlacement, map_placements};
 pub use dynamic::DynamicHandle;
 pub use filter::QueryFilter;
 pub use owners::OwnersCache;
-pub use pruner::{StaticTree, TreeStats};
+pub use pruner::{EntityStats, StaticTree, TreeStats};
 pub use query::Visit;
 
 use std::sync::{PoisonError, RwLock, RwLockReadGuard};
@@ -243,6 +243,11 @@ impl PhysicsWorld {
             *set = DynamicSet::default();
             set.set_static_tree(self.static_tree.clone());
         });
+    }
+
+    /// How entity colliders joined the static pruner tree so far (`None`: no tree).
+    pub fn static_tree_entities(&self) -> Option<EntityStats> {
+        self.read_dynamic().static_tree().map(|t| t.entities)
     }
 
     pub fn dynamic_count(&self) -> usize {

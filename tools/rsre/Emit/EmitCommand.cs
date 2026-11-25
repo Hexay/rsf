@@ -68,13 +68,16 @@ internal static class EmitCommand
     private static string TableRow(string tag, IMethod m)
     {
         var ps = string.Join(", ", m.Parameters.Select((p, i) => $"a{i} {Names.Str(p.Name)}: {ArgTy(p.Type)}"));
-        var runnable = m.Parameters.All(p => p.Type is not ByReferenceType && RustTy.Of(p.Type) is Rt.Ref or Rt.Bool or Rt.F32 || RustTy.IsInt(RustTy.Of(p.Type)))
-            && RustTy.Of(m.ReturnType) is var ret && (ret is Rt.Unit or Rt.Bool or Rt.F32 or Rt.F64 or Rt.Ref or Rt.Vec3 or Rt.Quat || RustTy.IsInt(ret));
+        var runnable = m.Parameters.All(p => p.Type is not ByReferenceType && Decodable(RustTy.Of(p.Type)))
+            && RustTy.Of(m.ReturnType) is var ret && (ret is Rt.Unit or Rt.F64 || Decodable(ret));
         var kind = !runnable ? "unrunnable" : m.IsStatic ? "static" : "this";
         return $"    {Names.Str(tag)} => {Names.EmittedFn(m)}, {kind}, ({ps});";
     }
 
-    private static string ArgTy(IType t) => t is ByReferenceType ? "ByRef" : RustTy.Of(t) is var rt && (rt is Rt.Ref or Rt.Bool or Rt.F32 || RustTy.IsInt(rt)) ? rt.ToString() : "Unsupported";
+    /// <summary>A value the vector harness decodes as an arg and records as a return (its `kinds`).</summary>
+    private static bool Decodable(Rt rt) => rt is Rt.Ref or Rt.Bool or Rt.F32 or Rt.Vec3 or Rt.Quat || RustTy.IsInt(rt);
+
+    private static string ArgTy(IType t) => t is ByReferenceType ? "ByRef" : RustTy.Of(t) is var rt && Decodable(rt) ? rt.ToString() : "Unsupported";
 
     /// <summary>The value types emitted code names (DESIGN.md § Values).</summary>
     public const string ValueImports = "#[allow(unused_imports)] use rsf_physics::{Vec3, Quat};\n#[allow(unused_imports)] use rsf_unity::unity::{Vec2, Ray, Bounds, Matrix4x4};\n";
