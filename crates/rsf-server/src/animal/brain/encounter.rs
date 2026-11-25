@@ -63,7 +63,7 @@ fn rate(world: &World, e: Entity, ai: &Ai, detect: &mut Detect, agent: Option<&A
     if near_fire(world, e, ai, detect, agent, target) { FIRE_RATE } else { 1.0 }
 }
 
-/// port: Rust.Ai.Gen2.Trans_TargetIsNearFire.Test (`onlySeeFireWhenClose` false) over the world.
+/// `Trans_TargetIsNearFire.Test` (`onlySeeFireWhenClose` false) over the world; distances in `guards::near_fire`.
 fn near_fire(world: &World, e: Entity, ai: &Ai, detect: &mut Detect, agent: Option<&Agent>, target: &Facts) -> bool {
     let Some(me) = world.get::<Networkable>(e).map(|n| n.id.0) else { return false };
     let spoken = || hazards::with_read(world, |m| m.noise.has_player_spoken_near(&mut WorldHazards(world), me, target.id, 16.0)).unwrap_or(false);
