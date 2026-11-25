@@ -70,13 +70,18 @@ pub(super) fn drop_spawning(world: &mut bevy_ecs::world::DeferredWorld, e: Entit
     }
 }
 
-/// port: BaseNetworkable.Spawn's `Invoke(SendGlobalNetworkUpdate, 0)` — at ours' end of Spawn
-/// (its `SendNetworkUpdateImmediate`), once per spawn; lockstep's handler only. The action is
-/// cadence only (TODO `TrySendNetworkUpdate`'s global entity data).
-#[crate::probe::hit(vector = skip("lockstep handler state"))]
+/// At ours' end of Spawn (its `SendNetworkUpdateImmediate`), once per spawn; lockstep's handler only.
 pub(super) fn spawn_finished(world: &mut World, e: Entity) {
     let Some(mut h) = world.get_resource_mut::<super::invoke_handler::InvokeHandler>() else { return };
     let Some(i) = h.spawning.iter().position(|&s| s == e) else { return };
     h.spawning.swap_remove(i);
+    invoke_send_global_network_update(world, e);
+}
+
+/// port: BaseNetworkable.Spawn's `Invoke(SendGlobalNetworkUpdate, 0)`. The action is cadence only
+/// (TODO `TrySendNetworkUpdate`'s global entity data). Hit only for a spawn: a plain
+/// `SendNetworkUpdateImmediate` would otherwise show a Spawn callee vanilla never makes.
+#[crate::probe::hit(vector = skip("lockstep handler state"))]
+fn invoke_send_global_network_update(world: &mut World, e: Entity) {
     super::invoke_handler::invoke_randomized(world, e, SEND_GLOBAL_NETWORK_UPDATE, 0.0, -1.0, 0.0);
 }
