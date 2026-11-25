@@ -31,6 +31,61 @@ pub fn cos(f: f32) -> f32 {
     f64::from(f).cos() as f32
 }
 
+/// port: Mathf.Tan — `(float)Math.Tan(f)` (glibc).
+pub fn tan(f: f32) -> f32 {
+    f64::from(f).tan() as f32
+}
+
+/// port: Mathf.Asin — `(float)Math.Asin(f)` (glibc).
+pub fn asin(f: f32) -> f32 {
+    f64::from(f).asin() as f32
+}
+
+/// port: Mathf.Acos — `(float)Math.Acos(f)` (glibc).
+pub fn acos(f: f32) -> f32 {
+    f64::from(f).acos() as f32
+}
+
+/// port: Mathf.Atan — `(float)Math.Atan(f)` (glibc).
+pub fn atan(f: f32) -> f32 {
+    f64::from(f).atan() as f32
+}
+
+/// port: Mathf.Atan2 — `(float)Math.Atan2(y, x)` (glibc).
+pub fn atan2(y: f32, x: f32) -> f32 {
+    f64::from(y).atan2(f64::from(x)) as f32
+}
+
+/// port: Mathf.Exp — `(float)Math.Exp(power)` (glibc).
+pub fn exp(power: f32) -> f32 {
+    f64::from(power).exp() as f32
+}
+
+/// port: Mathf.Log(float) — `(float)Math.Log(f)` (glibc).
+pub fn ln(f: f32) -> f32 {
+    f64::from(f).ln() as f32
+}
+
+/// port: Mathf.Sqrt — `(float)Math.Sqrt(f)`: correctly rounded, so equal to an f32 sqrt.
+pub fn sqrt(f: f32) -> f32 {
+    f64::from(f).sqrt() as f32
+}
+
+/// port: Mathf.Floor — `(float)Math.Floor(f)`.
+pub fn floor(f: f32) -> f32 {
+    f64::from(f).floor() as f32
+}
+
+/// port: Mathf.Ceil — `(float)Math.Ceiling(f)`.
+pub fn ceil(f: f32) -> f32 {
+    f64::from(f).ceil() as f32
+}
+
+/// port: Mathf.Abs(int) — `Math.Abs` throws OverflowException on `int.MinValue`.
+pub fn abs_i(value: i32) -> i32 {
+    value.checked_abs().expect("vanilla throws: System.OverflowException")
+}
+
 /// port: Mathf.Sin — `(float)Math.Sin(f)` (glibc `sin`).
 pub fn sin(f: f32) -> f32 {
     f64::from(f).sin() as f32

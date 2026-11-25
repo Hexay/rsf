@@ -4,6 +4,7 @@
 //! calls are in `native`, Transform composition in `transform`.
 
 mod generated;
+pub mod builtins;
 pub mod matrix;
 pub mod native;
 pub mod native_vec;
@@ -11,6 +12,7 @@ pub mod sse;
 pub mod structs;
 pub mod transform;
 pub mod vec;
+pub mod vector2;
 
 pub use structs::{Bounds, Matrix4x4, Ray, Vec2};
 
