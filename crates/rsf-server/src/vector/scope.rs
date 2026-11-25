@@ -90,6 +90,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     super::park::park(world, v, &mut before.parked);
     build_nodes(world, v)?;
     super::save_arg::connect_viewer(world, v)?;
+    super::save_arg::connect_players(world, v)?;
     super::gen2::host(world, v)?;
     let mut unmodelled = Vec::new();
     for n in &v.pre.nodes {

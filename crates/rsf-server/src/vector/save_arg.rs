@@ -37,22 +37,59 @@ fn viewer_id(info: &Map<String, Value>) -> Option<Option<u64>> {
     Some(c.get("player").and_then(Value::as_u64))
 }
 
-/// Vanilla's `forConnection` is its player's live connection: the built player gets one
-/// (`Player.owner`, `SubscriberIndex`), as a connected player has. Undone by `restore`.
+/// Player `e`'s (net id `id`) connection on the bench: its own, else a lent one (`Player.owner`,
+/// `SubscriberIndex`), as a connected player has. Undone by [`disconnect_viewers`].
+pub fn lend_connection(world: &mut World, e: Entity, id: u64) -> Result<ConnId, String> {
+    let mut p = world.get_mut::<Player>(e).ok_or_else(|| format!("{id} is not a player"))?;
+    if let Some(c) = p.owner {
+        return Ok(c);
+    }
+    let conn = ConnId(BENCH_CONN + id);
+    p.owner = Some(conn);
+    world.resource_mut::<SubscriberIndex>().0.insert(conn, e);
+    Ok(conn)
+}
+
+/// Vanilla's `forConnection` is its player's live connection: the built player gets one.
 pub fn connect_viewer(world: &mut World, v: &rsf_vectors::Vector) -> Result<(), String> {
     let Some(info) = v.save_info() else { return Ok(()) };
     let Some(id) = viewer_id(info) else { return Ok(()) };
     let id = id.ok_or("info.forConnection: no player")?;
     let e = super::net_entity(world, &Value::from(id))?.ok_or("info.forConnection: no player")?;
-    let conn = ConnId(BENCH_CONN + id);
-    world.get_mut::<Player>(e).ok_or_else(|| format!("info.forConnection: {id} is not a player"))?.owner = Some(conn);
-    world.resource_mut::<SubscriberIndex>().0.insert(conn, e);
+    lend_connection(world, e, id).map(drop).map_err(|e| format!("info.forConnection: {e}"))
+}
+
+/// A pre player saved Connected (the capture's bot) had a live connection in vanilla, but ours'
+/// load drops it from a sleeping player (vanilla's disk `Load`). So the bench lends it one.
+pub fn connect_players(world: &mut World, v: &rsf_vectors::Vector) -> Result<(), String> {
+    use crate::entity::player::flags::CONNECTED;
+    for n in &v.pre.nodes {
+        let (Some(id), Some(save)) = (n.id, n.save.as_deref()) else { continue };
+        if super::scope::decode(save)?.base_player.is_none_or(|b| b.player_flags & CONNECTED == 0) {
+            continue;
+        }
+        let Some(e) = super::net_entity(world, &Value::from(id))? else { continue };
+        let Some(mut p) = world.get_mut::<Player>(e) else { continue };
+        p.set(CONNECTED, true);
+        lend_connection(world, e, id)?;
+    }
     Ok(())
 }
 
-/// Drops the connections [`connect_viewer`] lent to entities the vector built.
+/// Drops the connections [`lend_connection`] lent to entities the vector built, from every group too.
 pub fn disconnect_viewers(world: &mut World, kept: &dyn Fn(Entity) -> bool) {
-    world.resource_mut::<SubscriberIndex>().0.retain(|c, e| c.0 < BENCH_CONN || kept(*e));
+    let mut gone = Vec::new();
+    world.resource_mut::<SubscriberIndex>().0.retain(|c, e| {
+        let keep = c.0 < BENCH_CONN || kept(*e);
+        if !keep {
+            gone.push(*c);
+        }
+        keep
+    });
+    let mut groups = world.resource_mut::<crate::entity::groups::Groups>();
+    for c in gone {
+        groups.groups_of(c).into_iter().for_each(|g| groups.unsubscribe(g, c));
+    }
 }
 
 /// A Save's `info`: the recorded SaveInfo, else (older vectors) a disk save at the bench clock.
