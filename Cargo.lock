@@ -4956,6 +4956,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-emit"
+version = "0.1.0"
+
+[[package]]
 name = "rsf-farm"
 version = "0.1.0"
 dependencies = [
@@ -4997,6 +5001,7 @@ dependencies = [
 name = "rsf-io"
 version = "0.1.0"
 dependencies = [
+ "rsf-emit",
  "rsf-physics",
  "rsf-unity",
  "rsf-vectors",

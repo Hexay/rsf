@@ -20,6 +20,16 @@ pub use vec::{clamp_magnitude, distance_2d, lerp_unclamped_v, lerp_v, magnitude_
 
 pub const FORWARD: Vec3 = v3(0.0, 0.0, 1.0);
 
+/// port: Vector3.zero
+pub fn zero() -> Vec3 {
+    v3(0.0, 0.0, 0.0)
+}
+
+/// port: Vector3.up
+pub fn up() -> Vec3 {
+    v3(0.0, 1.0, 0.0)
+}
+
 fn wide(v: f32) -> f64 {
     v as f64
 }
@@ -119,6 +129,8 @@ pub fn magnitude(v: Vec3) -> f32 {
     (wide(v.x) * wide(v.x) + wide(v.y) * wide(v.y) + wide(v.z) * wide(v.z)).sqrt() as f32
 }
 
+/// port: Vector3.sqrMagnitude
+/// port: Vector3.SqrMagnitude(Vector3)
 pub fn sqr_magnitude(v: Vec3) -> f32 {
     (wide(v.x) * wide(v.x) + wide(v.y) * wide(v.y) + wide(v.z) * wide(v.z)) as f32
 }
