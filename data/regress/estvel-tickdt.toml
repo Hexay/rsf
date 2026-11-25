@@ -52,6 +52,7 @@ absent = [
     "rpc moveitem extra spawn cratemarker @ -: -",
     "rpc requestanimalstats extra update @ calf: -",
     "rpc server_requesttrees extra rpc updateitem @ tree_manager: -",
+    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
@@ -73,7 +74,7 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: -",
-    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc onprojectileattack extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_openloot extra rpc client_receiveteaminfo @ gearbox: -",

@@ -60,6 +60,8 @@ impl LsPrefab {
             wolf: None,
             sea: None,
             curves: Arc::default(),
+            // TODO(exact): livestock's RootMotionData plays are in place (no root motion yet)
+            root_bone_local_z_offset: 0.0,
         };
         let mut p = Self { fields, gen2: Arc::new(gen2), params: Params::default() };
         p.params = p.owner_params();

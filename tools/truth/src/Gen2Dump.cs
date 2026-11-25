@@ -37,6 +37,7 @@ namespace Rsf.Truth
                 rec["agent"] = Part<RustNavMeshAgent>(ser, go);
                 rec["encounter"] = Part<NPCEncounterTimer>(ser, go);
                 rec["blackboard"] = Part<BlackboardComponent>(ser, go);
+                rec["rootMotionPlayer"] = Part<RootMotionPlayer>(ser, go);
                 Clips(fsm, 0, clips, new HashSet<object>(Ser.RefEq.Instance));
                 var rmRefs = Out.Obj();
                 Gen2RootMotion.Collect(fsm, "", 0, rmRefs, rootMotion, new HashSet<object>(Ser.RefEq.Instance));

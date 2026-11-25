@@ -14,8 +14,16 @@ pub type PlayHandle = u32;
 /// An `AnimationCurve` of a `RootMotionData`, evaluated by the host.
 pub type CurveId = u32;
 
+/// A `RootMotionData`'s curves, which `PlayServerState.Step` reads.
+pub trait CurveEnv {
+    /// `AnimationCurve.Evaluate(t)`.
+    fn curve_eval(&mut self, c: CurveId, t: f32) -> f32;
+    /// `AnimationCurve.length` (key count).
+    fn curve_len(&mut self, c: CurveId) -> i32;
+}
+
 /// The engine side of the player: transform, agent, network, invokes and curves.
-pub trait RootMotionEnv {
+pub trait RootMotionEnv: CurveEnv {
     fn position(&mut self) -> V3;
     fn set_position(&mut self, p: V3);
     fn rotation(&mut self) -> Q4;
@@ -41,11 +49,6 @@ pub trait RootMotionEnv {
     /// `baseEntity.InvokeRepeating(PlayServerTickAction, 0, 0)` / `CancelInvoke(PlayServerTickAction)`.
     fn invoke_repeating_tick(&mut self);
     fn cancel_tick(&mut self);
-    /// `AnimationCurve.Evaluate(t)`.
-    // TODO(exact): AnimationCurve.Evaluate is native Unity; the host's evaluation is unchecked
-    fn curve_eval(&mut self, c: CurveId, t: f32) -> f32;
-    /// `AnimationCurve.length` (key count).
-    fn curve_len(&mut self, c: CurveId) -> i32;
     fn log_issues(&self) -> bool;
     fn log_error(&mut self, msg: String);
 }
@@ -109,7 +112,7 @@ impl Default for PlayServerState {
     }
 }
 
-fn eval(env: &mut impl RootMotionEnv, c: Option<CurveId>, t: f32) -> f32 {
+fn eval(env: &mut impl CurveEnv, c: Option<CurveId>, t: f32) -> f32 {
     // a null curve throws in vanilla; ours reads 0
     c.map_or(0.0, |c| env.curve_eval(c, t))
 }
@@ -141,7 +144,7 @@ impl PlayServerState {
     }
 
     /// port: Rust.Ai.Gen2.RootMotionPlayer+PlayServerState.SeedMotionAccumulators
-    fn seed_motion_accumulators(&mut self, env: &mut impl RootMotionEnv) {
+    pub fn seed_motion_accumulators(&mut self, env: &mut impl CurveEnv) {
         let Some(rm) = &self.rm else { return };
         let curves = [rm.x_motion, rm.y_motion, rm.z_motion, rm.y_rotation];
         let s = curves.map(|c| match c {
@@ -178,7 +181,7 @@ impl PlayServerState {
 
     /// port: Rust.Ai.Gen2.RootMotionPlayer+PlayServerState.Step
     /// False = the clip ended.
-    pub fn step(&mut self, env: &mut impl RootMotionEnv, dt: f32, location: &mut V3, rotation: &mut Q4, z_offset: f32) -> bool {
+    pub fn step(&mut self, env: &mut impl CurveEnv, dt: f32, location: &mut V3, rotation: &mut Q4, z_offset: f32) -> bool {
         let w = f64::from;
         if self.elapsed >= self.anim_length() {
             return false;

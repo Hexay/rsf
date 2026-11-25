@@ -68,11 +68,10 @@ fn pair(r: &Rec, k: &str, d: [f32; 2]) -> [f32; 2] {
     [at(0), at(1)]
 }
 
-/// `State_PlayAnimation` (`rm` false: `Animation` is a clip) / `State_PlayAnimationRM` (its
-/// `inPlaceAnimation` is the clip played).
+/// `State_PlayAnimation` (`rm` false: `Animation` is a clip) / `State_PlayAnimationRM` (a
+/// `RootMotionData`).
 fn play(r: &Rec, rm: bool) -> PlayAnimation {
-    let clip = name(r, if rm { "Animation.inPlaceAnimation" } else { "Animation" });
-    PlayAnimation { base: base(r), animation: clip }
+    PlayAnimation { base: base(r), animation: name(r, "Animation"), rm }
 }
 
 fn base(r: &Rec) -> PlayBase {
@@ -104,9 +103,9 @@ fn attack(r: &Rec) -> Attack {
 
 fn hurt(r: &Rec) -> Hurt {
     let mut h = Hurt::new(play(r, true));
-    h.strong_hit_l = name(r, "StrongHitL.inPlaceAnimation");
-    h.strong_hit_r = name(r, "StrongHitR.inPlaceAnimation");
-    h.weak_hit = name(r, "WeakHit.inPlaceAnimation");
+    h.strong_hit_l = name(r, "StrongHitL");
+    h.strong_hit_r = name(r, "StrongHitR");
+    h.weak_hit = name(r, "WeakHit");
     h.stagger_ratio = f(r, "StaggerRatio", h.stagger_ratio);
     h
 }

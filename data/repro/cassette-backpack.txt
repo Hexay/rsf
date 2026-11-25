@@ -1,0 +1,12 @@
+# botfarm repro script (docs/net/REPRO.md): a thrown cassette recorder landing on a dropped backpack
+# (sja3-npcshots-s25 35342 → item_drop_backpack 35193). Run with `up --probes data/probes-posparent.toml`:
+# BaseEntity.SetParent's stack names the parenting call.
+wait 3000
+spawn item_drop_backpack 2
+wait 1500
+throw -1530414568 item_drop_backpack 0.3
+wait 4000
+spawn item_drop_backpack 3
+wait 1500
+throw -1530414568 item_drop_backpack 1
+wait 6000

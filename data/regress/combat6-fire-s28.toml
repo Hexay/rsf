@@ -242,6 +242,7 @@ absent = [
     "ConsoleCommand extra destroy sheep @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy stag @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc requestanimalstats extra update @ calf: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -273,7 +274,7 @@ causes = [
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc sethostilelength @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc sethostilelength @ -: ShopFront.AcceptClicked: IsVisible(#.#)",
     "ConsoleCommand missing rpc sethostilelength @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",

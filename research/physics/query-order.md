@@ -63,12 +63,41 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
 
 ## worlditem-spoil (open)
 
-- Vanilla `AntiHack.TestNoClipping` (AntiHack.cs:233-278) returns the same bool for any overlap order:
-  every collider is scanned before the recheck casts, which are any-hit. So vanilla's 24 vs ours' 1179
-  is not a vanilla order effect; ours' sensitivity to insertion order (recapture § Roofs) points at an
-  order-dependent step in ours. Next: `out/bin/23385e88…/replay regress run -j 2 worlditem-spoil
-  --fresh`, then count `rsf_server::validate` "AntiHack <type> … collider (layer, owner)" lines for
-  player 22763 from t≈12.764 (entity/antihack.rs:221-235 logs them).
+- Vanilla `AntiHack.TestNoClipping` (AntiHack.cs:233-278) returns the same bool for any overlap order
+  (blocking = any collider; recheck flags; closest-hit casts). Ours (rsf-antihack noclip.rs:96-159) is
+  the same shape. Not an order effect.
+- Traced (master 23385e88, leased copy out/physorder/spoil-master): 1156 of player 22763's 1160
+  `tick rejected (too_far true)` lines are forced to one point, (701.418, 4.237, -677.958), all after
+  the first `AntiHack NoClip … (13, 32178) magnetcrane.entity.prefab … cast 0` (log t 30.434). The crane's
+  Vehicle_Detailed (13) collider sets `recheck`; our ray/sphere recheck then hits the crane, vanilla's
+  doesn't. The path end stays at the NoClip point and the recorded ticks never come back to it, so every
+  tick after that is rejected → the ForcePositionToParentOffset flood. Only 4 rejections are elsewhere.
+- Vanilla probe (fix-recapture, data/repro/crane-noclip.txt, out/recapture/crane/vanilla-server.log): ours'
+  first 4 NoClip paths in a fresh crane's frame → ret False, no overlap/ray/sphere hit.
+- Ours' library pose differs (crane-local centres, `rsf-physics list --detail` composed vs vanilla bounds;
+  `<scratchpad>/physorder/cranecmp.py`): magnet L13/L15 mesh ours (0, 2.92, 6.22) vs vanilla (0, 3.57, 10.10);
+  Arm02 box ours (0, 7.60, 6.59) vs vanilla (0, 7.36, 7.46). Ours = the un-animated prefab transforms; vanilla's
+  arm nodes sit where the Animator puts them (Arm_01/Arm_02/yaw states). Path: local (0.65, 0.48, 7.78).
+- Recorded state is all-default (extension 0, raise 0, yaw 0, no driver; capture 4b, out/recapture/crane2).
+  Proof (`<scratchpad>/physorder/chaincmp.py`, ours' magnet part chain vs vanilla `rsf.dumpnodes`): every
+  node's local TRS equal except Arm02 lrot (ours 0,0,0.9427,0.3336 = prefab rest; vanilla 0,0,0.8331,0.5532)
+  and Magnet lpos (ours 0; vanilla -0.9602,0,0). So ours = unanimated prefab, vanilla = Animator-evaluated.
+- Truth `craneposes.json` (tools/truth/src/CranePoseDump.cs; staged out/truth-stage/physorder/craneposes.json, not
+  installed): `trajectory` = a fresh crane's vanilla ticks (VehicleFixedUpdate, then the Fixed-mode Animator step;
+  fixedDeltaTime 0.0625: Bootstrap.cs:90, `time.sv_steps` unset in s6), per collider its chain at step 0 and at each
+  change, per step the synced state. Default state: yaw 1 → 0 at step 1 (`yawState %= 1f`); every arm collider
+  changes once, at step 1, then constant to 128; step 1's Arm02 lrot = vanilla dumpnodes bit for bit
+  (0x3f554442, 0x3f0d9c1f). Exception: Arm02/CylinderTop02 (L13) cycles with period 8 from step 1.
+  `states` (grid, 600 steps each, `lastChange`/`changes`): no transitions; non-default states keep moving → those
+  stay TODO(exact) (clip port). Window: crane 32178 spawns frame 7434 (t≈29.837), first NoClip t 30.434: N≈9-10.
+- Hit part (spoil-diag, 7eb23e6c4's NoClip log, `out/physorder/spoil-diag/`): the first crane NoClip (t 30.434)
+  hits Magnet_Collider_DETAIL (L13) at rest. AABB centre crane-local (0, 2.52, 6.59); rest chain origin (0, 2.92,
+  6.22); vanilla step 1 (0, 3.57, 10.10). Not CylinderTop02, so the period-8 phase plays no part; the `.crn`
+  step-1 magnet pose should clear that hit (crane-ab confirms).
+- Done (push 3, see § Relaunch state): bake sidecar from `trajectory` as `library/door_poses.rs` (per-step chain; step ≥ 1 constant
+  but CylinderTop02's phase) → rsf-server poses the crane's parts by fixed steps since spawn while its synced
+  state stays default; else the step-1 pose + TODO(exact). Confirm the hit part from 7eb23e6c4's NoClip log
+  (`part` AABB) first. Staged rebake + all-entries A/B before install.
 
 ## Native b2 (static) functions, for the entity-static insert port
 
@@ -78,6 +107,56 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
 - Helpers: `<scratchpad>/physorder/vt.py <relocs.txt> <vtable>` prints vtable slots; relocs from
   `readelf -r -W UnityPlayer.so | awk '$3=="R_X86_64_RELATIVE"{print $1,$4}'`; FDE ranges from
   `readelf --debug-dump=frames`. Disassembly dumps: `<scratchpad>/physorder/{ov,aov}.s` (not tracked).
+
+## Relaunch state (2026-11-24, round 2)
+
+- Jobs chain on log files (each waits for the previous `^done`); scratchpad runners `<scratchpad>/physorder/`:
+  1. `truth-ab.sh` → `out/physorder/truth-ab.log`, `truth-ab/{control,ab}.txt` (A = 5d292d386 + installed truth,
+     B = 77c0bd69d + staged via `RSF_REGRESS_TRUTH`; nothing reads the field: expect same but coverage).
+  2. `logab.sh` → `log-ab.log`, `log-ab/{control,ab}.txt` (7eb23e6c4 vs 77c0bd69d, its parent's binary), then
+     `spoil.sh diag` → `out/physorder/spoil-diag/` (NoClip lines carry `part <AABB> at <owner Transform>`).
+  3. `crane-ab.sh 685aa29b1 10c227d26` → `crane-ab.log`, `crane-ab/{control,ab,changed}.txt`, per changed entry
+     `crane-ab/<e>/{a,b}` + snapcount L1 + too_far count (A = the master merge 10c227d26 + live library; B =
+     685aa29b1 + staged library via `RSF_REGRESS_COLLIDERS`). Vanilla worlditem-spoil: 24 forced positions.
+- Push 3 (5bfca7218 + spawn-frame fix 685aa29b1, on master merge 10c227d26): `.crn` sidecar (`library/crane_poses.rs`) + `vehicle/crane_colliders.rs`;
+  `Vehicle::animator_steps` counts fixed steps (`engine::fixed_step` end). Staged bake
+  `out/physics-stage/physorder/26139947/` (`cranebake.sh`): every other file byte-equal to live, `.bv4` reflinked;
+  crane 38 paired / 1 unpaired (fuel_storage, constant), 15 posed, steps 128, period 8 (proved over the 600-step
+  default run). `crn.py <.crn>` summarises it. Unit tests `crane_poses::` 2 pass.
+- Step count (why derived, not estimated). Vanilla ticks a crane once per fixed step from ServerInit on:
+  BaseMountable.cs:863-865 `if (isMobile && …) { AllMountables.Add(this); }` (ServerInit), ServerMgr.cs:1666
+  `BaseMountable.FixedUpdateCycle();` (ServerMgr.FixedUpdate), BaseMountable.cs:885-887 `else if
+  (baseMountable.isSpawned) { baseMountable.VehicleFixedUpdate(); }`; MagnetCrane.cs:222
+  `animator.updateMode = AnimatorUpdateMode.Fixed;` and :471 `UpdateAnimator(UnityEngine.Time.fixedDeltaTime);`
+  (the trajectory's step = that VehicleFixedUpdate plus the Animator's fixed step). Unity runs a frame's fixed
+  steps before Update, where a command spawn lands, so the spawn frame's own steps don't count. Ours runs Inbound
+  (schedule/mod.rs:74-75) before the fixed chain, so `animator_step` skips `creation_frame == SimTime.frame`
+  (fix after 5bfca7218; that sha counted one step early). TODO(exact): a spawn inside vanilla's FixedUpdate.
+- Design: `CranePoses { steps, period, parts: (part, [(first step, chain)]) }`; `pose(i, n)` maps n past `steps`
+  back by whole periods (period 0 → step 1); `moves_at(n)` = a part's chain entry changed; rsf-server
+  `entity::colliders` branch `target_colliders::parts(..).or_else(crane_colliders::parts)`; `animator_step` at
+  the end of `vehicle::engine::fixed_step`, net id order, `move_colliders` on a move.
+- Step 4 plan (not started): DynamicSet keeps an `AabbPruner` (Mutex) of colliders on a root Rigidbody
+  (`PrefabInfo.components.rigidbodies` holds `""`); add/remove/set_geom → add/remove/mark_dirty (inflated);
+  `after_sync` once per fixed step after `weapons::fixed_step`; `near_box` = non-body hits in slot order
+  (TODO(exact): BVHPruner), then body hits in `visit` order (`flush_updates` first; rank cache by version).
+  Body moves via set_geom, not remove+add. TODO(exact): child Rigidbodies, `$active`, shape creation order,
+  boot pruner phase. Crude Vis stays known.
+- Results (2026-11-24):
+  - truth-ab: 222 same; livestock-spawninit rerun on 8d9091774 (r4 pin; `truth-ab2/`) same, control first.
+    components.json INSTALLED (cp .tmp + mv; old one `components.json.bak-20261124`).
+  - log-ab (7eb23e6c4 vs 77c0bd69d): 0 DIFF, coverage included (spawninit discounted: the master merge changed its
+    toml mid-run; never merge while a job reads the tree).
+  - crane-ab (685aa29b1 + staged `.crn` vs 10c227d26): control 0 DIFF; 2 entries changed, 25 coverage-only.
+    worlditem-spoil: too_far 1153 → 10 (vanilla 24 forced positions), crane NoClip lines 13 → 0, snapcount L1
+    133 → 36 (99 pairs moved, 1 worse), state differences 81 → 80, probes equal: better. alloweditems-crateuid-s7:
+    IsSeatClipping probes 73 paired + 1 vanilla-only → 74 paired, L1 0 → 0, state equal: better.
+  - `.crn` not installed: waits for the coordinator to accept push 3.
+- Install after acceptance: craneposes.json → out/truth/26139947/, `.crn` → out/physics/26139947/ (cp .tmp + mv).
+- Staged, not installed: `out/truth-stage/physorder/truth-26139947/` (installed truth + new components.json, byte
+  diff = only Rigidbody records added), `out/truth-stage/physorder/craneposes.json`.
+- Install (after the pins land, A/B clean): `cp <staged> out/truth/26139947/<f>.tmp && mv` onto `<f>`, old one kept as
+  `<f>.bak-<date>`; craneposes.json has no consumer until the bake sidecar lands (its own staged rebake + A/B).
 
 ## Open / next
 

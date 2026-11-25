@@ -44,12 +44,13 @@ impl PlayBase {
     }
 }
 
-/// `State_PlayAnimation` (a clip) / `State_PlayAnimationRM` (`RootMotionData`, its
-/// `inPlaceAnimation` the clip).
+/// `State_PlayAnimation` (`animation` names a clip) / `State_PlayAnimationRM` (`rm`: it names a
+/// `RootMotionData` asset).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PlayAnimation {
     pub base: PlayBase,
     pub animation: Option<String>,
+    pub rm: bool,
 }
 
 impl PlayAnimation {
@@ -68,7 +69,10 @@ impl PlayAnimation {
     /// port: Rust.Ai.Gen2.State_PlayAnimationRM.OnStateEnter
     pub fn enter(&mut self, e: &mut (impl StateEnv + AnimEnv)) -> Status {
         let r = self.base.enter(e);
-        self.base.anim_state = e.play(self.get_animation());
+        self.base.anim_state = match self.rm {
+            true => e.play_rm(self.get_animation()),
+            false => e.play(self.get_animation()),
+        };
         r
     }
 }

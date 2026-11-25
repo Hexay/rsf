@@ -106,8 +106,12 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         };
         let e = e.ok_or_else(|| format!("node {} not built", n.ty))?;
         let mut unset = Vec::new();
-        for (k, val) in &n.v {
-            let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
+        let path_of = |k: &String| at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
+        // a held key (reader only) may derive from settable ones (rigidBody.GetAccumulatedForce()): check it after
+        let mut keys: Vec<_> = n.v.iter().collect();
+        keys.sort_by_cached_key(|(k, _)| !fields::settable(world, e, &path_of(k)));
+        for (k, val) in keys {
+            let path = path_of(k);
             // the build answers a pose key unless ours models it with a setter (the heli's rotation)
             let spawned = SPAWN_KEYS.contains(&k.as_str()) && !fields::settable(world, e, &path);
             if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k)

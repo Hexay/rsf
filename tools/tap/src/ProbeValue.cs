@@ -151,7 +151,9 @@ namespace Rsf.Tap
             var call = name.EndsWith("()", StringComparison.Ordinal) ? AccessTools.Method(type, name.Substring(0, name.Length - 2), Type.EmptyTypes) : null;
             var comp = name.StartsWith("~", StringComparison.Ordinal) ? AccessTools.TypeByName(name.Substring(1)) : null;
             var f = call == null && comp == null ? AccessTools.Field(type, name) : null;
-            if (call != null) g = o => call.Invoke(o, null);
+            var px = ProbePx.Getter(type, name);
+            if (px != null) g = px;
+            else if (call != null) g = o => call.Invoke(o, null);
             else if (comp != null) g = o => o is Component c ? c.GetComponent(comp) : null;
             else if (f != null) g = f.GetValue;
             else

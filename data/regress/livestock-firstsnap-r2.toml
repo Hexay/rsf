@@ -1,0 +1,35 @@
+note = "recapture-firstsnap r2 (seed 2 of r1's script)"
+source = "out/recapture/firstsnap/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "16cbd789e263963247b53deeedd6d776613d0e8ccb8ab301efc8d020ce6e0f2e"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "940b0a6c871ebe2bad225de8f22dfdb4896b6f2575ffddb563950988ceef5daa"
+"tap.jsonl" = "21f2c16dba7cd28b610da5aceb097e29b9ceb8b7a63c734dbf5f94989bdce892"
+"vanilla.log" = "81ff24ed3a150f3f05c4dce5ad9bdba1c4d8326a7f7c72ba7653d8b7163093cf"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "a0ed7ed09476e14c7d05b72aca70a39ecf150cc92134ba9d209d4eb4b87c1431"
+"window.end.sav" = "66867d65b02f182b5831e8f21e8a6afebe4865c13ff67f7db3d44d9efc283737"
+"window.navmesh" = "addbb68ab758f58273e8dfa15d55a0dc3d2197600773f76799dc349367829d70"
+"window.sav" = "60079e34068ef49555b20146a22791666d8435c735b8028b1027b2b76ec92e99"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 110
+absent = []
+causes = ["ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned"]

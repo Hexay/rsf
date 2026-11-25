@@ -186,6 +186,14 @@ impl PhysicsWorld {
         &self.statics
     }
 
+    /// An entity collider's world AABB, if it still exists (names the part behind a log line).
+    pub fn dynamic_bounds(&self, collider: ColliderRef) -> Option<Aabb> {
+        match collider {
+            ColliderRef::Dynamic(h) => self.read_dynamic().get(h).map(|c| c.geom.aabb()),
+            _ => None,
+        }
+    }
+
     /// The layer and owner behind a reference, if it still exists.
     pub fn describe(&self, collider: ColliderRef) -> Option<(Layer, Owner)> {
         match collider {

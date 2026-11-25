@@ -6,6 +6,7 @@ spawn magnetcrane.entity 14
 wait 2000
 console rsf.tag crane MagnetCrane
 console rsf.tag bot BasePlayer
+console rsf.dumpnodes crane Crane/Crane_Magnet/Root
 console rsf.dumpcolliders crane
 console rsf.noclipat bot crane 0.65091 0.47700 7.78119 0.65091 0.47700 7.78119
 console rsf.noclipat bot crane 0.65091 0.47700 7.78119 0.61377 0.46758 7.71245
