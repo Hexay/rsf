@@ -247,17 +247,11 @@ fn check_health(world: &mut World, e: Entity, f: &Fields) {
     }
 }
 
-/// port: BaseCombatEntity.Heal — `health = _health + amount` (the setter clamps to
-/// `MaxHealth`, then `OnHealthChanged` on a change: FarmableAnimal has no override), SendNetworkUpdate.
+/// port: BaseCombatEntity.Heal — `health = _health + amount` through the setter, SendNetworkUpdate.
 #[crate::probe::hit]
 fn heal(world: &mut World, e: Entity, amount: f32) {
-    let max = crate::clocks::decay::max_health(world, e);
     let old = crate::combat::state::health(world, e);
-    let health = ((w(old) + w(amount)) as f32).clamp(0.0, max.max(0.0));
-    crate::combat::hurt::set_health(world, e, health);
-    if health != old {
-        crate::combat::health_port::on_health_changed(world, e, old, health);
-    }
+    crate::combat::health_port::set_health(world, e, (w(old) + w(amount)) as f32);
     crate::entity::network::send_network_update(world, e);
 }
 
