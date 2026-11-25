@@ -37,6 +37,7 @@
 "window_closes" = ["DecayEntity.StopBeingDemolishable", "BuildingBlock.StopBeingRotatable"]
 "merges" = ["EntityCollisionMessage.OnCollisionEnter"]
 "spawn_ids" = ["Server.TakeUID"]
+"subfill_ids" = ["Server.TakeUID"]
 "inventory_ticks" = ["BasePlayer.InventoryUpdate"]
 "inventory_ticks_by_user" = ["BasePlayer.InventoryUpdate"]
 # teams / notify / metabolism / farming / io

@@ -105,6 +105,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::vehicle::mlrs::fixed_update,
                 crate::deployable::sam::fixed_update,
                 crate::weapons::fixed_step,
+                crate::physics::after_sync_steps,
                 crate::vehicle::mount::player_sync_cycle,
                 invokes::run_invokes,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),

@@ -26,8 +26,8 @@ fn vectors() {
     }));
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors");
     let mut fails = 0;
-    let dirs = match std::env::var_os("RSF_IO_VECTORS") {
-        // one directory only (a scratch copy of a few .jsonl files while iterating)
+    let dirs = match std::env::var_os("RSF_IO_VECTORS").or_else(|| std::env::var_os("RSF_VECTORS_DIR")) {
+        // one directory only (a scratch copy of a few .jsonl files, a private capture's vectors)
         Some(d) => vec![d.into()],
         None => vec![root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices"), root.join("io-kinetic"), root.join("io-climate"), root.join("io-biofuel"), root.join("io-powergrid"), root.join("io-gearbox"), root.join("io-devices2"), root.join("io-hopper"), root.join("io-crude"), root.join("io-purifier"), root.join("io-oil"), root.join("io-treatment"), root.join("io-liquid"), root.join("io-tank"), root.join("io-fridge"), root.join("io-broadcast"), root.join("io-strobe"), root.join("io-reconnect"), root.join("io-phone"), root.join("io-persist-load")],
     };

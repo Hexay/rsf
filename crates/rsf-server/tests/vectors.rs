@@ -4,7 +4,8 @@
 //! shuffled orders and fails when any outcome differs (state leaking between vectors).
 //! `RSF_VECTORS_ALL=1` prints every vector's outcome and each shared tag's picked port (`SHARED`). `RSF_VECTORS_RANDLOG=<dir>` writes ours'
 //! draw log per vector (`<dir>/<run>_<seq>.jsonl`, rand/log.rs shape). `RSF_VECTORS_STATUS=<file>` writes the
-//! per-fn counts there (fixgate → `porttags select --vectors`). Fails listed in
+//! per-fn counts there (fixgate → `porttags select --vectors`). `RSF_VECTORS_DIR=<abs dir>` reads that dir
+//! instead of `data/vectors/server`. Fails listed in
 //! `data/vectors/server/<dir>/known.txt` (or the shared `server/known.txt`) are reported, not failed. No bench (truth, map or colliders
 //! missing) fails the test unless `RSF_VECTORS_ALLOW_NO_TRUTH=1`.
 #![allow(clippy::unwrap_used)]
@@ -16,8 +17,13 @@ use rsf_server::vector::ServerPort;
 use rsf_vectors::check::{Outcome, load_dir, run_all};
 use rsf_vectors::Vector;
 
+/// `data/vectors/server`, or `RSF_VECTORS_DIR` (absolute: a private capture's vectors, PROBES.md § Passive capture).
+fn server_dir(root: &std::path::Path) -> std::path::PathBuf {
+    std::env::var_os("RSF_VECTORS_DIR").map_or_else(|| root.join("data/vectors/server"), std::path::PathBuf::from)
+}
+
 fn vectors(root: &std::path::Path) -> Vec<Vector> {
-    let server = root.join("data/vectors/server");
+    let server = server_dir(root);
     let mut all = if server.exists() { load_dir(&server).unwrap() } else { Vec::new() };
     let filter = std::env::var("RSF_VECTORS").unwrap_or_default();
     all.retain(|v| v.f.contains(&filter));
@@ -40,7 +46,7 @@ fn known_lines(text: &str) -> Vec<(String, String)> {
 /// `server/known.txt` plus each `server/<dir>/known.txt`, whose lines must name a vector of that dir.
 /// Per-dir files keep vector branches from colliding on one append-only file.
 fn known(root: &std::path::Path) -> BTreeMap<String, String> {
-    let server = root.join("data/vectors/server");
+    let server = server_dir(root);
     let mut out: BTreeMap<String, String> =
         known_lines(&std::fs::read_to_string(server.join("known.txt")).unwrap_or_default()).into_iter().collect();
     let Ok(dirs) = std::fs::read_dir(&server) else { return out };
@@ -104,7 +110,7 @@ fn server_vectors() {
         assert!(moved.is_empty(), "outcomes differ between shuffled runs (leak): {moved:?}");
     }
     let known = known(&root);
-    let (mut unknown, mut pass, mut skip, mut kn) = (Vec::new(), 0, 0, 0);
+    let (mut unknown, mut pass, mut skip, mut kn, mut fu) = (Vec::new(), 0, 0, 0, 0);
     for (k, o) in &rep.outcomes {
         match (o, known.get(k)) {
             (Outcome::Fail(_), Some(why)) => {
@@ -119,9 +125,11 @@ fn server_vectors() {
                 }
             }
             (Outcome::Skip(_), _) => skip += 1,
+            // not a test failure: rsf_vectors::Outcome::FailUnmodelled
+            (Outcome::FailUnmodelled(_), _) => fu += 1,
         }
     }
     // std::io::stderr() bypasses libtest's capture: the summary shows without --nocapture
-    _ = writeln!(std::io::stderr(), "vectors: {pass} pass, {kn} known, {skip} skip, {} fail", unknown.len());
+    _ = writeln!(std::io::stderr(), "vectors: {pass} pass, {kn} known, {skip} skip, {fu} fail-unmodelled, {} fail", unknown.len());
     assert!(unknown.is_empty(), "vector failures: {unknown:?}");
 }

@@ -35,6 +35,10 @@ pub(super) fn pose_turret(world: &mut World, e: Entity) {
         let mut posed = part.clone();
         posed.chain[k].rotation = yaw;
         let Some(geom) = phys.library.place_part(&posed, &root, None) else { continue };
+        if phys.world.on_body(*handle) {
+            phys.world.set_dynamic_geom(*handle, geom);
+            continue;
+        }
         phys.world.remove_dynamic(*handle);
         *handle = phys.world.add_dynamic(rsf_physics::Collider { geom, layer: part.layer, owner });
     }

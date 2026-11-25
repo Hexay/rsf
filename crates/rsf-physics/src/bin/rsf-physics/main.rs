@@ -23,8 +23,10 @@
 //!   rsf-physics body-check --oracle <physx_oracle> [--n N] [--seed S]        (body_check.rs)
 //!   rsf-physics terrain-sweep-check --oracle <physx_oracle> --samples F --terrain F --map M … (terrain_check.rs)
 //!   rsf-physics pruner-check --oracle <physx_oracle> --pruner <dump> [--n N]   (pruner_check.rs)
+//!   rsf-physics b2-check --oracle <physx_oracle> [--seeds N] [--ops N]          (b2_check.rs)
 //!   compare / probe take `--pruner <dump>`: vanilla's static pruner tree (tools/truth PxPruner.cs)
 
+mod b2_check;
 mod bench;
 mod body_check;
 mod box_check;
@@ -66,6 +68,7 @@ fn main() -> ExitCode {
         Some("body-check") => body_check::run(&argv),
         Some("terrain-sweep-check") => terrain_check::run(&argv),
         Some("pruner-check") => pruner_check::run(&argv),
+        Some("b2-check") => b2_check::run(&argv),
         _ => {
             Err("usage: rsf-physics <bake|bench|sample> … (see src/bin/rsf-physics/main.rs)".into())
         }

@@ -1,5 +1,5 @@
 //! TOD's "Primary Reflection Probe" rendered from the scene, as vanilla does
-//! (research/il2cpp/reflection-probe.md): six 90° cameras at the main camera (`cameras`) light
+//! (docs/archive/il2cpp/reflection-probe.md): six 90° cameras at the main camera (`cameras`) light
 //! terrain and world prefabs through the RRP pass, the sky-only cube fills everything past
 //! 100 m (`skybox`), and `assemble` copies the faces into the cubemap the main camera's indirect
 //! lighting samples and box-filters its mips. Feature `probe`; `RSF_SKY_PROBE=off` keeps the

@@ -88,3 +88,5 @@ pub mod virt;
 pub mod wheel;
 pub mod windmill;
 pub mod workq;
+#[cfg(feature = "emit")]
+pub mod emit;

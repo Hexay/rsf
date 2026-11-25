@@ -1,4 +1,4 @@
-// PhysX's RigidSim ID pool (research/physx-stage11.md): read-back, forcing the next ID, and the
+// PhysX's RigidSim ID pool (docs/archive/physx/physx-stage11.md): read-back, forcing the next ID, and the
 // field offsets tools/truth/src/PxIds.cs walks in vanilla's UnityPlayer.so.
 #include "shim.h"
 #include <cstddef>

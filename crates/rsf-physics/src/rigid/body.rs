@@ -2,13 +2,16 @@
 //! reads and eFORCE calls over it. Object layout, vtable 0x221bcc8 and the functions transcribed here:
 //! research/vehicles/car-sim.md § Push 3. Every op is scalar f32 in the native order.
 
-use super::closest::Pose;
+use super::bounds::Geom;
+use super::closest::{Pose, Shape};
 use crate::math::physx::{quat_mul, rotate, rotate_inv};
 use crate::{Quat, Vec3, quat, v3};
 
 /// The state the Rigidbody accessors and force calls read: PhysX keeps inverses and the centre-of-mass frame.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Body {
+    /// The actor's shapes in getShapes order as tools/tap PxShapes.Record words (`shape_list` parses them).
+    pub shapes: Vec<Vec<u32>>,
     /// Unity's cached `Rigidbody.mass` (native Rigidbody +0xa0; get 0xda8df0), not derived from `inv_mass`.
     pub mass: f32,
     /// Sc::BodyCore inverse mass (core+0x8c) and mass-space inverse inertia (core+0x80).
@@ -30,8 +33,34 @@ const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
 impl Default for Body {
     fn default() -> Self {
         let z = Vec3::ZERO;
-        Body { mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z }
+        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z }
     }
+}
+
+/// `Body::shapes` as slot 0x28's shapes; `Err(type)` for a geometry type the bounds don't port.
+pub fn shape_list(words: &[Vec<u32>]) -> Result<Vec<Shape>, u32> {
+    words.iter().map(|w| shape(w)).collect()
+}
+
+fn shape(w: &[u32]) -> Result<Shape, u32> {
+    let kind = *w.first().ok_or(u32::MAX)?;
+    let f = |i: usize| w.get(i).map(|&b| f32::from_bits(b)).ok_or(kind);
+    let v = |i: usize| Ok::<_, u32>(v3(f(i)?, f(i + 1)?, f(i + 2)?));
+    let q = |i: usize| Ok::<_, u32>(quat(f(i)?, f(i + 1)?, f(i + 2)?, f(i + 3)?));
+    let local = Pose { q: q(1)?, p: v(5)? };
+    let geom = match kind {
+        0 => Geom::Sphere { radius: f(8)? },
+        2 => Geom::Capsule { radius: f(8)?, half_height: f(9)? },
+        3 => Geom::Box { half: v(8)? },
+        4 => {
+            let flags = *w.get(8).ok_or(kind)?;
+            let n = *w.get(22).ok_or(kind)? as usize;
+            let vertices = (0..n).map(|i| v(23 + 3 * i)).collect::<Result<_, _>>()?;
+            Geom::Convex { center: v(16)?, extents: v(19)?, vertices, tight: flags & 1 == 1, scale: v(9)?, scale_rot: q(12)? }
+        }
+        _ => return Err(kind),
+    };
+    Ok(Shape { local, geom })
 }
 
 /// A symmetric 3×3 as columns.
@@ -82,6 +111,30 @@ impl Body {
     pub fn add_force(&mut self, f: Vec3) {
         let m = self.inv_mass;
         self.lin_acc = v3(self.lin_acc.x + f.x * m, self.lin_acc.y + f.y * m, self.lin_acc.z + f.z * m);
+    }
+
+    /// `Rigidbody.AddExplosionForce` (`rigid::explosion_force`) with ForceMode.Force over this body:
+    /// slot 0x28 on `shapes` at the actor pose, then addForce + addTorque. Err when the query has no exact answer
+    /// (an unported geometry type, or no shape bounds).
+    pub fn add_explosion_force(&mut self, force: f32, pos: Vec3, radius: f32, upwards: f32) -> Result<(), String> {
+        let shapes = shape_list(&self.shapes).map_err(|t| format!("ClosestPointOnBounds: geometry type {t} not ported"))?;
+        let (g, com) = (self.global_pose(), self.cmass.p);
+        let frame = super::BodyFrame { q: g.q, p: g.p, com };
+        let mut answered = true;
+        let push = super::explosion_force(&frame, force, pos, radius, upwards, |p| {
+            super::closest::closest_point_on_bounds(g, com, &shapes, p).unwrap_or_else(|| {
+                answered = false;
+                (p, 0.0)
+            })
+        });
+        if !answered {
+            return Err("ClosestPointOnBounds: no shape answered".into());
+        }
+        if let Some(s) = push {
+            self.add_force(s.force);
+            self.add_torque(s.torque);
+        }
+        Ok(())
     }
 
     /// Native NpRigidDynamic::addTorque(eFORCE) (vfunc +0x180 → 0x1eba500) — `angAcc += invI_world · T`.
@@ -148,7 +201,7 @@ pub fn oracle_ac_line(fields: &[&str]) -> String {
     let w: Vec<f32> = fields.iter().map(|s| f32::from_bits(u32::from_str_radix(s, 16).unwrap_or(0))).collect();
     let v = |i: usize| v3(w[i], w[i + 1], w[i + 2]);
     let pose = |i: usize| Pose { q: quat(w[i], w[i + 1], w[i + 2], w[i + 3]), p: v(i + 4) };
-    let mut b = Body { mass: 0.0, inv_mass: w[0], inv_inertia: v(1), cmass: pose(4), body2world: pose(11), lin_acc: v(18), ang_acc: v(21), lin_dv: v(24), ang_dv: v(27) };
+    let mut b = Body { shapes: Vec::new(), mass: 0.0, inv_mass: w[0], inv_inertia: v(1), cmass: pose(4), body2world: pose(11), lin_acc: v(18), ang_acc: v(21), lin_dv: v(24), ang_dv: v(27) };
     b.add_force(v(30));
     b.add_torque(v(33));
     let g = b.global_pose();

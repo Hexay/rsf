@@ -91,6 +91,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     build_nodes(world, v)?;
     super::save_arg::connect_viewer(world, v)?;
     super::gen2::host(world, v)?;
+    let mut unmodelled = Vec::new();
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
         if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
@@ -117,7 +118,8 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
             if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k)
                 && let Err(why) = super::gen2::set_field(world, e, n, at.is_some(), k, &path, val)
             {
-                unset.push(format!("pre {}.{k}: {why}", n.ty));
+                let at = if why == fields::UNMODELLED { &mut unmodelled } else { &mut unset };
+                at.push(format!("pre {}.{k}: {why}", n.ty));
             }
         }
         // the skip names the first; RSF_VECTORS_UNSET lists every path a node lacks a setter for
@@ -129,7 +131,10 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         }
     }
     for (k, val) in v.pre.s.iter().filter(|(k, _)| !cfg.excludes.static_excluded(k)) {
-        fields::set_static(world, k, val, &mut before.undo).map_err(|why| format!("pre static {k}: {why}"))?;
+        match fields::set_static(world, k, val, &mut before.undo) {
+            Err(why) if why == fields::UNMODELLED => unmodelled.push(format!("pre static {k}: {why}")),
+            r => r.map_err(|why| format!("pre static {k}: {why}"))?,
+        }
     }
     if let Some(s) = v.pre.rng {
         world.insert_resource(Shared::at_state(s.map(|w| w as u32)));
@@ -143,13 +148,21 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);
-        call(world, v)?
+        // a state the unmodelled fields would have ruled out may panic the port: Observed::panicked
+        match (std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(world, v))), unmodelled.is_empty()) {
+            (Ok(r), _) => r?,
+            (Err(_), false) => return Ok(Observed { unmodelled, panicked: true, ..Default::default() }),
+            (Err(p), true) => std::panic::resume_unwind(p),
+        }
     };
     crate::rand::log::flush(world);
     world.remove_resource::<crate::rand::log::RandLog>();
     let calls = tracer.calls(world);
     let brains = super::gen2::observe(world, v);
-    Ok(Observed { calls, msg: super::save_arg::take_msg(), ..observe(world, v, ret, cfg.excludes, brains) })
+    let part = super::save_arg::take_msg();
+    let chain = part.as_ref().and_then(|_| super::save_arg::chain_msg(world, v));
+    let msg_chain = chain.is_some();
+    Ok(Observed { calls, msg: chain.or(part), msg_chain, unmodelled, ..observe(world, v, ret, cfg.excludes, brains) })
 }
 
 fn entity(world: &World, id: u64) -> Option<Entity> {

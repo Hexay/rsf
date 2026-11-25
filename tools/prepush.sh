@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Pre-push check for a fix branch, run once from the worktree root after `git merge origin/master`:
 # commit trailers, then ONE build-lock job on buildbox over the touched packages and their in-workspace
-# dependents, then `porttags lint` and `pins`. Default (quick): `cargo check` + porttags build; the merge
-# wave runs clippy and the full tests and names the branch and check that failed (merge-wave.sh).
-# --full: clippy --all-targets -D warnings + no-default-features test check instead of `cargo check`.
-# usage: tools/prepush.sh [--full] [--all|--dry]   --all = the full fixgate package set; --dry = print the set, stop
+# dependents (fixgate's flags: clippy --all-targets -D warnings, no-default-features `test --no-run`, porttags
+# build), then `porttags lint` and `pins`. A wave failure holds a retry for everyone: don't push past it.
+# --quick: `cargo check` instead of clippy + test build, for iterating only (the wave still runs both).
+# usage: tools/prepush.sh [--quick] [--all|--dry]   --all = the full fixgate package set; --dry = print the set, stop
 #        tools/prepush.sh --trailers BASE TIP   trailer check only (merge-batch preflight uses this)
 set -uo pipefail
 root=$(git rev-parse --show-toplevel) || exit 2
@@ -38,13 +38,13 @@ check_trailers() {
 
 if [ "${1:-}" = --trailers ]; then check_trailers "$2..$3"; exit; fi
 
-all=0 dry=0 full=0
+all=0 dry=0 quick=0
 for a in "$@"; do
   case $a in
     --all) all=1 ;;
     --dry) dry=1 ;;
-    --full) full=1 ;;
-    --quick) ;;
+    --full) ;;
+    --quick) quick=1 ;;
     *) sed -n '7,8p' "$0" >&2; exit 2 ;;
   esac
 done
@@ -79,28 +79,31 @@ log=out/prepush-$(basename "$root"); mkdir -p "$log"
 flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)
 echo "packages: ${pk:-none}" | tr '\n' ' '; echo
 [ $dry = 1 ] && exit 0
-if [ -n "$pk" ] && [ $full = 0 ]; then
-  # quick: buildbox first (a local slot only while it is down); a second rcargo in one hold is re-entrant
+t=$(date +%s)
+if [ -n "$pk" ] && [ $quick = 1 ]; then
+  # buildbox first (a local slot only while it is down); a second rcargo in one hold is re-entrant
   RBUILD_PREFER=remote-only LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
     tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1 || exit 12
     tools/rcargo.sh build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
   rc=$?
   case $rc in
-    0) echo "cargo check ok (clippy + tests: the merge wave)" ;;
+    0) echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the wave)" ;;
     12) grep -E '^error' -A 3 "$log/check.txt" | head -n 20; echo "cargo check FAIL ($log/check.txt)"; exit 1 ;;
     *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
   esac
 elif [ -n "$pk" ]; then
-  # One lock acquisition for the whole compile (brief § Locks), on buildbox while it is up.
-  RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
+  # One buildbox hold (a local slot only while it is down), fixgate's flags; RBUILD_JOBS=6 (buildbox cap).
+  # Sequential inside: a parallel second cargo would take a buildbox slot locked.sh doesn't account for, and
+  # its exit-74 "all slots busy" marks buildbox down for every other waiter. The test executables stay there.
+  RBUILD_JOBS=6 RBUILD_PREFER=remote-only LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
     tools/rcargo.sh clippy -q -j 4 --profile sim $flags --all-targets -- -D warnings > $log/clippy.txt 2>&1 || exit 11
-    tools/rcargo.sh check -q -j 4 --profile sim --no-default-features $flags --tests > $log/check-tests.txt 2>&1 || exit 12
+    RBUILD_COPY=0 tools/rcargo.sh test -q -j 4 --profile sim --no-default-features $flags --no-run > $log/test-build.txt 2>&1 || exit 12
     tools/rcargo.sh build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
   rc=$?
   case $rc in
-    0) echo "clippy + test check ok" ;;
+    0) echo "clippy + test build ok in $(($(date +%s) - t)) s" ;;
     11) grep -E '^(error|warning)' -A 3 "$log/clippy.txt" | head -n 20; echo "clippy FAIL ($log/clippy.txt)"; exit 1 ;;
-    12) grep -E '^error' -A 3 "$log/check-tests.txt" | head -n 20; echo "test check FAIL ($log/check-tests.txt)"; exit 1 ;;
+    12) grep -E '^error' -A 3 "$log/test-build.txt" | head -n 20 | cut -c1-300; echo "test build FAIL ($log/test-build.txt)"; exit 1 ;;
     *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
   esac
 else

@@ -45,7 +45,7 @@ task repro:down                     # always, when done
 
 ## One vanilla per agent
 
-Each agent runs its own install clone and port (docs/net/FIX-AGENT-BRIEF.md § Vanilla access): `up --server-dir <clone>
+Each agent runs its own install clone and port (docs/net/FIX-AGENT-BRIEF.md § Vanilla): `up --server-dir <clone>
 --port <p>` with `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`), every `up`/`run`/`down` under
 `tools/locked.sh vanilla task repro:… -- …`, never a raw `flock`.
 

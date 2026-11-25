@@ -71,7 +71,7 @@ diffs it against the real client's vanilla join (docs/net/CAPDIFF.md); capcheck 
 ## 4. Known risks and what to try
 
 - **Server-browser query / transport choice.** The client may query the server (Steam A2S) before
-  connecting and pick its transport from the `pt` gametag (research/10-transport.md §6). We answer
+  connecting and pick its transport from the `pt` gametag (docs/net/RAKNET.md § Transport choice). We answer
   A2S_INFO with `ptrak` in the keywords on the game port, like vanilla's `queryport 0`
   (ServerMgr.cs:1835). If the log shows no `transport connected` line at all, retry with
   `+server.queryport 28016` (the client then cannot find it by game port, which tells us whether

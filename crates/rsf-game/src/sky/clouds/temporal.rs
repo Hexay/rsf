@@ -1,4 +1,4 @@
-//! Vanilla's temporal cloud path (research/il2cpp/clouds-temporal.md): the cloud image is the
+//! Vanilla's temporal cloud path (docs/archive/il2cpp/clouds-temporal.md): the cloud image is the
 //! viewport scaled by quality and rounded up to a multiple of 4; each frame the march covers one
 //! texel of every 4x4 block (offset table below) and the upscale kernel reprojects the rest from
 //! last frame's image.

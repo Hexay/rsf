@@ -2,7 +2,7 @@
 //! realtime since it arrived, else the app clock (vanilla's `Time.time` when not playing); offline
 //! fidelity scenes pin it (`SceneEngineTime`). Each frame `dt = clock - last` (last from 0):
 //! `detail += wind·dt`, `weather -= wind·dt·0.0003`. Under a constant wind both are wind × clock
-//! however the clock jumped, which the runtime traces confirm (research/il2cpp/clouds.md).
+//! however the clock jumped, which the runtime traces confirm (docs/archive/il2cpp/clouds.md).
 
 use crate::net::entities::EntityFeed;
 

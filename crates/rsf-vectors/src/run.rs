@@ -11,7 +11,10 @@ pub struct Counts {
     pub pass: usize,
     pub fail: usize,
     pub skip: usize,
+    /// [`Outcome::FailUnmodelled`]s: not in `fail`, but they keep the fn from counting as verified.
+    pub fail_unmodelled: usize,
     pub first_fail: Option<(String, String)>,
+    pub first_fail_unmodelled: Option<(String, String)>,
     pub skip_reasons: BTreeMap<String, usize>,
 }
 
@@ -32,22 +35,33 @@ impl Report {
         let mut s = String::new();
         for (f, c) in &self.per_fn {
             let why: Vec<String> = c.skip_reasons.iter().map(|(r, n)| format!("{r} ×{n}")).collect();
-            s.push_str(&format!("{f}: pass {} fail {} skip {}{}\n", c.pass, c.fail, c.skip, if why.is_empty() { String::new() } else { format!(" ({})", why.join(", ")) }));
+            let fu = if c.fail_unmodelled > 0 { format!(" fail-unmodelled {}", c.fail_unmodelled) } else { String::new() };
+            s.push_str(&format!("{f}: pass {} fail {}{fu} skip {}{}\n", c.pass, c.fail, c.skip, if why.is_empty() { String::new() } else { format!(" ({})", why.join(", ")) }));
         }
         for (f, c) in &self.per_fn {
             if let Some((src, e)) = &c.first_fail {
                 s.push_str(&format!("FAIL {f} [{src}]: {e}\n"));
             }
+            if let Some((src, e)) = &c.first_fail_unmodelled {
+                s.push_str(&format!("FAIL-UNMODELLED {f} [{src}]: {e}\n"));
+            }
         }
         let (p, f, k) = self.totals();
-        s.push_str(&format!("== vectors: pass {p} fail {f} skip {k}\n"));
+        let fu: usize = self.per_fn.values().map(|c| c.fail_unmodelled).sum();
+        s.push_str(&format!("== vectors: pass {p} fail {f} fail-unmodelled {fu} skip {k}\n"));
         s
     }
 
-    /// `{fn: {pass, fail, skip}}`: what `porttags select --vectors` reads (docs/net/replay/REGRESS.md §
-    /// Selective gate).
+    /// `{fn: {pass, fail, skip[, fail_unmodelled]}}`: what `porttags select --vectors` reads
+    /// (docs/net/replay/REGRESS.md § Selective gate).
     pub fn status_json(&self) -> serde_json::Value {
-        let m = self.per_fn.iter().map(|(f, c)| (f.clone(), serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip })));
+        let m = self.per_fn.iter().map(|(f, c)| {
+            let mut o = serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip });
+            if c.fail_unmodelled > 0 {
+                o["fail_unmodelled"] = c.fail_unmodelled.into();
+            }
+            (f.clone(), o)
+        });
         serde_json::Value::Object(m.collect())
     }
 }
@@ -101,6 +115,10 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
             Outcome::Skip(r) => {
                 c.skip += 1;
                 *c.skip_reasons.entry(r.clone()).or_default() += 1;
+            }
+            Outcome::FailUnmodelled(e) => {
+                c.fail_unmodelled += 1;
+                c.first_fail_unmodelled.get_or_insert((v.src.clone(), e.clone()));
             }
         }
         rep.outcomes.insert(format!("{} {}", v.f, v.src), out);

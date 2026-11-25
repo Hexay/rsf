@@ -13,8 +13,8 @@ pub enum Geom {
     Capsule { radius: f32, half_height: f32 },
     Box { half: Vec3 },
     /// `PxConvexMeshGeometry`: the hull's padded local bounds and vertices, `tight` = eTIGHT_BOUNDS, `scale` the
-    /// PxMeshScale's (its rotation is read only when the scale is not identity).
-    Convex { center: Vec3, extents: Vec3, vertices: Vec<Vec3>, tight: bool, scale: Vec3 },
+    /// PxMeshScale's scale and rotation (the rotation is read only when the scale is not identity).
+    Convex { center: Vec3, extents: Vec3, vertices: Vec<Vec3>, tight: bool, scale: Vec3, scale_rot: Quat },
 }
 
 /// One f32 op under FTZ/DAZ: denormal inputs read as signed zero, a tiny result (x86 detects tininess after
@@ -131,6 +131,32 @@ fn out(v: V) -> Vec3 {
     v3(v[0].0, v[1].0, v[2].0)
 }
 
+/// The convex vertex matrix: `PxMat33Padded(q)`, times `PxMeshScale::toMat33()` when the scale is not identity
+/// (`computeScaledMatrix`, inlined on the tight path; `transformNoEmptyTest` 0x201f9b0 on the other).
+fn mesh_rot(q: Quat, scale: Vec3, rot: Quat) -> [V; 3] {
+    let m = padded(q);
+    if !non_identity(scale) {
+        return m;
+    }
+    let r = mat33(rot);
+    let s = vz(scale);
+    // toMat33: transpose(r) with column i scaled by s[i], times r
+    let t: [V; 3] = [0, 1, 2].map(|i| lanes(|k| r[k][i] * s[i]));
+    let ts = [0, 1, 2].map(|j| mul3x3(&t, r[j]));
+    [0, 1, 2].map(|j| mul3x3(&m, ts[j]))
+}
+
+/// `PxMat33(const PxQuat&)`'s columns, under FTZ.
+fn mat33(q: Quat) -> [V; 3] {
+    let (x, y, z, w) = (Fz(q.x), Fz(q.y), Fz(q.z), Fz(q.w));
+    let (x2, y2, z2) = (x + x, y + y, z + z);
+    let (xx, yy, zz) = (x2 * x, y2 * y, z2 * z);
+    let (xy, xz, xw) = (x2 * y, x2 * z, x2 * w);
+    let (yz, yw, zw) = (y2 * z, y2 * w, z2 * w);
+    let one = Fz(1.0);
+    [[one - yy - zz, xy + zw, xz - yw], [xy - zw, one - xx - zz, yz + xw], [xz + yw, yz - xw, one - xx - yy]]
+}
+
 /// `isNonIdentity(scale)`: any component's bits other than 1.0's.
 fn non_identity(s: Vec3) -> bool {
     [s.x, s.y, s.z].iter().any(|c| c.to_bits() != 1.0f32.to_bits())
@@ -138,7 +164,7 @@ fn non_identity(s: Vec3) -> bool {
 
 /// `PxGeometryQuery::getWorldBounds` (0x2021870 → Gu::computeBounds 0x201ec50), native under the ported
 /// `rigid::closest::closest_point_on_bounds` — `(min, max)` of `geom` at the
-/// pose (`q`, `p`); `None` for a scaled convex mesh.
+/// pose (`q`, `p`); `None` for a tight convex mesh without vertices.
 pub fn world_bounds(geom: &Geom, q: Quat, p: Vec3, inflation: f32) -> Option<(Vec3, Vec3)> {
     let (pos, infl, offset) = (vz(p), Fz(inflation), Fz(0.0));
     let centered = |ext: V| Some((out(lanes(|i| pos[i] - ext[i])), out(lanes(|i| pos[i] + ext[i]))));
@@ -155,20 +181,16 @@ pub fn world_bounds(geom: &Geom, q: Quat, p: Vec3, inflation: f32) -> Option<(Ve
             let e = basis_extent(&padded(q), vz(*half));
             centered(lanes(|i| (e[i] + offset) * infl))
         }
-        Geom::Convex { scale, .. } if non_identity(*scale) => {
-            // TODO(exact): computeScaledMatrix (rot · PxMeshScale::toMat33) for a scaled convex mesh
-            None
-        }
-        Geom::Convex { center, extents, tight: false, .. } => {
-            let m = padded(q);
+        Geom::Convex { center, extents, tight: false, scale, scale_rot, .. } => {
+            let m = mesh_rot(q, *scale, *scale_rot);
             let c = mul3x3(&m, vz(*center));
             let o = lanes(|i| c[i] + pos[i]);
             let e = basis_extent(&m, vz(*extents));
             let e = lanes(|i| (e[i] + offset) * infl);
             Some((out(lanes(|i| o[i] - e[i])), out(lanes(|i| o[i] + e[i]))))
         }
-        Geom::Convex { vertices, tight: true, .. } => {
-            let m = padded(q);
+        Geom::Convex { vertices, tight: true, scale, scale_rot, .. } => {
+            let m = mesh_rot(q, *scale, *scale_rot);
             let (first, rest) = vertices.split_first()?;
             let v0 = mul3x3(&m, vz(*first));
             let (mut lo, mut hi) = (v0, v0);

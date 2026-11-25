@@ -73,7 +73,9 @@ namespace Rsf.Tap
         public static string Summary()
         {
             var ms = _ticks * 1000.0 / Stopwatch.Frequency;
-            return $"{{\"records\":{_records},\"dropped\":{_dropped},\"capped\":{_capped},\"bytes\":{_bytes},\"window_bytes\":{_windowBytes},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)}}}";
+            // `maxed` only past a `max`, so captures without one keep their bytes
+            var maxed = _maxed > 0 ? $",\"maxed\":{_maxed}" : "";
+            return $"{{\"records\":{_records},\"dropped\":{_dropped},\"capped\":{_capped}{maxed},\"bytes\":{_bytes},\"window_bytes\":{_windowBytes},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)}}}";
         }
     }
 }

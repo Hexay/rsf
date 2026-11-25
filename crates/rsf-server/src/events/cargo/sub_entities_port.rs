@@ -48,9 +48,7 @@ pub fn building_check(world: &mut World, e: Entity) {
     let list: Vec<Entity> = {
         let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return };
         let index = &world.resource::<NetIndex>().0;
-        // TODO(exact): Vis.Buffer's collider order; ours sorts the owners by net id
-        let mut ids = phys.world.overlap_owners(&crate::building::geom::obb_volume(&obb), &QueryFilter::mask(2_162_689));
-        ids.sort_unstable();
+        let ids = phys.world.overlap_owners_ordered(&crate::building::geom::obb_volume(&obb), &QueryFilter::mask(2_162_689));
         ids.into_iter().filter_map(|id| index.get(&NetId(id)).copied()).collect()
     };
     for item in list {

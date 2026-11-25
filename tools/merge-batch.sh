@@ -1,23 +1,40 @@
 #!/usr/bin/env bash
 # Batched merge: one merge-wave for several pinned branches, verify each, install staged truth.
-# usage: merge-batch.sh [--wait PID] [--host] [--install PIN=STAGE_REL]... PIN...
+# usage: merge-batch.sh [--wait PID] [--no-wait] [--host] [--install PIN=STAGE_REL]... PIN...
 #   --host     build the plugin host from master+all pins first; rebuild from master if a pin misses
 #   --install  copy out/truth-stage/STAGE_REL into out/truth/26139947/ (new files only) if PIN landed
+#   --no-wait  exit 75 when another wave holds out/coord/.wave.lock, instead of queueing behind it
+# One wave at a time per checkout: waves 199 and 200 ran at once and one built a half-merged tree.
 # The coordinator runs the installed copy out/coord/merge-batch.sh (it resets the main checkout it lives
 # beside); this tracked file is its source: change it here, then `cp tools/merge-batch.sh out/coord/`.
 g=${MB_ROOT:-/srv/agents/work/rustframework}  # MB_ROOT: a scratch clone for dry runs
 # merge gates stay local (warm build dir; remote cold builds took 931 s, batch 81)
 export LOCK_PRIO=1 REMOTE_SLOTS=0
 T=$g/out/truth/26139947
-host= ; wait= ; installs=() ; pins=()
+host= ; wait= ; nowait= ; installs=() ; pins=()
+args=("$@")
 while [ $# -gt 0 ]; do
   case $1 in
     --wait) wait=$2; shift 2 ;;
+    --no-wait) nowait=1; shift ;;
     --host) host=1; shift ;;
     --install) installs+=("$2"); shift 2 ;;
     *) pins+=("$1"); shift ;;
   esac
 done
+# the whole run holds the wave lock; -o: builds' daemons (sccache) must not inherit it
+lock=$g/out/coord/.wave.lock
+if [ -z "${MB_LOCKED:-}" ]; then
+  mkdir -p "$g/out/coord" || exit 2
+  MB_LOCKED=1 flock -n -E 75 -o "$lock" "$0" "${args[@]}"
+  rc=$?
+  [ $rc = 75 ] || exit $rc
+  holder=$(cat "$lock.who" 2>/dev/null)
+  [ -n "$nowait" ] && { echo "merge-batch: another wave is running (${holder:-holder unknown}); --no-wait: not started"; exit 75; }
+  echo "merge-batch: waiting for the running wave (${holder:-holder unknown})"
+  MB_LOCKED=1 exec flock -o "$lock" "$0" "${args[@]}"
+fi
+echo "pid $$ since $(date -Is): ${pins[*]}" >"$lock.who"
 [ -n "$wait" ] && tail --pid="$wait" -f /dev/null
 git -C $g fetch -q && git -C $g reset -q --hard origin/master || exit 1
 # each pin's tip as this wave saw it: an agent's push mid-wave moves origin/$p past what landed

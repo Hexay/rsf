@@ -24,6 +24,13 @@ pub(super) fn vec3(b: [u32; 3]) -> Vec3 {
     Vec3::new(f32::from_bits(b[0]), f32::from_bits(b[1]), f32::from_bits(b[2]))
 }
 
+/// Where an unseen animal spawned: the pose of its recorded `WaitForNavMesh` entry, the FSM's
+/// first state (a `State_Nothing` its `InitShared` sets: LivestockAnimalFSM.cs `SetState(state_Nothing2)`).
+pub fn spawn_pose(world: &World, id: u64) -> Option<(Vec3, Vec3)> {
+    let t = world.get_resource::<crate::gather::pins::SpawnPins>()?.clocks.herd_state.get(&id.to_string())?.front()?;
+    (t.state.as_deref() == Some("WaitForNavMesh")).then_some((vec3(t.pos?), vec3(t.rot?)))
+}
+
 /// One FSM flag bit, else `None`.
 pub fn fsm_bit(bit: i32) -> Option<i32> {
     (bit.count_ones() == 1 && bit & FSM_FLAGS == bit).then_some(bit)

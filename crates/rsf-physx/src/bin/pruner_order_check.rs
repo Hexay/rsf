@@ -1,11 +1,13 @@
 //! `pruner-order-check [--n N] [--steps S] [--seed X]`: random adds, moves, removals and
 //! simulation steps through PhysX 4.1.2's own `Sq::AABBPruner(incremental)` (cpp/pruner_oracle.cpp)
 //! and rsf-physics `pruner_aabb`; after each query compares the full overlap order, and checks
-//! that every sphere overlap reports a subsequence of it (the order is one total order).
+//! that every sphere overlap reports a subsequence of it (the order is one total order); then
+//! `--casts` random raycasts / sphere sweeps (`AabbPruner::cast`) with a distance-shrinking callback:
+//! visit order and final distance equal.
 
 use std::ffi::c_void;
 
-use rsf_physics::pruner_aabb::{AabbPruner, Box3};
+use rsf_physics::pruner_aabb::{AabbPruner, Box3, sphere_sweep_box};
 // Links the crate's static shim and PhysX core, which hold the oracle's symbols.
 use rsf_physx as _;
 
@@ -19,6 +21,62 @@ unsafe extern "C" {
     fn rsfpx_pruner_bucket_len(p: *mut c_void) -> u32;
     fn rsfpx_pruner_state(p: *mut c_void, out: *mut i32);
     fn rsfpx_pruner_overlap(p: *mut c_void, c: *const f32, r: f32, out: *mut u64, cap: u32) -> u32;
+    fn rsfpx_pruner_cast(p: *mut c_void, io: *mut f32, radius: f32, seed: u64, out: *mut u64, cap: u32) -> u32;
+}
+
+/// The oracle's `Shrink` callback: splitmix64 of (seed, payload); a third shrink the distance.
+fn shrink(seed: u64, id: u64, dist: &mut f32) {
+    let mut x = (seed << 32 | (id & 0xffff_ffff)).wrapping_add(0x9e37_79b9_7f4a_7c15);
+    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    x ^= x >> 31;
+    if x.is_multiple_of(3) {
+        *dist *= ((x >> 8) % 1000) as f32 / 1000.0;
+    }
+}
+
+/// One random raycast or sphere sweep through both pruners: visit order and final distance equal.
+fn cast_check(px: *mut c_void, ours: &AabbPruner, r: &mut Rng, c: [f32; 3], seed: u64, buf: &mut [u64]) -> Result<usize, String> {
+    let origin = c.map(|v| v + (r.unit() - 0.5) * 60.0);
+    let unit = |v: [f32; 3]| {
+        let m = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+        v.map(|x| x / m)
+    };
+    // Mostly aimed through the cluster, where the objects are dense.
+    let dir = match r.below(8) {
+        0 => [0.0, -1.0, 0.0],
+        1 => [1.0, 0.0, 0.0],
+        2 => unit([r.unit() - 0.5, r.unit() - 0.5, r.unit() - 0.5]),
+        _ => unit(std::array::from_fn(|k| c[k] + (r.unit() - 0.5) * 6.0 - origin[k])),
+    };
+    let dist = if r.below(10) == 0 { f32::MAX } else { 1.0 + r.unit() * 150.0 };
+    let radius = if r.below(2) == 0 { 0.0 } else { 0.05 + r.unit() * 4.0 };
+    let mut io = [origin[0], origin[1], origin[2], dir[0], dir[1], dir[2], dist, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    let n = unsafe { rsfpx_pruner_cast(px, io.as_mut_ptr(), radius, seed, buf.as_mut_ptr(), buf.len() as u32) } as usize;
+    let mut mine = Vec::new();
+    let mut d = dist;
+    let (from, extents) = if radius > 0.0 {
+        let (c, e) = sphere_sweep_box(origin, radius);
+        let theirs = [io[7], io[8], io[9], io[10], io[11], io[12]];
+        if c.iter().chain(&e).zip(&theirs).any(|(a, b)| a.to_bits() != b.to_bits()) {
+            return Err(format!("sweep box r {radius}: ours {c:?} {e:?}, ShapeData {theirs:?}"));
+        }
+        (c, Some(e))
+    } else {
+        (origin, None)
+    };
+    ours.cast(from, dir, &mut d, extents, |p, md| {
+        mine.push(p);
+        shrink(seed, p, md);
+    });
+    if mine != buf[..n] || d.to_bits() != io[6].to_bits() {
+        let first = mine.iter().zip(&buf[..n]).position(|(a, b)| a != b).unwrap_or(mine.len().min(n));
+        return Err(format!(
+            "cast r {radius} dist {dist} differs: ours {} hits d {d}, physx {n} hits d {}; first at {first}\nours  {:?}\nphysx {:?}",
+            mine.len(), io[6], &mine[first.saturating_sub(2)..(first + 5).min(mine.len())], &buf[first.saturating_sub(2)..(first + 5).min(n)]
+        ));
+    }
+    Ok(n)
 }
 
 struct Rng(u64);
@@ -77,6 +135,7 @@ fn main() {
     let clusters: Vec<[f32; 3]> = (0..nclusters).map(|_| [r.unit() * 2000.0 - 1000.0, r.unit() * 60.0, r.unit() * 2000.0 - 1000.0]).collect();
     let mut live: Vec<(u32, u32, [f32; 3])> = Vec::new();
     let (mut next_id, mut queries, mut sub_checks) = (0u64, 0u32, 0u32);
+    let (casts, mut cast_count, mut cast_hits) = (arg(&args, "--casts", 4), 0u64, 0usize);
     let mut buf = vec![0u64; 1 << 16];
     let mut add = |r: &mut Rng, live: &mut Vec<(u32, u32, [f32; 3])>, ours: &mut AabbPruner| {
         let c = clusters[r.below(clusters.len())];
@@ -144,8 +203,19 @@ fn main() {
                 std::process::exit(1);
             }
             sub_checks += k as u32;
+            for _ in 0..casts {
+                let c = clusters[r.below(clusters.len())];
+                match cast_check(px, &ours, &mut r, c, step * 31 + cast_count, &mut buf) {
+                    Ok(n) => cast_hits += n,
+                    Err(e) => {
+                        eprintln!("step {step}: {e}");
+                        std::process::exit(1);
+                    }
+                }
+                cast_count += 1;
+            }
         }
     }
     unsafe { rsfpx_pruner_free(px) };
-    println!("pruner-order-check: {queries} full-order queries equal, {sub_checks} sphere hits in order, {} live", live.len());
+    println!("pruner-order-check: {queries} full-order queries equal, {sub_checks} sphere hits in order, {cast_count} casts ({cast_hits} visits) equal, {} live", live.len());
 }

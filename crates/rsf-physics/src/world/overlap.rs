@@ -12,8 +12,10 @@ impl PhysicsWorld {
         self.queries.load(std::sync::atomic::Ordering::Relaxed)
     }
 
+    /// Also the query's `flushUpdates` of the dynamic pruner.
     pub(super) fn count_query(&self) {
         self.queries.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.read_dynamic().flush_queries();
     }
 
     /// `Physics.Overlap*`: every collider `volume` touches. The terrain counts only where the

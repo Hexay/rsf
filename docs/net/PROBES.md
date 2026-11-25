@@ -16,6 +16,7 @@ ret = true                        # record the return value
 tags = ["Admin.moderatorid"]      # `/// port:` tags naming this fn other than `fn` (ours looks up either)
 auto = true                       # generated: only `#[port]` functions record it on ours
 cap = 40                          # vanilla: records per second (wall; det runs: det clock, § Caps); 0/absent = no cap
+max = 24                          # vanilla: records per arm (§ Caps, passive capture); absent = no limit
 when = { ent = [24855], frames = "160-170", args = { amount = 5 } }   # § When
 stack = 4                         # record the caller chain (§ Stacks)
 callees = 1                       # / callers = N: arm the chain too (§ Call chains)
@@ -124,6 +125,10 @@ Det runs (`RSF_DETERMINISM`, not passive) count det-clock seconds instead (32 fr
 step) and the whole boot before det frame 0 as one second, so identical runs keep identical records
 whatever the machine speed (wall seconds gave doors 1,753 vs 2,577 capped calls). A det capture's
 `capped` marker `t` is still wall time: its wall second is not the capped window.
+`max = N` (opt-in) caps a fn's records per arm (boot or `rsf.probes`): past it calls record nothing and
+count as `maxed` in probe-done.json; a vector probe's skipped call (over `max` or `cap`) then writes its
+`skip` line only when a record was written while it ran, so a hot parent costs no line per call. Without
+`max` every byte is as before (tools/tap/src/ProbeTap.cs `OverBudget`).
 Two det runs record the same multiset (order within a frame may differ). Cost: every auto probe
 armed ≈0.3 % of wall time, ~9 µs per record, with the "Hot" excludes in place. Gotcha: a fresh
 electricity capture fails rsf-io checks the checked-in vectors pass (callees carry `rng` since
@@ -291,6 +296,10 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `data/vectors/server/<system>/`; filter `RSF_VECTORS=<T.M>`, `RSF_VECTORS_SHUFFLE=<seed>` (order
   leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
   awake players), invokers come from `#[hit]`/`#[port]`; post is compared as save-proto leaves.
+  A Save vector's recorded msg is compared with ours' whole save of `this` (`Observed::msg_chain`).
+  A vector with a pre field ours doesn't model runs anyway. A pass stands. A fail is
+  `fail-unmodelled` (`Outcome::FailUnmodelled`): it doesn't fail the test, and the status file's
+  `fail_unmodelled` keeps the fn out of `porttags select --vectors`, as a fail does.
   A component `this` records its host's net id: the part type implements `probe::ProbeHost`, its
   lender sets `probe::host_scope` (`with_heli`, the bench); an instance method without a part param
   takes `#[hit(host = true)]`. The bench keeps the static colliders (each vector's entities drop
@@ -309,6 +318,11 @@ offline in milliseconds (no vanilla, no replay, no gate).
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:
   `data/vector-probes/server/exclude.txt` (bare glob = never compared; `state: <glob>` = graph only;
   a `Class::*` glob matches statics only, never node fields).
+
+## Passive capture
+
+Vectors for unvectored, wired fns from any vanilla session (`tools/passive-probes.sh`, `max`,
+`RSF_VECTORS_DIR`): docs/net/PASSIVE-CAPTURE.md.
 
 ## World check (T4)
 
