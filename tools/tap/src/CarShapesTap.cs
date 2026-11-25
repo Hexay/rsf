@@ -25,20 +25,13 @@ namespace Rsf.Tap
     /// </summary>
     internal static class CarShapesTap
     {
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate uint NbShapesFn(IntPtr self);
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate uint GetShapesFn(IntPtr self, IntPtr buf, uint size, uint start);
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate IntPtr SretFn(IntPtr ret, IntPtr self);
-
-        private const int GeomWords = 12;
         private static StreamWriter _out;
-        private static IntPtr _buf;
         private static readonly Dictionary<ulong, string> Last = new Dictionary<ulong, string>();
 
         public static void Arm(Harmony harmony, string dir)
         {
             if (Environment.GetEnvironmentVariable("RSF_TAP_CAR_SHAPES") != "1") return;
             _out = new StreamWriter(Path.Combine(dir, "carshapes.txt")) { AutoFlush = true };
-            _buf = Marshal.AllocHGlobal(512);
             harmony.Patch(AccessTools.Method(typeof(ModularCar), nameof(ModularCar.ModuleHurt)),
                 prefix: new HarmonyMethod(typeof(CarShapesTap), nameof(HurtPrefix)));
             harmony.Patch(AccessTools.Method(typeof(BaseVehicle), nameof(BaseVehicle.DoExplosionForce)),
@@ -117,19 +110,12 @@ namespace Rsf.Tap
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
         }
 
-        private static T Fn<T>(long obj, int slot) where T : Delegate =>
-            (T)Marshal.GetDelegateForFunctionPointer((IntPtr)PxIds.P(PxIds.P(obj) + slot), typeof(T));
-
-        private static void Words(StringBuilder sb, IntPtr at, int n)
+        private static void Hex(StringBuilder sb, uint[] words)
         {
-            for (int i = 0; i < n; i++) sb.Append(' ').Append(((uint)Marshal.ReadInt32(at, 4 * i)).ToString("x8"));
+            foreach (var w in words) sb.Append(' ').Append(w.ToString("x8"));
         }
 
-        private static void Sret(StringBuilder sb, long obj, int slot, int words)
-        {
-            Fn<SretFn>(obj, slot)(_buf, (IntPtr)obj);
-            Words(sb, _buf, words);
-        }
+        private static void Sret(StringBuilder sb, long obj, int slot, int words) => Hex(sb, PxShapes.Sret(obj, slot, words));
 
         private static string B(float f) => ((uint)BitConverter.SingleToInt32Bits(f)).ToString("x8");
 
@@ -151,16 +137,9 @@ namespace Rsf.Tap
             if (actor == 0) { _out.WriteLine(head.Append(" actor -")); return; }
             var cols = new Dictionary<long, Collider>();
             foreach (var c in car.GetComponentsInChildren<Collider>(true)) cols[PxIds.Native(c)] = c;
-            var nb = Fn<NbShapesFn>(actor, 0xb8)((IntPtr)actor);
+            var shapes = PxShapes.List(actor);
+            var nb = shapes.Length;
             var body = new StringBuilder(4096);
-            var shapes = new long[nb];
-            for (uint start = 0; start < nb;)
-            {
-                var got = Fn<GetShapesFn>(actor, 0xc0)((IntPtr)actor, _buf, 8, start);
-                if (got == 0) break;
-                for (int i = 0; i < got; i++) shapes[start + i] = Marshal.ReadInt64(_buf, 8 * i);
-                start += got;
-            }
             for (int i = 0; i < nb; i++)
             {
                 var s = shapes[i];
@@ -173,9 +152,9 @@ namespace Rsf.Tap
                 body.Append(" pose");
                 Sret(body, s, 0xa0, 7);
                 body.Append(" geom");
-                Fn<SretFn>(s, 0x50)(_buf, (IntPtr)s);
-                Words(body, _buf, GeomWords);
-                if (Marshal.ReadInt32(_buf) == 4) body.Append(" nv ").Append(PxIds.U(Marshal.ReadInt64(_buf, 0x20) + 0x46) & 0xff);
+                var geom = PxShapes.Sret(s, 0x50, PxShapes.GeomWords);
+                Hex(body, geom);
+                if (geom[0] == 4) body.Append(" nv ").Append(PxIds.U(PxShapes.ConvexMesh(geom) + 0x46) & 0xff);
                 body.Append('\n');
             }
             head.Append(" nb ").Append(nb).Append(" mass ").Append(B(rb.mass)).Append(" com ").Append(B(rb.centerOfMass.x)).Append(' ')
