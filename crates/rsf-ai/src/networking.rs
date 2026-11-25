@@ -9,7 +9,11 @@ pub const FLAG_IS_ALERT: i32 = 0x4000;
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct NpcNetworking {
+    /// port: NPCNetworking.get_LookDirection
+    /// port: NPCNetworking.set_LookDirection
     pub look_direction: V3,
+    /// port: NPCNetworking.get_DesiredSwimDepth
+    /// port: NPCNetworking.set_DesiredSwimDepth
     pub desired_swim_depth: f32,
 }
 

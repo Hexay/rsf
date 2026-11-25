@@ -88,7 +88,7 @@ pub fn owner(w: &[u32]) -> Option<Owner> {
 }
 
 impl super::body::Body {
-    /// port: NpShape::setLocalPose (0x1ed4b30) — shape `i`'s pose words (q 2–5, p 6–8), `q` normalized.
+    /// Native NpShape::setLocalPose (0x1ed4b30): shape `i`'s pose words (q 2–5, p 6–8), `q` normalized.
     pub fn set_shape_local_pose(&mut self, i: usize, p: Vec3, q: Quat) {
         let q = super::body::normalized(q);
         if let Some(w) = self.shapes.get_mut(i).filter(|w| w.len() >= 9) {
@@ -117,7 +117,7 @@ impl super::body::Body {
     }
 }
 
-/// port: BoxCollider's shape pose (0xd65520): `center` through the collider's chain and its world rotation,
+/// Native, BoxCollider's shape pose (0xd65520): `center` through the collider's chain and its world rotation,
 /// both into the frame of the body's transform (`body`, root first): position `Rᵀ·p − Rᵀ·p_body`, rotation
 /// `Rᵀ·R_collider` back to a quaternion. Not yet normalized as `PxShape::setLocalPose` stores it.
 pub fn box_local_pose(collider: &[Trs], center: Vec3, body: &[Trs]) -> (Vec3, Quat) {

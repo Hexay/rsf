@@ -28,6 +28,7 @@ pub fn has_child(world: &World, this: Entity, c: Entity) -> bool {
 }
 
 /// port: BaseEntity.ToPlayer — BasePlayer's override returns itself.
+/// port: BasePlayer.ToPlayer
 #[crate::probe::hit]
 pub fn to_player(world: &World, e: Entity) -> Option<Entity> {
     world.get::<super::player::Player>(e).map(|_| e)

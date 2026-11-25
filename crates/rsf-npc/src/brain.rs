@@ -37,16 +37,20 @@ pub trait Bodies {
 #[derive(Debug, Clone, Default)]
 pub struct Core {
     pub owner: u64,
-    /// port: BaseAIBrain.AIDesign
+    /// port: BaseAIBrain.get_AIDesign
+    /// port: BaseAIBrain.set_AIDesign
     pub design: Design,
     /// `Events.Memory`.
     pub memory: Memory,
-    /// port: BaseAIBrain.Events — the container `Events.Init` loaded: index into `design.containers`.
+    /// port: BaseAIBrain.get_Events — the container `Events.Init` loaded: index into `design.containers`.
+    /// port: BaseAIBrain.set_Events
     pub events_of: Option<usize>,
-    /// port: BaseAIBrain.CurrentState
+    /// port: BaseAIBrain.get_CurrentState
+    /// port: BaseAIBrain.set_CurrentState
     pub current: Option<AiState>,
     pub current_container: i32,
-    /// port: BaseAIBrain.Age
+    /// port: BaseAIBrain.get_Age
+    /// port: BaseAIBrain.set_Age
     pub age: f32,
     pub last_think_time: f32,
     pub think_rate: f32,
@@ -56,7 +60,8 @@ pub struct Core {
     pub time_in_aggressive: f32,
     pub can_be_blinded: bool,
     pub unblind_time: f32,
-    /// port: BaseAIBrain.PathFinder
+    /// port: BaseAIBrain.get_PathFinder
+    /// port: BaseAIBrain.set_PathFinder
     /// `PathFinder != null`: false while `LoadAIDesign` enters the default state (ScientistBrain
     /// assigns it after `base.InitializeAI`).
     pub path_finder: bool,
@@ -68,7 +73,8 @@ pub struct Core {
 
 impl Core {
     /// port: BaseAIBrain+BasicAIState.IsInState
-    /// port: BaseAIBrain+BasicAIState.StateType — states are keyed by it ([`AiState`]).
+    /// port: BaseAIBrain+BasicAIState.get_StateType — states are keyed by it ([`AiState`]).
+    /// port: BaseAIBrain+BasicAIState.set_StateType
     pub fn is_in_state(&self, s: AiState) -> bool {
         self.current == Some(s)
     }

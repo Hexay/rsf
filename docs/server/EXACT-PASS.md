@@ -52,7 +52,7 @@ mount pins and update frames, vehicle wiring, livestock live opt-in, core bench 
 - Fixgate stops at `porttags lint` before regress, so it can't hand you the coverage the trailers
   need. Run `task regress -- -j 4` from a clean detached gate worktree on the commit, read
   `out/regress/*/last-<worktree>-<pid>/coverage.json`, write the trailer commit, then gate again.
-- A changed linked crate (rsf-io, rsf-vectors, rsf-io build.rs) selects ALL entries.
+- A changed linked crate (rsf-io, rsf-vectors, rsf-io build.rs) selects ALL entries, unless only its comments changed.
 
 ## Tools
 
@@ -168,8 +168,7 @@ Standing:
   `vector::save_this` when the fn takes a class part).
 - Unpinnable in-window predators (no tap `spawn` prefab): ai11-critters, ai8-roam, events27-halloween,
   gather-cooldown, vehicles-samdip2. Recapture, as the -r4 windows were (research/ai-handover.md § fix-npc-spawn).
-- Core leftovers (skip-only vectors, load gaps, TriggerParent sleep gate): research/core/core-vectors-r6.md
-  and bench-gaps-r6.md, § Open.
+- Core leftovers (skip-only vectors, load gaps, TriggerParent sleep gate): research/core-handover.md § Open.
 - Tooling: pin `progress` to one run's coverage; dedupe via `porttags dupes`. Every tag resolves
   (Unity/Clans/mscorlib in the ledger since fix-ledger); lint fails on any that doesn't. A run-dir lease
   so prunes skip in-flight comparisons (fix-benchinfra).

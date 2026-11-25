@@ -80,7 +80,7 @@ impl Node {
         self.has(ON)
     }
 
-    /// port: IOEntity.HasBlockedUpdatedOutputsThisFrame — `frame` = `Time.frameCount`.
+    /// port: IOEntity.get_HasBlockedUpdatedOutputsThisFrame — `frame` = `Time.frameCount`.
     pub fn has_blocked_updated_outputs_this_frame(&self, frame: i32) -> bool {
         frame == self.last_update_blocked_frame
     }

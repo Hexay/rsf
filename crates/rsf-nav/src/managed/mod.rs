@@ -39,21 +39,26 @@ pub struct Managed {
     pub debug_name: String,
     pub built_start_time: f64,
     pub last_full_build_seconds: f64,
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.NumBuiltTiles
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.get_NumBuiltTiles
     pub num_built_tiles: i32,
     pub emit_tile_change_events: bool,
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CullTilesFarFromShore
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.get_CullTilesFarFromShore
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.set_CullTilesFarFromShore
     pub cull_tiles_far_from_shore: bool,
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.TileChangeVersion
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.get_TileChangeVersion
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.set_TileChangeVersion
     pub tile_change_version: i32,
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.TileDataVersion
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.get_TileDataVersion
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.set_TileDataVersion
     pub tile_data_version: i32,
     pub data_version_at_last_save: i32,
     /// `dirtyTilesSinceSave`, `tilesWithData` and the delta base.
     pub window: SaveWindow,
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsSaveInFlight
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.get_IsSaveInFlight
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.set_IsSaveInFlight
     pub is_save_in_flight: bool,
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.LastSaveStats
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.get_LastSaveStats
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.set_LastSaveStats
     pub last_save_stats: SaveStats,
     pub in_flight_stats: SaveStats,
     pub in_flight_path: Option<String>,

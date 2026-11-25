@@ -11,8 +11,12 @@
 //   "ac invMass invI cmass body2World accs F T step"   PxRigidDynamic eFORCE + Rigidbody reads (oracle_rigid.c)
 //   "sg cmass pose"                                    PxRigidDynamic::setGlobalPose (oracle_rigid.c)
 //   "sc cmass body2World newCmass"                     PxRigidDynamic::setCMassLocalPose (oracle_rigid.c)
+<<<<<<< HEAD
 //   "ma mass com? com n shapes…"                       PxRigidBodyExt::setMassAndUpdateInertia (oracle_mass.c)
 //   "rp center nc levels… nb levels…"                  BoxCollider's shape pose in its body (oracle_pose.c)
+=======
+//   "bn/bc/bd/bm/bh/bq …"                              BVHPruner's b2 tree insert/remove/move (oracle_b2.c)
+>>>>>>> origin/master
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
 // the live Gu::HeightField and geometry words, the samples pointer patched to our copy.
 #define _GNU_SOURCE
@@ -139,8 +143,12 @@ static int load_hf(const char* samples_path, const char* terrain_path) {
 }
 
 #include "oracle_rigid.c"
+<<<<<<< HEAD
 #include "oracle_mass.c"
 #include "oracle_pose.c"
+=======
+#include "oracle_b2.c"
+>>>>>>> origin/master
 
 int main(int argc, char** argv) {
     const char* so = argc > 1 ? argv[1] : "/srv/agents/work/rust-builds/26139947/UnityPlayer.so";
@@ -167,6 +175,8 @@ int main(int argc, char** argv) {
         if (n == 0) continue;
         if (have_tree && tok[0][0] == 't') {
             tree_line(tok, n, base);
+        } else if (tok[0][0] == 'b' && tok[0][1] != 'x') {
+            b2_line(tok, n, base);
         } else if (!strcmp(tok[0], "cc") && n >= 20) {
             Capsule c0, c1; float dir[3], dist = 0, ip[3] = {0}, nrm[3] = {0}; unsigned short of = 0;
             for (int i = 0; i < 3; i++) { c0.p0[i] = f(tok[1 + i]); c0.p1[i] = f(tok[4 + i]); }

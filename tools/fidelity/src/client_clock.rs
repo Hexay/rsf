@@ -1,4 +1,4 @@
-//! The vanilla client's TOD clock between EnvSync updates (research/il2cpp/sky-environment.md):
+//! The vanilla client's TOD clock between EnvSync updates (docs/archive/il2cpp/sky-environment.md):
 //! - port: EnvSync.Update — each sync sets a pending offset (server − client); each frame the
 //!   client applies `offset × 0.2 × dt` of it, or all of it at 60+ game minutes.
 //! - port: TOD_Time.Update / ApplyTimeCurve — the clock progresses `1440 / DayLengthInMinutes` linear

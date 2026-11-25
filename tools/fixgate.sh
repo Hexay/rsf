@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fix-branch / merge gate: build, test and clippy in ONE build-lock hold, then the regression set
-# under the gate lock (docs/net/FIX-AGENT-BRIEF.md § Gate before pushing).
+# under the gate lock (docs/net/FIX-AGENT-BRIEF.md § Before pushing).
 # usage: [FULL=1] tools/fixgate.sh [--no-regress] [--no-clippy] [regress-run args…]   (run inside the checkout to gate)
 # One line per stage: `<stage> ok|FAIL <exit> <s>s`; logs in out/gate/<checkout>-<stamp>/. Exit 0 = all green.
 # Without regress args only the entries `porttags select` picks for the diff against origin/master

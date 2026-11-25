@@ -83,7 +83,7 @@ impl Sight {
         self.visibility_status(senses, w, t, now)
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.LastTickTime
+    /// port: Rust.Ai.Gen2.SenseComponent.get_LastTickTime
     /// The getter: an unset time becomes `now` (and is stored).
     pub fn last_tick_time(&mut self, now: f64) -> f64 {
         *self.last_tick.get_or_insert(now)
@@ -94,7 +94,7 @@ impl Sight {
         self.last_tick = Some(t);
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.RefreshInterval
+    /// port: Rust.Ai.Gen2.SenseComponent.get_RefreshInterval
     /// `fast` = `ShouldRefreshFast`.
     pub fn refresh_interval(&self, fast: bool) -> f32 {
         if fast { self.params.min_refresh } else { self.params.max_refresh }

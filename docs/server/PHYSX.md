@@ -85,7 +85,7 @@ without colliders is left where it is (`PhysxBody::Left`). The scene steps at `F
 the scene's one callback (`cpp/events.cpp`, also the `RSF_PX_CONTACTS` dump) collects each
 actor pair whose touch began (`rsf_physx::World::touches`). After each step every pair calls
 actor 0's `OnCollision`, then actor 1's, each skipped once either is destroyed. Verified against
-vanilla (research/physx-stage14.md): actor 0, the higher RigidSim ID, is absorbed. A killed body leaves the scene at
+vanilla (docs/archive/physx/physx-stage14.md): actor 0, the higher RigidSim ID, is absorbed. A killed body leaves the scene at
 the next step (`bodies::remove_gone`). A replay with pins applies the recording's merges
 instead; with `RSF_PX_MERGES=1` it keeps the other pins (launches, forced IDs) and takes merges
 from the touches.
@@ -168,25 +168,25 @@ combine modes mapped), stage 8 → now:
 | itemphys-poses-s40 | 16, 4 → 4, 0.062 → 0.062 m | 1, 0, 0, 0.157 m |
 
 Bags unchanged (s10: 12, 9 < 1 cm, median 1.5 mm). Items still split at their first terrain
-contact, before any pile contact (research/physx-stage9.md).
+contact, before any pile contact (docs/archive/physx/physx-stage9.md).
 
 Stage 10: that split is scene history, not PhysX code. Ours matches Unity's compile flags, and
 vanilla's own result for the same case varies per boot. It depends on the other awake bodies
 solved in the same task and on RigidSim ID reuse, which decides a dynamic pair's order.
-Details: research/physx-stage10.md.
+Details: docs/archive/physx/physx-stage10.md.
 
 Stage 11: vanilla's RigidSim IDs come from ~81k actors' history (recycled LIFO), so they are
 recorded (BodyTap `rid`, read natively by `tools/truth/src/PxIds.cs`) and forced
 (`physx::ids`; unforced actors from 2²⁴ up). Dynamic pairs now take vanilla's body order; piles
 still split at the first pile contact (a narrowphase-input gap after a sleeping body wakes).
-Inventory and numbers: research/physx-stage11.md.
+Inventory and numbers: docs/archive/physx/physx-stage11.md.
 
 Stage 12: a sleeping body's body2World and cache entry are not re-rounded before the wake (read
 natively, `RSF_DROP_CORE=1`). The per-boot variance came from vehicles still settling after boot,
 which share the drop's solver task. Run the oracle with `RSF_DROP_QUIET` (`DropQuiet.cs`). In a
 quiet world pile-r1 is bit-exact through the pile contact (to step 46 in one boot). What is left:
 vanilla creates the wood–stones interaction two steps before ours (wider broadphase margin), which
-changes sleep timing. Details: research/physx-stage12.md.
+changes sleep timing. Details: docs/archive/physx/physx-stage12.md.
 
 Stage 13: contact distances and bounds are bit-identical to vanilla's. Unity's broadphase is
 not NVIDIA's: PhysX-Custom adds a BVH broadphase (type 4). Each dynamic shape keeps a stored fat
@@ -195,14 +195,14 @@ boxes. Ours ports that rule (`cpp/core/bvh_broadphase.cpp`, patched into AABBMan
 `RSF_PX_BVH=0` = stock). With it, and the oracle's merges modelled, pile-r1 is bit-exact over all
 261 steps in 4 of 7 quiet boots (two more up to step 96, where vanilla's woods jump away, one but a
 corpse's sleep step). physx11/r2 items: median 0.0042 → 0.0023 m.
-Details: research/physx-stage13.md.
+Details: docs/archive/physx/physx-stage13.md.
 
 Stage 14: vanilla's step-96 "jump" was the oracle misreading bodies after a merge (pooled
 DroppedItem, neighbour slot cached by `PxIds.Find`); fixed. pile-r1 now: 2 of 4 new boots
 bit-exact over all 261 steps, one off by 1 ulp at the merge step, one exact to 140 (a one-step
 sleep timing). In a touching pair the body with the higher RigidSim ID (PhysX's actor 0) is
 absorbed (13 of 13 merges). Vehicle port plan: research/physx-stage14-vehicles.md.
-Details: research/physx-stage14.md.
+Details: docs/archive/physx/physx-stage14.md.
 
 ## Not done
 

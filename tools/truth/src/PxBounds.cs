@@ -8,7 +8,7 @@ namespace Rsf.Truth
     /// (Sc::Scene::mContactDistance / mBoundsArray[element]). Unity's Scene is laid out off ours, so
     /// both are found once by content (` bpscan` line): a pointer in the Scene whose array holds
     /// bounds around the body's position, and one whose array holds 0.01 (the default contact
-    /// offset) for most elements. See research/physx-stage13.md.
+    /// offset) for most elements. See docs/archive/physx/physx-stage13.md.
     /// </summary>
     internal static class PxBounds
     {

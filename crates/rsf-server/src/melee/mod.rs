@@ -113,7 +113,7 @@ fn player_attack_checked(
 }
 
 /// port: BaseMelee.DoAttackShared — `GetAttackStats`, the hit entity's `OnAttacked`, the impact
-/// effects, `UpdateItemCondition` and `StartAttackCooldown(repeatDelay)`.
+/// effects (then NpcNoiseManager.OnMeleeHit), `UpdateItemCondition` and `StartAttackCooldown(repeatDelay)`.
 #[crate::probe::hit]
 fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &mut HitInfo) {
     if prefab_is(world, weapon, "Hammer") {
@@ -143,6 +143,9 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
         // TorchWeapon.GetStrikeEffectPath: lit, its litStrikeFX when set (no materialStrikeFX).
         let lit = torch::is_lit_torch(world, weapon).then_some(melee.lit_strike_fx.as_deref());
         impact_effect(world, info, lit.flatten().or(melee.strike_fx.as_deref()));
+        if world.get_entity(weapon).is_ok() {
+            crate::animal::brain::noise::melee_hit(world, weapon);
+        }
     }
     if world.get_entity(weapon).is_err() {
         return;

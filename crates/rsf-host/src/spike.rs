@@ -1,5 +1,5 @@
 //! Interop spike exports: call overhead, batched struct transfer, panic containment and
-//! per-load static isolation. See `docs/spike/INTEROP-SPIKE.md`.
+//! per-load static isolation. See `docs/archive/spike/INTEROP-SPIKE.md`.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 

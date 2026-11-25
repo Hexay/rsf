@@ -24,7 +24,8 @@ pub struct Group {
     pub max_group_size: i32,
     /// `groupMembers`.
     pub members: Vec<u64>,
-    /// port: BaseAIBrain.IsGrouped
+    /// port: BaseAIBrain.get_IsGrouped
+    /// port: BaseAIBrain.set_IsGrouped
     pub is_grouped: bool,
     /// port: BaseAIBrain.IsGroupLeader
     pub is_group_leader: bool,
@@ -35,7 +36,8 @@ pub struct Group {
 /// The lifecycle fields [`Core`] doesn't hold.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Life {
-    /// port: BaseAIBrain.ThinkMode
+    /// port: BaseAIBrain.get_ThinkMode
+    /// port: BaseAIBrain.set_ThinkMode
     pub think_mode: ThinkMode,
     pub use_ai_design: bool,
     pub send_client_current_state: bool,
@@ -44,12 +46,14 @@ pub struct Life {
     pub movement_tick_start_delay: f32,
     pub last_movement_tick_time: f32,
     pub loaded_design_index: i32,
-    /// port: BaseAIBrain.DesigningPlayer — always null on a dedicated server without designers.
+    /// port: BaseAIBrain.get_DesigningPlayer — always null on a dedicated server without designers.
     pub designing_player: Option<u64>,
     pub group: Group,
-    /// port: BaseAIBrain.Navigator — a `BaseNavigator` handle (`GetComponent` in `InitializeAI`).
+    /// port: BaseAIBrain.get_Navigator — a `BaseNavigator` handle (`GetComponent` in `InitializeAI`).
+    /// port: BaseAIBrain.set_Navigator
     pub navigator: Option<u64>,
-    /// port: BaseAIBrain.Senses
+    /// port: BaseAIBrain.get_Senses
+    /// port: BaseAIBrain.set_Senses
     pub senses: crate::senses::Senses,
 }
 

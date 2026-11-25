@@ -29,7 +29,7 @@ impl Common {
         Status::Running
     }
 
-    /// port: BaseAIBrain+BasicAIState.TimeInState
+    /// port: BaseAIBrain+BasicAIState.get_TimeInState
     pub fn time_in_state(&self) -> f32 {
         self.time_in_state
     }

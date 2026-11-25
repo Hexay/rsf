@@ -19,30 +19,41 @@ pub struct WaterInfo {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Status {
     pub is_first_aware: bool,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.clarity
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_clarity
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_clarity
     pub clarity: f32,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.timeVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeVisible
     pub time_visible: f32,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.timeNotVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeNotVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeNotVisible
     pub time_not_visible: f32,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.timeAwareAndVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeAwareAndVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeAwareAndVisible
     pub time_aware_and_visible: f32,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.timeNotAwareAndVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeNotAwareAndVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeNotAwareAndVisible
     pub time_not_aware_and_visible: f32,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.timeWatched
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeWatched
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeWatched
     pub time_watched: f32,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.timeNotWatched
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeNotWatched
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeNotWatched
     pub time_not_watched: f32,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.timeAimedAt
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeAimedAt
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeAimedAt
     pub time_aimed_at: f32,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.timeNotAimedAt
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeNotAimedAt
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeNotAimedAt
     pub time_not_aimed_at: f32,
     pub last_known: V3,
     pub predicted: V3,
     pub last_time_surprised: Option<f64>,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.IsCamping
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_IsCamping
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_IsCamping
     pub is_camping: bool,
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.lastWaterInfo
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_lastWaterInfo
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_lastWaterInfo
     pub last_water_info: Option<WaterInfo>,
     pub last_time_in_water_updated: Option<f64>,
 }
@@ -95,7 +106,7 @@ impl Status {
         true
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.isInWaterCached
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_isInWaterCached
     /// `now` = `Time.timeAsDouble`; refreshes `last_water_info` at most once a second.
     pub fn is_in_water_cached(&mut self, target: &mut impl WaterProbe, now: f64) -> bool {
         if !target.non_npc_player() {
@@ -156,7 +167,7 @@ pub struct Update<'a> {
 }
 
 impl Status {
-    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.IsAware
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_IsAware
     pub fn is_aware(&self) -> bool {
         self.clarity >= 1.0
     }

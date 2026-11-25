@@ -227,7 +227,7 @@ impl PlayServerState {
     }
 }
 
-/// port: Rust.Ai.Gen2.RootMotionPlayer.PlayServerTickAction
+/// port: Rust.Ai.Gen2.RootMotionPlayer.get_PlayServerTickAction — the `PlayServerTick` delegate, by name.
 pub const PLAY_SERVER_TICK: &str = "PlayServerTick";
 
 /// `RootMotionPlayer`: its serialized offset, its pool and `currentPlayState`.
@@ -239,7 +239,7 @@ pub struct RootMotionPlayer {
     pub current: Option<PlayHandle>,
 }
 
-/// port: Rust.Ai.Gen2.RootMotionPlayer.MovesOnNavmesh
+/// port: Rust.Ai.Gen2.RootMotionPlayer.get_MovesOnNavmesh
 pub fn moves_on_navmesh(env: &mut impl RootMotionEnv) -> bool {
     env.npc2_moves_on_navmesh().unwrap_or(true)
 }

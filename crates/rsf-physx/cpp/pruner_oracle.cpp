@@ -47,6 +47,25 @@ struct Collect : Sq::PrunerCallback {
     }
 };
 
+// The cast check's callback (mirrored by `pruner-order-check`): records payloads; a third of them
+// (splitmix64 of seed and payload) shrink the distance.
+struct Shrink : Sq::PrunerCallback {
+    uint64_t* out;
+    uint32_t cap, n = 0;
+    uint64_t seed;
+    PxAgain invoke(PxReal& dist, const Sq::PrunerPayload& p) override {
+        const uint64_t id = p.data[0];
+        if (n < cap) out[n] = id;
+        n++;
+        uint64_t x = (seed << 32 | (id & 0xffffffffu)) + 0x9e3779b97f4a7c15ull;
+        x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ull;
+        x = (x ^ (x >> 27)) * 0x94d049bb133111ebull;
+        x ^= x >> 31;
+        if (x % 3 == 0) dist = dist * (float((x >> 8) % 1000) / 1000.0f);
+        return true;
+    }
+};
+
 PxBounds3 bounds_of(const float* b) { return PxBounds3(PxVec3(b[0], b[1], b[2]), PxVec3(b[3], b[4], b[5])); }
 
 }  // namespace
@@ -140,6 +159,32 @@ uint32_t rsfpx_pruner_overlap(void* p, const float* center, float radius, uint64
         o.pruner.overlap(sd, c);
     }
     return c.n;
+}
+
+// flushUpdates, then a raycast (radius <= 0) or a sphere sweep. `io`: origin xyz, dir xyz, distance in;
+// out: the distance, then the sweep's pruner AABB centre and extents (what the walk used).
+uint32_t rsfpx_pruner_cast(void* p, float* io, float radius, uint64_t seed, uint64_t* out, uint32_t cap) {
+    Oracle& o = *static_cast<Oracle*>(p);
+    o.flush();
+    o.pruner.commit();
+    Shrink s;
+    s.out = out;
+    s.cap = cap;
+    s.seed = seed;
+    const PxVec3 origin(io[0], io[1], io[2]), dir(io[3], io[4], io[5]);
+    PxReal dist = io[6];
+    if (radius <= 0) {
+        o.pruner.raycast(origin, dir, dist, s);
+    } else {
+        const PxSphereGeometry g(radius);
+        const Gu::ShapeData sd(g, PxTransform(origin), 0.0f);
+        const PxBounds3& b = sd.getPrunerInflatedWorldAABB();
+        const PxVec3 c = b.getCenter(), e = b.getExtents();
+        io[7] = c.x; io[8] = c.y; io[9] = c.z; io[10] = e.x; io[11] = e.y; io[12] = e.z;
+        o.pruner.sweep(sd, dir, dist, s);
+    }
+    io[6] = dist;
+    return s.n;
 }
 
 }  // extern "C"

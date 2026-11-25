@@ -14,6 +14,8 @@ namespace Rsf.Tap
         public bool Ret;
         /// Records per second (det runs: det-clock seconds, i.e. frames), 0 = no cap; past it the second's rest is a `capped` marker.
         public int Cap;
+        /// Records per arm, 0 = no limit (`max`, passive capture: docs/net/PROBES.md § Caps).
+        public int Max;
         /// Vector probes (docs/net/PROBES.md § Vectors): `pre`/`post` snapshots of these paths off each
         /// graph node (`this` first), of the `graph` edge paths' entities, and of `statics`.
         public string[] State = Array.Empty<string>();
@@ -73,6 +75,7 @@ namespace Rsf.Tap
                     case "args": cur.Args = Array(v); break;
                     case "watch": cur.Watch = Array(v); break;
                     case "cap": cur.Cap = Count(v, "cap"); break;
+                    case "max": cur.Max = Count(v, "max"); break;
                     case "stack": cur.Stack = Count(v, "stack"); break;
                     case "when": cur.When = When(v); break;
                     case "within": cur.Within = Str(v); break;

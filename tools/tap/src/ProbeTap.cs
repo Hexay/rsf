@@ -57,11 +57,18 @@ namespace Rsf.Tap
             public ConsoleSystem.Arg Console;
             /// A vector probe's SaveInfo msg: written as the record's `msg` after the call (ProbeSave).
             public ProtoBuf.Entity Msg;
+            /// A `max` probe's skipped call: `Sb` is null and its skip line is written at exit only when
+            /// a record was written while it ran (`_records` moved past this).
+            public long RecordsAtEntry;
+            public long Seq;
+            public int Depth;
         }
 
         private sealed class Budget
         {
             public int Cap;
+            /// `max`: records per arm; `Recorded` counts them.
+            public int Max, Recorded;
             public long Second = -1;
             public int Count;
             /// `changes`: each entity's last written `ret` text; emptied at every rsf.mark (`Mark`).
@@ -75,7 +82,7 @@ namespace Rsf.Tap
         private static StreamWriter _out;
         private static int _mainThread;
         private static int _depth;
-        private static long _seq, _records, _bytes, _dropped, _capped, _ticks;
+        private static long _seq, _records, _bytes, _dropped, _capped, _maxed, _ticks;
 
         public static bool Armed => _out != null;
 
@@ -131,7 +138,9 @@ namespace Rsf.Tap
             {
                 // A vector probe's skipped call still nests: `replay vectors` must not hand its
                 // children to the next record of this depth.
-                if (b.Vector != null)
+                if (b.Vector != null && b.Budget.Max > 0)
+                    __state = new Call { B = b, Skip = true, RecordsAtEntry = _records, Seq = _seq++, Depth = _depth++ };
+                else if (b.Vector != null)
                 {
                     var skip = new StringBuilder(96);
                     skip.Append("{\"seq\":").Append(_seq++).Append(",\"fn\":");
@@ -176,6 +185,20 @@ namespace Rsf.Tap
         /// records nothing. Det runs count det-clock seconds, the whole boot before det frame 0 as one
         /// (docs/net/PROBES.md § Caps).
         private static bool OverBudget(Bound b, double now)
+        {
+            var bu = b.Budget;
+            if (bu.Max <= 0) return OverCap(b, now);
+            if (bu.Recorded >= bu.Max)
+            {
+                _maxed++;
+                return true;
+            }
+            if (OverCap(b, now)) return true;
+            bu.Recorded++;
+            return false;
+        }
+
+        private static bool OverCap(Bound b, double now)
         {
             var bu = b.Budget;
             if (bu.Cap <= 0) return false;
@@ -248,6 +271,18 @@ namespace Rsf.Tap
             var t0 = Stopwatch.GetTimestamp();
             _depth--;
             var sb = call.Sb;
+            if (call.Skip && sb == null)
+            {
+                if (_records != call.RecordsAtEntry)
+                {
+                    var skip = new StringBuilder(96);
+                    skip.Append("{\"seq\":").Append(call.Seq).Append(",\"fn\":");
+                    ProbeValue.Str(skip, call.B.Fn);
+                    Write(skip.Append(",\"depth\":").Append(call.Depth).Append(",\"skip\":true}\n"));
+                }
+                _ticks += Stopwatch.GetTimestamp() - t0;
+                return;
+            }
             if (call.Skip)
             {
                 Write(sb.Append("}\n"));
