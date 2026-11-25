@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Runs one replay binary twice over regress entries and byte-compares every output (docs/net/replay/REGRESS.md § Determinism).
-# usage: tools/det-twice.sh <replay> <out-dir> [-j N] [entry…]   (no entries = all; run inside a checkout)
+# usage: tools/det-twice.sh [--keep-runs] <replay> <out-dir> [-j N] [entry…]   (no entries = all; run inside a checkout)
 # Prints `DIFF <entry> <file>` per differing output and a summary; exit 1 if any differ.
+# <out-dir>/{a,b}/<entry> keeps only differing entries' run dirs (tools/README.md § A/B run dirs); --keep-runs keeps all.
 set -u
+[ "${1:-}" = --keep-runs ] && { export DET_KEEP_RUNS=1; shift; }
 [ $# -ge 2 ] || { sed -n '3p' "$0" >&2; exit 2; }
 bin=$(realpath "$1") out=$2 self=$(realpath "$0"); shift 2
 jobs=4
@@ -33,6 +35,7 @@ for da in "$out"/a/*/; do
     same "$da/$f" "$db/$f" || { echo "DIFF $e $f"; hit=1; }
   done
   bad=$((bad + hit))
+  [ $hit = 0 ] && [ -z "${DET_KEEP_RUNS:-}" ] && rm -rf "${da:?}" "${db:?}" "$out/a/$e.log" "$out/b/$e.log"
 done
 echo "det-twice: $bad of $n entries differ ($out)"
 [ "$bad" -eq 0 ]

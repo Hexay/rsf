@@ -194,6 +194,14 @@ impl Bodies {
         Self { by_name }
     }
 
+    /// Sets the `Roam` body's home (`State_Roam.spawnPosition`) of an animal that roamed before
+    /// ours runs it (a replay's mid-life restore).
+    pub fn set_roam_home(&mut self, home: crate::math::V3) {
+        if let Some(Body::Roam(r)) = self.get_mut("Roam") {
+            r.spawn = Some(home);
+        }
+    }
+
     pub fn get_mut(&mut self, name: &str) -> Option<&mut Body> {
         self.by_name.iter_mut().find(|b| b.0 == name).map(|b| &mut b.1)
     }

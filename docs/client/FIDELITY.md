@@ -606,7 +606,7 @@ blend): that was the "+0.65 EV G-buffer F0" (hill_slope; +0.95 EV on Terrain Ble
 beach_sea / spawn_square / beach_evening): as before (terrain metallic + tinted F0) 9.01 / 11.10
 / 10.88; F0 0 and metallic 0 9.02 / 11.24 / 10.88; metallic 0 with the terrain's grey F0 9.01 /
 10.92 / 10.88 (spawn_square's rocks ΔE 11.90 → 11.13, ΔL* −8.7 → −7.7). Traced since
-(research/il2cpp/terrain-meld.md): the client's TerrainTexturing republishes the terrain
+(docs/archive/il2cpp/terrain-meld.md): the client's TerrainTexturing republishes the terrain
 material's `_Layer<i>_{Metallic,Factor,Falloff,Smoothness,SpecularReflectivity}` and
 `_LayerFallback_{Albedo (raw),Metallic,Smoothness}` as same-named globals, raw, so Metallic IS
 set; the reference (`refscene/terrain/mod.rs layer_globals`) now does exactly that, and
@@ -633,7 +633,7 @@ mode) and `ocean_shore.bin` (shore map + terrain height). After the sky, the ref
 lit opaque + sky frame, which is also its RGBM pre-fog background. Export pass "Water Forward"
 (rt0 frame, rt1 surface); `opaque_hdr`/`pre_post_hdr` read it, post runs on it, and the new
 `water` row compares it on our water pixels (`mask = "water"`, attrib's ocean-plane class).
-Inputs (`refscene/ocean/globals.rs`; client code traced in research/il2cpp/water.md):
+Inputs (`refscene/ocean/globals.rs`; client code traced in docs/archive/il2cpp/water.md):
 `_Water_PrimaryLighting` = the TOD light's colour.linear × intensity; `_Water_AmbientLighting` =
 TOD's linear ambient colour in the client, SH band 0 in the reference (back faces / underwater
 only); `_Water_ReflProbe` = the water system's own 256 px probe of the sky dome (reference: the

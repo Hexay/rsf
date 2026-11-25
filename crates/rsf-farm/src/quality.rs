@@ -125,7 +125,7 @@ pub fn calculate_water_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     })
 }
 
-/// port: GrowableEntity.CurrentTemperature
+/// port: GrowableEntity.get_CurrentTemperature
 fn current_temperature(fm: &mut Farm, env: &mut dyn Env, id: u64) -> f32 {
     if get_planter(fm, env, id).is_some()
         && let Some(p) = get_planter(fm, env, id)

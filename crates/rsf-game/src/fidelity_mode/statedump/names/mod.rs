@@ -37,7 +37,7 @@ const CLOUD_VECTORS: &[&str] = &[
 /// SetComputeInt parameters.
 const CLOUD_INTS: &[&str] = &["_StepCount", "_StepCountLow", "_RenderType", "_SizeDivisor", "_NumRadialLayers"];
 
-/// Cloud values VolumeClouds sets as shader globals (research/il2cpp/clouds.md § Per-frame
+/// Cloud values VolumeClouds sets as shader globals (docs/archive/il2cpp/clouds.md § Per-frame
 /// globals, shadow pass); the rest are compute parameters of our kernels.
 const CLOUD_GLOBALS: &[&str] = &[
     "_VolumeCloudsGroundRadius", "_VolumeCloudsSunColorScale", "_VolumeCloudsMoonColorScale",

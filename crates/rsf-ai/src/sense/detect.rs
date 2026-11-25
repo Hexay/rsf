@@ -12,8 +12,9 @@ pub trait DetectEnv: SightWorld + HazardEnv {
     fn destroyed(&mut self, id: u64) -> bool;
     /// `NpcFoodManager.IsFoodImmobile`.
     fn food_immobile(&mut self, id: u64) -> bool;
-    /// A `BaseCorpse`'s `HeadDispenser.SourceEntity` (None: not a corpse, no dispenser or no source).
-    fn corpse_head_source(&mut self, id: u64) -> Option<u64>;
+    /// The `SenseComponent` team of a `BaseCorpse`'s `HeadDispenser.SourceEntity` (a prefab
+    /// reference; None: not a corpse, no dispenser, no source or no SenseComponent on it).
+    fn corpse_source_team(&mut self, id: u64) -> Option<String>;
     /// Our `RustNavMeshAgent.IsPositionOnNavmesh(p, out _)`.
     fn on_navmesh(&mut self, p: V3) -> bool;
     fn log_error(&mut self, msg: String);
@@ -137,7 +138,7 @@ impl Detect {
             if d >= best || d >= max || !w.food_immobile(item) || self.ignored_food.contains(&item) {
                 continue;
             }
-            let own_kill = w.corpse_head_source(item).and_then(|s| w.facts(s)).is_some_and(|f| senses.in_same_team(&f));
+            let own_kill = w.corpse_source_team(item).is_some_and(|t| senses.in_same_team_as(Some(&t)));
             let at = HazardEnv::position(w, item);
             if own_kill || !w.on_navmesh(at) {
                 continue;

@@ -206,7 +206,23 @@ impl PhysicsWorld {
     }
 
     pub fn add_dynamic(&self, collider: Collider) -> DynamicHandle {
-        self.write_dynamic(|set| set.insert(collider))
+        self.write_dynamic(|set| set.insert(collider, false))
+    }
+
+    /// [`Self::add_dynamic`] for a collider on a Rigidbody: it sits in the dynamic pruner, after
+    /// every static in a query's order and moved by `set_dynamic_geom` as PhysX's `markForUpdate`.
+    pub fn add_dynamic_body(&self, collider: Collider) -> DynamicHandle {
+        self.write_dynamic(|set| set.insert(collider, true))
+    }
+
+    /// Whether a dynamic collider sits in the dynamic pruner (`add_dynamic_body`).
+    pub fn on_body(&self, handle: DynamicHandle) -> bool {
+        self.read_dynamic().on_body(handle)
+    }
+
+    /// PhysX:SceneQueryManager.afterSync's dynamic-pruner part: once per simulation step.
+    pub fn dynamic_after_sync(&self) {
+        self.write_dynamic(DynamicSet::after_sync);
     }
 
     /// Moves (or reshapes) a dynamic collider. `false` if the handle is stale.

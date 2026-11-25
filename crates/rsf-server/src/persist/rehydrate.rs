@@ -151,6 +151,8 @@ pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
     };
     if let Some(item) = load_item(p, world.resource::<ItemDefinitions>()) {
         world.entity_mut(e).insert(WorldItem(item));
+        // WorldItem.Load → InitializeItem's NpcFoodManager.Add (a boot load's: food::seed)
+        crate::animal::brain::food::server_init(world, e);
         let dropped = world.resource::<Prefabs>().id_of(crate::entity::world_item::GENERIC_WORLD_PREFAB);
         if dropped.is_some_and(|d| d == prefab(world, e)) {
             crate::entity::world_item::start_despawn(world, e);

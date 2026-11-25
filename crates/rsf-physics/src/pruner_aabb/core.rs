@@ -102,6 +102,10 @@ impl Core {
         }
     }
 
+    pub(crate) fn trees(&self) -> [&ITree; 2] {
+        [&self.trees[0].tree, &self.trees[1].tree]
+    }
+
     /// PhysX:IncrementalAABBPrunerCore.overlap's order: tree 0, then tree 1.
     pub(crate) fn visit(&self, f: &mut impl FnMut(u32)) {
         for t in &self.trees {

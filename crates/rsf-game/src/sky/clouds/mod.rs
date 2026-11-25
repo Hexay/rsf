@@ -39,7 +39,7 @@ pub const FAR_FIELD_SIZE: u32 = 128;
 /// runtime trace (QualityLevel Low: 64/64; High/Ultra would be 100/64).
 pub const STEP_COUNT: i32 = 64;
 pub const STEP_COUNT_LOW: i32 = 64;
-/// The client's shadow-map pass `_StepCount` (research/il2cpp/clouds.md).
+/// The client's shadow-map pass `_StepCount` (docs/archive/il2cpp/clouds.md).
 pub const SHADOW_STEPS: i32 = 8;
 
 /// One end of the weather fade: its preset's configs and colour-scale overrides.

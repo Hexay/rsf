@@ -198,6 +198,7 @@ impl PhysicsWorld {
             });
         }
         let dynamic = self.read_dynamic();
+        // TODO(exact): bodies come in the pruner's overlap order; its ray walk (AABBTreeRaycast) needs the node boxes.
         for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius, filter.mask) {
             if filter.accepts(c.layer, c.owner)
                 && let Some(hit) = narrow(c, radius, origin, dir, sink.reach, backfaces)

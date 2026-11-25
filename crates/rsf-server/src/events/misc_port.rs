@@ -80,7 +80,7 @@ pub fn initiator_player(world: &World, info: &HitInfo) -> Option<Entity> {
 /// (`colBuffer[..colCount]`).
 #[crate::probe::hit]
 pub fn vis_buffer_obb(world: &World, bounds: &Obb, layer_mask: i32) -> Vec<Owner> {
-    // TODO(exact): GamePhysics.HandleIgnoreCollision's mask, colBuffer's 8192 cap and overlap order
+    // TODO(exact): GamePhysics.HandleIgnoreCollision's mask, colBuffer's 8192 cap
     let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return Vec::new() };
-    phys.world.overlap_owners(&crate::building::geom::obb_volume(bounds), &QueryFilter::mask(layer_mask))
+    phys.world.overlap_owners_ordered(&crate::building::geom::obb_volume(bounds), &QueryFilter::mask(layer_mask))
 }

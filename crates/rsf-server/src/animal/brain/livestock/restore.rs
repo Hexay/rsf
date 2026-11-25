@@ -112,6 +112,8 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
     let sight = Sight { params: gen2.sight.clone(), ..Sight::default() };
     let parts = Parts {
         senses: gen2.senses.clone(),
+        detect: gen2.detect.clone(),
+        encounter: Default::default(),
         prefab: gen2,
         bodies: Default::default(),
         agent,
@@ -145,6 +147,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         last_attacked: 0.0,
         state_pause: false,
         target_mounted: false,
+        montage_invokes: Vec::new(),
     };
     let needs = needs_of(world, e);
     let (mut fsm, handles) = lf::graph::build::<Ls>(prefab.flag("patrol.enabled").unwrap_or(false));

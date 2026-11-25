@@ -72,7 +72,7 @@ pub fn log_message(message: Option<&str>, env: &impl NavEnv) {
 }
 
 impl Navigation {
-    /// port: Rust.Ai.Gen2.Nav.RustNavigation.DefaultNavmesh
+    /// port: Rust.Ai.Gen2.Nav.RustNavigation.get_DefaultNavmesh
     pub fn default_navmesh(&mut self, env: &impl NavEnv) -> Option<&mut Managed> {
         if !ensure_new_navmesh(env, env.use_unity_navmesh()) {
             return None;
@@ -106,7 +106,7 @@ impl Navigation {
         }
     }
 
-    /// port: Rust.Ai.Gen2.Nav.RustNavigation.IsNavmeshSaveInFlight
+    /// port: Rust.Ai.Gen2.Nav.RustNavigation.get_IsNavmeshSaveInFlight
     pub fn is_navmesh_save_in_flight(&mut self, env: &impl NavEnv) -> bool {
         self.default_navmesh(env).is_some_and(|d| d.is_save_in_flight)
     }

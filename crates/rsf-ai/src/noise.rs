@@ -24,6 +24,15 @@ pub struct NoiseEvent {
     pub event_time: f64,
 }
 
+/// `hit.Weapon` as OnProjectileHit tests it: a BaseProjectile (`bow`: a BowWeapon; `silenced`:
+/// `IsSilenced()`), a BaseMelee, or anything else (null included).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HitWeapon {
+    Projectile { bow: bool, silenced: bool },
+    Melee,
+    Other,
+}
+
 /// What the manager reads of the world.
 pub trait NoiseEnv {
     /// `Time.timeAsDouble`.
@@ -91,6 +100,40 @@ impl NoiseManager {
         self.add_noise(env, entity, at, Intensity::High, false);
     }
 
+    /// port: Rust.Ai.Gen2.NpcNoiseManager.OnProjectileHit
+    /// `at` = `hit.HitPositionWorld`.
+    pub fn on_projectile_hit(&mut self, env: &mut impl NoiseEnv, entity: u64, at: V3, weapon: HitWeapon) {
+        match weapon {
+            HitWeapon::Projectile { bow: false, silenced } => {
+                self.add_noise(env, entity, at, if silenced { Intensity::Medium } else { Intensity::High }, true);
+            }
+            HitWeapon::Projectile { bow: true, .. } | HitWeapon::Melee => self.add_noise(env, entity, at, Intensity::Low, false),
+            HitWeapon::Other => {}
+        }
+    }
+
+    /// port: Rust.Ai.Gen2.NpcNoiseManager.OnNpcWeaponShot
+    pub fn on_npc_weapon_shot(&mut self, env: &mut impl NoiseEnv, target: u64, impact: V3) {
+        self.add_noise(env, target, impact, Intensity::High, true);
+    }
+
+    /// port: Rust.Ai.Gen2.NpcNoiseManager.OnWeaponThrown
+    pub fn on_weapon_thrown(&mut self, env: &mut impl NoiseEnv, player: u64, can_ai_hear_it: bool) {
+        if can_ai_hear_it {
+            let at = env.position(player);
+            self.add_noise(env, player, at, Intensity::Low, false);
+        }
+    }
+
+    /// port: Rust.Ai.Gen2.NpcNoiseManager.OnMeleeHit
+    /// `owner` = the weapon's `GetOwnerPlayer()`.
+    pub fn on_melee_hit(&mut self, env: &mut impl NoiseEnv, owner: Option<u64>) {
+        if let Some(p) = owner {
+            let at = env.position(p);
+            self.add_noise(env, p, at, Intensity::Low, false);
+        }
+    }
+
     /// port: Rust.Ai.Gen2.NpcNoiseManager.OnWeaponShot
     /// `bow` = a `BowWeapon`; `silenced` = `IsSilenced()`.
     pub fn on_weapon_shot(&mut self, env: &mut impl NoiseEnv, player: u64, bow: bool, silenced: bool) {
@@ -135,7 +178,7 @@ impl NoiseManager {
         if env.now() < self.next_tick_time {
             return;
         }
-        self.next_tick_time = env.now() + f64::from(env.draw_range("Rust.Ai.Gen2.NpcNoiseManager.Tick", 4.0, 6.0));
+        self.next_tick_time = env.now() + f64::from(env.draw_range("NpcNoiseManager.Tick",4.0, 6.0));
         let now = env.now();
         let stale: Vec<u64> =
             self.recent_voice.iter().filter(|v| !env.is_valid(v.0) || now - v.1 > 1.0).map(|v| v.0).collect();

@@ -1,6 +1,6 @@
 # capdiff — one vanilla join vs one of ours
 
-Step 3b of the parity tooling (research/11-parity-tooling.md §6). Both sides are tap JSONL
+Both sides are tap JSONL
 (`rsf_net::tap`, docs/net/TAP.md): vanilla's from `tools/tap`, ours from `rsf-server +rsf.capture
 <path>` (net thread, transport boundary, `conn` = the client's RakNet GUID, one line per
 recipient). capcheck reads both.

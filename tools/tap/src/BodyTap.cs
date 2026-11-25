@@ -14,7 +14,7 @@ namespace Rsf.Tap
     /// launch: each dropped item, bag and player corpse as its spawn returns (velocities set, a corpse's
     /// OnKilled push still to come), {"clock":"launch","ent","item":itemid or 0,"pos","q","v","w","max":mass}: its uid
     /// and spawn time even when no client saw it spawn. Both carry `"rid"`, the PhysX RigidSim ID
-    /// (a dynamic pair's body order: research/physx-stage11.md).
+    /// (a dynamic pair's body order: docs/archive/physx/physx-stage11.md).
     /// Consumed by tools/replay clock_ticks.rs; see docs/server/PHYSX.md § Recorded inputs.
     /// </summary>
     internal static class BodyTap

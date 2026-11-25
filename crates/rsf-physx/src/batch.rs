@@ -1,4 +1,4 @@
-//! Scene-history knobs for the stage-10 probes (research/physx-stage10.md): the parts of a body's
+//! Scene-history knobs for the stage-10 probes (docs/archive/physx/physx-stage10.md): the parts of a body's
 //! result that depend on other actors in the scene, not on the body itself.
 
 use crate::{Body, Shape, World};

@@ -39,7 +39,7 @@ impl PhysicsWorld {
     }
 
     pub fn add_trigger(&self, collider: Collider) -> DynamicHandle {
-        self.triggers.write(|set| set.insert(collider))
+        self.triggers.write(|set| set.insert(collider, false))
     }
 
     pub fn set_trigger_geom(&self, handle: DynamicHandle, geom: Geom) -> bool {

@@ -106,7 +106,8 @@ pub trait SenseHost {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Senses {
     pub p: Params,
-    /// port: AIBrainSenses.Memory
+    /// port: AIBrainSenses.get_Memory
+    /// port: AIBrainSenses.set_Memory
     pub memory: SenseMemory,
     pub next_update_time: f32,
     pub next_known_players_los_update_time: f32,

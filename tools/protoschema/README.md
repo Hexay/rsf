@@ -1,8 +1,7 @@
 # protoschema — per-build ProtoBuf schema from Rust.Data.dll
 
 Reads the generated SilentOrbit codecs in a build's `Rust.Data.dll` with Mono.Cecil and writes the
-canonical IR `data/schema/<build>/schema.json` (derived interface facts; checked in). Step 5 of
-`research/11-parity-tooling.md`; design in `research/09-protobuf-pipeline.md`. The Rust side is
+canonical IR `data/schema/<build>/schema.json` (derived interface facts; checked in). The Rust side is
 `tools/protogen` → `crates/rsf-proto` (see `docs/proto/PROTO-PIPELINE.md`).
 
 ```

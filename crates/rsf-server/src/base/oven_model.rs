@@ -270,6 +270,13 @@ impl OvenEnv for WorldEnv<'_> {
         self.world.entity_mut(self.e).insert(NetworkDirty);
     }
 
+    fn npc_fire(&mut self, _o: &ovens::Oven, on: bool) {
+        match on {
+            true => crate::animal::brain::fire::add(self.world, self.e),
+            false => crate::animal::brain::fire::remove(self.world, self.e),
+        }
+    }
+
     fn send_flags(&mut self, _o: &ovens::Oven) {
         let fl = flags::get(self.world, self.e);
         crate::guns::broadcast::send_flags(self.world, self.e, fl);

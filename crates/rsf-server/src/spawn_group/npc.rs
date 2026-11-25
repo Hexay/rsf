@@ -45,10 +45,14 @@ pub fn gen2_init(world: &mut World, e: Entity, prefab: u32) {
 }
 
 #[crate::probe::hit]
-/// port: NPCPlayer.ServerInit's draws — `randomOffset`, BasePlayer.ServerInit's forced collider
-/// refresh and metabolism reset, EquipLoadout's pick — and its invokes (`ServerThink_Internal`
+/// port: NPCPlayer.ServerInit — its draws (`randomOffset`, BasePlayer.ServerInit's forced collider
+/// refresh and metabolism reset, EquipLoadout's pick) and its invokes (`ServerThink_Internal`
 /// only when not load balanced: ScarecrowNPC). The inventory's containers take their uids in
-/// BasePlayer.ServerInit, the loadout's items after ([`loadout`]).
+/// BasePlayer.ServerInit, the loadout's items after ([`loadout`]). TickMovement's 1.0 =
+/// `MovementTickStartDelay` (1 on every 26139947 prefab).
+/// TODO(exact): `randomOffset` is dropped: only the legacy MovementUpdate (`LegacyNavigation`:
+/// vendors, Zombie) reads it, and `NPCPlayer.TickMovement` isn't dispatched. `spawnPos`,
+/// `finalDestination` and the NavAgent/navigator setup are unaudited.
 pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     rand::unpinned_range(world, "NPCPlayer.ServerInit", 0.0, 1.0);
     loadout::server_init(world, e);

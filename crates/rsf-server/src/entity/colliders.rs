@@ -61,8 +61,37 @@ fn add_own_colliders(world: &mut World, e: Entity) {
     let Some(phys) = world.get_resource::<Physics>().cloned() else {
         return;
     };
-    let (Some(net), Some(_)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
+    let Some(own) = own_parts(world, e, &phys) else { return };
+    add_triggers(world, e, &phys, own.triggers);
+    if own.parts.is_empty() {
         return;
+    }
+    let handles = own.parts.into_iter().map(|c| super::collider_bodies::add(world, e, &phys, c)).collect();
+    let mut ent = world.entity_mut(e);
+    ent.insert(EntityColliders(handles));
+    if let Some(s) = own.shape {
+        ent.insert(s);
+    }
+}
+
+pub(super) fn add_triggers(world: &mut World, e: Entity, phys: &Physics, triggers: Vec<Collider>) {
+    if !triggers.is_empty() {
+        let handles = triggers.into_iter().map(|c| phys.world.add_trigger(c)).collect();
+        world.entity_mut(e).insert(EntityTriggers(handles));
+    }
+}
+
+/// What `add_own_colliders` instantiates for `e` where it stands, not yet in the world.
+pub(super) struct OwnParts {
+    pub parts: Vec<Collider>,
+    pub triggers: Vec<Collider>,
+    /// The player capsule's shape, when `parts` is it.
+    pub shape: Option<PlayerShape>,
+}
+
+pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnParts> {
+    let (Some(net), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
+        return None;
     };
     let mut parts = Vec::new();
     let ((at, rot), scale, stage) = (super::child_colliders::pose(world, e), scale_of(world, e), world.get::<ColliderStage>(e).map_or(0, |s| s.0));
@@ -74,13 +103,6 @@ fn add_own_colliders(world: &mut World, e: Entity) {
         phys.library.instantiate_triggers(cell, p, q, one, owner(net.id), &mut triggers);
         phys.library.instantiate_stage(cell, p, q, one, owner(net.id), 0, &mut parts);
     }
-    if !triggers.is_empty() {
-        let handles = triggers.into_iter().map(|c| phys.world.add_trigger(c)).collect();
-        world.entity_mut(e).insert(EntityTriggers(handles));
-    }
-    let (Some(net), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
-        return;
-    };
     if moved_body(world, net.prefab_id) {
         phys.library.instantiate_moved_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     } else if on_body(world, e, net.prefab_id) {
@@ -127,18 +149,7 @@ fn add_own_colliders(world: &mut World, e: Entity) {
     if let Some(b) = corpse.filter(|_| parts.is_empty()) {
         parts.push(b.collider(tf.position.into(), rotation_of(world, e), owner(net.id)));
     }
-    if parts.is_empty() {
-        return;
-    }
-    let handles = parts
-        .into_iter()
-        .map(|c| phys.world.add_dynamic(c))
-        .collect();
-    let mut ent = world.entity_mut(e);
-    ent.insert(EntityColliders(handles));
-    if let Some(s) = shape {
-        ent.insert(s);
-    }
+    Some(OwnParts { parts, triggers, shape })
 }
 
 /// `BasePlayer.playerCollider`'s `CapsuleColliderInfo` as its last `RefreshColliderSize` set it
@@ -270,9 +281,13 @@ pub fn rebuild_colliders(world: &mut World, e: Entity) {
     add_colliders(world, e);
 }
 
-/// After a transform change: the prefab colliders and triggers follow (rebuilt; entities have few parts).
+/// After a transform change: the prefab colliders and triggers follow (rebuilt; entities have few
+/// parts), a Rigidbody's colliders moved in place (`collider_bodies::move_in_place`).
 pub fn move_colliders(world: &mut World, e: Entity) {
     if world.get::<EntityColliders>(e).is_some() || world.get::<EntityTriggers>(e).is_some() {
+        if super::collider_bodies::move_in_place(world, e) {
+            return super::child_colliders::follow(world, e);
+        }
         remove_prefab_colliders(world, e);
         add_colliders(world, e);
     }

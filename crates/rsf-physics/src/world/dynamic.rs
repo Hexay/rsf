@@ -1,6 +1,7 @@
 //! Colliders that move: server entities. A uniform XZ hash grid, because entities are small and
 //! churn (spawn, move, despawn) far more often than anything would rebuild a tree.
 
+mod bodies;
 mod ray;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -37,6 +38,8 @@ struct Slot {
     /// (`part_wins_tie`; slot indices are reused, so not the index).
     seq: u64,
     moved: bool,
+    /// Its handle in the dynamic pruner, when on a Rigidbody (`insert`).
+    body: Option<crate::pruner_aabb::Handle>,
 }
 
 type Cell = (i32, i32);
@@ -69,6 +72,7 @@ pub(crate) struct DynamicSet {
     extent: Option<Aabb>,
     live: usize,
     inserted: u64,
+    bodies: bodies::Bodies,
 }
 
 /// An exact nearest-hit distance tie between two parts (`DynamicSet::tie_order`) of one entity:
@@ -101,7 +105,8 @@ impl DynamicSet {
         self.live
     }
 
-    pub(crate) fn insert(&mut self, collider: Collider) -> DynamicHandle {
+    /// `body`: the collider is on a Rigidbody (PhysX's dynamic pruner), else Unity's static pruner.
+    pub(crate) fn insert(&mut self, collider: Collider, body: bool) -> DynamicHandle {
         let index = match self.free.pop() {
             Some(i) => i,
             None => {
@@ -113,12 +118,14 @@ impl DynamicSet {
         let generation = self.generations[index as usize];
         let aabb = collider.geom.aabb();
         self.link(index, &aabb, collider.layer);
+        let body = body.then(|| self.bodies.add(index, &aabb));
         self.slots[index as usize] = Some(Slot {
             collider,
             aabb,
             generation,
             seq: self.inserted,
             moved: false,
+            body,
         });
         self.inserted += 1;
         self.live += 1;
@@ -147,8 +154,24 @@ impl DynamicSet {
             slot.collider.geom = geom;
             slot.moved |= aabb != old;
             slot.aabb = aabb;
+            if let Some(h) = slot.body {
+                self.bodies.mark(h, &aabb);
+            }
         }
         true
+    }
+
+    pub(crate) fn on_body(&self, handle: DynamicHandle) -> bool {
+        self.slot(handle).is_some_and(|s| s.body.is_some())
+    }
+
+    pub(crate) fn flush_queries(&self) {
+        self.bodies.flush();
+    }
+
+    /// The dynamic pruner's step (`Bodies::after_sync`).
+    pub(crate) fn after_sync(&mut self) {
+        self.bodies.after_sync();
     }
 
     /// (insertion order, moved since insertion)
@@ -160,6 +183,9 @@ impl DynamicSet {
         let (aabb, layer) = self.slot(handle).map(|s| (s.aabb, s.collider.layer))?;
         self.unlink(handle.index, &aabb, layer);
         let slot = self.slots[handle.index as usize].take()?;
+        if let Some(h) = slot.body {
+            self.bodies.remove(h);
+        }
         self.generations[handle.index as usize] = handle.generation.wrapping_add(1);
         self.free.push(handle.index);
         self.live -= 1;
@@ -247,17 +273,17 @@ impl DynamicSet {
     ) -> Vec<(DynamicHandle, &Collider)> {
         ids.sort_unstable();
         ids.dedup();
+        let slot = |i: u32| self.slots[i as usize].as_ref();
+        ids.retain(|&i| slot(i).is_some_and(|s| keep(&s.aabb)));
+        // Vanilla's scene query: the static pruner, then the dynamic one. TODO(exact): the static
+        // pruner's own order (Unity's BVHPruner: b2InsertLeaf 0x1f94630) for entity colliders.
+        let statics = ids.iter().filter(|&&i| slot(i).is_some_and(|s| s.body.is_none())).count();
+        if statics < ids.len() {
+            ids.sort_by_key(|&i| slot(i).is_some_and(|s| s.body.is_some()));
+            self.bodies.sort(&mut ids[statics..]);
+        }
         ids.into_iter()
-            .filter_map(|i| {
-                let slot = self.slots[i as usize].as_ref()?;
-                keep(&slot.aabb).then_some((
-                    DynamicHandle {
-                        index: i,
-                        generation: slot.generation,
-                    },
-                    &slot.collider,
-                ))
-            })
+            .filter_map(|i| slot(i).map(|s| (DynamicHandle { index: i, generation: s.generation }, &s.collider)))
             .collect()
     }
 

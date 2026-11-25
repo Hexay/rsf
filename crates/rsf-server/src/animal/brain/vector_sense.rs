@@ -6,7 +6,7 @@
 use rsf_ai::vision::{Dict, Status};
 use serde_json::{Map, Value};
 
-use super::Parts;
+use super::Gen2;
 use crate::probe::V;
 use crate::vector::FromValue;
 
@@ -72,7 +72,7 @@ fn status(v: &Value) -> Result<Status, String> {
 }
 
 /// Rebuilds `field` on `p` from its recorded value.
-pub fn set(p: &mut Parts, field: &str, v: &Value) -> Result<(), String> {
+pub fn set(p: &mut Gen2, field: &str, v: &Value) -> Result<(), String> {
     if field == AWARE {
         let mut memory = Dict::default();
         for (id, x) in entries(v)? {
@@ -106,7 +106,7 @@ fn status_json(s: &Status, own: u64, id: u64) -> Value {
 }
 
 /// `field` off `p` as the tap records it; `own` = the host's net id (`baseEntity`).
-pub fn read(p: &Parts, field: &str, own: u64) -> Value {
+pub fn read(p: &Gen2, field: &str, own: u64) -> Value {
     let pairs: Vec<Value> = if field == AWARE {
         p.sight.memory.iter().map(|(id, s)| Value::Array(vec![Value::from(id), status_json(s, own, id)])).collect()
     } else {

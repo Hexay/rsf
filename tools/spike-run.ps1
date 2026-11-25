@@ -3,8 +3,8 @@
 Builds the host, bridge and mods, deploys them into a RustDedicated install, boots the server until
 the chosen check writes its results, then kills it.
 
--Mode spike     interop + wasm spike in OnLoaded, before worldgen (docs/spike/INTEROP-SPIKE.md, WASM-SPIKE.md)
--Mode selftest  hook layer end to end after the world loads (docs/spike/HOOKS-SELFTEST.md)
+-Mode spike     interop + wasm spike in OnLoaded, before worldgen (docs/archive/spike/INTEROP-SPIKE.md, WASM-SPIKE.md)
+-Mode selftest  hook layer end to end after the world loads (docs/archive/spike/HOOKS-SELFTEST.md)
 #>
 param(
     [ValidateSet('spike', 'selftest')][string]$Mode = 'spike',

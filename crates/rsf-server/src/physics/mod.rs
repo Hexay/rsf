@@ -76,6 +76,16 @@ impl Physics {
 }
 
 /// The `.map` again, parsed whole (physics and spawn layers need more than `WorldInfo`).
+/// The dynamic pruner's `afterSync` once per fixed step due this frame (`Physics.Simulate` closes
+/// each step). TODO(exact): vanilla runs each step's FixedUpdate moves before that step's sync;
+/// ours runs every step's fixed systems first.
+pub fn after_sync_steps(world: &mut bevy_ecs::prelude::World) {
+    let steps = crate::clocks::fixed::due_steps(world);
+    if let Some(phys) = world.get_resource::<Physics>() {
+        (0..steps).for_each(|_| phys.world.dynamic_after_sync());
+    }
+}
+
 pub fn parse_map(map_path: &Path) -> Result<rsf_map::Map, Error> {
     let bytes = std::fs::read(map_path).map_err(|e| format!("{}: {e}", map_path.display()))?;
     Ok(rsf_map::parse(&bytes).map_err(|e| format!("bad .map: {e:?}"))?)
