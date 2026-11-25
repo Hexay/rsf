@@ -58,29 +58,43 @@ pub struct SysRow {
     pub called: usize,
     pub covered: usize,
     pub verified: usize,
+    /// Uncovered and on the unobservable list (census.rs): not counted as unported.
+    pub unobservable: usize,
+}
+
+impl SysRow {
+    pub fn unported(&self) -> usize {
+        self.called - self.covered - self.unobservable
+    }
 }
 
 /// One row per census system (`(none)` = no system claims it), most unported first.
-pub fn systems(census: &BTreeMap<String, Called>, covered: &BTreeSet<&String>, verified: &BTreeSet<&String>) -> Vec<SysRow> {
+pub fn systems(
+    census: &BTreeMap<String, Called>,
+    covered: &BTreeSet<&String>,
+    verified: &BTreeSet<&String>,
+    unobservable: &BTreeMap<String, String>,
+) -> Vec<SysRow> {
     let none = BTreeSet::from(["(none)".to_owned()]);
     let mut by: BTreeMap<&str, SysRow> = BTreeMap::new();
     for (name, c) in census {
         for s in if c.systems.is_empty() { &none } else { &c.systems } {
-            let r = by.entry(s).or_insert_with(|| SysRow { system: s.clone(), called: 0, covered: 0, verified: 0 });
+            let r = by.entry(s).or_insert_with(|| SysRow { system: s.clone(), called: 0, covered: 0, verified: 0, unobservable: 0 });
             r.called += 1;
             r.covered += usize::from(covered.contains(name));
             r.verified += usize::from(verified.contains(name));
+            r.unobservable += usize::from(!covered.contains(name) && unobservable.contains_key(name));
         }
     }
     let mut rows: Vec<SysRow> = by.into_values().collect();
-    rows.sort_by_key(|r| std::cmp::Reverse(r.called - r.covered));
+    rows.sort_by_key(|r| std::cmp::Reverse(r.unported()));
     rows
 }
 
 pub fn print_systems(rows: &[SysRow], top: usize) {
-    println!("\n{:<16} {:>7} {:>8} {:>9} {:>9}", "system", "called", "covered", "verified", "unported");
+    println!("\n{:<16} {:>7} {:>8} {:>9} {:>7} {:>9}", "system", "called", "covered", "verified", "unobs", "unported");
     for r in rows.iter().take(top) {
-        println!("{:<16} {:>7} {:>8} {:>9} {:>9}", r.system, r.called, r.covered, r.verified, r.called - r.covered);
+        println!("{:<16} {:>7} {:>8} {:>9} {:>7} {:>9}", r.system, r.called, r.covered, r.verified, r.unobservable, r.unported());
     }
 }
 
@@ -116,11 +130,13 @@ mod tests {
         let ev = BTreeSet::from(["A.b".to_owned(), "A.c".to_owned()]);
         let ver = verified(&covered, &ev);
         assert_eq!(ver, BTreeSet::from([names[1]]));
-        let rows = systems(&census, &covered, &ver);
+        let unobs = BTreeMap::from([("A.c".to_owned(), "analytics".to_owned()), ("A.a".to_owned(), "covered anyway".to_owned())]);
+        let rows = systems(&census, &covered, &ver, &unobs);
         let sys: Vec<&str> = rows.iter().map(|r| r.system.as_str()).collect();
         assert_eq!(sys, ["(none)", "ai", "io"]);
-        assert_eq!(rows[0], SysRow { system: "(none)".into(), called: 1, covered: 0, verified: 0 });
-        assert_eq!(rows[1], SysRow { system: "ai".into(), called: 2, covered: 1, verified: 1 });
-        assert_eq!(rows[2], SysRow { system: "io".into(), called: 2, covered: 2, verified: 1 });
+        assert_eq!(rows[0], SysRow { system: "(none)".into(), called: 1, covered: 0, verified: 0, unobservable: 0 });
+        assert_eq!(rows[1], SysRow { system: "ai".into(), called: 2, covered: 1, verified: 1, unobservable: 1 });
+        assert_eq!(rows[1].unported(), 0);
+        assert_eq!(rows[2], SysRow { system: "io".into(), called: 2, covered: 2, verified: 1, unobservable: 0 });
     }
 }

@@ -66,7 +66,8 @@ master: `tools/regress-bisect.sh <entry> <good> <bad>`.
 - Before pushing, once, after the last `git merge origin/master`: `tools/prepush.sh` from the worktree root, backgrounded
   (what it checks: its header), plus your named tests (confirm ≥1 ran). Push only on `prepush PASS`; re-run after a
   later commit of yours.
-- prepush only compile-checks tests: before pushing, also run the touched crates' own tests, filtered to the changed
+- prepush is `cargo check` + porttags only (`--full` adds clippy + test check); the wave runs clippy and tests and a
+  failure comes back as `NOT LANDED <branch>: <check>: <files>`. Before pushing, also run the touched crates' own tests, filtered to the changed
   modules: `RBUILD_PREFER=remote tools/locked.sh build nice -n 10 cargo test --profile sim --no-default-features -p <crate> -j 4 -- <module>::`
   (backgrounded; confirm ≥1 ran). The merge wave runs the full test suite as the gate.
 - After prepush PASS, push as-is when `git merge-tree` vs origin/master is clean and no file changed on both sides;
@@ -76,6 +77,8 @@ master: `tools/regress-bisect.sh <entry> <good> <bad>`.
   plus trailer `Regress-Accept: <entry>: <reason>` (a toml-only accept fails merge-wave).
 - Each pin section the code reads needs a `data/pins.toml` entry (method, or `[none]` + reason); an added method needs trailer
   `Pin-Add: <Type.Method>: <why it can't be seeded>`. Pin only unseedable vanilla state; unpinning is progress.
+- First `tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD`: on `skip: …` don't A/B; add trailer
+  `AB-Skip: <reason>` (tools/README.md; the wave's byte ratchet checks it). Else A/B the entries it prints.
 - A/B against your parent commit's binary (`git merge-base`), never a stale base or the newest out/bin. Bench and
   A/B binaries: `tools/replay-at.sh <sha>` (out/bin archive, else one shared buildbox build), never a dirty tree or
   a private -base worktree. Repeat A/Bs are cheap: ab-bytes reuses a side it already ran (REGRESS.md § Perf-only). Never edit a script a running job executes.
