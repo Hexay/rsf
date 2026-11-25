@@ -24,6 +24,9 @@ use crate::rand::UnityRandom;
 pub struct Entry {
     pub rec: Tick,
     frames: Vec<(f64, f32)>,
+    /// The recorded `deltaTime`s of the frames from the entry's to the save's (excluded), when the
+    /// record runs unbroken over them (`recorded_dts`).
+    clip: Option<Vec<f32>>,
     /// First recorded after the save: entered at its own time, from its own pose.
     after: bool,
     /// Pin: a `WaitForNavMesh` entry's recorded exit — vanilla's async navmesh build finishing,
@@ -81,6 +84,21 @@ fn frames_between(c: &ClockPins, from: f64, to: f64) -> Vec<(f64, f32)> {
     out
 }
 
+/// The recorded frames whose `Time.time` (f32, as the entry's and the save's) is in [`from`,
+/// `to`): their `deltaTime`s, or None across a break in the record (a run's own clock restarts:
+/// within one, each start is the last plus its own dt, bit for bit: `clocks::grid::recorded`).
+fn recorded_dts(c: &ClockPins, from: f32, to: f32) -> Option<Vec<f32>> {
+    let rec = crate::clocks::grid::recorded(c);
+    let Some(i) = rec.iter().position(|r| r.0 as f32 >= from).filter(|&i| rec[i].0 as f32 == from) else { return None };
+    let Some(n) = rec[i..].iter().position(|r| r.0 as f32 >= to).filter(|&n| rec[i + n].0 as f32 == to) else { return None };
+    // the save's frame too: the record runs on into it. A run (one tap flush) restarts at its own
+    // f32 `Time.time`, which the f64 sum of f32 dts drifts from by under an f32 ulp: it follows
+    // on (no frame missing) when it starts within half its own dt of the last start plus that dt.
+    let span = &rec[i..=i + n];
+    let follows = |a: &(f64, f32), b: &(f64, f32)| (b.0 - (a.0 + f64::from(b.1))).abs() < f64::from(b.1) / 2.0;
+    span.windows(2).all(|w| follows(&w[0], &w[1])).then(|| span[..n].iter().map(|r| r.1).collect())
+}
+
 /// Startup: the entries the save's time already passed (later ones are vanilla's own decisions).
 pub fn install(world: &mut World) {
     let loaded = world.get_resource::<crate::persist::clocks::LoadedAt>().map(|l| l.time);
@@ -91,12 +109,13 @@ pub fn install(world: &mut World) {
         let Ok(id) = k.parse::<u64>() else { continue };
         let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)) else {
             if let Some(first) = q.iter().find(|t| t.tt.is_some() && t.state.as_deref() != Some("Dead")) {
-                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), after: true, nav_ready: None, hist: Vec::new(), pre: Vec::new() });
+                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), clip: Some(Vec::new()), after: true, nav_ready: None, hist: Vec::new(), pre: Vec::new() });
             }
             continue;
         };
         let from = last.tt.map_or(0.0, |tt| f64::from(f32::from_bits(tt)));
         let frames = if c.frames.is_empty() { Vec::new() } else { frames_between(c, from, f64::from(loaded)) };
+        let clip = recorded_dts(c, from as f32, loaded);
         let waiting = last.state.as_deref() == Some(WAIT_NAV);
         let exit = q.iter().filter_map(|t| Some((t.state.as_deref()?, f64::from(f32::from_bits(t.tt?))))).find(|&(s, tt)| tt > from && s != WAIT_NAV);
         // no exit recorded: vanilla still waited when the capture ended
@@ -107,7 +126,7 @@ pub fn install(world: &mut World) {
             Some(&(_, t0)) if t0 < from && !c.frames.is_empty() => frames_between(c, t0, from),
             _ => Vec::new(),
         };
-        p.before.insert(id, Entry { rec: last.clone(), frames, after: false, nav_ready, hist, pre });
+        p.before.insert(id, Entry { rec: last.clone(), frames, clip, after: false, nav_ready, hist, pre });
     }
     tracing::info!("ai restore: {} animals' states before the save, {} first entered after it", p.before.len(), p.after.len());
     world.insert_resource(p);
@@ -202,11 +221,18 @@ pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut s
 }
 
 /// The entry's clip through vanilla's `PlayServerTick`s up to the save: one per recorded frame
-/// from the entry's on (`frames`), each by its `deltaTime`. TODO(exact): a root-motion clip's
-/// moves (left at the entry's pose).
+/// from the entry's on, each by its `deltaTime`. TODO(exact): a broken record's frames (the
+/// filled `frames` instead); a root-motion clip's moves (left at the entry's pose).
 fn step_clip(h: &mut Host, e: &Entry) {
     let dt = h.dt;
-    for &(_, d) in &e.frames {
+    let filled: Vec<f32>;
+    let dts = match &e.clip {
+        Some(d) => d,
+        None => {            filled = e.frames.iter().map(|f| f.1).collect();
+            &filled
+        }
+    };
+    for &d in dts {
         let Some(i) = h.parts.current.filter(|&i| h.parts.clips[i].rm.is_none()) else { break };
         h.dt = d;
         h.montage_tick();
