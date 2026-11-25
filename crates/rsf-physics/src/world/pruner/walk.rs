@@ -99,7 +99,7 @@ impl StaticTree {
         self.walk_query(Query::new(origin, [0.0; 3], dir, dist), dist, leaf);
     }
 
-    /// port: Sq::BVHPruner::overlap (UnityPlayer.so 26139947 0x1f90f10) order: a stack DFS that takes
+    /// The order of BVHPruner::overlap (UnityPlayer.so 26139947 0x1f90f10): a stack DFS that takes
     /// child1 and pushes child2, reporting every leaf it reaches. A node holds its leaves' boxes, so every
     /// leaf a query meets is reached; their order is the preorder this key sorts by (child1 = false).
     pub(crate) fn overlap_key(&self, leaf: i32) -> Vec<bool> {
