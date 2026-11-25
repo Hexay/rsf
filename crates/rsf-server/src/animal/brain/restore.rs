@@ -195,9 +195,26 @@ pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut s
     fsm.set_state(p, id, Default::default(), None);
     p.host.forced = None;
     p.host.now = now;
+    step_clip(&mut p.host, e);
     clock(fsm, e, entered);
     super::restore_ticks::apply_mark_clock(fsm, rec);
     walk(&mut p.host, e, saved);
+}
+
+/// The entry's clip through vanilla's `PlayServerTick`s up to the save: one per recorded frame
+/// from the entry's on (`frames`), each by its `deltaTime`. TODO(exact): a root-motion clip's
+/// moves (left at the entry's pose).
+fn step_clip(h: &mut Host, e: &Entry) {
+    let dt = h.dt;
+    for &(_, d) in &e.frames {
+        let Some(i) = h.parts.current.filter(|&i| h.parts.clips[i].rm.is_none()) else { break };
+        h.dt = d;
+        h.montage_tick();
+        if h.parts.current != Some(i) {
+            break;
+        }
+    }
+    h.dt = dt;
 }
 
 /// The host side of an entry at `entered`: the pinned navmesh exit, the senses' target and tick
