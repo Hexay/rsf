@@ -209,6 +209,22 @@ vanilla actually runs, and how often.
   systems whose types declare it, else to the one system whose closure reaches it; helpers several
   reach go to "no system".
 
+## emit
+
+`emit <build> [<Type.Method>…] [--crate <c>] [--to <dir>] [--bind <dir> --bind-type <ty>] [--ilast]`
+(pilot; design and results in research/emit/DESIGN.md, PILOT.md): vanilla bodies → Rust fns over
+generated per-type traits, from the decompiler's ILAst (`Emit/`).
+
+- Targets: the keys given, plus every `/// port:` tag under `crates/<c>/`.
+- Output `out/emit/<c>/` (default; untracked, never committed until approved): `emitted.rs`,
+  `traits.rs`, `table.rs` (vector harness rows), `report.json`, and with `--bind` `defaults.rs` (empty
+  impls for every trait the binding dir has no `impl T_X for` of; bound members are found by text
+  scan, so write impls out, not through macros).
+- Anything not translated exactly is `todo!("emit: <construct>")`; the summary ranks them.
+- `--ilast`: dump each target's ILAst instead (what the translator sees).
+- rsf-io pilot: `tools/emit-io.sh` → `tools/emit-check.sh` → `tools/emit-ab.sh` (emitted vs hand on
+  every io vector; `--features emit`).
+
 ## queue
 
 `queue <build> <system|Type.Method>` (`task port:queue -- …`, build = `PROTO_BUILD`): what to port

@@ -239,7 +239,7 @@ impl Agent {
         true
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.remainingDistance
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_remainingDistance — the new-navmesh branch.
     /// Along the steering corners, else the path's length (`GetPathLength`); 0 without a path.
     pub fn remaining_distance(&self) -> f32 {
         if !self.following {

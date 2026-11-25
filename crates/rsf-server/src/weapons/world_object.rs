@@ -70,6 +70,8 @@ pub fn create_world_object(
     };
     let e = world.spawn((net, tf, WorldItem(item))).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    // WorldItem.InitializeItem's NpcFoodManager.Add, before Spawn
+    crate::animal::brain::food::server_init(world, e);
     let group = match parent.and_then(|p| world.get::<Networkable>(p.parent)?.group) {
         Some(g) => g,
         None => {

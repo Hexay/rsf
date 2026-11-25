@@ -49,19 +49,19 @@ pub struct ConnectionQueue {
 }
 
 impl ConnectionQueue {
-    /// port: ConnectionQueue.ReservedCount
+    /// port: ConnectionQueue.get_ReservedCount
     #[crate::probe::hit]
     pub fn reserved_count(&self) -> i32 {
         self.reserved_slots.len() as i32
     }
 
-    /// port: ConnectionQueue.Queued
+    /// port: ConnectionQueue.get_Queued
     #[crate::probe::hit]
     pub fn queued(&self) -> i32 {
         self.queue.len() as i32
     }
 
-    /// port: ConnectionQueue.Joining
+    /// port: ConnectionQueue.get_Joining
     #[crate::probe::hit]
     pub fn joining_count(&self) -> i32 {
         self.joining.len() as i32

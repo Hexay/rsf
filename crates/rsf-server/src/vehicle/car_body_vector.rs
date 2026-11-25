@@ -17,11 +17,15 @@ fn body(w: &World, e: Entity) -> Option<&Body> {
     w.get::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).map(|en| &en.0.car.body)
 }
 
+fn with_body(w: &mut World, e: Entity, put: impl FnOnce(&mut Body)) -> Result<(), String> {
+    let mut en = w.get_mut::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).ok_or("not a modular car")?;
+    put(&mut en.0.car.body);
+    Ok(())
+}
+
 fn set_body<T: FromValue>(w: &mut World, e: Entity, v: &Value, put: fn(&mut Body, T)) -> Result<(), String> {
     let x = T::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    let mut en = w.get_mut::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).ok_or("not a modular car")?;
-    put(&mut en.0.car.body, x);
-    Ok(())
+    with_body(w, e, |b| put(b, x))
 }
 
 macro_rules! set_field {
@@ -55,6 +59,24 @@ set_field!("rigidBody.PxLinAcc", Vec3, |b| b.lin_acc);
 set_field!("rigidBody.PxAngAcc", Vec3, |b| b.ang_acc);
 set_field!("rigidBody.PxLinDv", Vec3, |b| b.lin_dv);
 set_field!("rigidBody.PxAngDv", Vec3, |b| b.ang_dv);
+
+fn shape_words(v: &Value) -> Option<Vec<Vec<u32>>> {
+    v.as_array()?.iter().map(|s| s.as_array()?.iter().map(|w| u32::from_str_radix(w.as_str()?.strip_prefix("0x")?, 16).ok()).collect()).collect()
+}
+
+crate::probe::inventory::submit! {
+    Field {
+        path: "rigidBody.PxShapes",
+        read: |w, e| {
+            let words = |s: &Vec<u32>| Value::Array(s.iter().map(|b| Value::String(format!("0x{b:08x}"))).collect());
+            body(w, e).map(|b| V::Json(Value::Array(b.shapes.iter().map(words).collect())))
+        },
+        set: Some(|w, e, v| {
+            let words = shape_words(v).ok_or_else(|| format!("not a shape list: {v}"))?;
+            with_body(w, e, |b| b.shapes = words)
+        }),
+    }
+}
 
 held_field!("rigidBody.position", |b| b.global_pose().p);
 held_field!("rigidBody.rotation", |b| b.global_pose().q);

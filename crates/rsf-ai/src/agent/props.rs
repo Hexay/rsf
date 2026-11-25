@@ -25,7 +25,7 @@ pub struct Ext {
 }
 
 impl Agent {
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.hasPath
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_hasPath
     pub fn has_path(&self, env: &mut impl AgentEnv) -> bool {
         if env.use_unity_navmesh() {
             return env.unity_agent().is_some_and(|a| a.has_path());
@@ -33,7 +33,7 @@ impl Agent {
         self.following
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.independantNavmesh
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_independantNavmesh — its non-null-ness; the mesh is the host's.
     pub fn independant_navmesh(&self) -> bool {
         self.ext.independant
     }
@@ -44,7 +44,7 @@ impl Agent {
         self.space = space;
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.HasValidIndependantNavmesh
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_HasValidIndependantNavmesh
     pub fn has_valid_independant_navmesh(&self, env: &impl AgentEnv) -> bool {
         if env.use_unity_navmesh() {
             env.log_error("Trying to use new navmesh despite -useOldNavmesh being set on server boot.");
@@ -53,7 +53,7 @@ impl Agent {
         self.ext.independant && env.independant_built()
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.IsNavMeshBuilt
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_IsNavMeshBuilt
     /// `nav` = the bound navmesh and its `IsBuilt()` (after the `TryBindNavmesh` an invalid one takes).
     pub fn is_navmesh_built(&mut self, nav: Option<(&NavMesh, bool)>, env: &impl AgentEnv) -> bool {
         if env.use_unity_navmesh() {
@@ -71,7 +71,7 @@ impl Agent {
         }
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.IsSwimming
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_IsSwimming
     pub fn is_swimming(&self, env: &impl AgentEnv) -> bool {
         env.has_flag(AgentFlag::Swimming)
     }
@@ -81,8 +81,8 @@ impl Agent {
         env.set_flag(AgentFlag::Swimming, on);
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.IsPaused
-    /// Unity-null sources drop out (`OnChange` on the transition).
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_IsPaused — the null-source log omits the entity name.
+    /// Unity-null sources drop out (`OnChange` on the transition; vanilla's call on a still-paused agent is a no-op).
     pub fn is_paused(&mut self, nav: &NavMesh, env: &mut impl AgentEnv) -> bool {
         if !self.paused {
             return false;
@@ -163,12 +163,12 @@ impl Agent {
         }
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.isOnOffMeshLink
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_isOnOffMeshLink
     pub fn is_on_off_mesh_link(&self, env: &mut impl AgentEnv) -> bool {
         env.use_unity_navmesh() && env.unity_agent().is_some_and(|a| a.is_on_off_mesh_link())
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.destination
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_destination
     pub fn destination_ns(&self, env: &mut impl AgentEnv) -> V3 {
         if env.use_unity_navmesh() {
             return env.unity_agent().map_or([0.0; 3], |a| a.destination());
@@ -176,13 +176,13 @@ impl Agent {
         if !self.has_path(env) { self.next } else { self.path.destination() }
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.destinationWS
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_destinationWS
     pub fn destination_ws(&self, env: &mut impl AgentEnv) -> V3 {
         let d = self.destination_ns(env);
         self.nav_to_world_space(d, env)
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.velocity
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_velocity
     pub fn velocity_ns(&self, env: &mut impl AgentEnv) -> V3 {
         if env.use_unity_navmesh() {
             return env.unity_agent().map_or([0.0; 3], |a| a.velocity());
@@ -190,7 +190,7 @@ impl Agent {
         self.velocity
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.desiredVelocity
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_desiredVelocity
     pub fn desired_velocity(&self, env: &mut impl AgentEnv) -> V3 {
         if env.use_unity_navmesh() {
             return env.unity_agent().map_or([0.0; 3], |a| a.desired_velocity());
@@ -198,13 +198,13 @@ impl Agent {
         self.velocity_ns(env)
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.desiredVelocityWS
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_desiredVelocityWS
     pub fn desired_velocity_ws(&self, env: &mut impl AgentEnv) -> V3 {
         let v = self.desired_velocity(env);
         self.nav_to_world_direction(v, env)
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.forward
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_forward
     pub fn forward(&self, env: &impl AgentEnv) -> V3 {
         self.world_to_nav_direction(env.entity_forward(), env)
     }

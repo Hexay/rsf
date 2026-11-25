@@ -25,15 +25,20 @@ pub enum Facing {
 /// The fields the movement tick reads beyond [`Navigator`]'s.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Motion {
-    /// port: BaseNavigator.BaseEntity — the entity id.
+    /// port: BaseNavigator.get_BaseEntity — the entity id.
+    /// port: BaseNavigator.set_BaseEntity
     pub entity: Option<u64>,
-    /// port: NPCPlayerNavigator.NPCPlayerEntity
+    /// port: NPCPlayerNavigator.get_NPCPlayerEntity — `entity as NPCPlayer` at `Init`.
+    /// port: NPCPlayerNavigator.set_NPCPlayerEntity
     pub npc_player_entity: Option<u64>,
-    /// port: BaseNavigator.Agent — a host handle.
+    /// port: BaseNavigator.get_Agent — a host handle.
+    /// port: BaseNavigator.set_Agent
     pub agent: Option<u64>,
-    /// port: BaseNavigator.Path — an `AIMovePointPath` handle.
+    /// port: BaseNavigator.get_Path — an `AIMovePointPath` handle.
+    /// port: BaseNavigator.set_Path
     pub path: Option<u64>,
-    /// port: BaseNavigator.AStarGraph — a `BasePath` handle.
+    /// port: BaseNavigator.get_AStarGraph — a `BasePath` handle.
+    /// port: BaseNavigator.set_AStarGraph
     pub astar_graph: Option<u64>,
     /// The navigator is an `NPCPlayerNavigator` (its overrides apply).
     pub npc_player: bool,

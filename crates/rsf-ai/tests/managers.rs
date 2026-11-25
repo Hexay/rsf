@@ -103,6 +103,20 @@ fn noises_age_out_and_voice_goes_stale() {
 }
 
 #[test]
+fn projectile_hit_noise_follows_the_weapon() {
+    use rsf_ai::noise::HitWeapon;
+    let mut e = Env { pos: vec![(1, [9.0, 0.0, 9.0])], ..Default::default() };
+    let mut m = NoiseManager::default();
+    let at = [1.0, 0.0, 1.0];
+    m.on_projectile_hit(&mut e, 1, at, HitWeapon::Projectile { bow: false, silenced: true });
+    m.on_projectile_hit(&mut e, 1, at, HitWeapon::Projectile { bow: true, silenced: false });
+    m.on_projectile_hit(&mut e, 1, at, HitWeapon::Melee);
+    m.on_projectile_hit(&mut e, 1, at, HitWeapon::Other);
+    let got: Vec<(Intensity, V3)> = m.noises.iter().map(|n| (n.intensity, n.guessed_initiator_position)).collect();
+    assert_eq!(got, vec![(Intensity::Medium, [9.0, 0.0, 9.0]), (Intensity::Low, at), (Intensity::Low, at)]);
+}
+
+#[test]
 fn fires_and_food() {
     let mut e = Env { pos: vec![(1, [0.0; 3])], burning: vec![1], meat: vec![2], ..Default::default() };
     let mut f = FireManager::default();

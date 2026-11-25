@@ -82,7 +82,7 @@ fn cannon_fire(world: &mut World, e: Entity, player: Entity) {
 
 /// port: BallistaGun.SERVER_OnProjectileFired — the aim synced (`syncAimDirOnFire`), the shooter
 /// hostile, the `Attack` signal, the round spent (`Reserved5` off, progress 0). The owner's
-/// `RefreshLastUseTime`/`OnFired` (no fire effect on any Ballista) and NPC noise are not modelled.
+/// `RefreshLastUseTime`/`OnFired` (no fire effect on any Ballista) are not modelled; then NPC noise.
 #[crate::probe::hit]
 pub(super) fn on_projectile_fired(world: &mut World, e: Entity, player: Entity) {
     let _p = probe::call(world, "BallistaGun.SERVER_OnProjectileFired", |w| site(w, e, Some(player), vec![]));
@@ -97,6 +97,7 @@ pub(super) fn on_projectile_fired(world: &mut World, e: Entity, player: Entity) 
         g.reload_progress = 0.0;
     }
     flags::set(world, e, RESERVED5, false);
+    crate::animal::brain::noise::weapon_shot(world, player, None);
 }
 
 /// port: BallistaGun.CanFire — loaded, not reloading (no owner is ever waterlogged here).

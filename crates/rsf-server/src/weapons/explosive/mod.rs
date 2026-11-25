@@ -216,8 +216,8 @@ pub fn spawn_and_explode(world: &mut World, x: Entity, creator: Option<Entity>) 
 }
 
 /// port: TimedExplosive.Explode(Vector3) — the explosion effect (broadcast), the damage
-/// (`radius::damage`, `SeismicSensor.Notify`), then `Kill(Gib)`. No water (underwater/surface
-/// effects) or AI blinding.
+/// (`radius::damage`, `SeismicSensor.Notify`, NpcNoiseManager.OnExplosion), then `Kill(Gib)`. No
+/// water (underwater/surface effects) or AI blinding.
 #[crate::probe::hit]
 pub fn explode(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else {
@@ -244,6 +244,8 @@ pub fn explode(world: &mut World, e: Entity) {
         let c = crate::entity::bounds::center_point(world, e);
         radius::damage(world, e, &f);
         crate::io::device::seismic_notify(world, [c.x, c.y, c.z], f.vibration_level);
+        let creator = world.get::<Explosive>(e).and_then(|x| x.creator).filter(|&c| world.get_entity(c).is_ok());
+        crate::animal::brain::noise::explosion(world, creator, pos.into());
     }
     if world.get_entity(e).is_ok() && !has_flag(world, e, flags::BROKEN) {
         kill::kill_mode(world, e, DestroyMode::GIB);

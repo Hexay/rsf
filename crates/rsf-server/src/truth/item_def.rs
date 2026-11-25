@@ -86,6 +86,8 @@ pub struct ItemDefinition {
     pub drop_align: Option<[f32; 3]>,
     /// `worldModelOverrides[].minStackSize`, in order.
     pub world_model_sizes: Vec<i32>,
+    /// `Traits` has `TraitFlag.Meat` (`NpcFoodManager.IsFood`).
+    pub meat: bool,
 }
 
 impl ItemDefinition {

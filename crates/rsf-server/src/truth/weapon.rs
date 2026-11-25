@@ -26,6 +26,7 @@ pub struct MeleeThrowFields {
     pub can_throw_as_entity: bool,
     pub throw_full_stack: bool,
     pub deployable_damage_overrides: Vec<(usize, f32)>,
+    pub can_ai_hear_it: bool,
 }
 
 /// `TimedExplosive` (+ `DudTimedExplosive`) fields.
@@ -128,6 +129,7 @@ pub struct Modifier {
 pub struct ModFields {
     pub needs_on_for_effects: bool,
     pub is_light: bool,
+    pub is_silencer: bool,
     pub sight_aim_cone: Modifier,
 }
 
@@ -196,6 +198,7 @@ impl WeaponPrefab {
             can_throw_as_entity: b(v, "canThrowAsEntity", false),
             throw_full_stack: b(v, "ThrowFullStack", true),
             deployable_damage_overrides: damage_list(v, "deployableDamageOverrides"),
+            can_ai_hear_it: b(v, "canAiHearIt", false),
         });
         let dud = is("DudTimedExplosive").then(|| DudFields {
             dud_chance: f(v, "dudChance", 0.4),
@@ -264,6 +267,7 @@ impl WeaponPrefab {
                 ModFields {
                     needs_on_for_effects: b(v, "needsOnForEffects", false),
                     is_light: b(v, "isLight", false),
+                    is_silencer: b(v, "isSilencer", false),
                     sight_aim_cone: Modifier { enabled: b(&m, "enabled", false), offset: f(&m, "offset", 0.0), scalar: f(&m, "scalar", 1.0) },
                 }
             }),

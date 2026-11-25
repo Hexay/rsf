@@ -3,6 +3,7 @@
 # usage: tools/merge-wave.sh [--push REMOTE-BRANCH] [--test] [-j N] <branch>…
 # Run from the checkout that receives the merges (clean tree). Output: out/merge-wave/<stamp>/
 # (coverage.json = union of the wave's regress hits; head = the PASS commit: porttags progress).
+# A failure pinned on some branches drops them and retries the rest in the same wave (MERGING.md § Retries).
 set -uo pipefail
 
 push= test= jobs=2 branches=()
@@ -29,60 +30,139 @@ export LOCK_PRIO=1 REMOTE_SLOTS=0
 # run dirs outlive other runs' prunes until the byte hashes are taken (regress/lease.rs)
 export RSF_REGRESS_LEASE=$$
 # .merge-pending (gate requests wait) only from the regress on: while the merge builds, the gate stays usable
-mkdir -p out/regress && : >"out/regress/.merge-building.$$" &&
+building() { : >"out/regress/.merge-building.$$" && rm -f "out/regress/.merge-pending.$$"; }
+mkdir -p out/regress && building &&
   trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
 
 log=out/merge-wave/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$log" out/regress
 accepts=$log/accepts.tsv
-: >"$accepts"
 t0=$(date +%s)
 stamp() { echo "[$(($(date +%s) - t0))s] $*"; }
 
 git fetch -q origin
 base=$(git rev-parse HEAD)
+bin=target/sim/replay
 declare -A ref_of
-merged=() skipped=()
-for b in "${branches[@]}"; do
-  ref=$b
-  git rev-parse -q --verify "origin/$b" >/dev/null && ref=origin/$b
-  if git merge --no-ff --no-edit -q "$ref" >"$log/merge-$b.txt" 2>&1; then
-    merged+=("$b")
-    ref_of[$b]=$ref
-    git log --format='%(trailers:key=Regress-Accept,valueonly,separator=%x0A)' "$base..$ref" |
-      awk -v b="$b" 'match($0, /^[^:[:space:]]+:[[:space:]]*/) { e = substr($0, 1, index($0, ":") - 1); r = substr($0, RLENGTH + 1); if (r != "") print b "\t" e "\t" r }' >>"$accepts"
-  else
-    stamp "SKIP $b: conflict in $(git diff --name-only --diff-filter=U | tr '\n' ' ')"
-    echo "WAVE FAIL $b merge: conflict with master or an earlier branch of the wave ($log/merge-$b.txt)"
-    git merge --abort
-    skipped+=("$b")
-  fi
-done
-stamp "merged ${#merged[@]}: ${merged[*]:-none}; skipped ${#skipped[@]}: ${skipped[*]:-none}; $(wc -l <"$accepts") accept trailer(s)"
-[ ${#merged[@]} -gt 0 ] || exit 1
+todo=("${branches[@]}") blamed=() merged=()
 
-# `WAVE FAIL <branch> <check>: <detail>` per branch the failed fixgate stage's files point at (all merged
-# branches when none does); merge-batch.sh hands these lines back to the agents
+merge_all() {
+  local b ref skipped=()
+  merged=()
+  : >"$accepts"
+  for b in "${todo[@]}"; do
+    ref=$b
+    git rev-parse -q --verify "origin/$b" >/dev/null && ref=origin/$b
+    if git merge --no-ff --no-edit -q "$ref" >"$log/merge-$b.txt" 2>&1; then
+      merged+=("$b")
+      ref_of[$b]=$ref
+      git log --format='%(trailers:key=Regress-Accept,valueonly,separator=%x0A)' "$base..$ref" |
+        awk -v b="$b" 'match($0, /^[^:[:space:]]+:[[:space:]]*/) { e = substr($0, 1, index($0, ":") - 1); r = substr($0, RLENGTH + 1); if (r != "") print b "\t" e "\t" r }' >>"$accepts"
+    else
+      stamp "SKIP $b: conflict in $(git diff --name-only --diff-filter=U | tr '\n' ' ')"
+      echo "WAVE FAIL $b merge: conflict with master or an earlier branch of the wave ($log/merge-$b.txt)"
+      git merge --abort
+      skipped+=("$b")
+    fi
+  done
+  todo=("${merged[@]}")
+  stamp "merged ${#merged[@]}: ${merged[*]:-none}; skipped ${#skipped[@]}: ${skipped[*]:-none}; $(wc -l <"$accepts") accept trailer(s)"
+}
+
+# blamed = merged branches whose diff holds a file the failed fixgate stage's log names (`-->`, `panicked at`)
 blame_gate() {
-  local st glog files b hit blamed=() others=()
+  local st glog files b hit
+  blamed=()
   st=$(awk '$2 == "FAIL" { print $1; exit }' "$log/build.txt")
   glog=$(sed -n 's/^gate .* → //p' "$log/build.txt" | head -n 1)
   files=$(grep -ohE '(-->|panicked at) [^ :]+\.rs' "$glog/$st.txt" 2>/dev/null | awk '{ print $NF }' | sed "s#^$PWD/##" | sort -u)
   for b in "${merged[@]}"; do
     hit=$(git diff --name-only "$base...${ref_of[$b]}" | grep -xF -f <(printf '%s\n' $files) | head -n 3 | tr '\n' ' ')
-    if [ -n "$hit" ]; then echo "WAVE FAIL $b ${st:-build}: ${hit% } ($glog/$st.txt)"; blamed+=("$b"); else others+=("$b"); fi
+    [ -n "$hit" ] && { echo "WAVE FAIL $b ${st:-build}: ${hit% } ($glog/$st.txt)"; blamed+=("$b"); }
   done
-  if [ ${#blamed[@]} = 0 ]; then
-    for b in "${merged[@]}"; do echo "WAVE FAIL $b ${st:-build}: no branch's file named; wave of ${merged[*]} ($log/build.txt)"; done
-  else
-    for b in "${others[@]}"; do echo "WAVE FAIL $b held: ${st:-build} failed on ${blamed[*]}; re-queue"; done
+  why="${st:-build}"
+}
+
+# blamed = branches whose own binary fails an entry the base binary passes (attribution.md); a lone branch is blamed
+blame_regress() {
+  blamed=()
+  [ ${#merged[@]} = 1 ] && { blamed=("${merged[0]}"); echo "WAVE FAIL ${merged[0]} regress: ${fails[*]:0:6} ($report)"; why=regress; return; }
+  local b
+  while read -r b; do
+    [ -n "$b" ] && { blamed+=("$b"); echo "WAVE FAIL $b regress: its binary fails $(awk -v s="### $b" '$0 == s { on = 1; next } /^### / { on = 0 } on && $1 == "FAIL" { printf "%s ", $2 }' "$report")($report)"; }
+  done < <(awk '/^### / { s = $2; next } s && ($1 == "FAIL" || $1 == "ERROR") { bad[s, $2] = 1; who[s] = 1 }
+                END { for (k in bad) { split(k, p, SUBSEP); if (p[1] != "base" && !bad["base", p[2]]) print p[1] } }' "$report" | sort -u)
+  why=regress
+}
+
+# fail: retry without the blamed branches when they are some but not all of the merged, else stop the wave
+retry_or_fail() {
+  local b keep=()
+  if [ ${#blamed[@]} -gt 0 ] && [ ${#blamed[@]} -lt ${#merged[@]} ]; then
+    for b in "${merged[@]}"; do [[ " ${blamed[*]} " == *" $b "* ]] || keep+=("$b"); done
+    try=$((try + 1))
+    mkdir -p "$log/try$try" && mv "$log"/{build,regress,regress-retry,accept,accepts-used}.txt "$log"/{accepts-used.tsv,attribution.md} "$log/try$try/" 2>/dev/null
+    stamp "$why failed on ${blamed[*]}: dropped; retrying ${keep[*]} (try $try's logs: $log/try$try)"
+    todo=("${keep[@]}")
+    git reset -q --hard "$base"
+    building
+    return 0
   fi
+  [ ${#blamed[@]} = 0 ] && for b in "${merged[@]}"; do echo "WAVE FAIL $b $why: no single branch named; wave of ${merged[*]}"; done
+  for b in "${merged[@]}"; do [[ " ${blamed[*]} " == *" $b "* ]] || echo "WAVE FAIL $b held: $why failed on ${blamed[*]}; re-queue"; done
+  exit 1
 }
 pass_push() {
   git rev-parse HEAD >"$log/head"
   stamp "PASS; HEAD $(git rev-parse --short HEAD)"
   [ -n "$push" ] && git push -q origin "HEAD:$push" && stamp "pushed to origin/$push"
 }
+# $report: each branch's committed ceilings for the failing entries, and its own worktree binary's numbers (no rebuild)
+attribute() {
+  local e p b x info kb w k v bins=()
+  report=$log/attribution.md
+  {
+    echo "# Wave failures: ${fails[*]}"
+    echo
+    grep -E '^(FAIL|ERROR)' "$log/regress.txt" "$log/regress-retry.txt" "$log/accept.txt" 2>/dev/null | sed 's/^[^:]*://; s/^/    /'
+    for e in "${fails[@]}"; do
+      p=data/regress/$e.toml
+      echo
+      echo "## $e"
+      echo
+      echo "- base $(git rev-parse --short "$base"): $(git show "$base:$p" 2>/dev/null | grep '^max_' | tr '\n' ' ')"
+      for b in "${merged[@]}"; do
+        if git diff --quiet "$base...${ref_of[$b]}" -- "$p"; then echo "- $b: untouched"; else
+          echo "- $b: $(git show "${ref_of[$b]}:$p" 2>/dev/null | grep '^max_' | tr '\n' ' ')"; fi
+      done
+    done
+  } >"$report"
+  declare -A wt_of
+  while read -r k v; do
+    case $k in worktree) w=$v ;; branch) wt_of[${v#refs/heads/}]=$w ;; esac
+  done < <(git worktree list --porcelain)
+  [ -x "out/bin/$base/replay" ] && bins+=("base=out/bin/$base/replay")
+  for b in "${merged[@]}"; do
+    x=${wt_of[$b]:-}/target/sim/replay
+    [ -n "${wt_of[$b]:-}" ] && [ -x "$x" ] || { echo "- $b: no worktree binary" >>"$report"; continue; }
+    info=$("$x" --build-info 2>/dev/null)
+    case $info in *"\"commit\":\"$(git rev-parse "${ref_of[$b]}")\""*'"dirty":false'*) ;;
+      *) echo "- $b: binary is not its pushed head ($info); numbers below are indicative" >>"$report" ;; esac
+    bins+=("$b=$x")
+  done
+  printf '\n## Each binary on the failing entries (merged tree'"'"'s ceilings)\n\n' >>"$report"
+  for kb in "${bins[@]}"; do
+    echo "### ${kb%%=*}" >>"$report"
+    tools/locked.sh gate "${kb#*=}" regress run -j "$jobs" "${fails[@]}" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING)' | sed 's/^/    /' >>"$report"
+  done
+}
+failing() { awk '$1 == "FAIL" || $1 == "ERROR" || $1 == "MISSING" { print $2 }' "$1"; }
+
+try=0
+while :; do
+merge_all
+[ ${#merged[@]} -gt 0 ] || exit 1
+
 # Docs-only wave: nothing a build, test or replay reads changed (tools/docs-only.sh), so the base's binary,
 # outcomes and coverage stand; MERGING.md § Docs-only waves
 if nondoc=$(tools/docs-only.sh "$base"); then
@@ -96,11 +176,12 @@ if nondoc=$(tools/docs-only.sh "$base"); then
 fi
 stamp "not docs-only (${nondoc%%$'\n'*}): full gate"
 
-bin=target/sim/replay
 if [ -n "$test" ]; then
   # build + test + clippy in one build-lock hold
-  tools/fixgate.sh --no-regress >"$log/build.txt" 2>&1 ||
-    { stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"; blame_gate; exit 1; }
+  if ! tools/fixgate.sh --no-regress >"$log/build.txt" 2>&1; then
+    stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"
+    blame_gate; retry_or_fail; continue
+  fi
   stamp "built, tests + clippy pass"
 else
   tools/locked.sh build cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
@@ -111,7 +192,6 @@ fi
 
 tools/locked.sh gate "$bin" regress run --update -j "$jobs" >"$log/regress.txt" 2>&1
 stamp "$(tail -n 1 "$log/regress.txt")"
-failing() { awk '$1 == "FAIL" || $1 == "ERROR" || $1 == "MISSING" { print $2 }' "$1"; }
 mapfile -t fails < <(failing "$log/regress.txt")
 # Gotcha: timeouts come in bursts under scope memory thrash, not from hangs; a real hang times out again
 mapfile -t slow < <(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$log/regress.txt")
@@ -146,6 +226,7 @@ fi
 
 # Byte ratchet: every entry's output digests against the nearest earlier wave's on master (MERGING.md § Byte ratchet)
 mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
+rm -rf "${log:?}/hashes"
 tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}"
 if prev=$(tools/wave-hashes.sh prev "$base"); then
   tools/wave-hashes.sh diff "$prev" "$log/hashes" >"$log/bytes.txt"
@@ -169,51 +250,9 @@ if [ ${#fails[@]} -eq 0 ]; then
   exit 0
 fi
 
-# Attribution: each branch's committed ceilings for the failing entries, and its own binary's numbers.
-report=$log/attribution.md
-{
-  echo "# Wave failures: ${fails[*]}"
-  echo
-  grep -E '^(FAIL|ERROR)' "$log/regress.txt" "$log/regress-retry.txt" "$log/accept.txt" 2>/dev/null | sed 's/^[^:]*://; s/^/    /'
-  for e in "${fails[@]}"; do
-    p=data/regress/$e.toml
-    echo
-    echo "## $e"
-    echo
-    echo "- base $(git rev-parse --short "$base"): $(git show "$base:$p" 2>/dev/null | grep '^max_' | tr '\n' ' ')"
-    for b in "${merged[@]}"; do
-      if git diff --quiet "$base...${ref_of[$b]}" -- "$p"; then echo "- $b: untouched"; else
-        echo "- $b: $(git show "${ref_of[$b]}:$p" 2>/dev/null | grep '^max_' | tr '\n' ' ')"; fi
-    done
-  done
-} >"$report"
-
-# Per-branch replays of the failing entries, with each branch worktree's own build (no rebuild).
-declare -A wt_of
-while read -r k v; do
-  case $k in worktree) w=$v ;; branch) wt_of[${v#refs/heads/}]=$w ;; esac
-done < <(git worktree list --porcelain)
-bins=()
-[ -x "out/bin/$base/replay" ] && bins+=("base=out/bin/$base/replay")
-for b in "${merged[@]}"; do
-  x=${wt_of[$b]:-}/target/sim/replay
-  [ -n "${wt_of[$b]:-}" ] && [ -x "$x" ] || { echo "- $b: no worktree binary" >>"$report"; continue; }
-  info=$("$x" --build-info 2>/dev/null)
-  case $info in *"\"commit\":\"$(git rev-parse "${ref_of[$b]}")\""*'"dirty":false'*) ;;
-    *) echo "- $b: binary is not its pushed head ($info); numbers below are indicative" >>"$report" ;; esac
-  bins+=("$b=$x")
-done
-{
-  echo
-  echo "## Each binary on the failing entries (merged tree's ceilings)"
-  echo
-} >>"$report"
-for kb in "${bins[@]}"; do
-  echo "### ${kb%%=*}" >>"$report"
-  tools/locked.sh gate "${kb#*=}" regress run -j "$jobs" "${fails[@]}" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING)' | sed 's/^/    /' >>"$report"
-done
+attribute
 stamp "FAIL: ${fails[*]} — attribution in $report"
 cat "$report"
-echo "merges are committed locally; regress ceilings tightened but uncommitted. Undo: git reset --hard $base"
-for b in "${merged[@]}"; do echo "WAVE FAIL $b regress: ${fails[*]:0:6} (attribution: $report)"; done
-exit 1
+blame_regress
+retry_or_fail
+done

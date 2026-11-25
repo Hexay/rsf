@@ -61,6 +61,7 @@ pub struct Brain {
     pub weapon: weapon::Attached,
     /// `ViewerCount`, `ControllingViewerId` (the viewer's user id). Turret remote control
     /// (`InitializeControl`/`StopControl`) is not ported: they stay 0/None.
+    /// port: AutoTurret.get_ViewerCount
     pub viewer_count: i32,
     pub controlling_viewer: Option<u64>,
     /// `targetVisible`, `authDirty` of a turret with no rsf-io node (`NPCAutoTurret`).

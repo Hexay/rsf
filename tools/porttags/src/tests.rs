@@ -120,3 +120,14 @@ fn vectors_pass_needs_min_and_no_fail_or_skip() -> Result<(), String> {
     assert_eq!(got, [true, false, false, false, false]);
     Ok(())
 }
+
+#[test]
+fn comment_only_changes_keep_the_code() {
+    let base = "//! m\n/// port: A.get_X\npub fn x() -> &'static str { \"// a\" } // t\n";
+    let same = crate::comments::same_code;
+    assert!(same(base, "//! m2\n/// port: A.X — note\n/// more\npub fn x() -> &'static str { \"// a\" }\n"));
+    assert!(same(base, "#![doc = \"m\"]\n#[doc = \"d\"]\npub fn x() -> &'static str {\n    \"// a\"\n}\n"));
+    assert!(!same(base, "/// port: A.get_X\npub fn x() -> &'static str { \"// b\" }\n"));
+    assert!(!same(base, "/// port: A.get_X\n#[inline]\npub fn x() -> &'static str { \"// a\" }\n"));
+    assert!(!same(base, "pub fn x( {"));
+}

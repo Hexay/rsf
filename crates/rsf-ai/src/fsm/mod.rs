@@ -80,7 +80,8 @@ pub trait Host {
 }
 
 pub struct StateNode<S> {
-    /// port: Rust.Ai.Gen2.FSMStateBase.Name
+    /// port: Rust.Ai.Gen2.FSMStateBase.get_Name
+    /// port: Rust.Ai.Gen2.FSMStateBase.set_Name
     /// Set by the builder; unset, vanilla's default is [`default_state_name`].
     pub name: String,
     pub parent: Option<StateId>,
@@ -93,7 +94,8 @@ pub struct StateNode<S> {
 pub struct Fsm<H: Host> {
     pub states: Vec<StateNode<H::State>>,
     pub trans: Vec<Trans<H::Leaf, H::Payload>>,
-    /// port: Rust.Ai.Gen2.FSMComponent.CurrentState
+    /// port: Rust.Ai.Gen2.FSMComponent.get_CurrentState
+    /// port: Rust.Ai.Gen2.FSMComponent.set_CurrentState
     pub current: Option<StateId>,
     pub running: bool,
     /// port: Rust.Ai.Gen2.FSMComponent.set_LastTickTime
@@ -243,12 +245,12 @@ impl<H: Host> Fsm<H> {
         self.set_active(false)
     }
 
-    /// port: Rust.Ai.Gen2.FSMComponent.LastTickTime
+    /// port: Rust.Ai.Gen2.FSMComponent.get_LastTickTime
     pub fn last_tick_time(&mut self, now: f64) -> f64 {
         *self.last_tick.get_or_insert(now)
     }
 
-    /// port: Rust.Ai.Gen2.FSMComponent.RefreshInterval
+    /// port: Rust.Ai.Gen2.FSMComponent.get_RefreshInterval
     /// `fast` = `Senses.ShouldRefreshFast`.
     pub fn refresh_interval(fast: bool) -> f32 {
         if fast { 0.0 } else { SLOW_REFRESH as f32 }

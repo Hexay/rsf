@@ -99,7 +99,7 @@ pub fn clamp(v: f32, min: f32, max: f32) -> f32 {
     }
 }
 
-/// `Mathf.Clamp(int, int, int)`: min wins when min > max (Rust's `Ord::clamp` panics).
+/// port: Mathf.Clamp(int,int,int) — min wins when min > max (Rust's `Ord::clamp` panics).
 pub fn clamp_int(v: i32, min: i32, max: i32) -> i32 {
     if v < min {
         min
@@ -108,6 +108,21 @@ pub fn clamp_int(v: i32, min: i32, max: i32) -> i32 {
     } else {
         v
     }
+}
+
+/// port: Mathf.Max(int,int)
+pub fn max_int(a: i32, b: i32) -> i32 {
+    if a > b { a } else { b }
+}
+
+/// port: Mathf.Min(int,int)
+pub fn min_int(a: i32, b: i32) -> i32 {
+    if a < b { a } else { b }
+}
+
+/// port: Mathf.Abs(float) — `Math.Abs`: clears the sign bit (NaN stays NaN).
+pub fn abs(f: f32) -> f32 {
+    f.abs()
 }
 
 /// port: Mathf.Lerp (bit-exact; `lerp` above narrows each step)
