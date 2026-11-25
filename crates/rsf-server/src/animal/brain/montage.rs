@@ -8,7 +8,7 @@ use bevy_ecs::prelude::*;
 use rsf_ai::math;
 
 use super::host::{Host, RmCurves, pose_of};
-use super::{Ai, Brain, Excl, tick};
+use super::{Ai, Brain, Excl, Parts, tick};
 use crate::entity::invoke_handler::{InvokeAction, InvokeHandler, Key};
 use crate::entity::{Networkable, Transform};
 use crate::world::layers::TerrainLayers;
@@ -44,32 +44,33 @@ pub fn land_due(world: &mut World) {
 }
 
 /// `PlayServerTick` on brain `e`: its host lent for the step, the writes landed (the transform only
-/// when a root-motion clip moved it).
+/// when a root-motion clip moved it). Gotcha: the parts leave the Brain in place; a take + insert
+/// of the component would move its table row and so the next pass's brain order.
 pub fn run(world: &mut World, e: Entity) {
-    let Some(mut ai) = world.remove_resource::<Ai>() else { return };
+    let Some(tf) = world.get::<Transform>(e).cloned() else { return };
+    let Some(parts) = world.get_mut::<Brain>(e).and_then(|mut b| b.parts.take()) else { return };
+    let Some(mut ai) = world.remove_resource::<Ai>() else {
+        put_back(world, e, parts);
+        return;
+    };
     let mut layers = world.remove_resource::<TerrainLayers>();
-    if let Some(mut brain) = world.entity_mut(e).take::<Brain>() {
-        match (brain.parts.take(), world.get::<Transform>(e).cloned()) {
-            (Some(parts), Some(tf)) => {
-                let parts = parts.into_inner();
-                let pose = pose_of(&parts, &tf);
-                let mut h = Host::lend(world, e, &mut ai, &mut layers, parts, pose, None);
-                let moves = h.montage_tick();
-                let (parts, left) = tick::give_back(world, &mut ai, &mut layers, h);
-                brain.parts = Some(Excl(parts));
-                world.entity_mut(e).insert(brain);
-                tick::land(world, e, left, moves);
-            }
-            (parts, _) => {
-                brain.parts = parts;
-                world.entity_mut(e).insert(brain);
-            }
-        }
-    }
+    let parts = parts.into_inner();
+    let pose = pose_of(&parts, &tf);
+    let mut h = Host::lend(world, e, &mut ai, &mut layers, parts, pose, None);
+    let moves = h.montage_tick();
+    let (parts, left) = tick::give_back(world, &mut ai, &mut layers, h);
+    put_back(world, e, Excl(parts));
     if let Some(l) = layers {
         world.insert_resource(l);
     }
     world.insert_resource(ai);
+    tick::land(world, e, left, moves);
+}
+
+fn put_back(world: &mut World, e: Entity, parts: Excl<Parts>) {
+    if let Some(mut b) = world.get_mut::<Brain>(e) {
+        b.parts = Some(parts);
+    }
 }
 
 impl Host {
