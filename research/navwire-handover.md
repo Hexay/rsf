@@ -39,7 +39,15 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
   desyncTimeClamped not retagged: ours clamps to const 0.8, vanilla to the `maxdesync` convar.
   BaseEntity.currentTemperature not retagged: trigger loop unchecked.
 
+- Push 5: `entity/bot_colliders.rs::server_update_bots` (BotColliderWorkQueue.RunJob / ServerUpdateBots), pure
+  extract. A/B vs out/bin/e42547c61: 228 entries, only coverage.json differs (the new fn), state 0 diffs.
+
 ## Left
+
+- SwimmingNPC.ServerSwim port in progress (animal/swim_tick.rs; truth npc_fields `SwimFields`). Census: ServerSwim
+  8.9M but UpdateDirection 7.9k — almost every call is deactivated. The swim FSM states (Drift, RoamWater,
+  Deactivate, TurtleFlee in rsf-ai predator/sea.rs graphs) aren't dispatched by the server's predator host, so
+  nothing sets `destination` or Reserved12 yet: wire them before or with ServerSwim.
 
 - NPCPlayer.ServerInit (spawn_group/npc.rs `server_init`): `randomOffset` is drawn and dropped. Only the
   legacy MovementUpdate (DesiredMoveSpeed) reads it, and `NPCPlayer.TickMovement` isn't dispatched
