@@ -256,6 +256,106 @@ Before the team data: 27/17, 7/4, 14/5.
 - Then: item 6 when 992fcfbf1 lands (watch running); timers (3) + save record (5) ported
   faithfully, pinned, proof from the capture agent's age-up entry (coordinator).
 
+## Round 10 (2026-11-24, item 1: FillPopulations)
+
+- r4 can't give an exact fill: rand.jsonl records no fill draw; 53779 unrecorded draws between the
+  last tree ServerInit and sheep 28116, and the command's frame spawns 3172 entities (uids
+  24945–28176, tap `spawn` records). Sheep.Population cluster 2–6: between sheep ServerInits vanilla
+  draws 7 (same cluster), +10 per new cluster (SampleNode + Range), +4 per failed Sample try; the
+  first cluster's node/size precede every anchor. Script: scratchpad livestock/gaps.py.
+- Recapture r5 (coordinator: mine): scratchpad livestock/lsspawn5.sh (clone
+  /srv/agents/work/rust-builds/26139947-livestock, port 29720, tap out/recapture/tap-bin,
+  `RSF_TAP_RAND_SITES=DensitySpawnPopulation.SubFill`) → out/botfarm/livestock-lsspawn/r1. 53 SubFill
+  calls (depth 0): 44 in the command's frame (41.669–42.082), 9 from later SpawnTick frames.
+  ServerInit keeps `ent` at depth 1 (26: 24 fill sheep 28029–28052, console 32248, 32323).
+- Code (uncommitted): `spawn.fill_populations` (admin COMMANDS) → `populate::fill_populations_command`
+  → `fill::fill_all`; a pinned world without recorded SubFill returns (TODO(exact), pins place);
+  non-LIVE fill spawns `claim` their pin uid like `spawn_group::create_in`.
+- Pin from a private cwd out/livestock/pcwd (data reflink copy, out/* symlinked, own out/regress);
+  install script out/livestock/recap/install-lsspawn-r5.sh (r4 backup beside it).
+- Pushed (0ff25dd94..b57e07e46, r5 toml 6bd895498): fill calls align with vanilla's populations
+  (0–43, Sheep 39) once a labelled spill keeps its call live (rand/draws.rs `generator`); each
+  SubFill call's spawns take that call's recorded uids (`subfill_ids`, tools/replay draws.rs); a
+  seen spawn takes its pin's prefab/pose (`claim::claim_uid`), an unseen sheep its herd FSM's
+  `WaitForNavMesh` pose (`herd::spawn_pose`: ours' own cluster pose put 8 sheep in the viewer's cell,
+  sent then destroyed); spawns past the recorded ones aren't placed (TODO(exact)).
+- livestock-spawninit vs master: 3→2/46 differ (extra `destroy sheep` ×8 and `client_treespawned`
+  gone), 65 missing → 0, state≠ 117→416 (accepted): the 25 fill sheep pair and lack the whole
+  livestockAnimal save record (needs, homePosition, lineStem, nameLocale, timers = item 5), newly
+  paired modular cars differ in pose/physics. randdiff: ServerInit 1→25/26 pinned (26th: a later
+  SpawnTick fill), SubFill 0→44/53, RollAllele/RollMarker/Draw/InitSleep/StartDungTimer all pinned.
+  All-entries A/B in the private root: only livestock-spawninit's outputs move (pins.json gains
+  `subfill_ids`, coverage one more instrumented fn everywhere).
+- Left: the 9 SpawnTick SubFill calls (ServerInit 26, RollAnimalName from call 6); sheep 28038's
+  end group is one cell off vanilla's (herd enter_state regroups at once); 3 sheep `curious`.
+
+## Round 10 item 3 (first snapshot, gather8-gaps-calf-s1)
+
+- Vanilla frame 55364 (tt 22.7266): console calf 24233 spawns, Spawn's SendNetworkUpdateImmediate
+  goes to conns 1, 2 (ordered, 127 B); conn 3 joins in the same frame; the gather (users 1, 2 only,
+  user 0 at 55369) flushes the calf to conns 2, 3 unordered from the spawn's cache (same 127 B,
+  `createdThisFrame` set). Ours sent conn 1 a second ordered copy and conns 2, 3 fresh ordered 124 B.
+- Cause 1 (puppet.rs): the calf's track repeats the spawn's own immediate sends as its first two
+  steps; `deliver` re-sent conn 1's and both invalidated the cache. Fix `spawn_sent`: a serialized
+  step of an in-window spawn on its first snapshot's tt, to a subscriber, while ours' cache holds,
+  is pose only (`spawn-pose` in the puppet deliveries line). The tt, not `creation_frame`: ours
+  splits that frame into several steps (cf 1526, step 1528).
+- Cause 2 (net_cache.rs/save.rs): ours' cached send re-serialized with the current clock. Vanilla's
+  ToStreamForNetwork repeats the cache's bytes, so `NetCache { time, frame }` keeps the clock it
+  serialized at and a cached send saves with it (`time`, `createdThisFrame`).
+- Result: the calf's first snapshots match vanilla's sends (order, ordered/unordered, bytes but one
+  1-ulp f32 in field 198). A/B 3c9f6f93c → 5e6fb2955, private root, 228 entries: report L1 equal on
+  all 226 DIFF entries (only ours.jsonl moves); byte-equal Entities payloads vs vanilla 186371 →
+  513806 (out/livestock/abwire.py; 129 entries better, 87 equal, 10 worse by 1–13). The worse ones
+  are sends ours caches where vanilla serialized again (decay-vehicles-s20 uid 28979: vanilla
+  ordered at every send with a new time, ours unordered): a cache-validity gap the stale clock
+  now shows, unfixed.
+
+## Round 10 item 2 (age timer, livestock-agetimer)
+
+- `livestock/age.rs`: the age PersistentTimer (id 1) as a pending invoke (milk.rs' shape). Started by
+  RefreshHusbandryClocks' leadable branch → StartAgeTimerIfIdle (rsf-ai's StartAgeTimer, per-site
+  draw pinned), saved first in `timers` (InitAging registers before InitDung), loaded from disk.
+- The capture runs `trustToLead 1` (data/repro/livestock-ageup.txt): trust thresholds now read the
+  `Livestock.*` convars (`husbandry::trust`); the hard-coded 300 started it 14.4 s late.
+- TimeUntil is stamped at the credit tick's `tt` (`invoke::schedule_from`), not ours' step clock
+  (18 ulps off otherwise). Sheep 12681's saved remaining is bit-exact (310.7056); state≠ 32→27.
+- A/B 14f2f058d → f0a3cf216, private root, 228 entries: only livestock-agetimer moves (L1 better,
+  227 equal, 0 worse; elsewhere coverage only).
+- TODO(exact) in `age::fire`: AdvanceAgeStage (grow up, die of old age) is not ported.
+
+## Round 10 item 5 (a fresh spawn's record, livestock-spawninit)
+
+- `livestock/record.rs`: ServerInit writes rsf-ai's `Livestock::save` record onto the spawn, so the
+  save's passes (needs `clocks::save`, `familiarity::save`, `persist::clocks` timers) move it on as a
+  loaded one's. `livestock/timers.rs`: invoke-backed PersistentTimer start/save in
+  `PersistentTimerSet.Register` order (2, 3, 1, 4, 5, 6); age and dung (`livestock/dung.rs`) use it.
+- `record::save`: LivestockAnimal.Save writes `livestockAnimal` only `forDisk`. Ours networked the
+  loaded record all along (a loaded sheep's first snapshot 218 B → 132 B; vanilla 137 B).
+- A/B 40aa00a38 → 9d8185f32, 228 entries: L1 22 better, 206 equal, 0 worse; livestock-spawninit
+  state≠ 416→79 (the 25 fill sheep's records match), livestock-firstsnap-r1 103→45, -r2 110→63.
+  21 ratcheted; livestock-spawninit not (shared out/regress rand.jsonl re-pinned elsewhere).
+- Left on livestock-spawninit: 3 sheep's lineStem (the syncVars name gap), `curious` (not ported),
+  and console spawns 32248/32323's homePosition.y (ours 3.66/3.89 = svspawn's pos, vanilla 3.99997
+  for both: svspawn → CreateEntity places no snap, so the move is engine-side on instantiate;
+  unverified which component).
+- TODO(exact) in `dung::fire`: DropDung (SpawnDung, StartDungTimer's restart draw).
+
+## Queued capture: SpawnTick's SubFill calls (item 1, deferred)
+
+- livestock-lsspawn r1's SubFill calls 44–52 are SpawnHandler.SpawnTick's SpawnRepeating walk (one
+  slot per frame; vanilla tt 62.88236, 62.88725, 63.13556, 63.18977, 63.22463, 63.25077, 63.28429,
+  63.29601, 63.32571 by the per-frame clock rows); only call 49 spawned (10 × prefab 1244235496,
+  pop 2943403063, uids 32238–32247, pins already place them). RandTap writes only calls that draw,
+  so slots below a cluster leave no row: the walk's slots, start frame and each `num` are unknown.
+- Recipe: as lsspawn r5 (scratchpad livestock/lsspawn5.sh) with
+  `RSF_TAP_RAND_SITES=DensitySpawnPopulation.SubFill,SpawnHandler.SpawnRepeating` (each slot's
+  `Random.Range` num as a call, SubFill nested at depth 1), and a RandTap change stamping those rows
+  with the population (`population.name`, arg 0) and `tt` (`Time.time`). Window: the command plus
+  one SpawnTick walk (`spawn.tick_populations` 60 s, or set it lower in the boot convars).
+- Then: populate/tick.rs walks in pinned replays with recorded SpawnRepeating calls (its mid_frame
+  gate `pinned::active`), each slot at its recorded tt, num from its call.
+
 ## Open
 
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
