@@ -9,7 +9,7 @@ use crate::npc_player::{EntityClass, NpcBody, NpcKind, NpcPlayer, POSITION_TICK_
 /// `BaseNpc.AiStatistics.FamilyEnum.Murderer`.
 pub const FAMILY_MURDERER: i32 = 8;
 
-/// port: NPCPlayer.PositionTickRate
+/// port: NPCPlayer.get_PositionTickRate
 pub fn position_tick_rate() -> f32 {
     POSITION_TICK_RATE
 }
@@ -132,14 +132,14 @@ pub struct CorpseRules {
     pub copy_inventory: bool,
 }
 
-/// port: NPCPlayer.CorpsePath
-/// port: NPCPlayer.ShouldCorpseTakeChildren
-/// port: NPCPlayer.KeepCorpseClothingIntact
-/// port: NPCPlayer.OverrideCorpseName
-/// port: NPCPlayer.CopyInventoryToCorpse
-/// port: ScarecrowNPC.CorpsePath
-/// port: ScarecrowNPC.ShouldCorpseTakeChildren
-/// port: ScarecrowNPC.OverrideCorpseName
+/// port: NPCPlayer.get_CorpsePath
+/// port: NPCPlayer.get_ShouldCorpseTakeChildren
+/// port: NPCPlayer.get_KeepCorpseClothingIntact
+/// port: NPCPlayer.get_OverrideCorpseName
+/// port: NPCPlayer.get_CopyInventoryToCorpse
+/// port: ScarecrowNPC.get_CorpsePath
+/// port: ScarecrowNPC.get_ShouldCorpseTakeChildren
+/// port: ScarecrowNPC.get_OverrideCorpseName
 pub fn corpse_rules(kind: NpcKind) -> CorpseRules {
     match kind {
         NpcKind::Scarecrow => CorpseRules {

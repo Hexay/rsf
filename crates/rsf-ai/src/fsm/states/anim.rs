@@ -54,8 +54,9 @@ pub struct PlayAnimation {
 }
 
 impl PlayAnimation {
-    /// port: Rust.Ai.Gen2.State_PlayAnimation.HasAnimation
+    /// port: Rust.Ai.Gen2.State_PlayAnimation.get_HasAnimation
     /// port: Rust.Ai.Gen2.State_PlayAnimationRM.HasAnimation
+    /// TODO(exact): the RM override also needs `Animation.inPlaceAnimation != null`.
     pub fn has_animation(&self) -> bool {
         self.animation.is_some()
     }

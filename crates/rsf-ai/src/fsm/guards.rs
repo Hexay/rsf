@@ -46,8 +46,8 @@ pub trait GuardEnv {
     fn agent_raycast(&mut self, p: V3) -> bool;
     /// `Agent.CanReach(Agent.WorldToNavSpace(p))`.
     fn agent_can_reach(&mut self, p: V3) -> bool;
-    /// port: Rust.Ai.Gen2.Trans_HasBlackboardBool.Blackboard
-    /// port: Rust.Ai.Gen2.Trans_BlackboardCounterGte.Blackboard
+    /// port: Rust.Ai.Gen2.Trans_HasBlackboardBool.get_Blackboard
+    /// port: Rust.Ai.Gen2.Trans_BlackboardCounterGte.get_Blackboard
     /// The cached `Owner.GetComponent<BlackboardComponent>()`.
     fn blackboard(&self) -> &Blackboard;
 }

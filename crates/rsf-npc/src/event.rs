@@ -44,7 +44,7 @@ pub enum ExecuteRate {
 }
 
 impl EventKind {
-    /// The `Rate` each subclass constructor sets.
+    /// port: BaseAIEvent.set_Rate — each subclass constructor's `base.Rate = …` (all 27 checked).
     pub fn rate(self) -> ExecuteRate {
         use EventKind::*;
         match self {
@@ -62,27 +62,36 @@ impl EventKind {
 /// `value_max` = Timer's `durationMax`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Event {
-    /// port: BaseAIEvent.EventType
+    /// port: BaseAIEvent.get_EventType
+    /// port: BaseAIEvent.set_EventType
     pub kind: EventKind,
-    /// port: BaseAIEvent.ID
+    /// port: BaseAIEvent.get_ID
+    /// port: BaseAIEvent.set_ID
     pub id: i32,
-    /// port: BaseAIEvent.TriggerStateContainerID
+    /// port: BaseAIEvent.get_TriggerStateContainerID
+    /// port: BaseAIEvent.set_TriggerStateContainerID
     pub trigger: i32,
-    /// port: BaseAIEvent.Inverted
+    /// port: BaseAIEvent.get_Inverted
+    /// port: BaseAIEvent.set_Inverted
     pub inverted: bool,
-    /// port: BaseAIEvent.InputEntityMemorySlot
+    /// port: BaseAIEvent.get_InputEntityMemorySlot
+    /// port: BaseAIEvent.set_InputEntityMemorySlot
     pub input_slot: i32,
-    /// port: BaseAIEvent.OutputEntityMemorySlot
+    /// port: BaseAIEvent.get_OutputEntityMemorySlot
+    /// port: BaseAIEvent.set_OutputEntityMemorySlot
     pub output_slot: i32,
-    /// port: BaseAIEvent.Owner — 0 until `init` (the design parse has no owner).
+    /// port: BaseAIEvent.get_Owner — 0 until `init` (the design parse has no owner).
+    /// port: BaseAIEvent.set_Owner
     pub owner: u64,
     pub value: f32,
     pub value_max: f32,
     pub execute_timer: f32,
     pub delta_time: f32,
-    /// port: BaseAIEvent.ShouldExecute
+    /// port: BaseAIEvent.get_ShouldExecute
+    /// port: BaseAIEvent.set_ShouldExecute
     pub should_execute: bool,
-    /// port: BaseAIEvent.Result
+    /// port: BaseAIEvent.get_Result
+    /// port: BaseAIEvent.set_Result
     pub result: bool,
     /// Timer: `currentDuration`, `elapsedDuration`.
     pub current_duration: f32,
@@ -145,7 +154,7 @@ impl Event {
         self.output_slot > -1
     }
 
-    /// port: BaseAIEvent.Rate — set once by each subclass constructor.
+    /// port: BaseAIEvent.get_Rate — set once by each subclass constructor.
     pub fn rate(&self) -> ExecuteRate {
         self.kind.rate()
     }
