@@ -34,19 +34,11 @@ BaseEntity.GetLocalVelocity r2#85298 # RHIB rigidBody.linearVelocity: not record
 BaseEntity.GetLocalVelocity r2#85301 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
 BaseEntity.GetLocalVelocity r2#94980 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
 BaseEntity.GetLocalVelocity r2#94983 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
-BaseNetworkable.SendNetworkUpdateImmediate r2#105625 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#105945 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#154967 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#187694 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#187710 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#249494 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#249544 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#294310 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#46229 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#48485 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#5497 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#6542 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
-BaseNetworkable.SendNetworkUpdateImmediate r2#94963 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#11144 # vanilla's net.group is null at the call (pre and post); ours' build puts the collectible in a group
+BaseNetworkable.SendNetworkUpdateImmediate r2#11145 # vanilla's net.group is null at the call (pre and post); ours' build puts the collectible in a group
+BaseNetworkable.SendNetworkUpdateImmediate r2#11812 # vanilla's net.group is null at the call (pre and post); ours' build puts the loot container in a group
+BaseNetworkable.SendNetworkUpdateImmediate r2#12168 # Spawn's snapshot precedes Item.SetWorldEntity (Item.CreateWorldObject): vanilla has no worldEntity, ours' world_item.rs always writes it
+BaseNetworkable.SendNetworkUpdateImmediate r2#12170 # vanilla's net.group is null at the call (pre and post); ours' build puts the NPC corpse in a group
 BasePlayer.GetDropPosition r2#1376137 # passive capture 2026-11-25, untriaged: ret: vanilla [\"0xc3872b93\",\"0x408a1fe0\",\"0x43f35750\"] ours [\"0xc3872b93\",\"0x40aee
 BasePlayer.LifeStoryUpdate r2#53518 # passive capture 2026-11-25, untriaged: call 0: vanilla BasePlayer.LifeStoryUpdate ours none
 BasePlayer.LifeStoryUpdate r2#64663 # passive capture 2026-11-25, untriaged: call 0: vanilla BasePlayer.LifeStoryUpdate ours none
