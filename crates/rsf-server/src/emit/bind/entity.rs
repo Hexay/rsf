@@ -1,0 +1,102 @@
+//! BaseNetworkable / BaseEntity / UnityEngine.Object over the components the hand ports read.
+
+use super::{EcsCx, H};
+use crate::emit::traits::*;
+use crate::entity::{flags_port, hierarchy_port, network, state_port};
+
+impl T_BaseNetworkable for EcsCx<'_> {
+    fn BaseNetworkable__get_isServer(&mut self, _this: H) -> bool {
+        true
+    }
+
+    fn BaseNetworkable__get_isClient(&mut self, _this: H) -> bool {
+        false
+    }
+
+    fn BaseNetworkable__GetParentEntity(&mut self, this: H) -> H {
+        H::of(crate::entity::networkable_port::get_parent_entity(self.world, self.e(this)))
+    }
+
+    /// `queue` picks the client-side queue; the server-side effect is one update either way.
+    fn BaseNetworkable__SendNetworkUpdate(&mut self, this: H, _queue: i32) {
+        let e = self.e(this);
+        network::send_network_update(self.world, e);
+    }
+}
+
+impl T_BaseNetworkableEx for EcsCx<'_> {
+    fn BaseNetworkableEx__IsValid(&mut self, ent: H) -> bool {
+        matches!(ent, H::Ent(_)) && self.alive(ent)
+    }
+}
+
+impl T_BaseEntity for EcsCx<'_> {
+    fn BaseEntity__flags(&mut self, this: H) -> i32 {
+        crate::base::flags::get(self.world, self.e(this))
+    }
+
+    fn set_BaseEntity__flags(&mut self, this: H, v: i32) {
+        let e = self.e(this);
+        flags_port::write_raw(self.world, e, v);
+    }
+
+    fn BaseEntity__HasFlag(&mut self, this: H, f: i32) -> bool {
+        state_port::has_flag(self.world, self.e(this), f)
+    }
+
+    fn BaseEntity__ParentHasFlag(&mut self, this: H, f: i32) -> bool {
+        flags_port::parent_has_flag(self.world, self.e(this), f)
+    }
+
+    fn BaseEntity__HasChild(&mut self, this: H, c: H) -> bool {
+        hierarchy_port::has_child(self.world, self.e(this), self.e(c))
+    }
+
+    fn BaseEntity___OwnerID_k__BackingField(&mut self, this: H) -> u64 {
+        crate::deployable::signs::access::owner(self.world, self.e(this))
+    }
+
+    fn set_BaseEntity___OwnerID_k__BackingField(&mut self, this: H, v: u64) {
+        let e = self.e(this);
+        crate::deployable::signs::access::set_owner(self.world, e, v);
+    }
+
+    /// Virtual: BasePlayer's override, else BaseCombatEntity's.
+    fn BaseEntity__MaxHealth(&mut self, this: H) -> f32 {
+        let e = self.e(this);
+        if self.world.get::<crate::entity::player::Player>(e).is_some() {
+            crate::entity::player_held::max_health(self.world, e)
+        } else {
+            crate::combat::health_port::max_health(self.world, e)
+        }
+    }
+}
+
+impl T_UnityEngine_Object for EcsCx<'_> {
+    fn UnityEngine_Object__op_Equality(&mut self, x: H, y: H) -> bool {
+        match (self.alive(x), self.alive(y)) {
+            (false, false) => true,
+            (true, true) => x == y,
+            _ => false,
+        }
+    }
+
+    fn UnityEngine_Object__op_Inequality(&mut self, x: H, y: H) -> bool {
+        !self.UnityEngine_Object__op_Equality(x, y)
+    }
+
+    fn UnityEngine_Object__op_Implicit(&mut self, exists: H) -> bool {
+        self.alive(exists)
+    }
+}
+
+impl T_UnityEngine_Time for EcsCx<'_> {
+    fn UnityEngine_Time__get_time(&mut self) -> f32 {
+        self.world.resource::<crate::sim::SimTime>().seconds()
+    }
+}
+
+impl T_BaseMonoBehaviour for EcsCx<'_> {
+    /// A log line: no state (the hand ports log nothing either).
+    fn BaseMonoBehaviour__LogEntry__RustLog_EntryType_System_Int32_System_String_System_Single__System_Single(&mut self, _this: H, _log: i32, _level: i32, _fmt: H, _arg1: f32) {}
+}

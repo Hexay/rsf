@@ -259,6 +259,24 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 26: ai9-bears recaptured with the Wolf2FSM roam home (data)
+
+- Capture: private clone 26139947-gen2fsm, `BOTFARM_REPRO_RUN=gen2fsm-ai9`, push 25's tap, stag/boar/
+  polarbear killed over RCON just before each `repro run data/repro/hunt-bears.txt --reset`. Three runs:
+  r1 no bear death; r2 1 bear (+3 boars), Wolf2 Roam home 72/72; r3 0 bears. Pinned r2 (coordinator:
+  one bear death plus wolf homes is enough).
+- Pinned in the private root out/gen2fsm/stage-ai9 (own out/regress, data/regress) with master
+  3f79bf0d0's binary, `RSF_REGRESS_FRAME_GRID=1` (then `frame_grid = true`, as the old entry): 30/90
+  differ, 32 state≠, 13 causes. det-twice: 0 of 1 differ (out/gen2fsm/det-ai9).
+- Install: out/gen2fsm/recap/install-ai9-bears-r2.sh (coordinator, before the wave's regress).
+- A/B (scratch wolf-ai9.sh, master binary; out/gen2fsm/wolf-ai9/), aicmp:
+  - old off 98/142 states, roams 51/57; old `+rsf.wolf.live 1` 119/178, 58/65.
+  - new off 216/245, 108/109; new on 254/292, 119/120.
+  - Wolves' own aicmp lines: old 2 wolves 21/36 states, roam Δ 7/8 (27878's 25.17 m: no home);
+    new 4 wolves 34/47, roam Δ 9/9 at 0.00.
+  - Left on the new capture: strays (26185 Roam 3.5 m, 26186/26187 Approach 2.7 m) and 26188's
+    state times running ~0.5 s early (1/7 matched).
+
 ## Push 25 (0ae339747): HerdTap roam home for every Gen2 FSM (tap only)
 
 - HerdTap.cs `RoamOf`: the FSM's public `roam` field (BasicAnimalFsm, CritterAnimalFSM, Wolf2FSM,
