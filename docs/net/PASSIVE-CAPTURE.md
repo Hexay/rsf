@@ -10,7 +10,8 @@ Vectors for wired, tagged methods with no vector, captured during an existing va
    writes any missing rsre packets, and generates one `save = true` vector probe per fn with
    `cap = 2` (per second) and `max = 24` (per arm). Packets rsre can't build go to `packet-failed.txt`.
 2. Arm it on a running vanilla: `botfarm repro run <script> --probes $OUT/probes.toml` (PROBES.md
-   § Re-arming a running vanilla), or `repro up --probes`. Take `probe.jsonl` from the window (`r<n>/`).
+   § Re-arming a running vanilla). Don't use `repro up --probes`: see § Gotchas. Take `probe.jsonl`
+   from the window (`r<n>/`).
 3. Extract into a private dir: `cargo run --release -p rsf-vectors --bin vectors -- r<n>/probe.jsonl
    --out <dir> --cap 24 --per-shape 2`.
 4. Bench: `RSF_VECTORS_DIR=<abs dir> RSF_VECTORS_STATUS=<file> cargo test --profile sim -p rsf-server
@@ -21,26 +22,39 @@ Vectors for wired, tagged methods with no vector, captured during an existing va
 
 `max` is off unless a probe sets it; without it the tap's bytes are unchanged (PROBES.md § Caps).
 
-## Measured: repro gather, 2026-11-24 (26139947, bigmap)
+## Measured: repro gather (26139947, bigmap)
 
-The same window ran twice (`data/repro/gather.txt --reset --seed 1`), once without probes and once with them.
+Each session ran the same window twice (`data/repro/gather.txt --reset --seed 1`), once without
+probes and once with them. Probes: 1,416 unvectored fns, 114 of them hot (> 2M calls/h); 1,302
+probes patched 1,533 methods.
 
-- Probes: 1,416 unvectored fns, 114 of them hot (> 2M calls/h). 1,302 probes patched 1,533 methods.
-- Arming took about 194 s of wall time before the window (`rsf.probes`, one-off per arm).
-- Play phase: 89.5 s with probes against 86.4 s without (+3.6 %). Vanilla CPU over the whole run,
-  including arming: 309 s against 64 s.
-- Tap: 13,836 records, 370 MB, 21.5 s of probe time. 1.15M calls were maxed and 165k capped.
-- Extract: 597 fns gained vectors (2,811 vectors, 112 MB). None overlaps an existing vector file.
-- Bench (rsf-server): 14 fns pass with no fail, 67 fail, and 516 are skip-only.
-  - The failures are 252 vectors. 28 of the first fails are `basePlayer.loadingTimeout` off by
-    2–68 ulps (a `RealTimeUntil`, saved by `BasePlayer.Save`; see § Gotchas).
-  - Skips: `pre <field>: not settable` (980 vectors), `no invoker (signature)` (446),
-    `not ported` (410; some of these are ported in other crates, whose benches don't read
-    `RSF_VECTORS_DIR`), and arg/signature gaps.
-- The fns with an outcome (81 fns, 0.9 MB) are the install candidate. The skip-only files are
-  mostly large `pre` graphs: `BaseNetworkable.Spawn` alone is 34 MB.
+| | 2026-11-24 | 2026-11-25 (installed) |
+|---|---|---|
+| Arming (`rsf.probes`, once per arm) | ~194 s | ~173 s (box load ~7) |
+| Play phase, without → with probes | 86.4 → 89.5 s (+3.6 %) | 86.8 → 98.6 s (+14 %) |
+| Vanilla CPU over the run (arming included) | 64 → 309 s | 85 → 244 s |
+| Tap: lines, bytes, probe time | 13,836, 370 MB, 21.5 s | 95,852, 372 MB, 14.6 s |
+| Fns with vectors (none overlaps an existing file) | 597 | 607 (2,603 vectors, 116 MB) |
+| Bench: pass with no fail / any fail / skip-only | 14 / 67 / 516 | 82 / 49 / 476 |
+
+- The second session's tap writes the skip line of a callee past `max` under an open record. The
+  first dropped those, which showed up as false `vanilla none ours X` callee fails. Its bench also had
+  the Save chain msg and unmodelled-pre rules (PROBES.md § Vectors), and `loadingTimeout` excluded.
+- Installed: `data/vectors/server/passive-gather/`, the 131 fns with a pass or a fail (2.6 MB). Its
+  `known.txt` names each fail's class. The skip-only files are mostly large `pre` graphs
+  (`BaseNetworkable.Spawn` alone is 34 MB).
+- The second capture's skips: arg not recorded (427 vectors), no invoker (397), signature (327),
+  not ported (319), pre field not settable (297).
 
 ## Gotchas
+
+- Arm after load, never at boot. At boot, the probes' prefixes throw NullReferenceException in
+  `BaseNetworkable.Spawn` during `SaveRestore.Load` ("Error loading save") and in
+  `DecorComponentEx.ApplyDecorComponents`, and the boot never finishes (2026-11-25).
+
+- Export a private `TAP_BIN` for any non-master tap build (`botfarm repro up` and tools/tap-run.sh
+  default to the shared `out/tap-bin/<build>`). msbuild re-copies only a newer DLL, so a stray build
+  there gets deployed by every worktree whose tap obj is older.
 
 - `botfarm repro` stages libsteam from `target/sim/build`, which is empty when cargo's build dir
   is elsewhere (`CARGO_BUILD_BUILD_DIR`). Copy it from `<build dir>/sim/build/steamworks-sys-*/out/`

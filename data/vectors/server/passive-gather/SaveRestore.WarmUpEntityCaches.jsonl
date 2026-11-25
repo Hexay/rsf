@@ -1,0 +1,2 @@
+{"fn":"SaveRestore.WarmUpEntityCaches","ent":null,"args":{"isBlocking":true},"ret":null,"pre":{"nodes":[],"s":{"ConVar.Server.saveframebudget":5},"clk":["0x42db7000","0x439bd1aa",84623],"rrt":"0x439bd1aa","dt":"0x3d800000"},"post":{"nodes":[],"s":{}},"calls":[],"src":"r2#6788"}
+{"fn":"SaveRestore.WarmUpEntityCaches","ent":null,"args":{"isBlocking":true},"ret":null,"pre":{"nodes":[],"s":{"ConVar.Server.saveframebudget":5},"clk":["0x434e4bd0","0x43cd95ec",107187],"rrt":"0x43cd95ec","dt":"0x3b800098"},"post":{"nodes":[],"s":{}},"calls":[],"src":"r2#1449406"}

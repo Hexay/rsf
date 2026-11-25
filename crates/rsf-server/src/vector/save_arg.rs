@@ -56,19 +56,33 @@ pub fn disconnect_viewers(world: &mut World, kept: &dyn Fn(Entity) -> bool) {
 }
 
 /// A Save's `info`: the recorded SaveInfo, else (older vectors) a disk save at the bench clock.
+fn save_info(world: &World, v: &rsf_vectors::Vector) -> Result<SaveInfo, String> {
+    let clock = world.resource::<crate::sim::SimTime>();
+    let Some(info) = v.save_info() else { return Ok(SaveInfo::disk(clock.seconds(), clock.frame)) };
+    let for_disk = info.get("forDisk").and_then(Value::as_bool).ok_or("info.forDisk: not a bool")?;
+    let time = info.get("time").and_then(f32::from_value).ok_or("info.time: not recorded")?;
+    let frame = info.get("frame").and_then(Value::as_u64).ok_or("info.frame: not recorded")?;
+    let for_connection = match viewer_id(info) {
+        None => SaveInfo::NO_CONNECTION,
+        Some(id) => ConnId(BENCH_CONN + id.ok_or("info.forConnection: no player")?),
+    };
+    Ok(SaveInfo { for_connection, time, frame, for_disk })
+}
+
 impl FromProbe for SaveInfo {
     fn from_probe(cx: &mut Cx, _: &str) -> Result<Self, String> {
-        let clock = cx.world.resource::<crate::sim::SimTime>();
-        let Some(info) = cx.v.save_info() else { return Ok(Self::disk(clock.seconds(), clock.frame)) };
-        let for_disk = info.get("forDisk").and_then(Value::as_bool).ok_or("info.forDisk: not a bool")?;
-        let time = info.get("time").and_then(f32::from_value).ok_or("info.time: not recorded")?;
-        let frame = info.get("frame").and_then(Value::as_u64).ok_or("info.frame: not recorded")?;
-        let for_connection = match viewer_id(info) {
-            None => SaveInfo::NO_CONNECTION,
-            Some(id) => ConnId(BENCH_CONN + id.ok_or("info.forConnection: no player")?),
-        };
-        Ok(Self { for_connection, time, frame, for_disk })
+        save_info(cx.world, cx.v)
     }
+}
+
+/// Vanilla's recorded msg after an override holds its whole `base.Save` chain, while a port is one
+/// part of ours' flat `entity::save::save`. So a vector with a msg compares that whole save of
+/// `this` (`Observed::msg_chain`). None: no msg recorded, or `this` isn't a networkable.
+pub fn chain_msg(world: &World, v: &rsf_vectors::Vector) -> Option<Vec<u8>> {
+    v.msg.as_ref()?;
+    let e = super::net_entity(world, &Value::from(v.ent?)).ok()??;
+    let info = save_info(world, v).ok()?;
+    crate::entity::save::save(world, e, info)?.to_bytes().ok()
 }
 
 /// A Load's `disk`/`msg`: the LoadInfo's record. A Save's `msg`: the SaveInfo's entry msg, else

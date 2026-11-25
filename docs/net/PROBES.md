@@ -296,6 +296,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `data/vectors/server/<system>/`; filter `RSF_VECTORS=<T.M>`, `RSF_VECTORS_SHUFFLE=<seed>` (order
   leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
   awake players), invokers come from `#[hit]`/`#[port]`; post is compared as save-proto leaves.
+  A Save vector's recorded msg is compared with ours' whole save of `this` (`Observed::msg_chain`).
+  A pre field ours doesn't model runs anyway: a pass stands, a fail skips (`Observed::unmodelled`).
   A component `this` records its host's net id: the part type implements `probe::ProbeHost`, its
   lender sets `probe::host_scope` (`with_heli`, the bench); an instance method without a part param
   takes `#[hit(host = true)]`. The bench keeps the static colliders (each vector's entities drop

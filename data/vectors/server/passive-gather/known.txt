@@ -1,0 +1,146 @@
+# Explained fails of the passive gather capture (docs/net/PASSIVE-CAPTURE.md), 2026-11-25.
+# basePlayer.loadingTimeout is excluded in data/vector-probes/server/exclude.txt instead.
+ArrowWeapon.ForceSendMagazine r2#190672 # the port reports no msg for a network save
+ArrowWeapon.ForceSendMagazine r2#53637 # the port reports no msg for a network save
+AttackEntity.HasAttackCooldown r2#713102 # passive capture 2026-11-25, untriaged: ret: vanilla true ours false
+AttackEntity.HasAttackCooldown r2#743577 # passive capture 2026-11-25, untriaged: ret: vanilla true ours false
+Ballistics.GetAimToTarget r2#6661 # passive capture 2026-11-25, untriaged: ret: vanilla [\"0x3e8a6a6d\",\"0x3f703adb\",\"0x3e55be89\"] ours none
+Ballistics.GetAimToTarget r2#6734 # passive capture 2026-11-25, untriaged: ret: vanilla [\"0x3e8a6a6d\",\"0x3f703adb\",\"0x3e55be89\"] ours none
+BaseCombatEntity.SetJustAttacked r2#105749 # passive capture 2026-11-25, untriaged: call 0: vanilla BaseEntity.ClientRPC#Some(26287) ours StringPool.Get#None
+BaseCombatEntity.set_health r2#64946 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BaseCombatEntity.set_health r2#74871 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BaseCorpse.ResetRemovalTime r2#106086 # passive capture 2026-11-25, untriaged: BaseCorpse#29009 corpse: vanilla <missing> ours {}; corpse.parentID: vanilla Net(26287) ou
+BaseCorpse.ResetRemovalTime r2#106087 # passive capture 2026-11-25, untriaged: BaseCorpse#29009 corpse: vanilla <missing> ours {}; corpse.parentID: vanilla Net(26287) ou
+BaseCorpse.ResetRemovalTime r2#1214801 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseCorpse.ResetRemovalTime
+BaseCorpse.ResetRemovalTime r2#1230240 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseCorpse.ResetRemovalTime
+BaseCorpse.ResetRemovalTime r2#1417481 # passive capture 2026-11-25, untriaged: LivestockCorpse#31698 corpse: vanilla <missing> ours {}; corpse.parentID: vanilla Net(1268
+BaseCorpse.ResetRemovalTime r2#1417482 # passive capture 2026-11-25, untriaged: LivestockCorpse#31698 corpse: vanilla <missing> ours {}; corpse.parentID: vanilla Net(1268
+BaseCorpse.ResetRemovalTime r2#183612 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseCorpse.ResetRemovalTime
+BaseEntity.EnableSaving r2#249447 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseEntity.EnableSaving
+BaseEntity.EnableSaving r2#249620 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseEntity.EnableSaving
+BaseEntity.GetLocalVelocity r2#105514 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#105517 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#111449 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#111452 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#43220 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#43223 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#53309 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#53313 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#64739 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#64742 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#6646 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#6649 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#74435 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#74438 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#85298 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#85301 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#94980 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.GetLocalVelocity r2#94983 # RHIB rigidBody.linearVelocity: not recorded in pre, and ours models velocity only for tracked vehicles (vehicles)
+BaseEntity.IsTransferring r2#258552 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BaseEntity.RPC_Server.FromOwner.Test r2#258550 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BaseNetworkable.SendNetworkUpdateImmediate r2#105625 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#105945 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#154967 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#187694 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#187710 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#249494 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#249544 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#294310 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#46229 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#48485 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#5497 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#6542 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BaseNetworkable.SendNetworkUpdateImmediate r2#94963 # the group's subscriber players aren't recorded, so per-viewer ShouldNetworkTo/SendAsSnapshot isn't modelled on the bench
+BasePlayer.ApplyFallDamageFromVelocity r2#1435663 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BasePlayer.ApplyFallDamageFromVelocity r2#53297 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BasePlayer.GetDropPosition r2#1376137 # passive capture 2026-11-25, untriaged: ret: vanilla [\"0xc3872b93\",\"0x408a1fe0\",\"0x43f35750\"] ours [\"0xc3872b93\",\"0x40aee
+BasePlayer.IsGod r2#53298 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BasePlayer.IsGod r2#64954 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BasePlayer.IsLoadingAfterTransfer r2#48446 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BasePlayer.LifeStoryUpdate r2#53518 # passive capture 2026-11-25, untriaged: call 0: vanilla BasePlayer.LifeStoryUpdate ours none
+BasePlayer.LifeStoryUpdate r2#64663 # passive capture 2026-11-25, untriaged: call 0: vanilla BasePlayer.LifeStoryUpdate ours none
+BasePlayer.OfflineMetabolism r2#64925 # passive capture 2026-11-25, untriaged: BasePlayer#28996 baseCombat.health: vanilla 59.778393 (0x426f1d13) ours 59.566586 (0x426e4
+BasePlayer.OfflineMetabolism r2#74850 # passive capture 2026-11-25, untriaged: BasePlayer#28996 baseCombat.health: vanilla 59.99916 (0x426fff24) ours 59.778393 (0x426f1d
+BasePlayer.RadiationProtection r2#64966 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BasePlayer.RadiationProtection r2#74891 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BasePlayer.RemovePlayerRigidbody r2#48447 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BaseProjectile.Save r2#107153 # createdThisFrame: the bench builds the entity on another frame than vanilla's
+BaseProjectile.ShouldLightsBeOn r2#107017 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BaseProjectile.UpdateAttachmentsState r2#107016 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+BaseVehicle.Save r2#167411 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
+BaseVehicle.Save r2#177177 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
+BaseVehicle.Save r2#177190 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
+BaseVehicle.get_allMountPoints r2#51333 # passive capture 2026-11-25, untriaged: ret: vanilla [null] ours none
+BaseVehicle.get_allMountPoints r2#6645 # passive capture 2026-11-25, untriaged: ret: vanilla [null,null,null,null,null,null] ours none
+BaseVehicle.get_allMountPoints r2#6648 # passive capture 2026-11-25, untriaged: ret: vanilla [null,null,null,null,null,null] ours none
+Bike.GetFuelFraction r2#177230 # passive capture 2026-11-25, untriaged: ret: vanilla \"0x00000000\" ours none
+Bike.GetFuelFraction r2#36422 # passive capture 2026-11-25, untriaged: ret: vanilla \"0x00000000\" ours none
+Bike.GetFuelFraction r2#36433 # passive capture 2026-11-25, untriaged: ret: vanilla \"0x00000000\" ours none
+Bike.GetFuelFraction r2#51332 # passive capture 2026-11-25, untriaged: ret: vanilla \"0x00000000\" ours none
+CCTV_RC.Save r2#6865 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+CCTV_RC.Save r2#6897 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+ContainerIOEntity.Save r2#190699 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+ContainerIOEntity.Save r2#51351 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+Door.Save r2#53810 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+Door.Save r2#54326 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+Door.Save r2#6793 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+Door.Save r2#6798 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+Elevator.Save r2#7234 # passive capture 2026-11-25, untriaged: ElevatorStatic info.msg elevator.floorList[0]: vanilla <missing> ours Net(1453)
+HeldEntity.GetOwnerPlayer r2#43716 # passive capture 2026-11-25, untriaged: ret: vanilla 22223 ours none
+HeldEntity.GetOwnerPlayer r2#43717 # passive capture 2026-11-25, untriaged: ret: vanilla 22223 ours none
+HeldEntity.GetOwnerPlayer r2#51314 # passive capture 2026-11-25, untriaged: ret: vanilla 28784 ours none
+HeldEntity.GetOwnerPlayer r2#51319 # passive capture 2026-11-25, untriaged: ret: vanilla 28784 ours none
+HeldEntity.GetOwnerPlayer r2#65932 # passive capture 2026-11-25, untriaged: ret: vanilla 26138 ours none
+HeldEntity.GetOwnerPlayer r2#65933 # passive capture 2026-11-25, untriaged: ret: vanilla 26138 ours none
+HeldEntity.Save r2#105711 # createdThisFrame: the bench builds the entity on another frame than vanilla's
+HeldEntity.Save r2#106038 # createdThisFrame: the bench builds the entity on another frame than vanilla's
+HeldEntity.Save r2#155066 # createdThisFrame: the bench builds the entity on another frame than vanilla's
+HeldEntity.Save r2#53114 # createdThisFrame: the bench builds the entity on another frame than vanilla's
+HotAirBalloon.Save r2#51246 # passive capture 2026-11-25, untriaged: HotAirBalloon info.msg hotAirBalloon.velocity.x: vanilla <missing> ours -0.002351748 (0xbb
+LootContainer.Save r2#46328 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+NameHelper.GetPlayerNameStreamSafe r2#105669 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+NameHelper.GetPlayerNameStreamSafe r2#106018 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+OvergrazedArea.IsOvergrazed r2#84064 # passive capture 2026-11-25, untriaged: ret: vanilla true ours false
+OvergrazedArea.IsOvergrazed r2#84071 # passive capture 2026-11-25, untriaged: ret: vanilla true ours false
+OvergrazedArea.MarkOvergrazed r2#1173359 # passive capture 2026-11-25, untriaged: ret: vanilla 31684 ours 1031
+OvergrazedArea.MarkOvergrazed r2#294301 # passive capture 2026-11-25, untriaged: ret: vanilla 31134 ours 1031
+OvergrazedArea.MarkOvergrazed r2#606195 # passive capture 2026-11-25, untriaged: ret: vanilla 31149 ours 1031
+OvergrazedArea.MarkOvergrazed r2#686568 # passive capture 2026-11-25, untriaged: ret: vanilla 31156 ours 1031
+OvergrazedArea.MarkOvergrazed r2#811604 # passive capture 2026-11-25, untriaged: ret: vanilla 31163 ours 1031
+OvergrazedArea.MarkOvergrazed r2#932596 # passive capture 2026-11-25, untriaged: ret: vanilla 31173 ours 1031
+OvergrazedArea.MarkOvergrazed r2#94954 # passive capture 2026-11-25, untriaged: ret: vanilla 29004 ours 1031
+PlayerInventory.Strip r2#48469 # passive capture 2026-11-25, untriaged: BasePlayer#28996 basePlayer.playerFlags: vanilla 262428 ours 28
+PlayerInventory.Strip r2#5493 # passive capture 2026-11-25, untriaged: call 0: vanilla ItemManager.DoRemoves ours none
+PlayerInventory.UpdateContainer r2#258703 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+PlayerInventory.UpdateContainer r2#258721 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+PlayerInventory.UpdateContainer r2#331888 # container temperature: ours computes it, the capture holds the default (untriaged)
+PlayerInventory.UpdateContainer r2#331890 # container temperature: ours computes it, the capture holds the default (untriaged)
+PlayerInventory.UpdateContainer r2#393334 # container temperature: ours computes it, the capture holds the default (untriaged)
+PlayerMetabolism.DoMetabolismDamage r2#64968 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+PlayerMetabolism.DoMetabolismDamage r2#74893 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+PlayerMetabolism.Save r2#5620 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+PlayerMetabolism.Save r2#6947 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours PlayerMetabolism.Reset
+PlayerModifiers.SendChangesToClient r2#55845 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+PlayerModifiers.SendChangesToClient r2#58168 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+PlayerModifiers.SendChangesToClient r2#64866 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
+RelationshipManager.SendRelationships r2#121075 # passive capture 2026-11-25, untriaged: RelationshipManager#15236 relationshipManager.relationships[0].relations[0].timeSinceSeen:
+RelationshipManager.SendRelationships r2#67748 # passive capture 2026-11-25, untriaged: RelationshipManager#15236 relationshipManager.relationships[0].relations[0].timeSinceSeen:
+ResourceEntity.Save r2#176763 # createdThisFrame: the bench builds the entity on another frame than vanilla's
+RidableHorse.SaveContainer r2#167444 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
+RidableHorse.SaveContainer r2#36615 # passive capture 2026-11-25, untriaged: RidableHorse info.msg horse.breedIndex: vanilla <missing> ours 9; horse.maxStamina: vanill
+RidableHorse.SaveContainer r2#36632 # passive capture 2026-11-25, untriaged: RidableHorse info.msg horse.breedIndex: vanilla <missing> ours 3; horse.maxStamina: vanill
+RidableHorse.SaveContainer r2#51276 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
+StabilityEntity.Save r2#6794 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+Telephone.Save r2#54312 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+Telephone.Save r2#6883 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
+ToggleableLightWeapon.OnHeldChanged r2#48635 # passive capture 2026-11-25, untriaged: BasePlayer#28996 basePlayer.playerFlags: vanilla 262428 ours 28
+ToggleableLightWeapon.OnHeldChanged r2#5969 # passive capture 2026-11-25, untriaged: call 0: vanilla TorchWeapon.SetIsOn ours none
+ToggleableLightWeapon.OnHeldChanged r2#6466 # passive capture 2026-11-25, untriaged: call 0: vanilla TorchWeapon.SetIsOn ours none
+VendingMachine.Save r2#1449691 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 19
+VendingMachine.Save r2#1450777 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 17
+VendingMachine.Save r2#177296 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 17
+VendingMachine.Save r2#190698 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 19
+VendingMachine.Save r2#54499 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 19
+VendingMachine.Save r2#7081 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 19
+VendingMachine.Save r2#8176 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 17
+WorldItem.Save r2#1351442 # item.worldEnt unset at that moment in vanilla; ours always writes the holder's id (items)

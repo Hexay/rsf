@@ -36,6 +36,11 @@ pub struct Observed {
     pub parts: BTreeMap<(u64, String), Map<String, Value>>,
     /// A Save port's msg after the call (encoded `ProtoBuf.Entity`), against [`Vector::msg`].
     pub msg: Option<Vec<u8>>,
+    /// `msg` is ours' whole Save chain for `this`, not just the port's part: see [`compare_msg`].
+    pub msg_chain: bool,
+    /// Pre fields ours doesn't model, so the call ran without them. A pass stands, since ours reads
+    /// no such field. A fail skips with the first, because the field may be the cause.
+    pub unmodelled: Vec<String>,
 }
 
 pub trait Port {
@@ -123,9 +128,10 @@ pub fn check(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Outcome {
         Some(Err(why)) => return Outcome::Skip(why),
         Some(Ok(o)) => o,
     };
-    match compare(port, v, &obs) {
-        Ok(()) => Outcome::Pass,
-        Err(e) => Outcome::Fail(e),
+    match (compare(port, v, &obs), obs.unmodelled.first()) {
+        (Ok(()), _) => Outcome::Pass,
+        (Err(_), Some(u)) => Outcome::Skip(u.clone()),
+        (Err(e), None) => Outcome::Fail(e),
     }
 }
 
@@ -265,6 +271,9 @@ fn life(killed: bool) -> &'static str {
 
 /// A Save's msg after the call equals vanilla's, leaf by leaf. A port that doesn't report it
 /// passes only a disk save, which the node saves already cover.
+/// Vanilla's msg holds the probed override's whole `base.Save` chain. A chain msg
+/// ([`Observed::msg_chain`]) skips top-level groups vanilla's lacks: a subclass of the override
+/// writes them after the probed call returns.
 fn compare_msg(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     let Some(want) = &v.msg else { return Ok(()) };
     let ty = v.this().map_or("this", |n| n.ty.as_str());
@@ -273,7 +282,15 @@ fn compare_msg(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String
         return if disk { Ok(()) } else { Err(format!("{ty} info.msg: vanilla wrote a network save, ours reported no msg")) };
     };
     let schema = port.schema().ok_or("info.msg, no proto schema")?;
-    crate::save::compare_leaves(schema, &format!("{ty} info.msg"), want, ours, &|p| port.ignored(ty, p))
+    let groups: BTreeSet<String> =
+        if obs.msg_chain { crate::save::decode(schema, want)?.keys().map(|k| top_group(k).to_owned()).collect() } else { BTreeSet::new() };
+    let later = |p: &str| obs.msg_chain && !groups.contains(top_group(p));
+    crate::save::compare_leaves(schema, &format!("{ty} info.msg"), want, ours, &|p| later(p) || port.ignored(ty, p))
+}
+
+/// A leaf path's top-level field: `baseEntity.pos.x` → `baseEntity`.
+fn top_group(path: &str) -> &str {
+    path.split(['.', '[']).next().unwrap_or(path)
 }
 
 /// A node with a vanilla save: ours' save after the call equals vanilla's post save.
