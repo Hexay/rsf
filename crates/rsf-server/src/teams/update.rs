@@ -21,11 +21,13 @@ const PERIOD: f32 = 4.0;
 const PERIOD_RANDOM: f32 = 1.0;
 const FIRST: f32 = 1.0;
 
-/// The player's pending team invokes, sim seconds.
+/// The player's pending team invokes, sim seconds, and the frame each was registered on.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct TeamInvokes {
     delayed: Option<f32>,
     periodic: Option<f32>,
+    delayed_reg: u64,
+    periodic_reg: u64,
 }
 
 /// `entity.ClientRPC(RpcTarget.Player(name, player), args)` on the player itself.
@@ -164,8 +166,8 @@ pub fn on_enter_game(world: &mut World, player: Entity) {
     if crate::populate::rejoin::rejoining(world) {
         return;
     }
-    let at = world.resource::<SimTime>().seconds() + FIRST;
-    edit_invokes(world, player, |i| i.delayed = Some(at));
+    let (at, reg) = (world.resource::<SimTime>().seconds() + FIRST, world.resource::<SimTime>().frame);
+    edit_invokes(world, player, |i| (i.delayed, i.delayed_reg) = (Some(at), reg));
 }
 
 /// port: BasePlayer.EndSleeping's `InvokeRandomized(TeamUpdate, 1f, 4f, 1f)` (StartSleeping
@@ -175,23 +177,36 @@ pub fn on_enter_game(world: &mut World, player: Entity) {
 pub fn on_end_sleeping(world: &mut World, player: Entity) {
     let lockstep = world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>();
     if MAX_TEAM_SIZE > 0 && !lockstep {
-        let at = world.resource::<SimTime>().seconds() + FIRST;
-        edit_invokes(world, player, |i| i.periodic = Some(at));
+        let (at, reg) = (world.resource::<SimTime>().seconds() + FIRST, world.resource::<SimTime>().frame);
+        edit_invokes(world, player, |i| (i.periodic, i.periodic_reg) = (Some(at), reg));
     }
 }
 
-/// Runs the due team invokes.
+/// Runs the due team invokes in vanilla's InvokeHandler list order — registration order, then net
+/// id — never query order. TODO(exact): another invoke's swap-remove moves one in vanilla's list.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let due: Vec<(Entity, TeamInvokes)> =
-        crate::entity::net_cached::with_query::<(Entity, &TeamInvokes), (), _>(world, |q, world| q.iter(world).map(|(e, t)| (e, *t)).collect());
-    for (e, t) in due {
+    let all: Vec<(Entity, TeamInvokes, u64)> = crate::entity::net_cached::with_query::<(Entity, &TeamInvokes), (), _>(world, |q, world| {
+        q.iter(world).map(|(e, t)| (e, *t, world.get::<Networkable>(e).map_or(u64::MAX, |n| n.id.0))).collect()
+    });
+    let mut due: Vec<((u64, u64), Entity, bool)> = Vec::new();
+    for (e, t, id) in all {
         if t.delayed.is_some_and(|at| now >= at) {
+            due.push(((t.delayed_reg, id), e, false));
+        }
+        if t.periodic.is_some_and(|at| now >= at) {
+            due.push(((t.periodic_reg, id), e, true));
+        }
+    }
+    due.sort_by_key(|d| d.0);
+    for (_, e, periodic) in due {
+        if !periodic {
             edit_invokes(world, e, |i| i.delayed = None);
             let team = current_team(world, e);
             update_team(world, e, team);
+            continue;
         }
-        let Some(at) = t.periodic.filter(|&at| now >= at) else {
+        let Some(at) = world.get::<TeamInvokes>(e).and_then(|t| t.periodic).filter(|&at| now >= at) else {
             continue;
         };
         if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
