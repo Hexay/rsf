@@ -8,6 +8,7 @@ pub mod balloon_ground;
 pub mod base_vehicle;
 pub mod boat_load;
 mod car_body_vector;
+pub mod car_sync;
 pub mod car_damage;
 mod car_damage_vector;
 pub(crate) mod car_pose_vector;

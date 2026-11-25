@@ -42,12 +42,34 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
 - Push 5: `entity/bot_colliders.rs::server_update_bots` (BotColliderWorkQueue.RunJob / ServerUpdateBots), pure
   extract. A/B vs out/bin/e42547c61: 228 entries, only coverage.json differs (the new fn), state 0 diffs.
 
+- Push 6 (05645e671, 9e626e573): extracted + wired AutoTurret.PeacekeeperMode / OfflineTick, MLRS
+  get_HasAimingModule / get_IsFiringRockets / CanBeUsed (wires rsf-vehicle air_misc_port `mlrs_can_be_used`),
+  MotorRowboat.get_IsDying, PuzzleReset.get_canUseRadiationReset / GetResetSpacing (+ Cfg
+  `scaleWithServerPopulation`, false on all 67 truth resets), ModularCarGarage.get_PlayerObstructingLift;
+  field tags (garage occupant props, GrowableGene Type/PreviousType, AutoTurret nextShotTime,
+  VehicleModuleEngine.IsUsable, DensitySpawnPopulation TargetDensity/GetSpawnPosOverride).
+  A/B vs out/bin/3f79bf0d0 (control A/A 0 DIFF): 227 entries differ only in coverage.json + 65 det-spawns
+  `site` lines (ai6-roam: animal/mod.rs:42→43, push 1–5's `swim_tick` mod line), state 0 diffs.
+  ai9-bears MISSING on both sides: out/regress/ai9-bears re-pinned by the wolf line (95a5302ad, not yet on master).
+- Census survey (`<scratchpad>/navwire/live.py` = unported types live in a wave's coverage.json, `real.py` =
+  marks names with no snake_case fn / dotted mention): most remaining live rows are ported-but-untagged.
+  Genuinely unported and live: BaseEntity.UpdateNetworkGroup's override (regroup.rs ports only the base
+  branch: global broadcast, parent inherit, Limbo, RoomOcclusion branches are inlined/approximated),
+  PlayerHelicopter VehicleFixedUpdate (body not simulated), BasePlayer.ServerUpdateParallel family.
+
 ## Left
 
 - SwimmingNPC.ServerSwim ported (animal/swim_tick.rs; truth npc_fields `SwimFields`), run only for swimmers
   with a live `animal::brain::Brain`: none today. Sea creatures are predator classes and `prefab_of` gives
   predators no brain (TODO there), and replays puppet the seen ones. Census: ServerSwim 8.9M vs UpdateDirection
   7.9k, so vanilla's unwatched swimmers sit deactivated; running ours without the FSM would move them forever.
+- Sea-state wiring scope (read 2026-11-25): rsf-ai has Drift (fsm/states/generic.rs), RoamWater and Deactivate
+  (animal/swimming_fsm.rs); SeaTurtleFSM.State_Flee is NOT ported (desiredDistance, diveBias, fleeRetreatSteps...).
+  Wiring = Body::{Drift, RoamWater, SwimDeactivate} in predator/bodies.rs `body()` (record keys from the FSM asset),
+  dispatch arms, `BodyEnv: SwimFsmEnv + DriftEnv`, and the server `Predator` impls. Host is a world-free snapshot
+  (animal/brain/host.rs): needs a `Swim` snapshot + write-back, flags via `Host::flags`, overall depth and
+  WaterClamp from `layers`, and `TerrainTexturing.GetCoarseVectorToShore` (no server port found: grep
+  coarse_vector_to_shore).
 - Next: the sea FSM states (Drift, RoamWater, Deactivate, TurtleFlee) in rsf-ai predator/dispatch.rs `unported()`
   (fix-gen2fsm's file; coordinator cleared the hunk). Bodies need SwimFsmEnv/DriftEnv on the predator host
   (rsf-ai animal/swimming_fsm.rs, fsm/states/generic.rs `Drift`). Inert until predator brains go live.

@@ -165,6 +165,47 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
   - Bench RSF_VECTORS=Hurt: 0 fail; 10 known lines, all the in-call re-derive (pre→post PxInvInertia/PxBody2WorldQ
     change inside the call: hurt-load 0/1/4/12–15/18, hurt-crude 136/158; mount_env TODO(exact)). Not claimable until
     step d: ModuleHurt keeps a TODO(exact) callee and known lines.
+- Push 6 (step d1, the in-call re-derive). Three native ports, each checked against UnityPlayer.so by an oracle line:
+  - `rigid::mass` = Unity's automatic update 0x15c2aa0 over PhysX's setMassAndUpdateInertia (0x1e6ea70 → 0x1e6e840,
+    computeMassAndInertia 0x1e6f1b0, PxDiagonalize). Trigger shapes skipped; the explicit COM; getMass = 1/invMass
+    (why the hook log shows setMass(44b9a001)). `mass-check` (`ma` lines, oracle_mass.c): 100k random bodies of
+    0–40 shapes, 0 differ; the 17 recorded ModuleHurt bodies, 0 differ.
+  - `rigid::shape_pose::box_local_pose` = BoxCollider's shape pose in its body (0xd65520: center through the
+    collider chain, the world rotation as a matrix, both into the body transform's frame, Shoemake back, lane-paired
+    norms). `pose-check` (`rp` lines, oracle_pose.c): 300k random chains incl. negative scales, 0 differ.
+    NpShape::setLocalPose (0x1ed4b30) normalizes q as setCMassLocalPose does.
+  - Found with CarPxHook's shape hook (a stub keeping the return address): each re-placed shape is
+    BoxCollider 0xd650a0 → command 0x1000000e → setLocalPose, then the Rigidbody update 0xd7a850. One mass round per
+    shape: the camper's two rounds are the bbq's two boxes (Collision, Art/kitchen_extractor_hood), round 1 with the
+    hood still at its old pose.
+  - Vector key `rigidBody.PxShapeOwners` (tools/tap PxShapes.Owners): per shape the owning entity, collider kind,
+    center and the transform levels below the entity. rsf-server vehicle/car_sync.rs: the camper's `set_child_pose`
+    queues the child (`Body::moved`); a sync (`add_explosion_force`, the probe's synced reads) re-places each queued
+    owner's shapes in getShapes order and re-derives after each (`Body::sync_moved`).
+  - GetAccumulatedForce/Torque read the body unsynced [inferred: vec-hurt-load#18's torque is in the frame before a
+    refresh that came after its AddExplosionForce; its Px keys and rigidBody.rotation are in the frame after].
+  - hurt-load / hurt-crude recaptured (the new key; PxShapes in the flags layout). Bench RSF_VECTORS=Hurt: 8 of the
+    10 known lines cleared (hurt-load's known.txt gone). Left: hurt-crude #136/#158, where the refresh deactivates a
+    fuel-tank conditional and 3 shapes leave the actor (50 → 47); ours has no shape removal yet.
+- Push 7 (step d1 rest, shape removal). The hook log (CarPxHook, now with each round's shape count) shows a
+  conditional going inactive inside `RefreshConditionals`: per collider one detach and one mass round
+  (#136: 50 → 49 → 48 → 47 in the tank 4015's refresh; #158: 47 → 46 in the cockpit-engine 4009's). The detach is
+  NpShapeManager::detachShape's `replaceWithLast`: post slots 30/33/38 = pre 48/49/47, removal order 33, 30, 38.
+  - Order: by conditional index, then by the collider's index in the conditional GameObject's
+    `GetComponentsInChildren<Collider>(true)`. PxShapeOwners now ends with every conditional that holds the collider,
+    nested ones included, with the collider's order under each. #158's single shape is Glass_COL (conditional 11),
+    nested under Front_B_COL (conditional 3).
+  - rsf-server conditionals/mod.rs `refresh_car`: each conditional left inactive → car_sync `conditional_off` →
+    `Body::remove_conditional_shapes` (`swap_remove` + `update_mass_distribution` per shape). That is a no-op when the
+    body holds none of the conditional's shapes, so a load-time refresh and duplicate conditionals (the fuel tank
+    lists the same 4 GameObjects twice) cost nothing. TODO(exact): activation re-attaching shapes.
+  - Found on the way: truth vehiclemodules.json had no 2module_fuel_tank def (VehicleModuleDump read defs only from
+    preset spawns, and no preset has the tank), so ours never refreshed the tank. The dumper now adds every
+    `module_entities` prefab from a lone spawn. Staged: out/car-sim/vehiclemodules.staged.json = the installed dump
+    + that one def; a full re-dump moves other modules' collider centres by 1–2 ulp (spawn order) and reshuffles
+    `cars`.
+  - hurt-load / hurt-crude recaptured (the new tags). Bench RSF_VECTORS=Hurt on the staged dump: 144 pass, 2 known
+    (#48/#97, Vis order), 0 fail. On the installed dump: #158 passes, #136 is known until the install.
 
 ## Files read
 
@@ -181,8 +222,11 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
 Steps 1–3c done (pushes 2–5). Capture: scratchpad car-sim/capture.sh under `locked.sh vanilla` (clone
 rust-builds/26139947-car-sim, port 29560, TAP_BIN out/car-sim/tap-bin); hurt-load needs the private save + .map in
 out/car-sim/veh26r6 (tap-run copies both). Regenerate tomls with `probes-gen --fns` in the HEAD toml's fn order.
-- Step d1: Unity's automatic mass/inertia from the shape list (two setCMassLocalPose rounds per sync, § Push 4):
-  port it, run it at add_explosion_force's sync, clear the 10 known lines, then claim ModularCar.ModuleHurt and
-  BaseVehicleModule.Hurt.
+- Step d1 claim: once the staged vehiclemodules.json is installed (a merge-wave data install, full A/B: a fuel-tank
+  car's module now has conditionals and colliders), drop hurt-crude #136 from known.txt. Before claiming
+  ModularCar.ModuleHurt / BaseVehicleModule.Hurt, settle the TODO(exact)s on their path: car_sync `mark_moved` (only
+  the camper's child poses queue) and `conditional_off` (no re-attach on activation).
+- Queued (census handover): BaseEntity.GetLocalVelocity on RHIBs (data/vectors/server/passive-gather, 18 known):
+  BaseVehicle's `rigidBody.linearVelocity`, needs the probe key, a setter and a body velocity.
 - Step d2: integration, then WheelCollider. Live servers: `Car::body` is set only by vectors (TODO(exact)).
 - Gotcha: never overwrite shared out/regress/<entry> or truth inputs in place before your push lands.
