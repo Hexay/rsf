@@ -18,6 +18,7 @@ fn now(world: &World) -> f32 {
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.get_AdultForm — `Species.AdultFor(IsMale)`'s path; None =
 /// no species, no livestockspecies.json entry, or an invalid ref (`HasAdultForm` false).
+#[crate::probe::hit]
 pub(super) fn adult_form(world: &World, e: Entity) -> Option<String> {
     let prefabs = world.get_resource::<Prefabs>()?;
     let species = prefabs.get(world.get::<Networkable>(e)?.prefab_id)?.fields.livestock.as_ref()?.species?;

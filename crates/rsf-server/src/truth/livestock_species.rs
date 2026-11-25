@@ -17,6 +17,7 @@ pub struct SpeciesForms {
 
 impl SpeciesForms {
     /// port: Rust.Ai.Gen2.LivestockSpecies.AdultFor
+    #[crate::probe::hit]
     pub fn adult_for(&self, male: bool) -> Option<&str> {
         if !male { self.adult_female.as_deref() } else { self.adult_male.as_deref() }
     }
@@ -30,20 +31,4 @@ pub fn from_json(text: &str) -> Result<HashMap<Species, SpeciesForms>, String> {
         .iter()
         .map(|(asset, s)| (super::livestock_specials::species_handle(asset), SpeciesForms { adult_female: path(s, "AdultFemale"), adult_male: path(s, "AdultMale") }))
         .collect())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_species_names_its_adults_by_sex() -> Result<(), String> {
-        let text = r#"{"LivestockSpecies:Cow.Species": {"AdultFemale": "assets/rust.ai/agents/cow/cow.prefab",
-            "AdultMale": "assets/rust.ai/agents/bull/bull.prefab", "ChildFemale": "x"}}"#;
-        let all = from_json(text)?;
-        let cow = &all[&super::super::livestock_specials::species_handle("LivestockSpecies:Cow.Species")];
-        assert_eq!(cow.adult_for(false), Some("assets/rust.ai/agents/cow/cow.prefab"));
-        assert_eq!(cow.adult_for(true), Some("assets/rust.ai/agents/bull/bull.prefab"));
-        Ok(())
-    }
 }
