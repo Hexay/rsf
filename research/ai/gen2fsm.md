@@ -259,6 +259,23 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 28: an animal first recorded after the save takes the mark's clocks (behaviour)
+
+- restore.rs `install`: for an after-save entry, the mark's rewrite of that entry (same tt and state,
+  `rfind`) carries its sense and FSM clocks; the raw entry has neither. TODO(exact): those are
+  the mark's, so a sense tick between the entry and the mark is skipped.
+- Cause (ai9-bears 26185, wolf.live on): the mark's sense last is 467.1725. Vanilla ticks at
+  488.2303/489.2313 see boar 32537 (first record 488.1916) twice and are aware by 489.23 (Combat
+  entry 489.296). Ours ticked at 488.1624 and took the target only at 490.17.
+- Byte A/B (push 27 d16e2b753 vs 8d8c8e73a, all 228, control 0 DIFF): 228/228 pass; 2 entries
+  changed bytes, with the same counts:
+  - ai8-herd: 26266 (after-save Idle at -0.53) enters Flee at 66.22 instead of 66.72;
+    vanilla is at 65.21. One sense tick closer; the 1 s left is open.
+  - ai12-hunt: 28866 (after-save Idle at -0.20) sends the same RPCs and draws one frame
+    later (FSM phase from the mark's `fsm`). That is not resolvable on packet times
+    (no frame grid).
+- ai9-bears' regress entry (wolf.live off) is unchanged in bytes.
+
 ## Push 27: restore fills no gap inside a recorded frame run (behaviour)
 
 - restore.rs `frames_between`: a recorded frame's dt is Unity's deltaTime (since the frame before),
