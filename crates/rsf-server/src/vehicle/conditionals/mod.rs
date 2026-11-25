@@ -167,12 +167,15 @@ pub fn refresh_car(world: &mut World, car: Entity) {
         let mut adj = None;
         let mut adjacent = || *adj.get_or_insert_with(|| adjacent_looks(world, m.e, &looks));
         let active = def.conditionals.iter().map(|c| conditional_active(c, m, look, &mut adjacent, &sockets, health)).collect();
-        let now = ModuleConditionals { first_socket: m.first, active };
-        if world.get::<ModuleConditionals>(m.e) != Some(&now) {
+        let now = ModuleConditionals { first_socket: m.first, active };        if world.get::<ModuleConditionals>(m.e) != Some(&now) {
             changed.push((m.e, now));
         }
     }
     for (e, now) in changed {
+        // the body's shapes are the active state: an inactive conditional still holding some was active
+        for k in (0..now.active.len()).filter(|&k| !now.active[k]) {
+            crate::vehicle::car_sync::conditional_off(world, car, e, k);
+        }
         world.entity_mut(e).insert(now);
         crate::entity::colliders::move_colliders(world, e);
     }

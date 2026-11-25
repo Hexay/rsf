@@ -21,15 +21,12 @@ live_animals = true
 "window.sav" = "265b706e9fec7dc2158e7afef7612ebad7228f5df1a1b8a47febba1e6b7407cc"
 
 [expect]
-# 11: bear 28863's Roam restores from before the first recorded frame (filler); TODO(exact): tap pre-roll frames, then back to 10
 max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 42
-absent = [
-    "rpc clproject extra destroy stag @ pistol_revolver.entity: -",
-]
+absent = ["rpc clproject extra destroy stag @ pistol_revolver.entity: -"]
 causes = [
     "ConsoleCommand extra destroy bear @ -: -",
     "rpc clproject missing destroy stag @ pistol_revolver.entity: -",

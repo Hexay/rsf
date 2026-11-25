@@ -34,8 +34,13 @@ impl StaticTree {
     /// The node `slot`'s collider sits on: the capture's leaf it matches, else a new proxy.
     pub(crate) fn add_entity(&mut self, slot: u32, c: &Collider, aabb: &Aabb) -> i32 {
         let node = match self.claim(c, aabb) {
-            Some(n) => n as i32,
+            Some(n) => {
+                self.entities.claimed += 1;
+                self.entities.unclaimed -= 1;
+                n as i32
+            }
             None => {
+                self.entities.created += 1;
                 let p = self.tree.create_proxy(bounds(aabb), slot as i32);
                 if self.leaves.len() < self.tree.nodes.len() {
                     self.leaves.resize(self.tree.nodes.len(), Leaf::Inner);

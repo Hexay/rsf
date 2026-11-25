@@ -76,6 +76,17 @@ namespace Rsf.Truth
                     cars.Add(rec);
                     car.Kill();
                 }
+            // modules no preset spawns (2module_fuel_tank): their def from a lone spawn, settings and paths being per prefab
+            foreach (var path in GameManifest.Current.entities)
+            {
+                var p = path.ToLowerInvariant();
+                if (!p.StartsWith("assets/content/vehicles/modularcar/module_entities/") || defs.ContainsKey(p)) continue;
+                var m = GameManager.server.CreateEntity(path, new Vector3(0f, 900f, 0f), Quaternion.identity) as BaseVehicleModule;
+                if (m == null) continue;
+                m.Spawn();
+                defs[m.PrefabName] = Def(m, (List<ConditionalObject>)conds.GetValue(m));
+                m.Kill();
+            }
             foreach (var n in new[] { 2, 3, 4 })
             {
                 var path = $"assets/content/vehicles/modularcar/car_chassis_{n}module.entity.prefab";

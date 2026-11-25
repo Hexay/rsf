@@ -28,9 +28,13 @@ pub enum LiftState {
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Garage {
+    /// port: ModularCarGarage.get_PlatformIsOccupied
     pub platform_is_occupied: bool,
+    /// port: ModularCarGarage.get_HasEditableOccupant
     pub has_editable_occupant: bool,
+    /// port: ModularCarGarage.get_HasDriveableOccupant
     pub has_driveable_occupant: bool,
+    /// port: ModularCarGarage.get_OccupantLockState
     pub occupant_lock_state: OccupantLock,
     pub vehicle_lift_state: LiftState,
     /// `lockedOccupant` (net id).
@@ -101,6 +105,11 @@ pub trait GarageEnv {
     }
     /// `animationState.time =` (speed kept), then `vehicleLiftAnim.Play()`.
     fn lift_anim_snap(&mut self, id: u64, time: f32);
+}
+
+/// port: ModularCarGarage.get_PlayerObstructingLift
+pub fn player_obstructing_lift(io: &Io, id: u64) -> bool {
+    io.n(id).has(RESERVED10)
 }
 
 /// port: ModularCarGarage.get_carOccupant
@@ -214,7 +223,7 @@ pub fn update_car_occupant(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mu
     traced(io, "ModularCarGarage.UpdateCarOccupant", Some(id), Vec::new, |io| match occupant(env, id, g) {
         Some(car) => {
             let near = env.car_lift_sqr_distance(id, car) < 1.0;
-            let editable = near && env.car_could_be_edited(car) && !io.n(id).has(RESERVED10);
+            let editable = near && env.car_could_be_edited(car) && !player_obstructing_lift(io, id);
             let driveable = env.car_is_complete(car);
             let lock = match env.car_lock(car) {
                 (false, _) => OccupantLock::CannotHaveLock,
@@ -271,7 +280,7 @@ pub fn fixed_update(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut Garag
     }
     if g.has_player_trigger {
         let any = env.player_trigger_has_any_contents(id);
-        if io.n(id).has(RESERVED10) != any {
+        if player_obstructing_lift(io, id) != any {
             io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED10, any));
         }
     }

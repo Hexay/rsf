@@ -526,8 +526,10 @@ re-tested against the shrunk distance), then the dynamics. Without a dump the te
   (`add_dynamic_body`; rsf-server `entity::collider_bodies`: components.json root `Rigidbody`, or a
   `BodyChild` of one) sit in PhysX's `AABBPruner`. `set_dynamic_geom` = `markForUpdate`, every query
   (`count_query`) flushes it, `dynamic_after_sync` runs once per fixed step (`physics::after_sync_steps`).
-  Overlaps and `overlap_owners_ordered` (Vis.Entities/Vis.Buffer) list non-body dynamics first (slot
-  order: BVHPruner's overlap walk isn't ported), then bodies in the pruner's overlap order.
+  Overlaps and `overlap_owners_ordered` (Vis.Entities/Vis.Buffer) list non-body dynamics first, then
+  bodies in the pruner's overlap order. With the world's tree the non-body ones come in BVHPruner's
+  overlap order (child1-first preorder, `StaticTree::overlap_key`), else slot order. Statics aren't
+  interleaved with them as vanilla's walk would (TODO(exact)).
   `AabbPruner::cast` ports the pruner's raycast/sweep walk (node boxes + PhysX's refit staging; oracle
   `pruner-order-check --casts`, research/physics/query-order.md § Dynamic ray walk); raycasts and sphere casts
   meet body colliders in its order (`DynamicSet::cast_bodies`), after the entity colliders off a body.

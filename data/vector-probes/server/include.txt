@@ -41,6 +41,7 @@ ModularCar.ModuleHurt state rigidBody.PxAngAcc
 ModularCar.ModuleHurt state rigidBody.PxLinDv
 ModularCar.ModuleHurt state rigidBody.PxAngDv
 ModularCar.ModuleHurt state rigidBody.PxShapes # the shapes AddExplosionForce's ClosestPointOnBounds walks, getShapes order
+ModularCar.ModuleHurt state rigidBody.PxShapeOwners # each shape's collider and transform levels: a refresh's re-placed shapes
 ModularCar.ModuleHurt state rigidBody.inertiaTensor # GetAccumulatedTorque's inertia (diagonal)
 ModularCar.ModuleHurt state rigidBody.inertiaTensorRotation # and its frame
 ModularCar.ModuleHurt state rigidBody.centerOfMass # AddForceAtPosition's world COM (local)
@@ -60,6 +61,7 @@ ModularCar.ModuleHurt state rigidBody.rotation # as rigidBody.position
 *VehicleModule*.Hurt state rigidBody.PxLinDv
 *VehicleModule*.Hurt state rigidBody.PxAngDv
 *VehicleModule*.Hurt state rigidBody.PxShapes
+*VehicleModule*.Hurt state rigidBody.PxShapeOwners
 *VehicleModule*.Hurt state rigidBody.inertiaTensor
 *VehicleModule*.Hurt state rigidBody.inertiaTensorRotation
 *VehicleModule*.Hurt state rigidBody.centerOfMass
@@ -102,3 +104,8 @@ Rust.Ai.Gen2.SenseComponent.* state entitiesWeAreAwareOf
 Rust.Ai.Gen2.SenseComponent.* state recentAttackers
 NPCNetworking.Tick state entitiesWeAreAwareOf # GetEyeTransform on the _senses node
 NPCNetworking.Tick state recentAttackers
+
+# The viewers SendNetworkUpdate* snapshots to (per-viewer ShouldNetworkTo/SendAsSnapshot): bench vector/subscribers.rs.
+BaseNetworkable.SendNetworkUpdate* graph net.group.subscribers.*.player # the viewing players are built
+BaseNetworkable.SendNetworkUpdate* state net.group.subscribers.*.player
+BaseNetworkable.SendNetworkUpdate* graph parentEnt # a corpse's: BaseCorpse.Save writes parentID only while it's valid

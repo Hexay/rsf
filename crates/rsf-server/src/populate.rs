@@ -103,7 +103,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
     let checks = defs.checks.clone();
     let known: Vec<(u32, String)> = prefabs.iter().map(|p| (p.id, p.path.clone())).collect();
     let vars = world.get_resource::<crate::conn::convars::ConsoleVars>();
-    // port: ConvarControlledSpawnPopulation.TargetDensity — the convar's value
+    // port: ConvarControlledSpawnPopulation.get_TargetDensity — the convar's value
     let convar_density = |mut d: crate::spawn::PopulationDef| {
         let v = d.population_convar.as_deref().and_then(|n| vars?.get(&n.to_lowercase())?.parse().ok());
         d.target_density = v.unwrap_or(d.target_density);

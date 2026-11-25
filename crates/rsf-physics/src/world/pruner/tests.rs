@@ -65,6 +65,19 @@ fn an_entity_collider_takes_the_captures_leaf_else_a_new_proxy() {
     // The new leaf pairs with the slim entity box (a smaller union than the terrain's), whose
     // centre is below the terrain's.
     assert_eq!(seen, [Leaf::Entity(5), Leaf::Entity(4), Leaf::Terrain]);
+    let mut preorder = Vec::new();
+    let mut stack = vec![t.tree.root];
+    while let Some(i) = stack.pop() {
+        let n = t.tree.nodes[i as usize];
+        if n.is_leaf() {
+            preorder.push(i);
+        } else {
+            stack.extend([n.c2, n.c1]);
+        }
+    }
+    let mut by_key: Vec<i32> = preorder.iter().rev().copied().collect();
+    by_key.sort_by_key(|&i| t.overlap_key(i));
+    assert_eq!(by_key, preorder);
     t.remove_entity(1);
     t.move_entity(p, &ball(20.0).geom.aabb());
     seen.clear();
