@@ -400,6 +400,14 @@ Before the team data: 27/17, 7/4, 14/5.
     deaths2), so frame membership from stamps isn't enough. Needs vanilla's per-send frame (a tap of
     the SnapshotQueue's sends with Time.frameCount), then the step that is the subscription's send
     poses before ours' subscription.
+  - The tap already records it: `sf`/`stt` on every out send since fix-tapframes. Capture with it:
+    `livestock-npcsub-det` (det vanilla, one bot walking west from (-107, 407) on bigmap's beach
+    and stopped by ForcePosition near (-215, 403); `data/repro/npc-subscribe.txt`). It has 26 puppets,
+    18 of them start-None, every step with `tt`. It is det-twice (REPRO.md § det-twice): B and C agree on
+    pins and every per-send frame. Live repro runs never agreed (different uids, step times), and
+    walks toward the junkpile scientist and cow herd were sea floor. Runner out/livestock/det/detsub.sh
+    (record A, replay B/C; detcmp.py compares), private copy out/livestock/det,
+    install out/livestock/install-npcsub.sh.
 - No reached leaf is unported (TrustOf 6812ed186; TrySetTarget, PlayServerAdditive after it).
 - Victim timing is frame phase. herd2-savepose-r4 cow 12640: wolf 26310's bite lands late in frame
   tt 77.60857, GetUp on the next frame 77.61795 (frames bracketed from rand.jsonl's per-frame records

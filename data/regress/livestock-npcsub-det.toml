@@ -1,0 +1,24 @@
+note = "det vanilla, walking viewer: 18 start-None puppets enter its subscription batch; det-twice B/C (REPRO.md § det-twice)"
+source = "out/livestock/det/B"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f433e145b363e52bf5282cfc138a5a686f86e29f5cdbb9349433bbfa0c0664a3"
+"tap.jsonl" = "c1818ec133cadcddfd58550d329656daed17bbcfa16c97193fbddd2674a2e5d3"
+"window.sav" = "00a86187d28923e117d8f03d77db6083d3819c5e9c37f71f52259aecb81853db"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+absent = []
+causes = []
