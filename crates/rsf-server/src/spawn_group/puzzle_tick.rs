@@ -219,6 +219,7 @@ fn has_partial_looted(world: &World, sender: Entity) -> bool {
 }
 
 /// port: PuzzleReset.get_canUseRadiationReset
+#[crate::probe::hit]
 pub fn can_use_radiation_reset(cfg: &Cfg, c: &Convars) -> bool {
     cfg.radiation_reset && c.radiation
 }
