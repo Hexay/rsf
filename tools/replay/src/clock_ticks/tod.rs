@@ -16,11 +16,12 @@ pub fn tod_samples<'a>(recs: &[Rec], packets: impl Iterator<Item = (f64, &'a rsf
             tts.push(t);
         }
     }
+    let pre = super::pre_roll::len(recs);
     let mut out: Vec<(u32, i64)> = Vec::new();
     for (t, dt) in date_times(packets) {
         let k = tts.partition_point(|&tt| tt <= t - anchor);
         if k > 0 && !out.iter().any(|&(_, v)| v == dt) {
-            out.push((u32::try_from(k - 1).unwrap_or(u32::MAX), dt));
+            out.push((u32::try_from(k - 1).unwrap_or(u32::MAX).saturating_add(pre), dt));
         }
     }
     out
