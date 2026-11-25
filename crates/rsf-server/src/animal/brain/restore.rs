@@ -209,6 +209,8 @@ pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut s
         return;
     }
     let Some(id) = fsm.find(name) else { return tracing::warn!("ai restore: no state {name}") };
+    // TODO(exact): captures before HerdTap's predator `home` leave the roam's home at ours' first
+    // roam (ai9-bears 27878: vanilla's 2nd roam heads home from beyond homeRadius, ours' doesn't)
     if let Some(home) = rec.home {
         p.bodies.set_roam_home(bits(home));
     }
