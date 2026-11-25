@@ -39,8 +39,10 @@ pub struct Observed {
     /// `msg` is ours' whole Save chain for `this`, not just the port's part: see [`compare_msg`].
     pub msg_chain: bool,
     /// Pre fields ours doesn't model, so the call ran without them. A pass stands, since ours reads
-    /// no such field. A fail skips with the first, because the field may be the cause.
+    /// no such field. A fail is [`Outcome::FailUnmodelled`].
     pub unmodelled: Vec<String>,
+    /// The port panicked on a run with `unmodelled` fields (caught there): a fail.
+    pub panicked: bool,
 }
 
 pub trait Port {
@@ -74,6 +76,10 @@ pub enum Outcome {
     Pass,
     Fail(String),
     Skip(String),
+    /// A fail with pre fields ours doesn't model ([`Observed::unmodelled`]): `<first field>; <fail>`.
+    /// Not a test failure (the cause may be the missing field), but it blocks the fn from counting
+    /// as verified, as a fail does.
+    FailUnmodelled(String),
 }
 
 /// Direct callees as vanilla sees them: only probed fns count and nest.
@@ -128,9 +134,10 @@ pub fn check(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Outcome {
         Some(Err(why)) => return Outcome::Skip(why),
         Some(Ok(o)) => o,
     };
-    match (compare(port, v, &obs), obs.unmodelled.first()) {
+    let compared = if obs.panicked { Err("port panicked".into()) } else { compare(port, v, &obs) };
+    match (compared, obs.unmodelled.first()) {
         (Ok(()), _) => Outcome::Pass,
-        (Err(_), Some(u)) => Outcome::Skip(u.clone()),
+        (Err(e), Some(u)) => Outcome::FailUnmodelled(format!("{u}; {e}")),
         (Err(e), None) => Outcome::Fail(e),
     }
 }

@@ -36,6 +36,7 @@ probes patched 1,533 methods.
 | Tap: lines, bytes, probe time | 13,836, 370 MB, 21.5 s | 95,852, 372 MB, 14.6 s |
 | Fns with vectors (none overlaps an existing file) | 597 | 607 (2,603 vectors, 116 MB) |
 | Bench: pass with no fail / any fail / skip-only | 14 / 67 / 516 | 82 / 49 / 476 |
+| Same, a fail-unmodelled counted as a fail | — | 62 / 49 fail + 23 fail-unmodelled |
 
 - The second session's tap writes the skip line of a callee past `max` under an open record. The
   first dropped those, which showed up as false `vanilla none ours X` callee fails. Its bench also had

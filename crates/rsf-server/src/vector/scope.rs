@@ -148,11 +148,11 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);
-        // a state the unmodelled fields would have ruled out may panic the port: that skips too
-        match (std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(world, v))), unmodelled.first()) {
+        // a state the unmodelled fields would have ruled out may panic the port: Observed::panicked
+        match (std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(world, v))), unmodelled.is_empty()) {
             (Ok(r), _) => r?,
-            (Err(_), Some(u)) => return Err(u.clone()),
-            (Err(p), None) => std::panic::resume_unwind(p),
+            (Err(_), false) => return Ok(Observed { unmodelled, panicked: true, ..Default::default() }),
+            (Err(p), true) => std::panic::resume_unwind(p),
         }
     };
     crate::rand::log::flush(world);
