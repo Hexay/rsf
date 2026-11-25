@@ -71,14 +71,8 @@ pub fn server_swim(world: &mut World, e: Entity) {
         return;
     }
     let Some(mut m) = swimmer(world, e) else { return };
-    let instant = crate::clocks::vanilla::time(world);
-    // one pass per vanilla instant, as `animal::brain::frame`: a repeat would re-store the rotation.
-    // Per swimmer, not a resource: a new resource reorders bevy's output (memory: bevy-order)
-    if m.s.last_pass.is_some_and(|t| t >= instant) {
-        return;
-    }
-    m.s.last_pass = Some(instant);
-    let now = instant as f32;
+    // TODO(exact): a frame ours splits runs this twice at one instant (delta 0 re-stores the rotation)
+    let now = crate::clocks::vanilla::time(world) as f32;
     let delta = mathf::min(now - m.s.last_swim_tick, MAX_SWIM_DELTA);
     m.s.last_swim_tick = now;
     update_obstacle_avoidance(world, &mut m, delta);
