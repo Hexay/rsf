@@ -31,6 +31,22 @@ namespace Rsf.Tap
         private static uint _rt0, _rtLast;
         private static int _first, _last = -1;
         private static string _head;
+        private static float _tt0;
+
+        // Flushed runs (first frame's Time.time, line) for PreRoll; RingSeconds bounds them.
+        private static readonly List<(float tt, string line)> Ring = new List<(float, string)>();
+        private const float RingSeconds = 600f;
+
+        /// frames_pre: at a window's start mark, the flushed runs back to `since` (the oldest live
+        /// animal's last entry), as "frames" records: the window's slice starts at its save, after
+        /// those entries, and the replay walks a restored state over them (clock_ticks.rs).
+        public static void PreRoll(float since)
+        {
+            if (!RandTap.OnMain) return;
+            for (var i = 0; i < Ring.Count; i++)
+                if ((i + 1 < Ring.Count ? Ring[i + 1].tt : float.MaxValue) > since)
+                    RandTap.Write(Ring[i].line.Replace(",\"clock\":\"frames\",", ",\"clock\":\"frames_pre\","));
+        }
 
         public static void Arm(Harmony harmony)
         {
@@ -118,7 +134,7 @@ namespace Rsf.Tap
             if (!RandTap.OnMain || __instance == null || __instance.isClient || f == _last) return;
             if (f != _last + 1 || Dts.Count >= 1024) FlushFrames();
             var rt = Bits(Realtime());
-            if (Dts.Count == 0) (_first, _head, _rt0) = (f, ClockTap.Head(), rt);
+            if (Dts.Count == 0) (_first, _head, _rt0, _tt0) = (f, ClockTap.Head(), rt, Time.time);
             else Drts.Add(rt - _rtLast);
             Dts.Add(Bits(Time.deltaTime));
             (_last, _rtLast) = (f, rt);
@@ -127,11 +143,15 @@ namespace Rsf.Tap
         private static void FlushFrames()
         {
             if (Dts.Count == 0) return;
-            RandTap.Write(new StringBuilder(64 + 11 * Dts.Count).Append(_head).Append(",\"clock\":\"frames\",\"f\":")
+            var line = new StringBuilder(64 + 11 * Dts.Count).Append(_head).Append(",\"clock\":\"frames\",\"f\":")
                 .Append(_first.ToString(CultureInfo.InvariantCulture)).Append(",\"dts\":[")
                 .Append(string.Join(",", Dts.Select(d => d.ToString(CultureInfo.InvariantCulture))))
                 .Append("],\"rt\":").Append(_rt0.ToString(CultureInfo.InvariantCulture)).Append(",\"drts\":[")
-                .Append(string.Join(",", Drts.Select(d => d.ToString(CultureInfo.InvariantCulture)))).Append("]}").ToString());
+                .Append(string.Join(",", Drts.Select(d => d.ToString(CultureInfo.InvariantCulture)))).Append("]}").ToString();
+            RandTap.Write(line);
+            Ring.Add((_tt0, line));
+            var keep = Ring.FindIndex(r => r.tt >= _tt0 - RingSeconds);
+            if (keep > 1) Ring.RemoveRange(0, keep - 1);
             Dts.Clear();
             Drts.Clear();
         }

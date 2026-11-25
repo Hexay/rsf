@@ -3,8 +3,6 @@ AutoTurret.RunScheduledTick sentry-target#41744 # T7
 AutoTurret.RunScheduledTick sentry-target#68726 # T14
 AutoTurret.RunScheduledTick sentry-target#72590 # T7
 BaseNetworkableEx.IsValid sentry-target#41465 # T9
-NPCAutoTurret.Ignore sentry-target#58169 # T8
-NPCAutoTurret.Ignore sentry-target#63457 # T8
 AutoTurret.SetTarget sentry-target#112748 # T11
 AutoTurret.SetTarget sentry-target#123458 # T11
 AutoTurret.SetTarget sentry-target#67567 # T12
