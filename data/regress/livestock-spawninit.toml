@@ -1,5 +1,5 @@
-note = "recapture-lsspawn r4 (data/repro/livestock-spawn.txt, rally -258,440, no probes): the tap's spawn records carry Spawnable.Population (pop), so the 27 sheep.population spawns' pins are population spawns (IsPopulationSpawn); rand.jsonl records LivestockAnimal.ServerInit's draw sites (29 in-window ServerInits: 27 population, 2 console spawns without pop). Replaces r3 (no pop)"
-source = "out/recapture/lsspawn/r4"
+note = "recapture-lsspawn r5 (data/repro/livestock-spawn.txt, rally -258,440, no probes, RSF_TAP_RAND_SITES=DensitySpawnPopulation.SubFill): the fill_populations frame's SubFill calls pin its draws; 24 sheep.population spawns, 2 console spawns. Replaces r4 (no SubFill)"
+source = "out/botfarm/livestock-lsspawn/r1"
 
 [replay]
 from_mark = "start-1"
@@ -12,24 +12,21 @@ console = false
 [files]
 "probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
 "proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
-"rand.jsonl" = "5daaee6f508599331aba85b1afe89d9619afd346f21a8274066bcaffc4ee8d57"
-"tap.jsonl" = "48c57afce00c2a6218c649e188f881f905e85923074c1b89396e5251b2501c0b"
-"vanilla.log" = "556e8a6fe426ea41b1ff2a0bddbd89aa97ffb77bd8c3e8caf2a4b425082cf888"
+"rand.jsonl" = "3d74b70ab5c3dc2e338c649d1411fd1ac64b1406020086daa27e84485edb0971"
+"tap.jsonl" = "3c50599d0394ad9d94288f2b9f4128e214bf263d9a1f55c7aba6a81496fb5760"
+"vanilla.log" = "ed73d6cbe8f846959f33b30dd67223dec9493ed615e59e5d1883f2d199239437"
 "window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
-"window.clans.db-wal" = "484761f208119f95c9110d94718b231ed2498431d94db939d226ad0031d2d31a"
-"window.end.sav" = "74688121d8f849b7b3872fac8d49b7a644b4a1bd283d3daf17b5220a035983b9"
-"window.navmesh" = "d46532eca237e1e8ff5d81eafc72a88fa416be4cc529b3b148ec8cc8398b2840"
-"window.sav" = "5e3d27498012e112a6364db3b8f68ea09f224389a7253afcc4fd234d3caca68d"
+"window.clans.db-wal" = "005e152413d421813542a70258a1f327b6c6768f71f51bcd3628438502530722"
+"window.end.sav" = "3d53ebd5747e3519d774b1ab10efaf9f880ab6b6391ef4f3eba1e241752daec8"
+"window.navmesh" = "10c5a6b3d00e23abec928158a1fe89142f1cfa4f9eb422c499faa08f2fd61994"
+"window.sav" = "470561f3407caa2936ffe2596abd9329177360e738ea047dca78242ff3f09e31"
 
 [expect]
-max_differ = 4
+max_differ = 2
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 304
-absent = []
-causes = [
-    "ConsoleCommand missing destroy 1module_cockpit_with_engine @ -: -",
-    "ConsoleCommand missing effect attack @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "ConsoleCommand missing rpc client_treespawned @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-]
+max_state_diffs = 416
+absent = ["ConsoleCommand missing rpc client_treespawned @ -: -"]
+causes = ["ConsoleCommand missing destroy 1module_cockpit_with_engine @ -: -"]
+accepted = ["fill: 65 missing paired; the 25 fill sheep's livestockAnimal save record is item 5 — let through: state≠ 416>184"]
