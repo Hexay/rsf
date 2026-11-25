@@ -83,21 +83,23 @@ impl AnimalEnv for Host {
 
     fn draw_range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
         match &mut self.forced {
-            Some(g) => g.range(min, max),
+            Some(f) => f.draw(&mut self.rand.0, site, |g| g.range(min, max)),
             None => crate::rand::range(&mut self.rand.0, site, min, max),
         }
     }
 
     fn draw_int(&mut self, site: &'static str, min: i32, max: i32) -> i32 {
         match &mut self.forced {
-            Some(g) => g.range_int(min, max),
+            // an empty range draws nothing, so it opens no pinned call (`rand::range_int_as`)
+            Some(_) if min == max => min,
+            Some(f) => f.draw(&mut self.rand.0, site, |g| g.range_int(min, max)),
             None => crate::rand::range_int(&mut self.rand.0, site, min, max),
         }
     }
 
     fn draw_value(&mut self, site: &'static str) -> f32 {
         match &mut self.forced {
-            Some(g) => g.value(),
+            Some(f) => f.draw(&mut self.rand.0, site, crate::rand::UnityRandom::value),
             None => crate::rand::value(&mut self.rand.0, site),
         }
     }
