@@ -160,10 +160,11 @@ pub(super) fn run(d: &mut Detect, sight: &mut Sight, senses: &Senses, env: &mut 
 
 /// Vanilla's `NpcFoodManager.IsFoodImmobile(id)` at ours' Time.time from the tap's `food_immobile`
 /// rows (tools/tap FoodSleepTap.cs): the latest row by now, else the first. None without rows for
-/// `id` (live servers, older taps): ours' own body state. Keyed by ours' net id, which the id pins
-/// keep vanilla's (as `veh_sleep`); only a corpse or meat reads it (`food_immobile`).
+/// `id` (live servers, older taps) or for an id shifted onto another prefab (`pinned_entity`): ours'
+/// own body state.
 /// TODO(exact): ours' PhysX sleep of the corpse rigidbody (physics-corpse-settle), not a pin.
 fn pinned_food_immobile(world: &World, id: u64) -> Option<bool> {
+    crate::entity::id_pins::pinned_entity(world, id)?;
     let q = world.get_resource::<crate::gather::pins::SpawnPins>()?.clocks.food_immobile.get(&id.to_string())?;
     let now = crate::determinism::start::time(world);
     q.iter().rev().find(|t| t.tt.is_some_and(|b| f32::from_bits(b) <= now)).or(q.front())?.on

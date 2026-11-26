@@ -6,13 +6,13 @@ use bevy_ecs::prelude::*;
 use super::pins::BitePin;
 use crate::combat::hit::HitInfo;
 use crate::entity::player::Player;
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::entity::{Networkable, Transform};
 
 /// The bite's target: a pinned net id, or (0) the pinned userid's player: vanilla's victim id when
 /// it is that player here (a saved one keeps its id), else the one nearest the pinned position
 /// (a userid can own several players: hunt-2/s28 user 1), else the first.
 fn target(world: &mut World, b: &BitePin) -> Option<Entity> {
-    let index = |w: &World, uid: u64| w.resource::<NetIndex>().0.get(&NetId(uid)).copied();
+    let index = crate::entity::id_pins::pinned_entity;
     if b.target != 0 {
         return index(world, b.target);
     }
@@ -36,7 +36,7 @@ fn target(world: &mut World, b: &BitePin) -> Option<Entity> {
 /// saw (not spawned here) still bites: no initiator, `PointStart` the target's.
 #[crate::probe::hit]
 pub fn bite(world: &mut World, b: &BitePin) {
-    let attacker = world.resource::<NetIndex>().0.get(&NetId(b.attacker)).copied();
+    let attacker = crate::entity::id_pins::pinned_entity(world, b.attacker);
     let Some(t) = target(world, b) else {
         tracing::debug!(target: "rsf_server::validate", "bite {} → {}: target not spawned", b.attacker, b.target);
         return;
@@ -60,7 +60,7 @@ fn is_corpse(world: &World, e: Entity) -> bool {
 /// The pinned net id when it is a corpse here (one from the save), else the corpse nearest the
 /// pinned position.
 fn eaten_corpse(world: &mut World, b: &BitePin) -> Option<Entity> {
-    let by_id = world.resource::<NetIndex>().0.get(&NetId(b.target)).copied();
+    let by_id = crate::entity::id_pins::pinned_entity(world, b.target);
     if let Some(c) = by_id.filter(|&c| is_corpse(world, c)) {
         return Some(c);
     }

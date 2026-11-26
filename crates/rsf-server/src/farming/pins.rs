@@ -27,6 +27,7 @@ pub struct PlantPins {
 /// none ahead.
 fn next_recorded(world: &World, id: u64, age: f32) -> Option<f32> {
     let clock = crate::populate::pinned::clock(world)?;
+    crate::entity::id_pins::vanilla_rows(world, id).then_some(())?;
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
     let ticks = pins.plants.plant_ticks.get(&id.to_string())?;
     let t = ticks.iter().find(|t| t[1] > f64::from(age))?[0] - AHEAD;

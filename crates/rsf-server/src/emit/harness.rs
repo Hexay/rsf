@@ -2,6 +2,8 @@
 //! as the hand ports' invokers decode them (`vector::Dec`), `this` as an [`H::Ent`], the emitted body
 //! run on [`EcsCx`], its return encoded as theirs (`vector::ret_json`).
 
+use std::collections::HashSet;
+
 use bevy_ecs::prelude::{Entity, World};
 
 use super::bind::{EcsCx, H};
@@ -48,7 +50,7 @@ impl Ret for H {
             H::Str(s) => return Some(V::Str(s.to_string())),
             H::Subs(e) => return (&crate::probe::Arg(&super::bind::subscribers(world, e))).probe_arg(),
             H::Conn(c) => return (&crate::probe::Arg(&Some(c))).probe_arg(),
-            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) => return None,
+            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Part(..) => return None,
         };
         (&crate::probe::Arg(&e)).probe_arg().or_else(|| (&crate::probe::EntOf(&e)).probe_ent())
     }
@@ -58,7 +60,7 @@ impl Ret for H {
 /// nest under it as the hand port's do (`rsf_vectors::check::Trace`).
 fn open_record(world: &World, tag: &'static str, this: H) -> Option<crate::probe::Call> {
     let e = match this {
-        H::Ent(e) => Some(e),
+        H::Ent(e) | H::Part(e, _) => Some(e),
         _ => None,
     };
     crate::probe::open(tag, true, e.is_none(), || None, |s| {
@@ -87,6 +89,13 @@ impl Adopt<crate::combat::hit::HitInfo> for EcsCx<'_> {
     type Out = H;
     fn adopt(&mut self, d: crate::combat::hit::HitInfo) -> H {
         self.hold_hit(d)
+    }
+}
+
+impl Adopt<super::bind::SaveArg> for EcsCx<'_> {
+    type Out = H;
+    fn adopt(&mut self, d: super::bind::SaveArg) -> H {
+        self.hold_save(d)
     }
 }
 
@@ -119,8 +128,21 @@ mod kinds {
     pub type Quat = rsf_physics::Quat;
     pub type Ref = Option<bevy_ecs::prelude::Entity>;
     pub type Hit = crate::combat::hit::HitInfo;
+    pub type Save = crate::emit::bind::SaveArg;
     pub type ByRef = ();
     pub type Unsupported = ();
+}
+
+static VIA_REGISTRY: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn mark_via_registry(v: &Vector) {
+    VIA_REGISTRY.lock().unwrap_or_else(|e| e.into_inner()).push(format!("{} {}", v.f, v.src));
+}
+
+/// The vectors (`run::Report` keys) whose emitted run bound a field through the harness's own
+/// member paths (`bind/part.rs`), so a pass there isn't independent of the harness; drained.
+pub fn via_registry() -> HashSet<String> {
+    std::mem::take(&mut *VIA_REGISTRY.lock().unwrap_or_else(|e| e.into_inner())).into_iter().collect()
 }
 
 /// Runs `body`; a binding gap or an emitter `todo!` comes back as a skip reason, not a failure.
@@ -148,16 +170,29 @@ macro_rules! call_body {
         let this = call_body!(@this $kind, dcx);
         $(let $v = (&crate::vector::Dec::<kinds::$t>::new()).dec(&mut dcx, $p)?;)*
         let rec = open_record($w, $name, this);
-        let r = guarded(|| {
+        let (r, msg, via) = guarded(|| {
             let cx = &mut EcsCx::new($w);
             cx.seed($vec);
             $(let $v = cx.adopt($v);)*
-            call_body!(@call $kind, $f, cx, this, $($v),*)
+            let r = call_body!(@call $kind, $f, cx, this, $($v),*);
+            (r, cx.saved_msg(), cx.via_registry)
         })?;
+        if let Some(m) = msg {
+            crate::vector::put_chain_msg(m);
+        }
+        if via {
+            mark_via_registry($vec);
+        }
         crate::probe::exit(rec, || r.v($w));
         Ok(r.json($w))
     }};
-    (@this this, $dcx:ident) => { H::Ent((&crate::vector::Dec::<Entity>::new()).dec(&mut $dcx, "__this")?) };
+    // a component `this` (no net id) is its host's part at the recorded member path
+    (@this this, $dcx:ident) => {
+        match $dcx.this_at() {
+            Ok(at) => H::Part($dcx.host()?, Box::leak(at.to_string().into_boxed_str())),
+            Err(_) => H::Ent((&crate::vector::Dec::<Entity>::new()).dec(&mut $dcx, "__this")?),
+        }
+    };
     (@this static, $dcx:ident) => { H::Null };
     (@call this, $f:ident, $cx:ident, $this:expr, $($a:expr),*) => { $f($cx, $this, $($a),*) };
     (@call static, $f:ident, $cx:ident, $this:expr, $($a:expr),*) => {{ let _ = $this; $f($cx, $($a),*) }};

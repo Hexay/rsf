@@ -55,7 +55,7 @@ pub fn frame(world: &mut World, tracked: impl Fn(&World, u64) -> bool) {
         }
     }
     for s in due {
-        let Some(e) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(s.uid)).copied() else { continue };
+        let Some(e) = crate::entity::id_pins::pinned_entity(world, s.uid) else { continue };
         // A hidden puppet (no viewer yet, or gone to Limbo) would otherwise wait at its first sighting.
         if tracked(world, s.uid) && world.get::<crate::entity::saved::LimitNetworking>(e).is_none() {
             continue;

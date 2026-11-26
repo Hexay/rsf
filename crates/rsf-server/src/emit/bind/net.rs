@@ -26,6 +26,11 @@ impl EcsCx<'_> {
 }
 
 impl T_Network_Networkable for EcsCx<'_> {
+    /// The id as the entity it names (`msg.rs`'s `NetworkableId` slot reads it back the same way).
+    fn Network_Networkable__ID(&mut self, this: H) -> H {
+        H::Ent(self.net_of(this))
+    }
+
     fn Network_Networkable__group(&mut self, this: H) -> H {
         let e = self.net_of(this);
         if self.world.get::<Networkable>(e).is_some_and(|n| n.group.is_some()) { H::Group(e) } else { H::Null }

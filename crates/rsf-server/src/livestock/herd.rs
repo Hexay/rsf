@@ -13,7 +13,7 @@ use crate::entity::groups::switch_group;
 use crate::entity::network::send_network_group_change;
 use crate::entity::regroup::grid_group;
 use crate::entity::saved::LimitNetworking;
-use crate::entity::{NetId, NetIndex, Transform, colliders};
+use crate::entity::{Transform, colliders};
 use crate::math::Vec3;
 
 /// The flags the FSM's setters own: Grazing (Reserved8), Sleeping (11), Mating (12), Drinking
@@ -27,6 +27,7 @@ pub(super) fn vec3(b: [u32; 3]) -> Vec3 {
 /// Where an unseen animal spawned: the pose of its recorded `WaitForNavMesh` entry, the FSM's
 /// first state (a `State_Nothing` its `InitShared` sets: LivestockAnimalFSM.cs `SetState(state_Nothing2)`).
 pub fn spawn_pose(world: &World, id: u64) -> Option<(Vec3, Vec3)> {
+    crate::entity::id_pins::vanilla_rows(world, id).then_some(())?;
     let t = world.get_resource::<crate::gather::pins::SpawnPins>()?.clocks.herd_state.get(&id.to_string())?.front()?;
     (t.state.as_deref() == Some("WaitForNavMesh")).then_some((vec3(t.pos?), vec3(t.rot?)))
 }
@@ -46,7 +47,7 @@ pub fn fsm_bit(bit: i32) -> Option<i32> {
 /// port: LivestockAnimal.SetFrisky
 #[crate::probe::hit]
 pub fn set_flag(world: &mut World, id: u64, tick: &Tick) {
-    let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
+    let Some(e) = crate::entity::id_pins::pinned_entity(world, id) else { return };
     let (Some(bit), Some(on)) = (tick.bit.and_then(fsm_bit), tick.on) else { return };
     set_networked_flag(world, e, bit, on);
 }
@@ -67,7 +68,7 @@ pub fn set_networked_flag(world: &mut World, e: Entity, bit: i32, on: bool) {
 /// puppet takes the pose unsent (its group and sends stay its pins'): its last snapshot can be
 /// older than the FSM's last state entry (hunt-12: 41 end poses).
 pub fn enter_state(world: &mut World, id: u64, tick: &Tick) {
-    let (Some(e), Some(pos), Some(rot)) = (world.resource::<NetIndex>().0.get(&NetId(id)).copied(), tick.pos, tick.rot) else { return };
+    let (Some(e), Some(pos), Some(rot)) = (crate::entity::id_pins::pinned_entity(world, id), tick.pos, tick.rot) else { return };
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = vec3(pos);
         tf.rotation = vec3(rot);
