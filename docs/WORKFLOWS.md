@@ -38,6 +38,7 @@ coverage holds a changed tag, plus `rng_canary` entries, uncovered entries and e
 - **Behaviour A/B:** A = `tools/replay-at.sh $(git merge-base HEAD origin/master)`, B = your binary copied out of
   `target/`. One A-vs-A control per base sha; ab-bytes caches it (REGRESS.md § Perf-only changes). Quote the
   vanilla line for each intended byte change. Bytes are the bar: regress PASS misses in-frame reorders.
+  Full A/B once per push, not per iteration: re-running it while iterating cost 64 agent-hours in 48 h.
 - **Vector baseline:** each PASS wave stores `out/vectors-baseline/<sha>.json`; the gate fails a fn passing fewer
   vectors than at the merge base (REGRESS.md § Selective gate).
 - `ALL` from a linked crate (rsf-io, rsf-physics, rsf-net, `data/`) is a behaviour change unless provably inert
