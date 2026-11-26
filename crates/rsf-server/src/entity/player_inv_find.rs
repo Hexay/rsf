@@ -55,7 +55,7 @@ pub struct BirthdayCheck {
 /// `today` is `DateTime.Now`'s (month, day).
 #[crate::probe::hit]
 pub fn is_birthday(world: &mut World, today: (u32, u32)) -> bool {
-    let time = world.resource::<crate::sim::SimTime>().seconds();
+    let time = crate::determinism::start::time(world);
     let mut c = world.get_resource_or_insert_with(BirthdayCheck::default);
     if c.force_birthday {
         return true;

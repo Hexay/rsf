@@ -50,7 +50,7 @@ fn port_fns_have_lines_and_sig_lines() {
     assert_eq!(hit(5), Some("Foo.Bar"), "linted, every non-const port fn is instrumented");
     assert_eq!(hit(15), None, "const");
     assert!(ff.fns[0].refs.contains("helper"));
-    assert!(ff.inert(1) && ff.inert(25) && !ff.inert(21));
+    assert!(!ff.inert(1) && ff.inert(25) && !ff.inert(21), "a use line is code; cfg(test) is inert");
 }
 
 #[test]

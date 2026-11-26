@@ -56,7 +56,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// scale, and no new marker); the first gathering hit starts the game and places a marker.
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     // Before the clone: the re-insert below would otherwise undo its bird cycle and time.
     do_birds(world, e);
     let Some(mut s) = world.get::<TreeState>(e).cloned() else {
@@ -152,7 +152,8 @@ pub(crate) fn seed_range(seed: u32, min: i32, max: i32) -> i32 {
 }
 
 /// port: TreeEntity.DoBirds — trees taller than 12 m, at most every 90 s, when the tree's
-/// seeded coin (`net id + birdCycleIndex`) says so.
+/// seeded coin (`net id + birdCycleIndex`) says so. TODO(exact): vanilla's clock here is
+/// `Time.realtimeSinceStartup`, not `SimTime`.
 #[crate::probe::hit]
 fn do_birds(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
