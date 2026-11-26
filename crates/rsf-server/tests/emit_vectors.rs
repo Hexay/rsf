@@ -1,7 +1,8 @@
 //! `rsre emit` as a hand-port bug finder (research/emit/CORE.md): every vector of the server suites
 //! whose fn has an emitted body runs once through the hand port and once through the emitted body.
 //! Prints `HAND-BUG?` for each fn where the emitted body passes a vector the hand port fails (a
-//! hand-port bug candidate), `ARTEFACT` where that is a known harness gap ([`ARTEFACTS`]),
+//! hand-port bug candidate), `ARTEFACT` where that is a known harness gap ([`ARTEFACTS`]), `COVERS`
+//! where it passes what the hand port skips (coverage, not a disagreement),
 //! `EMIT-FAIL` where only the hand port passes (a binding or emitter bug), and the skip causes
 //! ranked. A pass whose emitted run bound a field through the harness's own member paths counts
 //! apart (`via registry`): it isn't independent of the harness. `RSF_EMIT_DIRS` (space-separated
@@ -28,9 +29,12 @@ struct Row {
     hand_only: usize,
     emit_only: usize,
     emit_only_via: usize,
+    /// The emitted body passes where the hand port skips: coverage, not a disagreement.
+    emit_covers: usize,
     neither: usize,
     first_emit_fail: Option<String>,
     first_hand_fail: Option<String>,
+    first_hand_skip: Option<String>,
 }
 
 fn kind(o: &Outcome) -> Option<bool> {
@@ -108,6 +112,12 @@ fn emit_vs_hand() {
                     r.first_emit_fail.get_or_insert(format!("{key}: {why}"));
                 }
             }
+            (None, Some(true)) => {
+                r.emit_covers += 1;
+                if let Outcome::Skip(why) = h {
+                    r.first_hand_skip.get_or_insert(format!("{key}: {why}"));
+                }
+            }
             (_, Some(true)) => {
                 if v {
                     r.emit_only_via += 1;
@@ -125,9 +135,10 @@ fn emit_vs_hand() {
     let mut artefacts = 0;
     for (f, r) in &rows {
         println!(
-            "{f}: both {} (+{} via registry) hand-only {} emit-only {} (+{} via registry) neither {}",
-            r.both, r.both_via, r.hand_only, r.emit_only, r.emit_only_via, r.neither
+            "{f}: both {} (+{} via registry) hand-only {} emit-only {} (+{} via registry) emit-covers {} neither {}",
+            r.both, r.both_via, r.hand_only, r.emit_only, r.emit_only_via, r.emit_covers, r.neither
         );
+        t.emit_covers += r.emit_covers;
         t.both += r.both;
         t.both_via += r.both_via;
         t.hand_only += r.hand_only;
@@ -145,6 +156,11 @@ fn emit_vs_hand() {
         match artefact(f) {
             Some(why) => println!("ARTEFACT {f} ({n} vectors): {why}"),
             None => println!("HAND-BUG? {f} ({n} vectors, {} via registry): {}", r.emit_only_via, cut(e, 400)),
+        }
+    }
+    for (f, r) in &rows {
+        if let Some(s) = &r.first_hand_skip {
+            println!("COVERS {f} ({} vectors): hand skips: {}", r.emit_covers, cut(s, 300));
         }
     }
     for (f, r) in &rows {
@@ -172,13 +188,14 @@ fn emit_vs_hand() {
     };
     println!("== suites {}; hand pass/fail/skip {:?}; emitted {:?}", dirs.len(), count(&hand), count(&emit));
     println!(
-        "== emit A/B: fns {}; vectors both {} (+{} via registry) hand-only {} emit-only {} (+{} via registry, {artefacts} artefact) neither {}",
+        "== emit A/B: fns {}; vectors both {} (+{} via registry) hand-only {} emit-only {} (+{} via registry, {artefacts} artefact) emit-covers {} neither {}",
         rows.len(),
         t.both,
         t.both_via,
         t.hand_only,
         t.emit_only,
         t.emit_only_via,
+        t.emit_covers,
         t.neither
     );
 }
