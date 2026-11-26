@@ -58,6 +58,60 @@ namespace Rsf.Truth
             return 0;
         }
 
+        /// One reachable tree node: index, child1/handle, child2, parent, flags, box words.
+        internal struct Node
+        {
+            public int I, C1, C2, Parent, Flags;
+            public uint[] Box;
+        }
+
+        /// The live tree's nodes by index and each leaf's Collider (`null` unmatched), without syncing.
+        internal static bool Snapshot(StringBuilder sb, out Dictionary<int, Node> nodes, out Dictionary<int, Collider> leafColliders)
+        {
+            nodes = new Dictionary<int, Node>();
+            leafColliders = new Dictionary<int, Collider>();
+            var player = PlayerBase();
+            var vt = player == 0 ? 0 : PxIds.P(player + VtableGot) + 0x10;
+            var colliders = UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsSortMode.None);
+            var shapes = new Dictionary<long, Collider>();
+            foreach (var c in colliders)
+            {
+                if (c.attachedRigidbody != null) continue;
+                var s = PxShapes.Shape(c);
+                if (s != 0) shapes[s] = c;
+                if (PxIds.Scene == 0 && s != 0) PxIds.Body(new StringBuilder(), c);
+            }
+            var pr = vt == 0 || PxIds.Scene == 0 ? 0 : FindPruner(PxIds.Scene, vt, sb);
+            if (pr == 0) return false;
+            long nodeBase = PxIds.P(pr + 0x38), payloads = PxIds.P(pr + 0x18), toIndex = PxIds.P(pr + 0x20);
+            var leaves = new List<(int, long, long)>();
+            var stack = new Stack<int>();
+            var root = (int)PxIds.U(pr + 0x40);
+            if (root >= 0) stack.Push(root);
+            while (stack.Count > 0)
+            {
+                var i = stack.Pop();
+                var w = PxIds.Bytes(nodeBase + 40L * i, 40);
+                if (w == null) continue;
+                var n = new Node { I = i, C1 = BitConverter.ToInt32(w, 0x18), C2 = BitConverter.ToInt32(w, 0x1c), Parent = BitConverter.ToInt32(w, 0x20), Flags = BitConverter.ToUInt16(w, 0x26), Box = new uint[6] };
+                for (int k = 0; k < 6; k++) n.Box[k] = BitConverter.ToUInt32(w, 4 * k);
+                nodes[i] = n;
+                if ((n.Flags & 4) != 0)
+                {
+                    var p = payloads + 16L * PxIds.U(toIndex + 4L * n.C1);
+                    leaves.Add((i, PxIds.P(p), PxIds.P(p + 8)));
+                }
+                else
+                {
+                    stack.Push(n.C2);
+                    stack.Push(n.C1);
+                }
+            }
+            long delta = BestDelta(leaves, shapes);
+            foreach (var (i, d0, _) in leaves) leafColliders[i] = shapes.TryGetValue(d0 - delta, out var c) ? c : null;
+            return true;
+        }
+
         private static void Dump(StringBuilder sb)
         {
             Physics.SyncTransforms();

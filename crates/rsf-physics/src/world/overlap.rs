@@ -1,6 +1,6 @@
 //! `Physics.Overlap*` / `Check*` over the whole world.
 
-use super::{ColliderRef, PhysicsWorld, QueryFilter};
+use super::{ColliderRef, DynamicSet, PhysicsWorld, QueryFilter};
 use crate::math::{Quat, Vec3};
 use crate::narrow::gjk::Obb;
 use crate::shape::Volume;
@@ -12,9 +12,13 @@ impl PhysicsWorld {
         self.queries.load(std::sync::atomic::Ordering::Relaxed)
     }
 
-    /// Also the query's `flushUpdates` of the dynamic pruner.
+    /// Also the query's transform sync of the static pruner (`autoSyncTransforms`) and `flushUpdates`
+    /// of the dynamic one.
     pub(super) fn count_query(&self) {
         self.queries.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if self.read_dynamic().static_moves_pending() {
+            self.write_dynamic(DynamicSet::flush_static_moves);
+        }
         self.read_dynamic().flush_queries();
     }
 
