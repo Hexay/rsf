@@ -36,6 +36,8 @@ struct Before {
     shared: bool,
     /// Per-site streams (`rand::SimStreams`): an unpinned draw must not see an earlier vector's.
     streams: Option<crate::rand::SimStreams>,
+    /// Net-id-keyed clock state (livestock `conditions`): a later vector reusing the id must not see it.
+    pins: Option<crate::gather::pins::SpawnPins>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
     parked: Vec<super::park::Parked>,
@@ -57,6 +59,7 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         start: world.get_resource::<StartFrame>().copied(),
         shared: world.contains_resource::<Shared>(),
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
+        pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         undo: Vec::new(),
         parked: Vec::new(),
     };
@@ -304,6 +307,9 @@ fn restore(world: &mut World, before: Before) {
     match before.streams {
         Some(s) => world.insert_resource(s),
         None => _ = world.remove_resource::<crate::rand::SimStreams>(),
+    }
+    if let Some(p) = before.pins {
+        world.insert_resource(p);
     }
     world.remove_resource::<crate::probe::trace::Trace>();
     match before.skew {
