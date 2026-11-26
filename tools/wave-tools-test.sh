@@ -212,5 +212,8 @@ check "locked.sh: a symlinked out locks in the main out" 0 lk "$m-ws"
 check "locked.sh: a worktree without out locks in the main out" 0 lk "$m-wn"
 check "locked.sh: both holds logged in the main out" 0 test "$(grep -c '^vanilla ' "$m/out/.locks.log")" = 2 -a ! -e "$m-wn/out" -a ! -e "$m-wp/out/.vanilla.lock"
 check "locked.sh: the main checkout itself" 0 lk "$m"
+held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
+check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
+check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 
 exit $bad
