@@ -105,7 +105,7 @@ fn an_entity_collider_takes_the_captures_leaf_else_a_new_proxy() {
     by_key.sort_by_key(|&i| t.overlap_key(i));
     assert_eq!(by_key, preorder);
     t.remove_entity(1);
-    t.move_entity(p, &ball(20.0).geom.aabb());
+    t.move_entity(p, &ball(20.0), &ball(20.0).geom.aabb());
     seen.clear();
     t.walk_ray([0.0, -40.0, 0.0], [0.0, 1.0, 0.0], 100.0, |_, l| {
         seen.push(l);
