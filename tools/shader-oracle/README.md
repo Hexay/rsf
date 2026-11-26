@@ -162,7 +162,7 @@ HDR over the reference's light accumulation on pixels whose eye depths agree wit
 
 6. **Ocean** (`refscene/ocean/`, when `drawlist.json` has `ocean`): `Nature/Water/Ocean`
    tessellated (`d3d/tess.rs`), WATER_DEPTH_NORMALS then FORWARD over the frame after the sky;
-   export pass "Water Forward". Inputs and assumptions: docs/client/FIDELITY.md § Ocean in the
+   export pass "Water Forward". Inputs and assumptions: docs/client/FIDELITY-REFERENCE.md § Ocean in the
    reference; `asm/ocean-surface.png` shows `_WaterSurfaceTexture`.
 
 Not rendered: rivers/lakes and other transparents, local lights, bloom, terrain shore wetness.
