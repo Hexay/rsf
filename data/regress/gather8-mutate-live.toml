@@ -1,4 +1,4 @@
-note = "gather8-mutate-s10's window with rsf.livestock.live: the restored herd's FSMs drive it (senses, OnPlayerSensed familiarity, herd_familiar pins dropped); gates the livestock host (fix-livestock). Over s10: the kick is s10's own (ours Invalid Packet vs vanilla Packet Flooding: Client Ready); live grazing marks 2 of vanilla's 3 overgrazed areas elsewhere, so later net ids shift and three gather hits on player corpse 35462 miss (the client_setjustattacked causes; their 'player hurt' is an unrelated fall death)"
+note = "gather8-mutate-s10's window with rsf.livestock.live: the restored herd's FSMs drive it (senses, OnPlayerSensed familiarity, herd_familiar pins dropped); gates the livestock host (fix-livestock). Over s10: the kick is s10's own (ours Invalid Packet vs vanilla Packet Flooding: Client Ready); live grazing marks other overgrazed areas (3 of vanilla's missing, 2 extra), so later net ids shift and three gather hits on player corpse 35462 miss (the client_setjustattacked causes; their 'player hurt' is an unrelated fall death)"
 source = "/srv/agents/work/rustframework/out/botfarm/recap1/s10"
 area = "ai"
 

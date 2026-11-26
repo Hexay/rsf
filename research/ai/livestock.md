@@ -388,6 +388,38 @@ Before the team data: 27/17, 7/4, 14/5.
 - Then: populate/tick.rs walks in pinned replays with recorded SpawnRepeating calls (its mid_frame
   gate `pinned::active`), each slot at its recorded tt, num from its call.
 
+## Familiarity credit (live)
+
+- SenseComponent.Tick calls `Observer.OnPlayerSensed(player, dt)` per non-NPC player in its grid
+  query (rsf-ai `Sight::tick_observed`); dt = now − LastTickTime (0 first), refresh 0.2 s with a
+  player near, else 1 s. The livestock host's sense tick (`defence::sense`) runs rsf-ai
+  `on_player_sensed` over `DefEnv`.
+- AddFamiliarity credits the host's tick copy (`Ls::fam`, loaded at `lend` from the world) so later
+  TrustOf reads see it; `Ls::credits` replay on the world in `live::apply` through
+  `familiarity::add_at` (CreditFamiliarity + RefreshHusbandryClocks), after the tick's flags
+  (TODO(exact): vanilla credits before them). rsf-ai's `acquaintances` mirror is loaded each tick
+  (before: always None, trust 0 everywhere in the host).
+- `lend` runs before the sense tick (the tick reads the world through `Ls`).
+- Live drops `herd_familiar` for the live ids (`familiar_recorded` latched first, so forgetting runs).
+  `rsf.livestock.shadow` is optional when live (untraced).
+- Vectors: data/vectors/server/livestock-familiar (scenario livestock-familiar.txt): 5 pass; #13
+  known, § Timers on save.
+- Gate: data/regress/gather8-mutate-live (s10's window, live). Store from
+  out/livestock/install-gather8-mutate-live.sh. Its extra causes over s10: an id shift from live
+  grazing's overgrazed areas (three gather hits on corpse 35462 miss); the 1 kick is s10's own.
+- Open: lamb 34445 (live, 156 vanilla credits) ends acquaintance[0] 18.43 s vs vanilla 2.16, plus a
+  user vanilla lacks.
+- Next (Stage B): livestock brains on a real server through `brain::attach` → `give_brain`
+  (agreed with gen2fsm): a Prefab field, a `brained()` clause on rsf.livestock.live, a give_brain
+  arm; restore.rs becomes an overlay on a fresh brain.
+
+### Timers on save
+
+`persist::disk` runs `clocks::advance` (which writes the age/dung/milk timers) only for a `Restored`
+entity in a world with `LoadedAt`. An animal spawned since boot (no Restored), or the vector bench
+(no LoadedAt), saves only its record's timers: every fresh animal loses its age, dung and milk
+timers on save. Next push.
+
 ## Open
 
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
