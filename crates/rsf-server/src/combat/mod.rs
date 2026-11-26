@@ -28,6 +28,7 @@ pub mod effect_init_port;
 pub mod hurt;
 pub mod hurt_call;
 pub mod health_port;
+pub mod max_health;
 pub mod metabolism;
 pub mod npc_hits;
 pub mod persistence;

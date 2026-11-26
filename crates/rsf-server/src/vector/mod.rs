@@ -194,6 +194,14 @@ impl ServerPort {
         self.bench.as_ref().err().map(String::as_str)
     }
 
+    /// `check` in place of `v`'s invoker, in `v`'s built pre world: its `Ok` value (`Observed::ret`) or its error.
+    pub fn check(&self, v: &Vector, check: fn(&mut World, &Vector) -> Result<Option<Json>, String>) -> Result<Option<Json>, String> {
+        let bench = self.bench.as_ref().map_err(Clone::clone)?;
+        let probed = HashSet::new();
+        let cfg = scope::Cfg { excludes: &self.excludes, probed: &probed };
+        scope::run(bench.borrow_mut().sim.world_mut(), v, check, cfg).map(|o| o.ret)
+    }
+
     pub fn root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
     }

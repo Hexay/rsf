@@ -215,7 +215,7 @@ fn produce_egg(world: &mut World, e: Entity, f: &Fields, coop: Option<Entity>) {
     if let Some(mut h) = world.get_mut::<Happiness>(e) {
         h.next_egg = until(now, next);
     }
-    let max = crate::clocks::decay::max_health(world, e);
+    let max = crate::combat::health_port::max_health(world, e);
     if ((w(crate::combat::state::health(world, e)) / w(max)) as f32) <= 0.75 {
         return;
     }

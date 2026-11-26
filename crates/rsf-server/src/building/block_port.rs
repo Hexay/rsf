@@ -145,7 +145,7 @@ pub fn current_grade(world: &World, e: Entity) -> Option<&ConstructionGrade> {
 /// port: BuildingBlock.MaxHealth — `maxHealthOverride`, else the grade's.
 #[crate::probe::hit]
 pub fn max_health(world: &World, e: Entity) -> f32 {
-    let over = world.get::<crate::combat::health_port::MaxHealthState>(e).map_or(0.0, |m| m.max_override);
+    let over = crate::combat::max_health::max_health_override(world, e);
     if over > 0.0 {
         return over;
     }

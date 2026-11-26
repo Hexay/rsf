@@ -25,7 +25,7 @@ pub fn do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair) {
     let mut current = materials(world, e, c);
     let hits = c.hits_to_complete.max(1);
     let total = c.ingredients.iter().map(|(_, a)| a).sum::<f32>();
-    let max = crate::privilege::decay::max_health(world, e);
+    let max = crate::combat::health_port::max_health(world, e);
     let (mut added, mut health) = (false, 0.0f32);
     for (i, (name, amount)) in c.ingredients.iter().enumerate() {
         let Some(itemid) = world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid) else { continue };

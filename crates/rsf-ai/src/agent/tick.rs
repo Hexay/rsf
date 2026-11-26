@@ -209,9 +209,7 @@ impl Agent {
         let velocity = [v2[0] / dt, v2[1] / dt, v2[2] / dt];
         let mut forward = self.cached_forward;
         if steering {
-            if self.deviation != 0.0 && (remaining - burst::magnitude(burst::sub(pos, destination))).abs() < 5.0 {
-                self.unported("RustNavMeshAgent: path deviation");
-            }
+            v2 = burst::deviate(self.deviation, remaining, pos, destination, v2);
             let radius = if self.auto_braking {
                 burst::remap_clamped(remaining, self.p.max_turn_radius * 2.0, 0.0, self.p.max_turn_radius, 0.001)
             } else {

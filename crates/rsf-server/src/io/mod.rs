@@ -166,7 +166,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             }
             rsf_io::strobe::SELF_DAMAGE => {
                 let f = rsf_io::strobe::self_damage(&mut world.resource_mut::<IoState>().io, id);
-                let amount = f * crate::privilege::decay::max_health(world, e);
+                let amount = f * crate::combat::health_port::max_health(world, e);
                 crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::DECAY, Some(e), false);
             }
             rsf_io::purifier::CHECK_COOL_DOWN_METHOD => purifier::check_cool_down(world, e, id),

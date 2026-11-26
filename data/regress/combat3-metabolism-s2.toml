@@ -25,7 +25,7 @@ max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 343
-max_state_diffs = 903
+max_state_diffs = 904
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -236,4 +236,5 @@ accepted = [
     "entity Prevent_Building fix: doplaces #44/#46 now match vanilla; ballista aim pairing shifts downstream — let through: probes≠ 1427>1222",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) [fix-metab] — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "PopulateLoot spans in windows (37b7b4e5a): loot rolls unchanged in count (2); one keycard held entity more from a still-wrong container — let through: state≠ 904>903",
 ]

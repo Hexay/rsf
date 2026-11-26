@@ -7,17 +7,21 @@ use rsf_ai::livestock::defence::{Attacker, DefenceEnv, Hit, SensedPlayer};
 use rsf_ai::livestock::herd::{HerdEnv, Mate};
 use rsf_ai::livestock::sync::SyncQueue;
 use rsf_ai::livestock::trust::TrustEnv;
-use rsf_ai::livestock::LivestockEnv;
+use rsf_ai::livestock::{Acquaintance, LivestockEnv, flags};
 use rsf_ai::math::V3;
 use rsf_ai::senses::Senses;
 use rsf_ai::vision::SightWorld;
 
 use super::super::Ai;
-use super::super::sight::ServerSight;
+use super::super::sight::{Grids, ServerSight};
 use super::env_owner::{OwnEnv, entity_of};
 use super::host::Ls;
-use crate::combat::hurt::Combat;
+use crate::combat::hurt::{Combat, LastAttacked};
+use crate::combat::state::CombatState;
 use crate::entity::player::Player;
+use crate::entity::{Networkable, Transform};
+use crate::livestock::familiarity::Familiarity;
+use crate::modifiers::{PlayerModifiers, Type};
 
 /// A call on another animal, from the victim's AlertHerdOfDistress loop.
 #[derive(Debug, Clone, Copy)]
@@ -39,8 +43,30 @@ struct DefEnv<'a> {
     own: OwnEnv<'a>,
     senses: &'a mut Senses,
     sight: ServerSight<'a>,
+    fam: &'a mut Familiarity,
+    credits: &'a mut Vec<(u64, f32, f32)>,
     calls: Vec<MateCall>,
     unported: Vec<&'static str>,
+}
+
+/// The livestock sense tick (`SenseComponent.Tick`, when due) with LivestockAnimal as its
+/// `ISenseObserver`: each sensed player's `OnPlayerSensed`.
+pub fn sense(world: &World, ai: &Ai, grids: &Grids, ls: &mut Ls, pose: ([f32; 3], [f32; 4])) {
+    let (cv, me, now) = (ls.cv(), ls.entity, ls.h.now);
+    let mut unported = Vec::new();
+    let (mut owner, parts) = ls.split();
+    super::super::sight::sense_observed(world, me, ai, grids, parts, pose, now, |senses, id, dt| {
+        let sight = ServerSight { me: Some(me), ..ServerSight::new(world, ai) };
+        let own = owner.env.reborrow();
+        let mut env = DefEnv { own, senses, sight, fam: &mut *owner.fam, credits: &mut *owner.credits, calls: Vec::new(), unported: Vec::new() };
+        let player = env.player(id);
+        owner.o.on_player_sensed(&mut env, &cv, player, dt);
+        owner.calls.extend(env.calls);
+        unported.extend(env.unported);
+    });
+    for u in unported {
+        ls.unported(u);
+    }
 }
 
 /// rsf-ai `Livestock::hurt` (`LivestockAnimal.Hurt`'s owner side, after `base.Hurt`) on `ls`; returns the mate calls.
@@ -79,10 +105,10 @@ fn with_env(
         ls.unported("LivestockAnimal.Hurt (no Ai resource)");
         return Vec::new();
     };
-    let (o, own, senses) = ls.owner_senses();
+    let (owner, senses) = ls.owner_senses();
     let sight = ServerSight { me: Some(me), ..ServerSight::new(world, ai) };
-    let mut env = DefEnv { own, senses, sight, calls: Vec::new(), unported: Vec::new() };
-    f(o, &mut env, &cv);
+    let mut env = DefEnv { own: owner.env, senses, sight, fam: owner.fam, credits: owner.credits, calls: Vec::new(), unported: Vec::new() };
+    f(owner.o, &mut env, &cv);
     let (calls, unported) = (env.calls, env.unported);
     for u in unported {
         ls.unported(u);
@@ -183,13 +209,35 @@ impl DefenceEnv for DefEnv<'_> {
     }
     fn player(&mut self, id: u64) -> Option<SensedPlayer> {
         let w = self.own.world;
-        if entity_of(w, id).is_some_and(|e| w.get::<Player>(e).is_some()) {
-            self.unported.push("LivestockAnimal familiarity (player attacker)");
-        }
-        None
+        let player = super::env_trust::player(w, id)?;
+        let e = entity_of(w, id)?;
+        let t = w.get::<Transform>(e)?.position;
+        let last_attacked_time = w.get::<LastAttacked>(e).map_or(f32::NEG_INFINITY, |a| crate::clocks::vanilla::at(w, f64::from(a.0)) as f32);
+        let last_attacker = w.get::<CombatState>(e).and_then(|s| s.last_attacker).and_then(|a| w.get::<Networkable>(a)).map(|n| n.id.0);
+        Some(SensedPlayer {
+            player,
+            dead: crate::combat::state::is_dead(w, e),
+            sleeping: crate::entity::player_flags::is_sleeping(w, e),
+            position: [t.x, t.y, t.z],
+            handling_modifier: w.get::<PlayerModifiers>(e).map(|m| m.get_value(Type::LIVESTOCK_HANDLING, 0.0)),
+            seconds_since_attacked: self.own.now - last_attacked_time,
+            last_attacked_time,
+            last_attacker,
+        })
     }
-    fn add_familiarity(&mut self, _user_id: u64, _seconds: f32) {
-        self.unported.push("LivestockAnimal.AddFamiliarity");
+    /// The tick's copy is credited now (later TrustOf reads see it); the world's when the
+    /// writes land (live.rs `apply`), where RefreshHusbandryClocks also runs.
+    fn add_familiarity(&mut self, user_id: u64, seconds: f32) -> Option<Vec<Acquaintance>> {
+        let [_, _, to_lead, max_trust] = crate::livestock::husbandry::trust(self.own.world);
+        let now = self.own.now;
+        self.fam.credit(now, user_id, seconds, max_trust);
+        self.credits.push((user_id, seconds, now));
+        if self.fam.any_at(to_lead) {
+            *self.own.flags |= flags::LEADABLE;
+        } else {
+            *self.own.flags &= !flags::LEADABLE;
+        }
+        self.fam.mirror()
     }
     fn sense_can_target(&mut self, id: u64) -> Option<bool> {
         let f = self.sight.facts(id);

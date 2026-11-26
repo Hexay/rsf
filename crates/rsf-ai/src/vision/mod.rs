@@ -150,6 +150,20 @@ impl Sight {
     /// `tick` with `detect` = its TickHearing, TickFoodDetection and TickFireDetection, run after
     /// the sight pass and before ForgetOldAttackers.
     pub fn tick_with(&mut self, senses: &mut Senses, w: &mut impl SightWorld, me: &Me, near: &[u64], detect: impl FnOnce(&mut Self, &mut Senses)) -> bool {
+        self.tick_observed(senses, w, me, near, |_, _, _| {}, detect)
+    }
+
+    /// `tick_with` with `observer` = `Observer.OnPlayerSensed(player, deltaTime)` (the host's
+    /// `ISenseObserver`), called per non-NPC player in `near` before its visibility update.
+    pub fn tick_observed(
+        &mut self,
+        senses: &mut Senses,
+        w: &mut impl SightWorld,
+        me: &Me,
+        near: &[u64],
+        mut observer: impl FnMut(&mut Senses, u64, f32),
+        detect: impl FnOnce(&mut Self, &mut Senses),
+    ) -> bool {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.Tick");
         let now = me.now;
         if now < self.next_refresh {
@@ -161,7 +175,10 @@ impl Sight {
         let mut updated = Vec::new();
         for &id in near.iter().filter(|&&id| id != me.id) {
             let f = w.facts(id);
-            self.has_player |= f.as_ref().is_some_and(Facts::non_npc_player);
+            if f.as_ref().is_some_and(Facts::non_npc_player) {
+                self.has_player = true;
+                observer(senses, id, dt);
+            }
             if let Some(f) = &f {
                 self.allies.note(senses, f, now);
             }

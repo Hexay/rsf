@@ -385,6 +385,16 @@ layer-0 tube capsules: 582 later part after a turn, 3 earlier on a gun's first s
 turn, 1 unexplained; s19 has one first sweep that went to the later part); ties between
 entities or with statics keep the first hit, PhysX's pruner order there is unknown.
 
+The fit stands in for the static pruner's move order. A transform sync (the next query under
+`autoSyncTransforms`, or the step) runs BVHPruner `updateObjectsAndInflateBounds` (0x1f90d10): every
+dirty collider's bounds, then one MoveProxy (remove + insert) each, in collider creation order, not
+hierarchy or transform-set order (`tools/truth/src/MoveOrderOracle.cs`, `ORACLE=moveorder`; the
+mortar's capsules under `RSF_MORTAR_TREE=1` agree). The last re-inserted is its sibling's child2,
+and the sweep takes child2 first when the two centres tie along the direction (`walk.rs`), so `<=`
+gives the earlier-created part. `statics::flush_static_moves` ports it. TODO(exact): the order is
+the pool's, which a swap-remove may change; a prefab's colliders are created in
+`GetComponentsInChildren` order, ours in the reversed-sibling walk order (`walk_prefab`).
+
 Every library capsule takes this path (`Geom::Capsule { physx: Some(_) }`). Hand-built capsules
 keep the analytic ray-vs-inflated-capsule: the player (`entity/colliders.rs`) and a gun's rider
 (`ballista/collider.rs`). Library capsules keep PhysX's shape pose (`shape::PxSegment`: centre and

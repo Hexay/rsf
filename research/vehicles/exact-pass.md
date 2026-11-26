@@ -80,7 +80,7 @@ baseline covered-unverified tags with fn per site, `reach0.tsv` = name-graph wir
   - `get_Weight`: its census callers are UpdateMoveSpeedFromClothing (needs the ItemModWearable.weight truth lacks)
     and IsPlayerTooHeavy (not in the census).
   - SetMaxHealth/OverrideMaxHealth: max health lives in 4 stores (Restored override, balloon `HabEquip`,
-    module item condition, horse breed via `truth::horse::record_max_health`), read by `clocks::decay::max_health`
+    module item condition, horse breed via `truth::horse::record_max_health`), read by `combat::max_health::max_health`
     and `combat::hurt::server_init`. Wiring means one `MaxHealthState` written by RidableHorse.Load→ApplyBreed
     (the only reached caller) and the balloon armor's Added (no entry reaches it). Watch the load path:
     vanilla's `SendNetworkUpdate` is a no-op while loading. Plan it as a behaviour push.

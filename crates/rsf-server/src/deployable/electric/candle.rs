@@ -37,6 +37,6 @@ pub fn burn_timer(world: &mut World, e: Entity) {
 /// port: Candle.Burn — `IsAlwaysOn` needs creative mode: never.
 #[crate::probe::hit]
 pub fn burn(world: &mut World, e: Entity) {
-    let amount = BURN_RATE / LIFE_TIME_SECONDS * crate::privilege::decay::max_health(world, e);
+    let amount = BURN_RATE / LIFE_TIME_SECONDS * crate::combat::health_port::max_health(world, e);
     crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::DECAY, Some(e), false);
 }
