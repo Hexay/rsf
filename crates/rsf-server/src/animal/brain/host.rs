@@ -33,6 +33,8 @@ pub struct Host {
     pub(super) health: f32,
     /// The owner's pose when it has no agent.
     pub(super) pose: ([f32; 3], [f32; 4]),
+    /// `Owner.transform.position` as the tick starts: the agent's last write, not its position since.
+    pub(super) transform_position: [f32; 3],
     /// The senses' target as the tick found it (its facts).
     pub(super) target: Option<Facts>,
     /// A bite with no delay (`ScheduleDamage` → `DoDamage` at once).
@@ -130,6 +132,7 @@ impl Host {
             dt,
             health: health_fraction(world, e),
             pose,
+            transform_position: world.get::<Transform>(e).map_or(pose.0, |tf| [tf.position.x, tf.position.y, tf.position.z]),
             target,
             bite_now: false,
             ragdoll_now: false,
@@ -189,7 +192,10 @@ impl Host {
     #[crate::probe::hit]
     fn target_in_range(&mut self, range: f32, offset: [f32; 3]) -> bool {
         let Some(t) = self.find_target() else { return false };
-        let (pos, rot) = self.parts.agent.as_ref().map_or(self.pose, |a| (a.position, a.rotation));
+        // Owner.transform: the position as the tick starts; ours keeps Track's mid-tick rotation writes on the agent
+        // TODO(exact): TransformDirection(Offset) by Owner.transform.rotation, not the agent's rotation
+        let pos = self.transform_position;
+        let rot = self.parts.agent.as_ref().map_or(self.pose.1, |a| a.rotation);
         let from = if offset != [0.0; 3] { math::add(pos, math::rotate(rot, offset)) } else { pos };
         math::distance(t.position, from) <= range
     }
