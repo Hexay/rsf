@@ -291,6 +291,17 @@ Dispatch slots below are the Rigidbody table (.bss 0x2332f50, out/car-sim/icalls
 - 0xc49b00 (both setters, when the byte 0x22b1aa4 is set): an object change notification, no PhysX dispatch.
 - Collider detach/attach rounds: push 7 (`replaceWithLast`, one mass round per collider) and push 8 (append).
 
+### (c) oracle harness
+
+`cargo test --profile sim -p rsf-server --test car_body -- --ignored --nocapture` (`RSF_VECTORS_COLLIDERS` for a
+staged bake, `RSF_CAR_BODY_OUT` for per-car JSON lines). vehicle/car_live.rs rebuilds each recorded car's colliders
+from the library (owners depth first, parts in library order) and matches them bitwise against `PxShapeOwners`
+(owner, kind, centre, levels), via `ServerPort::check` in the vector's pre world. Report per car: matched, ours-only,
+vanilla-only, common order prefix, and one mass round in our order (full matches only).
+- Baseline (pre-re-bake library, 2026-11-26): 86 cars in 86 vectors; 4,323 of 4,758 recorded shapes matched bit for bit
+  (ours 8,672: the library keeps colliders under inactive conditionals and on owners vanilla leaves off, and has no
+  triggers); 0 order-equal, so no mass round yet.
+
 ## Files read
 
 - CarPhysics.cs:149–557 (ctor zero friction, FixedUpdate, steer, suspension, local frame); BaseVehicle.cs:835 DoExplosionForce.
