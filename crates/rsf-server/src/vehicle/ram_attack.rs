@@ -172,7 +172,7 @@ fn head_take_damage(world: &mut World, ram: Entity, head: Entity, amount: f32) {
 /// port: BatteringRamHead.UpdateDamageFlags — `Reserved8` ≤ 10 %, `Reserved7` ≤ 50 %, `Reserved6` ≤ 75 %.
 #[crate::probe::hit]
 fn update_damage_flags(world: &mut World, head: Entity) {
-    let max = crate::privilege::decay::max_health(world, head);
+    let max = crate::combat::health_port::max_health(world, head);
     let frac = if max > 0.0 { crate::combat::state::health(world, head) / max } else { 0.0 };
     let pick = if frac <= 0.1 { RESERVED8 } else if frac <= 0.5 { RESERVED7 } else if frac <= 0.75 { RESERVED6 } else { 0 };
     for f in [RESERVED6, RESERVED7, RESERVED8] {

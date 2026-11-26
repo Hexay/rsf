@@ -10,6 +10,7 @@ use bevy_ecs::prelude::*;
 use super::entity;
 use super::pins::{ClockPins, Now, due};
 use crate::building::block::{flags, stop_flag};
+use crate::combat::health_port::max_health;
 use crate::entity::Networkable;
 use crate::entity::saved::Restored;
 use crate::privilege::decay::{hurt_decay, recorded_on_decay};
@@ -138,33 +139,6 @@ fn water_decay_past_gate(world: &mut World, e: Entity, decay_tick_rate: f32, out
     if minutes != f32::INFINITY {
         self_decay(world, e, decay_tick_rate / 60.0 / minutes);
     }
-}
-
-/// The saved `maxHealthOverride` (0: none).
-pub(crate) fn max_health_override(world: &World, e: Entity) -> f32 {
-    world.get::<Restored>(e).and_then(|r| r.0.base_combat.as_deref()).map_or(0.0, |c| c.max_health_override)
-}
-
-/// `maxHealthOverride`, else a balloon's equipment-set `_maxHealth`, else a module's item
-/// condition (`BaseVehicleModule.MaxHealth`), else the prefab's health.
-pub(crate) fn max_health(world: &World, e: Entity) -> f32 {
-    let over = max_health_override(world, e);
-    if over > 0.0 {
-        return over;
-    }
-    if let Some(m) = crate::vehicle::balloon_equip::max_health(world, e) {
-        return m;
-    }
-    let Some(info) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else {
-        return 0.0;
-    };
-    if (info.is("BaseVehicleModule") || info.is("ModularCar"))
-        && let Some(item) = info.fields.repair.item.as_deref()
-        && let Some(max) = world.resource::<crate::truth::ItemDefinitions>().by_name(item.strip_prefix("item:").unwrap_or(item)).map(|d| d.condition_max).filter(|&m| m > 0.0)
-    {
-        return max;
-    }
-    info.start_health.unwrap_or(0.0)
 }
 
 /// port: ModularCar.DecayTick past its gate (not destroyed, on, immune, dead or within 10 min of

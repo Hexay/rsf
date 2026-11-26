@@ -27,10 +27,8 @@ impl T_BaseCombatEntity for EcsCx<'_> {
         }
     }
 
-    /// The raw field: what code set, else the prefab's (as `health_port::max_health` reads it).
     fn BaseCombatEntity___maxHealth(&mut self, this: H) -> f32 {
-        let e = self.e(this);
-        self.world.get::<MaxHealthState>(e).and_then(|s| s.max).unwrap_or_else(|| crate::privilege::decay::max_health(self.world, e))
+        crate::combat::max_health::base_max_health(self.world, self.e(this))
     }
 
     fn set_BaseCombatEntity___maxHealth(&mut self, this: H, v: f32) {
@@ -38,7 +36,7 @@ impl T_BaseCombatEntity for EcsCx<'_> {
     }
 
     fn BaseCombatEntity__maxHealthOverride(&mut self, this: H) -> f32 {
-        self.world.get::<MaxHealthState>(self.e(this)).map_or(0.0, |s| s.max_override)
+        crate::combat::max_health::max_health_override(self.world, self.e(this))
     }
 
     fn set_BaseCombatEntity__maxHealthOverride(&mut self, this: H, v: f32) {

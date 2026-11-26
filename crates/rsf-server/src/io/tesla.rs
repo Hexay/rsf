@@ -19,7 +19,7 @@ const DAMAGE_EYES_Y: f32 = 0.749;
 const ELECTRIC_SHOCK: usize = 20;
 
 fn can_discharge(world: &World, e: Entity) -> bool {
-    let max = crate::privilege::decay::max_health(world, e);
+    let max = crate::combat::health_port::max_health(world, e);
     max <= 0.0 || crate::combat::state::health(world, e) / max >= 0.1
 }
 
@@ -64,7 +64,7 @@ pub fn discharge(world: &mut World, e: Entity, id: u64) {
         let mut info = crate::combat::hit::HitInfo::new_damage(Some(e), t, ELECTRIC_SHOCK, damage, at, p);
         crate::melee::on_attacked(world, t, &mut info);
     }
-    let amount = self_frac * crate::privilege::decay::max_health(world, e);
+    let amount = self_frac * crate::combat::health_port::max_health(world, e);
     crate::combat::hurt_call::hurt_amount(world, e, amount, ELECTRIC_SHOCK, Some(e), false);
     if world.get_entity(e).is_err() || can_discharge(world, e) {
         return;

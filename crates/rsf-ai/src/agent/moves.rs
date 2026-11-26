@@ -46,12 +46,8 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.AdjustMovementForSteering(NavVector3,float?)
     pub fn adjust_movement_for_steering(&self, delta: V3, remaining_hint: Option<f32>, env: &impl AgentEnv) -> V3 {
-        let mut target = delta;
         let remaining = remaining_hint.unwrap_or_else(|| self.remaining_distance());
-        if self.deviation != 0.0 && (remaining - burst::magnitude(burst::sub(self.next, self.path.destination()))).abs() < 5.0 {
-            let q = rsf_unity::arr::arr4(rsf_unity::unity::native::angle_axis(self.deviation, rsf_unity::arr::vec3([0.0, 1.0, 0.0])));
-            target = rsf_unity::arr::rotate(q, delta);
-        }
+        let target = burst::deviate(self.deviation, remaining, self.next, self.path.destination(), delta);
         let mtr = self.p.max_turn_radius;
         let radius = if self.auto_braking { burst::remap_clamped(remaining, mtr * 2.0, 0.0, mtr, 0.001) } else { mtr };
         let rate = self.speed / radius;

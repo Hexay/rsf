@@ -62,15 +62,16 @@ pub(crate) fn ignore(world: &World, _turret: Entity, player: Entity) -> bool {
     ctx::is(world, player, "ScientistNPC") || ctx::is(world, player, "BanditGuard")
 }
 
-/// port: AutoTurret.ShouldTarget (no pets or controlled drones here)
-#[crate::probe::hit]
 /// `as BasePlayer`: a player or a player-type NPC.
 pub fn base_player(world: &World, e: Entity) -> bool {
     world.get::<Player>(e).is_some() || crate::npc::is(world, e) || ctx::is(world, e, "BasePlayer")
 }
 
-pub fn should_target(world: &World, e: Entity) -> bool {
-    !["AutoTurret", "RidableHorse", "LivestockAnimal"].iter().any(|c| ctx::is(world, e, c))
+/// port: AutoTurret.ShouldTarget — never a turret, horse or livestock.
+/// TODO(exact): an authed owner's BasePet and the Drone rules (neither is ported here).
+#[crate::probe::hit]
+pub fn should_target(world: &World, _turret: Entity, targ: Entity) -> bool {
+    !["AutoTurret", "RidableHorse", "LivestockAnimal"].iter().any(|c| ctx::is(world, targ, c))
 }
 
 pub fn alive(world: &World, e: Entity) -> bool {
@@ -228,7 +229,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
         if base_player(world, t) && ignore(world, e, t) {
             continue;
         }
-        if is_entity_hostile(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, t) && object_visible(world, e, rig, st, t, s.peek).is_some() {
+        if is_entity_hostile(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, e, t) && object_visible(world, e, rig, st, t, s.peek).is_some() {
             tracing::debug!("sentry {e:?}: target {t:?} ({})", crate::deployable::ctx::net_id(world, t));
             set_target(world, e, s, Some(t), now, Some(st.aim));
             break;

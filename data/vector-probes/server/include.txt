@@ -112,3 +112,6 @@ BaseNetworkable.SendNetworkUpdate* graph parentEnt # a corpse's: BaseCorpse.Save
 
 # BaseVehicle.GetLocalVelocityServer reads rigidBody.linearVelocity (vehicle/track.rs Track velocity on our side).
 BaseEntity.GetLocalVelocity state rigidBody.linearVelocity
+
+# GrowIntoAdult → ReplaceWith: CreateEntity takes the next net id, which its return names.
+Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult statics Network.Net.sv.lastValueGiven
