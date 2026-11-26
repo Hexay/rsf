@@ -45,6 +45,9 @@ pub struct EntityStats {
     pub claimed: usize,
     /// Got a new proxy.
     pub created: usize,
+    /// New proxies, and moves, bounded by the collider's AABB, not its `PxShape` (meshes, convexes).
+    pub aabb_proxies: usize,
+    pub aabb_moves: usize,
     /// Capture leaves none of ours took.
     pub unclaimed: usize,
 }

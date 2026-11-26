@@ -113,7 +113,7 @@ mod tests {
     use crate::world::{PhysicsWorld, QueryFilter};
 
     fn ball(at: Vec3, owner: u64) -> Collider {
-        Collider { geom: Geom::Sphere { center: at, radius: 0.5 }, layer: layer::PLAYER_SERVER, owner }
+        Collider { geom: Geom::Sphere { center: at, radius: 0.5 }, layer: layer::PLAYER_SERVER, owner, px: None }
     }
 
     fn reference_order(p: &mut AabbPruner) -> Vec<u64> {
@@ -173,7 +173,7 @@ mod tests {
             let (h, r, o) = handles[(step * 13 % handles.len() as u64) as usize];
             let g = ball(v3((step % 90) as f32, 1.0, (step * 7 % 80) as f32 - 40.0), o).geom;
             reference.mark_dirty(r, super::bounds(&g.aabb()));
-            assert!(w.set_dynamic_geom(h, g));
+            assert!(w.set_dynamic_geom(h, g, None));
             if step % 17 == 5 {
                 let (h, r, _) = handles.remove(0);
                 w.remove_dynamic(h);

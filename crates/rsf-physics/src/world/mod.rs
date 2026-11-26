@@ -25,6 +25,7 @@ use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 
 use crate::bvh::Bvh;
 use crate::layers::{self, Layer};
+use crate::math::px_bounds::PxShape;
 use crate::math::{Aabb, Vec3};
 use crate::shape::{Collider, Geom, Owner};
 use crate::terrain::Terrain;
@@ -227,9 +228,9 @@ impl PhysicsWorld {
         self.write_dynamic(DynamicSet::after_sync);
     }
 
-    /// Moves (or reshapes) a dynamic collider. `false` if the handle is stale.
-    pub fn set_dynamic_geom(&self, handle: DynamicHandle, geom: Geom) -> bool {
-        self.write_dynamic(|set| set.set_geom(handle, geom))
+    /// Moves (or reshapes) a dynamic collider; `px` replaces its `Collider::px`. `false` if the handle is stale.
+    pub fn set_dynamic_geom(&self, handle: DynamicHandle, geom: Geom, px: Option<PxShape>) -> bool {
+        self.write_dynamic(|set| set.set_geom(handle, geom, px))
     }
 
     pub fn remove_dynamic(&self, handle: DynamicHandle) -> Option<Collider> {

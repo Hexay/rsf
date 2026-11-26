@@ -35,6 +35,7 @@ fn wall(center: Vec3, half: Vec3) -> Collider {
         }),
         layer: layer::WORLD,
         owner: 0,
+        px: None,
     }
 }
 

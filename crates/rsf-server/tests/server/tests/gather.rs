@@ -288,6 +288,7 @@ fn a_barrel_breaks_after_four_rock_hits_and_drops_its_loot() {
                 geom,
                 layer: 0,
                 owner: barrel,
+                px: None,
             });
     }
     // 10 blunt × (1 − 0.1 GenericLootContainer) = 9 a hit; 35 hp.

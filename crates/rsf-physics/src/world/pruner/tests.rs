@@ -33,7 +33,7 @@ fn the_child_nearer_along_the_ray_goes_first() {
 }
 
 fn ball(y: f32) -> crate::shape::Collider {
-    crate::shape::Collider { geom: crate::shape::Geom::Sphere { center: crate::math::v3(0.0, y, 0.0), radius: 1.0 }, layer: 16, owner: 7 }
+    crate::shape::Collider { geom: crate::shape::Geom::Sphere { center: crate::math::v3(0.0, y, 0.0), radius: 1.0 }, layer: 16, owner: 7, px: None }
 }
 
 /// Leaf 1 is a capture's entity sphere at y 6.
@@ -55,7 +55,7 @@ fn a_sync_moves_each_entity_collider_once_in_creation_order() {
     set.set_static_tree(Some(entity_tree()));
     let (a, b) = (set.insert(ball(20.0), false), set.insert(ball(20.0), false));
     for (h, y) in [(b, 21.0), (a, 21.0), (b, 22.0), (a, 22.0)] {
-        set.set_geom(h, ball(y).geom);
+        set.set_geom(h, ball(y).geom, None);
     }
     assert!(set.static_moves_pending());
     set.flush_static_moves();

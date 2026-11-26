@@ -2,7 +2,6 @@
 //! Unity carries them with the nodes, so each changed pose re-places them from `pose::chain`.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::Collider;
 use rsf_physics::library::{Part, Trs};
 
 use super::Gun;
@@ -58,9 +57,7 @@ pub fn place(world: &mut World, e: Entity) {
             continue;
         };
         // PhysX keeps a primitive's geometry scale from when the collider was created.
-        if let Some(geom) = phys.library.place_part(&p, &root, Some(phys.library.part_scale(&sp, &sroot))) {
-            out.push(Collider { geom, layer: part.layer, owner: owner(net.id) });
-        }
+        out.extend(phys.library.place_collider(&p, &root, Some(phys.library.part_scale(&sp, &sroot)), owner(net.id)));
     }
     let phys = phys.clone();
     let old = world.entity_mut(e).take::<EntityColliders>().map_or_else(Vec::new, |c| c.0);
@@ -69,7 +66,7 @@ pub fn place(world: &mut World, e: Entity) {
     let same = old.len() == out.len() && old.iter().zip(&out).all(|(&h, c)| phys.world.dynamic(h).is_some_and(|o| o.layer == c.layer));
     if same {
         for (&h, c) in old.iter().zip(out) {
-            phys.world.set_dynamic_geom(h, c.geom);
+            phys.world.set_dynamic_geom(h, c.geom, c.px);
         }
         world.entity_mut(e).insert(EntityColliders(old));
         return;

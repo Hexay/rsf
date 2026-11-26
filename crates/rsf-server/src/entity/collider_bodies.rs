@@ -54,7 +54,7 @@ pub fn move_in_place(world: &mut World, e: Entity) -> bool {
     }
     add_triggers(world, e, &phys, own.triggers);
     for (h, c) in handles.into_iter().zip(own.parts) {
-        phys.world.set_dynamic_geom(h, c.geom);
+        phys.world.set_dynamic_geom(h, c.geom, c.px);
     }
     if let Some(s) = own.shape {
         world.entity_mut(e).insert(s);
