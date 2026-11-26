@@ -22,7 +22,7 @@ fn field(world: &World, e: Entity, name: &str, default: f32) -> f32 {
 /// port: Igniter.CanIgnite — `healthFraction >= 0.1`.
 #[crate::probe::hit]
 fn can_ignite(world: &World, e: Entity) -> bool {
-    let max = crate::privilege::decay::max_health(world, e);
+    let max = crate::combat::health_port::max_health(world, e);
     let hp = world.get::<crate::combat::hurt::Combat>(e).map_or(max, |c| c.health);
     max > 0.0 && hp / max >= 0.1
 }

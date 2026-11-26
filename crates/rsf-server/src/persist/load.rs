@@ -208,7 +208,7 @@ pub fn post_load(world: &mut World) {
         if world.get::<Block>(e).is_some() || world.get::<Placed>(e).is_some() {
             // MaxHealth: `maxHealthOverride` first; 0 = one the dump lacks (vehicle modules): no clamp.
             let over = rec.base_combat.as_deref().map_or(0.0, |c| c.max_health_override);
-            let max = if over > 0.0 { over } else { crate::privilege::decay::max_health(world, e) };
+            let max = if over > 0.0 { over } else { crate::combat::health_port::max_health(world, e) };
             let saved = rec.base_combat.as_deref().map(|c| c.health).filter(|_| max > 0.0);
             if let (Some(h), Some(_)) = (saved, world.get::<Combat>(e)) {
                 set_health(world, e, if h.is_nan() || h > max { max } else { h });

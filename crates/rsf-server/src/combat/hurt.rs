@@ -122,19 +122,24 @@ pub(crate) fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option
     }
 }
 
-/// port: ModularCar.MaxHealth — the chassis item's `condition.max` (its repair item).
-#[crate::probe::hit]
-fn car_max_health(world: &World, prefab_id: u32) -> Option<f32> {
+/// `AssociatedItemDef.condition.max`; `AssociatedItemDef => repair.itemTarget` on both
+/// (BaseVehicleModule.cs:93, ModularCar.cs:217).
+fn associated_item_condition_max(world: &World, prefab_id: u32) -> Option<f32> {
     let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
     let name = world.resource::<Prefabs>().get(prefab_id)?.fields.repair.item.as_deref()?;
     defs.by_name(name.strip_prefix("item:").unwrap_or(name)).map(|d| d.condition_max).filter(|&m| m > 0.0)
 }
 
+/// port: ModularCar.MaxHealth — the chassis item's `condition.max`.
+#[crate::probe::hit]
+fn car_max_health(world: &World, prefab_id: u32) -> Option<f32> {
+    associated_item_condition_max(world, prefab_id)
+}
+
 /// port: BaseVehicleModule.MaxHealth — the associated item's `condition.max`.
 #[crate::probe::hit]
 fn module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
-    let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
-    defs.iter().find(|d| d.vehicle_module == Some(prefab_id)).and_then(|d| d.max_condition)
+    associated_item_condition_max(world, prefab_id)
 }
 
 /// port: BaseCombatEntity.Load — the saved health (clamped to `MaxHealth`: the
