@@ -16,7 +16,7 @@ impl EcsCx<'_> {
 
     fn obj_spline(&self) -> crate::truth::trains::SplineData {
         let o = self.obj.as_ref().unwrap_or_else(|| unbound("WorldSplineData this"));
-        crate::vector::spline_of(self.world, o).unwrap_or_else(|e| unbound(&format!("WorldSplineData this: {e}")))
+        crate::vector::trains::spline_of(self.world, o).unwrap_or_else(|e| unbound(&format!("WorldSplineData this: {e}")))
     }
 }
 
