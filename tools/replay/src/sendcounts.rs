@@ -1,6 +1,8 @@
-//! `replay sendcounts <run dir>… [--ratio R] [--min N] [--names F]`: per entity `idmap.json` pairs, each
-//! S2C message type's deliveries over the window (paired connections only, ours' window = vanilla's length
-//! from `ours_origin`), flagged when one side sends ≥ R× the other and ≥ N (default 3×, 50). Report-only.
+//! Per-entity send counts: for each entity `idmap.json` pairs, each S2C message type's deliveries over the
+//! window (paired connections only; ours' window = vanilla's length from `ours_origin`), a [`Row`] where one
+//! side sends ≥ [`RATIO`]× the other and ≥ [`MIN`]. The regress gate ratchets them against
+//! data/replay-sendcount-known.toml (`regress/sendcount.rs`; docs/net/replay/REGRESS.md § Send counts).
+//! `replay sendcounts <run dir>… [--ratio R] [--min N] [--names F]` prints them.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -9,9 +11,42 @@ use std::process::ExitCode;
 use capdiff::names::Names;
 use capdiff::session;
 use rsf_net::{Direction, Packet};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::regress::{flag, parse_flags};
+
+pub const RATIO: f64 = 3.0;
+pub const MIN: usize = 50;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Row {
+    pub vanilla_id: u64,
+    pub ours_id: u64,
+    pub prefab: String,
+    /// `Entities`, `EntityPosition`, … or `RPC <name>`.
+    pub message: String,
+    pub vanilla: usize,
+    pub ours: usize,
+}
+
+impl Row {
+    /// The side sending more: `ours` or `vanilla`.
+    pub fn more(&self) -> &'static str {
+        if self.ours > self.vanilla { "ours" } else { "vanilla" }
+    }
+
+    pub fn ratio(&self) -> f64 {
+        self.vanilla.max(self.ours) as f64 / self.vanilla.min(self.ours).max(1) as f64
+    }
+}
+
+impl std::fmt::Display for Row {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (v, o, r) = (self.vanilla, self.ours, self.ratio());
+        write!(f, "{}→{}\t{}\t{}\tvanilla {v}\tours {o}\t×{r:.1}", self.vanilla_id, self.ours_id, self.prefab, self.message)
+    }
+}
 
 /// (vanilla net id, message key) → deliveries.
 type Counts = HashMap<(u64, String), usize>;
@@ -34,13 +69,19 @@ fn run(args: &[String]) -> Result<usize, String> {
     if dirs.is_empty() {
         return Err("usage: replay sendcounts <run dir>… [--ratio R] [--min N] [--names F]".into());
     }
-    let ratio: f64 = flag(&flags, "ratio").map_or(Ok(3.0), str::parse).map_err(|e| format!("--ratio: {e}"))?;
-    let min: usize = flag(&flags, "min").map_or(Ok(50), str::parse).map_err(|e| format!("--min: {e}"))?;
-    let default_names = format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH);
-    let names = Names::load(flag(&flags, "names").unwrap_or(&default_names)).unwrap_or_default();
+    let ratio: f64 = flag(&flags, "ratio").map_or(Ok(RATIO), str::parse).map_err(|e| format!("--ratio: {e}"))?;
+    let min: usize = flag(&flags, "min").map_or(Ok(MIN), str::parse).map_err(|e| format!("--min: {e}"))?;
+    let loaded;
+    let names = match flag(&flags, "names") {
+        Some(p) => {
+            loaded = Names::load(p).unwrap_or_default();
+            &loaded
+        }
+        None => default_names(),
+    };
     let mut flagged = 0;
     for d in &dirs {
-        match dir_rows(Path::new(d), ratio, min, &names) {
+        match rows(Path::new(d), ratio, min, names) {
             Ok(rows) => {
                 flagged += rows.len();
                 rows.iter().for_each(|r| println!("{d}\t{r}"));
@@ -51,8 +92,14 @@ fn run(args: &[String]) -> Result<usize, String> {
     Ok(flagged)
 }
 
-/// `<vanilla id>→<ours id> <prefab> <message> vanilla V ours O` per flagged pair, largest ratio first.
-fn dir_rows(dir: &Path, ratio: f64, min: usize, names: &Names) -> Result<Vec<String>, String> {
+/// The build's stringpool (prefab and RPC names), loaded once.
+pub fn default_names() -> &'static Names {
+    static N: std::sync::OnceLock<Names> = std::sync::OnceLock::new();
+    N.get_or_init(|| Names::load(&format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH)).unwrap_or_default())
+}
+
+/// A run dir's flagged rows (its entry dir holds vanilla's `tap.jsonl`), largest ratio first.
+pub fn rows(dir: &Path, ratio: f64, min: usize, names: &Names) -> Result<Vec<Row>, String> {
     let report: Value = read_json(&dir.join("report.json"))?;
     let w = &report["window"];
     let (Some(start), Some(end), Some(oo)) = (w["start"].as_f64(), w["end"].as_f64(), w["ours_origin"].as_f64()) else {
@@ -61,29 +108,29 @@ fn dir_rows(dir: &Path, ratio: f64, min: usize, names: &Names) -> Result<Vec<Str
     let conns = report["connections"].as_array().ok_or("report.json has no connections")?;
     let van_conns: HashSet<u64> = conns.iter().filter_map(|c| c["conn"].as_u64()).collect();
     let ours_conns: HashSet<u64> = conns.iter().filter_map(|c| c["ours_conn"].as_u64()).collect();
-    let net = read_json(&dir.join("idmap.json"))?;
+    let idmap = read_json(&dir.join("idmap.json"))?;
     let to_vanilla: HashMap<u64, u64> =
-        net["net"].as_object().into_iter().flatten().filter_map(|(v, o)| Some((o.as_u64()?, v.parse().ok()?))).collect();
+        idmap["net"].as_object().into_iter().flatten().filter_map(|(v, o)| Some((o.as_u64()?, v.parse().ok()?))).collect();
+    let to_ours: HashMap<u64, u64> = to_vanilla.iter().map(|(&o, &v)| (v, o)).collect();
     let mut prefab = HashMap::new();
     let tap = dir.parent().ok_or("run dir has no entry dir")?.join("tap.jsonl");
     let van = counts(&tap, (start, end), &van_conns, &|id| Some(id), names, &mut prefab)?;
     let ours = counts(&dir.join("ours.jsonl"), (oo, oo + (end - start)), &ours_conns, &|id| to_vanilla.get(&id).copied(), names, &mut HashMap::new())?;
-    let paired: HashSet<u64> = to_vanilla.values().copied().collect();
-    let keys: HashSet<&(u64, String)> = van.keys().chain(ours.keys()).filter(|(id, _)| paired.contains(id)).collect();
-    let mut rows: Vec<(f64, String)> = keys
+    let keys: HashSet<&(u64, String)> = van.keys().chain(ours.keys()).filter(|(id, _)| to_ours.contains_key(id)).collect();
+    let mut out: Vec<Row> = keys
         .into_iter()
-        .filter_map(|k| {
-            let (v, o) = (van.get(k).copied().unwrap_or(0), ours.get(k).copied().unwrap_or(0));
-            let r = v.max(o) as f64 / v.min(o).max(1) as f64;
-            (v.max(o) >= min && r >= ratio).then(|| {
-                let ours_id = to_vanilla.iter().find(|&(_, &x)| x == k.0).map_or(0, |(&o, _)| o);
-                let p = prefab.get(&k.0).map_or_else(|| "?".to_owned(), |&p| names.get(p));
-                (r, format!("{}→{ours_id}\t{p}\t{}\tvanilla {v}\tours {o}\t×{r:.1}", k.0, k.1))
-            })
+        .map(|k| Row {
+            vanilla_id: k.0,
+            ours_id: to_ours[&k.0],
+            prefab: prefab.get(&k.0).map_or_else(|| "?".to_owned(), |&p| names.get(p)),
+            message: k.1.clone(),
+            vanilla: van.get(k).copied().unwrap_or(0),
+            ours: ours.get(k).copied().unwrap_or(0),
         })
+        .filter(|r| r.vanilla.max(r.ours) >= min && r.ratio() >= ratio)
         .collect();
-    rows.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-    Ok(rows.into_iter().map(|(_, s)| s).collect())
+    out.sort_by(|a, b| b.ratio().total_cmp(&a.ratio()).then_with(|| (a.vanilla_id, &a.message).cmp(&(b.vanilla_id, &b.message))));
+    Ok(out)
 }
 
 /// Deliveries per (vanilla id, message key) with `t` in `span`, to `conns` only; `id` maps a side's net id to vanilla's.

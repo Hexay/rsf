@@ -3,7 +3,7 @@
 //! A `--fast` window replay is deterministic in its inputs, so the key hashes all of them: this
 //! binary's bytes, the entry's `[replay]` section and pinned file checksums, the bakes it reads
 //! (`BAKES`, by path + size + mtime like fixgate's stamp), every `data/` file outside
-//! `data/regress/` (allow-lists, probes, schema: by content) and the env overrides in `ENV`.
+//! `data/regress/` and `sendcount::KNOWN` (allow-lists, probes, schema: by content) and the env overrides in `ENV`.
 //! Ceilings are judged fresh on every run; only the replay is skipped.
 
 use std::path::{Path, PathBuf};
@@ -64,7 +64,9 @@ fn inputs(root: &Path, exe: &Path, env: &str) -> Result<String, String> {
     }
     let mut data = Vec::new();
     let entries = root.join(super::ENTRIES);
-    files(&root.join("data"), &|p| p.starts_with(&entries), &mut data);
+    // a ceiling, judged fresh like each entry's [expect], not a replay input
+    let known = root.join(super::sendcount::KNOWN);
+    files(&root.join("data"), &|p| p.starts_with(&entries) || p == known, &mut data);
     for p in data {
         h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
     }

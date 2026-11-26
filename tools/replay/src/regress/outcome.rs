@@ -21,6 +21,9 @@ pub struct Outcome {
     /// `None`: the report has no `state` section (no end saves).
     pub state_diffs: Option<u64>,
     pub causes: Vec<String>,
+    /// Per-entity send-count gaps, judged against `sendcount::KNOWN` (`sendcount.rs`).
+    #[serde(default)]
+    pub sendcounts: Vec<crate::sendcounts::Row>,
 }
 
 /// `<kind> @ <target>: <reason>` (digits already masked by `causes.rs`).
@@ -45,6 +48,7 @@ pub fn from_report(r: &Value) -> Outcome {
         unequal_probes: n(&r["probes"]["totals"]["unequal"]),
         state_diffs: r["state"]["totals"]["differences"].as_u64(),
         causes,
+        sendcounts: Vec::new(),
     }
 }
 

@@ -130,6 +130,7 @@ pub(super) enum Status {
 pub(super) struct Line {
     status: Status,
     text: String,
+    groups: Vec<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -159,7 +160,7 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     };
     let (o, cached, run) = match cache::get(name, &key).filter(|_| !fresh) {
         Some(o) => (o, " cached", String::new()),
-        None => match replay_in(name, &e, "", "") {
+        None => match replay_in(name, &e, "", "").and_then(super::sendcount::with_rows) {
             Ok((o, run)) => {
                 cache::put(name, &key, &o);
                 (o, "", format!(" {}", run.display()))
@@ -167,7 +168,8 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
             Err(err) => return fail(Status::Error, err),
         },
     };
-    let (worse, better) = outcome::judge(&e.expect, &o);
+    let (mut worse, better) = outcome::judge(&e.expect, &o);
+    worse.extend(super::sendcount::judge(&o.sendcounts));
     let mut note = String::new();
     let expect = match mode {
         Mode::Check => None,
@@ -195,7 +197,8 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     if let Some(err) = legacy_live {
         note.push_str(&format!(" — WARN: {err}"));
     }
-    line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64()))
+    let text = format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64());
+    Line { groups: o.sendcounts.iter().map(super::sendcount::group).collect(), ..line(status, name, &text) }
 }
 
 /// `--cached-only`: the names with no cached outcome for this binary (nothing is replayed).
@@ -216,7 +219,7 @@ pub(super) fn line(status: Status, name: &str, text: &str) -> Line {
         Status::Missing => "MISSING",
         Status::Error => "ERROR",
     };
-    Line { text: format!("{label:<7} {name:<20} {text}"), status }
+    Line { text: format!("{label:<7} {name:<20} {text}"), status, groups: Vec::new() }
 }
 
 /// `Ok(true)` when every entry ran and none got worse.
@@ -235,6 +238,7 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         TIMEOUT_S.store(s.parse().map_err(|e| format!("--timeout {s}: {e}"))?, Ordering::Relaxed);
     }
     let all = entry::names()?;
+    let full = only.is_empty() && flag(&flags, "quick").is_none();
     if let Some(n) = only.iter().find(|n| !all.contains(n) && !entry::toml_path(n).exists()) {
         return Err(format!("no entry {}", entry::toml_path(n).display()));
     }
@@ -286,6 +290,9 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         lines.len(),
         t.elapsed().as_secs_f64()
     );
+    if full && canary.is_none() && missing + error == 0 {
+        super::sendcount::print_unseen(lines.iter().flat_map(|l| &l.groups));
+    }
     Ok(u8::from(fail + missing + error > 0))
 }
 
