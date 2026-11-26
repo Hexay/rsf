@@ -278,9 +278,17 @@ Ruled out:
 - The far LKP distances (exact).
 - The view-cone and target-down stubs (TigerFSM only).
 
-Open: vanilla's wolf yaw and eye during Approach between 29.565 and 41.067. If vanilla's yaw differs by about 25°,
-26116 enters its rectangle and its timeNotVisible resets, so the 35.04 switch doesn't happen. Closing it needs a capture
-with Approach pose rows (the ai9-wolves-pose probe set) on this window.
+Parked (coordinator, 2026-11-26: no recapture now). Open: vanilla's wolf yaw and eye during Approach between 29.565
+and 41.067. If vanilla's yaw differs by about 25°, 26116 enters its rectangle and its timeNotVisible resets, so the
+35.04 switch doesn't happen.
+
+Rows a later capture round needs, for wolf 26128 (`when = {prefab = "wolf2"}`), over window 29.5–41.1 s:
+- `SenseComponent.UpdateEntityVisibility`: the owner's `transform.position`/`rotation`, `GetEyeTransform()`
+  (position + rotation), and per entity `IsInAnyRange`'s result and clarity.
+- `SenseComponent.TickTargeting`: pre/post `Target`, `lastTargetTime`, and `entitiesWeAreAwareOf` (clarity, timeNotVisible,
+  lastKnownPosition, predictedPosition).
+- `State_CircleDynamic.OnStateUpdate`: the agent's destination and rotation (the Approach yaw).
+The probe configs to start from are scratchpad wolf-poses.toml (ai9-wolves-pose) and wolf-target.toml (ai9t).
 
 - Frog 12656 (ai9-wolves, from the coordinator): in ours it takes damage, is at health 15 at the end save and is killed at
   frame 25612. In vanilla it enters Deactivate at 24.14 s and keeps full health (60). Check whether a wolf hits it
