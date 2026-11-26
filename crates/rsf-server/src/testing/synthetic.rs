@@ -27,6 +27,7 @@ pub fn rock_fields() -> &'static str {
 pub fn components_and_protection() -> (String, String) {
     let components = r#"{"prefabs":[
  {"prefabID":4108440852,"bounds":{"center":{"x":0.0,"y":0.9,"z":0.0},"extents":{"x":0.5,"y":0.9,"z":0.5}},"components":[]},
+ {"prefabID":3337594668,"components":[],"globalBroadcast":"Default","globalNetworkBehavior":0,"networkRange":"Medium"},
  {"prefabID":4124824587,"bounds":{"center":{"x":-0.008615971,"y":0.973053753,"z":-0.0182824135},"extents":{"x":2.2416544,"y":1.86918235,"z":2.38034678}},"components":[
   {"$type":"ResourceDispenser","$path":"","gatherType":"Ore","containedItems":[{"amount":750.0,"itemDef":"item:stones"}],"finishBonus":[{"amount":250.0,"itemDef":"item:stones"}],"maxDestroyFractionForFinishBonus":0.2,"forceFullFinishBonus":false},
   {"$type":"StagedDestructionEntityInfo","Stages":[{"Health":0.75},{"Health":0.5},{"Health":0.25},{"Health":0.0}]}]},

@@ -218,8 +218,8 @@ On the sender's own player (`FromOwner`):
 | RPC_OpenFuelWithKeycode, RPC_TryMountWithKeycode (ModularCar), RPC_TryOpenWithKeycode (its storage modules) | car code locks not modelled: CodeEntryFailed to the car's group (`vehicle::keycode`) |
 | RequestServerEmoji | CallsPerSecond(1); no server emoji → no reply |
 | PlayerAttack, Pickup, RPC_OpenLoot, MoveItem from loot | M2 W5, `rpc_router.rs` — see GATHER.md |
-| CLProject, StartReload, Reload, SwitchAmmoTo, ToggleFireMode (guns); OnProjectileUpdate/Ricochet/Attack | M4 W2, `guns/` — see COMBAT.md |
-| BowReload, CLProject (melee throws), DoThrow, DoDrop, SV_Launch, RPC_Pickup (duds) | M5 W2, `weapons/` — see COMBAT.md |
+| CLProject, StartReload, Reload, SwitchAmmoTo, ToggleFireMode (guns); OnProjectileUpdate/Ricochet/Attack | M4 W2, `guns/` — see COMBAT-GUNS.md |
+| BowReload, CLProject (melee throws), DoThrow, DoDrop, SV_Launch, RPC_Pickup (duds) | M5 W2, `weapons/` — see COMBAT-GUNS.md, COMBAT.md § Explosives |
 | BroadcastSignalFromClient | CallsPerSecond(`server.maxpacketspersecond_rpc_signal` 30) → SignalFromServerEx(signal, arg, sender userid) to the group |
 | Ignite / Extinguish on a torch | `ToggleableLightWeapon` — see GATHER.md § Melee |
 | Server_CancelGesture | CallsPerSecond(10) → Client_RemoteCancelledGesture to the group (`notify::gesture`; also on every disconnect; nothing starts a gesture yet) |

@@ -14,6 +14,7 @@ use crate::world::WorldPin;
 
 /// `Spawn` follows `CreateEntity` in the same frame.
 const SAME_CALL: f64 = 0.01;
+const CREATE: &str = "GameManager.CreateEntity";
 
 fn f32_bits(v: &Value) -> Option<f32> {
     let hex = v.as_str()?.strip_prefix("0x")?;
@@ -39,7 +40,8 @@ fn euler([x, y, z, w]: [f32; 4]) -> [f32; 3] {
 }
 
 /// Into the pins' `world`: a wire pin vanilla spawned before its first snapshot gets the spawn's
-/// time (its contents' uids follow it), an unseen spawn is added.
+/// time, else its first probe record's ([`first_records`]; its contents' uids follow it), an unseen
+/// spawn is added.
 pub fn merge(world: &mut Vec<Value>, recs: &[Rec], origin: f64, uid_base: u64, names: &Names) {
     let mut at: HashMap<u64, usize> = HashMap::new();
     for (i, p) in world.iter().enumerate() {
@@ -47,24 +49,47 @@ pub fn merge(world: &mut Vec<Value>, recs: &[Rec], origin: f64, uid_base: u64, n
             at.insert(u, i);
         }
     }
+    let mut first = first_records(recs, origin, uid_base);
+    let earlier = |world: &mut Vec<Value>, i: usize, t: f64| {
+        if world[i]["at"].as_f64().is_some_and(|seen| t < seen) {
+            world[i]["at"] = Value::from(t);
+        }
+    };
     for pin in spawns(recs, origin, uid_base, names) {
-        match at.get(&pin.uid) {
-            Some(&i) => {
-                let seen = world[i]["at"].as_f64();
-                if seen.is_some_and(|t| pin.at.is_some_and(|s| s < t)) {
-                    world[i]["at"] = Value::from(pin.at);
-                }
-            }
-            None => world.extend(serde_json::to_value(&pin).ok()),
+        first.remove(&pin.uid);
+        match (at.get(&pin.uid), pin.at) {
+            (Some(&i), Some(t)) => earlier(world, i, t),
+            (Some(_), None) => {}
+            (None, _) => world.extend(serde_json::to_value(&pin).ok()),
         }
     }
+    for (uid, t) in first {
+        if let Some(&i) = at.get(&uid) {
+            earlier(world, i, t);
+        }
+    }
+}
+
+/// Each uid after `uid_base`'s first probe record (pins' clock), kept only inside a capped
+/// `CreateEntity` second: that spawn has no record for [`spawns`], but its `ServerInit`s still say
+/// when. Elsewhere the wire's time stands (probe and wire clocks differ by ms; moving it lost).
+fn first_records(recs: &[Rec], origin: f64, uid_base: u64) -> HashMap<u64, f64> {
+    let caps: Vec<(f64, f64)> = recs.iter().filter(|r| r.capped && r.f == CREATE).map(|r| (r.t, r.cap_end)).collect();
+    let mut out: HashMap<u64, f64> = HashMap::new();
+    for r in recs.iter().filter(|r| r.t >= origin) {
+        if let Some(uid) = r.ent.filter(|&u| u > uid_base) {
+            out.entry(uid).and_modify(|x| *x = x.min(r.t - origin)).or_insert(r.t - origin);
+        }
+    }
+    out.retain(|_, t| caps.iter().any(|&(a, b)| (a - origin..=b - origin).contains(t)));
+    out
 }
 
 /// The root spawns after `uid_base`, on the pins' clock (seconds after `origin`).
 fn spawns(recs: &[Rec], origin: f64, uid_base: u64, names: &Names) -> Vec<WorldPin> {
     let mut out = Vec::new();
     for (i, r) in recs.iter().enumerate() {
-        if r.f != "GameManager.CreateEntity" || r.depth != 0 || r.t < origin {
+        if r.f != CREATE || r.depth != 0 || r.t < origin {
             continue;
         }
         let Some(path) = r.v.get("strPrefab").and_then(Value::as_str) else { continue };

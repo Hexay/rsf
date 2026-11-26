@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 48
+max_differ = 46
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1477
@@ -51,6 +51,8 @@ absent = [
     "rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -",
     "rpc rpc_pickupstart missing rpc client_domugshot @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing rpc client_recievelocalrelationships @ fluidswitch: -",
+    'rpc doplace extra rpc updateitem @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "rpc requestanimalstats missing update @ cow: -",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
@@ -71,7 +73,6 @@ causes = [
     "rpc doimmediatedemolish extra destroy generic_deploy @ minecart.planter.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc doimmediatedemolish missing rpc clientongamestarted @ timer: -",
     "rpc doplace extra destroy @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
-    'rpc doplace extra rpc updateitem @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     "rpc doplace extra spawn dartboard.deployed @ building_planner.entity: RPC_WantsMount: IsVisible(#)",
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra destroy generic_deploy @ -: -",
@@ -87,7 +88,6 @@ causes = [
     "rpc playerattack missing effect lock.code.updated @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health #.# [player #]",
     "rpc reload missing effect electric-spotlight-reorient @ paintballgun.entity: RPC #: IsActiveItem failed",
-    "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_pickupstart extra destroy woodbox_deployed @ woodbox_deployed: -",
     "rpc rpc_requestcancelgame missing effect pool-table-rack @ pooltable.deployed: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",

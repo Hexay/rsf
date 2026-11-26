@@ -79,7 +79,7 @@ ERROR/MISSING prints the known groups no entry trips any more: delete them, like
 ### Quick tier (`regress run --quick <area>`)
 
 Runs the entries of one area plus every `rng_canary = true` entry (the ones a shared-RNG draw
-shift moved before: research/iteration-speed.md § 4). An entry's area is its `area` field, else
+shift moved before). An entry's area is its `area` field, else
 its name up to the first `-` without trailing digits (`combat2-eats-s18` → `combat`); the
 ballista/mortar repros say `area = "siege"`; `regress pin … --area A` sets it. The inner loop of
 a fix agent; the full set still runs before push and once per wave.

@@ -47,9 +47,9 @@ Folders are under `crates/rsf-server/src/` unless a crate is named; docs under `
 | Base life | `base/`; door logic `crates/rsf-deploy` `doors` | BASE.md (§ Doors) | doors, code/key locks in entity slots, boxes, bags/respawn, ovens; extra data = `out/building/<build>/extra.json` from `placebake --extra` |
 | Animals | `animal/` | ANIMALS.md | BaseNPC2 damage, corpse + gather, bites; no AI: replays pin movement/montages/bites (`rsf.pins` `animals`) |
 | AI brains | `crates/rsf-ai` (FSMs), `crates/rsf-nav` (over vanilla's libRustNative) | AI.md | |
-| Player-type NPCs | `npc/`; Gen1 brains `crates/rsf-npc` (not wired) | NPCS.md; AI.md § Gen1 NPC brains | scarecrows, scientists, shopkeepers; damage, corpse; no AI: replays puppet them (`rsf.pins` `npcs`) |
-| Vehicles, siege weapons | `vehicle/`; `crates/rsf-vehicle` (engines, fuel, driver input) | VEHICLES.md (§ Engines and fuel) | update RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door, siege guns; replays pin rigid-body poses, collisions, mount decisions, helicopter deaths; anchors/triggers = truth components.json |
-| Scheduled events | `events/` | EVENTS.md | EventSchedule, airdrop plane/signal/drop; truth events.json; `task events:world` |
+| Player-type NPCs | `npc/`; Gen1 brains `crates/rsf-npc` (live behind `+rsf.npc.live 1`, NPCS.md § Live brains) | NPCS.md; AI.md § Gen1 NPC brains | scarecrows, scientists, shopkeepers; damage, corpse; replays puppet them by default (`rsf.pins` `npcs`) |
+| Vehicles, siege weapons | `vehicle/`; `crates/rsf-vehicle` (engines, fuel, driver input) | VEHICLES.md (engines: VEHICLES-ENGINES.md) | update RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door, siege guns; replays pin rigid-body poses, collisions, mount decisions, helicopter deaths; anchors/triggers = truth components.json |
+| Scheduled events | `events/` | EVENTS.md; airdrop: EVENTS-AIRDROP.md | EventSchedule, airdrop plane/signal/drop; truth events.json; `task events:world` |
 | Patrol heli | `events/heli/` | HELI.md | truth heli.json |
 | Bradley | `events/bradley/` | BRADLEY.md | truth bradley.json, `task bradley:world` |
 | Turrets | `clocks/turret.rs` (idle sweep), `clocks/sentry/` (NPC sentry targeting, fire) | TURRETS.md | replays only |

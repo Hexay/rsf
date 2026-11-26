@@ -1,7 +1,7 @@
 # Events handover (scheduled events + patrol heli)
 
 Own worktree per branch (out/ symlinked); goal: vanilla 26139947 parity incl. world state, real ports only.
-Facts live in docs/server/EVENTS.md (cargo, CH47, hunt, puzzles, deep sea, excavator, § Coverage, § Checks),
+Facts live in docs/server/EVENTS.md (cargo, CH47, hunt, puzzles, deep sea, excavator, § Checks; coverage: EVENTS-COVERAGE.md),
 docs/server/HELI.md, docs/server/BRADLEY.md, docs/physics/PHYSICS.md (§ Pruner order, § Sphere sweeps),
 docs/server/NPCS.md § Fresh boot (boot pins). Finished passes: `git log -p -- research/events-handover.md`
 (fix-events10–43 old line, then fix-events1–11 of the events1 agent).

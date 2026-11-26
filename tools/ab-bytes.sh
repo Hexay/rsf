@@ -1,20 +1,61 @@
 #!/usr/bin/env bash
 # Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
 # usage: [AB_J=6] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
+#        tools/ab-bytes.sh --seed <replay> <regress-log>…   (in the checkout the logged runs ran in; no gate lock)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
 # this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
 # Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
 # summary.txt (`<verdict> <entry>`), <entry>.diff and {a,b}/<entry>/ run dirs of DIFF/ERROR entries only; a `same`
 # entry's run dirs are deleted at the end (~20 GB per full A/B otherwise). --keep-runs keeps every entry's.
+# --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
+# keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
 set -u
+seed=
 while [ $# -gt 0 ]; do
   case $1 in
     --keep-runs) export AB_KEEP_RUNS=1; shift ;;
     --out) AB_OUT=$(realpath -m "$2") && export AB_OUT; shift 2 ;;
+    --seed) seed=$(realpath "$2") || exit 2; shift 2 ;;
     *) break ;;
   esac
 done
+cache=out/ab-cache
+at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
+outputs() { (cd "$1" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'; }
+# `<file> <sha256>` per compared output of run dir $1, then randlog's without "at" line numbers as `randlog.jsonl@`
+sums() {
+  local f
+  for f in $(outputs "$1"); do echo "$f $(sha256sum <"$1/$f" | cut -c1-64)"; done
+  if [ -f "$1/randlog.jsonl" ]; then echo "randlog.jsonl@ $(at_file "$1/randlog.jsonl" | sha256sum | cut -c1-64)"; fi
+}
+# store <entry> <key> <run dir>: newest 12 per entry
+store() {
+  [ -n "$2" ] && [ -n "$3" ] || return 0
+  local dir=$cache/$1
+  mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
+  ls -t "${dir:?}"/*.sums | tail -n +13 | xargs -r rm -f
+}
+# keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then)
+keys() {
+  local -n into=$1
+  local e k
+  while read -r e k; do into[$e]=$k; done < <("$2" regress key "${@:3}" 2>/dev/null)
+}
+if [ -n "$seed" ]; then
+  [ -x "$seed" ] && [ $# -ge 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
+  declare -A sdir skey
+  # `<verdict> <entry> … <run dir>` lines, the last log's winning (tools/wave-hashes.sh run_dirs)
+  while read -r e d; do sdir[$e]=$d; done < <(awk '$1 ~ /^(PASS|FAIL|WARN)$/ && $NF ~ /^out\/regress\/[^\/]+\/last-/ { split($NF, p, "/"); d[p[3]] = $NF }
+    END { for (e in d) print e, d[e] }' "$@")
+  [ ${#sdir[@]} -gt 0 ] && keys skey "$seed" "${!sdir[@]}"
+  n=0
+  for e in "${!sdir[@]}"; do
+    [ -d "${sdir[$e]}" ] && [ -n "${skey[$e]:-}" ] && store "$e" "${skey[$e]}" "${sdir[$e]}" && n=$((n + 1))
+  done
+  echo "ab-bytes --seed: $n of ${#sdir[@]} run dirs stored in $cache for $seed"
+  exit 0
+fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
@@ -47,27 +88,6 @@ run() {
     e=${d#out/regress/}; e=${e%%/*}
     if [ "$side" = a ]; then dir_a[$e]=$d; else dir_b[$e]=$d; fi
   done < <(grep -v '^ERROR' "$log/$side" | grep -o 'out/regress/[^/ ]*/last-[^ ]*')
-}
-at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
-outputs() { (cd "$1" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'; }
-# `<file> <sha256>` per compared output of run dir $1, then randlog's without "at" line numbers as `randlog.jsonl@`
-sums() {
-  local f
-  for f in $(outputs "$1"); do echo "$f $(sha256sum <"$1/$f" | cut -c1-64)"; done
-  [ -f "$1/randlog.jsonl" ] && echo "randlog.jsonl@ $(at_file "$1/randlog.jsonl" | sha256sum | cut -c1-64)"
-}
-# store <entry> <key> <run dir>: newest 12 per entry
-store() {
-  [ -n "$2" ] && [ -n "$3" ] || return 0
-  local dir=$cache/$1
-  mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
-  ls -t "${dir:?}"/*.sums | tail -n +13 | xargs -r rm -f
-}
-# keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then)
-keys() {
-  local -n into=$1
-  local e k
-  while read -r e k; do into[$e]=$k; done < <("$2" regress key "${@:3}" 2>/dev/null)
 }
 # same_lines <A sums> <B sums>: the `same` lines when every A output matches, else exit 1
 same_lines() {
