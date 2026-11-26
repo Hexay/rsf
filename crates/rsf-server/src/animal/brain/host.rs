@@ -34,7 +34,7 @@ pub struct Host {
     /// The owner's pose when it has no agent.
     pub(super) pose: ([f32; 3], [f32; 4]),
     /// `Owner.transform.position` as the tick starts: the agent's last write, not its position since.
-    transform_position: [f32; 3],
+    pub(super) transform_position: [f32; 3],
     /// The senses' target as the tick found it (its facts).
     pub(super) target: Option<Facts>,
     /// A bite with no delay (`ScheduleDamage` → `DoDamage` at once).
