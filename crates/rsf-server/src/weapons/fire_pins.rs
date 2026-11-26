@@ -50,7 +50,7 @@ pub struct FireSpread {
 /// Whether vanilla's resting fireball `uid` was nudged off rest at its `Think` at sim `t`.
 pub fn unrest(world: &World, uid: Option<u64>, t: f32) -> bool {
     let (Some(uid), Some(clock)) = (uid, clock(world)) else { return false };
-    let Some(pins) = world.get_resource::<SpawnPins>().filter(|_| crate::entity::id_pins::vanilla_rows(world, uid)) else { return false };
+    let Some(pins) = world.get_resource::<SpawnPins>() else { return false };
     let Some(ts) = pins.combat.fireball_unrest.get(&uid.to_string()) else { return false };
     let at = clock + f64::from(t - world.resource::<crate::sim::SimTime>().seconds());
     ts.iter().any(|&u| (u - at).abs() < 0.01)
