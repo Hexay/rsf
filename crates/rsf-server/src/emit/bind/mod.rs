@@ -5,6 +5,7 @@
 
 mod combat;
 mod entity;
+mod flags;
 mod hit;
 mod msg;
 mod net;
@@ -68,6 +69,8 @@ pub enum H {
     Msg(u32),
     /// The `SaveInfo` the cx holds (`EcsCx::hold_save`).
     Save,
+    /// A `FlagsUpdateScope` the cx holds (`flags.rs`).
+    Scope(u32),
     /// A component of an entity at its member path (`myAI`, `~AIHelicopterAnimation`; `part.rs`).
     Part(Entity, &'static str),
 }
@@ -85,6 +88,7 @@ pub struct EcsCx<'w> {
     hits: Vec<crate::combat::hit::HitInfo>,
     msgs: Vec<msg::Place>,
     save: Option<(crate::entity::save::SaveInfo, H)>,
+    scopes: Vec<crate::entity::flags_port::FlagsUpdateScope>,
     /// A field went through the harness's member paths (`part.rs`): the run isn't independent.
     pub via_registry: bool,
 }
@@ -94,7 +98,7 @@ const ROOTS: &[&str] = &["BaseNetworkable", "BaseMonoBehaviour", "FacepunchBehav
 
 impl<'w> EcsCx<'w> {
     pub fn new(world: &'w mut World) -> Self {
-        Self { world, has_changed: Default::default(), hits: Vec::new(), msgs: Vec::new(), save: None, via_registry: false }
+        Self { world, has_changed: Default::default(), hits: Vec::new(), msgs: Vec::new(), save: None, scopes: Vec::new(), via_registry: false }
     }
 
     pub fn hold_hit(&mut self, h: crate::combat::hit::HitInfo) -> H {
@@ -125,7 +129,7 @@ impl<'w> EcsCx<'w> {
         match h {
             H::Null => false,
             H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) | H::Part(e, _) => self.world.get_entity(e).is_ok(),
-            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save => true,
+            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) => true,
         }
     }
 

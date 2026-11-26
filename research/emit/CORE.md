@@ -98,3 +98,17 @@ Duplicate stores the binding has to pick between (each is one vanilla member our
 | `isCallingUpdateNetworkGroup` (`TryScheduleUpdateNetworkGroup`, `TransformChanged`) | a player's `PendingGroupUpdate` (`entity/network.rs`) and everyone else's invoke (`entity/position_net.rs`); two `TransformChanged` ports | navwire unifies it; the binding splits players from the rest |
 | `Time.realtimeSinceStartup` | `events::heli::realtime` (f32) and `autoturret::realtime` (f64) | open |
 | `BaseEntity.creatorEntity` | `CreatorEntity`, vehicles' owner entry, explosives', siege's `Creator` | open; the binding reads `CreatorEntity` |
+| `Time.time` | `determinism::start::time` (fixed-step and lockstep aware, what replays use) and `SimTime::seconds` | open; the binding reads `determinism::start::time`; the hand ports below read `SimTime::seconds` |
+| `Vector3Ex.Distance2D` | `rsf_unity::unity::distance_2d` (tagged) and `events::heli::flight::distance_2d` | same math today (f64-wide sqrt); the binding calls rsf-unity |
+
+Hand ports that read `SimTime::seconds()` where vanilla's method reads `Time.time` (`xref callers
+UnityEngine.Time::get_time` against each site's `/// port:` tag; a first pass, helper fns without a
+tag aren't listed): `BaseCombatEntity.MakeNoise`, `.get_TimeSinceLastNoise`,
+`.get_SecondsSinceAttacked`, `.Hurt`, `.SetJustAttacked` (`combat/health_port.rs`, `combat/hurt.rs`);
+`BaseNetworkable.GetNetworkTime` (`entity/networkable_port.rs`); `PlayerInventory.IsBirthday`;
+`BasePlayer.SetServerFall`; `TreeEntity.OnAttacked`; `RespawnableLootFridge.StartLootRefreshCountdown`;
+`LootContainer.StartLootRefreshCountdown`, `.GetLootCountdownTimeRemaining` (`loot/`);
+`DecayEntity.ServerInit`, `.DecayTick`, `.OnDecay` (`privilege/decay.rs`); `BaseEntity.ForceUpdateTriggers`,
+`TriggerHurtNotChild.OnTick` (`vehicle/hurt.rs`); `BaseVehicle.ServerInit`.
+Rebinding `Time.time` from `SimTime::seconds` moved no vector: on every vector the finder reaches the
+two clocks agree (no fixed step or lockstep start frame in force), so it can't tell these ports apart.
