@@ -15,7 +15,7 @@ fn read(w: &World, e: Entity, pick: Pick) -> Option<V> {
 
 fn set(w: &mut World, e: Entity, v: &Value, pick: Pick) -> Result<(), String> {
     let x = rsf_vectors::format::f32_of(v).ok_or("not a float")?;
-    *pick(&mut state(w, e).ok_or("no livestock")?.into_inner()) = x;
+    *pick(state(w, e).ok_or("no livestock")?.into_inner()) = x;
     Ok(())
 }
 
