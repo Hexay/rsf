@@ -110,7 +110,11 @@ pub fn install(world: &mut World) {
 /// The SHADOW's install; `Some(ids)` of the animals it drives when live.
 fn restore_all(world: &World) -> Option<Vec<u64>> {
     let cfg = world.resource::<crate::config::ServerConfig>();
-    let (Some(path), Some(dir), Some(save)) = (cfg.ai.livestock.clone(), cfg.ai.livestock_shadow.clone(), cfg.save.clone()) else { return None };
+    let (Some(path), Some(save)) = (cfg.ai.livestock.clone(), cfg.save.clone()) else { return None };
+    let dir = cfg.ai.livestock_shadow.clone();
+    if dir.is_none() && !cfg.ai.livestock_live {
+        return None;
+    }
     let text = match std::fs::read_to_string(&path) {
         Ok(t) => t,
         Err(e) => {
@@ -139,7 +143,7 @@ fn restore_all(world: &World) -> Option<Vec<u64>> {
         }
     }
     let entry = save.parent().and_then(|d| d.file_name()).map_or("window".into(), |n| n.to_string_lossy().into_owned());
-    let mut trace = Trace::open(&dir, &entry);
+    let mut trace = Trace::open(dir.as_deref(), &entry);
     trace.vanilla(&recs);
     tracing::info!("rsf.livestock.shadow: opened {opened}, {} marked, {} animals, navmesh {}", recs.start.len(), animals.len(), nav.is_some());
     let layers = world.get_resource::<TerrainLayers>().cloned();
