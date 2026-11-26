@@ -35,7 +35,7 @@ pub struct ConveyorPins {
 
 /// The stops pinned for `id`'s `run`th run, as `(output, input)`; empty unpinned.
 pub fn pinned_stops(world: &World, id: u64, run: u32) -> Vec<(i32, i32)> {
-    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else { return Vec::new() };
+    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>().filter(|_| crate::entity::id_pins::vanilla_rows(world, id)) else { return Vec::new() };
     let Some(runs) = pins.conveyors.conveyor_frames.get(&id.to_string()) else { return Vec::new() };
     runs.iter().filter(|r| run > 0 && r[0] == run).map(|r| (r[1] as i32, r[2] as i32)).collect()
 }

@@ -12,7 +12,6 @@ use serde::Deserialize;
 use crate::clocks::sentry::scan::trace_all;
 use crate::combat::hit::HitInfo;
 use crate::entity::player::Player;
-use crate::entity::{NetId, NetIndex};
 use crate::gather::pins::SpawnPins;
 use crate::guns::fired::Modifier;
 use crate::guns::magazine::{Magazine, ammo_def, weapon_fields};
@@ -86,7 +85,7 @@ fn v(p: [f32; 3]) -> Vec3 {
 /// port: BaseProjectile.ServerUse (an NPC owner) — the pinned shot's hits, then its effect.
 #[crate::probe::hit]
 fn fire(world: &mut World, s: &NpcShot) {
-    let Some(&gun) = world.resource::<NetIndex>().0.get(&NetId(s.gun)) else { return };
+    let Some(gun) = crate::entity::id_pins::pinned_entity(world, s.gun) else { return };
     let Some(owner) = crate::children::parent_of(world, gun).filter(|&o| super::is(world, o)) else { return };
     let velocity = v(s.velocity);
     if let (Some(scale), Some(ammo), Some(fields)) = (s.scale, magazine_ammo(world, gun), weapon_fields(world, gun)) {
@@ -129,7 +128,7 @@ impl Shooter {
 
     /// One accepted hit: `HitInfo` as `ServerUse` fills it, `CalculateDamage`, the scale, `ProcessHit`.
     fn hit(&self, world: &mut World, h: &ShotHit) {
-        let Some(x) = world.resource::<NetIndex>().0.get(&NetId(h.ent)).copied().filter(|&x| world.get_entity(x).is_ok()) else {
+        let Some(x) = crate::entity::id_pins::pinned_entity(world, h.ent).filter(|&x| world.get_entity(x).is_ok()) else {
             return;
         };
         let (point, normal) = self.contact(world, x, h.point.map(v));

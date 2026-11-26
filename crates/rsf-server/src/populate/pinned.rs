@@ -31,7 +31,7 @@ pub fn init(world: &mut World) {
     let pins = world.resource::<SpawnPins>();
     let (gone, pinned, uid_base, hold_clock) = (pins.gone.clone(), pins.world.clone(), pins.uid_base, pins.hold_clock);
     for uid in &gone {
-        if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(*uid)).copied() {
+        if let Some(e) = crate::entity::id_pins::pinned_entity(world, *uid) {
             kill::kill(world, e);
         }
     }
@@ -88,7 +88,7 @@ fn arm_saved_despawns(world: &mut World) {
         return;
     };
     for p in pins {
-        let Some(e) = world.resource::<NetIndex>().0.get(&NetId(p.uid)).copied() else {
+        let Some(e) = crate::entity::id_pins::pinned_entity(world, p.uid) else {
             tracing::debug!("pins: saved despawn of {} not found", p.uid);
             continue;
         };

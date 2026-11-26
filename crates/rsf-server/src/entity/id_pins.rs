@@ -78,10 +78,16 @@ pub fn before_spawn(world: &mut World, args: &str) {
 /// another prefab than vanilla's snapshots named (an id shift gave the id away: combat4-climate-s38's
 /// calf 45201 pins once posed a bandage). An id vanilla never snapshotted passes unchecked.
 pub fn pinned_entity(world: &World, vanilla_id: u64) -> Option<Entity> {
-    let e = world.resource::<crate::entity::NetIndex>().0.get(&NetId(vanilla_id)).copied()?;
+    let e = world.get_resource::<crate::entity::NetIndex>()?.0.get(&NetId(vanilla_id)).copied()?;
     let want = world.get_resource::<SpawnPins>().and_then(|p| p.stream.ids.net_prefabs.get(&vanilla_id).copied());
     let ours = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
     want.is_none_or(|w| ours == Some(w)).then_some(e)
+}
+
+/// Whether pin rows keyed by `id` (vanilla's) may apply to ours' entity under `id`: false only when
+/// that entity is of another prefab ([`pinned_entity`]); no entity of ours there yet passes.
+pub fn vanilla_rows(world: &World, id: u64) -> bool {
+    world.get_resource::<crate::entity::NetIndex>().is_none_or(|ix| !ix.0.contains_key(&NetId(id))) || pinned_entity(world, id).is_some()
 }
 
 /// The uid of the next spawn vanilla's open SubFill call (`rand`'s index of `call`) made, taken
