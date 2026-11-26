@@ -1,0 +1,45 @@
+note = "repro hunt-bears.txt with wolf-poses probes (Wolf2 CircleDynamic/MoveToTarget OnStateUpdate: transform, Agent.speed, randomAngle, burst, target): 26144 Approach 14 ticks cm-exact, 26145 Howl/Approach/Bark/Charge/Combo circle on vanilla ticks; gated with wolf.live"
+source = "out/botfarm/gen2fsm-ai9p/r1"
+area = "ai"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+server = ["+rsf.wolf.live 1"]
+
+[files]
+"probe.jsonl" = "0f1bb15a1fb8b5de1fcde0bea6b7b09512c5108064cb4c6d6558ff6b641ae838"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "41028cc81201811ef02d577188c8e1b15f7193dedfdd60cf6b3b4be85417e0c9"
+"tap.jsonl" = "fbe2766a5ba943fb79db65ee6b060e23c02fbf3b88bd8c07c1bab0894c4eff72"
+"vanilla.log" = "db02c1d0815255d8f1b1fcf1db8fedd85879d7d1ce2f006835ca2aaf207a8ec2"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "afc4d6b21f082c615d0bbb82566b2a12a4ecad047d61f6759f7ccb91696a242a"
+"window.end.sav" = "b9c440db5c7dd69c653abc90ea9d709916dcf38129533dbb8208bce5e9343ebb"
+"window.navmesh" = "707f71efcfbbfec8e441ebfc8e6f39412cee8587dedc454b1e48089585b51e58"
+"window.sav" = "3cd02d0b6af4778428a1b2967309e807d21db8e6bd9d0aa235fb75d5e9446b10"
+
+[expect]
+max_differ = 13
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 38
+absent = []
+causes = [
+    "rpc clproject extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc clproject missing destroy chicken @ pistol_revolver.entity: -",
+    "rpc onprojectileattack extra destroy sheep @ -: -",
+    "rpc onprojectileattack extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #m in #.#s)",
+    "rpc startreload extra destroy chicken @ pistol_revolver.entity: -",
+    "rpc startreload missing destroy sheep @ pistol_revolver.entity: -",
+]
