@@ -104,6 +104,9 @@ pub struct ClockPins {
     /// A vehicle's `rigidBody.IsSleeping()` per net id (`on`), mounted or not (`vehicle::track_pins::tapped_sleeping`).
     #[serde(default)]
     pub veh_sleep: HashMap<String, VecDeque<Tick>>,
+    /// `NpcFoodManager.IsFoodImmobile` per net id (`on`): first read, flips, marks (`animal::brain::detect`).
+    #[serde(default)]
+    pub food_immobile: HashMap<String, VecDeque<Tick>>,
     /// Key "0": `Time.fixedTime` (`dt` bits) at each marker, `tt` = Time.time (tools/tap FixedGridTap.cs).
     #[serde(default)]
     pub fixed: HashMap<String, VecDeque<Tick>>,
