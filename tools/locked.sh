@@ -7,8 +7,9 @@
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
 # build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
-# install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) and the head takes whichever slot
-# frees first.
+# install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) in two lanes: the oldest waiter that
+# may use a local slot takes the next free local one, the oldest remote-capable waiter the next free
+# remote one, so a remote-only head (prepush, replay-at) no longer idles the local slots behind it.
 # build also has REMOTE_SLOTS (default 2: 3 swapped there, measured 2026-11-19) on buildbox, through
 # tools/remote-build.sh, while its probe (cached in out/.rbuild.state, 30 s up / 60 s down) passes.
 # Remote slots are overflow, tried after the local ones (RBUILD_PREFER=remote reverses that;
@@ -139,12 +140,14 @@ mkdir -p "$queue" || exit 2
 ticket=$queue/$([ -n "${LOCK_PRIO:-}" ] && echo 0 || echo 1).$(date +%s%N).$$
 : >"$ticket" || exit 2
 trap 'rm -f "$ticket"' EXIT
-head_ticket() {
-  local f
+# A ticket's content is its lane: local, remote (remote-only while buildbox is up) or both; empty
+# (just written, or an older locked.sh) counts in both lanes.
+lane_head() {
+  local f other=$([ "$1" = local ] && echo remote || echo local)
   for f in "$queue"/*; do
     [ -e "$f" ] || continue
-    kill -0 "${f##*.}" 2>/dev/null && { echo "$f"; return; }
-    rm -f "$f"
+    kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
+    [ "$(cat "$f" 2>/dev/null)" = "$other" ] || { echo "$f"; return; }
   done
 }
 
@@ -179,15 +182,19 @@ got=
 rc=1
 while [ -z "$got" ]; do
   same_tree && { kill "$reporter" 2>/dev/null; rm -f "$ticket"; exec "$@"; }
-  yielding= head= slots=()
+  yielding= up= slots=() lane=local
   [ -n "$yield" ] && merging "$yield" && yielding=1
-  [ "$(head_ticket)" = "$ticket" ] && head=1
-  if [ -n "$head" ] && [ -z "$yielding" ]; then
+  if [ ${#rlocks[@]} -gt 0 ]; then
+    lane=both
+    remote_up && up=1 && [ "${RBUILD_PREFER:-local}" = remote-only ] && lane=remote
+  fi
+  [ "$(cat "$ticket" 2>/dev/null)" = "$lane" ] || printf '%s' "$lane" >"$ticket"
+  if [ "$lane" != remote ] && [ -z "$yielding" ] && [ "$(lane_head local)" = "$ticket" ]; then
     slots=("${locks[@]}")
     [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
   fi
-  # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the head
-  if [ ${#rlocks[@]} -gt 0 ] && [ -n "$head$yielding" ] && remote_up; then
+  # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
+  if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; }; then
     case ${RBUILD_PREFER:-local} in
       remote-only) slots=("${rlocks[@]}") ;;
       remote) slots=("${rlocks[@]}" "${slots[@]}") ;;
