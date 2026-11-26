@@ -14,8 +14,8 @@ use super::outcome::Outcome;
 
 const BAKES: [&str; 8] = ["out/truth", "out/physics", "out/building", "out/combat", "out/climate", "out/occlusion", "out/ledger", "out/nav"];
 const ENV: [&str; 10] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "RSF_REGRESS_COLLIDERS", "STATEDIFF_EXAMPLES", "RSF_REGRESS_LIVE_ANIMALS", "RSF_RUSTNATIVE", "RSF_REGRESS_FRAME_GRID", "RSF_WATCH"];
-/// `RSF_*` vars left out of the key: prune count; set per child by `run.rs`; the prune lease (a pid).
-const NEUTRAL: [&str; 3] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::ENV];
+/// `RSF_*` vars left out of the key: prune count; set per child by `run.rs`; the prune lease (a pid); the gate hold.
+const NEUTRAL: [&str; 4] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::ENV, super::slot::GATE_ENV];
 /// Cached outcomes kept per entry (newest first): one per recent binary.
 const KEEP: usize = 6;
 
@@ -193,7 +193,7 @@ mod tests {
     #[test]
     fn trial_switches_change_the_key_and_neutral_vars_do_not() {
         let base = part(&[("HOME", "/x")]);
-        assert_eq!(base, part(&[("RSF_REGRESS_KEEP", "9"), ("RSF_COVERAGE", "/c"), ("RSF_REGRESS_LEASE", "123")]));
+        assert_eq!(base, part(&[("RSF_REGRESS_KEEP", "9"), ("RSF_COVERAGE", "/c"), ("RSF_REGRESS_LEASE", "123"), ("RSF_GATE_HELD", "1")]));
         let trial = part(&[("RSF_LIVE_CRITTERS", "1")]);
         assert_ne!(base, trial);
         assert!(trial.ends_with("RSF_LIVE_CRITTERS=\"1\"\n"), "{trial}");

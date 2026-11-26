@@ -52,6 +52,9 @@ output reads like this:
     paths, so a wrong path mapping cancels out on the emitted side and can't show as a
     disagreement. The finder counts such runs apart (`via registry`); only the other passes and
     emit-only vectors check the hand port independently.
+- A by-value `this` (a plain class: no net id, no `at`) is `H::Obj` (`bind/obj.rs`): its fields
+  read the vector's recorded `pre`, not a member path, so these runs check the hand port
+  independently; a field write is unbound (the node's post isn't compared).
 - A ProtoBuf message is `H::Msg` over rsf-proto's structs (`proto_bind.rs`, `bind/msg.rs`); a
   `SaveInfo` arg is `H::Save`. A base `Save` call is ours' whole flat save, untraced, so a Save
   vector checks the override's own writes against vanilla's whole msg.

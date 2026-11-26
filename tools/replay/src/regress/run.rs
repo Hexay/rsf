@@ -6,10 +6,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use super::{cache, child, rundir};
 use super::entry::{self, Entry};
 use super::outcome::{self, Outcome};
-use super::{DEFAULT_JOBS, flag, parse_flags};
+use super::{cache, child, flag, parse_flags, rundir};
 
 /// The pinned window replayed by this binary, as botfarm's `replay::run` does; output in
 /// this process's run dir (`rundir.rs`), with ours' draw log `randlog.jsonl` (`replay randdiff`).
@@ -170,7 +169,7 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     };
     let (mut worse, better) = outcome::judge(&e.expect, &o);
     worse.extend(super::sendcount::judge(o.sendcounts.rows()));
-    let mut note = String::new();
+    let mut note = super::sendcount::note(&o.sendcounts);
     let expect = match mode {
         Mode::Check => None,
         Mode::Update => Some(outcome::tighten(&e.expect, &o)),
@@ -181,10 +180,10 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
             return fail(Status::Error, err);
         }
         if !better.is_empty() {
-            note = format!(" — tightened: {}", better.join(", "));
+            note.push_str(&format!(" — tightened: {}", better.join(", ")));
         }
     } else if !better.is_empty() {
-        note = format!(" — better ({}; --update)", better.join(", "));
+        note.push_str(&format!(" — better ({}; --update)", better.join(", ")));
     }
     let accepted = matches!(mode, Mode::Accept(_));
     let status = if worse.is_empty() || accepted { Status::Pass } else { Status::Fail };
@@ -193,9 +192,8 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     if let Some(err) = legacy_live {
         note.push_str(&format!(" — WARN: {err}"));
     }
-    note.push_str(&super::sendcount::note(&o.sendcounts));
-    let text = format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64());
-    Line { groups: o.sendcounts.rows().iter().map(super::sendcount::group).collect(), ..line(status, name, &text) }
+    let groups = o.sendcounts.rows().iter().map(super::sendcount::group).collect();
+    Line { groups, ..line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64())) }
 }
 
 /// `--cached-only`: the names with no cached outcome for this binary (nothing is replayed).
@@ -207,6 +205,11 @@ fn uncached(names: &[String]) -> Result<Vec<String>, String> {
         }
     }
     Ok(out)
+}
+
+/// Whether `name` has a cached outcome for this binary (`false` when its entry or key doesn't load).
+fn cached(name: &str) -> bool {
+    entry::load(name).and_then(|e| cache::key(&e)).is_ok_and(|k| cache::has(name, &k))
 }
 
 pub(super) fn line(status: Status, name: &str, text: &str) -> Line {
@@ -229,13 +232,12 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         (None, Some(_)) => Mode::Update,
         (None, None) => Mode::Check,
     };
-    let jobs = flag(&flags, "j").map_or(Ok(DEFAULT_JOBS), str::parse).map_err(|e| format!("-j: {e}"))?.max(1);
+    let j = flag(&flags, "j").map(str::parse).transpose().map_err(|e| format!("-j: {e}"))?;
     let keep = super::keep_flag(&flags)?;
     if let Some(s) = flag(&flags, "timeout") {
         TIMEOUT_S.store(s.parse().map_err(|e| format!("--timeout {s}: {e}"))?, Ordering::Relaxed);
     }
     let all = entry::names()?;
-    let full = only.is_empty() && flag(&flags, "quick").is_none();
     if let Some(n) = only.iter().find(|n| !all.contains(n) && !entry::toml_path(n).exists()) {
         return Err(format!("no entry {}", entry::toml_path(n).display()));
     }
@@ -243,7 +245,7 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         Some(_) if !only.is_empty() => return Err("--quick picks the entries: no names".into()),
         Some(area) => entry::quick(area, &all)?,
         None if only.is_empty() => all,
-        None => only,
+        None => only.clone(),
     };
     if names.is_empty() {
         println!("regress: no entries in data/regress");
@@ -261,6 +263,8 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
             return Ok(UNCACHED);
         }
     }
+    let held = std::env::var_os(super::slot::GATE_ENV).is_some() || !(fresh || canary.is_some() || names.iter().any(|n| !cached(n)));
+    let (jobs, _slot) = super::slot::take(j, held, std::path::Path::new(super::slot::LOCK))?;
     let next = AtomicUsize::new(0);
     let lines = Mutex::new(Vec::new());
     std::thread::scope(|s| {
@@ -287,9 +291,8 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         lines.len(),
         t.elapsed().as_secs_f64()
     );
-    if full && canary.is_none() && missing + error == 0 {
-        super::sendcount::print_unseen(lines.iter().flat_map(|l| &l.groups));
-    }
+    let full = only.is_empty() && flag(&flags, "quick").is_none() && canary.is_none() && missing + error == 0;
+    super::sendcount::print_unseen(full, lines.iter().flat_map(|l| &l.groups));
     Ok(u8::from(fail + missing + error > 0))
 }
 

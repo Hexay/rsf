@@ -95,8 +95,11 @@ fn judge_with(known: &Groups, rows: &[Row]) -> Vec<String> {
     out
 }
 
-/// After a run of every entry: prints the known groups none of them tripped, to delete from [`KNOWN`].
-pub fn print_unseen<'a>(seen: impl Iterator<Item = &'a String>) {
+/// After a clean run of every entry (`full`): prints the known groups none of them tripped, to delete from [`KNOWN`].
+pub fn print_unseen<'a>(full: bool, seen: impl Iterator<Item = &'a String>) {
+    if !full {
+        return;
+    }
     let seen: BTreeSet<&String> = seen.collect();
     let gone: Vec<&String> = known().map(|k| k.keys().filter(|g| !seen.contains(g)).collect()).unwrap_or_default();
     if !gone.is_empty() {

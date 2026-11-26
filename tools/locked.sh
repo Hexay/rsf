@@ -56,6 +56,8 @@ merging() {
   return 1
 }
 [ "$name" = pending ] && { merging "${1:-pending}"; exit; }
+# replay `regress run` without it takes the one filtered slot at -j 1 (tools/replay/src/regress/slot.rs)
+if [ "$name" = gate ]; then export RSF_GATE_HELD=1; fi
 yield=
 if [ -z "${LOCK_PRIO:-}" ]; then
   case $name in build) yield=building ;; gate) yield=pending ;; esac
