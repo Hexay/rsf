@@ -134,6 +134,7 @@ case "$1 $2" in
       echo "PASS    $e   0/1 differ [1.0s] $r"
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
+  "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e"; done ;;
 esac
 EOF
 printf '#!/usr/bin/env bash\nSIDE=a exec %q "$@"\n' "$d/rep" >"$d/repA"; printf '#!/usr/bin/env bash\nSIDE=b exec %q "$@"\n' "$d/rep" >"$d/repB"
@@ -148,6 +149,16 @@ check "ab-bytes: same entry's run dirs deleted" 0 test -z "$(ls -d "$d"/out/regr
 check "ab-bytes: exit 1 on DIFF" 1 abr --out "$d/ab2" "$d/repA" "$d/repB" x
 abr --keep-runs --out "$d/ab3" "$d/repA" "$d/repB" s
 check "ab-bytes: --keep-runs keeps a same entry" 0 test -d "$d/ab3/a/s" -a -d "$d/ab3/b/s"
+# ab-bytes --seed: a wave's regress log seeds repA's cached A outputs (the stub keys k<side><entry>)
+(cd "$d" && "$d/repA" regress run s x >"$d/seed.log" && tools/ab-bytes.sh --seed "$d/repA" "$d/seed.log" >"$d/seed.out" 2>&1)
+check "ab-bytes --seed: both run dirs stored" 0 grep -q '^ab-bytes --seed: 2 of 2 ' "$d/seed.out"
+check "ab-bytes --seed: no gate lock taken" 0 test ! -e "$d/out/regress/.gate.lock"
+(cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab4" "$d/repA" "$d/repB" s >/dev/null 2>&1)
+check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")" = "cached s"
+(cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab5" "$d/repA" "$d/repA" x >/dev/null 2>&1)
+check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat "$d/ab5/summary.txt")" = "cached x" -a -f "$d/out/ab-cache/x/kax.ctl"
+(cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
+check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
 
 # out-prune: an old runs dir goes, a young one and a held one stay
 mkdir -p "$d/out/area/ab-old-runs/x" "$d/out/area/ab-new-runs" "$d/out/area/ab-held-runs" "$d/out/regress/q-runs"

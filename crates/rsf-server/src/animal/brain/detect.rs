@@ -100,12 +100,16 @@ impl DetectEnv for ServerDetect<'_> {
     /// port: NpcFoodManager.IsFoodImmobile — the rigidbody's `IsSleeping()`: a PhysX body's
     /// sleep flag, an `ItemBody` (ours' sphere) awake until it rests and leaves.
     /// TODO(exact): a body following recorded poses (`item_physics::track`) or with none counts as asleep.
+    /// A window replay reads vanilla's own value instead (`pinned_food_immobile`).
     #[crate::probe::hit]
     fn food_immobile(&mut self, id: u64) -> bool {
         let Some(e) = self.entity(id) else { return false };
         let w = self.sight.world;
         if !(self.hazards().is_corpse(id) || self.hazards().dropped_item_is_meat(id).is_some()) {
             return false;
+        }
+        if let Some(on) = pinned_food_immobile(w, id) {
+            return on;
         }
         #[cfg(feature = "physx")]
         if let Some(b) = w.get::<crate::item_physics::physx::PhysxBody>(e) {
@@ -152,4 +156,16 @@ pub(super) fn run(d: &mut Detect, sight: &mut Sight, senses: &Senses, env: &mut 
         d.tick_fire_detection(senses, env, me, &m.fire)
     })
     .unwrap_or(false)
+}
+
+/// Vanilla's `NpcFoodManager.IsFoodImmobile(id)` at ours' Time.time from the tap's `food_immobile`
+/// rows (tools/tap FoodSleepTap.cs): the latest row by now, else the first. None without rows for
+/// `id` (live servers, older taps) or for an id shifted onto another prefab (`pinned_entity`): ours'
+/// own body state.
+/// TODO(exact): ours' PhysX sleep of the corpse rigidbody (physics-corpse-settle), not a pin.
+fn pinned_food_immobile(world: &World, id: u64) -> Option<bool> {
+    crate::entity::id_pins::pinned_entity(world, id)?;
+    let q = world.get_resource::<crate::gather::pins::SpawnPins>()?.clocks.food_immobile.get(&id.to_string())?;
+    let now = crate::determinism::start::time(world);
+    q.iter().rev().find(|t| t.tt.is_some_and(|b| f32::from_bits(b) <= now)).or(q.front())?.on
 }

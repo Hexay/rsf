@@ -140,7 +140,7 @@ inventory::submit! {
             if on_handler(w, e) {
                 return Some(V::Bool(is_invoking(w, e, UPDATE_NETWORK_GROUP)));
             }
-            is_player(w, e).then(|| V::Bool(w.get::<PendingGroupUpdate>(e).is_some_and(|p| p.calling)))
+            networked(w, e).then(|| V::Bool(w.get::<PendingGroupUpdate>(e).is_some_and(|p| p.calling)))
         },
         set: Some(|w, e, v| {
             let calling = flag(v)?;

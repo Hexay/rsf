@@ -153,6 +153,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     crate::vehicle::car_sync::mark_all_synced(world);
     let tracer = super::callees::install(world, cfg.probed)?;
     super::save_arg::take_msg();
+    super::save_arg::take_chain_msg();
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);
@@ -168,7 +169,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let calls = tracer.calls(world);
     let brains = super::gen2::observe(world, v);
     let part = super::save_arg::take_msg();
-    let chain = part.as_ref().and_then(|_| super::save_arg::chain_msg(world, v));
+    let chain = super::save_arg::take_chain_msg().filter(|_| v.msg.is_some()).or_else(|| part.as_ref().and_then(|_| super::save_arg::chain_msg(world, v)));
     let msg_chain = chain.is_some();
     Ok(Observed { calls, msg: chain.or(part), msg_chain, unmodelled, ..observe(world, v, ret, cfg.excludes, brains) })
 }

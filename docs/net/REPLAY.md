@@ -39,27 +39,23 @@ watch) · MERGING.md (merge agents only: merging, bisect, wave attribution).
 | Did my change move regress entries? | `regress run <entries>` (§ Regression set) |
 | I know where a window diverges: replay only from just before it, over and over? | `regress checkpoint <entry> --at-firstdiv` → `<entry>@<k>`, then `tools/retry.sh <entry>@<k>` (§ Checkpoints) |
 | Which master commit made an entry fail? | `tools/regress-bisect.sh` (replay/MERGING.md § Bisect) |
-| Which pin of a failed merge wave moved an entry, and which of its commits? | `tools/wave-attrib.sh` (replay/MERGING.md § Wave attribution) |
+| Which pin of a failed merge wave moved an entry, which of its commits, and what did each pin's run do? | `tools/wave-attrib.sh`; runs in `out/attrib/<stamp>/runs/<label>/<entry>/` (replay/MERGING.md § Wave attribution) |
 | Entries moved by 1–3 after a change: which draws changed? | `replay randdiff <A> <B>` (replay/STREAMS.md § Draw log) |
 | Which vanilla draw sites does ours miss or move? | `replay randdiff <vanilla> <ours>` (replay/STREAMS.md § Draw log) |
 | Which entity was taken, spawned, parented, placed or killed differently? | `replay spawndiff` (replay/STREAMS.md § Spawn stream) |
 | What is entity X's / a static's value each frame on both sides, and where does it first differ? | `RSF_WATCH='ids=…;prefab=…;statics=…;fields=…'` on repro up/run (and on the replay), then `replay statediff --watch <vanilla dir> <replay out> [--skip …] [--around N --ent id --field path]` (replay/STATEDIFF.md § Watch) |
 | Who calls X, and what do X's callees see, on both sides? | probes.toml `stack = N` + `callees = 1` (botfarm/repro expand it; `within` scopes the children), and on ours `--server "+rsf.trace F"` for #[hit]-only fns: one repro run + one replay (PROBES.md § Call chains, § Trace) |
 | When did each join's EnterGame(s) and update frames run, ours vs vanilla, on one clock? | `replay joins <last-pid dir>` (replay/STREAMS.md § Joins) |
-| At which frame, in which stream, do two runs first part? | `replay firstdiv` (replay/STREAMS.md § First divergence) |
-| Where does a replay window first part from vanilla, in draws or a watched value? | `replay firstdiv <window dir> <replay out \| last-<pid>>` (replay/STREAMS.md § First divergence) |
-| A watched value's or static's whole series, or every frame it differs? | `replay statediff --watch … --series all\|diff [--static P \| --ent id --field P] [--max N]` (replay/STATEDIFF.md § Watch) |
-| Is this entity a replay-pinned puppet / tracked body in ours? | watch `fields=rsf.pinned` + `--series` (replay/STATEDIFF.md § Watch) |
+| At which frame, in which stream (draws, watched values, `wire` send order), do two runs or a window and vanilla first part? | `replay firstdiv <A> <B \| last-<pid>>` (replay/STREAMS.md § First divergence) |
+| A watched value's whole series, every frame it differs, or whether an entity is a replay-pinned puppet? | `replay statediff --watch … --series all\|diff [--static P \| --ent id --field P] [--max N]`; `fields=rsf.pinned` (replay/STATEDIFF.md § Watch) |
 | Which saved field differs at the end of a window? | `replay statediff` (replay/STATEDIFF.md § World-state diff) |
 | Which saved fields differ between two runs of one regress entry? | `replay statediff --ab <last-A> <last-B>` (replay/STATEDIFF.md § Diff engine) |
 | What do probe.jsonl / trace.jsonl / watch.jsonl hold, floats decoded, for one fn/entity/field? | `replay probes <file\|dir> [--trace] [--fn S] [--ent N] [--field P] [--t a-b]` / `replay watch <file\|dir> [--ent N] [--field P] [--static P]` (PROBES.md § Reading records, replay/STATEDIFF.md § Watch) |
 | Which entity did ours' traced fn act on, what did it return, at which pins' clock time? | `--server "+rsf.trace F"`: `Entity` params as net ids, `ent` = the first, `ret` always, `pt` (PROBES.md § Trace) |
 | Line up ours' watch frames with vanilla's on vanilla's clock? | `statediff --watch --by vt` (ours' `vt` stamps; replay/STATEDIFF.md § Watch) |
 | Re-arm vanilla probes without a restart? | `repro run --probes F` / RCON `rsf.probes F` (PROBES.md § Re-arming a running vanilla) |
-| Does a connection get its server messages in another order or at another time (join rephase, an RPC to the wrong conn)? | `replay firstdiv` `wire` stream (replay/STREAMS.md § First divergence) |
 | Which messages did each side send after action N, when, and did one land just past its window? | `replay actions <report.json \| replay out> [--action N\|A-B] [--all] [--conn C]` (replay/STREAMS.md § Actions) |
 | Which entities does a `.sav` hold near a point (prefab, net id, pos, children)? | `replay sav near <file.sav> x z r [--prefab S]` (`sav.rs`) |
-| A failed wave's entry: what did each pin's run do? | `tools/wave-attrib.sh` keeps `out/attrib/<stamp>/runs/<label>/<entry>/` (replay/MERGING.md § Wave attribution) |
 | Is a result iteration-order dependent? | `regress run --canary` (replay/STREAMS.md § Order canaries) |
 | Is our port of a pure/native vanilla fn bit-exact, and on which inputs does it differ? | `data/oracle/<name>.toml` + `SERVER_DIR=<clone> task oracle:run`, then `task oracle` (TRUTH-EXTRACTOR.md § Oracle) |
 

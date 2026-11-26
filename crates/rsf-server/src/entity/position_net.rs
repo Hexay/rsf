@@ -64,7 +64,7 @@ pub fn install_ticks_since_stopped(world: &mut World, e: Entity, n: u8) {
 /// port: BaseEntity.TransformChanged — `InvalidateNetworkCache`, then the group update
 /// (`ShouldUpdateNetworkGroup` = `syncPosition`, true for every position ticker).
 #[crate::probe::hit(vector = skip("lockstep handler state"))]
-fn transform_changed(world: &mut World, e: Entity) {
+pub(crate) fn transform_changed(world: &mut World, e: Entity) {
     crate::animal::brain::fire::move_entity(world, e);
     if world.get::<Networkable>(e).is_some() {
         super::net_cache::invalidate(world, e);

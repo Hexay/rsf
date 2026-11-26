@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 
 pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, RpcRead, path_nodes, ret_json};
 pub use part::{Leaf, PutArg, PutSkip, ToWorld, host};
+pub use save_arg::put_chain_msg;
 pub use bevy_ecs::world::World;
 pub use rsf_vectors::Vector;
 pub use serde_json::Value as Json;
@@ -191,6 +192,14 @@ impl ServerPort {
     /// Why the bench didn't boot (every vector skips with it).
     pub fn bench_error(&self) -> Option<&str> {
         self.bench.as_ref().err().map(String::as_str)
+    }
+
+    /// `check` in place of `v`'s invoker, in `v`'s built pre world: its `Ok` value (`Observed::ret`) or its error.
+    pub fn check(&self, v: &Vector, check: fn(&mut World, &Vector) -> Result<Option<Json>, String>) -> Result<Option<Json>, String> {
+        let bench = self.bench.as_ref().map_err(Clone::clone)?;
+        let probed = HashSet::new();
+        let cfg = scope::Cfg { excludes: &self.excludes, probed: &probed };
+        scope::run(bench.borrow_mut().sim.world_mut(), v, check, cfg).map(|o| o.ret)
     }
 
     pub fn root() -> PathBuf {

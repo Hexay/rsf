@@ -160,32 +160,16 @@ reading out/truth/26139947, placement.json and extra.json; the building fixture 
   startup wood, heat trigger 45° / 2.5 m off until lit, chicken cooked at step 30 into an output
   slot.
 
-## Replays (2026-10-25, merged with master 7269f30)
+## Replays (M5 corpus session, docs/corpus/CORPUS.md)
 
-No corpus session deploys a door, lock, box, bag or oven, so the replays guard against
-regressions only: `task replay:new N=1` 0 of 144 differ; `N=2 MODS=76561199362959075` 0 of 116
-(a first run under load showed 2: one AK-shot belt update shifted a window, the known artefact);
-`task replay` (25675327) life 1 2 of 64, life 2 5 of 139 — the baselines.
-
-2026-10-28, M5 session (`tools/replay-gate.sh`): 51 → 36 of 509 differ. The furnace withdrawal
-onto an occupied slot now swaps (the sulfur ore goes back into the furnace), which fixed the
-furnace's later overflow drops and the inventory layout that made the large box's DoPlace fail
-("not the active item") and every box move after it. Loot-spawned items get their held entity and
-contents (`ItemManager.Create` + `OnVirginSpawn`). Left: #192 the cupboard's upkeep payment lands
-~0.1 s later than vanilla's (its UpdateLoot merges with the next move's); #313 an overflow
-drop's `UpdateItem` 0.12 s late (cook-step phase); #420 → #458/#459 the AK dropped at #418 rests
-3.5 m from the eyes (dropped-item physics), so its pickup and the later belt moves differ.
-
-Later 2026-10-28 (merged with master's 14/509): 8 of 509. The sim loops at 240 fps (SERVER-NET.md § Architecture), so the upkeep
-payment (#192), the overflow drop (#313) and a give's container update (#325) land on vanilla's
-frame, and `InventoryUpdate` follows vanilla's recorded runs (docs/net/replay/HOW-IT-WORKS.md § How it works (Pins) `inventory_ticks`); a
-kill regroups first (`entity::regroup`), so a sunk junk pile sends its out-of-sight viewer one
-EntityDestroy (#43). Left in this area: #26 a hit with no initiator (likely a cactus decor
-hurt trigger, not simulated); #27 a monument's `keycard_green_pickup` respawning far away, never
-pinned (no population places it), so its `UpdateItem` is missing. Vanilla's own `Time.time` lags
-after server hitches (`Time.maximumDeltaTime` 0.125, Bootstrap; e.g. `inventory.endloot` at
-438.9 s answered 110 ms late), which moves its invoke/cook grids against ours: a lockstep replay
-cannot follow that.
+- A furnace withdrawal onto an occupied slot swaps; loot-spawned items get their held entity and
+  contents (`ItemManager.Create` + `OnVirginSpawn`).
+- `InventoryUpdate` follows vanilla's recorded runs (docs/net/replay/HOW-IT-WORKS.md § How it works
+  (Pins) `inventory_ticks`); a kill regroups first (`entity::regroup`).
+- Open (2026-10-28): a hit with no initiator (likely a cactus decor hurt trigger, not simulated); a
+  monument's `keycard_green_pickup` respawning far away, never pinned, so its `UpdateItem` is missing.
+- Vanilla's own `Time.time` lags after server hitches (`Time.maximumDeltaTime` 0.125, Bootstrap),
+  which moves its invoke/cook grids against ours: a lockstep replay cannot follow that.
 
 ## Doors (`crates/rsf-deploy` `doors`, `base::door_model`)
 
@@ -252,26 +236,7 @@ CookingWorkbenchBbq's own rules (it runs as a BaseOven). A product that does not
 `dropPosition` with that vector as velocity (`loot::drop_point`). Deployables other than the door have no baked colliders
 (the physics bake's prefixes exclude `assets/prefabs/deployable/`).
 
-## What the big real-client recording must contain (W1)
+## Still unrecorded
 
-On local vanilla 26139947, two accounts (second: real or headless client), both captured:
-
-1. A wooden door in a doorway: open, close quickly (inside the busy window), close; knock twice
-   fast; walk through the open doorway and into the closed door (collider timing).
-2. A code lock on that door: set code, lock/unlock (`TryLock`/`TryUnlock`), set a guest code;
-   the second account: open while locked (denied), a wrong code three times (shock damage,
-   `UpdateMetabolism`), the right code, the guest code; ideally 6+ wrong codes for the warning
-   toast; the owner takes the lock off (`RPC_TakeLock`).
-3. A key lock on a door: craft a key from it, hand the key to the second account (drop/pickup or
-   a box), open with it; lock/unlock.
-4. A small and a large box: deploy, loot, deposit/withdraw (incl. shift-click), put a code lock on
-   one and have the second account try to loot it; hammer pickup full (error toast) and empty.
-5. A tool cupboard with a code lock: the second account tries to authorize.
-6. A sleeping bag and a bed: the bag-limit toast on placing, rename, the snapshot to both
-   accounts, die (F1 `kill`) and look at the death screen before 300 s / 120 s, wait and respawn
-   at each, respawn options afterwards, assign a bag to the second account, unassign one from the
-   death screen, destroy one.
-7. A furnace: wood + metal ore (and sulfur ore), turn on, watch ≥ 40 s with the loot panel open
-   (UpdateLoot cadence, item flags, temperature, `EntityFlags`), let the wood run out; a campfire
-   with raw meat until cooked and then burnt (move cooked back into the input slot), turn it
-   off/on; try putting fragments into an output slot by hand; pick up an empty furnace.
+The M5 corpus session (docs/corpus/CORPUS.md) had one account: a second account's side (denied
+code lock / guest code / shocks, locked-box loot, cupboard authorise, assigning a bag) is uncaptured.

@@ -96,6 +96,7 @@ namespace Rsf.Tap
             GrazeTap.Mark(label);
             ProbeTap.Mark();
             VehicleSleepTap.Mark();
+            FoodSleepTap.Mark();
             FixedGridTap.Mark();
             arg.ReplyWith(t == null ? "rsf.mark: tap closed" : $"rsf.mark {label} t={t}");
             Debug.Log($"[rsf-tap] mark {label} t={t}");

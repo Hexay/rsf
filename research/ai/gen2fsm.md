@@ -259,6 +259,87 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## ai9-wolves-pose: a pose-probed window (out/botfarm/gen2fsm-ai9p/r1)
+
+- hunt-bears.txt with scratchpad wolf-poses.toml (CircleDynamic/MoveToTarget OnStateUpdate). Wolf2
+  FSM ticks are 0.5 s apart (deltaTime ≈ 0x3f004c5a). 26144's 14 Approach ticks: ours' pose within
+  2 cm of Owner.transform, Agent.speed steps on the same ticks, Charge on the same tick. 26145 Howl →
+  Approach → Bark → Charge → Combo circle identical in time. First split: 26144 Hurt 65.84 (ours none).
+- So ai9-wolves' 26128 early Bark (3 ticks) is window-specific, not the Approach port.
+- Pinned at a0a800b43: 13/97 differ, 38 state≠, 10 causes; det-twice 0 DIFF of 10. Install
+  (create-only): out/gen2fsm/recap/install-ai9-wolves-pose.sh, stage out/gen2fsm/stage-pose.
+
+## Push 32: TargetInRange from Owner.transform; food pin through pinned_entity
+
+- host.rs `target_in_range` (84c31ef2e, 88443392d): position = `Host.transform_position`, the
+  Transform as the tick starts (place.rs writes the agent's pose after each agent tick); offset
+  still turns by the agent's rotation (ours keeps Track's mid-tick transform.rotation writes
+  there). A/B 15f8caf1d vs 88443392d: 0 DIFF of 230, statediff 0. Ours' transform = the agent's
+  last write at every FSM tick, so 26128's 1.5 s-early Bark stays.
+- detect.rs `pinned_food_immobile` → `entity::id_pins::pinned_entity` first (census, wave 252):
+  an id shifted onto another prefab keeps ours' body state. A/B ca49fd5f5 vs 92ec72de2: 0 DIFF of
+  230, statediff 0.
+- Bark gap next: a pose recapture with scratchpad wolf-poses.toml (CircleDynamic/MoveToTarget
+  OnStateUpdate: transform, Agent.speed/currentSpeed, randomAngle, burst offset, target pos).
+
+## Push 31: food detection reads the food_immobile pin (466c9320d)
+
+- detect.rs `pinned_food_immobile`: on a window replay with tap rows for the id, vanilla's
+  IsFoodImmobile (latest row by Time.time, else the first); none → ours' body state (live servers).
+  TODO(exact): PhysX corpse sleep, physics-corpse-settle. ClockPins.food_immobile; data/pins.toml.
+- A/B (a667e0604 = 00d3013d4 + origin/master vs 466c9320d), private binaries, all 230 entries:
+  control 0 DIFF, A/B 0 DIFF, statediff 0 (no gated entry has food_immobile rows).
+- r2 check (scratch pin food-r2, A pins / B runs): ours/aitrace/randlog byte-identical. Vanilla's
+  row entity 31842 is a chicken.corpse ours never spawns (`<missing>`); ours' 31842 is an
+  overgrazedarea (idmap: vanilla 31843), so no capture exercises the pin end to end yet.
+
+## Recapture: ai9-wolves on tap push 2 (out/botfarm/gen2fsm-ai9w/r1)
+
+- hunt-bears.txt on c7042c54c's tap, private clone, port 29440: wolves 26127-26130 Approach/Bark/
+  Charge/Attack/Combo circle, 3 State_Bark ally draws, 18 CircleDynamic enters; 26127 kills 12658.
+  Pinned (947716264's binary = c7042c54c's Rust): 19/167 differ, 47 state≠, 8 causes; det-twice
+  through the gate path 0 DIFF of 10. aicmp: 429/518 states ±0.5 s, 3 strays > 2 m.
+- r2 (same vanilla): no Bark ally draw but food_immobile rows (31842 false 261.91 → true 262.91):
+  the food consumer's check capture. r1 has no food read (12658's corpse spawns < 3.7 s before end).
+- Install: out/gen2fsm/recap/install-ai9-wolves-r2.sh (stage out/gen2fsm/stage-ai9w2; backs the r5
+  store up to out/regress/.ai9-wolves.r5-<date>).
+- Next stray: 26128 Bark 39.6 vs 41.1 (Approach → Bark 1.5 s early); 26127's Charge 41.6 vs 43.1
+  follows it.
+
+## Tap push 2: the remaining Gen2 draw sites and food_immobile (947d33a45, 2178f3af1)
+
+- RandTap.Sites += State_CircleDynamic.OnStateEnter (clockWise), State_Bark.OnStateEnter (each
+  ally's Bark delay `Mathf.Max(0, Animation.length + Random.Range(-0.5f, 0.5f))`: 26324's 0.5 s-early
+  Charge), State_CrocCharge.Surprise/ResetSurprise, ClawMarkSpawner.SpawnClawMarks,
+  Chicken.CheckEggDrop, NpcShootingComponent.CalculateSpreadOffset/CheckIfShouldMiss (sja/npcshots
+  entries pin these too once recaptured). All in `Rust.Ai.Gen2`; rand: 94 → 102 methods patched.
+- tools/tap/src/FoodSleepTap.cs: `food_immobile` {ent,on} on each IsFoodImmobile first read and flip,
+  every read entity at rsf.mark. Cause of 26325's 0.8 s-early Approach food: vanilla's
+  TickFoodDetection skips boar 32325's corpse until its rigidbody sleeps (~84.84); ours'
+  `food_immobile` counts a corpse on recorded poses as asleep at once. Consumer (later push): a replay
+  pin, TODO(exact) PhysX corpse sleep → physics-corpse-settle; live servers keep today's behaviour.
+- Det A/B (tap-ab.sh, base 8b1f7ae1e vs 2178f3af1, 3200 frames): 17695/17695 rand lines same, 0
+  added, gen2_state 28/28. The det scenario has no corpse, so no food_immobile rows: the recapture
+  checks them.
+
+## Push 30: steering path following applies the path's deviation (behaviour)
+
+- agent/tick.rs `follow` (merged CalculatePathFollowing) only marked `path deviation` unported.
+  Vanilla, RustNavMeshAgent.cs 2510-2512: `if (path.deviation != 0f && Mathf.Abs(path.speed.remaining
+  - Vector3.Distance(path.position, path.destination)) < 5f) vector2 = math.mul(quaternion.AxisAngle(
+  math.up(), path.deviation * (MathF.PI / 180f)), vector2);` before RotateTowardsFlat. It now does
+  this through `burst::deviate`, shared with the batch form and AdjustMovementForSteering.
+  TODO(exact) kept there: native AngleAxis, not Burst's quaternion.
+- Cause (ai9-wolves 26323): Approach (State_CircleDynamic) steers at the bot with deviation
+  `RemapValClamped(dist, 10, 50, randomAngle, 0)`. Ours ran straight at it (slope -0.587 = the line;
+  vanilla -0.45, 6° off) and was 5 m away by Charge at 77.36, with every Circle draw pinned.
+- Byte A/B (7617f1346 vs 947716264, all 230, control A/A clean): 229 byte-identical; ai9-wolves
+  changed, PASS. Its one extra end entity is vanilla's boar.corpse 32353, which A missed (state≠
+  24 → 23, ratcheted). The other changed outputs (aitrace, randlog, ours.jsonl, det-spawns, idmap,
+  coverage) follow from the movement and that kill.
+- aicmp (wolf.live): 266/299 states (was 255), roams 109/119; strays 14 → 11. 26323 and 26326 never
+  stray now. Open: 26324 strays at 78.2 s in Charge (4.5 m), 26325 at 85.1 s in Approach food (2.4 m).
+
 ## Push 29: predator draws key on the rand site name; ai9-wolves gated with wolf.live
 
 - predator_env.rs `range`/`value` pass `host::site_name(site)` (50cbbad9a). rsf-ai's sites are

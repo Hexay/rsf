@@ -41,9 +41,22 @@ impl T_BaseNetworkableEx for EcsCx<'_> {
     fn BaseNetworkableEx__IsValid(&mut self, ent: H) -> bool {
         matches!(ent, H::Ent(_)) && self.alive(ent)
     }
+
+    /// C# `(object)ent == null`: a destroyed entity is not real-null.
+    fn BaseNetworkableEx__IsRealNull(&mut self, ent: H) -> bool {
+        ent == H::Null
+    }
 }
 
 impl T_BaseEntity for EcsCx<'_> {
+    fn BaseEntity__Save__nv(&mut self, this: H, _: H) {
+        self.base_save(this)
+    }
+
+    fn BaseEntity__StartSetFlags(&mut self, this: H, update_mode: i32) -> H {
+        self.start_set_flags(this, update_mode)
+    }
+
     fn BaseEntity__flags(&mut self, this: H) -> i32 {
         crate::base::flags::get(self.world, self.e(this))
     }
@@ -83,6 +96,46 @@ impl T_BaseEntity for EcsCx<'_> {
             crate::combat::health_port::max_health(self.world, e)
         }
     }
+
+    fn BaseEntity__ticksSinceStopped(&mut self, this: H) -> i32 {
+        let e = self.e(this);
+        self.world.get::<crate::entity::position_tick::TicksSinceStopped>(e).map_or(0, |t| i32::from(t.0))
+    }
+
+    fn set_BaseEntity__ticksSinceStopped(&mut self, this: H, v: i32) {
+        let e = self.e(this);
+        let n = u8::try_from(v).unwrap_or_else(|_| rsf_emit::unbound("ticksSinceStopped outside u8"));
+        self.world.entity_mut(e).insert(crate::entity::position_tick::TicksSinceStopped(n));
+    }
+
+    /// `entity::base_misc_port::CreatorEntity` only (vehicles' owner entry and explosives keep their own).
+    fn BaseEntity__creatorEntity(&mut self, this: H) -> H {
+        let e = self.e(this);
+        self.world.get::<crate::entity::base_misc_port::CreatorEntity>(e).map_or(H::Null, |c| H::of(c.0))
+    }
+
+    fn set_BaseEntity__creatorEntity(&mut self, this: H, v: H) {
+        let e = self.e(this);
+        let c = if v == H::Null { None } else { Some(self.e(v)) };
+        self.world.entity_mut(e).insert(crate::entity::base_misc_port::CreatorEntity(c));
+    }
+
+    fn BaseEntity__IsTransferProtected(&mut self, this: H) -> bool {
+        flags_port::is_transfer_protected(self.world, self.e(this))
+    }
+
+    /// Ours keeps two `TryScheduleUpdateNetworkGroup` states: a player's `PendingGroupUpdate` (its
+    /// tick, `entity::position_tick`), everyone else's invoke (`position_net`).
+    fn BaseEntity__TransformChanged(&mut self, this: H) {
+        let e = self.e(this);
+        if self.world.get::<crate::entity::player::Player>(e).is_some() {
+            crate::entity::net_cache::invalidate(self.world, e);
+            let now = self.world.resource::<crate::sim::SimTime>().seconds();
+            network::try_schedule_group_update(&mut self.world.entity_mut(e), now);
+        } else {
+            crate::entity::position_net::transform_changed(self.world, e);
+        }
+    }
 }
 
 impl T_UnityEngine_Object for EcsCx<'_> {
@@ -104,8 +157,29 @@ impl T_UnityEngine_Object for EcsCx<'_> {
 }
 
 impl T_UnityEngine_Time for EcsCx<'_> {
+    /// Vanilla's fixed-step and lockstep-aware clock, as replays use for parity (CORE.md § Duplicates).
     fn UnityEngine_Time__get_time(&mut self) -> f32 {
-        self.world.resource::<crate::sim::SimTime>().seconds()
+        crate::determinism::start::time(self.world)
+    }
+
+    /// The clock's per-frame value, as the hand ports read it (no port wraps it).
+    fn UnityEngine_Time__get_deltaTime(&mut self) -> f32 {
+        self.world.resource::<crate::sim::SimTime>().delta
+    }
+
+    fn UnityEngine_Time__get_realtimeSinceStartup(&mut self) -> f32 {
+        crate::events::heli::realtime(self.world)
+    }
+
+    fn UnityEngine_Time__get_realtimeSinceStartupAsDouble(&mut self) -> f64 {
+        crate::autoturret::realtime(self.world)
+    }
+}
+
+/// A profiling scope: no state; null, so the body's `Dispose` guard skips it.
+impl T_TimeWarning for EcsCx<'_> {
+    fn TimeWarning__New(&mut self, _name: H, _maxmilliseconds: i32) -> H {
+        H::Null
     }
 }
 

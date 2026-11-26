@@ -37,6 +37,15 @@ if [ "${1:-}" = --cargo ]; then
   [ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   # tests/vectors.rs writes per-fn outcomes for `porttags select --vectors` (test cwd = the crate)
   export RSF_VECTORS_STATUS="$PWD/$log/vectors.json"
+  # every vector twice in two orders, failing on any changed outcome (a state leak, livestock SpawnPins): ~+15 s
+  export RSF_VECTORS_SHUFFLE=${RSF_VECTORS_SHUFFLE:-1}
+  # passes lost against the merge base's wave (tests/vectors.rs RSF_VECTORS_BASELINE): nearest first-parent one stored
+  if [ -z "${RSF_VECTORS_BASELINE:-}" ] && s=$(git merge-base HEAD origin/master 2>/dev/null); then
+    for _ in $(seq 0 50); do
+      [ -f "out/vectors-baseline/$s.json" ] && { export RSF_VECTORS_BASELINE="$PWD/out/vectors-baseline/$s.json"; break; }
+      s=$(git rev-parse -q --verify "$s^") || break
+    done
+  fi
   # shellcheck disable=SC2086
   run test rcargo test -q -j 4 --profile sim --no-default-features $pk
   # shellcheck disable=SC2086

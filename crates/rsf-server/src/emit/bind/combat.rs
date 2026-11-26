@@ -15,6 +15,10 @@ impl EcsCx<'_> {
 }
 
 impl T_BaseCombatEntity for EcsCx<'_> {
+    fn BaseCombatEntity__Save__nv(&mut self, this: H, _: H) {
+        self.base_save(this)
+    }
+
     fn BaseCombatEntity___health(&mut self, this: H) -> f32 {
         crate::combat::state::health(self.world, self.e(this))
     }

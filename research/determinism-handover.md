@@ -35,24 +35,8 @@ explanation. Not changed: a CPU-time limit would not help, because direct reclai
 
 ## 2. ai5-roam / ai9-bears / ai10-critters master-vs-master diffs
 
-Already fixed by fix-detai (merged a5e264d3b, 2026-11-21 20:38): `animal::shadow::init`'s HashMap walk
-plus a time-only stable sort reordered the brains' table (REGRESS.md § Determinism). Every ai diff I found
-in out/*/ab*.log predates that merge (exactai/ab-guards.log, exactsmall/ab-*.log, 11-21 18:xx). Since
-then: livestock/ab.log (11-23 00:48) is all same, det-twice on master is 0/3 (out/det-wobble/ai-master/),
-and the load test above passes 6/6 rounds identical, aitrace.jsonl included.
-
-## 4. replay-at builds on buildbox (push 3)
-
-- tools/replay-at.sh built locally in the shared ../rf-bisect. A 66-min local build there (fix-dismount's
-  259d7137f) overlapped wave 97's build, which then took 68 min instead of ~7.
-- Now `RBUILD_PREFER=remote-only` (new in tools/locked.sh): wait for a buildbox slot, and use a local slot
-  only while buildbox is down (probe state or exit 74), or when the command can't build remotely or
-  REMOTE_SLOTS=0. Concurrency was already safe: replay-at holds out/bin/.replay-at.lock across
-  checkout, build and copy, so rf-bisect has one builder at a time, local or remote.
-- Proof: dfeef3312's local archive was moved to out/det-wobble/local-bin/ and rebuilt through the new
-  path ([remote], 651 s). Same archive layout (build.json + replay; the sim binary links no
-  libsteam_api.so). The binaries differ in bytes (separate links), and replay outputs over 12 entries
-  are byte-identical (out/det-wobble/rb-*.log).
+Already fixed by fix-detai (a5e264d3b): REGRESS.md § Determinism. § 4 (replay-at builds on buildbox,
+`RBUILD_PREFER=remote-only`, tools/locked.sh) is landed; its record is in git history.
 
 ## For the next agent
 
@@ -85,10 +69,3 @@ and the load test above passes 6/6 rounds identical, aitrace.jsonl included.
   Those 24 were re-run alone in ab2-control24.log.
 - fix-tapframes reverted its next_due to master's and pins frames in puppet::pin_to_frames. r4 stays
   the regression case for this guard.
-
-## Files read
-
-- tools/replay/src/regress/child.rs:19-33 wall-clock bounded wait; run.rs:91,114 600 s default, `--timeout`.
-- tools/replay/src/client.rs:15-16 LINGER 3 s, JOIN_TIMEOUT 90 s (virtual clock in fast.rs:206,221).
-- crates/rsf-server/src/clans/mod.rs:141-149, persist/mod.rs:79, net/capture.rs:31: wall fallbacks only.
-- crates/rsf-server/src/clans/db.rs:60-66: seed via read-only backup (not the timeout cause; items-woundsave-s32 has no clans db).

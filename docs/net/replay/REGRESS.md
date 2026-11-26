@@ -67,7 +67,7 @@ per commit (`replay-at.sh`, `wave-attrib.sh`) hold a lock over checkout + build 
 ### Quick tier (`regress run --quick <area>`)
 
 Runs the entries of one area plus every `rng_canary = true` entry (the ones a shared-RNG draw
-shift moved before: research/iteration-speed.md § 4). An entry's area is its `area` field, else
+shift moved before). An entry's area is its `area` field, else
 its name up to the first `-` without trailing digits (`combat2-eats-s18` → `combat`); the
 ballista/mortar repros say `area = "siege"`; `regress pin … --area A` sets it. The inner loop of
 a fix agent; the full set still runs before push and once per wave.
@@ -117,6 +117,9 @@ diff maps to tags only (no entry toml changed, not ALL) and each passes ≥ 2 ve
 (`porttags/src/vectors.rs` `MIN_PASS`) with no fail (a known.txt fail counts) or skip. Fixgate
 then skips regress. A change outside port fns, to a fn without vectors or with a failing one
 selects as above. `FULL=1` (merges) ignores it.
+**Baseline**: each PASS wave stores its `vectors.json` as `out/vectors-baseline/<head>.json`; fixgate passes the merge
+base's (nearest first-parent one) as `RSF_VECTORS_BASELINE`, and the test fails a fn that passes fewer vectors than
+there while still having them: pass → fail-unmodelled/skip/fail counts, unless known.txt lists the vector.
 
 **Vector-Skip** (research/port-harness-design.md § 6.2): `porttags lint` also fails a port tag new since merge-base(`--base`,
 HEAD) that `out/census/*.json` shows vanilla calling and that has no
