@@ -13,7 +13,6 @@ use crate::combat::health_port::max_health;
 use crate::combat::hurt::{Combat, seconds_since_attacked, set_health};
 use crate::config::ServerConfig;
 use crate::entity::Networkable;
-use crate::sim::SimTime;
 
 /// `DecayEntity`'s decay clocks.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -58,7 +57,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let h = net.id.0.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40;
     let hashed = 0.95 + 0.05 * (h as f32 / (1u64 << 24) as f32);
     let variance = world.get::<DrawnVariance>(e).map_or(hashed, |v| v.0);
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     world.entity_mut(e).insert(DecayState {
         decay_timer: 0.0,
         upkeep_timer: 0.0,
@@ -118,7 +117,7 @@ pub fn decay_tick(world: &mut World, e: Entity, force: bool) {
     } else {
         k.tick_override()
     };
-    let delta = world.resource::<SimTime>().seconds() - s.last_decay_tick;
+    let delta = crate::determinism::start::time(world) - s.last_decay_tick;
     if delta >= tick || force {
         on_decay(world, e, k, delta);
     }
@@ -199,7 +198,7 @@ fn has_parent(world: &World, e: Entity) -> bool {
 /// off.
 #[crate::probe::hit]
 fn on_decay(world: &mut World, e: Entity, k: DecayKind, delta: f32) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let Some(mut s) = world.get::<DecayState>(e).copied() else {
         return;
     };

@@ -9,7 +9,6 @@ use super::hurt::{Combat, LastAttacked, set_dead};
 use super::state::{health, set_any_health};
 use crate::entity::NetworkDirty;
 use crate::entity::player::{Player, life};
-use crate::sim::SimTime;
 
 pub use super::max_health::{MaxHealthState, max_health};
 
@@ -222,7 +221,7 @@ pub struct Noise {
 /// port: BaseCombatEntity.MakeNoise
 #[crate::probe::hit]
 pub fn make_noise(world: &mut World, e: Entity, position: PVec3, loudness: ActionVolume) {
-    let time = world.resource::<SimTime>().seconds();
+    let time = crate::determinism::start::time(world);
     world.entity_mut(e).insert(Noise { position, volume: loudness, time });
 }
 
@@ -247,7 +246,7 @@ pub fn set_last_noise_volume(world: &mut World, e: Entity, volume: ActionVolume)
 #[crate::probe::hit]
 pub fn time_since_last_noise(world: &World, e: Entity) -> f32 {
     let last = world.get::<Noise>(e).map_or(0.0, |n| n.time);
-    world.resource::<SimTime>().seconds() - last
+    crate::determinism::start::time(world) - last
 }
 
 /// `BaseCombatEntity.faction`.
