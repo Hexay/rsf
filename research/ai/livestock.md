@@ -452,6 +452,11 @@ like every familiarity stamp.
 
 ## Open
 
+- First after the cadence push: brain tick order (crates/rsf-server/src/animal/brain/mod.rs:398,
+  TODO(exact)) walks bevy's archetype tables, so any component insert/remove on a brained animal
+  (NetCache drop at TransformChanged, PendingGroupUpdate) reorders the walk. Sort explicitly in
+  vanilla's order (TickFSMWorkQueue's ListHashSet: SetFsmActive order, swap-remove, rotating
+  RunList start) instead.
 - Kick classification (pre-existing, not livestock): gather8-mutate-s10 user 76561190000000001 (ours
   conn 12) is kicked "Invalid Packet: Client Ready" where vanilla says "Packet Flooding: Client
   Ready" (s10's and -live's max_kicked 1).
