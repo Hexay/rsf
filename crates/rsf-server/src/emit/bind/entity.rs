@@ -49,6 +49,10 @@ impl T_BaseNetworkableEx for EcsCx<'_> {
 }
 
 impl T_BaseEntity for EcsCx<'_> {
+    fn BaseEntity__Save__nv(&mut self, this: H, _: H) {
+        self.base_save(this)
+    }
+
     fn BaseEntity__flags(&mut self, this: H) -> i32 {
         crate::base::flags::get(self.world, self.e(this))
     }

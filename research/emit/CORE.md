@@ -46,6 +46,17 @@ output reads like this:
   - An `[AggressiveInlining]` callee is computed in place, because vanilla records no call for it
     (static `HasPlayerFlag(flags, f)`).
 - Vector3 and Quaternion args decode as the hand invokers decode them.
+- A class with no hand impl gets its fields generated (`field_bind.rs`) through the harness's member
+  paths (`watch::Field`, `bind/part.rs`), and a component `this` is `H::Part(host, at)`.
+  - Not independent: the harness restores a vector's `pre` and reads its `post` through those same
+    paths, so a wrong path mapping cancels out on the emitted side and can't show as a
+    disagreement. The finder counts such runs apart (`via registry`); only the other passes and
+    emit-only vectors check the hand port independently.
+- A ProtoBuf message is `H::Msg` over rsf-proto's structs (`proto_bind.rs`, `bind/msg.rs`); a
+  `SaveInfo` arg is `H::Save`. A base `Save` call is ours' whole flat save, untraced, so a Save
+  vector checks the override's own writes against vanilla's whole msg.
+- A known harness gap on the hand side is an `ARTEFACT`, not a `HAND-BUG?` (`tests/emit_vectors.rs`
+  `ARTEFACTS`): `ArrowWeapon.ForceSendMagazine`'s hand invoker takes no SaveInfo, so it reports no msg.
 
 ## Results (82 suites, 532 fns with an emitted invoker, 3290 vectors)
 

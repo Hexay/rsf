@@ -6,11 +6,39 @@
 mod combat;
 mod entity;
 mod hit;
+mod msg;
 mod net;
+mod part;
 mod player;
+mod save;
 mod transform;
 mod turret;
 mod vehicle;
+
+#[allow(non_snake_case, clippy::all)]
+mod proto {
+    #[allow(unused_imports)]
+    use super::{EcsCx, H};
+    use crate::emit::traits::*;
+    use rsf_proto::generated::protobuf as P;
+    #[allow(unused_imports)]
+    use rsf_physics::{Quat, Vec3};
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-vectors/proto_bind.rs"));
+}
+
+#[allow(non_snake_case, clippy::all)]
+mod fields {
+    #[allow(unused_imports)]
+    use super::{EcsCx, H};
+    use crate::emit::traits::*;
+    #[allow(unused_imports)]
+    use rsf_physics::{Quat, Vec3};
+    #[allow(unused_imports)]
+    use rsf_unity::unity::{Bounds, Matrix4x4, Ray, Vec2};
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-vectors/field_bind.rs"));
+}
+
+pub use save::SaveArg;
 
 use bevy_ecs::prelude::{Entity, World};
 use rsf_emit::{Core, unbound};
@@ -36,6 +64,12 @@ pub enum H {
     Conn(crate::net::ConnId),
     /// A `HitInfo` the cx holds (`EcsCx::hold_hit`).
     Hit(u32),
+    /// A ProtoBuf message the cx holds, or a field of one (`msg.rs`).
+    Msg(u32),
+    /// The `SaveInfo` the cx holds (`EcsCx::hold_save`).
+    Save,
+    /// A component of an entity at its member path (`myAI`, `~AIHelicopterAnimation`; `part.rs`).
+    Part(Entity, &'static str),
 }
 
 impl H {
@@ -49,6 +83,10 @@ pub struct EcsCx<'w> {
     /// `transform.hasChanged`, which ours holds no flag for: vanilla's pre value, then what the body set.
     has_changed: std::collections::HashMap<Entity, bool>,
     hits: Vec<crate::combat::hit::HitInfo>,
+    msgs: Vec<msg::Place>,
+    save: Option<(crate::entity::save::SaveInfo, H)>,
+    /// A field went through the harness's member paths (`part.rs`): the run isn't independent.
+    pub via_registry: bool,
 }
 
 /// Classes every entity is an instance of, above the truth chain's `BaseNetworkable`.
@@ -56,7 +94,7 @@ const ROOTS: &[&str] = &["BaseNetworkable", "BaseMonoBehaviour", "FacepunchBehav
 
 impl<'w> EcsCx<'w> {
     pub fn new(world: &'w mut World) -> Self {
-        Self { world, has_changed: Default::default(), hits: Vec::new() }
+        Self { world, has_changed: Default::default(), hits: Vec::new(), msgs: Vec::new(), save: None, via_registry: false }
     }
 
     pub fn hold_hit(&mut self, h: crate::combat::hit::HitInfo) -> H {
@@ -74,10 +112,10 @@ impl<'w> EcsCx<'w> {
         }
     }
 
-    /// The live entity a handle names; anything else is a binding gap.
+    /// The live entity a handle names (a part's host: one GameObject); anything else is a binding gap.
     pub fn e(&self, h: H) -> Entity {
         match h {
-            H::Ent(e) if self.world.get_entity(e).is_ok() => e,
+            H::Ent(e) | H::Part(e, _) if self.world.get_entity(e).is_ok() => e,
             _ => unbound(&format!("entity handle {h:?}")),
         }
     }
@@ -86,8 +124,8 @@ impl<'w> EcsCx<'w> {
     pub fn alive(&self, h: H) -> bool {
         match h {
             H::Null => false,
-            H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) => self.world.get_entity(e).is_ok(),
-            H::Str(_) | H::Conn(_) | H::Hit(_) => true,
+            H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) | H::Part(e, _) => self.world.get_entity(e).is_ok(),
+            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save => true,
         }
     }
 
