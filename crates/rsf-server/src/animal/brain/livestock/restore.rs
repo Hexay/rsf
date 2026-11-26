@@ -140,6 +140,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         dt: 0.0,
         health: 1.0,
         pose,
+        transform_position: pose.0,
         target: None,
         bite_now: false,
         ragdoll_now: false,
