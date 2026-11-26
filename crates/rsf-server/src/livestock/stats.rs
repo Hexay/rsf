@@ -75,10 +75,11 @@ fn with_animal<R>(world: &World, e: Entity, f: impl FnOnce(&Animal) -> R) -> Opt
 }
 
 fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal> {
-    let (age_seconds, age_fraction, sale_value_scale, yields, dung) = with_animal(world, e, |a| {
+    let (age_seconds, age_fraction, yields, dung) = with_animal(world, e, |a| {
         let dung = a.dung().map(|(item, interval, best)| (item.to_owned(), interval, best));
-        (a.age_seconds(), a.age_fraction(), a.sale_value(), a.yield_now(), dung)
+        (a.age_seconds(), a.age_fraction(), a.yield_now(), dung)
     })?;
+    let sale_value_scale = sale_value_scale(world, e);
     let pos = world.get::<Transform>(e).map(|t| t.position).unwrap_or_default();
     let trust = super::trust::trust_of(world, player, e);
     let item = |w: &World, name: &str| w.resource::<ItemDefinitions>().by_name(name).map_or(0, |d| d.itemid);
