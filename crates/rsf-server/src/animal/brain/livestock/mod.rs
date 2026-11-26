@@ -203,6 +203,8 @@ pub fn frame(world: &mut World) {
 fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Animal, now: f64, dt: f32) -> Option<live::Writes> {
     let queued = a.queued(sh.prev, now);
     let ls = &mut a.ls;
+    // before the sense tick: its OnPlayerSensed reads the frame's clock, world and familiarity
+    lend(world, sh, ls, now, dt);
     if let Some(ai) = world.get_resource::<super::Ai>().or(sh.ai.as_deref()) {
         let pose = ls.h.parts.agent.as_ref().map_or(ls.h.pose, |g| (g.position, g.rotation));
         if queued {
@@ -215,7 +217,6 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         ls.h.target = super::sight::target_facts_read(world, ls.entity, ai, &ls.h.parts.senses, now);
         ls.h.target_mounted = super::host::mounted_of(world, ls.h.target.as_ref());
     }
-    lend(world, sh, ls, now, dt);
     let mut net = None;
     if queued {
         a.fsm.tick(ls);
