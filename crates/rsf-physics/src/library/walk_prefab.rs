@@ -133,7 +133,9 @@ impl Sources<'_> {
                 inherited.push(destroyers.len() as u16);
                 destroyers.push((kind, own_chain.clone()));
             }
-            stack.extend(children.into_iter().map(|(level, c)| Node {
+            // Reversed onto the stack so it pops in m_Children order: the parts come in
+            // GetComponentsInChildren order, vanilla's collider creation order (PHYSICS.md § Exact ties).
+            stack.extend(children.into_iter().rev().map(|(level, c)| Node {
                 id: c,
                 chain: own_chain.clone(),
                 depth: depth + 1,
