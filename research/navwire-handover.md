@@ -87,11 +87,21 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
   (scenario data/scenarios/netgroup-load.txt): 20 pass, 4 known (save gaps, not the grouping; see its known.txt).
   Gotcha: capture on the bench map 1000/12345; a 2000/2026 capture failed 4 cave/tunnel layer picks on terrain.
   A/B vs master 354d9cea0 (control A/A 0 DIFF): 70 of 230 DIFF, all coverage.json only (pure).
+- Load-pass push 2: SaveRestore.Load's per-record UpdateNetworkGroup in lifecycle.rs (skipped when
+  `SpawnPins.live_save`: vanilla never ran it on a live snapshot), kill's `SetParent(null, true)` regroup
+  unparented (`regroup::update_group`), Layer.PositionToGrid in double, and BaseFirework's EnableGlobalBroadcast
+  through `regroup::enable_global_broadcast` (its own copy never cleared the flag, so the kill regroup sent a
+  mortar to the global group: sja2-firespread-s35 34277 +3 GroupChange, vanilla none). A/B vs 354d9cea0: 23 non-coverage
+  DIFF, L1 23 same, 0 worse. Attribution: a local f32-PositionToGrid build leaves only sja2 (det-spawns call-site
+  line), so the rest is f64. Spot traces: ai5-roam boar 26282 x=-96.00018 (f32 cell 253, f64 252: crossing one
+  tick later), ai6-roam 26097 x=-64.00009 (same); rtclocks2-contacts 31994 +3 GroupChange at kill, as vanilla.
 
 ## Left
 
-- Next in this line: push 2 (load pass gated off live snapshots, kill unparented, f64 PositionToGrid;
-  local branch navwire-load), push 3 (cassette 33105 parent link source), then one store for
+- Open, owner to be assigned: teleport timing. Our teleports land at different times than vanilla's in
+  corpse2-ownerpair-s28. Player 37437 lands on x=-608.00006 (f32 cell 237, f64 236), and vanilla never regroups
+  there, so with f64 cells push 2 moves 91 Entities and 78 group leaves (L1 same).
+- Next in this line: push 3 (cassette 33105 parent link source), then one store for
   isCallingUpdateNetworkGroup: `PendingGroupUpdate` (players, network.rs) vs the position_net invoke (others),
   and the two `BaseEntity.TransformChanged` tags (position_net.rs, item_physics/net_position.rs). Tell emit
   agent a1a471feaa49cf832 the fn to bind.
