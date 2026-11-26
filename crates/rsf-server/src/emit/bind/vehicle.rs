@@ -28,6 +28,16 @@ impl T_BaseModularVehicle for EcsCx<'_> {
     }
 }
 
+impl T_BaseVehicle for EcsCx<'_> {
+    /// The port's `Health() <= 0` is for its own callers' `Die`; vanilla's `Hurt` returns nothing.
+    fn BaseVehicle__Hurt__nv(&mut self, this: H, info: H) {
+        let e = self.e(this);
+        self.with_hit(info, |w, h| {
+            car_damage::base_vehicle_hurt(w, e, h);
+        });
+    }
+}
+
 impl T_BaseVehicleModule for EcsCx<'_> {
     fn BaseVehicleModule__Hurt__nv(&mut self, this: H, info: H) {
         let e = self.e(this);

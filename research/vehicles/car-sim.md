@@ -262,7 +262,10 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
   - Ours: car_damage.rs `base_vehicle_hurt` (rsf_vehicle `vehicle_hurt` over mount_env, then BaseCombatEntity.Hurt).
     BaseVehicleModule.Hurt's base call goes through it. mount_env `body_kinematic` answers `None` for no `rigidBody`
     before its modular-car check (a module has none, so its DoExplosionForce exits there).
-  - Not routed yet: a non-module BaseVehicle's own hit still takes combat::structure::hurt.
+  - Push 13 routes every other BaseVehicle's own hit (combat::structure::hurt) through it too. The subclass prefixes
+    (TrainCar RecentlySpawned, RidableHorse IsForSale, TrainEngine engineDamage, ModularCar propagation) are not
+    ported. A rigidBody off a modular car answers `body_kinematic` None, TODO(exact): no body, so the push is dropped.
+    A/B vs a895edf30: control 0/231; AB 99 DIFF, all coverage.json gaining BaseVehicle.Hurt, statediff 0.
   - Vector-Skip: no BaseVehicle.Hurt capture; every BaseVehicleModule.Hurt vector runs it (the non-virtual base call).
 
 ## d2 (live `Car::body`)
