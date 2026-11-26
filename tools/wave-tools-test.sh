@@ -46,6 +46,9 @@ echo r2 >>"$d/crates/a/README.md"
 c6=$(commit readme)
 check "not docs-only: include_str!'d md" 1 do_ "$c5" "$c6"
 check "not docs-only: empty diff" 1 do_ "$c6" "$c6"
+check "docs-only --code: docs + code range lists only the code" 0 test "$(do_ --code "$c0" "$c3")" = crates/a/src/lib.rs
+check "docs-only --code: include_str!'d md counts" 0 test "$(do_ --code "$c5" "$c6")" = crates/a/README.md
+check "docs-only --code: docs-only diff lists nothing" 0 test -z "$(do_ --code "$c0" "$c1")"
 
 # wave-hashes: two waves' run dirs of entries a (line shifts only), b (an output changed), c (coverage/report only)
 cp "$wt/tools/wave-hashes.sh" "$d/tools/"
@@ -134,6 +137,7 @@ case "$1 $2" in
       echo "PASS    $e   0/1 differ [1.0s] $r"
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
+  "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e"; done ;;
 esac
 EOF
 printf '#!/usr/bin/env bash\nSIDE=a exec %q "$@"\n' "$d/rep" >"$d/repA"; printf '#!/usr/bin/env bash\nSIDE=b exec %q "$@"\n' "$d/rep" >"$d/repB"
@@ -148,6 +152,16 @@ check "ab-bytes: same entry's run dirs deleted" 0 test -z "$(ls -d "$d"/out/regr
 check "ab-bytes: exit 1 on DIFF" 1 abr --out "$d/ab2" "$d/repA" "$d/repB" x
 abr --keep-runs --out "$d/ab3" "$d/repA" "$d/repB" s
 check "ab-bytes: --keep-runs keeps a same entry" 0 test -d "$d/ab3/a/s" -a -d "$d/ab3/b/s"
+# ab-bytes --seed: a wave's regress log seeds repA's cached A outputs (the stub keys k<side><entry>)
+(cd "$d" && "$d/repA" regress run s x >"$d/seed.log" && tools/ab-bytes.sh --seed "$d/repA" "$d/seed.log" >"$d/seed.out" 2>&1)
+check "ab-bytes --seed: both run dirs stored" 0 grep -q '^ab-bytes --seed: 2 of 2 ' "$d/seed.out"
+check "ab-bytes --seed: no gate lock taken" 0 test ! -e "$d/out/regress/.gate.lock"
+(cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab4" "$d/repA" "$d/repB" s >/dev/null 2>&1)
+check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")" = "cached s"
+(cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab5" "$d/repA" "$d/repA" x >/dev/null 2>&1)
+check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat "$d/ab5/summary.txt")" = "cached x" -a -f "$d/out/ab-cache/x/kax.ctl"
+(cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
+check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
 
 # out-prune: an old runs dir goes, a young one and a held one stay
 mkdir -p "$d/out/area/ab-old-runs/x" "$d/out/area/ab-new-runs" "$d/out/area/ab-held-runs" "$d/out/regress/q-runs"
@@ -170,7 +184,7 @@ p=$d-prepush
 rm -rf "${p:?}" "$p.git" && mkdir -p "$p/tools" || exit 2
 gp() { git -C "$p" "$@"; }
 gp init -q -b master && gp config user.email t@t && gp config user.name t
-cp "$wt/tools/prepush.sh" "$p/tools/"
+cp "$wt/tools/prepush.sh" "$wt/tools/docs-only.sh" "$p/tools/"
 printf '[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n' >"$p/Cargo.toml"
 crate() { # crate <name> [dep]
   mkdir -p "$p/crates/$1/src" && echo 'pub fn f() {}' >"$p/crates/$1/src/lib.rs"
@@ -185,5 +199,26 @@ echo 'pub fn g() {}' >>"$p/crates/rsf-unity/src/lib.rs"; echo 'pub fn g() {}' >>
 gp add -A && gp commit -q -m two
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
 check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
+gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
+check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: none "
+
+# locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
+m=$d-lock
+rm -rf "${m:?}" "$m"-w? && mkdir -p "$m/tools" "$m/out" || exit 2
+cp "$wt/tools/locked.sh" "$m/tools/"
+git -C "$m" init -q -b master && git -C "$m" config user.email t@t && git -C "$m" config user.name t
+git -C "$m" add tools && git -C "$m" commit -q -m base
+for w in p s n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
+mkdir "$m-wp/out"; ln -s "$m/out" "$m-ws/out"
+lk() { (cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true); }
+check "locked.sh: a private out/ is refused" 2 lk "$m-wp"
+check "locked.sh: the refusal names the shared out" 0 grep -q "is not the shared $m/out" <(lk "$m-wp" 2>&1)
+check "locked.sh: a symlinked out locks in the main out" 0 lk "$m-ws"
+check "locked.sh: a worktree without out locks in the main out" 0 lk "$m-wn"
+check "locked.sh: both holds logged in the main out" 0 test "$(grep -c '^vanilla ' "$m/out/.locks.log")" = 2 -a ! -e "$m-wn/out" -a ! -e "$m-wp/out/.vanilla.lock"
+check "locked.sh: the main checkout itself" 0 lk "$m"
+held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
+check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
+check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 
 exit $bad

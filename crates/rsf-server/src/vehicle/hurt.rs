@@ -91,7 +91,7 @@ pub(crate) fn physics_stepped(world: &World) -> bool {
 /// port: TriggerBase.OnEntityLeave
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     if !physics_step_due(world) {
         return;
     }
@@ -151,7 +151,7 @@ pub fn force_update(world: &mut World, player: Entity) {
     if !collider_on(world, player) {
         return;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     for (_, host) in hosts(world) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         let list = triggers(world, host);
@@ -199,7 +199,7 @@ pub fn ticks(world: &mut World) {
     if crate::clocks::grid::between_frames(world) {
         return;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     for (_, host) in hosts(world) {
         let Some(mut state) = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)) else { continue };
         let count = hurt_prefab(world, host).map_or(0, |p| p.components.hurt_triggers.len());

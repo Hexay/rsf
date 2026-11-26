@@ -72,7 +72,7 @@ and `timeSinceSeen` (RelationshipManager, captures after 2026-11-08) use the ent
 serialization realtime in each save; a loaded `lastSeenTime` re-bases on it too. The read inside
 `Save` comes µs–3 ms after the tap's prefix, and vanilla stamps each `lastSeenTime` live per
 player: captures after 2026-11-10 carry those reads (`until`, `seen`, `set_seen`, `save_seen`,
-docs/net/TAP.md) and both fields come out bit-equal (pin `rtclocks-savereads`); older ones keep
+docs/net/TAP-CLOCKS.md) and both fields come out bit-equal (pin `rtclocks-savereads`); older ones keep
 ≤ 1–25 realtime ulps (hunt-13: a never-seen contact's `lastSeenTime` is 0, so its value is the
 read itself). And `timeAlive`/`secondsUsed` add vanilla's
 recorded f32 `deltaTime` per frame between the saves (a save frame's own Update can run after the
@@ -192,13 +192,7 @@ Offline metabolism of sleepers (W4's), putting items into a sleeper, the sleeper
 death, `ReserveBotIds`, the duplicate-player check, the save cache (we re-save every entity),
 `navmesh` files, the burned container uids vanilla's load takes in `StorageContainer.ServerInit`.
 
-## The real-client recording (M3–M5)
+## Still unrecorded
 
-For this stream it must contain: build a small base (foundation, wall/doorway + door, cupboard,
-upgrade one block), put wood in the cupboard and items in a box; then `server.save` and a
-restart of vanilla on its own save, re-join — the session's joins must include a **reconnect to
-a sleeper** (leave, wait, join again) and, with a second player present, the sleeper's update on
-the other client, **looting a sleeper** (`RPC_LootPlayer`, MoveItem out) and **killing a sleeper**
-(corpse, then the victim's join as a new player). Keep vanilla's `.sav` before and after the
-restart (and its `.sav.1`) next to the capture: the before/after pair checks our load of a
-vanilla-made base and our re-save of it field by field (`persist::compare`).
+The M5 corpus sessions (docs/corpus/CORPUS.md `…-m5-realclient-1/2`) cover save, restart and the
+sleeper rejoin; a second player's view of a sleeper, looting and killing one are uncaptured.

@@ -198,16 +198,15 @@ in `HookAbi.flag` (`HookOut::value`).
 | Gen2 SenseComponent.CanTarget end (IOnNpcTarget) | `animal::brain::npc_target::ask` before each sense pass (near ids + target), FindTarget and Hurt; the answer reaches rsf-ai as `Facts::plugin_refused` | `OnNpcTarget(npc, target)`; non-null: not a target |
 | LootFill.DelayFill, its StorageContainer present | `loot::fill::delay_fill` → `player_hooks::loot_fill` | `OnLootSpawn(lootFill)`; non-null: no fill |
 
-## Coverage audit (2026-11-18, Rust.opj × top-500)
+## Coverage audit (Rust.opj × top-500)
 
 `out/plugins24/hook-audit.py <Rust.opj> <plugins dir> <fired.txt> <out.tsv>` (fired = the `hooks!`
 names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in) →
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 239; of the subscribed, 220.
-  Unfired subscriptions 202 (regenerate: `out/plugins32/audit.sh`: fired = the `hooks!`
-  names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
+- Counts (plugin-visible, subscribed, fired, unfired subscriptions): regenerate with
+  `out/plugins32/audit.sh` (untracked, in the shared `out/`). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
   add/remove pair (after the message), CanAcceptItem (asked on a pre-move copy), OnTick (caught up at
@@ -220,8 +219,7 @@ methods). Subscribers = plugins declaring a method of the hook's name.
   no-respawn zone), OnNpcTarget (Gen2 animals; not HumanNPC, BaseNpc, WildlifeHazard, BoatAI),
   OnMaxStackable (not item contents, ownerless containers, AddItem/IsFull/HasPartialStack). OnCorpsePopulate fires at NPCPlayer's
   CreateCorpse only; its Gen2 State_Dead.StartRagdoll site is not wired. At 3: OnEntityReskin (no
-  reskin port), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv, e.g. OnCardSwipe (no
-  ServerCardSwiped port), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).
+  reskin port), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv.
   rsf-deploy hooks go through a defaulted env method (`VendingEnv::on_transaction`,
   `TrapEnv::on_trigger`, `MannequinEnv::plugin_refuses`): the vector harness keeps the default.
 
@@ -236,9 +234,8 @@ Gaps: OnTeamMemberPromote and OnTeamDisband/Disbanded fire only while the (new o
 player entity exists, since a hook needs an entity; CanMoveItem's loot item has no `parent`.
 The container hooks fire after the message's handler, not inside Insert/Remove (a container has
 no world), and only where ours goes through `ItemContainer::insert`/`remove`; corpses', shop
-fronts' customer and mailbox containers fire none. A corpse's `containers` are mirrored
-(RsfHost/ContainerSync.cs, id `net id | (slot + 1) << 56`, `plugins::view::corpse_slot`): plugin
-edits reach `PlayerCorpse`. OnItemUse at containers'
+fronts' customer and mailbox containers fire none. A corpse's `containers` are mirrored, so plugin
+edits reach `PlayerCorpse` (PLUGINS-PROXIES.md § Proxies, storage containers). OnItemUse at containers'
 UseItem: `item_hooks::item_use_in` (turret ammo, vehicle turret reload, torpedoes and other
 storage ammo, vehicle fuel, quarry diesel, coop eggs, fuse passthrough, fertilizer), and
 `item_use_loose` for a craft's taken ingredients and the cupboard's upkeep payment

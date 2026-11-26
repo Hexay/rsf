@@ -26,17 +26,15 @@ pub struct Combat {
     pub last_notify_frame: u64,
 }
 
-/// `BaseCombatEntity.lastAttackedTime` (sim seconds; absent = `NegativeInfinity`), set by
-/// `SetJustAttacked` on every attack.
+/// `BaseCombatEntity.lastAttackedTime` (vanilla's `Time.time`, `determinism::start::time`; absent =
+/// `NegativeInfinity`), set by `SetJustAttacked` on every attack.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct LastAttacked(pub f32);
 
 /// port: BaseCombatEntity.get_SecondsSinceAttacked
 #[crate::probe::hit]
 pub fn seconds_since_attacked(world: &World, e: Entity) -> f32 {
-    world.get::<LastAttacked>(e).map_or(f32::INFINITY, |a| {
-        world.resource::<SimTime>().seconds() - a.0
-    })
+    world.get::<LastAttacked>(e).map_or(f32::INFINITY, |a| crate::determinism::start::time(world) - a.0)
 }
 
 /// `health = value` of a non-player, with the network form's mirror (`baseCombat.health`).
@@ -270,7 +268,7 @@ pub fn base_hurt(
     }
     let last_damage = info.damage_types.majority();
     let attacker = info.initiator.filter(|a| world.get_entity(*a).is_ok());
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     {
         let mut s = state(world, e);
         s.last_damage = last_damage;
@@ -303,7 +301,7 @@ pub fn attacker_dealt_damage(world: &mut World, attacker: Option<Entity>, target
 /// port: BaseCombatEntity.SetJustAttacked — `Client_SetJustAttacked` to the group.
 #[crate::probe::port(this = e)]
 pub fn set_just_attacked(world: &mut World, e: Entity) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     world.entity_mut(e).insert(LastAttacked(now));
     let name = world.resource::<StringPool>().get("Client_SetJustAttacked");
     rpc_to_group(world, e, name, Vec::new());

@@ -6,8 +6,8 @@ Goal: identical to vanilla 26139947, world state included; real ports only. Fact
 
 ## Index
 
-- research/vehicles/exact-pass.md — exact pass: wiring, coverage marks, proof per push, open blockers (fix-exact-veh,
-  fix-wire-veh, fix-veh-body, fix-wire-vehicles).
+- research/vehicles/exact-pass.md — wire pass (fix-wire-vehicles) and car rigidbody pass: proof per push, open
+  blockers; research/vehicles/early-passes.md — fix-exact-veh, fix-wire-veh, fix-veh-body.
 - research/vehicles/queue.md — live port queue (flares, vendor, trains, cars/mounts, push predicates, balloon, horse),
   open V-codes, SAM sleep, PhysX S14, parked hunts.
 - research/vehicles/tools.md — world checks, regress entries, vectors, det A/B template, taps, repros, probe recipe.
@@ -15,7 +15,7 @@ Goal: identical to vanilla 26139947, world state included; real ports only. Fact
 
 ## Exact pass
 
-Moved to research/vehicles/exact-pass.md (boats/trains capture state: § Exact pass there).
+Moved to research/vehicles/exact-pass.md and early-passes.md (boats/trains capture state: early-passes.md § Exact pass).
 
 ## Start here
 
@@ -32,7 +32,7 @@ Moved to research/vehicles/exact-pass.md (boats/trains capture state: § Exact p
   `modular_inventory::ModularItemEnv` ← `car_save::CarEnv` (+GroundEnv); `horse_parts::HorseEnv`;
   `train_car::TrainCarEnv` ← `train_set::TrainSetEnv`; `marine`, `crane`, `games`, `stats`, `mlrs`, `world`).
   rsf-server's `vehicle::engine::WorldEnv` implements EntityEnv, InventoryEnv, HorseEnv, ModularEnv, StorageEnv,
-  ModularItemEnv (exact-pass.md § Body split pass); the rest have no server side yet.
+  ModularItemEnv (vehicles/early-passes.md § Body split pass); the rest have no server side yet.
 - Exact pass (wiring): implement the sub-traits in rsf-server and switch its inline code over to these ports.
   Dual implementations to retire: `BaseEntity.IsOutside()` (rsf-server privilege/outside.rs:15 tags it without the
   `()` hint, so it never resolved).

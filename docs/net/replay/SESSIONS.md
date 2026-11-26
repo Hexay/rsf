@@ -128,7 +128,7 @@ from the first second in inv5-beartrap-s31 (66→132 differ) and deaths-woundrol
 dts (27→345 probes≠). Hitch frames are left alone: ours' timers landing just after one's start
 would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
 Each frame's `realtimeSinceStartup` and the subscription passes' reads are recorded too, not
-pinned yet (TAP.md § clocks, `frames` `rt`/`drts` and `subs`).
+pinned yet (TAP-CLOCKS.md § Clocks, `frames` `rt`/`drts` and `subs`).
 Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
 Gotcha: the grid renumbers frames by design (herd2-savepose-r3's join 254 → 236): never byte-compare a grid run with a default one (research/determinism-handover.md).
 Which entries use it: per-entry `frame_grid`; `grep -l 'frame_grid = true' data/regress`.

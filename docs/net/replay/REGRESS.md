@@ -5,7 +5,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
 
 ```
 task regress:pin -- <run-dir> <name> [--map F] [--colliders F] [--note T] [--from-mark L --to-mark L]
-task regress -- [name…] [--update | --accept REASON] [-j N] [--keep N]   # = replay regress run; -j 4 default
+task regress -- [name…] [--update | --accept REASON] [-j N] [--keep N]   # = replay regress run; -j 4 default (outside locked.sh gate: one filtered slot, -j 1)
 ```
 Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get worse.
 `pin` copies tap.jsonl, window.sav, rand.jsonl, probe.jsonl and the world's `.map` (default
@@ -67,7 +67,7 @@ per commit (`replay-at.sh`, `wave-attrib.sh`) hold a lock over checkout + build 
 ### Quick tier (`regress run --quick <area>`)
 
 Runs the entries of one area plus every `rng_canary = true` entry (the ones a shared-RNG draw
-shift moved before: research/iteration-speed.md § 4). An entry's area is its `area` field, else
+shift moved before). An entry's area is its `area` field, else
 its name up to the first `-` without trailing digits (`combat2-eats-s18` → `combat`); the
 ballista/mortar repros say `area = "siege"`; `regress pin … --area A` sets it. The inner loop of
 a fix agent; the full set still runs before push and once per wave.

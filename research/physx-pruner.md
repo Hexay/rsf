@@ -45,8 +45,5 @@ main check (h2, dump 37) needs it first. Findings from UnityPlayer.so (fix-event
 Live read confirmed type 3: the pruner is found from the Sc::Scene by its vtable (GOT 0x222e270
 + 0x10), PrunerExt 0x21b0 past Sc::Scene; payload word 0 = NpShape + 48. Leaf flag = node byte
 0x26 bit 2. Done: the dump (`PxPruner.cs`), the walk (native-exact), leaf matching, `World::cast`
-order (docs/physics/PHYSICS.md § Pruner order). Not done:
-- b2 insert/remove for entities spawned after the dump: ported and oracle-checked
-  (`rsf-physics::pruner_b2`, research/physics/query-order.md § Static b2 tree), not wired; our entity
-  colliders stay in the dynamic set after the tree.
-- A bigmap dump (regress world); the dynamic AABBPruner's order (dynamic ties).
+order (docs/physics/PHYSICS.md § Pruner order). Later work (b2 insert/remove wired into `StaticTree`,
+the dynamic AABBPruner, the regress-world dump) and what is still open: research/physics/query-order.md.

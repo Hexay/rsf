@@ -49,6 +49,16 @@ fn tag_loot(recs: &mut [Rec], loot: &[(usize, u64, f64)]) {
     }
 }
 
+/// [`tag_loot`] from `loot` records derived after the load (`loot_ticks::derive`, a tap without
+/// ClockTap's hook): each carries its `SpawnLoot` call's own `t`.
+pub fn tag_derived_loot(recs: &mut [Rec], loot: &[crate::clock_ticks::Rec]) {
+    let at: Vec<(usize, u64, f64)> = loot
+        .iter()
+        .filter_map(|l| Some((recs.iter().position(|r| r.site == SPAWN_LOOT && r.t == l.t)?, l.ent?, l.t)))
+        .collect();
+    tag_loot(recs, &at);
+}
+
 /// A collision's draws (`OnModuleDamaged`, `PropagateDamageToModules`) follow its ClockTap
 /// `car_damage` record in the same `DoCollisionDamage`: tagged with the vehicle, so a car ours
 /// lacks leaves its calls unused (rsf_server `vehicle::car_damage`).
@@ -218,6 +228,16 @@ mod tests {
         tag_loot(&mut recs, &[(3, 77, 0.0), (5, 78, 9.0)]);
         let tags: Vec<u64> = recs.iter().map(|r| r.tag).collect();
         assert_eq!(tags, [77, 77, 77, 77, 0, 0]);
+    }
+
+    #[test]
+    fn a_derived_loot_record_tags_its_own_spawn_loot_call() {
+        let at = |site: &str, depth: u32, t: f64| Rec { t, ..rec(site, depth, 1) };
+        let mut recs = [at("Into", 1, 1.0), at(SPAWN_LOOT, 0, 1.0), at("Into", 1, 2.0), at(SPAWN_LOOT, 0, 2.0)];
+        let loot = crate::clock_ticks::Rec { t: 2.0, ent: Some(9), clock: "loot".into(), ..Default::default() };
+        tag_derived_loot(&mut recs, &[loot]);
+        let tags: Vec<u64> = recs.iter().map(|r| r.tag).collect();
+        assert_eq!(tags, [0, 0, 9, 9]);
     }
 
     #[test]

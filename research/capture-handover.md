@@ -59,10 +59,6 @@ wrappers: `tools/botfarm repro up --server-dir <clone> --port 29600`, then `run 
 - The master binary FAILs state≠ by 1–2 on the new entries, as expected: they were pinned with head.
 - snapcount.py is at b1a660456 (not on master): `python3 snapcount.py <vanilla tap> <ours run dir>`.
 
-### Byte A/B (tools/ab-bytes.sh, commit-built binaries)
-
-AB_RESULT
-
 ## 2. clocks3-loot-s30 window closes
 
 - Probes: data/probes-windows.toml (`DecayEntity.StopBeingDemolishable`,
@@ -115,25 +111,7 @@ AB_RESULT
   - Result: livestock-herd-r3 state≠ 24→22 (2 cow health), herd2-savepose-r3 23→22 (sheep health).
   - Still unmodelled: herd-distress soreness, and a missed first bite before a silent one.
 
-## 4. Train spline identity (for round 8)
+## 4. Train spline identity
 
-- Problem, from fix-wire-vehicles: train vectors could not name the spline. A `TrainTrackSpline` (a
-  scene component with no net id or host) fell through `ProbeValue.Append` to null, both as `this` and
-  as `ref frontTS`.
-- Change: such a value now records `{"spline": "<path>"}` (tools/tap/src/SplineRef.cs). `<path>` is
-  byte-for-byte truth trains.json's `path` (`Spline::path` in rsf-server truth/trains.rs). Only
-  probes that record splines change, and no regress entry probes them.
-- Round 8 needs:
-  - A tap rebuild, then a recapture of the train vectors (data/vector-probes/{trains,server/veh-trains}.toml).
-    `this` shows up only when a probe's `args` names it.
-  - On the reader side, map `spline` to the truth spline index by its path.
-  - This was compile-checked only. No train capture was run here.
-
-## Files read
-
-- Vanilla: BasePlayer.cs (send passes and waits), ThreadUtils.cs, NetWrite (Send, SendImmediate),
-  LivestockAnimal.cs (Hurt, RefusesToTarget, IsSoreAt), SenseComponent.cs (Hurt, CanTarget),
-  DecayEntity.cs and BuildingBlock.cs (StopBeing*).
-- Ours: crates/rsf-net/src/tap.rs, tools/capdiff/src/session.rs, tools/replay/src/{animals,decay_ticks,
-  saved,rand_bites}.rs, crates/rsf-server/src/animal/{pins,puppet}.rs, crates/rsf-server/src/clocks/grid.rs,
-  crates/rsf-server/src/building/block.rs.
+A `TrainTrackSpline` probe value records `{"spline": "<path>"}` (tools/tap/src/SplineRef.cs; `<path>` = truth
+trains.json `path`). Recaptured in round 8; reader side still open: research/recapture-handover.md § Train spline identity.

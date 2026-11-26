@@ -35,7 +35,11 @@ Wounding/death per player, vanilla against ours: `capdiff health` (docs/net/CAPD
 The task builds `botfarm`, `replay` and `rsf-client` with `--profile sim`; botfarm runs the other two
 from its own directory (`--bin-dir`). Run it from the repo root, in the background.
 
-**Lanes and pipeline** (`lane.rs`, `farm.rs`, `install.rs`): `--vanillas N` runs N vanillas side by
+Bot-loop findings and hard-to-reach surface: docs/net/BOTFARM-RUN-FINDINGS.md.
+
+## Lanes and pipeline
+
+`lane.rs`, `farm.rs`, `install.rs`: `--vanillas N` runs N vanillas side by
 side, each a lane playing its own scenarios (numbers handed out in turn, so `s<n>`'s scenario and
 seed don't depend on the lane). Lane 0 runs from `--server-dir` on `--port` when no server runs
 there and `out/botfarm/repro.lock` (the `botfarm repro` lock, same port) is free; otherwise, like
@@ -46,7 +50,7 @@ lane i, from `<server-dir>-farm<i>` on `--port + 20·(i+1)` (+1 rcon, +2 query),
 A played scenario's vanilla-side coverage (`count`, `exercised`, rejects, new entries) is merged at
 once, so the next bots steer by it; its replay (`land.rs`) runs in a background thread while the
 lane plays on, at most 2 replays at a time (a lane waits for a slot); the verdicts, `scenario.json`
-and the report row follow when it lands.
+and the report row follow when it lands. Boot is ~2 min per lane (mod build serialized + bigmap load).
 
 ## What one run does
 
@@ -63,13 +67,11 @@ and the report row follow when it lands.
    load: every unoccupied monument puzzle killed and respawned, oilrig RHIBs too), the
    `PuzzleReset.RespawnGroups` it queues 1 s later, the new RHIBs' `LootFill.DelayFill` (5 s
    later: drybox loot) and restored ground vehicles still awake (cars, bikes settling) must be
-   done before the first window's `window.sav`. hunt-14's lane-first windows s1–s3 opened ~2 s
-   early: 21 `puzzleReset.danglingSpawnedInstances` + 15 `smallboatpassenger` state rows each that
-   no replay of a `.sav` can pin (the respawns are mostly off the wire and over the probe cap).
-   Waiting on the puzzle invokes alone (6.4 s) left a first repro window with 232 state
-   differences (drybox loot, rolling cars/bikes) against 22–32 later. Bigmap, 2026-11-20: resets
-   done 5–7 s, fills ~9.5 s, the last vehicles asleep 14–19 s after startup (one boot ran past
-   the cap on a slow RCON reply), so bigmap gains nothing: the wait is exact instead of a guess. After `end-<n>` the slices follow `rsf.flush` (the mod
+   done before the first window's `window.sav`. A window opened earlier holds
+   `puzzleReset.danglingSpawnedInstances` + `smallboatpassenger` state rows that no replay of a
+   `.sav` can pin (the respawns are mostly off the wire and over the probe cap); waiting on the
+   puzzle invokes alone (6.4 s) left drybox loot and rolling cars/bikes differing. Bigmap: the last
+   vehicles asleep 14–19 s after startup. After `end-<n>` the slices follow `rsf.flush` (the mod
    flushes its streams before replying) instead of a 1.5 s sleep.
    The world's `.map` is copied to `vanilla-<k>/` under its own name (rsf-server reads the seed
    from it) for the bots' `--map` and the replays. Its rally spots are computed once per map and
@@ -95,8 +97,7 @@ and the report row follow when it lands.
    --seed S --auth loopback --duration D --surface … --coverage out/botfarm/coverage.json --map <world>
    --rallies … --out s<n>/bots` (bots join 2.5 s apart on their own and steer by coverage.json's
    `count`). `--groups G` puts G isolated groups of N in one window: G·N bot ids go to the server's
-   owners and the replay's moderators, and all G·N connections replay in the one lockstep sim
-   (15 sessions in ~3 s).
+   owners and the replay's moderators, and all G·N connections replay in the one lockstep sim.
    `--stub` instead starts N plain `rsf-client join … --auth dev --cmd …` clients 2 s apart, each
    typing three uncovered user console commands (placeholder arguments; kill/respawn/tutorial/app
    commands excluded): for testing the farm without the engine.
@@ -136,7 +137,7 @@ read past end.
 
 ## Worlds
 
-`--world` (`tools/botfarm/src/world.rs`; default `bigmap` since 2026-10-30: every scenario places
+`--world` (`tools/botfarm/src/world.rs`; default `bigmap`: every scenario places
 — `auto`/`reach`/`gaps` deploy, a template's scenario runs `auto` half the time — and 12345 has no
 buildable spot):
 
@@ -159,7 +160,8 @@ Per-world data and where ours finds it — everything else (truth, placement.jso
 - Rally spots: `out/botfarm/rallies-<map stem>.json`, computed on the first run.
 
 A new world: generate it as above, check its spots (`rsf-client rallies --map … --colliders …` logs
-`buildable=`), add a `WORLDS` row.
+`buildable=`), add a `WORLDS` row. `tools/botfarm-replay.sh` needs nothing per world: it passes the
+run's `vanilla-1/*.map`, and colliders are per build.
 
 ## Robustness
 
@@ -233,17 +235,13 @@ Rationale: research/divergence-tooling.md § 3.
   prev bin − prev, ours Δ = new − prev bin, verdict `vanilla`/`ours`/`mixed`, largest change first →
   `<run>/triage-vs-<prev>.md` + `.json` (all causes). ~10 s per window when the machine is idle.
   `botfarm --vs-bin <commit|path>` on the run itself does those replays as each window lands,
-  inside the lane's replay slot while the next window plays, so `--vs` only re-judges (hunt-13:
-  147 s of --vs replays after the last window). `tools/hunt.sh N PREV` runs the whole hunt that way.
-- Checked 2026-11-04, hunt-5 vs hunt-4 (`--vs-bin 0a4f08f --only 3,25,35`): `message ConsoleCommand
-  missing position generic_world` 4 → 37 → 37: vanilla, the hand bisect's conclusion. Of 853
-  changed causes 843 were vanilla-only; the 10 mixed were ours' fixes (genericStats, foundation
-  flags: 28 → 8). Differing actions 377 → 347 (capture) → 344 (ours).
+  inside the lane's replay slot while the next window plays, so `--vs` only re-judges.
+  `tools/hunt.sh N PREV` runs the whole hunt that way.
 
 ## Rebank (`botfarm rebank`, `rebank.rs`)
 
-Rationale: research/iteration-speed.md § 3. Captures don't depend on our code, so after a merge
-wave the last hunts' windows are re-measured with the new build instead of a fresh 37 m hunt:
+Rationale: captures don't depend on our code, so after a merge
+wave the last hunts' windows are re-measured with the new build instead of a fresh hunt:
 
 ```
 task rebank -- [RUN…] [--last 3] [--jobs 2]     # builds, then runs under the gate lock
@@ -254,12 +252,9 @@ Each window with a tap and its own `replay/report.json` replays with this build 
 run: `triage-rebank-<c>.md` (the usual triage) and `triage-rebank-<c>-vs-own.{md,json}` (`--vs`
 against the run itself: prev = prev bin = the run's replays at hunt time, so every Δ is ours).
 Over all runs: `out/botfarm/rebank-<c>.md` (differing actions own → new per run, causes summed).
+Gotcha: a build missing a fix the run's hunt-time binary had shows that fix's divergences as ours.
 
-Measured 2026-11-04 (hunt-4/5/6, 117 windows, `--jobs 2`, host load ~31 on 16 cores): replays
-977 s, triage 3 s, plus 39 min queued on the gate lock. hunt-6 (replayed by 5f4009e, the
-parenting merge) went 4160 → 4214 differing on a d697ccb build: the missing fix shows as ours.
-
-
+## Segments (`--segment K`, `segments.rs`; opt-in)
 
 Rationale and design: research/divergence-tooling.md § 1. Every K s of play a thread sends one RCON
 batch `rsf.mark segend-<n>-<k>`, `server.save`, `rsf.mark seg-<n>-<k>` and copies the save to
@@ -289,146 +284,5 @@ re-sync is not clean yet, so this stays opt-in, not the hunt default.
   (`lootContainer.countdownTimeRemaining`, `livestockAnimal.needs[].needTick`), present in every
   segment and in the whole window.
 - RCON: segment saves exposed a web RCON fault (a new connection reset right after the previous
-  one closed; a dead console then failed every later scenario: seg-2 lost 4 of 10). Connect
-  retries, a Close frame, and a lane restarting vanilla after `setup-failed`: seg-3 4 of 4.
-
-## Verified (2026-10-28, staging 26139947)
-
-- `--stub --bots 3 --duration 40`, 3 scenarios: s1 replayed (3 conns, 3/12 actions differ, 17 new
-  entries); s2/s3 `replay-failed` ("life 1: no RespawnAt snapshot", replayed since 2026-10-29 as a
-  dead life, docs/net/replay/HOW-IT-WORKS.md § How it works (Session): a stub bot that died in s1
-  rejoined awake as a new player; recorded and skipped).
-- `rsf-client bot`, `--bots 3 --duration 60 --scenarios auto,craft,auto`, 3 scenarios, all `ok`:
-  129/113/111 coverage lines, 56/117, 12/110, 42/109 actions differ, 27 new entries; 73 causes
-  (top: `ConsoleCommand missing destroy pistol_revolver.entity` ×9, `… missing rpc
-  client_recievelocalrelationships` ×5; AntiHack NoClip / tick-rejected and DoPlace rejections
-  are our first validate reasons in many); no regression candidate (every session diverges).
-  Run dir 23 MB.
-- `--bots 2 --duration 30 --tap-mb 4`, stopped by `out/botfarm/STOP` after s4: vanilla restarted
-  after s2 ("capture near its cap"), all 4 `ok`, causes seen in the previous run ranked at novelty
-  0.5; the mod was undeployed and the stop file removed. Cumulative after these runs: 99 of 3041
-  entries exercised, 76 accepted, 43 verified (rpc 53 / 30 / 28 of 638).
-- Not exercised for real yet: a bot hang/crash under the engine and vanilla dying mid-run (the
-  paths are the recorded statuses above).
-
-## Throughput (2026-10-29, staging 26139947, seed 1, 5 × `auto`, `--duration 90`)
-
-| run | bots | wall | median intent gap | bot actions | replayed actions / min | verified / min | new entries / min |
-|---|---|---|---|---|---|---|---|
-| `speed-before` (master 2b37adb) | 3 | 597 s | 0.98 s | 649 | 74.9 | 36.4 | 1.31 |
-| `speed-after2` (`--groups 3 --bots 3`) | 9 | 617 s | 0.48 s | 2202 | 340.4 | 70.5 | 0.29 |
-
-After: boot 47 s (8%), save 8 s (1%), play 509 s (83%), capture 23 s (4%), replay 30 s (5%; 15–17
-sessions per window in ~3 s). Kit 12 commands in ~0.3 s (was ~3.6 s). The after run started from
-the coverage the before run had added, so fewer gaps were left (new entries / min is not
-comparable). 77% of replayed actions differ (51% before), mostly ours: the first tick after an
-admin `teleportpos` is rejected (`AntiHack tick rejected (too_far)`, vanilla accepts it) and now
-every long approach teleports; vanilla broadcasts `chat.add` to every bot; bears and polar bears
-(vanilla AI, none in ours) kill bots at the rally spots.
-
-## Reach (2026-10-29, staging 26139947, `--groups 3 --bots 3 --duration 90`)
-
-Why batch-2 (24 scenarios) stopped finding surface (bot.jsonl + coverage.json): 4844 of 5882
-`DoPlace` toasted "Cannot build this close to Harbor/Substation" (the rally spots predate the PRVB
-bake; seed 12345 has no buildable spot at all), so `deploy_pickup`/`lock_box` failed 4763 times
-("box not placed") and `duel_revive` 2036 times ("no bot to duel") — a template scenario ran its
-template every step; ~390 calls went to us for classes no prefab has (`MortarEntityOld`,
-`BaseAIBrain`, `Rust.Ai.Gen2.Cow`, …: all `unhandled`); and the ~520 RPCs vanilla never accepted
-were on ~220 classes no entity of which ever stood near a bot, nor was their item in the kit. Console was
-saturated (40 of the 49 user commands; admin ones were never run).
-
-Now (docs/client/HEADLESS-CLIENT.md § Bots): gap groups with setup routes (wield the item, or
-admin `entity.spawn` the prefab and `entid kill` it after a burst of its class's RPCs), favoured
-by open entries and rotated by slice per scenario and group; admin convars queried; boxes spawned
-where nothing can be built; template scenarios run their template half the time. rsf-server runs
-`entity.spawn` and `entid kill`, and the replay remaps `entid`'s id (docs/net/replay/HOW-IT-WORKS.md § How it works (Id remapping)).
-
-| run | scenarios | wall | bot actions / bot-second | verified / min | new entries / min | RPCs exercised (all runs) | accepted | console exercised |
-|---|---|---|---|---|---|---|---|---|
-| `batch-2` | 24 (auto + 5 templates) | 2634 s | 1.01 | 233.1 | 0.09 | 116 / 638 | 100 | 40 |
-| `reach-1` | 8 (`reach,auto,reach,box_loot,reach,lock_box,reach,auto`, seed 201) | 959 s | 0.45 | 154.5 | 30.61 | 478 / 638 | 401 | 228 |
-
-New entries per scenario 129, 87, 62, 23, 46, 33, 47, 62 (`reach` and `auto` alike: both pick reach
-steps). Fewer actions per bot-second: a setup's spawn/kill lines are not counted, and bursts
-approach their target first. Reach steps that failed: "nothing spawned" when the snapshot came in
-after the console reply (fixed since: the step waits up to 1.2 s), and items whose held entity
-never appeared (weapon mods, phones). Left unexercised: system managers (`ClanManager` 21,
-`RelationshipManager` 5: global-group entities the view skips), monument/track machinery the deny
-list keeps out (rentable shops, satellite computer, coaling tower, NPC talkers), proto-argument RPCs
-(markers, projectile updates, firework designs) and calls whose guards need state (mounted, a sell
-order, a wounded player).
-
-## Preconditions: batch-4 (2026-10-30, staging 26139947, `--world bigmap --bots 3 --groups 3 --duration 90 --max-scenarios 16 --seed 700 --scenarios gaps,auto`)
-
-The measuring stick after batch-3. The bots now meet the surface guards (docs/client/HEADLESS-CLIENT.md
-§ Bots, `precond.rs`): owner/active-item targets only, a seat for `FromMounted`, global managers
-as targets, empty protos, no wrong-class calls. All 16 `ok`; 13677 replayed actions, 4955 differ
-(36%; batch-3 was 8111/14152 on 682036d); 7425 bot actions (0.53 per bot-second, batch-3 0.45).
-
-| all runs (coverage.json) | before (105 scenarios) | after batch-4 (121) |
-|---|---|---|
-| RPCs exercised / accepted / verified (of 638) | 535 / 506 / 328 | 579 / 557 / 411 |
-| console exercised (of 2394) | 901 | 1240 |
-
-New: all 21 `ClanManager` and 5 `RelationshipManager` RPCs, `CommunityEntity` Drag/Drop, BasePlayer
-markers / PerformanceReport / projectile update+ricochet (rejected: no projectile), the proto RPCs
-(DigitalClock alarms, firework design, spray, wire tool, paste, conveyor filters), siege-weapon
-reloads and `StaticInstrument` notes seated, bear trap, SAM site, recycler, well, confetti cannon,
-FlameThrower, cow milking and leading. Top causes now come from them: ours sends no
-`client_receiveteaminfo` (bots make teams) nor `client_receiveactionresult` (clan replies), then
-the teleport tick (`AntiHack tick rejected (too_far)`), mount/dismount ForcePosition, chat.add.
-Still never exercised (59): monument/event machinery (rentable shops, satellite computer, coaling
-tower, excavator, lifts, gas-station lift, NPC talkers, travelling vendor, apartments, missions,
-reclaim terminal, wipe laptop, trains: no track spawn), explosives (RF/dud pickups, landmine
-disarm needs a second player on it), ContainerCorpse, EngineSwitch/DieselEngine (need a quarry /
-excavator parent), GestureDoor, a weapon mod's zoom (needs a mod attached), `BaseMelee.CLProject`
-and `BaseAIBrain.SubmitAIDesign` (no target); `LivestockAnimal.RequestAnimalStats` was called 21
-times but merged as `?Cow`/`?Sheep` (the coverage mapping compared namespaced surface classes;
-fixed after batch-4). Exercised, never accepted: fractional reload (only
-shotguns/bolt/crossbow after a StartReload), launcher with an empty magazine, livestock loading
-(a flatbed module and a led animal), and the `surface.rs` `THROWS` handlers.
-
-## bigmap (2026-10-29, staging 26139947, `--world bigmap --bots 3 --groups 2 --duration 60`)
-
-| run | scenarios | differ / actions | vanilla accepted (coverage `ok`) |
-|---|---|---|---|
-| `bigmap-smoke` | `auto` ×2 | 128/372, 87/341 | DoPlace 4/6, DoDeploy 3/3, ChangeCode 2, TryLock 3 |
-| `bigmap-build` | `deploy_pickup,lock_box,box_loot` | 142/358, 110/330, 116/404 | DoPlace 39/67, DoDeploy 45/45 (17 placed, 28 toasted `error_buildpermission`), ChangeCode 17, TryLock 17 |
-| `bigmap-build2` (`--groups 3 --duration 90 --seed 500`) | `deploy_pickup,lock_box,box_loot,auto` ×2 | 311/612, 327/884, 329/1073, 338/795, 191/644, 289/870, 306/954, 192/748 | |
-
-Re-replayed on 2026-10-30 (building branch merged with master fece213): bigmap-build 118/358,
-34/330, 105/404; bigmap-smoke 104/372, 63/341; bigmap-build2 290, 233, 285, 283, 156, 229, 263, 164.
-`tools/botfarm-replay.sh` needs nothing per world: it passes the run's `vanilla-1/*.map`, and
-colliders are per build. Fixed since the first runs: DoDeploy's `IsBuildBlockedByMonument` toast
-(the 28 `error_buildpermission`), the replay mapping a code lock to another box's lock (children
-now map through their parent; it was most `RPC_ChangeCode`/`TryLock` `MaxDistance(CheckParent)`
-refusals), players last in `DeployVolume` overlaps; then (antihack2) `EndSleeping`'s
-`ForceCastNoClip` for bots waking inside a box, and every entity prefab in the collider bake
-(confetti cannons, vehicles): bigmap-build2 1861 → 1690, bigmap-build 251 → 193. Left: a box's own
-Prevent_Building collider vs Harbor's trigger in either order (PhysX's overlap order).
-
-Batch-2 on 12345 placed almost nothing (4844 of 5882 DoPlace toasted Harbor/Substation). Vanilla's
-remaining DoPlace rejections: "Blocked by Wood Storage Box" (boxes re-placed on one spot), a road, a
-car lift, and Harbor where a group's spot lies late in the rally list. Ours, first divergences: AntiHack NoClip against layer-8 (Deployed)
-colliders at the rally spots (bots standing where a box was spawned), `RPC_ChangeCode`/`TryLock`
-`MaxDistance(CheckParent)` on locks in a box's slot, DoDeploy without vanilla's
-`gametip.showtoast_translated`, and a few DoPlace that ours rejects (road, box, Harbor volume) and
-vanilla accepts.
-
-## Lanes + pipeline (2026-11-03, 26139947, `--bots 3 --groups 2 --duration 60 --max-scenarios 6 --scenarios gaps,auto`)
-
-Both runs from the same coverage.json/causes.json snapshot, same `replay` binary.
-
-| run | wall | bot actions / bot-second | verified / min | new entries / min |
-|---|---|---|---|---|
-| `ab-before` (master 3e3bb8b, one vanilla) | 809 s | 0.40 | 107.5 | 5.49 |
-| `ab-after` (`--vanillas 2`, pipeline, burst/settle cuts) | 442 s | 0.56 | 243.5 | 14.39 |
-
-Bot idleness (bot.jsonl gaps): a reach burst re-walked a target 6× after a failed approach (~1.7 s
-each, 109–194 `walk stopped short` per scenario); generic RPC settles ran to their 800 ms cap
-(new entities streaming in anywhere kept them alive); and `walk_to` never arrived: its last step
-lands an ulp short of `stand`, so every walk idled to `max_ticks`. With the arrival fix
-(`ab-after2`, host at load ~60 from other sessions, two scenarios lost to a starved vanilla) the
-healthy scenarios ran 0.51–1.01 actions per bot-second; stopped-short walks left are corrected (by
-the server) or blocked (every heading). Siege's 3 s waits after a teleport (AntiHack cooldown) and
-the 2.5 s join gap are untouched. Boot is ~2 min per lane (mod build serialized + bigmap load).
+  one closed; a dead console then failed every later scenario). Connect retries, a Close frame,
+  and a lane restarting vanilla after `setup-failed` fixed it.
