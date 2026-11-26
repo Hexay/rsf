@@ -257,6 +257,40 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
     whose pre lacked the velocity; their 18 known lines are dropped.
   - Bench: GetLocalVelocity 24/24 pass. Full: 2437 pass, 305 known, 506 skip, 54 fail-unmodelled, 0 fail.
 
+## d2 (live `Car::body`)
+
+Plan: (a) collider data (physorder's walk_prefab depth-first order + colliders5.bin re-bake, then ours on top: isTrigger,
+conditional membership, prefab-inactive parts), (b) native setters below, (c) spawn-time body against vector bodies,
+(d) load/attach history. The recorded shape order is the attach/detach history (hurt-load car 151633: 79 shapes,
+chassis/engine/camper/seating interleaved), and mass sums and bounds unions run in it.
+
+### (b) Unity's Rigidbody mass setters (UnityPlayer.so 26139947)
+
+Native Rigidbody fields: +0x50 actor, +0x58 scene, +0x78 tensor rotation (q), +0x88 centre of mass, +0x94..+0x9c
+inertia tensor, +0xa0 mass, +0xba automatic COM, +0xbb automatic tensor, +0xbd (gates every update; unnamed).
+Dispatch slots below are the Rigidbody table (.bss 0x2332f50, out/car-sim/icalls-rb-table.json).
+
+- `rigidBody.mass` (icall 0x842470 → 0xda8d00): clamp `m' = m < 1e-7 (0x33d6bf95) ? 1e-7 : minss(1e9 (0x4e6e6b28), m)`
+  (minss returns its second operand on NaN: m), store +0xa0, slot 3 (0x15b0d30 → actor +0xe8 `setMass(m')`). Then,
+  unless +0xbd: automatic tensor → UpdateMassDistribution (0xda86a0); else the +0xac hook (bff3a0, no PhysX call).
+- `rigidBody.centerOfMass` (icall 0x842570 → 0xda8e60): returns when the stored COM equals it (ucomiss per lane) and
+  automatic COM is already off. Stores +0x88, clears +0xba; automatic tensor → UpdateMassDistribution; else slot 0x20
+  (COM only, tensor kept) and the +0xac hook.
+- UpdateMassDistribution 0xda86a0: needs actor, scene, !+0xbd and (+0xba | +0xbb). Packs {rotation, tensor, COM,
+  explicitCOM = !+0xba, explicitTensor = !+0xbb} → slot 0x23 (0x15b1670 → 0x15c2aa0). Then, with +0xb0 ≠ 0 and
+  automatic tensor, 0xda7080: re-places the actor pose from the Transform (slot 8) and re-issues slots 0x1f/0x21,
+  0x12/0x13, 0x1c/0x1d, 0x15 (not read further; +0xb0 unnamed).
+- 0x15c2aa0 (out/car-sim/umd.s): scans shapes (getNbShapes +0xb8, getShapes +0xc0 eight at a time) for the first whose
+  flags (+0x138) lack eTRIGGER (4) and whose geometry type (+0x40) ≠ 6 (heightfield).
+  - Found: `PxRigidBodyExt::setMassAndUpdateInertia` 0x1e6ea70(actor, getMass(), explicitCOM ? &COM : NULL, false) —
+    rsf-physics `rigid::mass::set_mass_and_update_inertia`. Explicit tensor: getCMassLocalPose, q = stored rotation,
+    setCMassLocalPose (+0xd8), then setMassSpaceInertiaTensor (+0x100, stored tensor).
+  - None (no shapes, or triggers/heightfields only): cmass p = explicitCOM ? COM : 0. Explicit tensor: q = stored
+    rotation, tensor = stored; else q = identity (0x15d400), tensor = (1, 1, 1) (0x14fcd0). setMassSpaceInertiaTensor
+    first, then setCMassLocalPose (the reverse of the found path's order).
+- 0xc49b00 (both setters, when the byte 0x22b1aa4 is set): an object change notification, no PhysX dispatch.
+- Collider detach/attach rounds: push 7 (`replaceWithLast`, one mass round per collider) and push 8 (append).
+
 ## Files read
 
 - CarPhysics.cs:149–557 (ctor zero friction, FixedUpdate, steer, suspension, local frame); BaseVehicle.cs:835 DoExplosionForce.
