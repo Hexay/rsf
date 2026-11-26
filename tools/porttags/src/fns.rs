@@ -22,6 +22,8 @@ pub struct FnItem {
     pub exempt: bool,
     /// Last path segments of the calls, method calls and paths in the body.
     pub refs: BTreeSet<String>,
+    /// The tag of a `cover::hit("…")` that is the body's first statement (rsf_vectors::cover).
+    pub cover: Option<String>,
 }
 
 impl FnItem {
@@ -39,9 +41,15 @@ pub struct FileFns {
     pub items: Vec<(String, (usize, usize))>,
     /// `#[cfg(test)]` items, `use` and `mod x;` lines: changes there never move a replay by themselves.
     pub inert: Vec<(usize, usize)>,
+    /// The `#[cfg(test)]` part of `inert`.
+    pub tests: Vec<(usize, usize)>,
 }
 
 impl FileFns {
+    pub fn test_only(&self, line: usize) -> bool {
+        self.tests.iter().any(|r| r.0 <= line && line <= r.1)
+    }
+
     pub fn inert(&self, line: usize) -> bool {
         self.inert.iter().any(|r| r.0 <= line && line <= r.1)
     }
@@ -83,6 +91,18 @@ pub fn doc_tag(attrs: &[Attribute]) -> Option<String> {
     })
 }
 
+/// Only a first statement runs on every call, so only then does the tag's coverage stand for the fn's.
+fn leading_cover(b: &Block) -> Option<String> {
+    let Some(syn::Stmt::Expr(syn::Expr::Call(c), _)) = b.stmts.first() else { return None };
+    let syn::Expr::Path(p) = &*c.func else { return None };
+    let s: Vec<String> = p.path.segments.iter().map(|s| s.ident.to_string()).collect();
+    if !s.ends_with(&["cover".to_owned(), "hit".to_owned()]) || c.args.len() != 1 {
+        return None;
+    }
+    let Some(syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(l), .. })) = c.args.first() else { return None };
+    Some(l.value())
+}
+
 pub fn is_cfg_test(attrs: &[Attribute]) -> bool {
     attrs.iter().any(|a| a.path().is_ident("cfg") && matches!(&a.meta, Meta::List(l) if l.tokens.to_string() == "test"))
 }
@@ -120,9 +140,7 @@ impl<'a> Visit<'a> for Refs {
 
 impl FileFns {
     fn add(&mut self, attrs: &[Attribute], vis: &Visibility, sig: &Signature, body: Option<&Block>, span: proc_macro2::Span) {
-        if is_cfg_test(attrs) {
-            self.inert.push(lines(span));
-        }
+        self.inert_if(attrs, span);
         let sig_line = match vis {
             Visibility::Inherited => sig.span().start().line,
             v => v.span().start().line,
@@ -139,12 +157,14 @@ impl FileFns {
             instrumented: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "hit" || s.ident == "port")),
             exempt: sig.constness.is_some() || body.is_none(),
             refs: refs.0,
+            cover: body.and_then(leading_cover),
         });
     }
 
     fn inert_if(&mut self, attrs: &[Attribute], span: proc_macro2::Span) {
         if is_cfg_test(attrs) {
             self.inert.push(lines(span));
+            self.tests.push(lines(span));
         }
     }
 }

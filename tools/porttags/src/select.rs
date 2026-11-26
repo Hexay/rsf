@@ -17,6 +17,8 @@ const STORE: &str = "out/regress";
 const SERVER_SRC: &str = "crates/rsf-server/src/";
 const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
 const TOOLS_ONLY: &[&str] = &[crate::pins::MAP, "data/systems.toml", crate::census::UNOBSERVABLE];
+/// Linked crates whose port fns can record coverage through `rsf_vectors::cover::hit` ([`covered_tags`]).
+const COVERED: &[&str] = &["crates/rsf-ai/src/", "crates/rsf-physics/src/"];
 /// Library code of linked crates that regress replays never run (guard: tests::bot_driver_unreached).
 pub const UNREACHED: &[&str] = &["crates/rsf-client/src/bot/"];
 
@@ -152,6 +154,14 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
         sel.why.push(format!("{path}: tooling data, no replay reads it"));
     } else if path.starts_with("data/") || ROOT_ALL.contains(&path) || path.starts_with(".cargo/") {
         sel.all(format!("{path} changed"));
+    } else if path.ends_with(".rs") && COVERED.iter().any(|c| path.starts_with(c)) {
+        match diff::content(rev, path).ok_or_else(|| format!("unreadable at {rev:?}")).and_then(|s| covered_tags(&s, ranges, whole)) {
+            Ok(t) => {
+                sel.why.push(format!("{path}: {} covered fns", t.len()));
+                sel.tags.extend(t);
+            }
+            Err(r) => sel.all(format!("{path}: {r}")),
+        }
     } else if closure.iter().any(|d| path.starts_with(d.as_str())) {
         sel.all(format!("{path}: the replay binary links it, no port coverage"));
     }
@@ -206,6 +216,29 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
         }
     }
     Ok(())
+}
+
+/// The tags of a [`COVERED`] file's changed lines. Every line outside `#[cfg(test)]` must sit in a fn
+/// whose own first statement is `cover::hit` (`fns::leading_cover`); any other line (`use`, an item, a
+/// helper, a trait impl, a nested uncovered fn) is `Err`: nothing bounds who runs it, so everything.
+pub fn covered_tags(src: &str, ranges: &[(usize, usize)], whole: bool) -> Result<BTreeSet<String>, String> {
+    let ff = fns::parse(src).map_err(|e| format!("unparsable: {e}"))?;
+    let text: Vec<&str> = src.lines().collect();
+    let all_lines = [(1, text.len())];
+    let mut tags = BTreeSet::new();
+    for &(a, b) in if whole { &all_lines[..] } else { ranges } {
+        for line in a..=b.min(text.len()) {
+            let t = text[line - 1].trim();
+            if ff.test_only(line) || t.is_empty() || t.starts_with("//") {
+                continue;
+            }
+            match ff.enclosing(line, |_| true).and_then(|f| f.cover.as_deref()) {
+                Some(tag) => _ = tags.insert(tag.to_owned()),
+                None => return Err(format!("line {line} is outside a fn led by cover::hit")),
+            }
+        }
+    }
+    Ok(tags)
 }
 
 fn entry_names() -> Result<Vec<String>, String> {

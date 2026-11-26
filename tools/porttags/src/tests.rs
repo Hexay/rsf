@@ -131,3 +131,67 @@ fn comment_only_changes_keep_the_code() {
     assert!(!same(base, "/// port: A.get_X\n#[inline]\npub fn x() -> &'static str { \"// a\" }\n"));
     assert!(!same(base, "pub fn x( {"));
 }
+
+const COVERED_SRC: &str = r#"use a::b;
+
+/// port: Ai.Lead
+pub fn lead(x: u32) -> u32 {
+    rsf_vectors::cover::hit("Ai.Lead");
+    let f = |y: u32| y + 1;
+    f(x)
+}
+
+/// port: Ai.Late
+fn late(x: u32) -> u32 {
+    if x > 1 {
+        return 0;
+    }
+    cover::hit("Ai.Late");
+    x
+}
+
+fn helper() -> u32 { 1 }
+
+impl Trait for Foo {
+    fn go(&self) {}
+}
+
+/// port: Ai.Outer
+fn outer() {
+    cover::hit("Ai.Outer");
+    fn nested() {}
+}
+
+#[cfg(test)]
+mod tests {
+    fn t() {}
+}
+"#;
+
+fn line_of(needle: &str) -> usize {
+    COVERED_SRC.lines().position(|l| l.contains(needle)).expect("needle") + 1
+}
+
+fn covered(needle: &str) -> Result<std::collections::BTreeSet<String>, String> {
+    let l = line_of(needle);
+    crate::select::covered_tags(COVERED_SRC, &[(l, l)], false)
+}
+
+#[test]
+fn covered_tags_take_only_fns_led_by_cover_hit() {
+    assert_eq!(covered("let f = |y").unwrap().into_iter().collect::<Vec<_>>(), ["Ai.Lead"], "a closure in a led fn is the fn's");
+    assert_eq!(covered("f(x)").unwrap().len(), 1);
+    assert!(covered("fn t()").unwrap().is_empty(), "cfg(test) never selects");
+}
+
+#[test]
+fn covered_tags_unresolvable_changes_select_everything() {
+    // a hit after a branch doesn't run on every call
+    assert!(covered("return 0").is_err());
+    assert!(covered("fn helper").is_err(), "uncovered helper");
+    assert!(covered("fn go(&self)").is_err(), "trait impl method");
+    assert!(covered("fn nested").is_err(), "nested fn without its own hit");
+    assert!(covered("use a::b").is_err(), "a use line can rebind a name");
+    assert!(crate::select::covered_tags(COVERED_SRC, &[], true).is_err(), "a whole new file with helpers");
+    assert!(crate::select::covered_tags("fn x( {", &[(1, 1)], false).is_err(), "unparsable");
+}
