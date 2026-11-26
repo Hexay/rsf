@@ -96,8 +96,8 @@ pub fn unsent_health(world: &World, e: Entity) -> f32 {
     pin.map_or(0.0, |(bits, _)| f32::from_bits(bits))
 }
 
-/// `e`'s condition state as loaded (a first tick's), with `conditionUnsentHealth = h`. Gotcha: it
-/// replaces any state held for `e`'s net id, which a reused id (the vector bench) would carry over.
+/// `e`'s condition state as loaded (a first tick's), with `conditionUnsentHealth = h`; it replaces
+/// any state held for `e`'s net id.
 fn set_unsent_health(world: &mut World, e: Entity, h: f32) -> Result<(), String> {
     let id = world.get::<Networkable>(e).ok_or("no Networkable")?.id.0;
     let st = Condition { unsent_health: h, ..Condition::loaded(world, e, id, None) };
