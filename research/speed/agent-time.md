@@ -52,7 +52,40 @@ rsf-unity 1, rsf-io 1, tools/replay 4), newly instrumented tags (6), Cargo.lock 
 | replay-at prefers remote, takes a free local slot | fix-speed-replayat | same build, same archive | ≤783 wait-min/48 h; local build faster (300 s vs 505 s cold) |
 | wave seeds ab-cache with its run dirs' sums | fix-speed-abseed | control still compares two independent runs; a cache hit only confirms `same`, never decides DIFF | ≈2.8 h A wall/48 h, plus one side of each fresh-base control |
 
-(b) prepush → `RBUILD_PREFER=remote`: owned by the tooling agent, follows fix-speed-lanes.
+| locks resolve to the main checkout's out | fix-speed-lockdir | a private out/ is refused | no private slots (rf-gen2fsm-base ran a 10.6 GB rustc beside another) |
+| a changed `use` line selects its file's tags | fix-speed-usesel | stricter: before, it selected nothing | correctness, not speed |
+
+All four speed cuts landed (waves 274, 275, 277, 278). Prepush → `RBUILD_PREFER=remote` belongs to the tooling
+agent and follows lanes. The A/B rule (iterate on ≤10 targeted entries; one full A/B with control before
+the push) is in the brief.
+
+## Measured, not changed
+
+- buildbox heavy lock 1 → 2: rsf_server rustcs peaked at 16.0, 15.0, 13.7 GB RSS with MemAvailable down
+  to 14.3 GB on the 31 GB box (90 min, 2144 samples, 5 s). Two at once don't fit; keep 1.
+- Coverage narrowing for rsf-ai/rsf-physics (a hunk in a fn led by `cover::hit` selects by that tag):
+  12 waves in 48 h touched them; under the sound rule 0 of 12 narrowed, and even with every port fn
+  covered 0 of 12 would. The churn is in helpers, items and bins, which only the name graph reaches,
+  and its gaps (calls inside macros, same-file fallback, UP cutoff) can't promise zero misses. Dropped;
+  reference: unpushed fix-speed-covsel c81681d8a.
+- Tools-script waves on the docs-only path: 3 of 95 waves, 1 of them outside the gate's own scripts. Not
+  worth the rules.
+
+### Replay memory
+
+- Gate -j 8 or a second gate slot: no. Per-entry peak PSS (smaps, 97 entries, 90 min) has a median of 1195
+  MiB, p90 1386 and a max of 1551. PSS is within 2% of RSS: it's private anon (heap + malloc arenas).
+- 8 replays at p90 + 16384 rustc + 3025 other anon = 30497 MiB against MemoryHigh 30720. That leaves no
+  room for page cache. 7 (gate -j 6 + one filtered) = 29111. So `regress run` outside the gate takes one
+  slot at -j 1 (tools/replay/src/regress/slot.rs).
+- Heap at peak (heaptrack, vehicles-gunpairing, 1360 MiB):
+  - The tap: 410 MiB, held three ways: Records 57, the global session 166, and per-member select_shared
+    188, which decodes the same packets again.
+  - load_world: 278 MiB (physics library files 171).
+  - Spawn population: ~230 MiB (quadtree clones 66).
+  - Vanilla probe records: 150 MiB (from a 36 MB probe.jsonl).
+  - Save restore + dungeon cells JSON: 137 MiB.
+- Decoding the tap once would save ~10%.
 
 ## Proposed, not implemented (they would weaken or change a check)
 
@@ -60,7 +93,6 @@ rsf-unity 1, rsf-io 1, tools/replay 4), newly instrumented tags (6), Cargo.lock 
   tools/replay name both paths, and the regress key hashes all of data/, so inertness is unproven.
 - DIFF A/Bs: skip the A rerun (statediff only) and judge from cached sums: 2.4 h/48 h, but it loses the
   per-entry statediff that agents read.
-- "Reaches no port fn" → ALL (17 of 49 ALLs): narrowing needs a call-graph proof per helper.
 
 ## How measured
 

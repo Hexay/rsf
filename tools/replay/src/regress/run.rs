@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use super::{cache, child, rundir};
 use super::entry::{self, Entry};
 use super::outcome::{self, Outcome};
-use super::{DEFAULT_JOBS, flag, parse_flags};
+use super::{flag, parse_flags};
 
 /// The pinned window replayed by this binary, as botfarm's `replay::run` does; output in
 /// this process's run dir (`rundir.rs`), with ours' draw log `randlog.jsonl` (`replay randdiff`).
@@ -209,6 +209,11 @@ fn uncached(names: &[String]) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+/// Whether `name` has a cached outcome for this binary (`false` when its entry or key doesn't load).
+fn cached(name: &str) -> bool {
+    entry::load(name).and_then(|e| cache::key(&e)).is_ok_and(|k| cache::has(name, &k))
+}
+
 pub(super) fn line(status: Status, name: &str, text: &str) -> Line {
     let label = match status {
         Status::Pass => "PASS",
@@ -229,7 +234,7 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         (None, Some(_)) => Mode::Update,
         (None, None) => Mode::Check,
     };
-    let jobs = flag(&flags, "j").map_or(Ok(DEFAULT_JOBS), str::parse).map_err(|e| format!("-j: {e}"))?.max(1);
+    let j = flag(&flags, "j").map(str::parse).transpose().map_err(|e| format!("-j: {e}"))?;
     let keep = super::keep_flag(&flags)?;
     if let Some(s) = flag(&flags, "timeout") {
         TIMEOUT_S.store(s.parse().map_err(|e| format!("--timeout {s}: {e}"))?, Ordering::Relaxed);
@@ -260,6 +265,8 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
             return Ok(UNCACHED);
         }
     }
+    let held = std::env::var_os(super::slot::GATE_ENV).is_some() || !(fresh || canary.is_some() || names.iter().any(|n| !cached(n)));
+    let (jobs, _slot) = super::slot::take(j, held, std::path::Path::new(super::slot::LOCK))?;
     let next = AtomicUsize::new(0);
     let lines = Mutex::new(Vec::new());
     std::thread::scope(|s| {

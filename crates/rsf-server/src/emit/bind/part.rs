@@ -33,6 +33,8 @@ fn read(world: &World, e: Entity, p: &str) -> Option<V> {
 /// A field's value as emitted code types it.
 pub(super) trait PartVal: Sized {
     fn from_part(cx: &EcsCx, e: Entity, p: &str) -> Self;
+    /// From a recorded value: an [`H::Obj`] field (`obj.rs`).
+    fn from_json(cx: &EcsCx, v: &Value, p: &str) -> Self;
     fn to_json(&self, cx: &EcsCx) -> Value;
 }
 
@@ -41,7 +43,10 @@ macro_rules! value_parts {
         impl PartVal for $t {
             fn from_part(cx: &EcsCx, e: Entity, p: &str) -> Self {
                 let v = read(cx.world, e, p).unwrap_or_else(|| unbound(&format!("member path {p}")));
-                <$t>::from_value(&v.json()).unwrap_or_else(|| unbound(&format!("member path {p}: {v:?}")))
+                Self::from_json(cx, &v.json(), p)
+            }
+            fn from_json(_: &EcsCx, v: &Value, p: &str) -> Self {
+                <$t>::from_value(v).unwrap_or_else(|| unbound(&format!("member path {p}: {v}")))
             }
             fn to_json(&self, cx: &EcsCx) -> Value {
                 (&crate::probe::Arg(self)).probe_arg().map_or(Value::Null, |v| v.resolved(cx.world).json())
@@ -55,6 +60,9 @@ macro_rules! unbound_parts {
     ($($t:ty),*) => {$(
         impl PartVal for $t {
             fn from_part(_: &EcsCx, _: Entity, p: &str) -> Self {
+                unbound(&format!("member path {p}: {} value", stringify!($t)))
+            }
+            fn from_json(_: &EcsCx, _: &Value, p: &str) -> Self {
                 unbound(&format!("member path {p}: {} value", stringify!($t)))
             }
             fn to_json(&self, _: &EcsCx) -> Value {
@@ -72,6 +80,9 @@ impl<T: PartVal> PartVal for Option<T> {
             Some(V::Null) => None,
             _ => Some(T::from_part(cx, e, p)),
         }
+    }
+    fn from_json(cx: &EcsCx, v: &Value, p: &str) -> Self {
+        (!v.is_null()).then(|| T::from_json(cx, v, p))
     }
     fn to_json(&self, cx: &EcsCx) -> Value {
         self.as_ref().map_or(Value::Null, |v| v.to_json(cx))
@@ -91,6 +102,15 @@ impl PartVal for H {
             None => unbound(&format!("member path {p}")),
         }
     }
+    fn from_json(cx: &EcsCx, v: &Value, p: &str) -> Self {
+        match v {
+            Value::Null => H::Null,
+            v => match v.as_u64() {
+                Some(id) => H::of(cx.world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied()),
+                None => unbound(&format!("member path {p}: {v} is not a reference")),
+            },
+        }
+    }
     fn to_json(&self, cx: &EcsCx) -> Value {
         match *self {
             H::Null => Value::Null,
@@ -102,12 +122,18 @@ impl PartVal for H {
 
 impl EcsCx<'_> {
     pub(super) fn part_get<T: PartVal>(&mut self, this: H, name: &str) -> T {
+        if this == H::Obj {
+            return self.obj_get(name);
+        }
         self.via_registry = true;
         let (e, p) = path(this, name);
         T::from_part(self, e, &p)
     }
 
     pub(super) fn part_set<T: PartVal>(&mut self, this: H, name: &str, v: T) {
+        if this == H::Obj {
+            unbound(&format!("plain this field write {name}: its post isn't compared"));
+        }
         self.via_registry = true;
         let (e, p) = path(this, name);
         let json = v.to_json(self);

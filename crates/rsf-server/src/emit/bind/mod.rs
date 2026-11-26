@@ -9,6 +9,7 @@ mod flags;
 mod hit;
 mod msg;
 mod net;
+mod obj;
 mod part;
 mod player;
 mod save;
@@ -73,6 +74,8 @@ pub enum H {
     Scope(u32),
     /// A component of an entity at its member path (`myAI`, `~AIHelicopterAnimation`; `part.rs`).
     Part(Entity, &'static str),
+    /// The vector's by-value `this`, a plain class with no host (`AStarNode`; `obj.rs`).
+    Obj,
 }
 
 impl H {
@@ -89,6 +92,8 @@ pub struct EcsCx<'w> {
     msgs: Vec<msg::Place>,
     save: Option<(crate::entity::save::SaveInfo, H)>,
     scopes: Vec<crate::entity::flags_port::FlagsUpdateScope>,
+    /// [`H::Obj`]'s fields: the vector's `pre` values.
+    obj: Option<serde_json::Map<String, serde_json::Value>>,
     /// A field went through the harness's member paths (`part.rs`): the run isn't independent.
     pub via_registry: bool,
 }
@@ -98,7 +103,7 @@ const ROOTS: &[&str] = &["BaseNetworkable", "BaseMonoBehaviour", "FacepunchBehav
 
 impl<'w> EcsCx<'w> {
     pub fn new(world: &'w mut World) -> Self {
-        Self { world, has_changed: Default::default(), hits: Vec::new(), msgs: Vec::new(), save: None, scopes: Vec::new(), via_registry: false }
+        Self { world, has_changed: Default::default(), hits: Vec::new(), msgs: Vec::new(), save: None, scopes: Vec::new(), obj: None, via_registry: false }
     }
 
     pub fn hold_hit(&mut self, h: crate::combat::hit::HitInfo) -> H {
@@ -114,6 +119,7 @@ impl<'w> EcsCx<'w> {
                 self.has_changed.insert(e, c);
             }
         }
+        self.obj = v.this().filter(|n| n.id.is_none() && n.at.is_none()).map(|n| n.v.clone());
     }
 
     /// The live entity a handle names (a part's host: one GameObject); anything else is a binding gap.
@@ -129,7 +135,7 @@ impl<'w> EcsCx<'w> {
         match h {
             H::Null => false,
             H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) | H::Part(e, _) => self.world.get_entity(e).is_ok(),
-            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) => true,
+            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Obj => true,
         }
     }
 

@@ -7,6 +7,7 @@ mod clocks_refrigeration;
 mod clocks_spoil;
 mod clocks_spoil_queue;
 mod clocks_spoil_swap;
+mod clocks_vanilla;
 mod combat_corpse_box;
 mod combat_drop_container;
 mod combat_max_health;

@@ -232,3 +232,23 @@ fn coverage(name: &str) -> Option<(BTreeSet<String>, bool)> {
     let hits = v["hits"].as_array()?.iter().filter_map(|h| h.as_str().map(str::to_owned)).collect();
     Some((hits, v["io_instrumented"].as_u64().is_some_and(|n| n > 0)))
 }
+
+#[cfg(test)]
+mod tests {
+    fn sel_of(src: &str) -> Result<super::Sel, String> {
+        let p = std::env::temp_dir().join(format!("porttags-use-{}.rs", std::process::id()));
+        std::fs::write(&p, src).map_err(|e| e.to_string())?;
+        let mut s = super::Sel::default();
+        let r = super::map_hunks(&mut s, &p.to_string_lossy(), None, &vec![(1, 1)], false);
+        _ = std::fs::remove_file(&p);
+        r.map(|()| s)
+    }
+
+    #[test]
+    fn a_changed_use_line_selects_the_files_tags_or_all() -> Result<(), String> {
+        let s = sel_of("use a::b;\n\n/// port: A.B\n#[crate::probe::hit]\nfn ab() {}\n")?;
+        assert!(s.all.is_none() && s.tags.contains("A.B"), "a use line maps to its file's tags");
+        assert!(sel_of("use a::b;\n\nfn helper() {}\n")?.all.is_some(), "no port fn in the file: everything");
+        Ok(())
+    }
+}
