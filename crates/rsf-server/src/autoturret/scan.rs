@@ -241,7 +241,7 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
         if base_player(world, t) && (authed(world, e, t) || (!b.player && crate::clocks::sentry::scan::ignore(world, e, t))) {
             continue;
         }
-        if (!pk || is_entity_hostile(world, b, t)) && alive(world, t) && should_target(world, t) && in_firing_arc(world, e, b, t) && object_visible(world, e, b, t) {
+        if (!pk || is_entity_hostile(world, b, t)) && alive(world, t) && should_target(world, e, t) && in_firing_arc(world, e, b, t) && object_visible(world, e, b, t) {
             set_target(world, e, b, Some(t));
             break;
         }
