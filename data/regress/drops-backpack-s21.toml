@@ -25,7 +25,7 @@ max_differ = 65
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 685
+max_state_diffs = 714
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -364,4 +364,5 @@ accepted = [
     "unmapped 5->7, one cause back; differ 174->120 [fix-cmds] — let through: cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
     "parented mount pin: the PT boat seat rider is placed through the seat frame, not at the map origin; vanilla 50cal destroy churn master matched by accident — let through: cause back: ConsoleCommand missing destroy 50cal.left.entity @ -: DismountPlayer: invalid dismount point, killing the player; cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: DismountPlayer: invalid dismount point, killing the player; cause back: rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 797>793",
+    "PopulateLoot spans in windows (37b7b4e5a): same 8 wrong containers, rolled from different calls (trash-pile contents) — let through: state≠ 714>685",
 ]
