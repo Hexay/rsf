@@ -101,9 +101,12 @@ namespaces: `Cow` is `Rust.Ai.Gen2.Cow`), else the nearest concrete `typeChain` 
 
 Top-500 Harmony users by downloads (each target is one plugin's): BetterLoot (11), HumanNPC (33,
 IsBot), NoGreen (62, GetNameColor: a string result), Inbound (70, satellite: unported),
-NightLantern (81), RemoveAnimalsAI (89, AI: no brains here), AutoPlant (209, GrowableEntity
-RPC_PickFruit/TakeClone/RemoveDying prefixes calling the *All RPCs: next), PowerlessElectronics
-(455, a transpiler).
+NightLantern (81), RemoveAnimalsAI (89, AI: no brains here), AutoPlant (209, routed above),
+PowerlessElectronics (455, a transpiler).
+
+Harmony is Lib.Harmony 2.4.2 (2.3.x threw on every patch under .NET 9+: abstract `LocalBuilder`).
+Patches apply to stand-in methods, so they run when managed code calls them; server-side calls
+reach them only at the routed sites above.
 
 HarmonyMods: `<server>/HarmonyMods/*.dll` (the Oxide root's sibling) load at boot, before Oxide,
 through vanilla's decompiled `HarmonyLoader` (`IHarmonyModHooks.OnLoaded`, `PatchAll`). Two members

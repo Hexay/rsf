@@ -86,7 +86,7 @@ so an earlier run's corpses, bags and drops start the window as saved bodies (`d
 `data/repro/siege.txt` = `template siege`: foundation, deploy a ballista or mortar, mount, aim,
 switch ammo, reload, fire, `ballistagun.reload` / `cannon.adminfire`, dismount. Run with
 `--probes data/probes.toml` on `up` to pair the gun's probes (docs/net/PROBES.md; status in
-docs/server/VEHICLES.md § Siege guns); `--probes data/probes.auto.toml` arms every ported fn.
+docs/server/VEHICLES-SIEGE.md § Siege guns); `--probes data/probes.auto.toml` arms every ported fn.
 `run`'s report.txt ends in `== triage`: each cause's first differing fn and an offline repro.
 
 ## det-twice
