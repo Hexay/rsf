@@ -49,8 +49,8 @@ Fast paths and reasons: docs/WORKFLOWS.md (§ n).
   A/B, trailer `AB-Skip: <reason>`; else A/B its entries vs the merge-base binary (replay-at), never a
   stale base, newest out/bin, dirty tree or private -base worktree. ab-bytes keeps only DIFF/ERROR run
   dirs; don't copy them out (tools/README.md § A/B run dirs).
-- After your last merge: `tools/prepush.sh` once, backgrounded (clippy + test build; `--quick` = iterating) +
-  touched crates' module tests (≥1 ran). Push on PASS; re-run after a new commit or `merge-tree`
+- After your last merge: `tools/prepush.sh` once, backgrounded (the gate's cargo stage on the touched
+  crates: tests run, clippy; `--quick` = iterating). Push on PASS; re-run after a new commit or `merge-tree`
   overlap.
 - Trailers: `Vector-Skip: <T.M>: <why>` (new vanilla-called port, no vectors); `Pin-Add: <T.M>: <why>`
   + a pins.toml entry per pin section read, unseedable state only; `Regress-Accept: <entry>: <reason>`
