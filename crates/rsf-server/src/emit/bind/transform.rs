@@ -62,6 +62,16 @@ impl T_UnityEngine_Transform for EcsCx<'_> {
     fn UnityEngine_Transform__get_up(&mut self, this: H) -> Vec3 {
         self.direction(this, v3(0.0, 1.0, 0.0))
     }
+
+    fn UnityEngine_Transform__get_hasChanged(&mut self, this: H) -> bool {
+        let e = self.tf(this);
+        self.has_changed.get(&e).copied().unwrap_or_else(|| rsf_emit::unbound("transform.hasChanged not recorded"))
+    }
+
+    fn UnityEngine_Transform__set_hasChanged(&mut self, this: H, value: bool) {
+        let e = self.tf(this);
+        self.has_changed.insert(e, value);
+    }
 }
 
 /// `BaseNetworkable._transformHandle`: the same transform, read off-thread under parallel saves.

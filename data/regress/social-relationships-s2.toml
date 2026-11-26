@@ -314,7 +314,6 @@ absent = [
     "rpc rpc_startclimb extra rpc forcepositiontoparentoffset @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc client_domugshot @ firecrackers.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ reinforcedwoodshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     'ConsoleCommand extra spawn bush_spicebush_a @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -352,6 +351,7 @@ absent = [
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ electric.spotlight.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile extra update @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_i.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc useother missing destroy @ bandage.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -363,6 +363,7 @@ causes = [
     "ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/radtown/loot_barrel_#.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
@@ -386,7 +387,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc acceptclicked extra rpc forcepositiontoparentoffset @ wall.frame.shopfront.metal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -549,4 +549,5 @@ accepted = [
     "differ 257->259; user 5's join now has vanilla's groups (tap: g+1023 g-229, FL +0.131 vs vanilla +0.140; master g+795 g-1 FL +0.000); the moved rows are occlusion destroys to that conn (vanilla 46 in the window, ours 201 before / 214 now), a pre-existing occlusion gap [fix-gatherfarm28-pin] — let through: differ 259>257",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "probes≠ 797->798: junkpile 25081 pinned at boot, vanilla spawned it at 61.7 s (unsaved, wire first-seen 100 s, oracle: no pile at boot); ours' IsInsideMesh hits it at 11.47 s [fix-deploy12-pin] — let through: probes≠ 798>797",
+    "PopulateLoot spans in windows (37b7b4e5a): better (missing spawns dead_log_c/trumpet_tree_c now placed); a cause regrouped — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

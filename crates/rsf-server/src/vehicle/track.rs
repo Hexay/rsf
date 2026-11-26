@@ -81,7 +81,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
 /// The poses still to come; the last one applied (pins' clock), the velocity it implies, and a
 /// helicopter body's sleep (`engine::pinned_wake`; kept here: no component insert mid-replay).
 #[derive(Component, Debug, Clone, Default)]
-pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>, pub rsf_vehicle::body_sleep::BodySleep);
+pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, pub(super) Option<rsf_physics::Vec3>, pub rsf_vehicle::body_sleep::BodySleep);
 
 impl Track {
     /// The body's velocity while it moves (`None` at rest): the `linearVelocity` the next

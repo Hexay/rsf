@@ -17,7 +17,7 @@ use crate::entity::regroup::grid_group;
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::saved::LimitNetworking;
 use crate::entity::visibility::LIMBO_GROUP;
-use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable, Transform, colliders};
+use crate::entity::{NetworkDirty, Networkable, Transform, colliders};
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 use crate::sim::SimTime;
@@ -121,7 +121,7 @@ pub fn release(world: &mut World, uid: u64) -> bool {
 }
 
 fn entity(world: &World, uid: u64) -> Option<Entity> {
-    world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
+    crate::entity::id_pins::pinned_entity(world, uid)
 }
 
 /// Startup, after the pinned world and NPCs are placed: every pinned animal and NPC takes its pose

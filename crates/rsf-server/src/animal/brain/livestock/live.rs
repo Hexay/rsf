@@ -20,6 +20,8 @@ pub(super) struct Writes {
     net: Option<Inputs>,
     /// `MarkOvergrazed` positions (graze.rs).
     overgraze: Vec<V3>,
+    /// The sense tick's AddFamiliarity calls (host.rs `credits`).
+    credits: Vec<(u64, f32, f32)>,
 }
 
 /// `net`: NPCNetworking.Tick's reads after the FSM tick.
@@ -27,13 +29,17 @@ pub(super) fn take(ls: &mut Ls, net: Option<Inputs>, overgraze: Vec<V3>) -> Writ
     let mut flags = std::mem::take(&mut ls.h.flags);
     flags.extend(ls.flag_changes.drain(..).map(|(bit, on)| (bit as i32, on)));
     let pose = ls.h.parts.agent.as_ref().map(|g| (g.position, g.rotation));
-    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze }
+    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze, credits: std::mem::take(&mut ls.credits) }
 }
 
 /// `w` on `e`: the owner's flag setters, its RPCs, NPCNetworking, then the agent's pose.
 pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
     for (bit, on) in w.flags {
         crate::livestock::herd::set_networked_flag(world, e, bit, on);
+    }
+    // TODO(exact): vanilla credits inside the sense tick, before the FSM tick's flag sets and sends
+    for (user, seconds, at) in w.credits {
+        crate::livestock::familiarity::add_at(world, e, user, seconds, at);
     }
     for (name, args) in w.sends {
         let rpc = world.resource::<StringPool>().get(name);
@@ -59,6 +65,11 @@ pub(super) fn drop_pins(world: &mut World, ids: &[u64]) {
         pins.clocks.herd_state.remove(&id);
         pins.clocks.herd_flag.remove(&id);
         pins.clocks.herd_pose.remove(&id);
+    }
+    // latched first: forgetting runs while credits are recorded, and theirs are now live
+    pins.clocks.familiar_recorded();
+    for id in ids.iter().map(u64::to_string) {
+        pins.clocks.herd_familiar.remove(&id);
     }
     // MarkOvergrazed's only caller is a grazing FSM, and the pins don't name which animal grazed.
     // TODO(exact): an in-window spawn's grazes (not live) are lost with them
