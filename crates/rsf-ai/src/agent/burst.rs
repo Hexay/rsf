@@ -106,6 +106,17 @@ pub fn remap_clamped(v: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
     c + (d - c) * t
 }
 
+/// A steering step turned by the path's `deviation` degrees about up, as CalculatePathFollowing and
+/// AdjustMovementForSteering do while the path left is within 5 m of the straight distance to its end.
+/// TODO(exact): Burst math.mul(quaternion.AxisAngle(up, rad), v), not Unity's native AngleAxis.
+pub fn deviate(deviation: f32, remaining: f32, pos: V3, destination: V3, v: V3) -> V3 {
+    if deviation == 0.0 || (remaining - magnitude(sub(pos, destination))).abs() >= 5.0 {
+        return v;
+    }
+    let q = rsf_unity::arr::arr4(rsf_unity::unity::native::angle_axis(deviation, rsf_unity::arr::vec3([0.0, 1.0, 0.0])));
+    rsf_unity::arr::rotate(q, v)
+}
+
 /// port: Rust.Ai.Gen2.RustNavMeshAgent.RotateTowardsFlat
 pub fn rotate_towards_flat(cur: V3, target: V3, max_rad: f32) -> V3 {
     let (mut x, mut z, mut x2, mut z2) = (cur[0], cur[2], target[0], target[2]);

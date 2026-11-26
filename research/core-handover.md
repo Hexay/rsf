@@ -47,7 +47,7 @@ Vectors and captures:
 
 Duplicates to merge or tag in the exact pass (don't re-port):
 - Flags: `base::flags::set_local` vs `flags_port::set_flag_local` (adds InvalidateNetworkCache and recursion).
-- MaxHealth: `privilege::decay::max_health` ignores `_maxHealth`/override; `combat::health_port::max_health` reads them.
+- MaxHealth: one dispatch, `combat::max_health::max_health` (re-exported as `health_port::max_health`).
 - BaseMountable.GetMounted/Save/IsSeatClipping = `vehicle::mount::{mounted_on,save}`, `vehicle::clipping::clipping`.
 - GetLocalVelocityServer = `deployable::sam::velocity::local_velocity_server`; TerrainMeta.OutOfMargin inline in
   `entity::valid_bounds::inside`; ServerMgr.OnEnterVisibility inline in `entity::groups`.

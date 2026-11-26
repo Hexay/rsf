@@ -15,7 +15,7 @@ use crate::entity::Transform;
 /// `max`: vanilla's `MaxHealth()` when recorded.
 #[crate::probe::hit]
 pub fn delayed_impact_damage(world: &mut World, heli: Entity, pending: f32, max: Option<f32>) {
-    let max = max.unwrap_or_else(|| crate::clocks::decay::max_health(world, heli));
+    let max = max.unwrap_or_else(|| crate::combat::health_port::max_health(world, heli));
     let amount = (f64::from(pending) * f64::from(max)) as f32;
     let mut info = hit_info(world, heli, heli, amount);
     if crate::combat::structure::hurt(world, heli, &mut info) == Outcome::Died {

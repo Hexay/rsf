@@ -29,7 +29,7 @@ max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 24
+max_state_diffs = 23
 absent = []
 causes = [
     "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
