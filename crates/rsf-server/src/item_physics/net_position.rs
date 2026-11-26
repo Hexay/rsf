@@ -60,21 +60,19 @@ pub fn start_synced(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BaseEntity.ServerInit's `ToggleNetworkPositionTick` for an animal: one spawned in the
-/// window (`spawn_group::create`) starts changed; a loaded one given a brain starts past the stop
-/// tail (`changed` comes from its first move, [`mark_changed`]). No-op when it already ticks.
-/// TODO(exact): a loaded animal that stopped under six ticks before the start mark sends its tail
-/// in vanilla; missing input: its `ticksSinceStopped` there. Under lockstep this runs on `SimTime`
-/// with the jitter at its mean, not on the handler's NPT invoke.
-pub fn start_animal(world: &mut World, e: Entity, spawned: bool) {
-    if world.get::<PositionTick>(e).is_some() {
-        return;
-    }
-    let prefab = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id);
-    let Some((rate, fixed_time)) = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|p| p.position_tick).filter(|t| t.0 >= 0.0) else { return };
+/// port: BaseEntity.ServerInit's `ToggleNetworkPositionTick` for an animal given a brain: it
+/// starts past the stop tail (`changed` comes from its first move, [`mark_changed`]). The caller
+/// inserts it with the brain (gotcha: a later insert makes new archetypes, reordering the brains'
+/// table walk).
+/// TODO(exact): vanilla sends a spawned animal's tail, and a loaded one's that stopped under six
+/// ticks before the start mark (missing input: its `ticksSinceStopped` there). Under lockstep this
+/// runs on `SimTime` with the jitter at its mean, not on the handler's NPT invoke.
+pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
+    let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
+    let (rate, fixed_time) = world.resource::<crate::truth::Prefabs>().get(prefab)?.position_tick.filter(|t| t.0 >= 0.0)?;
     let now = world.resource::<SimTime>().seconds();
-    let stopped = if spawned { 0 } else { crate::entity::position_tick::TICKS_AFTER_STOP };
-    world.entity_mut(e).insert(PositionTick { next: now + rate, stopped, changed: spawned, rate, fixed_time, group: false });
+    let stopped = crate::entity::position_tick::TICKS_AFTER_STOP;
+    Some(PositionTick { next: now + rate, stopped, changed: false, rate, fixed_time, group: false })
 }
 
 /// `transform.hasChanged = true` on a ticker; false when `e` has no tick.
