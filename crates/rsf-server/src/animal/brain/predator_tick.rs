@@ -115,6 +115,7 @@ pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) ->
         None => hz.is_corpse(id).then_some(FoodKind::Corpse),
     };
     let item_amount = world.get::<crate::entity::world_item::WorldItem>(t).map_or(0, |w| w.0.amount);
+    let view_forward = view_forward(world, t, facts.non_npc_player());
     Some(Known {
         food,
         item_amount,
@@ -125,7 +126,7 @@ pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) ->
         health_fraction: if combat { crate::combat::health_port::health_fraction(world, t) } else { 0.0 },
         mounted: player.then(|| crate::entity::player_flags::is_mounted(world, t)),
         on_ground: player && crate::entity::standing::is_on_ground(world, t),
-        view_forward: view_forward(world, t, facts.non_npc_player()),
+        view_forward,
         wounded: player && crate::combat::wounded::is_wounded(world, t),
         has_target: has_target(world, ai, t, now),
         ..Known::default()
