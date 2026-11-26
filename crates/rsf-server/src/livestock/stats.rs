@@ -39,9 +39,23 @@ fn saved(world: &World, e: Entity) -> ProtoEntity {
     world.get::<Restored>(e).map(|r| r.0.clone()).unwrap_or_default()
 }
 
-fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal> {
+/// port: Rust.Ai.Gen2.LivestockAnimal.SpeciesSaleScale — 1 without a species. Gotcha: also 1 when
+/// livestockspecies.json is absent, though vanilla's sheep species has 0.6.
+#[crate::probe::hit]
+fn species_sale_scale(world: &World, e: Entity) -> f32 {
+    super::grow::species(world, e).map_or(1.0, |s| s.sale_value_scale.max(0.0))
+}
+
+/// port: Rust.Ai.Gen2.LivestockAnimal.get_SaleValueScale — the server branch (0 for a non-livestock `e`).
+#[crate::probe::hit]
+pub fn sale_value_scale(world: &World, e: Entity) -> f32 {
+    with_animal(world, e, |a| a.sale_value()).unwrap_or(0.0)
+}
+
+/// `e`'s [`Animal`] (its prefab fields, genes, condition, age timer and origin), handed to `f`.
+fn with_animal<R>(world: &World, e: Entity, f: impl FnOnce(&Animal) -> R) -> Option<R> {
     let info = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))?;
-    let f = info.fields.livestock.clone()?;
+    let fields = info.fields.livestock.as_ref()?;
     let max = info.start_health.unwrap_or_default();
     let rec = saved(world, e);
     let l = rec.livestock_animal.as_deref().cloned().unwrap_or_default();
@@ -56,7 +70,16 @@ fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal
     let age_left = l.timers.iter().find(|t| t.id == AGE_TIMER).map(|t| ((loaded + t.remaining) - now).max(0.0));
     // get_Condition: health plus TickCondition's unsent part.
     let health = (f64::from(health) + f64::from(super::condition::unsent_health(world, e))) as f32;
-    let a = Animal { f: &f, genes: sv.genes, condition: if max > 0.0 { (health / max).clamp(0.0, 1.0) } else { 0.0 }, age_left, bred: l.mother.0 != 0 };
+    let condition = if max > 0.0 { (health / max).clamp(0.0, 1.0) } else { 0.0 };
+    Some(f(&Animal { f: fields, genes: sv.genes, condition, age_left, bred: l.mother.0 != 0, species_sale: species_sale_scale(world, e) }))
+}
+
+fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal> {
+    let (age_seconds, age_fraction, yields, dung) = with_animal(world, e, |a| {
+        let dung = a.dung().map(|(item, interval, best)| (item.to_owned(), interval, best));
+        (a.age_seconds(), a.age_fraction(), a.yield_now(), dung)
+    })?;
+    let sale_value_scale = sale_value_scale(world, e);
     let pos = world.get::<Transform>(e).map(|t| t.position).unwrap_or_default();
     let trust = super::trust::trust_of(world, player, e);
     let item = |w: &World, name: &str| w.resource::<ItemDefinitions>().by_name(name).map_or(0, |d| d.itemid);
@@ -65,19 +88,19 @@ fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal
         overgrazed: super::overgrazed::is_overgrazed(world, pos),
         trust_tier: tier_for(trust, &super::husbandry::trust(world)),
         trust_progress: progress_in_tier(trust, &super::husbandry::trust(world)),
-        age_seconds: a.age_seconds(),
-        age_fraction: a.age_fraction(),
-        sale_value_scale: a.sale_value(),
+        age_seconds,
+        age_fraction,
+        sale_value_scale,
         // Pooled strings start empty, not null: vanilla's payload carries both.
         name_locale: Some(String::new()),
         line_stem: Some(String::new()),
         ..Default::default()
     };
-    if let Some(y) = a.yield_now() {
+    if let Some(y) = yields {
         (out.yield_item_id, out.yield_amount, out.yield_interval, out.yield_fraction) = (item(world, &y.item), y.amount, y.interval, y.best_of_breed);
     }
-    if let Some((dung, interval, best)) = a.dung() {
-        (out.dung_interval, out.dung_fraction, out.dung_item_id) = (interval, best, item(world, dung));
+    if let Some((dung, interval, best)) = dung {
+        (out.dung_interval, out.dung_fraction, out.dung_item_id) = (interval, best, item(world, &dung));
     }
     Some(out)
 }

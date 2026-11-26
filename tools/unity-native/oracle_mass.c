@@ -7,10 +7,13 @@
 // getGeometryType, +0x58/0x60/0x68/0x78 get{Box,Sphere,Capsule,ConvexMesh}Geometry, +0xa0 getLocalPose) and a
 // fake foundation for the shape array's allocation. params by type: 0 sphere r; 2 capsule r hh; 3 box hxyz;
 // 4 convex scale xyz, scale rotation xyzw, mass, inertia (9, columns), com xyz (mesh vfunc +0x68).
-// Answer: ok, setMass's value, the tensor, the frame (qxyzw pxyz). rsf-physics `mass-check` mirrors it.
+// Then optionally the actor's getWorldBounds answer (min xyz, max xyz; vfunc +0x50) and getGlobalPose (qxyzw pxyz;
+// +0x98), which only the ill-conditioned fallback reads.
+// Answer: ok, setMass's value, the tensor, the frame (qxyzw pxyz), the inflation getWorldBounds was called with
+// (0: not called). rsf-physics `mass-check` mirrors it.
 typedef struct { void** vt; int type; unsigned char flags; float pose[7]; unsigned char geom[48] __attribute__((aligned(16))); } MaShape;
 typedef struct { void** vt; float mass, inertia[9], com[3]; } MaMesh;
-typedef struct { void** vt; unsigned n; void* shapes[128]; float mass, tensor[3], frame[7]; } MaActor;
+typedef struct { void** vt; unsigned n; void* shapes[128]; float mass, tensor[3], frame[7], wb[6], gp[7], infl; } MaActor;
 static void ma_trap(void) { fprintf(stderr, "ma: unexpected vfunc\n"); exit(2); }
 static void ma_trap_actor(void) { fprintf(stderr, "ma: unexpected actor vfunc\n"); exit(2); }
 static void ma_trap_found(void) { fprintf(stderr, "ma: unexpected foundation vfunc\n"); exit(2); }
@@ -20,6 +23,8 @@ static unsigned ma_shapes(MaActor* a, void** buf, unsigned size, unsigned start)
     for (; k < size && start + k < a->n; k++) buf[k] = a->shapes[start + k];
     return k;
 }
+static void* ma_world_bounds(float* ret, MaActor* a, float inflation) { a->infl = inflation; memcpy(ret, a->wb, 24); return ret; }
+static void* ma_global_pose(float* ret, MaActor* a) { memcpy(ret, a->gp, 28); return ret; }
 static void ma_set_mass(MaActor* a, float m) { a->mass = m; }
 static void ma_set_tensor(MaActor* a, const float* t) { memcpy(a->tensor, t, 12); }
 static void ma_set_frame(MaActor* a, const float* p) { memcpy(a->frame, p, 28); }
@@ -45,7 +50,8 @@ static void* ma_alloc(void* self, size_t size, const char* n, const char* file, 
 static void ma_free(void* self, void* p) { (void)self; free(p); }
 static int ma_false(void* self) { (void)self; return 0; }
 static void* ma_actor_vt[0x40], *ma_shape_vt[0x40], *ma_mesh_vt[0x20], *ma_found_vt[0x20], *ma_alloc_vt[0x20];
-static void* ma_found[8];
+// Foundation::error (0x1e72550) tests its mask at +0x16c: zero, so the fallback's eDEBUG_WARNING returns at once
+static void* ma_found[0x30];
 static MaShape ma_shape_buf[128];
 static MaMesh ma_mesh_buf[128];
 
@@ -57,6 +63,7 @@ static void ma_line(char** tok, int n, char* base) {
     ma_actor_vt[0xb8 / 8] = (void*)ma_nb; ma_actor_vt[0xc0 / 8] = (void*)ma_shapes;
     ma_actor_vt[0xe8 / 8] = (void*)ma_set_mass; ma_actor_vt[0x100 / 8] = (void*)ma_set_tensor;
     ma_actor_vt[0xd8 / 8] = (void*)ma_set_frame;
+    ma_actor_vt[0x50 / 8] = (void*)ma_world_bounds; ma_actor_vt[0x98 / 8] = (void*)ma_global_pose;
     ma_shape_vt[0x138 / 8] = (void*)ma_flags; ma_shape_vt[0x40 / 8] = (void*)ma_type;
     ma_shape_vt[0x58 / 8] = (void*)ma_box; ma_shape_vt[0x60 / 8] = (void*)ma_sphere;
     ma_shape_vt[0x68 / 8] = (void*)ma_capsule; ma_shape_vt[0x78 / 8] = (void*)ma_convex;
@@ -100,9 +107,12 @@ static void ma_line(char** tok, int n, char* base) {
         }
         if (t > n) { printf("? short ma line\n"); return; }
     }
+    for (int i = 0; i < 6; i++) actor.wb[i] = t < n ? f(tok[t++]) : 0;
+    for (int i = 0; i < 7; i++) actor.gp[i] = t < n ? f(tok[t++]) : 0;
+    actor.infl = 0;
     int ok = ((smaui_t)(base + 0x1e6ea70))(&actor, mass, has_com ? com : 0, 0);
     printf("%d %08x", ok & 0xff, b(actor.mass));
     for (int i = 0; i < 3; i++) printf(" %08x", b(actor.tensor[i]));
     for (int i = 0; i < 7; i++) printf(" %08x", b(actor.frame[i]));
-    printf("\n");
+    printf(" %08x\n", b(actor.infl));
 }

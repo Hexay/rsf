@@ -71,6 +71,76 @@ static CpShape cp_shapes[64];
 static unsigned char cp_meshes[64][0x50] __attribute__((aligned(16)));
 static float cp_verts[64][256 * 3 + 4];
 
+// One cp-format shape's geometry (after its pose) into a 48-byte PxGeometryHolder; mesh slot `s`.
+static void cp_geom(char** tok, int* tp, int type, unsigned s, unsigned char* geom) {
+    int t = *tp;
+    float* g = (float*)geom;
+    memcpy(geom, &type, 4);
+    if (type == 0) g[1] = f(tok[t++]);
+    else if (type == 2) { g[1] = f(tok[t++]); g[2] = f(tok[t++]); }
+    else if (type == 3) { for (int i = 0; i < 3; i++) g[1 + i] = f(tok[t++]); }
+    else if (type == 4 || type == 5) {
+        unsigned char* m = cp_meshes[s];
+        memset(m, 0, 0x50);
+        g[1] = g[2] = g[3] = 1; g[7] = 1; // PxMeshScale identity: scale 1, rotation (0, 0, 0, 1)
+        int four = 4;
+        memcpy(geom, &four, 4);
+        geom[0x28] = (unsigned char)atoi(tok[t++]);
+        // 5: a scaled convex, its PxMeshScale (scale xyz, rotation xyzw) after the flags
+        if (type == 5) for (int i = 0; i < 7; i++) g[1 + i] = f(tok[t++]);
+        for (int i = 0; i < 6; i++) { float v = f(tok[t++]); memcpy(m + 0x20 + 4 * i, &v, 4); }
+        int nv = atoi(tok[t++]);
+        for (int i = 0; i < 3 * nv; i++) cp_verts[s][i] = f(tok[t++]);
+        m[0x46] = (unsigned char)nv; m[0x47] = 0;
+        void* vp = cp_verts[s]; memcpy(m + 0x48, &vp, 8);
+        void* mp = m; memcpy(geom + 0x20, &mp, 8);
+    }
+    *tp = t;
+}
+
+// --- NpRigidDynamic::getWorldBounds (vfunc +0x50, 0x1ebcbd0 → NpShapeManager::getWorldBounds 0x1ed68b0) ---
+// "wb", a cp line's fields: a fake actor (vtable +0x98 getGlobalPose; NpShapeManager at +0x28: the shape pointer
+// itself for one shape, else the array, count u16 at +0x30) over fake NpShapes (flags +0x38 = 0: unbuffered,
+// own core; local pose +0x70; PxGeometryHolder +0x98). Inflation 1.01, as computeMassAndDiagInertia calls it.
+// Answer: min xyz, max xyz. rsf-physics `closest-check --bounds` mirrors it.
+static unsigned char wb_shapes[64][0x100] __attribute__((aligned(16)));
+static float wb_pose[7];
+static void* wb_actor_vt[32];
+static void* wb_actor_pose(float* ret, void* self) { (void)self; memcpy(ret, wb_pose, 28); return ret; }
+static void wb_line(char** tok, int n, char* base) {
+    typedef void* (*wb_t)(float*, void*, float);
+    static unsigned char actor[0x40] __attribute__((aligned(16)));
+    static void* shapes[64];
+    for (int i = 0; i < 32; i++) wb_actor_vt[i] = (void*)cp_trap;
+    wb_actor_vt[0x98 / 8] = (void*)wb_actor_pose;
+    int t = 4; // the query point is unused
+    for (int i = 0; i < 7; i++) wb_pose[i] = f(tok[t++]);
+    t += 3; // cmass unused
+    unsigned ns = strtoul(tok[t++], 0, 10);
+    if (ns > 64) { printf("? too many shapes\n"); return; }
+    for (unsigned s = 0; s < ns; s++) {
+        unsigned char* sh = wb_shapes[s];
+        memset(sh, 0, 0x100);
+        int type = atoi(tok[t++]);
+        float pose[7];
+        for (int i = 0; i < 7; i++) pose[i] = f(tok[t++]);
+        memcpy(sh + 0x70, pose, 28);
+        cp_geom(tok, &t, type, s, sh + 0x98);
+        shapes[s] = sh;
+        if (t > n) { printf("? short wb line\n"); return; }
+    }
+    memset(actor, 0, sizeof actor);
+    void** vt = wb_actor_vt;
+    memcpy(actor, &vt, 8);
+    void* list = ns == 1 ? shapes[0] : (void*)shapes;
+    memcpy(actor + 0x28, &list, 8);
+    unsigned short cnt = (unsigned short)ns;
+    memcpy(actor + 0x30, &cnt, 2);
+    float out[6] __attribute__((aligned(16)));
+    ((wb_t)(base + 0x1ebcbd0))(out, actor, 1.01f);
+    printf("%08x %08x %08x %08x %08x %08x\n", b(out[0]), b(out[1]), b(out[2]), b(out[3]), b(out[4]), b(out[5]));
+}
+
 static void cp_line(char** tok, int n, char* base) {
     typedef void (*cpob_t)(void*, void*, float*);
     static CpActor actor;
@@ -92,27 +162,7 @@ static void cp_line(char** tok, int n, char* base) {
         sh->vt = cp_shape_vt; actor.shapes[s] = sh;
         int type = atoi(tok[t++]);
         for (int i = 0; i < 7; i++) sh->pose[i] = f(tok[t++]);
-        float* g = (float*)sh->geom;
-        memcpy(sh->geom, &type, 4);
-        if (type == 0) g[1] = f(tok[t++]);
-        else if (type == 2) { g[1] = f(tok[t++]); g[2] = f(tok[t++]); }
-        else if (type == 3) { for (int i = 0; i < 3; i++) g[1 + i] = f(tok[t++]); }
-        else if (type == 4 || type == 5) {
-            unsigned char* m = cp_meshes[s];
-            memset(m, 0, 0x50);
-            g[1] = g[2] = g[3] = 1; g[7] = 1; // PxMeshScale identity: scale 1, rotation (0, 0, 0, 1)
-            int four = 4;
-            memcpy(sh->geom, &four, 4);
-            sh->geom[0x28] = (unsigned char)atoi(tok[t++]);
-            // 5: a scaled convex, its PxMeshScale (scale xyz, rotation xyzw) after the flags
-            if (type == 5) for (int i = 0; i < 7; i++) g[1 + i] = f(tok[t++]);
-            for (int i = 0; i < 6; i++) { float v = f(tok[t++]); memcpy(m + 0x20 + 4 * i, &v, 4); }
-            int nv = atoi(tok[t++]);
-            for (int i = 0; i < 3 * nv; i++) cp_verts[s][i] = f(tok[t++]);
-            m[0x46] = (unsigned char)nv; m[0x47] = 0;
-            void* vp = cp_verts[s]; memcpy(m + 0x48, &vp, 8);
-            void* mp = m; memcpy(sh->geom + 0x20, &mp, 8);
-        }
+        cp_geom(tok, &t, type, s, sh->geom);
         if (t > n) { printf("? short cp line\n"); return; }
     }
     uint32_t sentinel = 0x7fc0dead;

@@ -24,6 +24,14 @@ Botfarm regress entries from round 7 (`data/regress/`; the run dirs are the `sou
 - `clocks3-loot-w7`, `-w8`: recaptures of clocks3-loot-s30 with data/probes-windows.toml, where the window closes come from vanilla's own invokes.
 - `livestock-hurtdraw-r14`: a predator's first bite on a livestock animal with no `SenseComponent.Hurt` draw (data/probes-hurt.toml).
 
+No spoil records (hunt-2/hunt-3 taps, before ClockTap's `spoil`); recapture with ClockTap if one matters:
+`clocks-s5`, `netvis-dismountkill`, `combat2-deathmarker-s3`, `combat2-eats-s18`, `combat3-groundwatch-s40`,
+`combat3-metabolism-s2`, `drops-backpack-s9`, `drops-backpack-s21`, `hackcrate-hackprogress`, `hackcrate-loot`,
+`inv2-corpsepair-s3`, `inv2-sash-s28`, `physics-corpse-settle`, `spawns-unsaved-s4`, `vehicles2-horseupdate`,
+`vehicles2-ramleave`, `world-paint`. Their food `dataFloat` can't match: vanilla's per-job f32 rounding
+(0.86–1.33× the elapsed time) follows its wall-clock `foodSpoilingBudgetMs` and frame times, which these
+captures did not record.
+
 Older single-purpose captures (not in this folder): `out/tap/25675327-realclient` (real-client walk,
 capdiff reference), `out/capdiff/realclient.jsonl` (real client on rsf-server, M1).
 

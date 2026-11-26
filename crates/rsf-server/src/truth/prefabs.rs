@@ -107,7 +107,7 @@ pub struct Prefabs {
     /// livestockspecials.json (`LivestockSpecialTable.Instance`); None = no file, or the asset didn't load.
     pub livestock_specials: Option<rsf_ai::livestock::specials::SpecialTable>,
     /// livestockspecies.json; empty = no file (an infant then never grows).
-    pub livestock_species: HashMap<rsf_ai::livestock::Species, super::livestock_species::SpeciesForms>,
+    pub livestock_species: HashMap<rsf_ai::livestock::Species, super::livestock_species::LivestockSpecies>,
 }
 
 /// The base class of every animal (`Rust.Ai.Gen2.BaseNPC2`).

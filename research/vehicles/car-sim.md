@@ -230,6 +230,23 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
     BaseVehicleModule.Hurt (53/53) pass every vector with 0 skip, but are NOT claimed: two TODO(exact)s block it.
     `Car::body` exists only for vectors (live servers: step d2), and rsf-physics mass.rs's ill-conditioned-tensor
     fallback returns Err (a reachable callee hole).
+- Push 9 (the ill-conditioned-inertia fallback, ExtRigidBodyExt.cpp:80–99).
+  - Native: computeMassAndDiagInertia 0x1e70fb0 (out/car-sim/cmdi.s) calls the actor's vfunc +0x50
+    (getWorldBounds, inflation 0x160548 = 1.01f) and +0x98 (getGlobalPose), then inlines transformFast(pose⁻¹),
+    setBox (zero half extents skipped in the volume) and scaleDensity(massOut / box mass): the diagonal only, an
+    identity frame, the centre of mass kept. Its eDEBUG_WARNING returns early on a zero error mask (+0x16c).
+  - NpRigidDynamic::getWorldBounds 0x1ebcbd0 (vtable 0x221bcc8 + 0x50, relocation 0x221bd18) runs under
+    PX_SIMD_GUARD (MXCSR 0x9fc0). NpShapeManager::getWorldBounds 0x1ed68b0 starts from PxBounds3::empty()
+    (±0x7e7fffff), takes each shape's computeBounds at actor·local (inlined PxTransform product), and joins them by
+    minss/maxss with the running bounds first. Then centre (min+max)·0.5 ± ((max−min)·0.5)·inflation.
+  - Ported: rsf-physics rigid/bounds.rs `actor_world_bounds` (FTZ pose product) and rigid/mass_aabb.rs
+    `box_tensor`; `set_mass_and_update_inertia` takes the actor's answers lazily.
+  - Oracles (physx_oracle):
+    - `ma` lines carry the fake actor's +0x50/+0x98 answers and echo the inflation. mass-check now adds rod bodies:
+      200k cases, 32,602 through the fallback, 0 differ.
+    - `wb` lines (oracle_rigid.c) call 0x1ebcbd0 on a fake NpRigidDynamic: NpShapeManager at +0x28/+0x30, NpShape
+      pose +0x70, geometry +0x98. `closest-check --bounds`: 100k cases, subnormal mixes included, 0 differ.
+  - Hurt path TODO(exact)s left: `Car::body` exists only for vectors (step d2).
 
 ## Files read
 
@@ -246,8 +263,7 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
 Steps 1–3c done (pushes 2–5). Capture: scratchpad car-sim/capture.sh under `locked.sh vanilla` (clone
 rust-builds/26139947-car-sim, port 29560, TAP_BIN out/car-sim/tap-bin); hurt-load needs the private save + .map in
 out/car-sim/veh26r6 (tap-run copies both). Regenerate tomls with `probes-gen --fns` in the HEAD toml's fn order.
-- Claim ModularCar.ModuleHurt / BaseVehicleModule.Hurt after: the mass.rs:264 AABB fallback ported (PhysX source +
-  oracle check), then step d2 (a live `Car::body`).
+- Claim ModularCar.ModuleHurt / BaseVehicleModule.Hurt after step d2 (a live `Car::body`).
 - Queued (census handover): BaseEntity.GetLocalVelocity on RHIBs (data/vectors/server/passive-gather, 18 known):
   BaseVehicle's `rigidBody.linearVelocity`, needs the probe key, a setter and a body velocity.
 - Step d2: integration, then WheelCollider. Live servers: `Car::body` is set only by vectors (TODO(exact)).
