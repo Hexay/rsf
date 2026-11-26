@@ -5,9 +5,12 @@
 
 mod combat;
 mod entity;
+mod hit;
 mod net;
 mod player;
 mod transform;
+mod turret;
+mod vehicle;
 
 use bevy_ecs::prelude::{Entity, World};
 use rsf_emit::{Core, unbound};
@@ -31,6 +34,8 @@ pub enum H {
     /// Its `net.group.subscribers`.
     Subs(Entity),
     Conn(crate::net::ConnId),
+    /// A `HitInfo` the cx holds (`EcsCx::hold_hit`).
+    Hit(u32),
 }
 
 impl H {
@@ -41,6 +46,9 @@ impl H {
 
 pub struct EcsCx<'w> {
     pub world: &'w mut World,
+    /// `transform.hasChanged`, which ours holds no flag for: vanilla's pre value, then what the body set.
+    has_changed: std::collections::HashMap<Entity, bool>,
+    hits: Vec<crate::combat::hit::HitInfo>,
 }
 
 /// Classes every entity is an instance of, above the truth chain's `BaseNetworkable`.
@@ -48,7 +56,22 @@ const ROOTS: &[&str] = &["BaseNetworkable", "BaseMonoBehaviour", "FacepunchBehav
 
 impl<'w> EcsCx<'w> {
     pub fn new(world: &'w mut World) -> Self {
-        Self { world }
+        Self { world, has_changed: Default::default(), hits: Vec::new() }
+    }
+
+    pub fn hold_hit(&mut self, h: crate::combat::hit::HitInfo) -> H {
+        self.hits.push(h);
+        H::Hit(u32::try_from(self.hits.len() - 1).unwrap_or_else(|_| unbound("hit count")))
+    }
+
+    /// The vector's pre values of the engine state ours doesn't model (as the hand invokers read them).
+    pub fn seed(&mut self, v: &crate::vector::Vector) {
+        for n in &v.pre.nodes {
+            let (Some(id), Some(c)) = (n.id, n.v.get("transform.hasChanged").and_then(serde_json::Value::as_bool)) else { continue };
+            if let Some(&e) = self.world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)) {
+                self.has_changed.insert(e, c);
+            }
+        }
     }
 
     /// The live entity a handle names; anything else is a binding gap.
@@ -64,7 +87,7 @@ impl<'w> EcsCx<'w> {
         match h {
             H::Null => false,
             H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) => self.world.get_entity(e).is_ok(),
-            H::Str(_) | H::Conn(_) => true,
+            H::Str(_) | H::Conn(_) | H::Hit(_) => true,
         }
     }
 

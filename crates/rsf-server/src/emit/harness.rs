@@ -48,7 +48,7 @@ impl Ret for H {
             H::Str(s) => return Some(V::Str(s.to_string())),
             H::Subs(e) => return (&crate::probe::Arg(&super::bind::subscribers(world, e))).probe_arg(),
             H::Conn(c) => return (&crate::probe::Arg(&Some(c))).probe_arg(),
-            H::Tf(_) | H::Net(_) | H::Group(_) => return None,
+            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) => return None,
         };
         (&crate::probe::Arg(&e)).probe_arg().or_else(|| (&crate::probe::EntOf(&e)).probe_ent())
     }
@@ -69,21 +69,32 @@ fn open_record(world: &World, tag: &'static str, this: H) -> Option<crate::probe
     })
 }
 
-/// A decoded argument as the emitted fn takes it (`table.rs` kinds, `rsre emit`'s `Rt`).
-pub trait FromDec<D> {
-    fn from_dec(d: D) -> Self;
+/// A decoded argument as the emitted fn takes it (`table.rs` kinds, `rsre emit`'s `Rt`); a value
+/// reference (`Hit`) is held by the cx and passed as its handle.
+pub trait Adopt<D> {
+    type Out;
+    fn adopt(&mut self, d: D) -> Self::Out;
 }
 
-impl FromDec<Option<Entity>> for H {
-    fn from_dec(d: Option<Entity>) -> Self {
+impl Adopt<Option<Entity>> for EcsCx<'_> {
+    type Out = H;
+    fn adopt(&mut self, d: Option<Entity>) -> H {
         H::of(d)
+    }
+}
+
+impl Adopt<crate::combat::hit::HitInfo> for EcsCx<'_> {
+    type Out = H;
+    fn adopt(&mut self, d: crate::combat::hit::HitInfo) -> H {
+        self.hold_hit(d)
     }
 }
 
 macro_rules! same_dec {
     ($($t:ty),*) => {$(
-        impl FromDec<$t> for $t {
-            fn from_dec(d: $t) -> Self {
+        impl Adopt<$t> for EcsCx<'_> {
+            type Out = $t;
+            fn adopt(&mut self, d: $t) -> $t {
                 d
             }
         }
@@ -107,6 +118,7 @@ mod kinds {
     pub type Vec3 = rsf_physics::Vec3;
     pub type Quat = rsf_physics::Quat;
     pub type Ref = Option<bevy_ecs::prelude::Entity>;
+    pub type Hit = crate::combat::hit::HitInfo;
     pub type ByRef = ();
     pub type Unsupported = ();
 }
@@ -138,7 +150,9 @@ macro_rules! call_body {
         let rec = open_record($w, $name, this);
         let r = guarded(|| {
             let cx = &mut EcsCx::new($w);
-            call_body!(@call $kind, $f, cx, this, $(FromDec::from_dec($v)),*)
+            cx.seed($vec);
+            $(let $v = cx.adopt($v);)*
+            call_body!(@call $kind, $f, cx, this, $($v),*)
         })?;
         crate::probe::exit(rec, || r.v($w));
         Ok(r.json($w))
