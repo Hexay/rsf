@@ -37,3 +37,8 @@ pub fn time(world: &World) -> f64 {
 pub fn at(world: &World, sim: f64) -> f64 {
     world.get_resource::<Shift>().map_or(sim, |s| sim - s.0)
 }
+
+/// [`at`]'s inverse: a vanilla `Time.time` instant on ours' `SimTime` (invokes, timers).
+pub fn sim_at(world: &World, vanilla: f64) -> f64 {
+    world.get_resource::<Shift>().map_or(vanilla, |s| vanilla + s.0)
+}

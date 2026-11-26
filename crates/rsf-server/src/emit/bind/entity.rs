@@ -53,6 +53,10 @@ impl T_BaseEntity for EcsCx<'_> {
         self.base_save(this)
     }
 
+    fn BaseEntity__StartSetFlags(&mut self, this: H, update_mode: i32) -> H {
+        self.start_set_flags(this, update_mode)
+    }
+
     fn BaseEntity__flags(&mut self, this: H) -> i32 {
         crate::base::flags::get(self.world, self.e(this))
     }
@@ -153,8 +157,14 @@ impl T_UnityEngine_Object for EcsCx<'_> {
 }
 
 impl T_UnityEngine_Time for EcsCx<'_> {
+    /// Vanilla's fixed-step and lockstep-aware clock, as replays use for parity (CORE.md § Duplicates).
     fn UnityEngine_Time__get_time(&mut self) -> f32 {
-        self.world.resource::<crate::sim::SimTime>().seconds()
+        crate::determinism::start::time(self.world)
+    }
+
+    /// The clock's per-frame value, as the hand ports read it (no port wraps it).
+    fn UnityEngine_Time__get_deltaTime(&mut self) -> f32 {
+        self.world.resource::<crate::sim::SimTime>().delta
     }
 
     fn UnityEngine_Time__get_realtimeSinceStartup(&mut self) -> f32 {

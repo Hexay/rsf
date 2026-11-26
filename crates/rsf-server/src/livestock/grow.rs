@@ -147,7 +147,8 @@ impl TransferEnv for WorldEnv<'_> {
     }
     fn copy_acquaintances(&mut self) {
         let Some(old) = self.out.replacing else { return };
-        let now = now(self.world);
+        // familiarity stamps are vanilla's Time.time (familiarity.rs)
+        let now = crate::clocks::vanilla::time(self.world) as f32;
         super::familiarity::copy_acquaintances_to(self.world, old, self.e, now);
     }
 }

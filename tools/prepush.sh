@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Pre-push check for a fix branch, run once from the worktree root after `git merge origin/master`:
-# commit trailers, then ONE build-lock job on buildbox over the touched packages and their in-workspace
-# dependents (fixgate's flags: clippy --all-targets -D warnings, no-default-features `test --no-run`, porttags
-# build), then `porttags lint` and `pins`. A wave failure holds a retry for everyone: don't push past it.
-# --quick: `cargo check` instead of clippy + test build, for iterating only (the wave still runs both).
+# commit trailers, then `tools/fixgate.sh --cargo` (build, porttags lint + pins, tests run, clippy: the gate's
+# test set and env) over the touched packages and their in-workspace dependents, in ONE build-lock hold.
+# A wave failure holds a retry for everyone: don't push past it.
+# --quick: `cargo check` + porttags lint/pins only, for iterating (the wave still runs everything).
 # usage: tools/prepush.sh [--quick] [--all|--dry]   --all = the full fixgate package set; --dry = print the set, stop
 #        tools/prepush.sh --trailers BASE TIP   trailer check only (merge-batch preflight uses this)
 set -uo pipefail
@@ -95,20 +95,12 @@ if [ -n "$pk" ] && [ $quick = 1 ]; then
     *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
   esac
 elif [ -n "$pk" ]; then
-  # One buildbox hold (a local slot only while it is down), fixgate's flags; RBUILD_JOBS=6 (buildbox cap).
-  # Sequential inside: a parallel second cargo would take a buildbox slot locked.sh doesn't account for, and
-  # its exit-74 "all slots busy" marks buildbox down for every other waiter. The test executables stay there.
-  RBUILD_JOBS=6 RBUILD_PREFER=remote-only LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
-    tools/rcargo.sh clippy -q -j 4 --profile sim $flags --all-targets -- -D warnings > $log/clippy.txt 2>&1 || exit 11
-    RBUILD_COPY=0 tools/rcargo.sh test -q -j 4 --profile sim --no-default-features $flags --no-run > $log/test-build.txt 2>&1 || exit 12
-    tools/rcargo.sh build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
-  rc=$?
-  case $rc in
-    0) echo "clippy + test build ok in $(($(date +%s) - t)) s" ;;
-    11) grep -E '^(error|warning)' -A 3 "$log/clippy.txt" | head -n 20; echo "clippy FAIL ($log/clippy.txt)"; exit 1 ;;
-    12) grep -E '^error' -A 3 "$log/test-build.txt" | head -n 20 | cut -c1-300; echo "test build FAIL ($log/test-build.txt)"; exit 1 ;;
-    *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
-  esac
+  # The gate's own cargo stage over $pk, one buildbox hold (a local slot only while it is down); RBUILD_JOBS=6 (buildbox cap).
+  PKGS="$flags" RBUILD_JOBS=6 RBUILD_PREFER=remote-only LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
+    tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
+  echo "gate cargo stage ok in $(($(date +%s) - t)) s"
+  echo "prepush PASS"
+  exit 0
 else
   RBUILD_PREFER=remote tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
     || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }

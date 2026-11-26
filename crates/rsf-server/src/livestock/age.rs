@@ -58,8 +58,10 @@ fn start_if_idle(world: &mut World, e: Entity, now: f32) {
         l.start_age_timer_if_idle(&mut env, &cv);
         Some(env.out.timers)
     });
+    // `now` is vanilla's Time.time (the credit's); the timer runs on ours' clock like every invoke
+    let sim = crate::clocks::vanilla::sim_at(world, f64::from(now)) as f32;
     for (_, secs) in timers.into_iter().flatten().filter(|t| t.0 == AGE_TIMER) {
-        start(world, e, now, secs);
+        start(world, e, sim, secs);
     }
 }
 
