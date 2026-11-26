@@ -40,7 +40,7 @@ pub fn print(s: &Session, limit: usize) {
 
 fn detailed(p: &Pkt) -> bool {
     matches!(
-        p.packet,
+        p.packet(),
         Some(
             Packet::Approved(_)
                 | Packet::GiveUserInformation(_)
@@ -48,16 +48,16 @@ fn detailed(p: &Pkt) -> bool {
                 | Packet::WorldData(_)
         )
     ) || p.label.starts_with("out Entities")
-        || matches!(p.packet, Some(Packet::EntityDestroy(_) | Packet::Effect(_)))
+        || matches!(p.packet(), Some(Packet::EntityDestroy(_) | Packet::Effect(_)))
         || p.label.contains("RPCMessage")
         || matches!(
-            p.packet,
+            p.packet(),
             Some(Packet::ConsoleCommandC2S(_) | Packet::ConsoleCommandS2C(_) | Packet::ConsoleMessage(_))
         )
 }
 
 fn details(p: &Pkt) -> Vec<String> {
-    let fields = match &p.packet {
+    let fields = match p.packet(){
         Some(Packet::Approved(a)) => flatten(&a.0),
         Some(Packet::Ready(r)) => flatten(&r.0),
         Some(Packet::EntityDestroy(d)) => return vec![format!("id {}", d.id)],

@@ -9,7 +9,7 @@ use crate::session::Session;
 
 pub fn print(s: &Session, names: &Names) {
     for p in &s.packets {
-        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (&p.packet, p.dir) else {
+        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (p.packet(), p.dir) else {
             continue;
         };
         let (Some(n), Some(b)) = (e.entity.base_networkable.as_deref(), e.entity.building_block.as_deref()) else {

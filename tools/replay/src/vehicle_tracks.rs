@@ -72,7 +72,7 @@ pub fn viewers<'a>(sessions: impl Iterator<Item = &'a Session>) -> Viewers {
     for s in sessions {
         let mut last: HashMap<u64, (u32, i32)> = HashMap::new();
         for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-            match &p.packet {
+            match p.packet(){
                 Some(Packet::Entities(e)) => {
                     let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                     let key = (n.uid.0, micros(s.start + p.t));
@@ -167,7 +167,7 @@ pub fn tracks(
     let fl = life.finish_loading;
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
     for p in server {
-        let step = match &p.packet {
+        let step = match p.packet(){
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                 let uid = n.uid.0;
