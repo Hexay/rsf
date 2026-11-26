@@ -265,6 +265,9 @@ fn open_window(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], now: Duration) 
         (lead.c.fl_at?, lead.m.unix(lead.m.life.finish_loading))
     };
     let world = ls.sim.world_mut();
+    if let Some(mut d) = world.get_resource_mut::<rsf_server::rand::Draws>() {
+        d.open_window();
+    }
     rsf_server::populate::pinned::start_clock(world);
     rsf_server::clocks::grid::start(world);
     for s in seats.iter().filter(|s| s.m.awake) {

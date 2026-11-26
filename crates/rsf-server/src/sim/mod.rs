@@ -129,7 +129,8 @@ impl Sim {
         }
         let mut pins = content.pins;
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
-        let draws = crate::rand::Draws::tagged(std::mem::take(&mut pins.draws), &tags);
+        let gaps = std::mem::take(&mut pins.clocks.draw_gaps);
+        let draws = crate::rand::Draws::tagged(std::mem::take(&mut pins.draws), &tags).with_gaps(gaps);
         let draws = if pins.boot { world.insert_resource(draws); None } else { Some(draws) };
         world.insert_resource(pins);
         world.insert_resource(content.blocks);

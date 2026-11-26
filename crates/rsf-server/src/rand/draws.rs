@@ -37,6 +37,8 @@ pub struct Draws {
     pub spills: usize,
     /// Sites whose span began but drew nothing yet ([`Draws::begin_span`]).
     pending: Vec<String>,
+    /// Per site, its leading calls from vanilla's start save to the start mark ([`Draws::open_window`]).
+    gaps: HashMap<String, usize>,
 }
 
 /// Longest stretch of one recorded call searched for the cursor.
@@ -79,6 +81,25 @@ impl Draws {
             })
             .collect();
         Self { sites, ..Self::default() }
+    }
+
+    /// `rsf.pins` `draw_gaps`: each site's calls vanilla made in the window's save gap.
+    pub fn with_gaps(mut self, gaps: HashMap<String, usize>) -> Self {
+        self.gaps = gaps;
+        self
+    }
+
+    /// The window opens: each in-order site's gap calls ours' preroll did not make are dropped,
+    /// so whatever the preroll runs takes vanilla's gap calls and the window starts on its own.
+    /// Tagged sites keep theirs: a call opens only for its container.
+    pub fn open_window(&mut self) {
+        for (site, gap) in std::mem::take(&mut self.gaps) {
+            let Some(s) = self.sites.get_mut(&site).filter(|s| !s.tagged) else { continue };
+            let left = gap.saturating_sub(s.opened).min(s.calls.len());
+            s.calls.drain(..left);
+            s.opened += left;
+            s.labels.extend(std::iter::repeat_n(String::new(), left));
+        }
     }
 
     /// A copy of `tag`'s unopened calls, as its own recording scoped to `tag`: a shadow host
