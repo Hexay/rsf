@@ -24,6 +24,7 @@ use std::path::{Path, PathBuf};
 pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, RpcRead, path_nodes, ret_json};
 pub use part::{Leaf, PutArg, PutSkip, ToWorld, host};
 pub use save_arg::put_chain_msg;
+pub(crate) use trains::spline_of;
 pub use bevy_ecs::world::World;
 pub use rsf_vectors::Vector;
 pub use serde_json::Value as Json;
