@@ -25,7 +25,7 @@ max_differ = 46
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 270
+max_state_diffs = 263
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
