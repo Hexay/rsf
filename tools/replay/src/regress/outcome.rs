@@ -23,7 +23,7 @@ pub struct Outcome {
     pub causes: Vec<String>,
     /// Per-entity send-count gaps, judged against `sendcount::KNOWN` (`sendcount.rs`).
     #[serde(default)]
-    pub sendcounts: Vec<crate::sendcounts::Row>,
+    pub sendcounts: crate::sendcounts::Measured,
 }
 
 /// `<kind> @ <target>: <reason>` (digits already masked by `causes.rs`).
@@ -48,7 +48,7 @@ pub fn from_report(r: &Value) -> Outcome {
         unequal_probes: n(&r["probes"]["totals"]["unequal"]),
         state_diffs: r["state"]["totals"]["differences"].as_u64(),
         causes,
-        sendcounts: Vec::new(),
+        sendcounts: crate::sendcounts::Measured::default(),
     }
 }
 

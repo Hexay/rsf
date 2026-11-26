@@ -54,8 +54,11 @@ fn known() -> Result<&'static Groups, String> {
 
 /// A fresh replay's outcome with its run dir's rows at the gate's threshold.
 pub fn with_rows((mut o, run): (Outcome, PathBuf)) -> Result<(Outcome, PathBuf), String> {
-    use crate::sendcounts::{MIN, RATIO, default_names};
-    o.sendcounts = crate::sendcounts::rows(&run, RATIO, MIN, default_names()).map_err(|e| format!("sendcounts: {e}"))?;
+    use crate::sendcounts::{MIN, Measured, RATIO, default_names, unmeasurable};
+    o.sendcounts = match unmeasurable(&run) {
+        Some(why) => Measured::Skipped(why),
+        None => Measured::Rows(crate::sendcounts::rows(&run, RATIO, MIN, default_names()).map_err(|e| format!("sendcounts: {e}"))?),
+    };
     Ok((o, run))
 }
 
@@ -63,6 +66,14 @@ pub fn with_rows((mut o, run): (Outcome, PathBuf)) -> Result<(Outcome, PathBuf),
 /// an unreadable [`KNOWN`] is one such line.
 pub fn judge(rows: &[Row]) -> Vec<String> {
     known().map_or_else(|e| vec![format!("sendcount: {e}")], |k| judge_with(k, rows))
+}
+
+/// ` — sendcounts skipped: <why>` for a run with nothing to count, else empty.
+pub fn note(m: &crate::sendcounts::Measured) -> String {
+    match m {
+        crate::sendcounts::Measured::Skipped(why) => format!(" — sendcounts skipped: {why}"),
+        _ => String::new(),
+    }
 }
 
 fn judge_with(known: &Groups, rows: &[Row]) -> Vec<String> {
@@ -111,5 +122,22 @@ mod tests {
         assert!(w[0].starts_with("sendcount worse: boar EntityPosition (ours more)"), "{w:?}");
         assert!(w[1].starts_with("sendcount new: boar EntityPosition (vanilla more)"), "{w:?}");
         assert!(w[2].starts_with("sendcount new: stag EntityPosition (ours more)"), "{w:?}");
+    }
+
+    #[test]
+    fn a_run_without_idmap_is_skipped_with_a_note_not_an_error() -> Result<(), String> {
+        let entry = std::env::temp_dir().join(format!("rsf-sendcount-{}", std::process::id()));
+        let run = entry.join("last-x-1");
+        std::fs::create_dir_all(&run).map_err(|e| e.to_string())?;
+        for f in [entry.join("tap.jsonl"), run.join("ours.jsonl"), run.join("report.json")] {
+            std::fs::write(f, "").map_err(|e| e.to_string())?;
+        }
+        let o = with_rows((Outcome::default(), run));
+        _ = std::fs::remove_dir_all(&entry);
+        let (o, _) = o?;
+        assert_eq!(o.sendcounts, crate::sendcounts::Measured::Skipped("no idmap.json".into()));
+        assert!(o.sendcounts.rows().is_empty());
+        assert_eq!(note(&o.sendcounts), " — sendcounts skipped: no idmap.json");
+        Ok(())
     }
 }

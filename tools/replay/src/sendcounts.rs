@@ -48,6 +48,25 @@ impl std::fmt::Display for Row {
     }
 }
 
+/// A run's rows, or why it has none to judge.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub enum Measured {
+    #[default]
+    NotRun,
+    /// [`unmeasurable`]'s reason.
+    Skipped(String),
+    Rows(Vec<Row>),
+}
+
+impl Measured {
+    pub fn rows(&self) -> &[Row] {
+        match self {
+            Self::Rows(r) => r,
+            _ => &[],
+        }
+    }
+}
+
 /// (vanilla net id, message key) → deliveries.
 type Counts = HashMap<(u64, String), usize>;
 
@@ -96,6 +115,17 @@ fn run(args: &[String]) -> Result<usize, String> {
 pub fn default_names() -> &'static Names {
     static N: std::sync::OnceLock<Names> = std::sync::OnceLock::new();
     N.get_or_init(|| Names::load(&format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH)).unwrap_or_default())
+}
+
+/// What a run dir lacks to be counted: no `idmap.json` (runs without end saves pair nothing), ours'
+/// or vanilla's capture. Such a run is unmeasured, not failed.
+pub fn unmeasurable(dir: &Path) -> Option<String> {
+    let tap = dir.parent().map(|p| p.join("tap.jsonl"));
+    [dir.join("idmap.json"), dir.join("ours.jsonl"), dir.join("report.json")]
+        .into_iter()
+        .chain(tap)
+        .find(|p| !p.exists())
+        .map(|p| format!("no {}", p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())))
 }
 
 /// A run dir's flagged rows (its entry dir holds vanilla's `tap.jsonl`), largest ratio first.

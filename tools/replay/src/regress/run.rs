@@ -169,7 +169,7 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
         },
     };
     let (mut worse, better) = outcome::judge(&e.expect, &o);
-    worse.extend(super::sendcount::judge(&o.sendcounts));
+    worse.extend(super::sendcount::judge(o.sendcounts.rows()));
     let mut note = String::new();
     let expect = match mode {
         Mode::Check => None,
@@ -188,17 +188,14 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     }
     let accepted = matches!(mode, Mode::Accept(_));
     let status = if worse.is_empty() || accepted { Status::Pass } else { Status::Fail };
-    let worse = if worse.is_empty() || !accepted {
-        worse
-    } else {
-        vec![format!("accepted {}", worse.join("; "))]
-    };
+    let worse = if accepted && !worse.is_empty() { vec![format!("accepted {}", worse.join("; "))] } else { worse };
     let worse = if worse.is_empty() { String::new() } else { format!(" — WORSE: {}", worse.join("; ")) };
     if let Some(err) = legacy_live {
         note.push_str(&format!(" — WARN: {err}"));
     }
+    note.push_str(&super::sendcount::note(&o.sendcounts));
     let text = format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64());
-    Line { groups: o.sendcounts.iter().map(super::sendcount::group).collect(), ..line(status, name, &text) }
+    Line { groups: o.sendcounts.rows().iter().map(super::sendcount::group).collect(), ..line(status, name, &text) }
 }
 
 /// `--cached-only`: the names with no cached outcome for this binary (nothing is replayed).
