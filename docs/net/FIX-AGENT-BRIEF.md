@@ -43,20 +43,17 @@ Rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Iterate: `cargo check -p <crate>`, named tests. No clippy, `task test`/`lint` or workspace tests while iterating.
   rsf-server: `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`.
 - Filtered regress: `nice -n 10`, ≤10 entries, `-j 2`; never a full one.
-- Proof by change class (§ 2): `tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD`.
-  `skip: …` → no A/B, trailer `AB-Skip: <reason>`. Else byte A/B those entries (+1) against the merge-base
-  binary from replay-at; never a stale base, the newest out/bin, a dirty tree or a private -base worktree.
-- `ab-bytes.sh` judges bytes only (same|DIFF per output), not regress verdicts or causes. It keeps DIFF/ERROR
-  run dirs only; don't copy them out (tools/README.md § A/B run dirs).
+- Proof (§ 2): `tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD`; `skip: …` → no A/B, trailer
+  `AB-Skip: <reason>`; else byte A/B its entries (+1) vs the merge-base binary (replay-at), never a stale
+  base, newest out/bin, dirty tree or private -base worktree. ab-bytes judges bytes, not verdicts or causes,
+  and keeps DIFF/ERROR run dirs only; don't copy them out.
 - After your last `git merge origin/master`: `tools/prepush.sh` once, backgrounded (the gate's cargo stage
-  on the touched crates: build, tests run, clippy, porttags lint + pins; `--quick` = iterating only).
-  Push on PASS; re-run after a new commit or a `merge-tree` overlap. Don't chase master after that.
-- Trailers: `Vector-Skip: <T.M>: <why>` (new vanilla-called port without vectors); `Pin-Add: <T.M>: <why>`
+  on touched crates: tests run, clippy, lint, pins, vector baseline; `--quick` = iterating). Push on PASS;
+  re-run after a new commit or `merge-tree` overlap; don't chase master.
+- Trailers: `Vector-Skip: <T.M>: <why>` (new vanilla-called port, no vectors); `Pin-Add: <T.M>: <why>`
   + a pins.toml entry per pin section read, unseedable state only; `Regress-Accept: <entry>: <reason>` with
-  `--accept`, on vanilla evidence, never blanket. Never `regress run --update`.
-- Vectors: a fn passing fewer vectors than the merge base's wave baseline fails the gate (REGRESS.md § Selective gate).
-- Pin 1–3 cleared windows (`task regress:pin`, name `<area>-<cause>`) from a private cwd, never into shared
-  out/regress (§ 5).
+  `--accept`, on vanilla evidence, never blanket. Never `--update`.
+- Pin 1–3 cleared windows (`task regress:pin`, `<area>-<cause>`) from a private cwd (§ 5).
 - Never edit a running job's scripts. Fixgate only on request.
 
 ## Breadth pass
