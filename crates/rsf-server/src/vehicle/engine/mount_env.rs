@@ -46,14 +46,12 @@ impl MountEnv for WorldEnv<'_> {
 
     /// A modular car's `rigidBody.isKinematic`: `BaseModularVehicle.ServerInit` clears it, and only
     /// `DisablePhysics` (ModularCarGarage's lift lock, not ported) sets it: CarPhysics'
-    /// `kinematicWhileAsleep` is false on every car prefab (truth entities.json). `None`: no `rigidBody` (a module's).
+    /// `kinematicWhileAsleep` is false on every car prefab (truth entities.json). `None`: no `rigidBody` (a module's), or one off a car.
     fn body_kinematic(&mut self, ent: u64) -> Option<bool> {
         let e = self.ent(ent)?;
         let info = crate::vehicle::prefab(self.world, e).filter(|i| i.fields.vehicle.as_ref().is_some_and(|v| v.has_rigid_body))?;
-        if !info.is("ModularCar") {
-            unimplemented!("rigidBody.isKinematic off a modular car")
-        }
-        Some(false)
+        // TODO(exact): no Rigidbody off modular cars (boats, helis, trains…), so DoExplosionForce's push is dropped there
+        info.is("ModularCar").then_some(false)
     }
 
     /// The push lands in the car body's PhysX accumulators (`Car::body`) after the call's transform sync
