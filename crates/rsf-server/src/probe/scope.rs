@@ -42,6 +42,11 @@ pub fn scope(world: &World) -> Scope {
     Scope(Some(CTX.with_borrow_mut(|c| c.replace(Ctx { probes, trace, at }))))
 }
 
+/// While alive, nothing on this thread records; dropping it restores the previous scope.
+pub fn muted() -> Scope {
+    Scope(Some(CTX.with_borrow_mut(Option::take)))
+}
+
 impl Drop for Scope {
     fn drop(&mut self) {
         if let Some(prev) = self.0.take() {

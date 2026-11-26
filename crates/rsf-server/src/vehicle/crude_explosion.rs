@@ -44,7 +44,7 @@ fn liquid_item(world: &mut World, module: Entity, c: &CrudeExplosion) -> Option<
 /// `creatorEntity` and exploded (its draws: `TimedExplosive.ServerInit`'s fuse and
 /// `FlameExplosive.FlameExplode`'s, per-site), then `crudeExplosionEffect` at it.
 #[crate::probe::hit]
-pub(super) fn try_spawn_explosion(world: &mut World, module: Entity, info: &HitInfo) {
+pub(crate) fn try_spawn_explosion(world: &mut World, module: Entity, info: &HitInfo) {
     let Some(c) = crude(world, module) else { return };
     let armed = since_last_explosion(world, module) > c.minimum_time_between_explosions;
     if !(armed && info.damage_types.get(EXPLOSION) > c.explosion_threshold) {

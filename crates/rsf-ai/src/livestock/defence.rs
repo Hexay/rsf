@@ -42,8 +42,8 @@ pub trait DefenceEnv: TrustEnv + SyncQueue {
     fn combat_attacker(&mut self, id: u64) -> Option<Attacker>;
     /// `entity as BasePlayer`.
     fn player(&mut self, id: u64) -> Option<SensedPlayer>;
-    /// `LivestockAnimal.AddFamiliarity` (rsf-server's port).
-    fn add_familiarity(&mut self, user_id: u64, seconds: f32);
+    /// `LivestockAnimal.AddFamiliarity` (rsf-server's port); the acquaintances after it.
+    fn add_familiarity(&mut self, user_id: u64, seconds: f32) -> Option<Vec<super::Acquaintance>>;
     /// `TryGetComponent<SenseComponent>` + `CanTarget(id)`; None = no SenseComponent.
     fn sense_can_target(&mut self, id: u64) -> Option<bool>;
     fn sense_try_set_target(&mut self, id: u64);
@@ -97,7 +97,7 @@ impl Livestock {
         if penalty <= self.penalty_charged {
             return;
         }
-        env.add_familiarity(u, (0.0 - (f64::from(penalty) - f64::from(self.penalty_charged))) as f32);
+        self.acquaintances = env.add_familiarity(u, (0.0 -(f64::from(penalty) - f64::from(self.penalty_charged))) as f32);
         self.penalty_charged = penalty;
     }
 
@@ -211,7 +211,7 @@ impl Livestock {
         if let Some(m) = p.handling_modifier {
             rate = (f64::from(rate) * (1.0 + f64::from(mathf::max(0.0, m)))) as f32;
         }
-        env.add_familiarity(p.player.user_id, delta_time * rate);
+        self.acquaintances = env.add_familiarity(p.player.user_id, delta_time * rate);
         self.track_trusted_nearby(env, cv, &p, d);
         self.try_adopt_home(env, cv, &p);
     }

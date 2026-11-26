@@ -11,7 +11,9 @@ use super::records::Records;
 pub struct Trace(Option<BufWriter<File>>);
 
 impl Trace {
-    pub fn open(dir: &Path, entry: &str) -> Self {
+    /// No `dir`: nothing is traced.
+    pub fn open(dir: Option<&Path>, entry: &str) -> Self {
+        let Some(dir) = dir else { return Self(None) };
         let path = dir.join(format!("{entry}.jsonl"));
         let f = std::fs::create_dir_all(dir).and_then(|_| File::create(&path));
         match f {
