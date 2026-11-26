@@ -364,7 +364,13 @@ Before the team data: 27/17, 7/4, 14/5.
     tools/locked.sh vanilla sh tools/vectors-run.sh`. The scenario tags the grown adults by net id
     (#4129-4131), which is fixed only while the scenario's spawns before them stay the same.
   - Regress sale values vs vanilla: out/livestock/salecheck.py <ab dir> out/regress (11/35 equal at
-    3f2872844). The rest differ in trust_progress (ours 0) and the Yield gene: next items.
+    3f2872844). The 24 unequal are capture gaps, not port gaps (2026-11-26): their sessions (hunt-2…15)
+    predate the herd pins. No `herd_familiar` → ours' trust stays 0 (vanilla's senses credit it); no
+    `livestock_cond` → TickCondition's health write stays pinned; no `ent`-tagged draws → an in-window
+    spawn's ServerInit rolls its own IsMale/name/genes (antihack3-vineterrain-s32 uid 38444: ours male
+    "Rickey" 0x029e66ab, vanilla "Marla" 0x050eb77b; the Yield gene follows). Only recap1 captures
+    (gather8-*) carry all three, and all 7 of their lines match. Raising the count needs those
+    sessions re-captured with the current tap.
 - No regress window fires either timer: tests/server/tests/livestock_timers.rs fires them directly.
 
 ## Queued capture: SpawnTick's SubFill calls (item 1, deferred)
