@@ -31,7 +31,7 @@ below: `+server.leveltransfer false`, `+rsf.query false`, `+server.queryport 280
 
 1. Start Rust from Steam (it launches `RustClient.exe` through the `Rust.exe` EAC wrapper), or
    start `RustClient.exe` directly: Facepunch's documented EAC-disabled mode, which joins only
-   non-EAC servers such as ours (the RenderDoc path, docs/client/FIDELITY.md § Vanilla client under
+   non-EAC servers such as ours (the RenderDoc path, docs/client/FIDELITY-RENDERDOC.md § Vanilla client under
    RenderDoc). Our Approved says encryption 0 and the server never speaks EAC.
 2. Main menu, press **F1**, type `client.connect 127.0.0.1:28015`, Enter.
 3. The client generates map 1000/12345 itself (no `levelUrl`); the first time this takes minutes.

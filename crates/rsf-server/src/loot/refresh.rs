@@ -120,7 +120,7 @@ fn resume_recorded(world: &mut World, e: Entity, saved: f32) -> bool {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else {
         return false;
     };
-    let rec = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| {
+    let rec = world.get_resource::<crate::gather::pins::SpawnPins>().filter(|_| crate::entity::id_pins::vanilla_rows(world, id)).and_then(|p| {
         let u = p.clocks.save_loot.get(&id.to_string())?.iter().find_map(|t| t.unsaved.filter(|u| u[2] == saved.to_bits()))?;
         Some((f32::from_bits(u[0]), f32::from_bits(u[1])))
     });

@@ -259,6 +259,29 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## ai9-wolves-pose: a pose-probed window (out/botfarm/gen2fsm-ai9p/r1)
+
+- hunt-bears.txt with scratchpad wolf-poses.toml (CircleDynamic/MoveToTarget OnStateUpdate). Wolf2
+  FSM ticks are 0.5 s apart (deltaTime ≈ 0x3f004c5a). 26144's 14 Approach ticks: ours' pose within
+  2 cm of Owner.transform, Agent.speed steps on the same ticks, Charge on the same tick. 26145 Howl →
+  Approach → Bark → Charge → Combo circle identical in time. First split: 26144 Hurt 65.84 (ours none).
+- So ai9-wolves' 26128 early Bark (3 ticks) is window-specific, not the Approach port.
+- Pinned at a0a800b43: 13/97 differ, 38 state≠, 10 causes; det-twice 0 DIFF of 10. Install
+  (create-only): out/gen2fsm/recap/install-ai9-wolves-pose.sh, stage out/gen2fsm/stage-pose.
+
+## Push 32: TargetInRange from Owner.transform; food pin through pinned_entity
+
+- host.rs `target_in_range` (84c31ef2e, 88443392d): position = `Host.transform_position`, the
+  Transform as the tick starts (place.rs writes the agent's pose after each agent tick); offset
+  still turns by the agent's rotation (ours keeps Track's mid-tick transform.rotation writes
+  there). A/B 15f8caf1d vs 88443392d: 0 DIFF of 230, statediff 0. Ours' transform = the agent's
+  last write at every FSM tick, so 26128's 1.5 s-early Bark stays.
+- detect.rs `pinned_food_immobile` → `entity::id_pins::pinned_entity` first (census, wave 252):
+  an id shifted onto another prefab keeps ours' body state. A/B ca49fd5f5 vs 92ec72de2: 0 DIFF of
+  230, statediff 0.
+- Bark gap next: a pose recapture with scratchpad wolf-poses.toml (CircleDynamic/MoveToTarget
+  OnStateUpdate: transform, Agent.speed/currentSpeed, randomAngle, burst offset, target pos).
+
 ## Push 31: food detection reads the food_immobile pin (466c9320d)
 
 - detect.rs `pinned_food_immobile`: on a window replay with tap rows for the id, vanilla's

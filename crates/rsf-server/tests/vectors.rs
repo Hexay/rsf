@@ -8,6 +8,10 @@
 //! instead of `data/vectors/server`. Fails listed in
 //! `data/vectors/server/<dir>/known.txt` (or the shared `server/known.txt`) are reported, not failed. No bench (truth, map or colliders
 //! missing) fails the test unless `RSF_VECTORS_ALLOW_NO_TRUTH=1`.
+//! `RSF_VECTORS_BASELINE=<abs status.json>` (a master wave's `RSF_VECTORS_STATUS`, out/vectors-baseline/<sha>.json; fixgate
+//! passes the merge base's) fails each fn that passes fewer vectors than there while it still has them: a pass turned
+//! fail-unmodelled or skip is a regression, though neither alone fails the test (livestock-familiar, 2026-11-26).
+//! A vector listed in known.txt excuses its lost pass, whatever its outcome now.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::BTreeMap;
@@ -63,6 +67,41 @@ fn known(root: &std::path::Path) -> BTreeMap<String, String> {
     }
     assert!(misplaced.is_empty(), "known.txt lines naming no vector of their dir (move or drop them): {misplaced:#?}");
     out
+}
+
+/// `<fn>: pass <a> → <b> …` per fn of `now` (status_json shape) that lost more passes than vectors since `base`,
+/// less its vectors `known.txt` lists (`excused`: fn → count not passing).
+fn regressions(base: &serde_json::Value, now: &serde_json::Value, excused: &BTreeMap<String, u64>) -> Vec<String> {
+    let n = |o: &serde_json::Value, k: &str| o.get(k).and_then(serde_json::Value::as_u64).unwrap_or(0);
+    let total = |o: &serde_json::Value| ["pass", "fail", "skip", "fail_unmodelled"].iter().map(|k| n(o, k)).sum::<u64>();
+    let Some(now) = now.as_object() else { return Vec::new() };
+    now.iter()
+        .filter_map(|(f, c)| {
+            let b = base.get(f)?;
+            let lost = n(b, "pass").saturating_sub(n(c, "pass"));
+            let removed = total(b).saturating_sub(total(c)) + excused.get(f).copied().unwrap_or(0);
+            (lost > removed).then(|| {
+                format!("{f}: pass {} → {} (now {} fail-unmodelled, {} skip, {} fail)", n(b, "pass"), n(c, "pass"), n(c, "fail_unmodelled"), n(c, "skip"), n(c, "fail"))
+            })
+        })
+        .collect()
+}
+
+#[test]
+fn regressions_count_passes_lost_while_vectors_remain() {
+    let base = serde_json::json!({ "A.a": { "pass": 6, "fail": 0, "skip": 0 }, "B.b": { "pass": 3, "fail": 0, "skip": 0 }, "C.c": { "pass": 2, "fail": 0, "skip": 0 } });
+    let now = serde_json::json!({
+        "A.a": { "pass": 0, "fail": 0, "skip": 0, "fail_unmodelled": 6 },
+        "B.b": { "pass": 1, "fail": 0, "skip": 0 },
+        "C.c": { "pass": 1, "fail": 0, "skip": 1 },
+        "D.d": { "pass": 0, "fail": 0, "skip": 4 },
+    });
+    let r = regressions(&base, &now, &BTreeMap::new());
+    assert_eq!(r.len(), 2, "{r:?}");
+    assert!(r[0].starts_with("A.a: pass 6 → 0 (now 6 fail-unmodelled"), "{r:?}");
+    assert!(r[1].starts_with("C.c: pass 2 → 1"), "{r:?}");
+    let listed = BTreeMap::from([("C.c".to_owned(), 1)]);
+    assert_eq!(regressions(&base, &now, &listed).len(), 1, "a known.txt vector excuses its lost pass");
 }
 
 /// xorshift Fisher–Yates: reproducible without a rand dependency.
@@ -132,4 +171,20 @@ fn server_vectors() {
     // std::io::stderr() bypasses libtest's capture: the summary shows without --nocapture
     _ = writeln!(std::io::stderr(), "vectors: {pass} pass, {kn} known, {skip} skip, {fu} fail-unmodelled, {} fail", unknown.len());
     assert!(unknown.is_empty(), "vector failures: {unknown:?}");
+    // a filtered run or a missing bench can't be judged against a full baseline
+    if let Ok(path) = std::env::var("RSF_VECTORS_BASELINE")
+        && port.bench_error().is_none()
+        && std::env::var_os("RSF_VECTORS").is_none()
+    {
+        let base: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        let mut excused: BTreeMap<String, u64> = BTreeMap::new();
+        for (k, o) in &rep.outcomes {
+            if !matches!(o, Outcome::Pass) && known.contains_key(k) {
+                *excused.entry(k.split_once(' ').map_or(k.as_str(), |(f, _)| f).to_owned()).or_default() += 1;
+            }
+        }
+        let lost = regressions(&base, &rep.status_json(), &excused);
+        _ = writeln!(std::io::stderr(), "vectors: {} fn(s) passing fewer vectors than baseline {path}", lost.len());
+        assert!(lost.is_empty(), "vector regressions against {path}:\n{}", lost.join("\n"));
+    }
 }

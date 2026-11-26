@@ -4,24 +4,8 @@ A probe records one call of a named function: its inputs, chosen state, and resu
 from the tap mod (Harmony, `tools/tap/src/Probe*.cs`); ours from rsf-server at the matching
 `/// port: Type.Method` function. The replay aligns the two streams per action and reports the
 first function whose record differs — where in the code we diverge, with the values.
-
-## Config: `data/probes.toml` (hand-written) / `data/probes.auto.toml` (generated)
-
-```toml
-[[probe]]
-fn = "Planner.HasLineOfSight"     # Type.Method, as in the decompile (nested types: Outer+Inner)
-args = ["deployPos"]              # parameter names to record; omit = all simple-typed params
-watch = ["player.eyes.position", "target.ray.origin"]   # member paths off `this`/params; another root = a member of `this` (`currentPopulation`, `name`)
-ret = true                        # record the return value
-tags = ["Admin.moderatorid"]      # `/// port:` tags naming this fn other than `fn` (ours looks up either)
-auto = true                       # generated: only `#[port]` functions record it on ours
-cap = 40                          # vanilla: records per second (wall; det runs: det clock, § Caps); 0/absent = no cap
-max = 24                          # vanilla: records per arm (§ Caps, passive capture); absent = no limit
-when = { ent = [24855], frames = "160-170", args = { amount = 5 } }   # § When
-stack = 4                         # record the caller chain (§ Stacks)
-callees = 1                       # / callers = N: arm the chain too (§ Call chains)
-```
-
+Config keys (`data/probes.toml` hand-written, `data/probes.auto.toml` generated), `stack`, size
+limits: docs/net/PROBES-CONFIG.md.
 `+rsf.probes <toml>` (ours) / `RSF_PROBES=<file>` (tap mod; `botfarm --probes`, `repro up --probes`)
 enable them; no config = off, zero cost. Botfarm and `repro run` pass the same file to the replay.
 
@@ -36,14 +20,6 @@ equals the value as the record writes it (floats as `"0x…"` bits, vectors as a
 call cannot tell (ours' `#[hit]` traces have no `ent`/prefab) fails. Code: `tools/tap/src/ProbeWhen.cs`,
 `crates/rsf-server/src/probe/when.rs`.
 
-## Stacks
-
-`stack = N` adds `"stack": [..]`, innermost caller first. Vanilla: managed frames past the patched
-fn as `Type.Method` (a patched caller by its original name, generics without arguments, a local
-function `<M>g__F|1_0` as `M.F`). Ours: the
-`#[hit]`/`#[port]` fns in flight (port tags = vanilla names; unported frames are absent), kept on a
-thread-local only while some armed spec has `stack` (off: one relaxed load per fn).
-
 ## Call chains
 
 `within = "Type.Method"` records a fn only while a call of that fn is in flight (vanilla: it must
@@ -55,8 +31,7 @@ arm every fn `rsre xref` names to depth N, each as its own probe: `ret`, the roo
 40) and `stack`, a callee `within` the root, and only `frames`/`t` of its `when`; engine types (`UnityEngine.`,
 `System.`, `Unity.`, `Facepunch.`), accessors, operators, ctors and generics are skipped. botfarm and
 `repro up --probes` expand on their own (cached in `out/botfarm/probes-expanded/`) and hand both
-sides the expanded file; for ours alone, `botfarm probes-expand IN [--out F]`. An unexpanded file
-is an error on both sides.
+sides the expanded file; for ours alone, `botfarm probes-expand IN [--out F]`. An unexpanded file is an error on both sides.
 
 ## Trace (`+rsf.trace <toml>`, ours)
 
@@ -70,7 +45,7 @@ resolution, `trace::flush`). Into `trace.jsonl` beside probe.jsonl. Separate fro
 its static; armed, only the named fns build records. The log line lists configured fns with no
 `#[hit]`/`#[port]`. Through the replay: `--server "+rsf.trace F"`. `probe/trace.rs`.
 - Nested types: tags keep `+` (`Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.
-  EvaluateInternal`). rsre's PortTags.cs still truncates there (ledger).
+  EvaluateInternal`).
 - `t` = ours' epoch (`+rsf.epoch`, replays 1800000000) + sim time; records of the boot frame all
   read exactly the epoch, later ones advance. `frame` is not recorded.
 
@@ -105,15 +80,6 @@ botfarm's slice offsets hold. A config that fails to parse keeps the current pro
 vanilla booted without `RSF_PROBES` too (NavTap's `RSF_TAP_NAV` stays load-only).
 `callees`/`callers` need expanding first: `botfarm repro run <script> --probes F` does it, sends
 the command, and keeps F for ours' replay and later runs. `ProbeArm.cs`.
-
-## Size limits
-
-`RSF_PROBE_MAX_MB` (default 1024) caps one window: the bytes since boot or the last `rsf.probes`
-re-arm, so a warm repro vanilla probes every new window afresh (big graphs over a long scenario need
-more: farming ≈ 3000). `RSF_PROBE_HARD_MB` (default 8192, never below the window cap) caps
-probe.jsonl over the whole process, for disk safety. A record over either is dropped
-(`probe-done.json`: `dropped`, `bytes` = the process's, `window_bytes` = this window's). Code:
-`tools/tap/src/ProbeTapOut.cs`.
 
 ## Caps
 
@@ -218,7 +184,7 @@ dispatch offset), moves over first: `tools/replay/src/probe_carry.rs`.
 - Unseen: vanilla records on an animal or corpse its pinned bites/eats name but neither the save
   nor any pin holds (fights no client saw; ours skips them: docs/server/ANIMALS.md § Pins) stay
   in the comparison, unpaired and counted (`multi_pins::unseen`); an action whose first differing
-  call is one gets cause `unseen animal fight (<fn>)`, not `probe <fn>` (hunt-11: ~180).
+  call is one gets cause `unseen animal fight (<fn>)`, not `probe <fn>`.
 - `ent` and entity-valued numbers compare through the replay's id remap (vanilla's id → ours):
   the slot member's, else any member's (`probe_report::ours_id`); an entity no message named (a
   gun ticking, a shell) is matched by prefab and position as it leaves a view or at the end
@@ -257,9 +223,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
   skips it, rule in crates/rsf-vectors/src/killed.rs); a save that throws (a probe before
   ServerInit: `LivestockAnimal.Save` reads `timers`, set in ServerInit) records
   `"save_error":"<exception type>"`, no save, so the bench spawns that node from `prefabID` or skips
-  it; before 2026-11-23 the throw escaped the probe into vanilla (the cow stalled the FSM queue);
-  probes and RandTap record nothing while it saves). With `save`, `state` lists only fields the save
-  lacks. rsf-server's `data/vector-probes/server/<system>.toml` are generated:
+  it; probes and RandTap record nothing while it saves). With `save`, `state` lists only fields the
+  save lacks. rsf-server's `data/vector-probes/server/<system>.toml` are generated:
   `replay probes-gen --vectors <system>` (an auto-property's `<X>k__BackingField`, read through
   `get_X`, counts as a field: rsre `MethodFacts.IsAutoBacking`).
 - Args: an `RPCMessage` param records `{"player": <net id>, "read": "<base64 of the unread stream>"}`
@@ -275,7 +240,7 @@ offline in milliseconds (no vanilla, no replay, no gate).
   data/vectors/server/npc-networking-net (botfarm repro, bigmap herd).
 - Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,save,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
-  `cap` writes `{"skip":true}` so nesting survives (the replay drops those). § Size limits.
+  `cap` writes `{"skip":true}` so nesting survives (the replay drops those). PROBES-CONFIG.md § Size limits.
 - Capture: `tools/vectors-run.sh` (`SYSTEM=electricity`, `task vectors:capture`, under the vanilla
   lock) runs `data/scenarios/<system>.txt` on a deterministic vanilla (research/determinism-spike.md)
   with the tap's scenario commands (`rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]`, `rsf.wire`,
@@ -331,5 +296,5 @@ The same scenario on ours and on deterministic vanilla, end states diffed direct
 <rustWattSeconds bits>` per live tagged IO entity. Vanilla: `OUT=out/io-world2 FRAMES=2600
 RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-2600 RSF_SCENARIO=$(realpath data/scenarios/electricity.txt)
 tools/locked.sh vanilla sh tools/determinism-run.sh`; ours + diff: `task io:world`
-(`tests/io_world.rs`, the scenario at 1/32 s frames on vanilla's net ids, the census filling the
+(`crates/rsf-server/tests/server/tests/io_world/`, the scenario at 1/32 s frames on vanilla's net ids, the census filling the
 shared stream so invoke jitter is vanilla's; `RSF_IO_WORLD` = another server.log).

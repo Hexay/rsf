@@ -24,6 +24,10 @@ No tooling line is running. Pick from the queue only when a port or a blocked me
 4. Vector harness gaps: live `this` = first FindObjectOfType only (no all-of-type selector); no per-row entity
    spawn (`this = { spawn = prefab }` + reset) for MortarOracle-style oracles.
 5. tools/replay/src/main.rs is over 300 lines: split.
+6. Sense-memory recapture (from fix-tapprobe): the old Target vectors (GetEyeTransform ×3 incl. Wolf2,
+   NPCNetworking.Tick #4784) predate the sense keys: recapture with npc-networking.toml beside wolves/bears.
+   `replay probes-gen --vectors npc-networking` drops observer/observerResolved and resets cap (the toml was
+   hand-edited with only the include.txt keys).
 
 ## Parked (hunt tooling; pick up only for a merge-blocking regression)
 
@@ -44,5 +48,9 @@ No tooling line is running. Pick from the queue only when a port or a blocked me
   differ across sides (ours `rate` vs vanilla `fRate`): `when.args` is per side.
 - Ours' FSM labels may not equal vanilla's `FSMStateBase.Name` (rsf-ai `WaitForNavmesh` vs `WaitForNavMesh`).
 - Vanilla watch samples after ServerMgr.Update: expect ±1 frame.
+- A killed rustc can leave a librsf_server rlib with undefined `anon.*.llvm` symbols:
+  `cargo clean -q -p rsf-server --profile sim`.
+- A fresh boot's livestock start at conditionUnsentHealth 0 with no GrazedCells: a window needs a warm daytime
+  window before it (`console env.time 10`, `box`, `wait 240000`).
 - Regress cache key hashes every `RSF_*` var (less RSF_REGRESS_KEEP/RSF_COVERAGE); `RSF_REGRESS_SERVER` adds
   server args to regress replays.

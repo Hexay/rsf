@@ -10,7 +10,7 @@ use crate::clocks::pins::{Tick, vec3};
 use crate::entity::invoke::Invoke;
 use crate::entity::net_cached::with_query;
 use crate::entity::saved::LimitNetworking;
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::entity::{NetIndex, Networkable, Transform};
 use crate::math::Vec3;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
@@ -50,7 +50,7 @@ fn is_area(world: &World, e: Entity) -> bool {
 /// port: DepletedArea.KillMe — a recorded run on net id `id`.
 #[crate::probe::hit]
 pub fn kill_pinned(world: &mut World, id: u64) {
-    match world.resource::<NetIndex>().0.get(&NetId(id)).copied() {
+    match crate::entity::id_pins::pinned_entity(world, id) {
         Some(e) if is_area(world, e) => crate::entity::kill::kill(world, e),
         _ => tracing::debug!("pins: depleted area {id} to kill is not ours"),
     }

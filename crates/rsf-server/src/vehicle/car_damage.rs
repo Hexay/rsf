@@ -154,7 +154,7 @@ pub(super) fn module_hurt(world: &mut World, module: Entity, info: &mut HitInfo)
 /// car and not transfer protected, then base Hurt. Both need the world, so the port only says
 /// which ran; they run after it in its order (nothing follows them in the port).
 #[crate::probe::hit]
-fn vehicle_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
+pub(crate) fn vehicle_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
     let id = world.get::<Networkable>(module).map_or(0, |n| n.id.0);
     let (mut car, mut base) = (None, false);
     rsf_vehicle::modular_inventory::module_hurt(&mut super::engine::env::WorldEnv::new(world, module), id, |_, c| car = Some(c), |_| base = true);
@@ -184,7 +184,7 @@ fn hit_of(world: &World, info: &HitInfo) -> (Vec<f32>, Option<u64>, bool, rsf_ve
 /// death counter is the car's `Engine` one (written back while dead: a live car's propagated
 /// kill sets `death_time` itself, `car_on_died`).
 #[crate::probe::hit]
-fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &HitInfo) {
+pub(crate) fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &HitInfo) {
     let (Some(car_id), Some(module_id)) = (crate::farming::net_id(world, car), crate::farming::net_id(world, hurt_module)) else { return };
     let dead = is_dead(world, car);
     let death = world.get::<super::engine::Engine>(car).map(|en| en.0.car.death);
@@ -199,7 +199,7 @@ fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &H
 
 /// port: VehicleModuleStorage.Hurt — `TrySpawnExplosion`, then BaseVehicleModule's.
 #[crate::probe::hit]
-fn storage_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
+pub(crate) fn storage_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
     super::crude_explosion::try_spawn_explosion(world, module, info);
     vehicle_module_hurt(world, module, info);
 }

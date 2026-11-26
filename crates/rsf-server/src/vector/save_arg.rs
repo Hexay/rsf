@@ -22,11 +22,21 @@ const BENCH_CONN: u64 = 1 << 62;
 
 thread_local! {
     static MSG_OUT: RefCell<Option<Vec<u8>>> = const { RefCell::new(None) };
+    static CHAIN_OUT: RefCell<Option<Vec<u8>>> = const { RefCell::new(None) };
 }
 
 /// The msg the port's call handed back, cleared for the next vector.
 pub fn take_msg() -> Option<Vec<u8>> {
     MSG_OUT.with(|m| m.borrow_mut().take())
+}
+
+/// A whole save of `this` the call made itself (an emitted Save body), in place of [`chain_msg`].
+pub fn put_chain_msg(bytes: Vec<u8>) {
+    CHAIN_OUT.with(|m| *m.borrow_mut() = Some(bytes));
+}
+
+pub fn take_chain_msg() -> Option<Vec<u8>> {
+    CHAIN_OUT.with(|m| m.borrow_mut().take())
 }
 
 fn viewer_id(info: &Map<String, Value>) -> Option<Option<u64>> {
