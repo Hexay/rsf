@@ -54,11 +54,7 @@ pub fn end_call(world: &mut World, site: &str) {
 }
 
 /// `f` as one vanilla call of `site`, recorded iff it draws (untagged sites): `Draws::begin_span`.
-/// Fresh boots only: a window's loot calls keep their old pin pairing (social2-lootcountdowns-s23).
 pub fn with_span<R>(world: &mut World, site: &str, f: impl FnOnce(&mut World) -> R) -> R {
-    if !crate::determinism::start::boots_fresh(world) {
-        return f(world);
-    }
     if let Some(mut d) = world.get_resource_mut::<Draws>() {
         d.begin_span(site);
     }

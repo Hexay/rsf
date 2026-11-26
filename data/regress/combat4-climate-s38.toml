@@ -23,11 +23,11 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 52
+max_differ = 55
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 8
-max_state_diffs = 227
+max_state_diffs = 232
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -133,7 +133,6 @@ absent = [
     "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: ClanManager.Server_CreateRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -149,6 +148,7 @@ causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: ClanManager.Server_GetClan: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra spawn bandage.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra spawn calfmale @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -174,11 +174,13 @@ causes = [
     "VoiceData missing destroy junkpile_j @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ ballistagun.static.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc doplace missing destroy junkpile_g @ building_planner.entity: -",
+    "rpc droprpc extra spawn bandage.entity @ community: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc itemcmd missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy junkpile_a @ -: MoveItem: no item #",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no container #",
     "rpc onprojectileattack missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_openloot missing destroy junkpile_d @ codelockedhackablecrate_oilrig: -",
     "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: player hurt: # type # health # [player #]",
@@ -199,4 +201,5 @@ accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1706→1714 (+guitar/bow/waterbottle, -hatchet held entities) — let through: state≠ 1714>1706",
     "the 1e30 bot now dies as in vanilla (ValidBounds), so its later life pairs: probes paired 41->3684, unequal 0->539 (mostly ballista aim/clipping ulps); differ 110->82, unmapped 18->3, state 1714->1055 — let through: probes≠ 539>0",
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 58>57; cause back: ConsoleCommand missing destroy stag @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
+    "PopulateLoot spans in windows (37b7b4e5a): ours' ids shift by one from loot held entities; a bandage now takes calf 45201's pinned pose — let through: differ 55>52; state≠ 232>227; cause back: rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
 ]
