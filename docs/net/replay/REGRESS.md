@@ -42,7 +42,8 @@ animals. `run` marks such an entry `WARN` and refuses `--accept` on it (`entry::
 the flag instead; `regress pin … --live` sets it and refuses such a capture. No entry runs live
 without the records since fix-ai9.
 `RSF_REGRESS_SERVER='+rsf.trace F'` adds server args to every entry's replay (a trace on a
-filtered run; part of the cache key like every `RSF_*` var).
+filtered run; part of the cache key like every `RSF_*` var). An entry's own `server = ["+rsf.wolf.live 1"]`
+under `[replay]` goes after it (ai9-wolves gates its wolves this way).
 `RSF_REGRESS_TRUTH=<dir>` replays every entry on a staged truth dump (a truth run's impact before
 it replaces out/truth).
 
