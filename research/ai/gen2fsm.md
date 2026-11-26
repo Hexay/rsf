@@ -259,6 +259,33 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## 26128 Bark 1.5 s early (ai9-wolves): time-boxed, open
+
+What the run shows (debug run 2026-11-26, sight inputs logged per stag; vanilla has state-entry rows only):
+- Both servers spawn 26128 at 26.023 (a = window time) and enter Approach at 29.565 with the same pose, target 26116.
+  Bark (target 26118) is at 41.067 in vanilla and 39.568 in ours. Ours switches 26116 → 26118 at the 35.04 targeting
+  tick, the first one past the 5 s cooldown.
+- 26116's memory entry has LKP = origin in ours. The first tick has dt 0 (`_lastTickTime` defaults to now), so clarity
+  stays below 1 and UpdateVisibility L198 never sets the LKP. The howl payload's `TrySetTarget` touches no status.
+  Vanilla's code takes the same path.
+- `GetEyeTransform` therefore turns the eye toward (0, size_y, 0), about 27° off the body. 26116 sits about 1° off the
+  body yaw at d 50-54 m (a 32-35), so it falls outside the long rectangle's 3 m width. `in=false` every tick.
+
+Ruled out:
+- Targeting grid phase and spacing (exact on tgt-t1).
+- Score terms (exact on tgt-t1).
+- Occlusion (no raycast for non-players).
+- The far LKP distances (exact).
+- The view-cone and target-down stubs (TigerFSM only).
+
+Open: vanilla's wolf yaw and eye during Approach between 29.565 and 41.067. If vanilla's yaw differs by about 25°,
+26116 enters its rectangle and its timeNotVisible resets, so the 35.04 switch doesn't happen. Closing it needs a capture
+with Approach pose rows (the ai9-wolves-pose probe set) on this window.
+
+- Frog 12656 (ai9-wolves, from the coordinator): in ours it takes damage, is at health 15 at the end save and is killed at
+  frame 25612. In vanilla it enters Deactivate at 24.14 s and keeps full health (60). Check whether a wolf hits it
+  (targeting).
+
 ## Push 33: TickTargeting scores every aware entity; tiger view-cone and target-down guards
 
 - f489bbf8f: `Senses::tick_targeting` scores every aware entry. Vanilla `SenseComponent.TickTargeting`
