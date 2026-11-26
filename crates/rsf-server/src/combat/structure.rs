@@ -21,7 +21,8 @@ use crate::truth::{Prefabs, Protections};
 
 /// port: BuildingBlock.Hurt → BaseCombatEntity.Hurt for any non-player combat entity. Under
 /// `server.pve` a player hitting a block takes the damage instead; a siege gun on its Ballista
-/// passes the hit on (`vehicle::ballista::damage::hurt_owner`). No wallpaper or tutorials.
+/// passes the hit on (`vehicle::ballista::damage::hurt_owner`); a BaseVehicle's goes through
+/// `vehicle::car_damage::base_vehicle_hurt`. No wallpaper or tutorials.
 #[crate::probe::hit]
 pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if let Some(owner) = crate::vehicle::ballista::damage::hurt_owner(world, e) {
@@ -68,7 +69,13 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
         crate::animal::brain::on_livestock_hurt(world, e, info);
     }
     crate::vehicle::balloon_equip::note_balloon_damage(world, e, info);
-    if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {
+    let vehicle = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is("BaseVehicle"));
+    let died = if vehicle {
+        crate::vehicle::car_damage::base_vehicle_hurt(world, e, info)
+    } else {
+        base_hurt(world, e, info, |w, i| scale_damage(w, e, i))
+    };
+    if died && die(world, e) {
         return Outcome::Died;
     }
     // SiegeTower.Hurt: a dead door's Hurt returns at once (`is_dead`).
