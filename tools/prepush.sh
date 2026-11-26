@@ -61,7 +61,8 @@ deps=$(jq -r '.packages[] | .name + " " + ([.dependencies[]|select(.path!=null)|
 if [ $all = 1 ]; then
   pk=$gate
 else
-  touched=$(git diff --name-only origin/master...HEAD | while read -r f; do
+  # docs-only paths map to no crate (a README edit put rsf-game, which buildbox can't build, in the set)
+  touched=$(tools/docs-only.sh --code "$(git merge-base origin/master HEAD)" HEAD | while read -r f; do
     while read -r d n; do [[ $f == "$d"/* ]] && echo "$n"; done <<<"$dirs"; done | sort -u)
   # Close over reverse dependencies inside the gate set: a changed API breaks its dependents.
   # space-joined: the `" $pk "` membership tests below miss newline-separated names
@@ -84,8 +85,8 @@ echo "packages: ${pk:-none}" | tr '\n' ' '; echo
 [ $dry = 1 ] && exit 0
 t=$(date +%s)
 if [ -n "$pk" ] && [ $quick = 1 ]; then
-  # buildbox first (a local slot only while it is down); a second rcargo in one hold is re-entrant
-  RBUILD_PREFER=remote-only LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
+  # a second rcargo in one hold is re-entrant
+  RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
     tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1 || exit 12
     tools/rcargo.sh build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
   rc=$?
@@ -95,8 +96,7 @@ if [ -n "$pk" ] && [ $quick = 1 ]; then
     *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
   esac
 elif [ -n "$pk" ]; then
-  # The gate's own cargo stage over $pk, one buildbox hold (a local slot only while it is down); RBUILD_JOBS=6 (buildbox cap).
-  PKGS="$flags" RBUILD_JOBS=6 RBUILD_PREFER=remote-only LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
+  # The gate's own cargo stage over $pk in one hold: the first free slot, buildbox's first; RBUILD_JOBS=6 (buildbox cap).  PKGS="$flags" RBUILD_JOBS=6 RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
   echo "prepush PASS"
