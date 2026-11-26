@@ -87,7 +87,7 @@ impl LifeEnv for WorldEnv<'_> {
         super::grow::adult_form(self.world, self.e).is_some()
     }
     fn grow_into_adult(&mut self) -> bool {
-        self.writes && super::grow::grow_into_adult(self.world, self.e)
+        self.writes && super::grow::grow_into_adult(self.world, self.e).is_some()
     }
     fn set_gait_penalty(&mut self, _v: i32) {}
     fn set_roam_home_radius_scale(&mut self, _v: f32) {}
