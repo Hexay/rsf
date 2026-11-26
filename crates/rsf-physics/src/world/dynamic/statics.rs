@@ -27,7 +27,7 @@ impl DynamicSet {
         !self.moves.is_empty()
     }
 
-    /// port: BVHPruner::updateObjectsAndInflateBounds (UnityPlayer.so 26139947 0x1f90d10) as one
+    /// BVHPruner's updateObjectsAndInflateBounds (UnityPlayer.so 26139947 0x1f90d10) as one
     /// transform sync (the next query, `autoSyncTransforms`, or the step) runs it: each moved collider
     /// once, at its last bounds, in creation order (tools/truth MoveOrderOracle; PHYSICS.md § Exact ties).
     /// TODO(exact): vanilla's order is its pool's, which a swap-remove may reorder.
