@@ -10,7 +10,6 @@ use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAcquaintanc
 use super::husbandry::trust;
 use crate::clocks::pins::Tick;
 use crate::entity::saved::Restored;
-use crate::entity::{NetId, NetIndex};
 use crate::gather::pins::SpawnPins;
 use crate::math::mathf;
 
@@ -222,7 +221,7 @@ pub fn add_at(world: &mut World, e: Entity, user: u64, seconds: f32, now: f32) {
 /// Pinned AddFamiliarity: the senses' credit (`other` = the player, `dt` = the seconds) at
 /// vanilla's `Time.time` `at`.
 pub fn add_pinned(world: &mut World, id: u64, at: f32, tick: &Tick) {
-    let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
+    let Some(e) = crate::entity::id_pins::pinned_entity(world, id) else { return };
     let (Some(user), Some(seconds)) = (tick.other, tick.dt()) else { return };
     add_at(world, e, user, seconds, at);
 }
@@ -245,7 +244,7 @@ pub fn tick(world: &mut World, e: Entity, at: f32, dt: f32) {
 
 /// Pinned: vanilla built `id`'s save cache now (`save_pose`): its acquaintances as of now.
 pub fn cache(world: &mut World, id: u64) {
-    let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
+    let Some(e) = crate::entity::id_pins::pinned_entity(world, id) else { return };
     if let Some(mut f) = world.get_mut::<Familiarity>(e) {
         f.cached = Some(f.saved());
     }

@@ -11,7 +11,7 @@ use super::ore_spot::HotspotOwner;
 use super::pins::SpawnPins;
 use super::tree::TreeState;
 use crate::entity::invoke::Invoke;
-use crate::entity::{NetId, NetIds, NetIndex, spawn};
+use crate::entity::{NetId, NetIds, spawn};
 use crate::math::Vec3;
 use crate::sim::SimTime;
 
@@ -55,7 +55,7 @@ struct Node {
 }
 
 fn node_entity(world: &World, uid: u64) -> Option<Entity> {
-    world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
+    crate::entity::id_pins::pinned_entity(world, uid)
 }
 
 /// Startup (`populate::pinned::init`): the spots, linked, and the bonus counts.
