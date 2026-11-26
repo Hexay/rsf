@@ -60,6 +60,7 @@ pub mod spawned;
 pub mod track;
 pub mod track_pins;
 pub mod track_sends;
+mod velocity_vector;
 pub mod update;
 pub mod vine;
 pub mod waterwheel;
