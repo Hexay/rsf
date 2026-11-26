@@ -114,7 +114,13 @@ impl Body {
             self.set_cmass_local_pose(Pose { q: Quat::IDENTITY, p: com });
             return Ok(());
         }
-        let (m, diag, q, p) = super::mass::set_mass_and_update_inertia(&shapes, self.physx_mass(), Some(com))?;
+        let g = self.global_pose();
+        let actor = || {
+            let local = shapes.iter().map(|s| (&s.geom, s.local.q, s.local.p));
+            let bounds = super::bounds::actor_world_bounds(g.q, g.p, local, 1.01).ok_or("getWorldBounds: a shape has no bounds")?;
+            Ok(super::mass_aabb::Actor { bounds, q: g.q, p: g.p })
+        };
+        let (m, diag, q, p) = super::mass::set_mass_and_update_inertia(&shapes, self.physx_mass(), Some(com), actor)?;
         self.set_mass(m);
         self.set_mass_space_inertia_tensor(diag);
         self.set_cmass_local_pose(Pose { q, p });

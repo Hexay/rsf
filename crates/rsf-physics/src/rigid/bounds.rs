@@ -4,7 +4,7 @@
 
 use std::ops::{Add, Mul, Neg, Sub};
 
-use crate::{Quat, Vec3, v3};
+use crate::{Quat, Vec3, quat, v3};
 
 /// A shape's geometry as `computeBounds` reads it (the types a car body carries).
 #[derive(Debug, Clone, PartialEq)]
@@ -207,4 +207,46 @@ pub fn world_bounds(geom: &Geom, q: Quat, p: Vec3, inflation: f32) -> Option<(Ve
             Some((out(lanes(|i| c[i] - e[i])), out(lanes(|i| c[i] + e[i]))))
         }
     }
+}
+
+/// `actorPose · localPose` (`PxTransform::transform`: `PxQuat` operator*, `PxQuat::rotate`) under FTZ.
+fn pose_mul(aq: Quat, ap: Vec3, bq: Quat, bp: Vec3) -> (Quat, Vec3) {
+    let (ax, ay, az, aw) = (Fz(aq.x), Fz(aq.y), Fz(aq.z), Fz(aq.w));
+    let (bx, by, bz, bw) = (Fz(bq.x), Fz(bq.y), Fz(bq.z), Fz(bq.w));
+    let q = [
+        aw * bx + bw * ax + ay * bz - by * az,
+        aw * by + bw * ay + az * bx - bz * ax,
+        aw * bz + bw * az + ax * by - bx * ay,
+        aw * bw - ax * bx - ay * by - az * bz,
+    ];
+    let v = vz(bp);
+    let (vx, vy, vz_) = (Fz(2.0) * v[0], Fz(2.0) * v[1], Fz(2.0) * v[2]);
+    let w2 = aw * aw - Fz(0.5);
+    let dot2 = ax * vx + ay * vy + az * vz_;
+    let r = [
+        vx * w2 + (ay * vz_ - az * vy) * aw + ax * dot2,
+        vy * w2 + (az * vx - ax * vz_) * aw + ay * dot2,
+        vz_ * w2 + (ax * vy - ay * vx) * aw + az * dot2,
+    ];
+    let p = vz(ap);
+    (quat(q[0].0, q[1].0, q[2].0, q[3].0), out(lanes(|i| r[i] + p[i])))
+}
+
+/// Native NpRigidDynamic::getWorldBounds (vfunc +0x50, 0x1ebcbd0 → NpShapeManager::getWorldBounds 0x1ed68b0), all
+/// under PX_SIMD_GUARD: from PxBounds3::empty(), each shape's `computeBounds` at `actor · local` (inflation 1)
+/// joined by minss/maxss with the running bounds first, then centre `(min+max)·0.5` ± `((max−min)·0.5)·inflation`.
+/// `None` when a shape has no bounds (a tight convex mesh without vertices).
+pub fn actor_world_bounds<'a>(actor_q: Quat, actor_p: Vec3, shapes: impl IntoIterator<Item = (&'a Geom, Quat, Vec3)>, inflation: f32) -> Option<(Vec3, Vec3)> {
+    let big = f32::from_bits(0x7e7f_ffff);
+    let (mut lo, mut hi) = ([Fz(big); 3], [Fz(-big); 3]);
+    for (geom, q, p) in shapes {
+        let (wq, wp) = pose_mul(actor_q, actor_p, q, p);
+        let (mn, mx) = world_bounds(geom, wq, wp, 1.0)?;
+        let (mn, mx) = (vz(mn), vz(mx));
+        lo = lanes(|i| lo[i].min(mn[i]));
+        hi = lanes(|i| hi[i].max(mx[i]));
+    }
+    let c = lanes(|i| (lo[i] + hi[i]) * Fz(0.5));
+    let e = lanes(|i| ((hi[i] - lo[i]) * Fz(0.5)) * Fz(inflation));
+    Some((out(lanes(|i| c[i] - e[i])), out(lanes(|i| c[i] + e[i]))))
 }

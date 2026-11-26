@@ -44,6 +44,9 @@ pub struct Replay {
     /// Ours' frames on vanilla's recorded frame times (`+rsf.framegrid 1`; docs/net/replay/SESSIONS.md § Frame grid).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub frame_grid: bool,
+    /// The entry's own server args, joined by spaces after `RSF_REGRESS_SERVER`'s (`["+rsf.wolf.live 1"]`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub server: Vec<String>,
     /// A checkpoint entry (`checkpoint.rs`): the store's save it opens from (else `window.sav`),
     /// the end save (else `window.end.sav` when pinned) and its marker.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -185,5 +188,17 @@ mod tests {
         assert_eq!(super::default_area("combat2-eats-s18"), "combat");
         assert_eq!(super::default_area("world-paint"), "world");
         assert_eq!(super::default_area("solo"), "solo");
+    }
+
+    // the cache key hashes the serialized `[replay]`: an entry without `server` keeps its key
+    #[test]
+    fn server_args_parse_and_an_absent_list_serializes_as_before() -> Result<(), String> {
+        let base = "from_mark = \"a\"\nto_mark = \"b\"\nmap = \"m\"\nmoderators = []\n";
+        let r: super::Replay = toml::from_str(base).map_err(|e| e.to_string())?;
+        assert!(r.server.is_empty());
+        assert!(!toml::to_string(&r).map_err(|e| e.to_string())?.contains("server"));
+        let r: super::Replay = toml::from_str(&format!("{base}server = [\"+rsf.wolf.live 1\"]\n")).map_err(|e| e.to_string())?;
+        assert_eq!(r.server, ["+rsf.wolf.live 1"]);
+        Ok(())
     }
 }

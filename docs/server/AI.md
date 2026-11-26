@@ -50,7 +50,7 @@ Surprised) and its target guards' bodies, the `isScientist` eye-facing rotation;
   and capped at 1 %. The capture had no players: the LOS/player paths are unchecked.
 - **Window oracle** (`replay aicmp`, § Trace and mid-life restore): ours' live brains against a
   repro window's vanilla state entries (regress `ai5-roam`, `ai5-roam-warm`, `ai6-roam`, `ai7-roam`
-  (first with the senses target `other`), `ai8-*`, `ai9-bears` (bear deaths); `regress pin … --live`; script
+  (first with the senses target `other`), `ai8-*`, `ai9-bears` (bear deaths), `ai9-wolves` (Wolf2 combat, CircleDynamic); `regress pin … --live`; script
   data/repro/animals.txt; needs this branch's tap, `TAP_BIN=out/tap-bin/<own>`).
 - **Nav oracle** (`cargo test -p rsf-nav --test oracle`): vanilla's `RustNavmesh` calls, recorded
   by tools/tap `NavTap.cs` (`RSF_TAP_NAV=1`). At the det start frame `NavTileTap.cs` saves the

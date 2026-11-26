@@ -212,6 +212,10 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
     if bn.group == LIMBO_GROUP || (info.is("HeldEntity") && !npc_held) {
         ent.insert(LimitNetworking);
     }
+    // Gotcha: the load runs before `Prefabs` is a resource, so `insert_prefab_global_broadcast`'s hook misses here.
+    if super::regroup::prefab_global_broadcast(info) {
+        ent.insert(super::groups::GlobalBroadcast);
+    }
     if super::colliders::root_body(info) {
         ent.insert(super::colliders::RootBody);
     }
