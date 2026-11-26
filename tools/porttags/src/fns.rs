@@ -37,7 +37,8 @@ pub struct FileFns {
     pub fns: Vec<FnItem>,
     /// Named non-fn items (struct, enum, const, static, type, trait) and struct fields.
     pub items: Vec<(String, (usize, usize))>,
-    /// `#[cfg(test)]` items, `use` and `mod x;` lines: changes there never move a replay by themselves.
+    /// `#[cfg(test)]` items and `mod x;` lines: changes there never move a replay by themselves. Not `use`
+    /// lines: a changed import can rebind which fn a name calls.
     pub inert: Vec<(usize, usize)>,
 }
 
@@ -178,9 +179,6 @@ impl<'a> Visit<'a> for FileFns {
         visit::visit_item_impl(self, i);
     }
 
-    fn visit_item_use(&mut self, i: &'a syn::ItemUse) {
-        self.inert.push(lines(i.span()));
-    }
 
     fn visit_item(&mut self, i: &'a syn::Item) {
         use syn::Item as I;
