@@ -77,7 +77,12 @@ internal static class EmitCommand
     /// <summary>A value the vector harness decodes as an arg and records as a return (its `kinds`).</summary>
     private static bool Decodable(Rt rt) => rt is Rt.Ref or Rt.Bool or Rt.F32 or Rt.Vec3 or Rt.Quat || RustTy.IsInt(rt);
 
-    private static string ArgTy(IType t) => t is ByReferenceType ? "ByRef" : RustTy.Of(t) is var rt && Decodable(rt) ? rt.ToString() : "Unsupported";
+    /// <summary>A reference arg the harness decodes as a value, not a net id: its own kind.</summary>
+    private static readonly Dictionary<string, string> ValueRefs = new() { ["HitInfo"] = "Hit" };
+
+    private static string ArgTy(IType t) => t is ByReferenceType ? "ByRef"
+        : ValueRefs.TryGetValue(t.FullName, out var k) ? k
+        : RustTy.Of(t) is var rt && Decodable(rt) ? rt.ToString() : "Unsupported";
 
     /// <summary>The value types emitted code names (DESIGN.md § Values).</summary>
     public const string ValueImports = "#[allow(unused_imports)] use rsf_physics::{Vec3, Quat};\n#[allow(unused_imports)] use rsf_unity::unity::{Vec2, Ray, Bounds, Matrix4x4};\n";

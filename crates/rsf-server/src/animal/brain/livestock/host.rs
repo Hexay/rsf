@@ -58,6 +58,12 @@ pub(crate) struct Ls {
     pub anim: Option<rsf_ai::animal::env::MontageId>,
     /// The last hit's `HitInfo`: the trigger's `FSMPayload.hitInfo` (the shadow's payload is `()`).
     pub hit: Option<rsf_ai::livestock_fsm::Hit>,
+    /// The world's familiarity as of `lend`, credited by this tick's AddFamiliarity calls so its
+    /// later TrustOf reads see them; `credits` (user, seconds, `Time.time`) replay them on the world.
+    pub fam: crate::livestock::familiarity::Familiarity,
+    pub credits: Vec<(u64, f32, f32)>,
+    /// Mate calls from the sense tick's OnPlayerSensed (TryDefendSensedPlayer), run after the tick.
+    pub sensed_calls: Vec<super::defence::MateCall>,
     /// The shadow's `Ai` for sense facts when the world has none (mod.rs `Shadow::ai`).
     pub ai: Option<std::sync::Arc<super::super::Ai>>,
     pub w: WorldRef,

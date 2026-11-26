@@ -256,6 +256,14 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
     --reset --seed 1` on the private clone (out/botfarm/car-sim/r1). 24 RHIB vectors replace passive-gather's 18,
     whose pre lacked the velocity; their 18 known lines are dropped.
   - Bench: GetLocalVelocity 24/24 pass. Full: 2437 pass, 305 known, 506 skip, 54 fail-unmodelled, 0 fail.
+- Push 11: the d2 (c) harness (§ d2 (c)); test only, no runtime change.
+- Push 12 (emit finder: 53 emitted vectors unbound at `BaseVehicle.Hurt(HitInfo)`).
+  - Vanilla BaseVehicle.cs:829: `DoExplosionForce(info)`, then `base.Hurt(info)`.
+  - Ours: car_damage.rs `base_vehicle_hurt` (rsf_vehicle `vehicle_hurt` over mount_env, then BaseCombatEntity.Hurt).
+    BaseVehicleModule.Hurt's base call goes through it. mount_env `body_kinematic` answers `None` for no `rigidBody`
+    before its modular-car check (a module has none, so its DoExplosionForce exits there).
+  - Not routed yet: a non-module BaseVehicle's own hit still takes combat::structure::hurt.
+  - Vector-Skip: no BaseVehicle.Hurt capture; every BaseVehicleModule.Hurt vector runs it (the non-virtual base call).
 
 ## d2 (live `Car::body`)
 
