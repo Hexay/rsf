@@ -12,6 +12,7 @@ pub mod car_live;
 pub mod car_sync;
 pub mod car_damage;
 mod car_damage_vector;
+pub mod vehicle_hurt;
 pub(crate) mod car_pose_vector;
 pub mod catapult;
 pub mod climb;

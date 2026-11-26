@@ -220,11 +220,11 @@ fn engine_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
 }
 
 /// port: ModularCar.PropagateDamageToModules(HitInfo,float,float,BaseVehicleModule) — rsf_vehicle's
-/// over `engine::modular_env`; `car_module_hurt` reaches it there, this is its vector entry.
+/// over `engine::modular_env`; `car_module_hurt` reaches it there, `ModularCar.Hurt` here.
 #[crate::probe::hit]
-fn propagate_damage_to_modules(world: &mut World, car: Entity, info: &HitInfo, min_propagation_percent: f32, max_propagation_percent: f32, ignore_module: Entity) {
+pub(super) fn propagate_damage_to_modules(world: &mut World, car: Entity, info: &HitInfo, min_propagation_percent: f32, max_propagation_percent: f32, ignore_module: Option<Entity>) {
     let Some(car_id) = crate::farming::net_id(world, car) else { return };
-    let ignore = crate::farming::net_id(world, ignore_module);
+    let ignore = ignore_module.and_then(|m| crate::farming::net_id(world, m));
     let (types, initiator, use_protection, hit_position) = hit_of(world, info);
     let hit = rsf_vehicle::modular_inventory::Hit { damage_types: &types, initiator, use_protection, hit_position };
     let mut env = super::engine::env::WorldEnv::new(world, car);

@@ -1,0 +1,2 @@
+RidableHorse.Hurt r2#3 # the killing blast: vanilla's Die runs OnDied (corpse, Kill) inside Hurt; ours' Hurt ports stop at Die and leave OnDied to structure::hurt's caller (melee::on_died), so the port alone keeps the dead horse (research/vehicles/car-sim.md push 14)
+RidableHorse.Hurt r2#4 # as r2#3 (the other horse)
