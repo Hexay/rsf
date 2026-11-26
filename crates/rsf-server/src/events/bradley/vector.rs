@@ -84,7 +84,7 @@ impl FromProbe for Target {
         }
         let entity = match n.v.get("entity").and_then(|x| x.as_u64()) {
             Some(id) => cx.world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied().ok_or_else(|| format!("net id {id} not built"))?,
-            None if n.v.contains_key("entity") => return Err("this.entity: null".into()),
+            // a recorded null is a destroyed target: ours keeps its dead id, which no live entity has
             None => Entity::PLACEHOLDER,
         };
         Ok(Target {

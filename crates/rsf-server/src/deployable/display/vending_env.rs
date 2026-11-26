@@ -96,8 +96,7 @@ impl VendingEnv for WorldEnv<'_> {
     }
 
     fn realtime(&mut self) -> f32 {
-        let t = crate::determinism::start::time(self.0);
-        crate::sim::real_time(self.0, t)
+        crate::sim::realtime(self.0)
     }
 
     fn random_value(&mut self) -> f32 {
