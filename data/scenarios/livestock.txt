@@ -1,0 +1,33 @@
+# Livestock husbandry scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), the farming gather spot. One of each livestock prefab; SaleValueScale read
+# at full health, then after SetHealth (ConditionSaleScale's floor, mid and full points), then the infants
+# grow (GrowIntoAdult → ReplaceWith/TransferStateTo) and their adults' values are read.
+# Vectors: data/vectors/server/livestock (docs/net/PROBES.md § Vectors).
+32 rsf.spawn cow assets/rust.ai/agents/cow/cow.prefab -50 -34
+32 rsf.spawn bull assets/rust.ai/agents/bull/bull.prefab -46 -34
+32 rsf.spawn calf assets/rust.ai/agents/calf/calf.prefab -42 -34
+32 rsf.spawn calfm assets/rust.ai/agents/calf/calfmale.prefab -38 -34
+32 rsf.spawn sheep assets/rust.ai/agents/sheep/sheep.prefab -50 -30
+32 rsf.spawn lamb assets/rust.ai/agents/sheep/lamb.prefab -46 -30
+64 rsf.call cow get_SaleValueScale
+64 rsf.call bull get_SaleValueScale
+64 rsf.call calf get_SaleValueScale
+64 rsf.call calfm get_SaleValueScale
+64 rsf.call sheep get_SaleValueScale
+64 rsf.call lamb get_SaleValueScale
+96 rsf.call cow SetHealth 20
+96 rsf.call bull SetHealth 200
+96 rsf.call sheep SetHealth 40
+96 rsf.call lamb SetHealth 30
+128 rsf.call cow get_SaleValueScale
+128 rsf.call bull get_SaleValueScale
+128 rsf.call sheep get_SaleValueScale
+128 rsf.call lamb get_SaleValueScale
+160 rsf.call calf GrowIntoAdult
+160 rsf.call calfm GrowIntoAdult
+160 rsf.call lamb GrowIntoAdult
+# the grown adults by net id (GrowIntoAdult's replies on this det run: cow, bull, sheep)
+224 rsf.call #4129 get_SaleValueScale
+224 rsf.call #4130 get_SaleValueScale
+224 rsf.call #4131 get_SaleValueScale
+256 rsf.end

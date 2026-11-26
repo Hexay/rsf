@@ -31,12 +31,12 @@ pub(super) fn species(world: &World, e: Entity) -> Option<&crate::truth::livesto
     prefabs.livestock_species.get(&species)
 }
 
-/// port: Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult — `ReplaceWith(AdultForm.resourcePath, GrowEffect)`;
-/// false = no adult form or the replacement failed (null).
+/// port: Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult — `ReplaceWith(AdultForm.resourcePath, GrowEffect)`:
+/// the adult, None = no adult form or the replacement failed (null).
 #[crate::probe::hit]
-pub(super) fn grow_into_adult(world: &mut World, e: Entity) -> bool {
-    let Some(path) = adult_form(world, e) else { return false };
-    replace_with(world, e, &path).is_some()
+pub(super) fn grow_into_adult(world: &mut World, e: Entity) -> Option<Entity> {
+    let path = adult_form(world, e)?;
+    replace_with(world, e, &path)
 }
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.ReplaceWith — CreateEntity at the old pose, its parent
