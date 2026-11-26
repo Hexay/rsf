@@ -245,6 +245,11 @@ if [ ${#fails[@]} -eq 0 ]; then
   h=$(git rev-parse HEAD)
   mkdir -p out/wave-hashes && rm -rf "out/wave-hashes/${h:?}" && cp -r "$log/hashes" "out/wave-hashes/.$h.$$" && mv -T "out/wave-hashes/.$h.$$" "out/wave-hashes/$h"
   ls -dt out/wave-hashes/*/ | tail -n +201 | xargs -r rm -rf
+  # the vector baseline later fixgates compare against (crates/rsf-server/tests/vectors.rs RSF_VECTORS_BASELINE)
+  vs=$(sed -n 's/^gate .* → //p' "$log/build.txt" | head -n 1)/vectors.json
+  [ -n "$test" ] && [ -s "$vs" ] && mkdir -p out/vectors-baseline &&
+    cp "$vs" "out/vectors-baseline/.$h.$$" && mv "out/vectors-baseline/.$h.$$" "out/vectors-baseline/$h.json"
+  ls -t out/vectors-baseline/*.json 2>/dev/null | tail -n +201 | xargs -r rm -f
   pass_push
   [ -n "$push" ] && [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe "$bin" 2>&1 | tail -n 1
   exit 0
