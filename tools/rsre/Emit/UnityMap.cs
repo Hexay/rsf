@@ -91,6 +91,6 @@ internal sealed partial class UnityMap
 
     /// <summary>Whether <paramref name="t"/> is a Unity built-in the emitter must not dispatch (math the port computes).</summary>
     public static bool IsMathType(IType t) => t.FullName is "UnityEngine.Mathf" or "UnityEngine.Vector3" or "UnityEngine.Quaternion"
-        or "UnityEngine.Vector2" or "UnityEngine.Vector4" or "UnityEngine.Matrix4x4" or "System.Math" or "UnityEngine.Color" or "Mathx" or "Vector3Ex"
+        or "UnityEngine.Vector2" or "UnityEngine.Vector4" or "UnityEngine.Matrix4x4" or "System.Math" or "UnityEngine.Color" or "Mathx" or "Vector3Ex" or "UnityEngine.Vector3Ex"
         or "UnityEngine.Ray" or "UnityEngine.Bounds";
 }
