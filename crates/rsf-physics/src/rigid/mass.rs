@@ -2,7 +2,8 @@
 //! update (0x15c2aa0) over PhysX 4.1 `PxRigidBodyExt::setMassAndUpdateInertia` (0x1e6ea70 → 0x1e6e840:
 //! computeMassAndInertia 0x1e6f1b0, computeMassAndDiagInertia 0x1e70fb0, PxDiagonalize). Transcribed from
 //! ExtRigidBodyExt.cpp / ExtInertiaTensor.h / PsMathUtils.cpp in source order, scalar f32; checked against the
-//! native code by `rsf-physics mass-check` (research/vehicles/car-sim.md § Push 6).
+//! native code by `rsf-physics mass-check` (research/vehicles/car-sim.md § Push 6; the ill-conditioned branch:
+//! `mass_aabb`, § Push 9).
 
 use super::bounds::Geom;
 use super::closest::Shape;
@@ -86,7 +87,7 @@ impl Inertia {
         Self::diagonal(m, v3(s, s, s))
     }
 
-    fn cuboid(h: Vec3) -> Self {
+    pub(super) fn cuboid(h: Vec3) -> Self {
         let mut vol = 1.0f32;
         for e in [h.x, h.y, h.z] {
             if e != 0.0 {
@@ -138,7 +139,7 @@ impl Inertia {
         self.translate(p);
     }
 
-    fn scale_density(&mut self, s: f32) {
+    pub(super) fn scale_density(&mut self, s: f32) {
         self.i = scaled(&self.i, s);
         self.mass *= s;
     }
@@ -246,8 +247,9 @@ pub fn diagonalize(m: &Mat) -> (Vec3, Quat) {
 }
 
 /// What `setMassAndUpdateInertia(body, mass, com, false)` hands setMass, setMassSpaceInertiaTensor and
-/// setCMassLocalPose: (mass, diagonal, frame q, frame p).
-pub fn set_mass_and_update_inertia(shapes: &[Shape], mass: f32, com: Option<Vec3>) -> Result<(f32, Vec3, Quat, Vec3), String> {
+/// setCMassLocalPose: (mass, diagonal, frame q, frame p). `actor` answers the body's getWorldBounds(1.01) and
+/// getGlobalPose, which only an ill-conditioned tensor reads (`mass_aabb`).
+pub fn set_mass_and_update_inertia(shapes: &[Shape], mass: f32, com: Option<Vec3>, actor: impl FnOnce() -> Result<super::mass_aabb::Actor, String>) -> Result<(f32, Vec3, Quat, Vec3), String> {
     let mut it = compute(shapes, mass).map_err(|t| format!("PxRigidBodyExt::setMassAndUpdateInertia: geometry type {t}"))?;
     let (mut diag, mut orient) = (Vec3::ONE, Quat::IDENTITY);
     let mut p = com.unwrap_or(Vec3::ZERO);
@@ -261,8 +263,7 @@ pub fn set_mass_and_update_inertia(shapes: &[Shape], mass: f32, com: Option<Vec3
         }
         (diag, orient) = diagonalize(&it.i);
         if !(diag.x > 0.0 && diag.y > 0.0 && diag.z > 0.0) {
-            // TODO(exact): the AABB fallback (getWorldBounds through the actor pose) for an ill-conditioned tensor
-            return Err("PxRigidBodyExt::setMassAndUpdateInertia: inertia tensor has negative components".into());
+            (diag, orient) = (super::mass_aabb::box_tensor(it.mass, &actor()?), Quat::IDENTITY);
         }
     }
     Ok((mass, diag, orient, p))
