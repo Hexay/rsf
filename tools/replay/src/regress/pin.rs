@@ -73,6 +73,7 @@ pub fn pin(args: &[String]) -> Result<(), String> {
             console: source_report.get("console").is_some(),
             live_animals: flag(&flags, "live").is_some(),
             frame_grid: false,
+            server: Vec::new(),
             save: None,
             save_end: None,
             save_mark: None,

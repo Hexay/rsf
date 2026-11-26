@@ -259,6 +259,39 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 29: predator draws key on the rand site name; ai9-wolves gated with wolf.live
+
+- predator_env.rs `range`/`value` pass `host::site_name(site)` (50cbbad9a). rsf-ai's sites are
+  `Rust.Ai.Gen2.State_*.M`; RandTap keys recordings `State_*.M`. Before this, every predator draw
+  fell to the sim stream: in r5 with wolf.live on, 0 of 45 CircleDynamic draws were pinned; after,
+  68 of 86 Circle draws are.
+- regress `[replay] server = [...]` (7617f1346): an entry's own server args, joined after
+  `RSF_REGRESS_SERVER`'s. An absent list isn't serialized, so other entries' cache keys don't move.
+- Byte A/B (master 76eaf9d3d, post-232, vs 7617f1346; every entry but ai9-wolves; private binary
+  copies, because shared out/bin got pruned mid-run twice): 0 DIFF, 0 ERROR, 229/229 pass, 2016 outputs
+  same, control A/A clean. Regress has no predator
+  brain in any other entry (wolf.live off), so the site fix is byte-pure there.
+- ai9-wolves = out/botfarm/gen2fsm-ai9b/r5 (hunt-bears.txt; wolves 26323-26327 fight the bot,
+  26327 dies, 2 boars die). Pinned with 7617f1346 under `+rsf.wolf.live 1`, frame grid:
+  18/131 differ, 24 state≠, 9 causes. Det-twice through the entry's `server` arg: 0 DIFF of
+  10 outputs, statediff 7976/7976 equal, 68 Circle draws pinned. Install (creates only
+  out/regress/ai9-wolves): out/gen2fsm/recap/install-ai9-wolves-r5.sh.
+- aicmp, wolf.live on: 255/299 states ±0.5 s, roams 106/113 < 1 cm (253/299 and 106/112
+  before the fix). Wolves 26323-26326 stray about 2 m in Approach/Charge. That gap is next.
+
+## Tap push: CircleDynamic invoke sites and a start mark's frame pre-roll (9c6a54c7b, de8e501e7)
+
+- RandTap.Sites adds `State_CircleDynamic.UpdateAngle/UpdateBurst/EndBurst` (Owner.Invoke
+  callbacks; OnStateEnter calls EndBurst and UpdateAngle directly).
+- SaveClockTap keeps a 600 s ring of flushed frame runs. HerdTap.Mark("start…") writes them as
+  `frames_pre` back to the oldest live BaseNPC2's last state entry. Replay clock_ticks/pre_roll.rs
+  prepends them before the slice's first frames record, shifting frame_runs, save_rt fi, tod and
+  frame_realtimes. This retires the filler start restore (ai12-hunt's +1 after a recapture).
+- Replay A/B (b5eff66d9 = push 28 + same master): 0 DIFF of 228. Tap det A/B: 17695/17695 rand
+  lines identical.
+- Recapture (private clone, gen2fsm-ai9b): r2 has a bear death and no wolf fight (39918 pre
+  frames); r5 has the wolf fight and no bear death. ai9-bears stays as it is; r5 is ai9-wolves (push 29).
+
 ## Push 28: an animal first recorded after the save takes the mark's clocks (behaviour)
 
 - restore.rs `install`: for an after-save entry, the mark's rewrite of that entry (same tt and state,
