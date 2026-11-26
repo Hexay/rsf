@@ -247,6 +247,15 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
     - `wb` lines (oracle_rigid.c) call 0x1ebcbd0 on a fake NpRigidDynamic: NpShapeManager at +0x28/+0x30, NpShape
       pose +0x70, geometry +0x98. `closest-check --bounds`: 100k cases, subnormal mixes included, 0 differ.
   - Hurt path TODO(exact)s left: `Car::body` exists only for vectors (step d2).
+- Push 10 (census handover: BaseEntity.GetLocalVelocity on RHIBs).
+  - Vanilla BaseVehicle.GetLocalVelocityServer (BaseVehicle.cs:591): `rigidBody.linearVelocity`, zero without a body.
+    Ours reads the `Track` velocity (`base_vehicle::local_velocity_server`).
+  - vehicle/velocity_vector.rs: the `rigidBody.linearVelocity` probe key, settable on a BaseVehicle (into `Track`).
+    include.txt records it as `BaseEntity.GetLocalVelocity state`.
+  - Recapture: probes-gen `--fns BaseEntity.GetLocalVelocity --cap 2 --max 24`, then `repro run data/repro/gather.txt
+    --reset --seed 1` on the private clone (out/botfarm/car-sim/r1). 24 RHIB vectors replace passive-gather's 18,
+    whose pre lacked the velocity; their 18 known lines are dropped.
+  - Bench: GetLocalVelocity 24/24 pass. Full: 2437 pass, 305 known, 506 skip, 54 fail-unmodelled, 0 fail.
 
 ## Files read
 
@@ -264,7 +273,5 @@ Steps 1–3c done (pushes 2–5). Capture: scratchpad car-sim/capture.sh under `
 rust-builds/26139947-car-sim, port 29560, TAP_BIN out/car-sim/tap-bin); hurt-load needs the private save + .map in
 out/car-sim/veh26r6 (tap-run copies both). Regenerate tomls with `probes-gen --fns` in the HEAD toml's fn order.
 - Claim ModularCar.ModuleHurt / BaseVehicleModule.Hurt after step d2 (a live `Car::body`).
-- Queued (census handover): BaseEntity.GetLocalVelocity on RHIBs (data/vectors/server/passive-gather, 18 known):
-  BaseVehicle's `rigidBody.linearVelocity`, needs the probe key, a setter and a body velocity.
 - Step d2: integration, then WheelCollider. Live servers: `Car::body` is set only by vectors (TODO(exact)).
 - Gotcha: never overwrite shared out/regress/<entry> or truth inputs in place before your push lands.

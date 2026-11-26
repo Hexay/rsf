@@ -109,3 +109,6 @@ NPCNetworking.Tick state recentAttackers
 BaseNetworkable.SendNetworkUpdate* graph net.group.subscribers.*.player # the viewing players are built
 BaseNetworkable.SendNetworkUpdate* state net.group.subscribers.*.player
 BaseNetworkable.SendNetworkUpdate* graph parentEnt # a corpse's: BaseCorpse.Save writes parentID only while it's valid
+
+# BaseVehicle.GetLocalVelocityServer reads rigidBody.linearVelocity (vehicle/track.rs Track velocity on our side).
+BaseEntity.GetLocalVelocity state rigidBody.linearVelocity
