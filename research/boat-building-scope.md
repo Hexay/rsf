@@ -1,6 +1,7 @@
 # Player boat building: scope (build 26139947)
 
-Status: scoped, not started. Vanilla paths are under `out/decomp/26139947/src/Assembly-CSharp/`;
+Status: scoped, not started (2026-11-22: BoatBuildingStation statics/grid/edit-mode breadth-ported,
+unwired, in `deployable/small/boat_station_port.rs`). Vanilla paths are under `out/decomp/26139947/src/Assembly-CSharp/`;
 ours are under `crates/rsf-server/src/`.
 
 Today nobody can build a boat on ours. The station has no server logic. Hull placement fails
