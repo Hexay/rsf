@@ -34,12 +34,12 @@ pub(super) fn pose_turret(world: &mut World, e: Entity) {
         let Some(k) = part.chain.iter().position(|l| l.position == turret) else { continue };
         let mut posed = part.clone();
         posed.chain[k].rotation = yaw;
-        let Some(geom) = phys.library.place_part(&posed, &root, None) else { continue };
+        let Some(c) = phys.library.place_collider(&posed, &root, None, owner) else { continue };
         if phys.world.on_body(*handle) {
-            phys.world.set_dynamic_geom(*handle, geom);
+            phys.world.set_dynamic_geom(*handle, c.geom, c.px);
             continue;
         }
         phys.world.remove_dynamic(*handle);
-        *handle = phys.world.add_dynamic(rsf_physics::Collider { geom, layer: part.layer, owner });
+        *handle = phys.world.add_dynamic(c);
     }
 }

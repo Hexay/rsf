@@ -109,33 +109,23 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
         phys.library.instantiate_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     } else if let Some(keep) = crate::vehicle::conditionals::keep(world, e, &phys.library) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-        for p in phys.library.prefab(net.prefab_id).unwrap_or_default().iter().filter(|p| keep(p)) {
-            if let Some(geom) = phys.library.place_part(p, &root, None) {
-                parts.push(Collider { geom, layer: p.layer, owner: owner(net.id) });
-            }
-        }
+        let all = phys.library.prefab(net.prefab_id).unwrap_or_default();
+        parts.extend(all.iter().filter(|p| keep(p)).filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else if let Some(door) = crate::base::door_colliders::parts(world, e, &phys.library) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-        parts.extend(door.iter().filter_map(|p| phys.library.place_part(p, &root, None).map(|geom| Collider { geom, layer: p.layer, owner: owner(net.id) })));
+        parts.extend(door.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else if let Some(posed) = crate::deployable::electric::target_colliders::parts(world, e, &phys.library).or_else(|| crate::vehicle::crane_colliders::parts(world, e, &phys.library)) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-        parts.extend(posed.iter().filter_map(|p| phys.library.place_part(p, &root, None).map(|geom| Collider { geom, layer: p.layer, owner: owner(net.id) })));
+        parts.extend(posed.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else if let Some(keep) = crate::deployable::elevator::colliders::keep(world, e) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-        for p in phys.library.prefab(net.prefab_id).unwrap_or_default().iter().filter(|p| keep(p)) {
-            if let Some(geom) = phys.library.place_part(p, &root, None) {
-                parts.push(Collider { geom, layer: p.layer, owner: owner(net.id) });
-            }
-        }
+        let all = phys.library.prefab(net.prefab_id).unwrap_or_default();
+        parts.extend(all.iter().filter(|p| keep(p)).filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else {
         phys.library.instantiate_stage(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     }
     let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-    for p in crate::deep_sea_terrain::runtime_parts(net.prefab_id) {
-        if let Some(geom) = phys.library.place_part(&p, &root, None) {
-            parts.push(Collider { geom, layer: p.layer, owner: owner(net.id) });
-        }
-    }
+    parts.extend(crate::deep_sea_terrain::runtime_parts(net.prefab_id).iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     let is_player = net.prefab_id == super::player::PLAYER_PREFAB || crate::npc::is(world, e);
     let mut shape = None;
     if parts.is_empty() && is_player {
@@ -243,6 +233,7 @@ fn player_collider(shape: PlayerShape, at: rsf_physics::Vec3, owner: Owner) -> C
             physx: None,
         },
         layer: rsf_physics::layers::layer::PLAYER_SERVER,
+        px: None,
         owner,
     }
 }

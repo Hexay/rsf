@@ -93,7 +93,7 @@ impl ColliderLibrary {
     pub fn instantiate_world(&self, map: u64, out: &mut Vec<crate::shape::Collider>, excludes: &mut Vec<i32>) {
         for w in self.world.iter().filter(|w| w.map == map) {
             if let Some(geom) = place::place(&self.meshes, &w.part, &w.root, None, place::Form::Static) {
-                out.push(crate::shape::Collider { geom, layer: w.part.layer, owner: 0 });
+                out.push(crate::shape::Collider { geom, layer: w.part.layer, owner: 0, px: None });
                 excludes.push(0);
             }
         }

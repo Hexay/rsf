@@ -546,6 +546,24 @@ re-tested against the shrunk distance), then the dynamics. Without a dump the te
   Open (TODO(exact)): shape bounds, child-node Rigidbodies, per-step move/sync
   interleaving, the boot-time pruner state. Details: research/physics/query-order.md.
 
+### Static tree bounds (`math/px_bounds.rs`, 2026-11-26)
+
+An entity collider's leaf in the static tree is `Gu::computeBounds(geom, pose, 0, NULL, 1.01)`
+(UnityPlayer.so 26139947 0x201ec50; `SQ_PRUNER_INFLATION`, rodata 0x160548), on create and after a
+transform sync alike. `Collider::px` carries the shape it bounds (`library::place::px_shape`): the
+static-actor pose (`TransformPoint(center)`, `quat_normalized_seq`; § Sphere sweeps, capsules), a box's
+half extents from the engine lossyScale, not the chain's scale product. Without it (meshes, convexes:
+TODO(exact)) the leaf is the AABB inflated as `Sq::inflateBounds`; `EntityStats::aabb_proxies` /
+`aabb_moves` count those.
+- Native: `rsf-physics bounds-check --oracle <physx_oracle>` (`cb` lines): 200,000 random spheres,
+  capsules, boxes at 1 and 1.01, 0 differ; 2,000 saved as tests/data/px_bounds.txt (tests/px_bounds.rs).
+- Vanilla: tools/truth `ColliderPoseOracle` (`ORACLE=collpose tools/physics-oracle.sh`; a probe line with a
+  second pose moves the root and raycasts, which flushes the pruner) and `rsf-physics collpose-check`:
+  14 prefabs × 3 poses, transforms 209/209, created leaves 197/197 (the old AABB path 70/209), moved
+  195/197. The two misses: the mortar's capsules #0 and #3 after one move, 1–2 ulps (TODO(exact)).
+- Not the transform-sync path: BVHPruner slot 3 (0x1f90d10, `(max − min) · 0.005` widening) matched
+  56/197 moved leaves; a static's move goes through the SQ manager's 1.01 bounds.
+
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
 
 Vanilla's dropped items, bags and corpses are PhysX rigidbodies; ours are `item_physics` spheres

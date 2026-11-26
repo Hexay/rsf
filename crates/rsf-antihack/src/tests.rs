@@ -16,6 +16,7 @@ fn world() -> PhysicsWorld {
         }),
         layer: layer::WORLD,
         owner: 0,
+        px: None,
     };
     PhysicsWorld::new(Some(terrain), vec![wall])
 }
@@ -148,6 +149,7 @@ fn an_entity_collider_excluding_the_player_layer_never_blocks() {
         geom: Geom::Box(Obb { center: v3(0.0, 1.0, 0.0), rotation: Quat::IDENTITY, half: v3(0.5, 1.0, 2.0) }),
         layer: layer::DEPLOYED,
         owner: 5,
+        px: None,
     };
     let world = PhysicsWorld::new(None, vec![wall]);
     let game = GamePhysics::new(&world);
@@ -163,6 +165,7 @@ fn a_static_collider_excluding_the_player_layer_never_blocks() {
         geom: Geom::Box(Obb { center: v3(0.0, 1.0, 0.0), rotation: Quat::IDENTITY, half: v3(0.5, 1.0, 2.0) }),
         layer: layer::WORLD,
         owner: 0,
+        px: None,
     };
     let mut world = PhysicsWorld::new(None, vec![wall]);
     let cfg = Config::default();

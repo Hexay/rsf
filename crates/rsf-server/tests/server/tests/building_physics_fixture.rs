@@ -80,6 +80,7 @@ pub fn physics(pool: &HashMap<String, u32>, rocks: &[([f32; 3], [f32; 3])]) -> P
             }),
             layer: 16,
             owner: 0,
+            px: None,
         })
         .collect();
     Physics {

@@ -141,7 +141,7 @@ impl DynamicSet {
             .filter(|s| s.generation == handle.generation)
     }
 
-    pub(crate) fn set_geom(&mut self, handle: DynamicHandle, geom: Geom) -> bool {
+    pub(crate) fn set_geom(&mut self, handle: DynamicHandle, geom: Geom, px: Option<crate::math::px_bounds::PxShape>) -> bool {
         let Some((old, layer)) = self.slot(handle).map(|s| (s.aabb, s.collider.layer)) else {
             return false;
         };
@@ -150,6 +150,7 @@ impl DynamicSet {
         self.link(handle.index, &aabb, layer);
         if let Some(Some(slot)) = self.slots.get_mut(handle.index as usize) {
             slot.collider.geom = geom;
+            slot.collider.px = px;
             slot.aabb = aabb;
             if let Some(h) = slot.body {
                 self.bodies.mark(h, &aabb);
