@@ -107,7 +107,7 @@ pub fn install(world: &mut World) {
     save_cache::start(world.id(), &ids);
     live::drop_pins(world, &ids);
     for e in ids.iter().filter_map(|&id| env_owner::entity_of(world, id)).collect::<Vec<_>>() {
-        crate::item_physics::net_position::start_at_rest(world, e);
+        crate::item_physics::net_position::start_animal(world, e, false);
     }
 }
 
