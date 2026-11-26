@@ -197,4 +197,20 @@ gp add -A && gp commit -q -m two
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
 check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
 
+# locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
+m=$d-lock
+rm -rf "${m:?}" "$m"-w? && mkdir -p "$m/tools" "$m/out" || exit 2
+cp "$wt/tools/locked.sh" "$m/tools/"
+git -C "$m" init -q -b master && git -C "$m" config user.email t@t && git -C "$m" config user.name t
+git -C "$m" add tools && git -C "$m" commit -q -m base
+for w in p s n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
+mkdir "$m-wp/out"; ln -s "$m/out" "$m-ws/out"
+lk() { (cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true); }
+check "locked.sh: a private out/ is refused" 2 lk "$m-wp"
+check "locked.sh: the refusal names the shared out" 0 grep -q "is not the shared $m/out" <(lk "$m-wp" 2>&1)
+check "locked.sh: a symlinked out locks in the main out" 0 lk "$m-ws"
+check "locked.sh: a worktree without out locks in the main out" 0 lk "$m-wn"
+check "locked.sh: both holds logged in the main out" 0 test "$(grep -c '^vanilla ' "$m/out/.locks.log")" = 2 -a ! -e "$m-wn/out" -a ! -e "$m-wp/out/.vanilla.lock"
+check "locked.sh: the main checkout itself" 0 lk "$m"
+
 exit $bad
