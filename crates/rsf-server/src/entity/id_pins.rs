@@ -84,6 +84,12 @@ pub fn pinned_entity(world: &World, vanilla_id: u64) -> Option<Entity> {
     want.is_none_or(|w| ours == Some(w)).then_some(e)
 }
 
+/// Whether pin rows keyed by `id` (vanilla's) may apply to ours' entity under `id`: false only when
+/// that entity is of another prefab ([`pinned_entity`]); no entity of ours there yet passes.
+pub fn vanilla_rows(world: &World, id: u64) -> bool {
+    !world.resource::<crate::entity::NetIndex>().0.contains_key(&NetId(id)) || pinned_entity(world, id).is_some()
+}
+
 /// The uid of the next spawn vanilla's open SubFill call (`rand`'s index of `call`) made, taken
 /// off its queue.
 pub fn subfill_uid(world: &mut World, call: usize) -> Option<NetId> {
