@@ -82,8 +82,9 @@ fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo) -> bo
     crate::combat::hurt::base_hurt(world, module, info, |w, i| crate::combat::structure::scale_damage(w, module, i))
 }
 
-/// port: BaseVehicle.Hurt — rsf_vehicle `vehicle_hurt` over `engine::mount_env` (`DoExplosionForce`: a module has no
-/// `rigidBody`), then `BaseCombatEntity.Hurt`. Returns `Health() <= 0`; the caller runs `Die` (a module's is empty).
+/// port: BaseVehicle.Hurt — rsf_vehicle `vehicle_hurt` over `engine::mount_env` (`DoExplosionForce` pushes only a
+/// modular car's body), then `BaseCombatEntity.Hurt`. Returns `Health() <= 0`; the caller runs `Die` (a module's is
+/// empty). Callers: a module's base Hurt, and `combat::structure::hurt` for every other BaseVehicle.
 #[crate::probe::hit]
 pub fn base_vehicle_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bool {
     let cfg = super::prefab(world, e).and_then(|p| p.fields.vehicle.as_ref().map(|v| v.explosion_force));
