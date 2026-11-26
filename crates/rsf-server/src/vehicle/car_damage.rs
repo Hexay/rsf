@@ -169,7 +169,7 @@ pub(crate) fn vehicle_module_hurt(world: &mut World, module: Entity, info: &mut 
         base_vehicle_hurt(world, module, info);
     } else {
         // a gibbed car took its modules: vanilla's base Hurt goes on on the destroyed one
-        let now = world.resource::<crate::sim::SimTime>().seconds();
+        let now = crate::determinism::start::time(world);
         crate::combat::hurt::attacker_dealt_damage(world, info.initiator, None, mark, now);
     }
 }
