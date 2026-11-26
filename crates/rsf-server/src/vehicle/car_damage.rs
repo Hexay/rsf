@@ -90,15 +90,16 @@ pub(crate) fn module_reached_zero_health(world: &mut World, car: Entity) {
     }
 }
 
-/// port: ModularCar.OnDied — the modules' `repair.enabled = false`, `timeSinceDeath = 0`; with
-/// `vehicle.carwrecks` (on) a network update, a car without modules gibs.
-/// TODO(exact): DismountAllPlayers, CarLock.RemoveLock.
+/// port: ModularCar.OnDied — DismountAllPlayers, the modules' `repair.enabled = false`, the lock removed,
+/// `timeSinceDeath = 0`; with `vehicle.carwrecks` (on) a network update, a car without modules gibs.
 #[crate::probe::hit]
 fn car_on_died(world: &mut World, car: Entity) {
+    super::boat_load::dismount_all_players(world, car);
     let modules = attached(world, car);
     for &m in &modules {
         crate::combat::repair_enabled::disable(world, m);
     }
+    remove_lock(world, car);
     let now = crate::determinism::start::time(world);
     if let Some(mut en) = world.get_mut::<super::engine::Engine>(car) {
         en.0.car.death.death_time = now;
@@ -108,6 +109,20 @@ fn car_on_died(world: &mut World, car: Entity) {
     } else {
         world.entity_mut(car).insert(crate::entity::NetworkDirty);
     }
+}
+
+/// port: ModularCarCodeLock.RemoveLock — with a lock (`HasALock`: a code set), the code cleared and the car's network
+/// update. The code is the saved `modularCar.lockCode` ours keeps (`DiskOnly`); the networked `hasLock`
+/// (`HasALock`) is `Restored`'s.
+#[crate::probe::hit]
+fn remove_lock(world: &mut World, car: Entity) {
+    let Some(mut d) = world.get_mut::<crate::persist::disk::DiskOnly>(car) else { return };
+    let Some(m) = d.0.modular_car.as_deref_mut().filter(|m| m.lock_code.as_deref().is_some_and(|c| !c.is_empty())) else { return };
+    m.lock_code = Some(String::new());
+    if let Some(m) = world.get_mut::<crate::entity::saved::Restored>(car).and_then(|r| r.into_inner().0.modular_car.as_deref_mut()) {
+        m.has_lock = false;
+    }
+    world.entity_mut(car).insert(crate::entity::NetworkDirty);
 }
 
 /// A module's `Hurt(HitInfo)` (virtual).

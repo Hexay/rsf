@@ -20,10 +20,15 @@ fn now(world: &World) -> f32 {
 /// no species, no livestockspecies.json entry, or an invalid ref (`HasAdultForm` false).
 #[crate::probe::hit]
 pub(super) fn adult_form(world: &World, e: Entity) -> Option<String> {
+    let male = super::sync::of(world, e).is_male;
+    species(world, e)?.adult_for(male).map(str::to_owned)
+}
+
+/// `e`'s prefab `Species`, as livestockspecies.json has it (None: no species, or no entry).
+pub(super) fn species(world: &World, e: Entity) -> Option<&crate::truth::livestock_species::LivestockSpecies> {
     let prefabs = world.get_resource::<Prefabs>()?;
     let species = prefabs.get(world.get::<Networkable>(e)?.prefab_id)?.fields.livestock.as_ref()?.species?;
-    let male = super::sync::of(world, e).is_male;
-    prefabs.livestock_species.get(&species)?.adult_for(male).map(str::to_owned)
+    prefabs.livestock_species.get(&species)
 }
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult — `ReplaceWith(AdultForm.resourcePath, GrowEffect)`;

@@ -94,7 +94,6 @@ fn set_child_pose(world: &mut World, e: Entity, frame: &[Local], pos: Vec3, rot:
         }
     }
     world.entity_mut(e).insert(NetworkDirty);
-    crate::vehicle::car_sync::mark_moved(world, e);
 }
 
 /// `e`'s stored `localRotation`: a spawned child's `Parented`, a restored child's local `Transform`.
