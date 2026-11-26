@@ -107,7 +107,8 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             b
         });
         let uid_base = marks::uid_at(marks_, sel.from);
-        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), probe_bites);
+        let draws_from = save_gap::save_unix(&all_clocks, start_clocks).filter(|_| g.windowed);
+        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), probe_bites, draws_from);
         if let Some((end, _)) = sel.save_end {
             multi_pins::spare_survivors(&mut pins, end);
         }
