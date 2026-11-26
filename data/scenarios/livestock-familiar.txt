@@ -1,0 +1,25 @@
+# Livestock familiarity scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), the farming gather spot. AddFamiliarity (the senses' credit,
+# OnPlayerSensed's call) on a cow: a new acquaintance, more for it, a negative credit, the 8 slots
+# filled, a 9th user on probation then replacing the weakest, a 10th on probation; a bull credited
+# past maxTrust (the clamp, IsLeadable, RefreshHusbandryClocks' age timer).
+# Vectors: data/vectors/server/livestock-familiar (docs/net/PROBES.md § Vectors).
+1 env.time 12
+1 ai.think false
+32 rsf.spawn cow assets/rust.ai/agents/cow/cow.prefab -50 -34
+32 rsf.spawn bull assets/rust.ai/agents/bull/bull.prefab -46 -34
+64 rsf.call cow AddFamiliarity 1001 30 Handled
+96 rsf.call cow AddFamiliarity 1001 30 Handled
+128 rsf.call cow AddFamiliarity 1001 -10 Handled
+160 rsf.call cow AddFamiliarity 1002 20 Handled
+160 rsf.call cow AddFamiliarity 1003 20 Handled
+160 rsf.call cow AddFamiliarity 1004 20 Handled
+160 rsf.call cow AddFamiliarity 1005 20 Handled
+160 rsf.call cow AddFamiliarity 1006 25 Handled
+160 rsf.call cow AddFamiliarity 1007 20 Handled
+160 rsf.call cow AddFamiliarity 1008 20 Handled
+192 rsf.call cow AddFamiliarity 1009 5 Handled
+224 rsf.call cow AddFamiliarity 1009 100 Handled
+256 rsf.call cow AddFamiliarity 1010 5 Handled
+288 rsf.call bull AddFamiliarity 2001 1000000 Handled
+320 rsf.end
