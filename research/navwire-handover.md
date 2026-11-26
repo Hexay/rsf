@@ -80,9 +80,21 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
   has neither), clocks3-loot-w8 / combat3-groundwatch-s40 / sja2-firespread-s35 / sja3-npcshots-s25 reorder only.
   Next item (coordinator): load pass + its deep-sea/global grouping + kill's unparented regroup, driven by a
   vanilla UpdateNetworkGroup vector (branch + resulting group per entity).
-  Scripts: `<scratchpad>/navwire/l1.py` (A/B L1 from report.json), `idmsgs.py`, `perid.py`, `snapids.py`.
+  Scripts: `<scratchpad>/navwire/l1.py` (A/B L1 from report.json), `idmsgs.py`, `perid.py`, `snapids.py`, `vecgrp.py`
+  (group/layer/pos per vector from its saves).
+- Load-pass push 1 (unification + vectors): `spawn::create_prefab_with`'s first group goes through
+  `regroup::update_world_entity_group` (unspawned: no GroupChange). Vectors data/vectors/server/netgroup-load
+  (scenario data/scenarios/netgroup-load.txt): 20 pass, 4 known (save gaps, not the grouping; see its known.txt).
+  Gotcha: capture on the bench map 1000/12345; a 2000/2026 capture failed 4 cave/tunnel layer picks on terrain.
+  A/B vs master 354d9cea0 (control A/A 0 DIFF): 70 of 230 DIFF, all coverage.json only (pure).
 
 ## Left
+
+- Next in this line: push 2 (load pass gated off live snapshots, kill unparented, f64 PositionToGrid;
+  local branch navwire-load), push 3 (cassette 33105 parent link source), then one store for
+  isCallingUpdateNetworkGroup: `PendingGroupUpdate` (players, network.rs) vs the position_net invoke (others),
+  and the two `BaseEntity.TransformChanged` tags (position_net.rs, item_physics/net_position.rs). Tell emit
+  agent a1a471feaa49cf832 the fn to bind.
 
 - SwimmingNPC.ServerSwim ported (animal/swim_tick.rs; truth npc_fields `SwimFields`), run only for swimmers
   with a live `animal::brain::Brain`: none today. Sea creatures are predator classes and `prefab_of` gives
