@@ -56,6 +56,30 @@ pub fn start_synced(world: &mut World, e: Entity) {
     }
 }
 
+/// port: BaseEntity.ServerInit's `ToggleNetworkPositionTick` for a loaded animal given a brain
+/// (one spawned in the window has its tick from `spawn_group::create`): it starts past the stop
+/// tail (`changed` comes from its first move, [`mark_changed`]).
+/// TODO(exact): an animal that stopped under six ticks before the start mark sends its tail in
+/// vanilla; missing input: its `ticksSinceStopped` there. Under lockstep this runs on `SimTime`
+/// with the jitter at its mean, not on the handler's NPT invoke.
+pub fn start_at_rest(world: &mut World, e: Entity) {
+    if world.get::<PositionTick>(e).is_some() {
+        return;
+    }
+    let prefab = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id);
+    let Some((rate, fixed_time)) = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|p| p.position_tick).filter(|t| t.0 >= 0.0) else { return };
+    let now = world.resource::<SimTime>().seconds();
+    let stopped = crate::entity::position_tick::TICKS_AFTER_STOP;
+    world.entity_mut(e).insert(PositionTick { next: now + rate, stopped, changed: false, rate, fixed_time });
+}
+
+/// `transform.hasChanged = true` on a ticker; false when `e` has no tick.
+pub fn mark_changed(world: &mut World, e: Entity) -> bool {
+    let Some(mut t) = world.get_mut::<PositionTick>(e) else { return false };
+    t.changed = true;
+    true
+}
+
 /// Runs the ticks due this frame, after the fixed steps (Unity: FixedUpdate before the invokes).
 pub fn run(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();

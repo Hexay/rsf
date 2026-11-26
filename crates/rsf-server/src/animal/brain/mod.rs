@@ -350,6 +350,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     sight.allies.init_shared(now);
     let parts = Parts { senses: prefab.senses.clone(), detect: prefab.detect.clone(), encounter: Default::default(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None, entry_pins: Default::default() };
     world.entity_mut(e).insert(Brain { fsm, handles, parts: Some(Excl(parts)) });
+    crate::item_physics::net_position::start_at_rest(world, e);
 }
 
 /// Brain `e`'s parts lent to `f` with the world and `Ai` (the brain's own tick holds them

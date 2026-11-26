@@ -64,16 +64,34 @@ impl LivestockFsmEnv for Ls {
         fn herd_mate_recently_hurt() -> bool = self.own.herd_mate_recently_hurt(self.time());
         fn home_position() -> V3 = self.own.home_position;
         fn leading_player() -> Option<u64> = self.own.leading_player;
-        fn curious_about() -> Option<u64> = self.own.curious_about;
+        fn curious_about() -> Option<u64> = {
+            let trust = self.own.curious_about.map_or(0.0, |p| Ls::trust_of(self, p));
+            let cv = self.cv();
+            let (o, mut e) = self.owner();
+            o.curious_about_now(&mut e, &cv, trust)
+        };
+        fn start_curious_follow() -> Option<u64> = {
+            let cv = self.cv();
+            let (o, mut e) = self.owner();
+            o.start_curious_follow(&mut e, &cv)
+        };
+        fn stop_curious_follow() -> () = self.own.stop_curious_follow();
+        // TODO(exact): the other brains' IsWalkingAfter (GetBrainsInSphere) isn't readable inside a tick
+        fn count_walking_abreast(_player: u64) -> (i32, i32) = self.na("LivestockAnimal.CountWalkingAbreast (other brains)", (0, 0));
         fn acts_curious() -> bool = self.own.acts_curious();
         fn nearby_trusted_player() -> Option<u64> = {
             let cv = self.cv();
             let (o, mut e) = self.owner();
             o.nearby_trusted_player(&mut e, &cv)
         };
-        fn would_follow_out_of_curiosity(player: Option<u64>) -> bool = player.is_some() && self.na("LivestockAnimal.WouldFollowOutOfCuriosity", false);
+        fn would_follow_out_of_curiosity(player: Option<u64>) -> bool = {
+            let trust = player.map_or(0.0, |p| Ls::trust_of(self, p));
+            let cv = self.cv();
+            let (o, mut e) = self.owner();
+            o.would_follow_out_of_curiosity(&mut e, &cv, player, trust)
+        };
         fn is_pulled_away_by(_player: u64) -> bool = self.na("LivestockAnimal.IsPulledAwayBy", false);
-        fn estimated_speed_2d(_player: u64) -> f32 = self.na("BasePlayer.estimatedSpeed2D", 0.0);
+        fn estimated_speed_2d(player: u64) -> f32 = super::env_owner::entity_of(self.world(), player).map_or(0.0, |p| crate::entity::estimated::speed_2d(self.world(), p));
         fn remembered_aggressor() -> Option<u64> = Ls::remembered_aggressor(self);
         fn is_sore_at(id: u64) -> bool = Ls::is_sore_at(self, id);
         fn trust_of(player: u64) -> f32 = Ls::trust_of(self, player);
@@ -172,8 +190,15 @@ impl LivestockFsmEnv for Ls {
         fn agent_jog_speed() -> f32 = self.h.parts.agent.as_ref().map_or(0.0, |a| a.p.speeds[2]);
         fn agent_stopping_distance() -> f32 = self.h.parts.agent.as_ref().map_or(0.0, |a| a.p.stopping_distance);
         fn agent_destination() -> V3 = self.h.parts.agent.as_ref().map_or([0.0; 3], |a| a.destination());
+        fn agent_emergency_deceleration() -> f32 = self.h.parts.agent.as_ref().map_or(0.0, |a| a.p.emergency_deceleration);
+        fn agent_penalised_gait_speed(gait: i32) -> f32 = self.h.parts.agent.as_ref().map_or(0.0, |a| a.get_speed_for_gait(a.penalised_gait(gait)));
+        fn agent_raycast(start: V3, end: V3) -> Option<V3> = match (self.h.parts.agent.as_ref(), self.h.nav.as_ref()) {
+            (Some(a), Some(nav)) => a.raycast_between(nav, start, end),
+            _ => None,
+        };
         fn agent_can_reach(p: V3) -> bool = self.w_can_reach(p);
         fn world_to_nav(p: V3) -> V3 = p;
+        fn nav_to_world(p: V3) -> V3 = p;
         fn is_at_topology(p: V3, topology: i32) -> bool = self.w_topology(p, topology);
         fn is_splat(p: V3, splats: i32) -> bool = self.w_splat(p, splats);
         fn is_biome(p: V3, biomes: i32) -> bool = self.w_biome(p, biomes);

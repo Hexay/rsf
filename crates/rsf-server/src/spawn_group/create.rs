@@ -43,6 +43,10 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
     }
     crate::npc::brain::agent::on_enable(world, e);
     npc::position_tick(world, e, &info);
+    // an animal's position sends are its tick's (animal::brain::place)
+    if world.resource::<Prefabs>().is_animal(prefab) {
+        crate::item_physics::net_position::start_synced(world, e);
+    }
     crate::lifecycle::server_init(world, e);
     if info.is("NPCPlayer") {
         npc::server_init(world, e, prefab);

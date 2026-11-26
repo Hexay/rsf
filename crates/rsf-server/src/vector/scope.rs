@@ -34,6 +34,8 @@ struct Before {
     skew: Option<f32>,
     start: Option<StartFrame>,
     shared: bool,
+    /// Lockstep's `InvokeHandler`, which a non-player's `NetworkPositionTick` vector installs.
+    handler: bool,
     /// Per-site streams (`rand::SimStreams`): an unpinned draw must not see an earlier vector's.
     streams: Option<crate::rand::SimStreams>,
     /// Net-id-keyed clock state (livestock `conditions`): a later vector reusing the id must not see it.
@@ -58,6 +60,7 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         skew: world.get_resource::<RealTimeSkew>().map(|s| s.0),
         start: world.get_resource::<StartFrame>().copied(),
         shared: world.contains_resource::<Shared>(),
+        handler: world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>(),
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         undo: Vec::new(),
@@ -302,6 +305,9 @@ fn restore(world: &mut World, before: Before) {
     }
     if !before.shared {
         world.remove_resource::<Shared>();
+    }
+    if !before.handler {
+        world.remove_resource::<crate::entity::invoke_handler::InvokeHandler>();
     }
     match before.streams {
         Some(s) => world.insert_resource(s),
