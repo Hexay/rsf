@@ -259,6 +259,16 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## ai9-wolves-pose: a pose-probed window (out/botfarm/gen2fsm-ai9p/r1)
+
+- hunt-bears.txt with scratchpad wolf-poses.toml (CircleDynamic/MoveToTarget OnStateUpdate). Wolf2
+  FSM ticks are 0.5 s apart (deltaTime ≈ 0x3f004c5a). 26144's 14 Approach ticks: ours' pose within
+  2 cm of Owner.transform, Agent.speed steps on the same ticks, Charge on the same tick. 26145 Howl →
+  Approach → Bark → Charge → Combo circle identical in time. First split: 26144 Hurt 65.84 (ours none).
+- So ai9-wolves' 26128 early Bark (3 ticks) is window-specific, not the Approach port.
+- Pinned at a0a800b43: 13/97 differ, 38 state≠, 10 causes; det-twice 0 DIFF of 10. Install
+  (create-only): out/gen2fsm/recap/install-ai9-wolves-pose.sh, stage out/gen2fsm/stage-pose.
+
 ## Push 32: TargetInRange from Owner.transform; food pin through pinned_entity
 
 - host.rs `target_in_range` (84c31ef2e, 88443392d): position = `Host.transform_position`, the
