@@ -1,5 +1,6 @@
 //! One life of one session replayed against a fresh rsf-server, real time or lockstep.
 
+pub mod net_prefabs;
 pub mod spawn_ids;
 
 use std::collections::HashSet;
@@ -74,6 +75,9 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     pins["animals"]["eggs"] = serde_json::json!(crate::eggs::eggs(plan, life, names));
     let spawned = spawn_ids::spawn_ids(plan, life).into_iter().map(|(_, a, id)| (a, id));
     pins["spawn_ids"] = serde_json::json!(spawned.collect::<Vec<_>>());
+    let mut prefabs = std::collections::BTreeMap::new();
+    net_prefabs::net_prefabs(plan, &mut prefabs);
+    pins["net_prefabs"] = serde_json::json!(prefabs);
     let rest = crate::rest_pins::of_life(plan, life);
     pins["at_rest"] = rest["at_rest"].clone();
     pins["rest_unproven"] = rest["rest_unproven"].clone();
