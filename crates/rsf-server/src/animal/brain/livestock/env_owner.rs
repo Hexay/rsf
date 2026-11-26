@@ -25,6 +25,21 @@ pub struct OwnEnv<'a> {
     pub wants_to_be_alone: bool,
 }
 
+impl OwnEnv<'_> {
+    pub fn reborrow(&mut self) -> OwnEnv<'_> {
+        OwnEnv { flags: &mut *self.flags, changes: &mut *self.changes, ..*self }
+    }
+}
+
+/// [`Ls::split`]'s owner side: rsf-ai's owner, its env, the tick's familiarity (host.rs `fam`).
+pub struct Owner<'a> {
+    pub o: &'a mut Livestock,
+    pub env: OwnEnv<'a>,
+    pub fam: &'a mut crate::livestock::familiarity::Familiarity,
+    pub credits: &'a mut Vec<(u64, f32, f32)>,
+    pub calls: &'a mut Vec<super::defence::MateCall>,
+}
+
 pub fn entity_of(world: &World, id: u64) -> Option<Entity> {
     world.get_resource::<NetIndex>()?.0.get(&NetId(id)).copied()
 }
@@ -100,12 +115,18 @@ impl HerdEnv for OwnEnv<'_> {
 impl Ls {
     /// The owner and its env, borrowed apart.
     pub fn owner(&mut self) -> (&mut Livestock, OwnEnv<'_>) {
-        let (o, e, _) = self.owner_senses();
-        (o, e)
+        let (o, _) = self.split();
+        (o.o, o.env)
     }
 
     /// [`Ls::owner`] plus the animal's `SenseComponent`.
-    pub fn owner_senses(&mut self) -> (&mut Livestock, OwnEnv<'_>, &mut Senses) {
+    pub fn owner_senses(&mut self) -> (Owner<'_>, &mut Senses) {
+        let (o, parts) = self.split();
+        (o, &mut parts.senses)
+    }
+
+    /// The owner apart from the host's parts (a sense tick holds those).
+    pub fn split(&mut self) -> (Owner<'_>, &mut super::super::Parts) {
         let pos = rsf_ai::animal::env::AnimalEnv::position(&mut self.h);
         let wants = rsf_ai::livestock_fsm::wants_to_be_alone(self.cur, &self.handles);
         let world = self.w.get();
@@ -122,7 +143,8 @@ impl Ls {
             world,
             wants_to_be_alone: wants,
         };
-        (&mut self.own, env, &mut self.h.parts.senses)
+        let o = Owner { o: &mut self.own, env, fam: &mut self.fam, credits: &mut self.credits, calls: &mut self.sensed_calls };
+        (o, &mut self.h.parts)
     }
 
     pub fn cv(&self) -> Convars {

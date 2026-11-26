@@ -98,7 +98,9 @@ pub fn build(
     npc_hits::drop_thrown(&mut hits, &throws);
     let contacts: Vec<f64> = missions::contacts_sends(plan, names).into_iter().map(|t| t - g.origin()).collect();
     let mut spawned: Vec<(f64, String, u64)> = Vec::new();
+    let mut net_prefabs = std::collections::BTreeMap::new();
     for m in &g.members {
+        crate::life::net_prefabs::net_prefabs(&m.plan, &mut net_prefabs);
         spawned.extend(crate::life::spawn_ids::spawn_ids(&m.plan, &m.life).into_iter().map(|(t, a, id)| (m.unix(t), a, id)));
     }
     spawned.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -178,6 +180,7 @@ pub fn build(
     out["rest_unproven"] = rest["rest_unproven"].clone();
     out["spawn_ids"] =json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["subfill_ids"] = json!(subfill_ids);
+    out["net_prefabs"] = json!(net_prefabs);
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
 }

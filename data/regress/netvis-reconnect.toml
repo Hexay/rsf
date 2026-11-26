@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 42
+max_differ = 38
 max_unmapped = 1
 max_kicked = 2
 max_unequal_probes = 1627
@@ -166,6 +166,10 @@ absent = [
     "rpc server_fireclientprojectile missing console echo @ ballistagun.static.entity: -",
     "rpc server_requesttrees extra spawn building_planner.entity @ tree_manager: -",
     "rpc server_switchammoto missing destroy @ ballistagun.static.entity: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra spawn vending_mapmarker @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
+    "ConsoleCommand extra spawn vending_mapmarker @ -: ClanManager.Server_GetScoreEvents: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc onprojectileupdate extra spawn vending_mapmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_pickupstart extra spawn vending_mapmarker @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
 ]
 causes = [
     "ConsoleCommand extra effect generic1 @ -: -",
@@ -173,8 +177,6 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
-    "ConsoleCommand extra spawn vending_mapmarker @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
-    "ConsoleCommand extra spawn vending_mapmarker @ -: ClanManager.Server_GetScoreEvents: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: #.# })",
@@ -192,14 +194,12 @@ causes = [
     "rpc itemcmd extra effect generic1 @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc milkcow missing update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc onprojectileupdate extra spawn vending_mapmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy player @ player: -",
     "rpc playerattack extra effect generic1 @ player: -",
     "rpc playerattack extra effect generic1 @ player: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc requestanimalstats missing update @ calf: MoveItem: no item #",
     "rpc rpc_lead missing update @ calf: -",
-    "rpc rpc_pickupstart extra spawn vending_mapmarker @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
     "rpc rpc_pickupstart missing update @ calf: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",

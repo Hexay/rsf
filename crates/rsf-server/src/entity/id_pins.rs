@@ -24,9 +24,18 @@ pub struct IdPins {
     /// Per recorded `DensitySpawnPopulation.SubFill` call, the uids of its spawns in uid order.
     #[serde(default)]
     subfill_ids: Vec<std::collections::VecDeque<u64>>,
+    /// Each id vanilla's stream snapshotted and its prefab ([`pinned_entity`]).
+    #[serde(default, deserialize_with = "uid_keys")]
+    net_prefabs: std::collections::HashMap<u64, u32>,
     /// Fresh world pins a DoPlace of ours already took (`before_place`).
     #[serde(skip)]
     placed: Vec<u64>,
+}
+
+/// Gotcha: under `#[serde(flatten)]` (`StreamPins::ids`) serde_json hands map keys over as strings only.
+fn uid_keys<'de, D: serde::Deserializer<'de>>(d: D) -> Result<std::collections::HashMap<u64, u32>, D::Error> {
+    let m = std::collections::HashMap::<String, u32>::deserialize(d)?;
+    m.into_iter().map(|(k, v)| k.parse().map(|k| (k, v)).map_err(serde::de::Error::custom)).collect()
 }
 
 /// How far ours' placement may land from vanilla's and still be the same DoPlace.
@@ -63,6 +72,16 @@ pub fn before_spawn(world: &mut World, args: &str) {
     let Some(i) = ids.iter().position(|(a, _)| a.trim() == args.trim()) else { return };
     let (_, id) = ids.remove(i);
     world.resource_mut::<NetIds>().take_next_as(id);
+}
+
+/// Ours' entity for a pin keyed by vanilla's net id: none when ours' entity under that id is of
+/// another prefab than vanilla's snapshots named (an id shift gave the id away: combat4-climate-s38's
+/// calf 45201 pins once posed a bandage). An id vanilla never snapshotted passes unchecked.
+pub fn pinned_entity(world: &World, vanilla_id: u64) -> Option<Entity> {
+    let e = world.resource::<crate::entity::NetIndex>().0.get(&NetId(vanilla_id)).copied()?;
+    let want = world.get_resource::<SpawnPins>().and_then(|p| p.stream.ids.net_prefabs.get(&vanilla_id).copied());
+    let ours = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
+    want.is_none_or(|w| ours == Some(w)).then_some(e)
 }
 
 /// The uid of the next spawn vanilla's open SubFill call (`rand`'s index of `call`) made, taken

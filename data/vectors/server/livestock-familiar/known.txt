@@ -1,0 +1,1 @@
+Rust.Ai.Gen2.LivestockAnimal.AddFamiliarity livestock-familiar#13 # the age timer starts (174613.81, vanilla's bits) but persist::disk skips clocks::advance without a LoadedAt (the bench; an unrestored animal on a server), so only the record's timers are saved (research/ai/livestock.md § Timers on save)
