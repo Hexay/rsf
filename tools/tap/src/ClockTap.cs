@@ -80,6 +80,7 @@ namespace Rsf.Tap
             TodClockTap.Arm(harmony);
             SamClockTap.Arm(harmony);
             VehicleSleepTap.Arm(harmony);
+            FoodSleepTap.Arm(harmony);
         }
 
         /// `TOD_Sky.Instance.IsNight` (TOD_Sky lives in Assembly-CSharp-firstpass, not referenced).

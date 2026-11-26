@@ -28,7 +28,7 @@ max_differ = 52
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 267
+max_state_diffs = 273
 absent = [
     "ConsoleCommand extra destroy industrialconveyor.deployed @ -: -",
     "rpc svswitch missing rpc client_remotecancelledgesture @ industrialconveyor.deployed: -",
@@ -212,4 +212,5 @@ accepted = [
     "frame batching: a window starting at its frame's first packet catches a held stopfillingsounds — let through: differ 81>80",
     "differ 77>78: measured, window tap.jsonl: vanilla's SetJustAttacked(37568) at window 5.7148 goes only to conn 1795073764970351116 (37568's own), never to conn 1795073794331967729, and comes after that conn's #17 (5.031); ours now sends it after #17 too (before c64ce739 it came before). The cross-conn send predates c64ce739 (ours also sends 37667's 4.9565 hurt to conn 2, which vanilla sends only to conn 1): a pre-existing NetworkGroup subscription gap [fix-gatherfarm24-pin] — let through: differ 78>77",
     "a wrecked vehicle module's storage now drops vanilla's item_drop (VehicleModuleStorage.DoServerDestroy): paired, its contents (fraction/conditions) and neighbours' sends show; unmapped/differ down elsewhere — let through: state≠ 276>271",
+    "PopulateLoot spans in windows (37b7b4e5a): oilrig crate still wrong (1 -> 1), different contents — let through: state≠ 273>267",
 ]

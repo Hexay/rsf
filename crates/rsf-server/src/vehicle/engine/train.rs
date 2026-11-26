@@ -45,7 +45,7 @@ fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
 
 /// The live `healthFraction` before a model call; the sync vars as they stand.
 pub fn refresh(world: &World, e: Entity, v: &mut Vehicle) -> [i32; 3] {
-    let max = crate::clocks::decay::max_health(world, e);
+    let max = crate::combat::health_port::max_health(world, e);
     if max > 0.0 {
         v.train.health_fraction = crate::combat::state::health(world, e) / max;
     }

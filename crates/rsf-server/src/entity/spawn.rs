@@ -5,14 +5,12 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{BaseCombat, BaseEntity, BaseResource, Entity as ProtoEntity};
 
-use super::groups::switch_group;
 use super::saved::Restored;
-use super::visibility::{NetworkRange, VisibilityGrid};
+use super::visibility::NetworkRange;
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::math::Vec3;
 use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
-use crate::world::WorldInfo;
 
 /// The prefab an entity was created from, where its `Networkable::prefab_id` (wire, save,
 /// PrefabAttribute lookups) is another prefab's id ([`Prefabs::runtime_id`]): the hierarchy it
@@ -206,15 +204,7 @@ pub fn create_prefab_with(
         world.entity_mut(e).insert(PrefabTemplate(prefab));
     }
     world.resource_mut::<NetIndex>().0.insert(id, e);
-    let terrain = world
-        .resource::<WorldInfo>()
-        .height
-        .height(position.x, position.z);
-    let group = match info.global_broadcast {
-        Some(g) if world.get::<super::groups::GlobalBroadcast>(e).is_some() => g,
-        _ => world.resource::<VisibilityGrid>().group_id(position, terrain, network_range(&info)),
-    };
-    switch_group(world, e, group);
+    super::regroup::update_world_entity_group(world, e);
     super::colliders::add_colliders(world, e);
     crate::npc::navbuild::runtime::on_enable(world, e);
     Some(e)

@@ -25,7 +25,7 @@ max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2493
-max_state_diffs = 346
+max_state_diffs = 352
 absent = [
     "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -121,4 +121,5 @@ causes = [
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 911→916 (+mace/waterbucket/flashlight, -waterbottle/hatchet held entities) — let through: state≠ 916>911",
     "pinned scientist gun hits now land: their bullet impact effects and the wound/death timing after them aren't simulated — let through: differ 54>33; unmapped 19>0",
+    "PopulateLoot spans in windows (37b7b4e5a): same wrong trash piles (3 -> 3), different contents — let through: state≠ 352>346",
 ]

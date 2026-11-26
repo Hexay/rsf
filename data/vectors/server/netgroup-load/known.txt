@@ -1,0 +1,4 @@
+BaseEntity.UpdateNetworkGroup netgroup-load#43 # mid-load save: vanilla's inventory has no uid until StorageContainer.PostServerLoad; ours gives it at restore (TODO(exact) in loot/storage_container.rs PreServerLoad/PostServerLoad)
+BaseEntity.UpdateNetworkGroup netgroup-load#49 # as #43
+BaseEntity.UpdateNetworkGroup netgroup-load#53 # as #43
+BaseEntity.UpdateNetworkGroup netgroup-load#44 # VendingMachineMapMarker save: vanilla writes an empty translationToken, ours omits it (save gap, not the grouping)

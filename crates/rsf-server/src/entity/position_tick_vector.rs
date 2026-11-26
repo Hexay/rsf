@@ -108,7 +108,7 @@ inventory::submit! {
 inventory::submit! {
     crate::watch::Field {
         path: "isCallingUpdateNetworkGroup",
-        read: |w, e| is_player(w, e).then(|| V::Bool(w.get::<PendingGroupUpdate>(e).is_some_and(|p| p.calling))),
+        read: |w, e| networked(w, e).then(|| V::Bool(w.get::<PendingGroupUpdate>(e).is_some_and(|p| p.calling))),
         set: Some(|w, e, v| {
             let calling = flag(v)?;
             let now = w.resource::<SimTime>().seconds();

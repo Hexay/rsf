@@ -1,0 +1,8 @@
+# Boots the vector bench's map save so the vector probes (data/vector-probes/server/netgroup-load.toml)
+# record SaveRestore.Load's per-record UpdateNetworkGroup. Gotcha: capture on the bench map (1000/12345), or cave/tunnel layers read the wrong terrain.
+# Capture: copy out/m2-26139947/proceduralmap.1000.12345.289.{sav,map} into <dir>, then
+#   SYSTEM=netgroup-load FRAMES=auto SEED=12345 SIZE=1000 PROBES=data/vector-probes/server/netgroup-load.toml SAVE=<dir>/proceduralmap.1000.12345.289.sav
+#   VEC_OUT=<private dir> tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+64 rsf.end
