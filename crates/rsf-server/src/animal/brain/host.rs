@@ -193,6 +193,7 @@ impl Host {
     fn target_in_range(&mut self, range: f32, offset: [f32; 3]) -> bool {
         let Some(t) = self.find_target() else { return false };
         // Owner.transform: the position as the tick starts; ours keeps Track's mid-tick rotation writes on the agent
+        // TODO(exact): TransformDirection(Offset) by Owner.transform.rotation, not the agent's rotation
         let pos = self.transform_position;
         let rot = self.parts.agent.as_ref().map_or(self.pose.1, |a| a.rotation);
         let from = if offset != [0.0; 3] { math::add(pos, math::rotate(rot, offset)) } else { pos };
