@@ -422,6 +422,9 @@ timers on save. Next push.
 
 ## Open
 
+- Kick classification (pre-existing, not livestock): gather8-mutate-s10 user 76561190000000001 (ours
+  conn 12) is kicked "Invalid Packet: Client Ready" where vanilla says "Packet Flooding: Client
+  Ready" (s10's and -live's max_kicked 1).
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
   (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
   (cow 34384, conn 344); then re-score both, no code change expected in puppet.rs.
