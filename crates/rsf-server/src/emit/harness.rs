@@ -50,7 +50,7 @@ impl Ret for H {
             H::Str(s) => return Some(V::Str(s.to_string())),
             H::Subs(e) => return (&crate::probe::Arg(&super::bind::subscribers(world, e))).probe_arg(),
             H::Conn(c) => return (&crate::probe::Arg(&Some(c))).probe_arg(),
-            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Part(..) => return None,
+            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Part(..) | H::Obj => return None,
         };
         (&crate::probe::Arg(&e)).probe_arg().or_else(|| (&crate::probe::EntOf(&e)).probe_ent())
     }
@@ -186,10 +186,12 @@ macro_rules! call_body {
         crate::probe::exit(rec, || r.v($w));
         Ok(r.json($w))
     }};
-    // a component `this` (no net id) is its host's part at the recorded member path
+    // a component `this` (no net id) is its host's part at the recorded member path; with no
+    // `at` it is a plain class by value
     (@this this, $dcx:ident) => {
         match $dcx.this_at() {
             Ok(at) => H::Part($dcx.host()?, Box::leak(at.to_string().into_boxed_str())),
+            Err(_) if $dcx.this_node().is_some() => H::Obj,
             Err(_) => H::Ent((&crate::vector::Dec::<Entity>::new()).dec(&mut $dcx, "__this")?),
         }
     };

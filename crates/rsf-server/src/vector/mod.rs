@@ -15,7 +15,7 @@ mod save_arg;
 mod scope;
 pub mod statics;
 mod subscribers;
-mod trains;
+pub(crate) mod trains;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};

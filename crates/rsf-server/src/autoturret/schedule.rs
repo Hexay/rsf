@@ -163,7 +163,7 @@ fn send_aim_dir(world: &mut World, e: Entity) {
 
 /// port: AutoTurret.RunScheduledTick
 #[crate::probe::hit]
-fn run_scheduled_tick(world: &mut World, e: Entity) {
+pub(crate) fn run_scheduled_tick(world: &mut World, e: Entity) {
     let now = time(world);
     with_brain(world, e, |w, b| {
         if b.last_tick_time == 0.0 {
@@ -186,8 +186,13 @@ fn run_scheduled_tick(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 fn scan_job(world: &mut World, entity: Entity) {
     if crate::entity::is_valid(world, Some(entity)) {
-        with_brain(world, entity, |w, b| scan::target_scan(w, entity, b));
+        target_scan(world, entity);
     }
+}
+
+/// `AutoTurret.TargetScan` over the turret's `Brain`.
+pub(crate) fn target_scan(world: &mut World, e: Entity) {
+    with_brain(world, e, |w, b| scan::target_scan(w, e, b));
 }
 
 /// port: AutoTurret.UpdateAutoTurretAmmoQueue.RunJob (`ShouldAdd`: `IsValid`)
