@@ -259,6 +259,24 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 30: steering path following applies the path's deviation (behaviour)
+
+- agent/tick.rs `follow` (merged CalculatePathFollowing) only marked `path deviation` unported.
+  Vanilla, RustNavMeshAgent.cs 2510-2512: `if (path.deviation != 0f && Mathf.Abs(path.speed.remaining
+  - Vector3.Distance(path.position, path.destination)) < 5f) vector2 = math.mul(quaternion.AxisAngle(
+  math.up(), path.deviation * (MathF.PI / 180f)), vector2);` before RotateTowardsFlat. It now does
+  this through `burst::deviate`, shared with the batch form and AdjustMovementForSteering.
+  TODO(exact) kept there: native AngleAxis, not Burst's quaternion.
+- Cause (ai9-wolves 26323): Approach (State_CircleDynamic) steers at the bot with deviation
+  `RemapValClamped(dist, 10, 50, randomAngle, 0)`. Ours ran straight at it (slope -0.587 = the line;
+  vanilla -0.45, 6° off) and was 5 m away by Charge at 77.36, with every Circle draw pinned.
+- Byte A/B (7617f1346 vs 947716264, all 230, control A/A clean): 229 byte-identical; ai9-wolves
+  changed, PASS. Its one extra end entity is vanilla's boar.corpse 32353, which A missed (state≠
+  24 → 23, ratcheted). The other changed outputs (aitrace, randlog, ours.jsonl, det-spawns, idmap,
+  coverage) follow from the movement and that kill.
+- aicmp (wolf.live): 266/299 states (was 255), roams 109/119; strays 14 → 11. 26323 and 26326 never
+  stray now. Open: 26324 strays at 78.2 s in Charge (4.5 m), 26325 at 85.1 s in Approach food (2.4 m).
+
 ## Push 29: predator draws key on the rand site name; ai9-wolves gated with wolf.live
 
 - predator_env.rs `range`/`value` pass `host::site_name(site)` (50cbbad9a). rsf-ai's sites are
