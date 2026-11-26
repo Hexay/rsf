@@ -68,3 +68,8 @@ reason = "a loaded lastSeenTime re-based on the load (realtime − timeSinceSeen
 prefab = "player"
 path = "basePlayer.respawnId"
 reason = "RespawnAt's Guid.NewGuid(): random and disk-only, so no capture holds it (ours: a hash of player and moment, combat::respawn::RespawnId)"
+
+[[allow]]
+prefab = "vineswingmountable"
+path = "baseNetworkable.group"
+reason = "a live save keeps a swung vine's last grid cell; SaveRestore.Load's UpdateNetworkGroup moves it to its position's (vanilla boot of siege-wire-s1's window.sav: 15280 8472028 → 8472027, as ours)"

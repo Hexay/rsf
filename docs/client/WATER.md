@@ -2,7 +2,7 @@
 
 Code: `crates/rsf-game/src/water/` (data, waves, shore map, material, lighting, pass-dump entry),
 `assets/shaders/rust_ocean*.wesl`. Reference: `tools/shader-oracle/src/refscene/ocean/`
-(docs/client/FIDELITY.md § Ocean in the reference).
+(docs/client/FIDELITY-REFERENCE.md § Ocean in the reference).
 
 ## Data (client install)
 

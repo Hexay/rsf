@@ -250,19 +250,11 @@ map (`library::map_key`), loaded by the server. The earlier "regress identical" 
 proved nothing. The fix-physbake gate is the real measurement. Down rays onto the road hit our
 `Road_Mesh` at vanilla's point bit for bit (terr-flat, `check::world`).
 
-## Integration estimate (revised)
-
-1. Mass properties: done for uniform-scale bodies. Rotated/scaled child poses need 1–2 days.
-2. Static scene: done for the map (road meshes, materials, capsules, autospawn entities via the
-   library). Left: the 45/101 `scene-diff` gaps, the two contact gaps on bit-equal inputs, and
-   rails/rivers on a map that has them (same `--scene` path, untested). 1–2 days.
-3. Server integration (world resource, 16 Hz step on `Time.fixedTime`, DroppedItem/corpse/bag
-   bodies replacing `item_physics`, kinematic entity colliders, contact callbacks, pins as
-   fallback): 1–2 weeks.
-4. Piles and insertion order: measure on botfarm windows. Open-ended.
-5. Vehicles: separate project, 4–6 weeks or more.
-
 ## Integration design
+
+The spike's estimate and "Go" recommendation (2026-11-10) are in git history; the integration that
+followed is docs/server/PHYSX.md.
+
 
 - **Ownership.** One `PxScene` (behind `rsf_physx::World`, `!Send`) lives on the sim thread as a
   non-send bevy resource. It is created at `ServerInit`, after the map, `colliders4.bin` and the
@@ -294,8 +286,3 @@ proved nothing. The fix-physbake gate is the real measurement. Down rays onto th
   simulate yet (terr-flat-box). Broadphase pair-count parity for colliders we lack or add
   (`scene-diff` 45/101). The ~4 min C++ build moving into the server's build. Determinism
   across glibc/MSVC builds of PhysX itself (Linux vs Windows vanilla: unmeasured).
-
-## Recommendation
-
-**Go.** Every single-body mapping question that decides exactness is answered: mass frame, CCD
-modes, terrain heightfield and mesh cooking. Do step 2's bake work next, then step 3.

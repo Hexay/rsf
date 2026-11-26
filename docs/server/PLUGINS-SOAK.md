@@ -14,8 +14,7 @@ navmesh reads come back empty. Output: `out/modscan/load.md` + `load.json`, stat
 `load.json`'s `stacks` and load.md's "Degraded and failed: logged stacks" hold every logged error
 with the stack Oxide wrote after it (plugin frames; Oxide/BCL/RsfHost frames dropped unless that is
 all there is; `(no stack)`: none logged).
-- `-- -j N` children at once (default 6, ~0.4 GB RSS each; top 500 on the shared box: 55 min
-  serial before the reference cache, 8.6 min at 6). One plugin per process stays: plugins sharing
+- `-- -j N` children at once (default 6, ~0.4 GB RSS each). One plugin per process stays: plugins sharing
   an Oxide process share hooks, static state and the process-wide stand-in hit/error report, so
   a neighbour could change a verdict. `DOTNET_TieredPGO=0` was measured and gave nothing once the
   framework shaping was cached. A plugin's listed compile errors can vary between runs (Roslyn
@@ -54,10 +53,9 @@ also `+moderatorid`) and plays:
 `--once` (the iteration soak; keep the default for acceptance runs): bots start as soon as the
 server logs "plugins: OnServerInitialized called" (no fixed 10 s settle), the scripted bots run one
 pass and the auto bots are then interrupted (SIGINT: they print their summary); `--seconds` stays
-the cap. 78 plugins, 2026-11-19: 115–164 s vs 273 s; the pass itself varies 45–133 s with the bots'
-luck. It found the same 4 error groups as a default run (all at boot or Unload) and 79–89 of the
-default's 89 hooks; the ones missed come from the auto bots' random actions (OnOvenToggle,
-OnHotAirBalloonToggle, CanPickupEntity…).
+the cap. The pass length varies with the bots' luck. It misses some hooks a default run fires:
+those come from the auto bots' random actions (OnOvenToggle, OnHotAirBalloonToggle,
+CanPickupEntity…).
 
 The server stops on SIGINT in ~1–13 s (plugins unload; the host's stand-in hit report goes to
 `<root>/logs/rsf-report.json`; soak.md's header gives the stop time). Output in `--out` (default `out/plugins-soak`): `soak.md` +
@@ -70,8 +68,8 @@ stay in `--out`.
 Options: `--once`, `--server`, `--client` (default `target/sim/…`), `--script`, `--seconds`, `--port`
 (29520). A host that refuses the server's ABI fails the run at boot ("running without plugins").
 `--sim-seconds N` (counting host only, `$RSF_HOOK_COUNTS`): the bots stop once the snapshot's OnTick
-reaches N s of sim time; `--seconds` is then the wall cap (`soak/sim_clock.rs`). Lockstep runs at
-0.03–0.25 sim s per wall s with the 78 plugins, so it rarely reaches a reference's 240 s.
+reaches N s of sim time; `--seconds` is then the wall cap (`soak/sim_clock.rs`). Lockstep with a
+full plugin set runs well under 1 sim s per wall s, so it rarely reaches a reference's 240 s.
 
 A plugin that catches and swallows its own exception (BetterLoot's "Error initializing plugin"):
 `RSF_PLUGIN_FIRST_CHANCE=1` on the soak or server logs every exception thrown under a plugin frame on
@@ -79,5 +77,33 @@ the sim thread, caught or not, with its stack (`RsfHost/FirstChance.cs`). Soak o
 (a dir holding its symlink, `--seconds 20`): the log is large.
 
 Expected plugin-side failures (not ours): outbound HTTP is refused (StackSizeController's
-vanilla-defaults download, so its Unload NREs), missing optional plugins (PlayerDLCAPI,
-ImageLibrary warnings).
+vanilla-defaults download, so its Unload NREs; PLUGINS.md § Outbound HTTP), missing optional
+plugins (PlayerDLCAPI, ImageLibrary warnings).
+
+## Vanilla+Oxide reference
+
+The soak's yardstick: vanilla 26139947 with Oxide built from source (net35/net48 on the game's
+Mono), same plugins, world, grants and bots. Recipe `tools/oxide-ref/` (our patcher console and
+patches only); everything it clones, builds and installs lands in `out/oxide-ref/` (a reflinked
+copy of the install: never the shared one). No root, no Steam login (anonymous server login,
+loopback auth through `tools/tap-run.sh`'s RsfTap mod).
+- `tools/oxide-ref/build.sh [tools sources libs patcher patch rust compiler install verify]`
+  (background, idempotent). Oxide.Rust is pinned to aa85087 (2635.289.1): its Rust.opj patches
+  26139947 with every hook; the later 2635 commit targets another build and aborts. The patcher is
+  Oxide.Patcher's own Patching/OpjData sources under a headless console (`patcher/`).
+  Oxide.Compiler is built from source in place; Oxide.CSharp's downloader is patched off.
+- Outbound HTTP stays local as on ours (`patches/Oxide.Core.patch`): webrequests fail on a later
+  tick, System.Net and UnityWebRequest are refused, all logged to `refused.txt`. Side effect: vanilla's
+  own api.facepunch.com check (Rust+) is refused too.
+- `tools/oxide-ref/soak.sh` (background, one vanilla: ~6 GB): the soak's set (`LOAD` = a load.json,
+  `ok` plugins + `// Requires:`), bigmap 2000/2026 save, `oxide.grant user *` over RCON, 3 auto + 2
+  scripted bots for 240 s, RCON `quit`. Output `$RUN` (default `out/oxide-ref/run1`): `report.md`
+  (Oxide log errors grouped as soak.md, plus `[Plugin]` server-log lines), `hook-counts.tsv`,
+  `outbound.txt`.
+- Hook counts on both sides: `patches/Oxide.Core.hook-counts.patch` (calls reaching ≥1 subscribed
+  plugin, `$RSF_HOOK_COUNTS`, rewritten every 10 s and at shutdown). `<file>.detail` splits each
+  hook by its first two arguments' types, and the hooks in `$RSF_HOOK_CALLERS` (comma list) by their
+  `$RSF_HOOK_DEPTH` (default 3) nearest non-Oxide stack frames (plugin frames are `Oxide.Plugins`: skipped). For ours, apply it to
+  `out/oxide-src/Oxide.Core` after `dotnet/oxide/fetch.sh`, build a host into its own dir, run the
+  soak with `RSF_HOOK_COUNTS` and that `--host`, then `git apply -R` it. Oxide-internal `IOn*`
+  hooks differ by design (ours calls the public hook directly). Results: `research/plugins-handover.md`.

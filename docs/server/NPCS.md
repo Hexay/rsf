@@ -126,7 +126,7 @@ Comparing a fresh 1000/12345 boot (cached `.map`) with vanilla's det-mode boot: 
 draws come from `Random.InitState(1)` at StartServer, which ours can't reproduce, so the draws that
 pick ids and state are pinned. Vanilla records the extra sites with
 `RSF_TAP_RAND_SITES=NPCPlayer.EquipLoadout,BasePlayer.StartHealth,DensitySpawnPopulation.SubFill`
-(docs/net/TAP.md). `replay bootpins <vanilla dir> <pins.json> [sites]` turns its rand.jsonl into a
+(docs/net/TAP-CLOCKS.md). `replay bootpins <vanilla dir> <pins.json> [sites]` turns its rand.jsonl into a
 draws-only pins file (outermost calls, untagged). Ours runs with `+rsf.pins <pins.json>`; a
 recording with SubFill calls makes the initial fill draw through `populate::rng` (every
 draw inside a SubFill call, the call ended at each `enter`) instead of the seeded spawner stream.

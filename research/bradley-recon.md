@@ -106,45 +106,4 @@ Reserved2 at ≤0.75, Reserved3 at <0.4. `DoSimpleAI` sets Reserved5 = `TOD_Sky.
   `animal/chase.rs` have versions); eulers `math/rot.rs:43`; LookRotation `math/unity/native.rs:34`; InverseLerp
   `math/mathf.rs`.
 
-## 4. Reuse
-- AimConeUtil: `weapons/launcher.rs:31` `aim_cone_direction`. Traces: `rsf-physics/src/game.rs` (Trace :125,
-  TraceAllUnordered :87, LineOfSight :166/:219); `heli/targets.rs` `trace`/`hit_entity`. IsVisible overloads:
-  `entity/guards.rs:69/93/119`. Vis.Entities: `weapons/explosive/radius.rs:30`, `building/vis.rs:42` (OBB is new).
-- Heli: `heli/targets.rs` (TargetInfo, `players_in_grid`), `heli/guns.rs` (`fire_gun` trace/damage loop, bursts).
-  `heli/death.rs:114` `on_died` has the same fireball/crate/lock shape: lift it into a shared `events::wreck` with a
-  per-entity sphere/velocity rule. `heli/wreck.rs:35` `create_gibs` reads HeliData, so pass the prefab + pieces
-  instead. `heli/wreck.rs:59` `set_locking_ent`/`think`.
-- Shell: `weapons/server_projectile.rs` (:27 init velocity, :138 move, :182 impact), `weapons/explosive/`.
-- Hurt triggers: `vehicle/hurt.rs:255`. Bradley's Forward/LowerCrush TriggerHurtNotChild are in components.json;
-  add a BradleyAPC `GetDamageMultiplier` branch there. `impactDamager` (TriggerHurtEx) is not dumped.
-- Pins: `events/ch47/pins.rs` (generalise FN/streams), `body_pins::next_fixed_step`. Sort: `math/dotnet_sort.rs`.
-  RNG: `rand::{range, on_unit_sphere, vector3_range}`. Navmesh: `rsf-nav/src/lib.rs:69` (scientists only).
-- Fields: `events::raw_field` over truth entities.json, which already has all 102 BradleyAPC fields (searchRange
-  50, memory 45, coax 0.05/15, bullet 7, stoppingDist 2, crates 3, recoil 750, health 1000, TankProtection).
-
-## 5. Plan
-`events/bradley/` (each ≤ 300 lines): `mod.rs` (state, install, server_init, invokes, hooks), `data.rs`
-(bradley.json), `road.rs` (PathInterpolator subset, RunEvent, SpawnRoadDrivingBradley, convar), `path.rs`
-(RuntimePath, AStarPath), `movement.rs` (Patrol/Hunt/engagement, Advance/Ideal/Looped), `drive.rs` (DoSimpleAI,
-AvoidObstacles, DoPhysicsMove decisions), `pins.rs`, `targets.rs`, `turret.rs` (LateUpdate, AimWeaponAt,
-DoWeaponAiming), `guns.rs` (DoWeapons, FireGun, ApplyDamage, FireGunTest), `death.rs` (OnAttacked, Hurt, flags,
-healing, OnDied, BuildingCheck), `scientists.rs` (deploy decision), `save.rs`, `dump.rs`.
-
-Truth: `tools/truth/src/BradleyDump.cs` → `bradley.json`, modelled on HeliDump. Fields as hex; local chains
-root→{TurretEyePos, turret, cannon, cannon_muzzlespawn, coax_MG(+muzzle), sidepod_pivot, side_MG(+muzzle), COM};
-the 4 ScientistSpawnPoints and the ScientistSpawns groups; bounds (extents.z, OBB); Rigidbody mass;
-servergibs_bradley pieces; TriggerHurtEx `painSource`; MainCannonShell projectile fields. BasePath
-nodes/links/interest/speed zones only once a launch-site map is in use.
-
-Scenario `data/scenarios/bradley.txt` + `data/vector-probes/bradley.toml` (m2 + save, ocean_scale 0): b1
-`spawnroadbradley` on Road_0 patrols; a bot with an AK 15–40 m away draws targeting, coax/top bursts and cone
-draws, and dies; a bot at 45 m kills b1 via `rsf.hit` (no deploy; OnDied counts and loot). Probes: FixedUpdate
-pose/velocity, Patrol/Hunt, `AStarPath.FindPath` ret, FireGun/FireGunTest, `VisibilityTest` ret, SetMotorTorque
-args. Test `bradley_matches_vanilla` (`RSF_BRADLEY_WORLD`) like `tests/event_world.rs`. Census: onUnitSphere = 2,
-AimConeUtil = 2 draws.
-
-First three ports: (1) **data + spawn**: BradleyDump, `road.rs`, `path.rs`, server_init + Save (check spawn
-pose, interest draws, entity line); (2) **drive decisions over pinned poses**: `pins.rs`, `movement.rs`,
-`drive.rs`, `turret.rs` (check path index, destination, throttle/turning/brake, Save vectors); (3) **targeting +
-weapons**: `targets.rs`, `guns.rs` (check target order, bursts, draws, bot health bits). Then death/wreck
-(shared with the heli), BuildingCheck, healing; scientists last.
+§ 4 Reuse and § 5 Plan (executed; modules in docs/server/BRADLEY.md): git history of this file.

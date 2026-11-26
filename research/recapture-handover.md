@@ -114,11 +114,6 @@ run is in out/recapture/<run>/ (probe.jsonl, server.log, vectors/), with `<run>.
 and Exception counts) and `<run>.run.log`. Each run keeps the old capture's dir name, so vector `src`
 keys stay comparable.
 
-Scratchpad tools (`<scratchpad>/recapture/`, thin and not kept): cap.sh (one vectors-run.sh on the
-clone), chain1.sh and chain2.sh (the capture lists below), trial.sh (bench one vector dir with fresh
-vectors, then restore it), rebench.sh (rerun the kept bench binary out/recapture/bin/vectors-bench on
-the tree's data), cmpset.py, reccmp.py and hashcmp.py (old vs new probe records).
-
 ## 1. Init-phase save probes: no old set was perturbed
 
 - 14 sets recaptured with the fixed probe (d15d8b8b9): command-block, deepsea-cycle, deepsea-load,
@@ -126,16 +121,9 @@ the tree's data), cmpset.py, reccmp.py and hashcmp.py (old vs new probe records)
   veh-trains, vehicles-load, monument-blocker, swimming-npc. The parent runs whose saves feed the -load
   scenarios were recaptured too: ovens, server-stickbones, and deepsea-open (deepsea-cycle at FRAMES=4700,
   the deep sea open).
-- Every new server.log has 0 `Exception` lines, and every probe.jsonl has 0 `save_error`.
-- Old runs are still in out/: io13/vec-cb, io13/vec-fridge, ev1/cap-*, npc55/*, exactsmall/cap-ovens-load,
-  vectors/server-*, capture/{boats,trains}, exactev/cap-heli-*. Old and new probe records were paired by
-  (fn, occurrence). The comparison ignores wall- and boot-dependent fields (t, seq, rrt, creationFrame,
-  clk past Time.time) and keys present on one side only (probe config or tap format).
-  - Result: every record is identical. The only exceptions are tap-format changes:
-    - metal-detector: one killed node with `id:null` (captures before 2026-11-20).
-    - ovens: `inv` absent vs `[]`.
-    - vehicles-load: `dismountPositions` `[]` vs `null`.
-  - heli was compared on its first 4000 records per run: all identical.
+- 0 `Exception` lines, 0 `save_error`. Old and new probe records, paired by (fn, occurrence) and ignoring
+  wall/boot fields (t, seq, rrt, creationFrame, clk past Time.time), are identical except tap-format changes
+  (metal-detector `id:null` before 2026-11-20, ovens `inv` absent vs `[]`, vehicles-load `dismountPositions`).
 - Verdict: the checked-in sets stay as they are. A replacement would hold the same records, and fewer
   vectors where the old dirs were merged from several extractions (command-block: 12 vs 9).
 - Base bench (master a08ae153e, `RSF_VECTORS_ALL=1`): 1781 pass, 202 known, 494 skip, 0 fail
@@ -301,19 +289,12 @@ combat4-hurtparent-s16. Skip clans-roles-s18 (no scenario).
 - Navtiles landings: live (repro) mode for the navtiles tool (fix-livestock owns it).
 - ServerInit sites: the ApplyGenes tie and the devs name pack aren't identifiable from the records.
 
-## Files read
+## Files read (round 9; round 8's list is in git history)
 
-- Round 9 vanilla: AntiHack.cs:233-330 (TestNoClipping, IsColliderBlocking), 1232-1305
-  (AreNoClipping batches); BasePlayer.cs:17150-17161 (NoClipOffset/Radius); DeployedRecorder.cs:100-190;
-  TimedExplosive.cs:672-717; BaseEntity.cs:2312-2395 (SetParent), 3085-3150 (NetworkPositionTick,
-  TransformChanged); BaseNetworkable.cs:830-880; Facepunch.UnityEngine InvokeHandlerBase.cs:20-183,
-  InvokeHandlerFixedTime.cs; LivestockAnimal.cs:665-680, 1350-1400, 1785-1800, 2190-2200;
-  SpawnHandler.cs:500-527; Spawnable.cs:40-91; ConVar/Livestock.cs.
-- Round 9 ours: rsf-antihack noclip.rs:20-200; populate/pin_spawn.rs; entity/invoke_fixed.rs;
-  tools/tap/src/{SpawnTap,TapWriter,ScenarioPhys,Scenario}.cs; rf-physorder research/physics/query-order.md.
-- Vanilla: BuildingBlock.cs:248-262, 500-650, 840-880 (SetConditionalModel, UpdateSkin, Save/Load);
-  BaseEntity.cs:1173, 2160-2180 (links, RefreshEntityLinks); TrainCar.cs:355, 726, 807;
-  TrainTrackSpline.cs:160, 294.
-- Ours: tools/tap/src/ProbeTap.cs:85-112 (args and watch binding), ProbeValue.cs:33 (IsArg);
-  crates/rsf-vectors/src/extract.rs:79 (args = v minus ret); crates/rsf-server/src/vector/trains.rs;
-  building/skin/{conditional_env,conditions}.rs; tools/replay/src/probes_vectors{,_include}.rs.
+- Vanilla: AntiHack.cs:233-330 (TestNoClipping, IsColliderBlocking), 1232-1305 (AreNoClipping batches);
+  BasePlayer.cs:17150-17161 (NoClipOffset/Radius); DeployedRecorder.cs:100-190; TimedExplosive.cs:672-717;
+  BaseEntity.cs:2312-2395 (SetParent), 3085-3150 (NetworkPositionTick, TransformChanged); BaseNetworkable.cs:830-880;
+  Facepunch.UnityEngine InvokeHandlerBase.cs:20-183, InvokeHandlerFixedTime.cs; LivestockAnimal.cs:665-680,
+  1350-1400, 1785-1800, 2190-2200; SpawnHandler.cs:500-527; Spawnable.cs:40-91; ConVar/Livestock.cs.
+- Ours: rsf-antihack noclip.rs:20-200; populate/pin_spawn.rs; entity/invoke_fixed.rs;
+  tools/tap/src/{SpawnTap,TapWriter,ScenarioPhys,Scenario}.cs.

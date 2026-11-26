@@ -228,6 +228,7 @@ fi
 mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
 rm -rf "${log:?}/hashes"
 tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}"
+tools/ab-bytes.sh --seed "$bin" "${vlogs[@]}" >"$log/ab-seed.txt" 2>&1 || true
 if prev=$(tools/wave-hashes.sh prev "$base"); then
   tools/wave-hashes.sh diff "$prev" "$log/hashes" >"$log/bytes.txt"
   p=${prev##*/}

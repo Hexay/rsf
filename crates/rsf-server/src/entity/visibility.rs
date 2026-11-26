@@ -63,8 +63,11 @@ impl Layer {
         }
     }
 
+    /// port: NetworkVisibilityGrid+Layer.PositionToGrid — Mono evaluates the sum and quotient in double
+    /// (z 511.99976 + 8192 is 8704 in f32: cell 272 for vanilla's 271).
+    #[crate::probe::hit]
     fn position_to_grid(&self, v: f32) -> i32 {
-        (((v + self.half_grid) / self.cell_size) as i32).clamp(0, self.cell_count - 1)
+        (((f64::from(v) + f64::from(self.half_grid)) / f64::from(self.cell_size)) as i32).clamp(0, self.cell_count - 1)
     }
 
     fn grid_to_position(&self, i: i32) -> f32 {
