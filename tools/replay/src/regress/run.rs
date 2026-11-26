@@ -67,8 +67,11 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
         .arg("--out")
         .arg(&last)
         .env("RSF_COVERAGE", last.join(COVERAGE));
-    // RSF_REGRESS_COLLIDERS: a trial library for entries on the default one (a bake change's impact).
-    if let Some(c) = e.replay.colliders.clone().or_else(|| std::env::var("RSF_REGRESS_COLLIDERS").ok()) {
+    // RSF_REGRESS_COLLIDERS: a trial library for entries on the default one (a bake change's impact),
+    // which includes those that pin the installed colliders5.bin by path.
+    let trial = std::env::var("RSF_REGRESS_COLLIDERS").ok();
+    let pinned = e.replay.colliders.clone().filter(|c| trial.is_none() || !(c.starts_with("out/physics/") && c.ends_with("/colliders5.bin")));
+    if let Some(c) = pinned.or(trial) {
         cmd.args(["--colliders", &c]);
     }
     // RSF_REGRESS_TRUTH: a trial truth dump (a staged truth run's impact before installing it)
