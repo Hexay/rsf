@@ -40,9 +40,10 @@ pub fn prefab_global_broadcast(info: &crate::truth::PrefabInfo) -> bool {
 /// port: BaseEntity.UpdateNetworkGroup — global broadcast: its global group; a parent ref that no
 /// longer resolves: retry in 2 s (not while the save loads); an inheriting child: its parent's group;
 /// limited: Limbo; else the base's grid cell (`BaseNetworkable.UpdateNetworkGroup`). Each switch sends
-/// `GroupChange` and moves the children (`OnNetworkGroupChange`). An unspawned entity (no group yet),
-/// players (`player::update_network_group`) and held entities (`held`: ours keeps a limited one in
-/// Limbo, vanilla in its owner's group behind `ShouldNetworkTo`) are not this path's.
+/// `GroupChange` (once spawned) and moves the children (`OnNetworkGroupChange`). An unspawned entity
+/// (no group yet) takes its first group here (`spawn::create_prefab_with`). Spawned players
+/// (`player::update_network_group`) and held entities (`held`: ours keeps a limited one in Limbo,
+/// vanilla in its owner's group behind `ShouldNetworkTo`) are not this path's.
 /// port: BaseNetworkable.UpdateNetworkGroup
 #[crate::probe::hit]
 pub fn update_world_entity_group(world: &mut World, e: Entity) {
@@ -50,7 +51,7 @@ pub fn update_world_entity_group(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e) else {
         return;
     };
-    if net.group.is_none() || world.get::<super::player::Player>(e).is_some() || super::held::owner_player(world, e).is_some() {
+    if net.group.is_some() && (world.get::<super::player::Player>(e).is_some() || super::held::owner_player(world, e).is_some()) {
         return;
     }
     if world.get::<super::groups::GlobalBroadcast>(e).is_some() {
@@ -103,8 +104,11 @@ const MISSING_PARENT_RETRY: f32 = 2.0;
 
 /// `net.SwitchGroup(group)` (with `OnNetworkGroupChange`'s children), then `SendNetworkGroupChange`.
 fn switch_and_send(world: &mut World, e: Entity, group: u32) {
+    let spawned = world.get::<Networkable>(e).is_some_and(|n| n.group.is_some());
     if switch_group(world, e, group) {
-        send_network_group_change(world, e);
+        if spawned {
+            send_network_group_change(world, e);
+        }
         children_follow(world, e, group);
     }
 }

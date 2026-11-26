@@ -1,0 +1,9 @@
+# Boots a botfarm window.sav (SAVE=…, beside its proceduralmap.2000.2026.289.map) so the vector probes
+# (data/vector-probes/server/netgroup-load.toml) record SaveRestore.Load's per-record UpdateNetworkGroup.
+# Capture: copy out/regress/mount-dpvshallow/{window.sav,proceduralmap.2000.2026.289.map} into <dir> as
+#   proceduralmap.2000.2026.289.{sav,map}, then
+#   SYSTEM=netgroup-load FRAMES=auto SEED=2026 SIZE=2000 PROBES=data/vector-probes/server/netgroup-load.toml SAVE=<dir>/proceduralmap.2000.2026.289.sav
+#   VEC_OUT=<private dir> tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+64 rsf.end
