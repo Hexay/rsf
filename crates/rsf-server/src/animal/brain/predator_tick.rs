@@ -133,7 +133,7 @@ pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) ->
     })
 }
 
-/// port: Rust.Ai.Gen2.Trans_IsInTargetViewCone.IsInTargetViewCone (the target's forward)
+/// The target's forward for rsf-ai `growl::is_in_target_view_cone`:
 /// `(target.ToNonNpcPlayer(out player) ? player.eyes.BodyForward() : target.transform.forward)`.
 fn view_forward(world: &World, t: Entity, non_npc_player: bool) -> rsf_ai::math::V3 {
     let f = if non_npc_player {
