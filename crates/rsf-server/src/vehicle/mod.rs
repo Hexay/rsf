@@ -20,7 +20,7 @@ pub mod collision_damage;
 pub mod comfort;
 pub mod conditionals;
 pub mod crane_colliders;
-mod crude_explosion;
+pub(crate) mod crude_explosion;
 pub mod death;
 pub mod dismount;
 pub mod dismount_pos;

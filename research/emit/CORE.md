@@ -33,6 +33,11 @@ output reads like this:
   (`entity::bounds`), and the direction getters use `rotate_native`.
 - `H::Net(e)` is `e.net`, `H::Group(e)` is `net.group`, `H::Subs(e)` is the group's subscribers,
   and `H::Conn(c)` is `net.connection`. Each `Ret` encodes as the hand port typed it.
+- `H::Hit(i)` is a `HitInfo` arg the cx holds (`EcsCx::hold_hit`): the emitter gives HitInfo
+  params the `Hit` kind (`EmitCommand.ValueRefs`), the harness decodes them as the hand invokers
+  do, and calls that take one borrow it beside the world (`bind/vehicle.rs`).
+- Engine state ours has no field for reads the vector's pre value (`EcsCx::seed`):
+  `transform.hasChanged`, as the hand invoker does.
 - `isinst` / `castclass` check the type by vanilla name: the ROOTS list plus `deployable::ctx::is`.
 - Rules:
   - A vanilla method call goes to its tagged `#[hit]`/`#[port]` fn, because callees compare by
@@ -46,23 +51,25 @@ output reads like this:
 
 | | pass | fail | skip |
 |---|---|---|---|
-| hand port | 2404 | 380 | 506 |
-| emitted body | 407 | 17 | 2866 |
+| hand port | 2407 | 377 | 506 |
+| emitted body | 485 | 181 | 2624 |
 
-Emitted and hand both pass 405 vectors. Only the emitted body passes 2, and only the hand port
-passes 1999, almost all of them skips. The binding covers BaseNetworkable, BaseEntity,
-BaseCombatEntity, BasePlayer flags, Transform and net. These are the top skip causes, by vector
-count:
+Vectors both pass: 485 (409 before this round of binding, master 101ad4770). Hand only: 1922
+(1998 before). Emit only: 0. Every emitted fail is a vector the hand port fails or skips too
+(no `EMIT-FAIL` line). The binding covers BaseNetworkable, BaseEntity, BaseCombatEntity,
+BasePlayer flags, Transform and net, HitInfo, the modular-car damage calls and the player
+turret's target. These are the top skip causes, by vector count:
 
 | vectors | cause |
 |---|---|
-| 352 + 24 + 18 | an argument that is a non-entity reference (`info`, `from`, `msg`: HitInfo, RPCMessage): `H` has no such handle |
-| 179 | `Transform.hasChanged` |
+| 185 | a `BaseNetworkable.SaveInfo` arg (39 Save fns; needs a proto binding and their classes' fields) |
 | 135 | a `this` that is not an entity (AI components: PatrolHelicopterAI, AIHelicopterAnimation, brains) |
+| ~180 | PatrolHelicopterAI / AIHelicopterAnimation members (`destination`, `lastPosition`, `_currentState`, …) |
 | 64 | a parameter or return with no Rust type |
-| 287 | PatrolHelicopterAI / AIHelicopterAnimation / HelicopterTurret members (the 10 in the top 40) |
-| 34 + 33 + 24 | `TimeWarning.New`, `Time.realtimeSinceStartup(AsDouble)` |
-| 24 each | BaseMountable / BaseVehicle mount points, `WaterLevel.GetWaterAndTerrainSurface` |
+| 53 | `BaseVehicle.Hurt`: no tagged port (car-sim is porting it) |
+| 49 | `BaseEntity.StartSetFlags` (a `FlagsUpdateScope`) |
+| 26 | `BaseModularVehicle.ModuleHurt`'s base body: no port |
+| 16 + 7 | an RPCMessage / LoadInfo arg |
 
 ## Hand-port findings
 
@@ -73,4 +80,10 @@ count:
 | 3 | `NPCAutoTurret.Ignore` (`clocks/sentry/scan.rs`) | also requires our `Npc` marker; vanilla tests the class only (`ScientistNPC` / `BanditGuard`), so a restored ScientistNPC is targeted | fixed: fix-sentryignore |
 | 4 | `BaseCombatEntity.MaxHealth` | three implementations (`health_port`, `privilege::decay`, `clocks::decay`), each missing some of the saved override, module item condition, balloon, player and NPC overrides | fixed: fix-maxhealth (`combat::max_health`) |
 
-One emitted fail remains, Heal. It passes once finding 1 lands.
+Duplicate stores the binding has to pick between (each is one vanilla member ours keeps twice):
+
+| member | ours | status |
+|---|---|---|
+| `isCallingUpdateNetworkGroup` (`TryScheduleUpdateNetworkGroup`, `TransformChanged`) | a player's `PendingGroupUpdate` (`entity/network.rs`) and everyone else's invoke (`entity/position_net.rs`); two `TransformChanged` ports | navwire unifies it; the binding splits players from the rest |
+| `Time.realtimeSinceStartup` | `events::heli::realtime` (f32) and `autoturret::realtime` (f64) | open |
+| `BaseEntity.creatorEntity` | `CreatorEntity`, vehicles' owner entry, explosives', siege's `Creator` | open; the binding reads `CreatorEntity` |
