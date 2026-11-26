@@ -35,13 +35,13 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockNeed};
 use rsf_proto::generated::unityengine::Vector3;
 
-use crate::entity::{NetId, NetIndex, Networkable};
+use crate::entity::Networkable;
 use crate::gather::pins::SpawnPins;
 use crate::truth::Prefabs;
 use pins::{ClockPins, Now, Tick, due};
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
-    world.resource::<NetIndex>().0.get(&NetId(id)).copied()
+    crate::entity::id_pins::pinned_entity(world, id)
 }
 
 fn now(world: &World) -> Now {
@@ -107,7 +107,7 @@ pub fn loot_countdown(world: &mut World, id: u64, min: f32, max: f32) -> Option<
 pub fn loot_items(world: &World, id: u64) -> Vec<(u64, i32)> {
     let now = now(world);
     let at = |t: &Tick| t.tt.map_or(f32::NEG_INFINITY, f32::from_bits);
-    let Some(q) = world.get_resource::<SpawnPins>().and_then(|p| p.clocks.loot.get(&id.to_string())) else {
+    let Some(q) = world.get_resource::<SpawnPins>().filter(|_| crate::entity::id_pins::vanilla_rows(world, id)).and_then(|p| p.clocks.loot.get(&id.to_string())) else {
         return Vec::new();
     };
     q.iter()
@@ -134,6 +134,7 @@ pub fn alias_spoil(world: &mut World, vanilla: u64, ours: u64) {
 #[crate::probe::hit]
 pub fn dung_restart(world: &World, id: u64, save: f32) -> Option<(f32, f32)> {
     let loaded = now(world).loaded;
+    crate::entity::id_pins::vanilla_rows(world, id).then_some(())?;
     let q = world.get_resource::<SpawnPins>()?.clocks.dung.get(&id.to_string())?;
     q.iter()
         .rev()
@@ -144,7 +145,7 @@ pub fn dung_restart(world: &World, id: u64, save: f32) -> Option<(f32, f32)> {
 /// `e`'s livestock needs (`TickableNeed` value, next tick): as the recorded ticks moved them, else
 /// as loaded.
 pub fn needs(world: &World, e: Entity) -> pins::Needs {
-    let id = world.get::<Networkable>(e).map(|n| n.id.0);
+    let id = world.get::<Networkable>(e).map(|n| n.id.0).filter(|&id| crate::entity::id_pins::vanilla_rows(world, id));
     let ticked = world.get_resource::<SpawnPins>().zip(id).and_then(|(p, id)| p.clocks.animals.get(&id).cloned());
     ticked.unwrap_or_else(|| queues::loaded_needs(world, e))
 }

@@ -27,7 +27,6 @@ coverage hook until fix-exact-small's `rsf_vectors::cover::hit` lands).
   flag per `--crate-name`, separate worktree so the build dir is its own) over the 10 ai entries found
   75 tagged unverified ai fns that run (`out/exactai/ran.txt`); 80eb84fb2 puts `rsf_vectors::cover::hit`
   on them plus the 8 routed guards (81 tags). Not reached: 290, incl. every rsf-npc port.
-- Nondeterminism: fixed by fix-detai (shadow move order); byte A/Bs need no control run now.
 
 ### fix-wire-ai (2026-11-21): leaves, navready, Unity math
 
@@ -88,7 +87,7 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
 - Blocker, swimming host: ServerSwim port, a predator::Kind host. Prefab data is captured
   (Jellyfish/SeaTurtle InitShared). No entry sees a swimmer outside Deactivate.
 
-### fix-livestock: livestock FSM host (shadow mode) — see research/ai/livestock.md
+### fix-livestock: livestock FSM host (shadow mode) — see research/ai/livestock.md (§ The task)
 
 ### fix-truth-gaps (2026-11-22): RootMotionData truth
 
@@ -122,10 +121,8 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   `SenseComponent.Hurt` draw lands: herd2 sheep 12683 150 → 123.75 (vanilla 97.5), livestock-herd cow
   12643 450 → 427.5 (vanilla 405); cow 12642 none (no draw). state≠ counts unchanged (23/24/23):
   the victims' health still differs, so no ratchet.
-- Open: vanilla's victims took more bites than they drew `SenseComponent.Hurt` (sheep 2 bites / 1 draw,
-  cow 12642 1 / 0, 12643 2 / 1). `CanTarget(initiator)` false on those hits is unexplained offline. A
-  re-capture with `HitInfo.Init` probes (probe_bites pins exact bites) closes it; don't infer from
-  Attack entries.
+- Bites without a `SenseComponent.Hurt` draw (sheep 2 bites / 1 draw, cow 12642 1 / 0, 12643 2 / 1): explained
+  in research/capture-handover.md § 3 (a non-sore victim's first bite draws nothing; tools/replay silent_bites.rs).
 - Live trial (`RSF_REGRESS_LIVE_ANIMALS=1`): bear 26161 runs its brain from the pin (Roam to vanilla's
   destination, Chase 52.8 / Attack 53.8 vs vanilla ≈49.8 / 51.3 on the pins' clock) but its bites miss:
   the livestock victims are stepped by `herd_state` pins (no walk), so `DoDamage`'s range check fails.
@@ -135,10 +132,6 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   (26200, 26203, 26205, 26292), events27-halloween (29028, 29099, 29101), gather-cooldown (26245,
   26249, 28957), vehicles-samdip2 (26513). Survey scripts: scratchpad npcspawn/{unseen,orphans}.py,
   output out/npcspawn/{unseen,orphans}-all.txt.
-- Byte A/B (master 7cc685408 binary vs branch, control master×master: only report/server.log):
-  herd2/livestock-herd differ in pins, det-spawns, end save (the health above), randlog stamps (draws
-  identical) and one scarecrow `EntityPosition` 0.6 ms earlier (pin deadlines re-split a frame);
-  misc15 only pins/det-spawns. Runs: out/npcspawn/runs/{master1,master2,new1}; live trial logs out/npcspawn/live-{new,master}.log.
 - Re-capture push: livestock-herd-r4 (r6) and herd2-savepose-r4 (r7) beside the -r3s, from
   out/botfarm/npcspawn (clone 26139947-npcspawn, k=22, removed), each the first run after its own `up`
   (scratchpad npcspawn/{fresh-run,hunt}.sh), `--rally -258,440`, probes `data/probes-bites.toml`
@@ -152,9 +145,7 @@ ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8)
   the familiarity.txt window with attacks (r13) had 166 state≠ (bot inventory), unpinned.
 - Landed in wave 80 (b33fa2985, 193/193). The -r3s stay (fix-livestock's shadow traces); main decides
   their retirement at round end.
-- Open: the -r3 hurt-draw shortfall (bites without a `SenseComponent.Hurt` draw) is still unexplained;
-  the -r4 windows drew on every hit, so they can't show it. Next: a probed window where it recurs
-  (`HitInfo.Init` + `SenseComponent.CanTarget` ret). Older entries' unpinnable predators: list above.
+- The -r3 hurt-draw shortfall: explained (capture-handover.md § 3). Older entries' unpinnable predators: list above.
 
 ### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
@@ -175,8 +166,6 @@ agent/moves.rs (`Moving`: Move/MoveInternal/TrySyncWorldPosWithNavPos) and batch
 the batch flush, replacing `Agent::follow`, which is already bit-exact on tests/lives.rs (22,924
 ticks) and regress. No parity gain expected; worth it only with swimmers/door openers (both
 `unported` in agent/tick.rs).
-
-### Livestock FSM host task: see research/ai/livestock.md § The task
 
 ## Start here
 
@@ -287,7 +276,7 @@ name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
    is in water). fix-ai9 added Bear/PolarBear Flee + Dead, PolarBear Sleep, Boar Attack/Cooldown. Also open:
    a sight capture with players (LOS, watched/aimed paths are unchecked).
 4. Locomotion: restored roams end ~1 s early/late (28817: 13.1 s vanilla vs 12.0 s ours); `MoveInternal`
-   steering (`RotateTowardsFlat`); Wolf2/critter FSMs (AI.md § Next).
+   steering (`RotateTowardsFlat`); Wolf2/critter FSMs (AI-PORTED.md § Next).
 5. ai9-bears: ours' 27807 keeps attacking (vanilla Flee 15.6 → Dead 19.9): the bot's hits miss ours' bear.
 
 Parked (hunt-era, frame grid): `+rsf.framegrid 1` is opt-in for 7 entries (docs/net/replay/SESSIONS.md § Frame grid). Away-moves

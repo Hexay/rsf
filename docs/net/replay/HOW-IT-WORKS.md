@@ -103,7 +103,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     fresh entity vanilla destroyed in the life (prefab, spawn position, lifetime) — a dropped item's
     `IdleDestroy` or a debris' `RemoveCorpse` matching it (≤ 1 m, ±1 s) runs on vanilla's lifetime
     when that is at least the nominal timer.
-  - `draws` (`draws.rs`, captures with `rand.jsonl`, docs/net/TAP.md): site → vanilla's
+  - `draws` (`draws.rs`, captures with `rand.jsonl`, docs/net/TAP-CLOCKS.md): site → vanilla's
     `Random.State` `[s0, s1]` per call of a curated method in the life, same-site descendants
     dropped (a recursing `LootSpawn.SpawnIntoContainer` is one call). A refreshing container's
     `SpawnLoot` call and its descendants are tagged with the container (ClockTap's `loot` record
@@ -164,7 +164,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` + `game_lag` (`bodies.rs`): fireball
     rest/first `Think` and lifetime; the falls of explosives knocked loose after their first
     contact, vanilla's `FixedUpdate` phase per body and the game time its hitches lost —
-    docs/server/COMBAT.md.
+    docs/server/COMBAT-FIRE.md, docs/server/COMBAT.md § Explosives.
   - `inventory_ticks` (`ticks.rs`): when vanilla's `InventoryUpdate` invoke ran (its
     `note.craft_start`/`craft_done` and own `UpdatedItemContainer`s no client packet caused); the
     server's next run snaps to the recorded one within half a period (`entity::inventory`), as the

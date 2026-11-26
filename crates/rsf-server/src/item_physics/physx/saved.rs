@@ -26,6 +26,7 @@ fn f(b: u32) -> f32 {
 /// Puts vanilla's recorded pose at the start save on `e` (net id `uid`) and returns its motion.
 pub fn restore(world: &mut World, e: Entity, uid: u64) -> Option<Recorded> {
     let loaded = world.get_resource::<crate::persist::clocks::LoadedAt>()?.time;
+    crate::entity::id_pins::vanilla_rows(world, uid).then_some(())?;
     let pins = world.get_resource::<SpawnPins>()?;
     let ticks = pins.clocks.save_body.get(&uid.to_string())?;
     let t = ticks.iter().rev().find(|t| t.tt.is_some_and(|tt| f(tt) <= loaded + SAME_FRAME))?.clone();

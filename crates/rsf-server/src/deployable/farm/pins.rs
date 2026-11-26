@@ -56,6 +56,7 @@ pub fn grid(snaps: &[[f64; 6]], col: usize, per_second: f64) -> Option<(f64, Opt
 /// `e`'s recorded snapshots, when pinned.
 pub(super) fn snapshots(world: &World, e: Entity) -> Option<Vec<[f64; 6]>> {
     let id = world.get::<crate::entity::Networkable>(e)?.id.0;
+    crate::entity::id_pins::vanilla_rows(world, id).then_some(())?;
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
     pins.chickens.chicken_ticks.get(&id.to_string()).filter(|s| s.len() > 1).cloned()
 }

@@ -48,6 +48,7 @@ pub struct FireSpread {
 }
 
 /// Whether vanilla's resting fireball `uid` was nudged off rest at its `Think` at sim `t`.
+/// Gotcha: `uid` is the fireball's carried vanilla id (`FireBall::uid`), never a `NetIndex` key: no `vanilla_rows` gate.
 pub fn unrest(world: &World, uid: Option<u64>, t: f32) -> bool {
     let (Some(uid), Some(clock)) = (uid, clock(world)) else { return false };
     let Some(pins) = world.get_resource::<SpawnPins>() else { return false };

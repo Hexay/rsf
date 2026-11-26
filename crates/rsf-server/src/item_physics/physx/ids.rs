@@ -14,6 +14,7 @@ pub fn vanilla(world: &World, e: Entity) -> Option<u32> {
     let launch = super::reference::vanilla_uid(world, e).and_then(|u| pins.clocks.launch.get(&u.to_string())?.front()?.rid);
     launch.or_else(|| {
         let uid = world.get::<crate::entity::Networkable>(e)?.id.0;
+        crate::entity::id_pins::vanilla_rows(world, uid).then_some(())?;
         pins.clocks.save_body.get(&uid.to_string())?.back()?.rid
     })
 }

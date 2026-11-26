@@ -5,7 +5,7 @@
 # usage: tools/replay-at.sh <commit-ish>   (run in a checkout; build log: out/bin/<sha>.build.txt)
 # Baselines ("master's numbers", A/B against a merge base) should come from here, not a private build.
 # REPLAY_AT_SLOTS (default 2) builds run at once, slot k in worktree ../rf-bisect (k=1) or ../rf-bisect<k>,
-# each through tools/locked.sh build on buildbox (its REMOTE_SLOTS bound them too).
+# each through tools/locked.sh build, buildbox first (its REMOTE_SLOTS bound them too), else a free local slot.
 set -uo pipefail
 [ $# = 1 ] || { sed -n '5p' "$0" >&2; exit 2; }
 top=$(git rev-parse --show-toplevel) || exit 2
@@ -47,8 +47,9 @@ if [ ! -d "$wt" ]; then
 fi
 git -C "$wt" checkout -q --detach "$sha" || exit 1
 log=out/bin/$sha.build.txt
-# buildbox unless it is down: a local -j 4 build here took wave 97's build from ~7 to 68 min
-(cd "$wt" && RBUILD_PREFER=remote-only nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay) >"$log" 2>&1 ||
+# buildbox first, else a free local slot: since the local heavy lock (f488f3ad0) a local build can no
+# longer starve a merge build the way it did wave 97 (~7 to 68 min)
+(cd "$wt" && RBUILD_PREFER=remote nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay) >"$log" 2>&1 ||
   { echo "replay-at: build of ${sha:0:10} failed in $wt ($log)" >&2; exit 1; }
 cp "$wt/target/sim/libsteam_api.so" "out/bin/$sha/" 2>/dev/null
 cp "$wt/target/sim/replay" "out/bin/$sha/replay.tmp" && mv "out/bin/$sha/replay.tmp" "out/bin/$sha/replay" || exit 1

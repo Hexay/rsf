@@ -35,7 +35,7 @@ A window's end state, vanilla's vs ours, as three files:
   ClockTap's recorded ticks (pins `clock_ticks`) land on this clock by their `Time.time`, so they
   run the measured gap ahead of the packets; per-player frame work (`clocks::frames`: life
   story, TOD) and the relationship queue runs use the pins' clock instead
-  (`frames::vanilla_now`, pins `frame_origin`; COMBAT.md § Life story); a capture without ClockTap
+  (`frames::vanilla_now`, pins `frame_origin`; COMBAT-DAMAGE.md § Flow); a capture without ClockTap
   `relations` pins the queue from vanilla's `UpdateAcquaintancesFor` probe records instead
   (`clock_ticks.relation_probes`, `populate::pinned::clock`; no realtime, so `lastSeenTime` is ours'). The end gap is counted before the window, not after its last
   event. Fields vanilla reads from realtime *while* serializing (`loadingTimeout`,
