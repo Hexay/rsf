@@ -259,6 +259,35 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Recapture: ai9-wolves on tap push 2 (out/botfarm/gen2fsm-ai9w/r1)
+
+- hunt-bears.txt on c7042c54c's tap, private clone, port 29440: wolves 26127-26130 Approach/Bark/
+  Charge/Attack/Combo circle, 3 State_Bark ally draws, 18 CircleDynamic enters; 26127 kills 12658.
+  Pinned (947716264's binary = c7042c54c's Rust): 19/167 differ, 47 state≠, 8 causes; det-twice
+  through the gate path 0 DIFF of 10. aicmp: 429/518 states ±0.5 s, 3 strays > 2 m.
+- r2 (same vanilla): no Bark ally draw but food_immobile rows (31842 false 261.91 → true 262.91):
+  the food consumer's check capture. r1 has no food read (12658's corpse spawns < 3.7 s before end).
+- Install: out/gen2fsm/recap/install-ai9-wolves-r2.sh (stage out/gen2fsm/stage-ai9w2; backs the r5
+  store up to out/regress/.ai9-wolves.r5-<date>).
+- Next stray: 26128 Bark 39.6 vs 41.1 (Approach → Bark 1.5 s early); 26127's Charge 41.6 vs 43.1
+  follows it.
+
+## Tap push 2: the remaining Gen2 draw sites and food_immobile (947d33a45, 2178f3af1)
+
+- RandTap.Sites += State_CircleDynamic.OnStateEnter (clockWise), State_Bark.OnStateEnter (each
+  ally's Bark delay `Mathf.Max(0, Animation.length + Random.Range(-0.5f, 0.5f))`: 26324's 0.5 s-early
+  Charge), State_CrocCharge.Surprise/ResetSurprise, ClawMarkSpawner.SpawnClawMarks,
+  Chicken.CheckEggDrop, NpcShootingComponent.CalculateSpreadOffset/CheckIfShouldMiss (sja/npcshots
+  entries pin these too once recaptured). All in `Rust.Ai.Gen2`; rand: 94 → 102 methods patched.
+- tools/tap/src/FoodSleepTap.cs: `food_immobile` {ent,on} on each IsFoodImmobile first read and flip,
+  every read entity at rsf.mark. Cause of 26325's 0.8 s-early Approach food: vanilla's
+  TickFoodDetection skips boar 32325's corpse until its rigidbody sleeps (~84.84); ours'
+  `food_immobile` counts a corpse on recorded poses as asleep at once. Consumer (later push): a replay
+  pin, TODO(exact) PhysX corpse sleep → physics-corpse-settle; live servers keep today's behaviour.
+- Det A/B (tap-ab.sh, base 8b1f7ae1e vs 2178f3af1, 3200 frames): 17695/17695 rand lines same, 0
+  added, gen2_state 28/28. The det scenario has no corpse, so no food_immobile rows: the recapture
+  checks them.
+
 ## Push 30: steering path following applies the path's deviation (behaviour)
 
 - agent/tick.rs `follow` (merged CalculatePathFollowing) only marked `path deviation` unported.

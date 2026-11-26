@@ -358,7 +358,13 @@ Before the team data: 27/17, 7/4, 14/5.
   pregnancy/breed timers, so HandOverMountTo and their CopyTo are no-ops. Test:
   livestock_timers.rs `an_infants_age_timer_grows_it_into_its_species_adult`.
   - SpeciesSaleScale ported from the same dump (stats.rs `species_sale_scale`; 1 without the file).
-    No sale vector exists; unit tests livestock_husbandry.rs, truth_livestock_species.rs.
+  - Vectors: data/vectors/server/livestock (scenario data/scenarios/livestock.txt, det vanilla on the
+    m2 save): get_SaleValueScale 12, GrowIntoAdult 3, all pass. Recapture: `SYSTEM=livestock
+    PROBES=data/vector-probes/server/livestock.toml VEC_OUT=data/vectors/server/livestock FRAMES=auto
+    tools/locked.sh vanilla sh tools/vectors-run.sh`. The scenario tags the grown adults by net id
+    (#4129-4131), which is fixed only while the scenario's spawns before them stay the same.
+  - Regress sale values vs vanilla: out/livestock/salecheck.py <ab dir> out/regress (11/35 equal at
+    3f2872844). The rest differ in trust_progress (ours 0) and the Yield gene: next items.
 - No regress window fires either timer: tests/server/tests/livestock_timers.rs fires them directly.
 
 ## Queued capture: SpawnTick's SubFill calls (item 1, deferred)
