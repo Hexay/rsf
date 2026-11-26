@@ -36,10 +36,8 @@ struct Slot {
     collider: Collider,
     aabb: Aabb,
     generation: u32,
-    /// Insertion order, and whether its bounds changed since: an exact tie's order
-    /// (`part_wins_tie`; slot indices are reused, so not the index).
+    /// Insertion order: a transform sync's move order (`statics::flush_static_moves`; slot indices are reused).
     seq: u64,
-    moved: bool,
     /// Its handle in the dynamic pruner, when on a Rigidbody (`insert`).
     body: Option<crate::pruner_aabb::Handle>,
     /// Its node in the static pruner, when off a Rigidbody and the world has a tree (`statics`).
@@ -84,17 +82,6 @@ pub(crate) struct DynamicSet {
     moves: Vec<u32>,
 }
 
-/// An exact nearest-hit distance tie between two parts (`DynamicSet::tie_order`) of one entity:
-/// once both have moved the later-added part wins, before that the earlier. Fitted on vanilla's
-/// mortar anchor sweep (docs/physics/PHYSICS.md § Sphere sweeps). Other ties keep the first hit.
-pub(crate) fn part_wins_tie(best: Option<(u64, bool)>, hit: Option<(u64, bool)>) -> bool {
-    match (best, hit) {
-        (Some((b, true)), Some((h, true))) => h > b,
-        (Some((b, _)), Some((h, _))) => h < b,
-        _ => false,
-    }
-}
-
 fn cell_of(v: f32) -> i32 {
     (v / CELL).floor() as i32
 }
@@ -133,7 +120,6 @@ impl DynamicSet {
             aabb,
             generation,
             seq: self.inserted,
-            moved: false,
             body,
             proxy: None,
             queued: false,
@@ -164,7 +150,6 @@ impl DynamicSet {
         self.link(handle.index, &aabb, layer);
         if let Some(Some(slot)) = self.slots.get_mut(handle.index as usize) {
             slot.collider.geom = geom;
-            slot.moved |= aabb != old;
             slot.aabb = aabb;
             if let Some(h) = slot.body {
                 self.bodies.mark(h, &aabb);
@@ -190,11 +175,6 @@ impl DynamicSet {
     pub(crate) fn after_sync(&mut self) {
         self.flush_static_moves();
         self.bodies.after_sync();
-    }
-
-    /// (insertion order, moved since insertion)
-    pub(crate) fn tie_order(&self, handle: DynamicHandle) -> Option<(u64, bool)> {
-        self.slot(handle).map(|s| (s.seq, s.moved))
     }
 
     pub(crate) fn remove(&mut self, handle: DynamicHandle) -> Option<Collider> {
