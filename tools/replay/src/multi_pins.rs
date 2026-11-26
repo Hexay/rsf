@@ -150,7 +150,6 @@ pub fn build(
         ("contacts_sends", json!(contacts)),
         ("draw_tags", json!(draws::tags_for_life(rand, plan, span, draws_from))),
         ("draw_tag_times", json!(draws::tag_times(rand, plan, span, draws_from, g.origin()))),
-        ("draw_gaps", json!(draws::gaps(rand, plan, span, draws_from))),
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
         ("inventory_periods_by_user", json!(periods)),

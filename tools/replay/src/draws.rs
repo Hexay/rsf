@@ -108,22 +108,29 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
     Ok(out)
 }
 
-/// The life's calls, from `gap` on when given (unix: vanilla's start save, `save_gap::save_unix`):
-/// the save gap's calls lead each site, and [`gaps`] counts them for the server, which drops the
-/// ones its preroll did not make when the window opens (rsf_server `rand::Draws::open_window`).
-fn life_calls<'a>(recs: &'a [Rec], plan: &Plan, life: &Life, gap: Option<f64>) -> impl Iterator<Item = &'a Rec> {
-    let start = plan.session.start;
-    let (from, to) = (gap.map_or(life.finish_loading, |g| life.finish_loading.min(g - start)), life.end);
-    outermost(recs).into_iter().filter(move |r| (from..to).contains(&(r.t - start)))
-}
+/// Root calls ours replays in a window's preroll (vanilla's start save → the start mark): saved
+/// timers. Animal, NPC and player calls there are driven from the window's records, after the mark.
+const PREROLL_ROOTS: &[&str] = &[SPAWN_LOOT];
 
-/// Per site, how many of [`for_life`]'s calls with `gap` fall before the life's start.
-pub fn gaps(recs: &[Rec], plan: &Plan, life: &Life, gap: Option<f64>) -> BTreeMap<String, usize> {
-    let mut out = BTreeMap::new();
-    for r in life_calls(recs, plan, life, gap).filter(|r| r.t - plan.session.start < life.finish_loading) {
-        *out.entry(r.site.clone()).or_default() += 1;
+/// The life's calls; from `gap` (unix: vanilla's start save, `save_gap::save_unix`) on, also the
+/// [`PREROLL_ROOTS`] calls (and their descendants) before the life starts.
+fn life_calls<'a>(recs: &'a [Rec], plan: &Plan, life: &Life, gap: Option<f64>) -> impl Iterator<Item = &'a Rec> {
+    let (start, from, to) = (plan.session.start, life.finish_loading, life.end);
+    let calls = outermost(recs);
+    // a record's root is the next depth-0 record (records are written as calls end)
+    let mut root = vec![""; calls.len()];
+    let mut next = "";
+    for (i, r) in calls.iter().enumerate().rev() {
+        if r.depth == 0 {
+            next = r.site.as_str();
+        }
+        root[i] = next;
     }
-    out
+    let preroll = gap.map(|g| g - start).filter(|&g| g < from);
+    calls.into_iter().zip(root).filter(move |(r, root)| {
+        let t = r.t - start;
+        (from..to).contains(&t) || preroll.is_some_and(|g| (g..from).contains(&t) && PREROLL_ROOTS.contains(root))
+    }).map(|(r, _)| r)
 }
 
 /// Per window call of `DensitySpawnPopulation.SubFill` (`for_life`'s order), the uids of the
