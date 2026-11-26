@@ -1,4 +1,4 @@
-note = "repro hunt-bears.txt (god, stags/boars/polar bears cleared): wolves 26323-26327 fight the bot (Approach/Charge/Combo circle, 26327 dies), 2 boars die; State_CircleDynamic invoke draws, Wolf2FSM roam home, frames_pre back to the oldest entry"
+note = "repro hunt-bears.txt (god, stags/boars/polar bears cleared): wolves 26323-26327 fight the bot (Approach/Charge/Combo circle, 26327 dies), 2 boars die; gated with wolf.live; State_CircleDynamic invoke draws, Wolf2FSM roam home, frames_pre back to the oldest entry"
 source = "out/botfarm/gen2fsm-ai9b/r5"
 area = "ai"
 
@@ -10,6 +10,7 @@ moderators = [76561190000000000]
 console = false
 live_animals = true
 frame_grid = true
+server = ["+rsf.wolf.live 1"]
 
 [files]
 "probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
@@ -28,7 +29,7 @@ max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 23
+max_state_diffs = 24
 absent = []
 causes = [
     "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
