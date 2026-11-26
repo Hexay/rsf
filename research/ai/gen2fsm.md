@@ -259,6 +259,17 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 31: food detection reads the food_immobile pin (466c9320d)
+
+- detect.rs `pinned_food_immobile`: on a window replay with tap rows for the id, vanilla's
+  IsFoodImmobile (latest row by Time.time, else the first); none → ours' body state (live servers).
+  TODO(exact): PhysX corpse sleep, physics-corpse-settle. ClockPins.food_immobile; data/pins.toml.
+- A/B (a667e0604 = 00d3013d4 + origin/master vs 466c9320d), private binaries, all 230 entries:
+  control 0 DIFF, A/B 0 DIFF, statediff 0 (no gated entry has food_immobile rows).
+- r2 check (scratch pin food-r2, A pins / B runs): ours/aitrace/randlog byte-identical. Vanilla's
+  row entity 31842 is a chicken.corpse ours never spawns (`<missing>`); ours' 31842 is an
+  overgrazedarea (idmap: vanilla 31843), so no capture exercises the pin end to end yet.
+
 ## Recapture: ai9-wolves on tap push 2 (out/botfarm/gen2fsm-ai9w/r1)
 
 - hunt-bears.txt on c7042c54c's tap, private clone, port 29440: wolves 26127-26130 Approach/Bark/
