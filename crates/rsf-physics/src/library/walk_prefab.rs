@@ -43,6 +43,7 @@ impl Sources<'_> {
     pub(super) fn walk(&self, root: Site, skipped: &mut Skipped) -> (Vec<RawPart>, Vec<(DestroyKind, Vec<Trs>)>) {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
+        let mut ordinals: Vec<(usize, std::rc::Rc<[i64]>)> = Vec::new();
         let mut destroyers = Vec::new();
         let mut stack = vec![Node { id: root.path_id(), chain: Vec::new(), depth: 0, inherited: Vec::new(), entity: 0, door: 0, names: Vec::new() }];
         let mut seen = HashSet::new();
@@ -187,10 +188,8 @@ impl Sources<'_> {
                 .and_then(|s| self.read(s))
                 .and_then(|(_, v)| monument_name(&v))
                 .unwrap_or_default();
-            // the key's ordinal counts the colliders the server keeps (RealmedCollider strips one)
-            let live: Vec<i64> = colliders.iter().map(|c| c.0).filter(|c| !removed.contains(c)).collect();
+            let go_colliders: std::rc::Rc<[i64]> = colliders.iter().map(|c| c.0).collect();
             for (comp, class, v) in colliders {
-                let ordinal = live.iter().position(|&c| c == comp).map_or(u8::MAX, |i| i as u8);
                 if Some(comp) == trigger_comp {
                     continue;
                 }
@@ -217,9 +216,16 @@ impl Sources<'_> {
                     .and_then(Value::as_i64)
                     .unwrap_or(0) as i32;
                 let material = v.get("m_Material").and_then(Value::as_asset_ref).and_then(|r| self.locate(go_site, r));
-                let key = (names.clone(), ordinal);
-                out.push((comp, RawPart { material, key, ..part(shape, mesh, exclude_layers, RawKind::Solid) }));
+                ordinals.push((out.len(), go_colliders.clone()));
+                out.push((comp, RawPart { material, ..part(shape, mesh, exclude_layers, RawKind::Solid) }));
             }
+        }
+        // The key's ordinal counts the GameObject's colliders the server keeps (RealmedCollider
+        // strips one), from the whole walk's `removed`, so it doesn't depend on visit order.
+        for (i, all) in ordinals {
+            let comp = out[i].0;
+            let ordinal = all.iter().filter(|c| !removed.contains(c)).position(|&c| c == comp);
+            out[i].1.key.1 = ordinal.map_or(u8::MAX, |k| k as u8);
         }
         let before = out.len();
         out.retain(|(comp, _)| !removed.contains(comp));
