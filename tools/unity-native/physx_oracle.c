@@ -15,6 +15,7 @@
 //   "ma mass com? com n shapes… [bounds pose]"         PxRigidBodyExt::setMassAndUpdateInertia (oracle_mass.c)
 //   "rp center nc levels… nb levels…"                  BoxCollider's shape pose in its body (oracle_pose.c)
 //   "bn/bc/bd/bm/bh/bq …"                              BVHPruner's b2 tree insert/remove/move (oracle_b2.c)
+//   "cb type a b c q p inflation"                      Gu::computeBounds of a sphere/capsule/box geometry
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
 // the live Gu::HeightField and geometry words, the samples pointer patched to our copy.
 #define _GNU_SOURCE
@@ -224,6 +225,17 @@ int main(int argc, char** argv) {
             ma_line(tok, n, base);
         } else if (!strcmp(tok[0], "rp") && n >= 25) {
             rp_line(tok, n, base);
+        } else if (!strcmp(tok[0], "cb") && n >= 13) {
+            // "cb type a b c q p inflation": Gu::computeBounds (0x201ec50, contactOffset 0, no local bounds),
+            // the static pruner's input (SQ_PRUNER_INFLATION 1.01 at add; research/physics/query-order.md)
+            typedef void (*bounds_t)(float*, const Geom*, const Pose*, float, const void*, float);
+            Geom g = {(int)strtol(tok[1], 0, 10), f(tok[2]), f(tok[3]), f(tok[4])};
+            static Pose p __attribute__((aligned(16)));
+            float out[6] __attribute__((aligned(16)));
+            for (int i = 0; i < 4; i++) p.q[i] = f(tok[5 + i]);
+            for (int i = 0; i < 3; i++) p.p[i] = f(tok[9 + i]);
+            ((bounds_t)(base + 0x201ec50))(out, &g, &p, 0.0f, 0, f(tok[12]));
+            printf("%08x %08x %08x %08x %08x %08x\n", b(out[0]), b(out[1]), b(out[2]), b(out[3]), b(out[4]), b(out[5]));
         } else {
             printf("? bad line\n");
         }
