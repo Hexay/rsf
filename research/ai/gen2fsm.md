@@ -259,6 +259,22 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Tap push 2: the remaining Gen2 draw sites and food_immobile (947d33a45, 2178f3af1)
+
+- RandTap.Sites += State_CircleDynamic.OnStateEnter (clockWise), State_Bark.OnStateEnter (each
+  ally's Bark delay `Mathf.Max(0, Animation.length + Random.Range(-0.5f, 0.5f))`: 26324's 0.5 s-early
+  Charge), State_CrocCharge.Surprise/ResetSurprise, ClawMarkSpawner.SpawnClawMarks,
+  Chicken.CheckEggDrop, NpcShootingComponent.CalculateSpreadOffset/CheckIfShouldMiss (sja/npcshots
+  entries pin these too once recaptured). All in `Rust.Ai.Gen2`; rand: 94 → 102 methods patched.
+- tools/tap/src/FoodSleepTap.cs: `food_immobile` {ent,on} on each IsFoodImmobile first read and flip,
+  every read entity at rsf.mark. Cause of 26325's 0.8 s-early Approach food: vanilla's
+  TickFoodDetection skips boar 32325's corpse until its rigidbody sleeps (~84.84); ours'
+  `food_immobile` counts a corpse on recorded poses as asleep at once. Consumer (later push): a replay
+  pin, TODO(exact) PhysX corpse sleep → physics-corpse-settle; live servers keep today's behaviour.
+- Det A/B (tap-ab.sh, base 8b1f7ae1e vs 2178f3af1, 3200 frames): 17695/17695 rand lines same, 0
+  added, gen2_state 28/28. The det scenario has no corpse, so no food_immobile rows: the recapture
+  checks them.
+
 ## Push 30: steering path following applies the path's deviation (behaviour)
 
 - agent/tick.rs `follow` (merged CalculatePathFollowing) only marked `path deviation` unported.
