@@ -44,6 +44,8 @@ struct Slot {
     body: Option<crate::pruner_aabb::Handle>,
     /// Its node in the static pruner, when off a Rigidbody and the world has a tree (`statics`).
     proxy: Option<i32>,
+    /// In `DynamicSet::moves`, awaiting the next transform sync.
+    queued: bool,
 }
 
 type Cell = (i32, i32);
@@ -78,6 +80,8 @@ pub(crate) struct DynamicSet {
     inserted: u64,
     bodies: bodies::Bodies,
     tree: Option<super::pruner::StaticTree>,
+    /// Tree members whose bounds changed since the last transform sync (`statics::flush_static_moves`).
+    moves: Vec<u32>,
 }
 
 /// An exact nearest-hit distance tie between two parts (`DynamicSet::tie_order`) of one entity:
@@ -132,6 +136,7 @@ impl DynamicSet {
             moved: false,
             body,
             proxy: None,
+            queued: false,
         });
         self.join_tree(index);
         self.inserted += 1;
@@ -164,10 +169,10 @@ impl DynamicSet {
             if let Some(h) = slot.body {
                 self.bodies.mark(h, &aabb);
             }
-            if let (Some(p), Some(tree)) = (slot.proxy, self.tree.as_mut())
-                && aabb != old
-            {
-                tree.move_entity(p, &aabb);
+            // TODO(exact): Unity marks a shape dirty on any transform change, same bounds or not.
+            if slot.proxy.is_some() && aabb != old && !slot.queued {
+                slot.queued = true;
+                self.moves.push(handle.index);
             }
         }
         true
@@ -183,6 +188,7 @@ impl DynamicSet {
 
     /// The dynamic pruner's step (`Bodies::after_sync`).
     pub(crate) fn after_sync(&mut self) {
+        self.flush_static_moves();
         self.bodies.after_sync();
     }
 
@@ -197,6 +203,9 @@ impl DynamicSet {
         let slot = self.slots[handle.index as usize].take()?;
         if let Some(h) = slot.body {
             self.bodies.remove(h);
+        }
+        if slot.queued {
+            self.moves.retain(|&i| i != handle.index);
         }
         self.leave_tree(slot.proxy);
         self.generations[handle.index as usize] = handle.generation.wrapping_add(1);

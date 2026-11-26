@@ -11,23 +11,7 @@ use crate::entity::NetworkDirty;
 use crate::entity::player::{Player, life};
 use crate::sim::SimTime;
 
-/// `BaseCombatEntity._maxHealth` / `maxHealthOverride` once code set them (`InitializeHealth`,
-/// `SetMaxHealth`, `OverrideMaxHealth`); absent = the prefab's (`privilege::decay::max_health`).
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
-pub struct MaxHealthState {
-    pub max: Option<f32>,
-    pub max_override: f32,
-}
-
-/// port: BaseCombatEntity.MaxHealth — the override when positive, else `_maxHealth`.
-#[crate::probe::hit]
-pub fn max_health(world: &World, e: Entity) -> f32 {
-    let s = world.get::<MaxHealthState>(e).copied().unwrap_or_default();
-    if s.max_override > 0.0 {
-        return s.max_override;
-    }
-    s.max.unwrap_or_else(|| crate::privilege::decay::max_health(world, e))
-}
+pub use super::max_health::{MaxHealthState, max_health};
 
 /// port: BaseCombatEntity.get_healthFraction — `Health() / MaxHealth()` (NaN or ∞ at max 0, as vanilla).
 #[crate::probe::hit]
@@ -203,7 +187,7 @@ pub fn reset_state(world: &mut World, e: Entity) {
     let m = max_health(world, e);
     set_health(world, e, m);
     let mut ent = world.entity_mut(e);
-    ent.remove::<MaxHealthState>();
+    ent.insert(MaxHealthState::default());
     ent.remove::<LastAttacked>();
     if let Some(mut s) = ent.get_mut::<super::state::CombatState>() {
         s.last_attacked_dir = None;

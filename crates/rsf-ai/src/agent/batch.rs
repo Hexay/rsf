@@ -342,11 +342,7 @@ impl Agent {
         p.velocity = [v2[0] / dt, v2[1] / dt, v2[2] / dt];
         let steering = p.flags & 1 != 0;
         if steering {
-            if p.deviation != 0.0 && (p.speed.remaining - burst::magnitude(burst::sub(p.position, p.destination))).abs() < 5.0 {
-                // TODO(exact): Burst math.mul(quaternion.AxisAngle(up, rad), v), not Unity's native AngleAxis.
-                let q = rsf_unity::arr::arr4(rsf_unity::unity::native::angle_axis(p.deviation, rsf_unity::arr::vec3([0.0, 1.0, 0.0])));
-                v2 = rsf_unity::arr::rotate(q, v2);
-            }
+            v2 = burst::deviate(p.deviation, p.speed.remaining, p.position, p.destination, v2);
             let radius = if p.flags & 4 != 0 { burst::remap_clamped(p.speed.remaining, p.turn_radius * 2.0, 0.0, p.turn_radius, 0.001) } else { p.turn_radius };
             let from = if p.flags & 8 != 0 { p.forward } else { burst::rotate(self.rotation, [0.0, 0.0, 1.0]) };
             let len = burst::magnitude(v2);

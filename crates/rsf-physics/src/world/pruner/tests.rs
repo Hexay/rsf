@@ -50,6 +50,24 @@ fn entity_tree() -> StaticTree {
 }
 
 #[test]
+fn a_sync_moves_each_entity_collider_once_in_creation_order() {
+    let mut set = crate::world::dynamic::DynamicSet::default();
+    set.set_static_tree(Some(entity_tree()));
+    let (a, b) = (set.insert(ball(20.0), false), set.insert(ball(20.0), false));
+    for (h, y) in [(b, 21.0), (a, 21.0), (b, 22.0), (a, 22.0)] {
+        set.set_geom(h, ball(y).geom);
+    }
+    assert!(set.static_moves_pending());
+    set.flush_static_moves();
+    assert!(!set.static_moves_pending());
+    let t = set.static_tree().unwrap_or_else(|| panic!("tree"));
+    // An empty set's first two inserts take slots 0 (a) and 1 (b).
+    let node = |slot: u32| t.leaves.iter().position(|l| *l == Leaf::Entity(slot)).unwrap_or_else(|| panic!("leaf")) as i32;
+    let parent = t.tree.nodes[node(0) as usize].parent;
+    assert_eq!((t.tree.nodes[parent as usize].c1, t.tree.nodes[parent as usize].c2), (node(0), node(1)));
+}
+
+#[test]
 fn an_entity_collider_far_off_the_map_gets_a_new_proxy() {
     let mut t = entity_tree();
     let far = ball(1e30);

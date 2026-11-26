@@ -30,6 +30,7 @@ pub fn build(
     names: &Names,
     (live_save, uid_base): (bool, Option<u64>),
     probe_bites: Option<Vec<animals::Bite>>,
+    draws_from: Option<f64>,
 ) -> Value {
     let (plan, span) = (&g.merged, &g.span);
     let mut w = world::runtime_world_since(plan, span, saved, names, uid_base);
@@ -110,7 +111,7 @@ pub fn build(
         "consumes": consumes.into_iter().map(|x| x.1).collect::<Vec<_>>(),
         "launches": pins::launches(plan, span, names),
         "fireballs": fire::fireballs(plan, span, names).into_iter().filter(|f| !spreads.iter().any(|s| s.uid == f.uid)).collect::<Vec<_>>(),
-        "draws": draws::for_life(rand, plan, span),        "ballista_ticks": aim_ticks::for_life(aim, plan, span),
+        "draws": draws::for_life(rand, plan, span, draws_from),        "ballista_ticks": aim_ticks::for_life(aim, plan, span),
         "ballista_sends": aim_ticks::sends(aim, plan, span, names),
         "animals": a,
         "lookups": pins::lookups(plan, span, names),
@@ -147,8 +148,8 @@ pub fn build(
     // json!'s recursion limit caps the literal's keys.
     let rest = [
         ("contacts_sends", json!(contacts)),
-        ("draw_tags", json!(draws::tags_for_life(rand, plan, span))),
-        ("draw_tag_times", json!(draws::tag_times(rand, plan, span, g.origin()))),
+        ("draw_tags", json!(draws::tags_for_life(rand, plan, span, draws_from))),
+        ("draw_tag_times", json!(draws::tag_times(rand, plan, span, draws_from, g.origin()))),
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
         ("inventory_periods_by_user", json!(periods)),

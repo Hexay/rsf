@@ -54,6 +54,9 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     if let Ok(s) = std::env::var("RSF_REGRESS_SERVER") {
         mods.push_str(&format!("{s} "));
     }
+    for a in &e.replay.server {
+        mods.push_str(&format!("{a} "));
+    }
     let mut cmd = Command::new(child::self_exe()?);
     #[cfg(unix)]
     std::os::unix::process::CommandExt::arg0(&mut cmd, std::env::current_exe().map_err(|err| err.to_string())?);

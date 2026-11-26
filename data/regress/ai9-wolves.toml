@@ -1,0 +1,44 @@
+note = "repro hunt-bears.txt (god, stags/boars/polar bears cleared): wolves 26323-26327 fight the bot (Approach/Charge/Combo circle, 26327 dies), 2 boars die; gated with wolf.live; State_CircleDynamic invoke draws, Wolf2FSM roam home, frames_pre back to the oldest entry"
+source = "out/botfarm/gen2fsm-ai9b/r5"
+area = "ai"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+server = ["+rsf.wolf.live 1"]
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "bb3975872745fc9b9d87c3616b0f8ca416ba0be6430b24e806f526dde6081be9"
+"tap.jsonl" = "b8a17a137aebfbd18e82b9abadf8a7d0c1a9bec244efc400d6fc5ba0e84bd6d2"
+"vanilla.log" = "3040418454e07333c6928155bdd13c526211b8888a44091e0e98c226daa8904d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "9c3ed340364318cff87390d06e9e842463ce4016d0b1cc388466a46431f97cb6"
+"window.end.sav" = "cfe17cf355269bc05d7e1ec3390c6f321aa7fe52ca2d8abc00bad01c56df4de5"
+"window.navmesh" = "d8b090941342c3f5990b1ab2e0610d985ad4efa7388e63c20f043e78fbbdc3dd"
+"window.sav" = "f3bf6bbd29981d8865f205440ea44ee353eb79761971a6378305ca05de70076d"
+
+[expect]
+max_differ = 18
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 23
+absent = []
+causes = [
+    "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
+    "rpc onprojectileattack missing effect generic1 @ -: -",
+    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic2 @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic3 @ -: -",
+    "rpc onprojectileattack missing effect generic3 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #))  part None at None, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
+]
