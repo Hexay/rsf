@@ -402,8 +402,8 @@ Before the team data: 27/17, 7/4, 14/5.
 - `lend` runs before the sense tick (the tick reads the world through `Ls`).
 - Live drops `herd_familiar` for the live ids (`familiar_recorded` latched first, so forgetting runs).
   `rsf.livestock.shadow` is optional when live (untraced).
-- Vectors: data/vectors/server/livestock-familiar (scenario livestock-familiar.txt): 5 pass; #13
-  known, § Timers on save.
+- Vectors: data/vectors/server/livestock-familiar (scenario livestock-familiar.txt): 6 pass (#13 after
+  § Timers on save).
 - Gate: data/regress/gather8-mutate-live (s10's window, live). Store from
   out/livestock/install-gather8-mutate-live.sh. Its extra causes over s10: an id shift from live
   grazing's overgrazed areas (three gather hits on corpse 35462 miss); the 1 kick is s10's own.
@@ -415,10 +415,11 @@ Before the team data: 27/17, 7/4, 14/5.
 
 ### Timers on save
 
-`persist::disk` runs `clocks::advance` (which writes the age/dung/milk timers) only for a `Restored`
-entity in a world with `LoadedAt`. An animal spawned since boot (no Restored), or the vector bench
-(no LoadedAt), saves only its record's timers: every fresh animal loses its age, dung and milk
-timers on save. Next push.
+`persist::clocks::livestock_timers` writes the running age/dung/milk timers on every save, with or
+without `LoadedAt` (before: only after a save load, so a fresh-map boot and the vector bench lost
+them). The leadable age timer is scheduled on ours' clock: `start_if_idle` maps the credit's
+vanilla `Time.time` through `clocks::vanilla::sim_at`; `copy_acquaintances` stamps vanilla time
+like every familiarity stamp.
 
 ## Open
 
