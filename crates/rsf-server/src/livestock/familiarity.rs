@@ -1,8 +1,8 @@
 //! `LivestockAnimal`'s familiarity: whom it knows and for how long (`acquaintances`, saved),
 //! credited while a player stands near and forgotten on the needs queue. The credit is the
-//! senses' (`OnPlayerSensed`: the animal's walk between FSM states and the sense ticks' dt are
-//! not ported), so replays pin each one (`rsf.pins` `clock_ticks` `herd_familiar`, tools/tap
-//! HerdTap); live, trust never grows. `TimeSince`s are `Time.time` stamps (ticks' `tt`).
+//! senses' (`OnPlayerSensed`): a livestock FSM's sense tick credits it (`brain::livestock`
+//! senses.rs; `rsf.livestock.live`), else replays pin each one (`rsf.pins` `clock_ticks`
+//! `herd_familiar`, tools/tap HerdTap). `TimeSince`s are `Time.time` stamps (ticks' `tt`).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAcquaintance};
@@ -144,6 +144,18 @@ impl Familiarity {
         let live = self.slots.iter().flatten().filter(|a| a.user != 0);
         live.map(|a| LivestockAcquaintance { user_id: a.user, seconds: a.seconds }).collect()
     }
+
+    /// `probation.userId`, `.seconds`, `.sinceCredited` and `probationCredited` (stamps).
+    pub(super) fn probation_mut(&mut self) -> (&mut u64, &mut f32, &mut f32, &mut f32) {
+        let p = &mut self.probation;
+        (&mut p.user, &mut p.seconds, &mut p.credited, &mut self.probation_credited)
+    }
+
+    /// The `acquaintances` array as rsf-ai's owner reads it (TrustOf and friends).
+    pub fn mirror(&self) -> Option<Vec<rsf_ai::livestock::Acquaintance>> {
+        let slots = self.slots.as_ref()?;
+        Some(slots.iter().map(|a| rsf_ai::livestock::Acquaintance { user_id: a.user, seconds: a.seconds }).collect())
+    }
 }
 
 /// `e`'s acquaintances now: as credited, else as loaded.
@@ -154,7 +166,7 @@ pub fn acquaintances(world: &World, e: Entity) -> Vec<LivestockAcquaintance> {
     world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).map(|l| l.acquaintances.clone()).unwrap_or_default()
 }
 
-fn state(world: &mut World, e: Entity) -> Option<Mut<'_, Familiarity>> {
+pub(super) fn state(world: &mut World, e: Entity) -> Option<Mut<'_, Familiarity>> {
     if world.get::<Familiarity>(e).is_none() {
         let saved = world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).map(|l| l.acquaintances.clone());
         world.entity_mut(e).insert(Familiarity::loaded(&saved.unwrap_or_default()));
@@ -190,16 +202,34 @@ pub(super) fn copy_acquaintances_to(world: &mut World, from: Entity, to: Entity,
     refresh_husbandry_clocks(world, to, now);
 }
 
-/// Pinned: port: LivestockAnimal.AddFamiliarity — the senses' credit (`other` = the player,
-/// `dt` = the seconds) at vanilla's `Time.time` `at`.
+/// port: Rust.Ai.Gen2.LivestockAnimal.AddFamiliarity — CreditFamiliarity, then RefreshHusbandryClocks (the
+/// Analytics call is not ported).
+#[crate::probe::hit]
+pub fn add_familiarity(world: &mut World, e: Entity, user_id: u64, seconds: f32) {
+    let now = crate::clocks::vanilla::time(world) as f32;
+    add_at(world, e, user_id, seconds, now);
+}
+
+/// [`add_familiarity`] at `Time.time` `now`.
+pub fn add_at(world: &mut World, e: Entity, user: u64, seconds: f32, now: f32) {
+    let max_trust = trust(world)[3];
+    if let Some(mut f) = state(world, e) {
+        f.credit(now, user, seconds, max_trust);
+    }
+    refresh_husbandry_clocks(world, e, now);
+}
+
+/// Pinned AddFamiliarity: the senses' credit (`other` = the player, `dt` = the seconds) at
+/// vanilla's `Time.time` `at`.
 pub fn add_pinned(world: &mut World, id: u64, at: f32, tick: &Tick) {
     let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
     let (Some(user), Some(seconds)) = (tick.other, tick.dt()) else { return };
-    let max_trust = trust(world)[3];
-    if let Some(mut f) = state(world, e) {
-        f.credit(at, user, seconds, max_trust);
-    }
-    refresh_husbandry_clocks(world, e, at);
+    add_at(world, e, user, seconds, at);
+}
+
+/// `e`'s familiarity as the world holds it (not yet credited: as loaded).
+pub fn current(world: &World, e: Entity) -> Familiarity {
+    world.get::<Familiarity>(e).cloned().unwrap_or_else(|| Familiarity::loaded(&acquaintances(world, e)))
 }
 
 /// The needs queue's `TickFamiliarity` (a live animal) at `at`, `dt` after its last.

@@ -176,6 +176,9 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         unported: Vec::new(),
         anim: None,
         hit: None,
+        fam: crate::livestock::familiarity::Familiarity::loaded(&[]),
+        credits: Vec::new(),
+        sensed_calls: Vec::new(),
         ai: None,
         w: WorldRef::none(),
     };

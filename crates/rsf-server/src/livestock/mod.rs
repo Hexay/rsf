@@ -13,6 +13,7 @@ pub mod condition;
 pub mod convars;
 pub mod dung;
 pub mod familiarity;
+mod familiarity_fields;
 pub mod genes;
 mod grow;
 pub mod herd;
