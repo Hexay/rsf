@@ -39,6 +39,13 @@ fn saved(world: &World, e: Entity) -> ProtoEntity {
     world.get::<Restored>(e).map(|r| r.0.clone()).unwrap_or_default()
 }
 
+/// port: Rust.Ai.Gen2.LivestockAnimal.SpeciesSaleScale — 1 without a species. Gotcha: also 1 when
+/// livestockspecies.json is absent, though vanilla's sheep species has 0.6.
+#[crate::probe::hit]
+fn species_sale_scale(world: &World, e: Entity) -> f32 {
+    super::grow::species(world, e).map_or(1.0, |s| s.sale_value_scale.max(0.0))
+}
+
 fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal> {
     let info = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))?;
     let f = info.fields.livestock.clone()?;
@@ -56,7 +63,7 @@ fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal
     let age_left = l.timers.iter().find(|t| t.id == AGE_TIMER).map(|t| ((loaded + t.remaining) - now).max(0.0));
     // get_Condition: health plus TickCondition's unsent part.
     let health = (f64::from(health) + f64::from(super::condition::unsent_health(world, e))) as f32;
-    let a = Animal { f: &f, genes: sv.genes, condition: if max > 0.0 { (health / max).clamp(0.0, 1.0) } else { 0.0 }, age_left, bred: l.mother.0 != 0 };
+    let a = Animal { f: &f, genes: sv.genes, condition: if max > 0.0 { (health / max).clamp(0.0, 1.0) } else { 0.0 }, age_left, bred: l.mother.0 != 0, species_sale: species_sale_scale(world, e) };
     let pos = world.get::<Transform>(e).map(|t| t.position).unwrap_or_default();
     let trust = super::trust::trust_of(world, player, e);
     let item = |w: &World, name: &str| w.resource::<ItemDefinitions>().by_name(name).map_or(0, |d| d.itemid);

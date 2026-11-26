@@ -78,6 +78,7 @@ pub fn init_restored(world: &mut World) {
         crate::npc::spawn::restored_start_health(world, e);
     }
     crate::persist::load::post_load(world);
+    // TODO(exact): SaveRestore.Load's per-record UpdateNetworkGroup; run as is it hides restored deep-sea/global entities (research/navwire-handover.md).
     crate::io::spawn::post_server_load(world);
     crate::loot::fridge_disk::post_server_load_all(world);
     crate::vehicle::balloon_equip::post_server_load(world);
