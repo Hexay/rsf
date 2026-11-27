@@ -58,7 +58,7 @@ pub fn throws(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names, npc
         if p.t > life.end {
             break;
         }
-        match &p.packet {
+        match p.packet(){
             Some(Packet::RpcMessage(r)) if p.dir == Direction::ClientToServer => {
                 if matches!(names.get(r.name_id).as_str(), "dothrow" | "dodrop") {
                     last_client_throw = p.t;

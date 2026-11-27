@@ -16,7 +16,7 @@ fn pkt(t: f64, packet: Packet) -> Pkt {
         ty: String::new(),
         len: 0,
         raw: Vec::new(),
-        packet: Some(packet),
+        decoded: Some(std::sync::Arc::new(packet)),
         shared: false,
         label: String::new(),
         unheard: false,

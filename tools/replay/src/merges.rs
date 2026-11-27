@@ -37,7 +37,7 @@ pub fn merges(plan: &Plan, life: &Life, names: &Names, fresh: &HashSet<u64>) -> 
     let mut out = Vec::new();
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
     for p in server {
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) => {
                 if let Some(n) = &e.entity.base_networkable {
                     prefab.insert(n.uid.0, n.prefab_id);

@@ -18,7 +18,7 @@ const SAME_RUN: f64 = 0.1;
 pub fn sync_sends(plan: &Plan, anchor: f64) -> BTreeMap<String, Vec<f64>> {
     let mut out: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        let Some(Packet::PackedSyncVar(s)) = &p.packet else { continue };
+        let Some(Packet::PackedSyncVar(s)) = p.packet()else { continue };
         let t = plan.session.start + p.t - anchor;
         let runs = out.entry(s.entity.to_string()).or_default();
         if runs.last().is_none_or(|&l| t - l > SAME_RUN) {
