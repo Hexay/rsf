@@ -27,7 +27,7 @@ impl Unclaimed {
 /// `PxShape` (PHYSICS.md § Static tree bounds), else (`false`) TODO(exact): mesh and convex bounds, the
 /// collider's AABB inflated as `Sq::inflateBounds`.
 fn bounds(c: &Collider, aabb: &Aabb) -> (([f32; 3], [f32; 3]), bool) {
-    match c.px {
+    match &c.px {
         Some(s) => {
             let b = s.bounds(px_bounds::PRUNER_INFLATION);
             (([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z]), true)
