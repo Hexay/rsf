@@ -41,8 +41,8 @@ pub fn place(world: &World, e: Entity, m: &Mlrs) {
     for (part, &h) in parts.iter().zip(&cols.0) {
         let Some(p) = posed(m, part) else { continue };
         // PhysX keeps a primitive's geometry scale from when the collider was created.
-        if let Some(geom) = phys.library.place_part(&p, &root, Some(phys.library.part_scale(part, &root))) {
-            phys.world.set_dynamic_geom(h, geom);
+        if let Some(c) = phys.library.place_collider(&p, &root, Some(phys.library.part_scale(part, &root)), 0) {
+            phys.world.set_dynamic_geom(h, c.geom, c.px);
         }
     }
 }

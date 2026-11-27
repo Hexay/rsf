@@ -70,6 +70,7 @@ pub fn ground(at: Vec3, top: f32, extra: &[([f32; 3], [f32; 3])]) -> Physics {
         }),
         layer: 16,
         owner: 0,
+        px: None,
     };
     let mut statics = vec![bx([at.x, top - 0.5, at.z], [10.0, 1.0, 10.0])];
     statics.extend(extra.iter().map(|&(c, s)| bx(c, s)));

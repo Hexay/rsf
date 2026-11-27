@@ -34,7 +34,7 @@ pub fn sync(world: &World, e: Entity) {
         return;
     };
     if let Some(c) = placed(world, e) {
-        phys.world.set_dynamic_geom(*h, c.geom);
+        phys.world.set_dynamic_geom(*h, c.geom, c.px);
     }
 }
 
@@ -55,5 +55,6 @@ fn placed(world: &World, e: Entity) -> Option<Collider> {
         geom: Geom::Capsule { a: center - half, b: center + half, radius: k.radius, physx: None },
         layer: k.layer as u8,
         owner: owner(net.id),
+        px: None,
     })
 }
