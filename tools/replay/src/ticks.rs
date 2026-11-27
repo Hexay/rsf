@@ -49,7 +49,7 @@ pub fn inventory_ticks(plan: &Plan, life: &Life, names: &Names) -> Vec<f64> {
     let mut out: Vec<f64> = Vec::new();
     for p in plan.session.packets.iter().filter(|p| p.t < life.end) {
         if p.dir == Direction::ClientToServer {
-            if !matches!(p.packet, Some(Packet::Tick(_))) {
+            if !matches!(p.packet(), Some(Packet::Tick(_))) {
                 last_in = p.t;
             }
             continue;
@@ -57,7 +57,7 @@ pub fn inventory_ticks(plan: &Plan, life: &Life, names: &Names) -> Vec<f64> {
         if p.t < life.finish_loading {
             continue;
         }
-        let tick = match &p.packet {
+        let tick = match p.packet(){
             Some(Packet::ConsoleCommandS2C(c)) => {
                 c.0.starts_with("note.craft_start") || c.0.starts_with("note.craft_done")
             }

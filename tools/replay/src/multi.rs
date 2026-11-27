@@ -48,7 +48,7 @@ pub struct Selection<'a> {
 }
 
 /// Returns whether no connection diverged.
-pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
+pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
     let all_clocks = std::mem::take(&mut cx.clocks);
     let save = rsf_server::world::sav::load(&cx.opts.save).map_err(|e| e.to_string())?;
     let saved: HashSet<u64> = save.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect();
@@ -56,13 +56,15 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
     let start_clocks = save_gap::clocks(&save.entities);
     drop(save);
     let mut window = marks::window(marks_, sel.from, sel.to)?;
-    let conns = group::conns(recs, sel.which)?;
-    let mut g = group::build(recs, &conns, window, &saved, cx.names)?;
+    let conns = group::conns(&recs, sel.which)?;
+    let mut g = group::build(&recs, &conns, window, &saved, cx.names)?;
     let marked_end = window.1;
     if let Some(u) = sel.until {
         window.1 = Some(window.1.map_or(g.origin() + u, |e| e.min(g.origin() + u)));
-        g = group::build(recs, &conns, window, &saved, cx.names)?;
+        g = group::build(&recs, &conns, window, &saved, cx.names)?;
     }
+    // freed before the boot, the replay's memory peak (research/speed/agent-time.md § Replay memory)
+    drop(recs);
     let mut text = String::new();
     for m in &g.members {
         let unsaved = m.preconnected && !m.plan.session.own_id.is_some_and(|u| saved.contains(&u));
@@ -164,7 +166,7 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             pins["sync_sends"] = serde_json::json!(crate::sync_sends::sync_sends(&g.merged, w[1]));
         }
         let s = &g.merged.session;
-        let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet.as_ref()?)));
+        let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet()?)));
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
         ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, g.origin())));
@@ -187,6 +189,7 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
     drop(all_clocks);
+    g.drop_merged_packets();
     cx.sink.take();
     let started = std::time::Instant::now();
     let injects: Vec<Vec<inject::Inject>> = g

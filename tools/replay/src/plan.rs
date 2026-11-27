@@ -36,7 +36,7 @@ pub struct Plan {
 }
 
 pub fn rpc_name(p: &Pkt, names: &Names) -> Option<String> {
-    match &p.packet {
+    match p.packet(){
         Some(Packet::RpcMessage(r)) => Some(names.get(r.name_id)),
         _ => None,
     }
@@ -49,7 +49,7 @@ pub fn is_own(bp: &rsf_proto::generated::protobuf::BasePlayer, userid: u64) -> b
 }
 
 pub fn own_entity(p: &Pkt, userid: u64) -> Option<&Entity> {
-    match &p.packet {
+    match p.packet(){
         Some(Packet::Entities(e)) if p.dir == Direction::ServerToClient => e
             .entity
             .base_player
@@ -108,7 +108,7 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
     let pk = &session.packets;
     let ready = pk
         .iter()
-        .find(|p| matches!(p.packet, Some(Packet::Ready(_))))
+        .find(|p| matches!(p.packet(), Some(Packet::Ready(_))))
         .map(|p| p.t)
         .ok_or("vanilla session has no Ready")?;
     let fls: Vec<usize> = (0..pk.len())
@@ -124,7 +124,7 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
             p.dir == Direction::ClientToServer
                 && p.t > ready
                 && p.t < first_fl
-                && !matches!(p.packet, Some(Packet::Tick(_)))
+                && !matches!(p.packet(), Some(Packet::Tick(_)))
         })
         .collect();
     let mut lives = Vec::new();
@@ -138,7 +138,7 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
         let yaw = pk[fl..]
             .iter()
             .take_while(|p| p.t < t + 0.1)
-            .find_map(|p| match &p.packet {
+            .find_map(|p| match p.packet(){
                 Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "forceviewanglesto" => {
                     let f = rsf_net::NetReader::new(&r.args).vector3().ok()?;
                     Some(f.x.atan2(f.z).to_degrees().rem_euclid(360.0))
@@ -181,7 +181,7 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
 impl Plan {
     /// The vanilla frame start whose `Net.sv.Cycle` handled the Ready (`ready` without frame stamps).
     pub fn ready_frame(&self) -> f64 {
-        let ready = self.session.packets.iter().find(|p| matches!(p.packet, Some(Packet::Ready(_))));
+        let ready = self.session.packets.iter().find(|p| matches!(p.packet(), Some(Packet::Ready(_))));
         ready.and_then(|p| p.frame_t).unwrap_or(self.ready)
     }
 
@@ -194,7 +194,7 @@ impl Plan {
                 p.dir == Direction::ClientToServer
                     && p.t >= life.finish_loading
                     && p.t < end
-                    && !matches!(p.packet, Some(Packet::DisconnectReason(_)))
+                    && !matches!(p.packet(), Some(Packet::DisconnectReason(_)))
             })
             .collect()
     }
@@ -203,6 +203,6 @@ impl Plan {
         self.session
             .packets
             .iter()
-            .find(|p| p.packet.as_ref().is_some_and(&f))
+            .find(|p| p.packet().is_some_and(&f))
     }
 }

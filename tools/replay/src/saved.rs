@@ -46,7 +46,7 @@ pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Na
     let mut touched = HashSet::new();
     let mut out: Vec<SavedDespawn> = Vec::new();
     for p in plan.session.packets.iter().take_while(|p| p.t < life.end) {
-        match (&p.packet, p.dir) {
+        match (p.packet(), p.dir) {
             (Some(Packet::Entities(e)), Direction::ServerToClient) => {
                 if let Some(n) = &e.entity.base_networkable {
                     prefab.entry(n.uid.0).or_insert_with(|| short(&names.get(n.prefab_id)).to_owned());
@@ -88,7 +88,7 @@ pub fn window_closes(plan: &Plan, life: &Life, saved: &HashSet<u64>) -> Vec<Wind
     let mut last: HashMap<u64, i32> = HashMap::new();
     let mut out: Vec<WindowClose> = Vec::new();
     for p in plan.session.packets.iter().take_while(|p| p.t < life.end) {
-        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (&p.packet, p.dir) else {
+        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (p.packet(), p.dir) else {
             continue;
         };
         let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else {
@@ -130,7 +130,7 @@ pub fn previous_lives(g: &Group) -> Vec<u64> {
 pub fn previous_life_stories(g: &Group, names: &Names) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     for m in first_dead_members(g) {
-        let story = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).find_map(|p| match &p.packet {
+        let story = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).find_map(|p| match p.packet(){
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "onrespawninformation" => {
                 RespawnInformation::decode(&r.args, Limits::NONE).ok()?.previous_life?.to_bytes().ok()
             }

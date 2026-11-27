@@ -33,7 +33,7 @@ pub struct Cause {
 pub fn prefabs(s: &Session, names: &Names) -> HashMap<u64, String> {
     let mut out = HashMap::new();
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        if let Some(Packet::Entities(e)) = &p.packet
+        if let Some(Packet::Entities(e)) = p.packet()
             && let Some(n) = &e.entity.base_networkable
         {
             let name = if e.entity.base_player.is_some() { "player".to_owned() } else { short(&names.get(n.prefab_id)).to_owned() };

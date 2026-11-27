@@ -14,7 +14,7 @@ use crate::plan::Plan;
 pub fn plant_ticks(plan: &Plan, origin: f64) -> BTreeMap<String, Vec<[f64; 2]>> {
     let mut out: BTreeMap<String, Vec<[f64; 2]>> = BTreeMap::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        let Some(Packet::Entities(e)) = &p.packet else { continue };
+        let Some(Packet::Entities(e)) = p.packet()else { continue };
         let (Some(g), Some(n)) = (e.entity.growable_entity.as_ref(), e.entity.base_networkable.as_ref()) else { continue };
         let runs = out.entry(n.uid.0.to_string()).or_default();
         let age = f64::from(g.total_age);

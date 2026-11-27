@@ -141,7 +141,7 @@ fn tick_runs(plan: &Plan, life: &Life, names: &Names) -> Vec<Vec<(f64, f64)>> {
     let packets = || plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
     // Thrown charges (their body velocity) and server projectiles.
     let bodies: std::collections::HashSet<u64> = packets()
-        .filter_map(|p| match &p.packet {
+        .filter_map(|p| match p.packet(){
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_bodyvelocity" => Some(r.entity),
             Some(Packet::Entities(e)) => e
                 .entity
@@ -156,7 +156,7 @@ fn tick_runs(plan: &Plan, life: &Life, names: &Names) -> Vec<Vec<(f64, f64)>> {
     let mut runs: Vec<Vec<(f64, f64)>> = Vec::new();
     let mut open: HashMap<u64, usize> = HashMap::new();
     for p in packets() {
-        let Some(Packet::EntityPosition(e)) = &p.packet else { continue };
+        let Some(Packet::EntityPosition(e)) = p.packet()else { continue };
         if !bodies.contains(&e.id) {
             continue;
         }
@@ -191,7 +191,7 @@ pub fn bodies(plan: &Plan, life: &Life, names: &Names) -> Vec<BodyPin> {
             continue;
         }
         let t = p.t - life.finish_loading;
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) => {
                 if let Some(n) = &e.entity.base_networkable {
                     tracks.entry(n.uid.0).or_default().prefab = n.prefab_id;

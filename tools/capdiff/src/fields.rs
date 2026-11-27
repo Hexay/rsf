@@ -80,13 +80,13 @@ fn subjects(s: &Session) -> BTreeMap<String, Fields> {
     let through = s.through_spawn();
     let mut m = BTreeMap::new();
     let first = |f: &dyn Fn(&Pkt) -> Option<Fields>| through.iter().find_map(f);
-    if let Some(f) = first(&|p| match &p.packet {
+    if let Some(f) = first(&|p| match p.packet(){
         Some(Packet::Approved(a)) => Some(flatten(&a.0)),
         _ => None,
     }) {
         m.insert("approved".into(), f);
     }
-    if let Some(f) = first(&|p| match &p.packet {
+    if let Some(f) = first(&|p| match p.packet(){
         Some(Packet::ConsoleReplicatedVars(v)) => {
             Some(v.0.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
         }
@@ -94,7 +94,7 @@ fn subjects(s: &Session) -> BTreeMap<String, Fields> {
     }) {
         m.insert("replicated".into(), f);
     }
-    let own = |p: &Pkt| match &p.packet {
+    let own = |p: &Pkt| match p.packet(){
         Some(Packet::Entities(e)) if p.label == "out Entities(own)" => Some(flatten(&e.entity)),
         _ => None,
     };
@@ -109,7 +109,7 @@ fn subjects(s: &Session) -> BTreeMap<String, Fields> {
     }
     for name in RPCS {
         let label = format!("out RPCMessage {name}(own)");
-        if let Some(f) = first(&|p| match &p.packet {
+        if let Some(f) = first(&|p| match p.packet(){
             Some(Packet::RpcMessage(r)) if p.label == label => {
                 let hex: String = r.args.iter().map(|b| format!("{b:02x}")).collect();
                 Some(Fields::from([("args".to_owned(), format!("[{hex}]"))]))

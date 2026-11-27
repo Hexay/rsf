@@ -55,13 +55,13 @@ pub fn fireballs(plan: &Plan, life: &Life, names: &Names) -> Vec<Fire> {
     let in_life = || plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end);
     let hits: Vec<f64> = in_life()
         .filter(|p| p.dir == Direction::ServerToClient)
-        .filter(|p| matches!(&p.packet, Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_setjustattacked"))
+        .filter(|p| matches!(p.packet(), Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_setjustattacked"))
         .map(|p| p.t)
         .collect();
     let mut out: Vec<(f64, u64, Fire)> = Vec::new();
     let mut last_action = f64::NEG_INFINITY;
     for p in in_life() {
-        match (&p.packet, p.dir) {
+        match (p.packet(), p.dir) {
             (Some(Packet::RpcMessage(_)), Direction::ClientToServer) => last_action = p.t,
             (Some(Packet::Entities(e)), Direction::ServerToClient) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else {

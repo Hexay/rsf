@@ -66,7 +66,7 @@ pub fn gives_at(plan: &Plan, life: &Life, names: &Names) -> Vec<(f64, Give)> {
     let mut out: Vec<(f64, Give)> = Vec::new();
     let mut open = None;
     for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
-        let Some(packet) = &p.packet else { continue };
+        let Some(packet) = p.packet()else { continue };
         match p.dir {
             Direction::ClientToServer => {
                 if let Some(node) = action_node(packet, names) {
@@ -99,7 +99,7 @@ pub fn consumes_at(plan: &Plan, life: &Life, names: &Names) -> Vec<(f64, Vec<[i3
     let mut out: Vec<(f64, Vec<[i32; 2]>)> = Vec::new();
     let mut open = false;
     for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
-        match (&p.packet, p.dir) {
+        match (p.packet(), p.dir) {
             (Some(Packet::Tick(_)), _) => {}
             (Some(packet), Direction::ClientToServer) => {
                 open = matches!(packet, Packet::RpcMessage(r)
@@ -126,7 +126,7 @@ pub fn launches(plan: &Plan, life: &Life, names: &Names) -> Vec<[f32; 3]> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
-        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (&p.packet, p.dir) else {
+        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (p.packet(), p.dir) else {
             continue;
         };
         let Some(n) = &e.entity.base_networkable else { continue };
@@ -153,7 +153,7 @@ pub struct Lookup {
 pub fn lookups(plan: &Plan, life: &Life, names: &Names) -> Vec<Lookup> {
     let mut out = Vec::new();
     for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
-        let (Some(Packet::Effect(e)), Direction::ServerToClient) = (&p.packet, p.dir) else {
+        let (Some(Packet::Effect(e)), Direction::ServerToClient) = (p.packet(), p.dir) else {
             continue;
         };
         let name = names.get(e.0.pooledstringid);
@@ -182,7 +182,7 @@ pub fn despawns(plan: &Plan, life: &Life) -> Vec<Despawn> {
     let mut out: Vec<(Despawn, bool)> = Vec::new();
     let mut index: HashMap<u64, usize> = HashMap::new();
     for p in plan.session.packets.iter().filter(|p| p.t < life.end) {
-        match (&p.packet, p.dir) {
+        match (p.packet(), p.dir) {
             (Some(Packet::Entities(e)), Direction::ServerToClient) => {
                 let Some(n) = &e.entity.base_networkable else { continue };
                 let uid = n.uid.0;
@@ -221,7 +221,7 @@ pub fn bonus_spots(plan: &Plan, life: &Life, names: &Names) -> Vec<Pin> {
     let mut node = 0;
     let mut out = Vec::new();
     for p in &plan.session.packets {
-        match (&p.packet, p.dir) {
+        match (p.packet(), p.dir) {
             (Some(Packet::RpcMessage(r)), Direction::ClientToServer)
                 if names.get(r.name_id) == "playerattack" =>
             {

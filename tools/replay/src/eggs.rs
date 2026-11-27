@@ -34,7 +34,7 @@ pub fn eggs(plan: &Plan, life: &Life, names: &Names) -> Vec<Egg> {
     let mut pending: HashMap<u64, Egg> = HashMap::new();
     let mut out = Vec::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end) {
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) => {
                 let Some(n) = &e.entity.base_networkable else { continue };
                 if n.uid.0 <= max_uid {

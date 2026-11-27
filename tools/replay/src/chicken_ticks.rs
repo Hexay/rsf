@@ -14,7 +14,7 @@ use crate::plan::Plan;
 pub fn chicken_ticks(plan: &Plan, origin: f64) -> BTreeMap<String, Vec<[f64; 6]>> {
     let mut out: BTreeMap<String, Vec<[f64; 6]>> = BTreeMap::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        let Some(Packet::Entities(e)) = &p.packet else { continue };
+        let Some(Packet::Entities(e)) = p.packet()else { continue };
         let (Some(a), Some(n)) = (e.entity.farmable_animal.as_ref(), e.entity.base_networkable.as_ref()) else { continue };
         let health = e.entity.base_combat.as_ref().map_or(-1.0, |c| f64::from(c.health));
         let v = [plan.session.start + p.t - origin, health, f64::from(a.hunger), f64::from(a.thirst), f64::from(a.love), f64::from(a.sunlight)];
