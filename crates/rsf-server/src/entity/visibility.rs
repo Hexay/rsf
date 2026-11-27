@@ -228,17 +228,3 @@ impl VisibilityGrid {
         self.layer(range as usize).map_or(0.0, |l| self.radius_far as f32 * l.cell_size)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::VisibilityGrid;
-
-    /// Vanilla taps' GroupChanges at f32/f64-disagreeing positions (hunt-13/s28 ent 38630, rtclocks2's s6 ent 31994).
-    #[test]
-    fn position_to_grid_is_double() {
-        let g = VisibilityGrid::vanilla();
-        let cell = |layer: usize, bits: u32| g.layer(layer).unwrap().position_to_grid(f32::from_bits(bits));
-        assert_eq!(cell(1, 0xc418_0001), 236); // -608.00006: f32 gives 237
-        assert_eq!(cell(2, 0x442f_fff9), 138); // 703.99957: f32 gives 139
-    }
-}

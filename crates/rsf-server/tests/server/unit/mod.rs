@@ -42,6 +42,7 @@ mod entity_net_queue;
 mod entity_network;
 mod entity_player_misc;
 mod entity_valid_bounds;
+mod entity_visibility;
 mod events_bradley_spawner;
 mod events_bradley_wheels_port;
 mod events_cargo_harbor_proximity_port;
