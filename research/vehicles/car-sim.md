@@ -281,6 +281,15 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
   - Vector-Skip for the other three and get_RecentlySpawned: no census calls (no capture reaches a train or a car's own
     root; car blasts land on modules).
   - Vector-Skip: no BaseVehicle.Hurt capture; every BaseVehicleModule.Hurt vector runs it (the non-virtual base call).
+- Push 15: the layer matrix (truth layers.json, tools/truth LayerDump; equals DropOracle's former MATRIX_26139947).
+  - weapons::flight `body_mask`: a thrown body's layer row (explosives.json root layer, else its library colliders':
+    the recorder, 20). Layer 20 ignores 17 (Player (Server)), so a thrown body never meets its thrower's capsule; no
+    creator filter (DoThrowImpl has none).
+  - rsf-physx `scene_cfg` and the item-physics cell filter read the same truth; a missing file fails startup.
+  - A/B (merged 878596e5c vs master 1db73bd9b, RSF_LAYERS_JSON staged): control 0; one DIFF, mount-dpvshallow:
+    recorder 33105 rests unparented as vanilla's; state≠ 113→125 from its newly paired fields (rest pose: no settle,
+    TODO W4; ownership and storageBox deploy fields not ported). Regress-Accept on 9d5b3f091.
+  - rsf-physx lib tests segfault when run in parallel, on master too (concurrent PhysX worlds); serial passes.
 
 ## d2 (live `Car::body`)
 
