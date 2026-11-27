@@ -2,11 +2,98 @@
 //! `RunList` stops on a wall-clock budget, so a costly tick (a wake) leaves the FSMs after it to
 //! the next frame. Live, every queued FSM runs each frame; a replay skips those vanilla's run left
 //! (`clock_ticks.fsm_skip`, tap FsmQueueTap). Locomotion and montages are per frame either way.
+//!
+//! Order: a brain joins its queue's tail at `SetFsmActive(true)` (give_brain) and leaves it by
+//! swap-remove at `DestroyShared` (its kill); `RunList` starts where the last budget stop left off.
 
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 
+use super::Pass;
 use crate::clocks::grid::REACH;
 use crate::gather::pins::SpawnPins;
+
+/// `PersistentObjectWorkQueue<FSMComponent>`: `workList` (a `ListHashSet`) and `currentIndex`.
+#[derive(Default)]
+pub(super) struct WorkQueue {
+    list: Vec<Entity>,
+    current: usize,
+}
+
+impl WorkQueue {
+    /// port: PersistentObjectWorkQueue.Add
+    #[crate::probe::hit]
+    fn add(&mut self, e: Entity) {
+        if !self.list.contains(&e) {
+            self.list.push(e);
+        }
+    }
+
+    /// port: PersistentObjectWorkQueue.Remove
+    /// (`ListHashSet.Remove`: `RemoveUnordered` moves the last value into the hole).
+    #[crate::probe::hit]
+    fn remove(&mut self, e: Entity) {
+        if let Some(i) = self.list.iter().position(|&x| x == e) {
+            self.list.swap_remove(i);
+        }
+    }
+}
+
+/// `FSMComponent.defaultWorkQueue` and `CritterAnimalFSM.critterWorkQueue` (critters' `workQueue` override).
+#[derive(Default)]
+pub(super) struct Queues {
+    default: WorkQueue,
+    critter: WorkQueue,
+}
+
+impl Queues {
+    fn of(&mut self, critter: bool) -> &mut WorkQueue {
+        if critter { &mut self.critter } else { &mut self.default }
+    }
+}
+
+/// port: FSMComponent.SetFsmActive — `true`: brain `e` joins its queue.
+/// TODO(exact): Livestock FSMs (defaultWorkQueue) still tick in livestock::frame, before this queue.
+#[crate::probe::hit]
+pub(super) fn activate(world: &mut World, e: Entity, critter: bool) {
+    super::pass_mut(world).queues.of(critter).add(e);
+}
+
+/// port: FSMComponent.DestroyShared — `SetFsmActive(false)`: a killed entity leaves its queue
+/// (from the `Networkable` remove hook, so a kill inside the run swap-removes at once).
+#[crate::probe::hit]
+pub fn on_kill(world: &mut DeferredWorld, e: Entity) {
+    if let Some(mut p) = world.get_resource_mut::<Pass>() {
+        p.queues.default.remove(e);
+        p.queues.critter.remove(e);
+    }
+}
+
+/// port: PersistentObjectWorkQueue.RunList — `job` on each slot from `currentIndex`, wrapping at the
+/// run's starting count; a slot a kill emptied is skipped. `job` returns whether the FSM's
+/// `RunJob` ran ([`runs`]); the first that didn't is where vanilla's budget stopped, the next start.
+#[crate::probe::hit]
+pub(super) fn run_list(world: &mut World, critter: bool, mut job: impl FnMut(&mut World, Entity) -> bool) {
+    let (count, start) = {
+        let mut p = super::pass_mut(world);
+        let q = p.queues.of(critter);
+        if q.current >= q.list.len() {
+            q.current = 0;
+        }
+        (q.list.len(), q.current)
+    };
+    let mut stop = None;
+    for k in 0..count {
+        let i = (start + k) % count;
+        let Some(e) = super::pass_mut(world).queues.of(critter).list.get(i).copied() else { continue };
+        if !job(world, e) && stop.is_none() {
+            stop = Some(i);
+        }
+    }
+    if let Some(i) = stop {
+        super::pass_mut(world).queues.of(critter).current = i;
+    }
+}
 
 /// port: PersistentObjectWorkQueue.RunList — whether `uid`'s `TickFSMWorkQueue.RunJob` (senses
 /// + FSM tick) runs in the frame at vanilla time `now`: not when vanilla's budget stopped the
