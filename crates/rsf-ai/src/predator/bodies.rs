@@ -11,7 +11,8 @@ use crate::animal::chase::{Flee, MoveToTarget};
 use crate::animal::dead::Dead;
 use crate::animal::states::Roam;
 use crate::fsm::states::anim::{PlayAnimLoop, PlayAnimation, PlayBase};
-use crate::fsm::states::attack::{Attack, BITE};
+use crate::fsm::states::attack::{Attack, AttackWithTracking, BITE};
+use crate::fsm::states::croc::{CrocCharge, CrocIntimidate, CrocTurn};
 use crate::fsm::states::circle::{Circle, CircleDynamic};
 use crate::fsm::states::fire::{FleeFire, PlayRandom};
 use crate::fsm::states::food::{ApproachFood, EatFood};
@@ -43,6 +44,10 @@ pub enum Body {
     EatFood(EatFood),
     Reachable(MoveToLastReachable),
     Unreachable(AttackUnreachable),
+    Tracking(AttackWithTracking),
+    Charge(CrocCharge),
+    Intimidate(CrocIntimidate),
+    Turn(CrocTurn),
 }
 
 /// The bodies of one graph, by state name (a graph's names are unique: `Bodies::build` checks).
@@ -99,6 +104,23 @@ fn attack(r: &Rec) -> Attack {
     a.damage_type = int(r, "DamageType", i64::from(BITE)) as i32;
     a.align_to_target = flag(r, "AlignToTarget", a.align_to_target);
     a
+}
+
+fn tracking(r: &Rec) -> AttackWithTracking {
+    let mut a = AttackWithTracking::new(play(r, true));
+    a.damage_type = int(r, "DamageType", i64::from(BITE)) as i32;
+    a.damage_delay = f(r, "damageDelay", a.damage_delay);
+    a.damage = f(r, "damage", a.damage);
+    a.force_scale = f(r, "forceScale", a.force_scale);
+    a.tracking_speed = f(r, "trackingSpeed", a.tracking_speed);
+    a.tracking_duration = f(r, "trackingDuration", a.tracking_duration);
+    a.radius = f(r, "radius", a.radius);
+    a.does_strafe_dodge = flag(r, "doesStrafeDodge", a.does_strafe_dodge);
+    a
+}
+
+fn croc_turn(r: &Rec) -> CrocTurn {
+    CrocTurn { play: play(r, true), turn90_l: name(r, "turn90L"), turn90_r: name(r, "turn90R"), turn180: name(r, "turn180") }
 }
 
 fn hurt(r: &Rec) -> Hurt {
@@ -178,6 +200,10 @@ pub fn body(k: &Kind, r: &Rec) -> Body {
         Kind::EatFood => Body::EatFood(EatFood { clip: clips(r, "Animation").pop(), anim: None }),
         Kind::MoveToLastReachable { gait } => Body::Reachable(MoveToLastReachable { base: plain(gait), destination: [0.0; 3], lock: None }),
         Kind::AttackUnreachable => Body::Unreachable(attack_unreachable(r)),
+        Kind::AttackWithTracking => Body::Tracking(tracking(r)),
+        Kind::CrocCharge => Body::Charge(CrocCharge::default()),
+        Kind::CrocIntimidate => Body::Intimidate(CrocIntimidate::default()),
+        Kind::CrocTurn => Body::Turn(croc_turn(r)),
         _ => Body::None,
     }
 }

@@ -95,7 +95,7 @@ pub struct TurnToTarget {
 }
 
 /// `Vector3.SignedAngle(from, to, up)`.
-fn signed_angle_up(from: V3, to: V3) -> f32 {
+pub(crate) fn signed_angle_up(from: V3, to: V3) -> f32 {
     let a = math::angle(from, to);
     let cy = from[2] * to[0] - from[0] * to[2];
     if cy >= 0.0 { a } else { -a }

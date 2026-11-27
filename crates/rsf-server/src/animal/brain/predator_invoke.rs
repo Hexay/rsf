@@ -6,6 +6,7 @@
 use bevy_ecs::prelude::*;
 use rsf_ai::fsm::states::attack::DO_DAMAGE;
 use rsf_ai::fsm::states::circle::{END_BURST, UPDATE_ANGLE, UPDATE_BURST};
+use rsf_ai::fsm::states::croc::{REALLOW, RESET_SURPRISE, SURPRISE};
 
 use super::host::{Host, pose_of};
 use super::predator::{InvokeOp, Pending};
@@ -15,11 +16,15 @@ use crate::entity::{Networkable, Transform};
 use crate::world::layers::TerrainLayers;
 
 /// Each named action's delegate method, as the census names one (`State_AnimalBite.DoDamage`).
-const METHODS: [(&str, &str); 4] = [
+/// TODO(exact): State_AttackWithTracking's DoDamage shares State_Attack's row (one action name)
+const METHODS: [(&str, &str); 7] = [
     (DO_DAMAGE, "State_Attack.DoDamage"),
     (UPDATE_BURST, "State_CircleDynamic.UpdateBurst"),
     (END_BURST, "State_CircleDynamic.EndBurst"),
     (UPDATE_ANGLE, "State_CircleDynamic.UpdateAngle"),
+    (SURPRISE, "State_CrocCharge.Surprise"),
+    (RESET_SURPRISE, "State_CrocCharge.ResetSurprise"),
+    (REALLOW, "State_CrocCharge.ResetStamina"),
 ];
 
 /// State_Bark's and State_Howl's ally closure as InvokeLog names it (IL: both
@@ -49,7 +54,7 @@ fn with_pending(world: &mut World, e: Entity, f: impl FnOnce(&mut Vec<Pending>))
 }
 
 /// `InvokeHandler.Invoke` / `CancelInvoke` (each a `QueueAdd` / `QueueRemove`) for brain `e`'s
-/// `ops`, in order, at vanilla time `now`. TODO(exact): an action no `METHODS` row names (croc).
+/// `ops`, in order, at vanilla time `now`.
 pub(super) fn flush(world: &mut World, e: Entity, now: f64, ops: Vec<InvokeOp>) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let lockstep = world.contains_resource::<InvokeHandler>();
