@@ -158,8 +158,8 @@ pub fn attach_tree(physics: &mut Physics, path: Option<&Path>) {
 pub fn log_tree_entities(world: &bevy_ecs::prelude::World) {
     if let Some(s) = world.get_resource::<Physics>().and_then(|p| p.world.static_tree_entities()) {
         tracing::info!(
-            "physics: pruner tree entities: {} took a capture leaf, {} new proxies, {} capture leaves untaken; AABB-bounded: {} proxies, {} moves",
-            s.claimed, s.created, s.unclaimed, s.aabb_proxies, s.aabb_moves
+            "physics: pruner tree entities: {} took a capture leaf, {} new proxies, {} capture leaves untaken; AABB-bounded: {} proxies, {} moves, layers {:#x}",
+            s.claimed, s.created, s.unclaimed, s.aabb_proxies, s.aabb_moves, s.aabb_layers
         );
     }
 }

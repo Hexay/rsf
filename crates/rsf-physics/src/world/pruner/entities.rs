@@ -52,6 +52,7 @@ impl StaticTree {
                 self.entities.created += 1;
                 let (b, exact) = bounds(c, aabb);
                 self.entities.aabb_proxies += usize::from(!exact);
+                self.entities.aabb_layers |= u32::from(!exact) << c.layer;
                 let p = self.tree.create_proxy(b, slot as i32);
                 if self.leaves.len() < self.tree.nodes.len() {
                     self.leaves.resize(self.tree.nodes.len(), Leaf::Inner);
@@ -71,6 +72,7 @@ impl StaticTree {
     pub(crate) fn move_entity(&mut self, node: i32, c: &Collider, aabb: &Aabb) {
         let (b, exact) = bounds(c, aabb);
         self.entities.aabb_moves += usize::from(!exact);
+        self.entities.aabb_layers |= u32::from(!exact) << c.layer;
         self.tree.move_proxy(node, b);
     }
 
