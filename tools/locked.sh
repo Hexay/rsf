@@ -77,7 +77,9 @@ if [ "$name" = build ]; then
   c=("$@")
   [ "${c[0]}" = nice ] && { c=("${c[@]:1}"); [ "${c[0]:-}" = -n ] && c=("${c[@]:2}"); }
   case ${c[0]:-}/${c[1]:-} in
-    cargo/build | cargo/test | cargo/check | cargo/clippy | cargo/doc) cargo_args=("${c[@]:1}") remote_ok=1 ;;
+    # an own --message-format stays local: remote-build.sh adds json-render-diagnostics (cargo rejects two)
+    cargo/build | cargo/test | cargo/check | cargo/clippy | cargo/doc)
+      [[ " ${c[*]} " == *" --message-format"* ]] || { cargo_args=("${c[@]:1}") remote_ok=1; } ;;
     *) [ -n "${LOCK_REMOTE_OK:-}" ] && remote_ok=1 ;;
   esac
   [ -n "$remote_ok" ] && rlocks=("${rall[@]}")
