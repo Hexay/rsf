@@ -272,7 +272,10 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
   - TrainEngine.Hurt: TODO(exact): engineLocalOffset needs the `engineWorldCol` BoxCollider pose, which no truth has
     (entities.json names it only; the collider library keeps no names), so EngineDamageOverTime never trips.
   - RidableHorse.Hurt: `IsForSale` (Reserved2). Vectors: data/repro/horse-rocket.txt on the private clone, 4 in
-    data/vectors/server/hurt; 2 pass, 2 known (the killing blasts: vanilla's OnDied runs inside Hurt).
+    data/vectors/server/hurt; 2 pass, 2 known (the killing blasts: vanilla's OnDied runs inside Hurt). Extracted from a
+    run dir named `horse-rocket-r2`: rsf-vectors run_all keys a capture's probed set by the bare src run name, so a
+    plain `r2` shared passive-gather's (its ScaleDamage callee failed #1/#2 in the unfiltered bench only).
+  - A/B (merged f2b0e5183 vs master d90713aa7, all 232 entries): control 0 DIFF; 232 coverage.json-only, statediff 0.
   - ModularCar.Hurt: PropagateDamageToModules(0.5/n, 0.9/n, null) when alive, unprotected and not Decay. Its port's
     ignore module is now `Option<Entity>` (PropagateDamage vectors 12/12).
   - Vector-Skip for the other three and get_RecentlySpawned: no census calls (no capture reaches a train or a car's own
