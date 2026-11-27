@@ -10,6 +10,8 @@
 #   SCENE=<file> also dumps every collider of the world first (SceneDump.cs).
 # ORACLE=scene: PROBES = -, ANSWERS = the scene dump alone (`task physics:scene`).
 # ORACLE=moveorder: PROBES = -, ANSWERS = MoveOrderOracle's cases (tools/truth/src/MoveOrderOracle.cs).
+# ORACLE=collpose: PROBES = prefab + root pose lines, ANSWERS = each collider's transform, bounds and pruner
+#   leaf (tools/truth/src/ColliderPoseOracle.cs).
 . tools/vanilla-lib.sh
 [ $# -eq 2 ] || die "usage: tools/physics-oracle.sh PROBES ANSWERS"
 vanilla_check_idle
@@ -50,13 +52,15 @@ elif [ "$ORACLE" = scene ]; then
   export RSF_SCENE_OUT="$answers"
 elif [ "$ORACLE" = moveorder ]; then
   export RSF_MOVEORDER_OUT="$answers"
+elif [ "$ORACLE" = collpose ]; then
+  export RSF_COLLPOSE_IN="$probes" RSF_COLLPOSE_OUT="$answers"
 else
   export RSF_PHYSICS_IN="$probes" RSF_PHYSICS_OUT="$answers"
 fi
 vanilla_start "$answers.server.log" \
   +server.identity $identity +server.seed "$seed" +server.worldsize "$size" +server.encryption 0 \
   +server.port "$port" +server.queryport $((port + 2)) +rcon.port $((port + 1))
-unset RSF_PHYSICS_IN RSF_PHYSICS_OUT RSF_MORTAR_IN RSF_MORTAR_OUT RSF_DROP_IN RSF_DROP_OUT RSF_SCENE_OUT RSF_MOVEORDER_OUT
+unset RSF_PHYSICS_IN RSF_PHYSICS_OUT RSF_MORTAR_IN RSF_MORTAR_OUT RSF_DROP_IN RSF_DROP_OUT RSF_SCENE_OUT RSF_MOVEORDER_OUT RSF_COLLPOSE_IN RSF_COLLPOSE_OUT
 vanilla_wait "${TIMEOUT:-1200}" test -f "$answers.done"
 grep -a -m 10 -E '\[rsf-truth\]|Loading World|cached' "$answers.server.log"
 [ -f "$answers.done" ] || die "no oracle answers within ${TIMEOUT:-1200}s; see $answers.server.log"

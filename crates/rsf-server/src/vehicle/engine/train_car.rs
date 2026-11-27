@@ -19,11 +19,19 @@ use crate::truth::trains::TrainTracks;
 pub const UPDATE_CLIENTS: &str = "TrainCar.UpdateClients";
 pub const DECAY_TICK: &str = "TrainCar.DecayTick";
 
-/// `TrainCar.frontBogieYRot` / `rearBogieYRot` as `Spawn` left them.
+/// `TrainCar.frontBogieYRot` / `rearBogieYRot` and `initialSpawnTime` as `Spawn` left them.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BogieYaws {
     pub front: f32,
     pub rear: f32,
+    pub spawned: f32,
+}
+
+/// port: TrainCar.get_RecentlySpawned —`Time.time < initialSpawnTime + 2`. Without the stamp (a car with no track,
+/// killed at once, or one a vector built) it is not.
+#[crate::probe::hit]
+pub fn recently_spawned(world: &World, e: Entity) -> bool {
+    world.get::<BogieYaws>(e).is_some_and(|y| crate::determinism::start::time(world) < y.spawned + 2.0)
 }
 
 /// port: TrainCar.ServerInit — `InvokeRandomized(UpdateClients, 0, 0.15, 0.02)` and
@@ -77,7 +85,8 @@ fn spawn(world: &mut World, e: Entity) {
     let rotation = if u::magnitude(dir) == 0.0 { rsf_physics::Quat::IDENTITY } else { look };
     let stored = StoredRotation::new(rotation);
     let (fwd, up) = (u::rotate(stored.q, v3(0.0, 0.0, 1.0)), u::rotate(stored.q, v3(0.0, 1.0, 0.0)));
-    let yaws = BogieYaws { front: u::signed_angle_v(fwd, front_tan, up), rear: u::signed_angle_v(fwd, rear_tan, up) };
+    let spawned = crate::determinism::start::time(world);
+    let yaws = BogieYaws { front: u::signed_angle_v(fwd, front_tan, up), rear: u::signed_angle_v(fwd, rear_tan, up), spawned };
     let b = |v: f32| v.to_bits();
     tracing::debug!(target: "rsf_server::vehicle::train", "train car spawn on spline {s} at {at} (rear end {}): {:08x},{:08x},{:08x} yaws {:08x},{:08x}", back.at_end_of_line, b(position.x), b(position.y), b(position.z), b(yaws.front), b(yaws.rear));
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
@@ -116,7 +125,7 @@ pub fn base_train(world: &World, e: Entity, info: &crate::truth::PrefabInfo, kid
     if !info.is("TrainCar") {
         return None;
     }
-    let yaws = world.get::<BogieYaws>(e).copied().unwrap_or(BogieYaws { front: 0.0, rear: 0.0 });
+    let yaws = world.get::<BogieYaws>(e).copied().unwrap_or(BogieYaws { front: 0.0, rear: 0.0, spawned: 0.0 });
     let want = info.fields.vehicle.as_ref().and_then(|v| v.storages.iter().find(|(k, _)| k == "itemStoragePrefab")).map(|s| s.1.as_str());
     let prefabs = world.resource::<crate::truth::Prefabs>();
     let storage = kids.iter().filter_map(|&k| world.get::<Networkable>(k)).find(|n| {

@@ -284,6 +284,14 @@ impl Agent {
         nav.raycast(&mut start, self.next, target, self.npc_doors()).hit
     }
 
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Raycast(NavVector3,NavVector3,NavHit)
+    /// From `start` with no start poly; the hit's position, None = the line is clear.
+    pub fn raycast_between(&self, nav: &NavMesh, start: V3, end: V3) -> Option<V3> {
+        let mut start_ref = 0;
+        let r = nav.raycast(&mut start_ref, start, end, self.npc_doors());
+        r.hit.then_some(r.position)
+    }
+
     /// `destination`: the current path's (`CurPathNS.GetDestinationNS`), or `next` without one.
     pub fn destination(&self) -> V3 {
         if self.following { self.path.destination() } else { self.next }

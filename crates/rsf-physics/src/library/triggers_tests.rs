@@ -49,7 +49,7 @@ fn only_queries_that_opt_in_hit_triggers() {
     assert!((hit.point.y - 1.05).abs() < 1e-4, "capsule top {}", hit.point.y);
     assert!(!world.check_sphere(v3(10.0, 0.5, 10.0), 0.1, &filter));
     assert!(world.check_sphere(v3(10.0, 0.5, 10.0), 0.1, &filter.with_triggers()));
-    let h = world.add_trigger(Collider { geom: crate::shape::Geom::Sphere { center: v3(30.0, 0.0, 0.0), radius: 1.0 }, layer: layer::BUSH, owner: 5 });
+    let h = world.add_trigger(Collider { geom: crate::shape::Geom::Sphere { center: v3(30.0, 0.0, 0.0), radius: 1.0 }, layer: layer::BUSH, owner: 5, px: None });
     assert!(world.check_sphere(v3(30.0, 0.0, 0.0), 0.1, &filter.with_triggers()));
     world.remove_trigger(h);
     assert!(!world.check_sphere(v3(30.0, 0.0, 0.0), 0.1, &filter.with_triggers()));

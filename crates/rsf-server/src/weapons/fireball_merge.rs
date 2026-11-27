@@ -15,10 +15,7 @@ use crate::sim::SimTime;
 const MERGE_MASK: i32 = 512;
 const MERGE_RADIUS: f32 = 0.5;
 
-/// `Time.realtimeSinceStartup`.
-pub(super) fn realtime(world: &World) -> f32 {
-    crate::sim::real_time(world, crate::determinism::start::time(world))
-}
+pub(super) use crate::sim::realtime;
 
 /// port: FireBall.MaxLifeTime
 #[crate::probe::hit]
