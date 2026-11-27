@@ -266,7 +266,30 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
     (TrainCar RecentlySpawned, RidableHorse IsForSale, TrainEngine engineDamage, ModularCar propagation) are not
     ported. A rigidBody off a modular car answers `body_kinematic` None, TODO(exact): no body, so the push is dropped.
     A/B vs a895edf30: control 0/231; AB 99 DIFF, all coverage.json gaining BaseVehicle.Hurt, statediff 0.
+- Push 14: the subclass prefixes, in vehicle/vehicle_hurt.rs (`hurt` dispatches; each port runs BaseCombatEntity.Hurt's
+  `Die` and returns whether it ran, OnDied staying with structure::hurt's caller).
+  - TrainCar.Hurt: `RecentlySpawned` (`initialSpawnTime + 2 s`, stamped by train_car `spawn` in `BogieYaws`).
+  - TrainEngine.Hurt: TODO(exact): engineLocalOffset needs the `engineWorldCol` BoxCollider pose, which no truth has
+    (entities.json names it only; the collider library keeps no names), so EngineDamageOverTime never trips.
+  - RidableHorse.Hurt: `IsForSale` (Reserved2). Vectors: data/repro/horse-rocket.txt on the private clone, 4 in
+    data/vectors/server/hurt; 2 pass, 2 known (the killing blasts: vanilla's OnDied runs inside Hurt). Extracted from a
+    run dir named `horse-rocket-r2`: rsf-vectors run_all keys a capture's probed set by the bare src run name, so a
+    plain `r2` shared passive-gather's (its ScaleDamage callee failed #1/#2 in the unfiltered bench only).
+  - A/B (merged f2b0e5183 vs master d90713aa7, all 232 entries): control 0 DIFF; 232 coverage.json-only, statediff 0.
+  - ModularCar.Hurt: PropagateDamageToModules(0.5/n, 0.9/n, null) when alive, unprotected and not Decay. Its port's
+    ignore module is now `Option<Entity>` (PropagateDamage vectors 12/12).
+  - Vector-Skip for the other three and get_RecentlySpawned: no census calls (no capture reaches a train or a car's own
+    root; car blasts land on modules).
   - Vector-Skip: no BaseVehicle.Hurt capture; every BaseVehicleModule.Hurt vector runs it (the non-virtual base call).
+- Push 15: the layer matrix (truth layers.json, tools/truth LayerDump; equals DropOracle's former MATRIX_26139947).
+  - weapons::flight `body_mask`: a thrown body's layer row (explosives.json root layer, else its library colliders':
+    the recorder, 20). Layer 20 ignores 17 (Player (Server)), so a thrown body never meets its thrower's capsule; no
+    creator filter (DoThrowImpl has none).
+  - rsf-physx `scene_cfg` and the item-physics cell filter read the same truth; a missing file fails startup.
+  - A/B (merged 878596e5c vs master 1db73bd9b, RSF_LAYERS_JSON staged): control 0; one DIFF, mount-dpvshallow:
+    recorder 33105 rests unparented as vanilla's; state≠ 113→125 from its newly paired fields (rest pose: no settle,
+    TODO W4; ownership and storageBox deploy fields not ported). Regress-Accept on 9d5b3f091.
+  - rsf-physx lib tests segfault when run in parallel, on master too (concurrent PhysX worlds); serial passes.
 
 ## d2 (live `Car::body`)
 
@@ -274,6 +297,8 @@ Plan: (a) collider data (physorder's walk_prefab depth-first order + colliders5.
 conditional membership, prefab-inactive parts), (b) native setters below, (c) spawn-time body against vector bodies,
 (d) load/attach history. The recorded shape order is the attach/detach history (hurt-load car 151633: 79 shapes,
 chassis/engine/camper/seating interleaved), and mass sums and bounds unions run in it.
+- Bake list: the ballista (physorder ColliderPoseOracle: 19 solid colliders in vanilla, 16 parts ours).
+- Bounds: rsf-physics math/px_bounds.rs (physorder's exact PhysX computeBounds); none hand-rolled in the bake.
 
 ### (b) Unity's Rigidbody mass setters (UnityPlayer.so 26139947)
 

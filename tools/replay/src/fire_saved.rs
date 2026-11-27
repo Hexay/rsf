@@ -71,7 +71,7 @@ fn read(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> Stream
     let fl = life.finish_loading;
     let packets = || plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
     let all_hits: Vec<f64> = packets()
-        .filter(|p| matches!(&p.packet, Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_setjustattacked"))
+        .filter(|p| matches!(p.packet(), Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_setjustattacked"))
         .map(|p| p.t)
         .collect();
     let mut s = Stream { fires: HashMap::new(), order: Vec::new(), hits: Vec::new(), spreads: Vec::new() };
@@ -79,7 +79,7 @@ fn read(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>) -> Stream
     let mut spread_of: HashMap<u64, usize> = HashMap::new();
     for p in packets() {
         let t = p.t - fl;
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                 let at = [b.pos.x, b.pos.y, b.pos.z];

@@ -94,7 +94,7 @@ fn clipping_gun() -> Bal {
 fn block_eye(b: &Bal) {
     let eye = PVec3::from(b.at) + v3(0.0, ANCHOR_Y, -0.883) + v3(EYE[0], EYE[1], EYE[2]);
     let geom = Geom::Box(rsf_physics::Obb { center: eye, rotation: rsf_physics::Quat::IDENTITY, half: v3(0.1, 0.1, 0.1) });
-    phys(b).world.add_dynamic(Collider { geom, layer: 0, owner: 0 });
+    phys(b).world.add_dynamic(Collider { geom, layer: 0, owner: 0, px: None });
 }
 
 #[test]

@@ -101,7 +101,7 @@ mod tests {
     use crate::shape::Geom;
 
     fn ball(x: f32, owner: Owner) -> Collider {
-        Collider { geom: Geom::Sphere { center: v3(x, 0.0, 0.0), radius: 0.5 }, layer: layer::PLAYER_SERVER, owner }
+        Collider { geom: Geom::Sphere { center: v3(x, 0.0, 0.0), radius: 0.5 }, layer: layer::PLAYER_SERVER, owner, px: None }
     }
 
     #[test]
@@ -121,9 +121,9 @@ mod tests {
         let near = w.add_dynamic(ball(5.0, 1));
         let far = w.add_dynamic(ball(500.0, 2));
         assert_eq!(cached(&w), [1]);
-        assert!(w.set_dynamic_geom(far, ball(9.8, 2).geom));
+        assert!(w.set_dynamic_geom(far, ball(9.8, 2).geom, None));
         assert_eq!(cached(&w), [1, 2]);
-        assert!(w.set_dynamic_geom(near, ball(30.0, 1).geom));
+        assert!(w.set_dynamic_geom(near, ball(30.0, 1).geom, None));
         assert_eq!(cached(&w), [2]);
         w.remove_dynamic(far);
         assert!(cached(&w).is_empty());

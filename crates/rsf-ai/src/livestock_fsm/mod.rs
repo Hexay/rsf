@@ -6,6 +6,7 @@
 pub mod consume;
 pub mod consume_state;
 pub mod env;
+pub mod follow;
 mod geo;
 pub mod graph;
 mod graph_parts;

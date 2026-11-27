@@ -22,6 +22,7 @@
 # at its old place. Merge yield rules hold for local slots only: remote builds cost the devbox no CPU
 # or memory, so during a merge any remote-capable waiter (not just the queue head) may take one.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
+# build/heavy/gate first run tools/disk-guard.sh 15 (prune under 15 GB free; exit 73 under 10 GB, RSF_DISK_OK=1 overrides).
 # Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -76,7 +77,9 @@ if [ "$name" = build ]; then
   c=("$@")
   [ "${c[0]}" = nice ] && { c=("${c[@]:1}"); [ "${c[0]:-}" = -n ] && c=("${c[@]:2}"); }
   case ${c[0]:-}/${c[1]:-} in
-    cargo/build | cargo/test | cargo/check | cargo/clippy | cargo/doc) cargo_args=("${c[@]:1}") remote_ok=1 ;;
+    # an own --message-format stays local: remote-build.sh adds json-render-diagnostics (cargo rejects two)
+    cargo/build | cargo/test | cargo/check | cargo/clippy | cargo/doc)
+      [[ " ${c[*]} " == *" --message-format"* ]] || { cargo_args=("${c[@]:1}") remote_ok=1; } ;;
     *) [ -n "${LOCK_REMOTE_OK:-}" ] && remote_ok=1 ;;
   esac
   [ -n "$remote_ok" ] && rlocks=("${rall[@]}")
@@ -142,6 +145,7 @@ for l in "${rall[@]}"; do
     fi
   done
 done
+case $name in build | heavy | gate) "$root/tools/disk-guard.sh" 15 || exit ;; esac
 
 # Ticket queue instead of one blocking flock per slot: a blocking flock waits on the slot it picked
 # even after another frees. Ticket = <prio>.<ns>.<pid>; dead pids' tickets are dropped.

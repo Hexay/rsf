@@ -221,6 +221,7 @@ pub fn combat() -> String {
 pub fn insert_bodies(world: &mut bevy_ecs::world::World) {
     use crate::weapons::data::{BodyDef, ServerProjectileDef};
     let mut c = world.get_resource_or_init::<crate::combat::data::CombatData>();
+    c.layers = crate::truth::layers::parse(&crate::testing::synthetic::layers()).ok();
     let charge = |radius| BodyDef {
         radius,
         ..Default::default()

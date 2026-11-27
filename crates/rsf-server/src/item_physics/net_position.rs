@@ -25,6 +25,10 @@ pub struct PositionTick {
     pub rate: f32,
     /// `GetNetworkTime` is `Time.fixedTime` (a `DroppedItem`'s), not `Time.time`.
     pub fixed_time: bool,
+    /// `TransformChanged` schedules `UpdateNetworkGroup`; off for an animal, which
+    /// `animal::brain::place` regroups at once.
+    /// TODO(exact): an animal's 5 s group invoke (navwire's group timing).
+    pub group: bool,
 }
 
 /// port: BaseEntity.ToggleNetworkPositionTick — a `DroppedItem`'s, from `ServerInit`.
@@ -43,7 +47,7 @@ pub fn start_with(world: &mut World, e: Entity, rate: f32, fixed_time: bool) {
     let now = world.resource::<SimTime>().seconds();
     let rest = super::rest_pins::at_rest(world, e);
     let stopped = if rest { crate::entity::position_tick::TICKS_AFTER_STOP } else { 0 };
-    world.entity_mut(e).insert(PositionTick { next: now + rate, stopped, changed: !rest, rate, fixed_time });
+    world.entity_mut(e).insert(PositionTick { next: now + rate, stopped, changed: !rest, rate, fixed_time, group: true });
 }
 
 /// port: BaseEntity.ServerInit's `ToggleNetworkPositionTick` for a `syncPosition` prefab (gibs,
@@ -54,6 +58,28 @@ pub fn start_synced(world: &mut World, e: Entity) {
     if let Some((rate, fixed)) = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|p| p.position_tick).filter(|t| t.0 >= 0.0) {
         start_with(world, e, rate, fixed);
     }
+}
+
+/// `BaseEntity.ServerInit`'s `ToggleNetworkPositionTick` state for an animal given a brain: it
+/// starts past the stop tail (`changed` comes from its first move, [`mark_changed`]). The caller
+/// inserts it with the brain (gotcha: a later insert makes new archetypes, reordering the brains'
+/// table walk).
+/// TODO(exact): vanilla sends a spawned animal's tail, and a loaded one's that stopped under six
+/// ticks before the start mark (missing input: its `ticksSinceStopped` there). Under lockstep this
+/// runs on `SimTime` with the jitter at its mean, not on the handler's NPT invoke.
+pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
+    let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
+    let (rate, fixed_time) = world.resource::<crate::truth::Prefabs>().get(prefab)?.position_tick.filter(|t| t.0 >= 0.0)?;
+    let now = world.resource::<SimTime>().seconds();
+    let stopped = crate::entity::position_tick::TICKS_AFTER_STOP;
+    Some(PositionTick { next: now + rate, stopped, changed: false, rate, fixed_time, group: false })
+}
+
+/// `transform.hasChanged = true` on a ticker; false when `e` has no tick.
+pub fn mark_changed(world: &mut World, e: Entity) -> bool {
+    let Some(mut t) = world.get_mut::<PositionTick>(e) else { return false };
+    t.changed = true;
+    true
 }
 
 /// Runs the ticks due this frame, after the fixed steps (Unity: FixedUpdate before the invokes).
@@ -67,9 +93,9 @@ pub fn run(world: &mut World) {
         let Some(mut t) = world.get_mut::<PositionTick>(e) else { continue };
         let repeat = t.rate - t.rate * 0.05;
         t.next = now + repeat - (now - t.next) % repeat;
-        let fixed = t.fixed_time;
+        let (fixed, group) = (t.fixed_time, t.group);
         if tick(&mut t) {
-            transform_changed(world, e, fixed);
+            transform_changed(world, e, fixed, group);
         }
     }
 }
@@ -88,7 +114,7 @@ pub fn tick(t: &mut PositionTick) -> bool {
 /// (`ShouldUpdateNetworkPosition`: `syncPosition`, and a `DroppedItem`'s rigidbody is never
 /// kinematic here) the position; outside `ValidBounds`, `OnInvalidPosition` kills it instead.
 #[crate::probe::hit]
-fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
+fn transform_changed(world: &mut World, e: Entity, fixed_time: bool, group: bool) {
     crate::animal::brain::fire::move_entity(world, e);
     crate::entity::net_cache::invalidate(world, e);
     if world.get::<crate::entity::groups::GlobalBroadcast>(e).is_none() && !crate::entity::valid_bounds::test(world, e) {
@@ -96,7 +122,9 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
         return;
     }
     let now = world.resource::<SimTime>().seconds();
-    try_schedule_group_update(&mut world.entity_mut(e), now);
+    if group {
+        try_schedule_group_update(&mut world.entity_mut(e), now);
+    }
     let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(now, |c| c.0) } else { now };
     send_position_at(world, e, stamp);
     crate::animal::brain::food::transform_changed(world, e);

@@ -12,28 +12,19 @@ use crate::replay::BASE_FLAGS;
 use crate::statics::{StaticActor, actor};
 use crate::{IGNORED_SUPPRESS, SceneCfg, Shape};
 
-/// Unity's layer collision matrix of build 26139947 (DropOracle `setting collides`): bit l1 of
-/// `[l0]` = layers l0 and l1 collide.
-pub const MATRIX_26139947: [u32; 32] = [
-    0xc9f193c9, 0x000000c8, 0x000000c8, 0xffffffff, 0x000000c8, 0x000000c8, 0xffffffff, 0xffffffff,
-    0x885492c9, 0xc9b503c9, 0x000000c8, 0x000410c8, 0x5ba529c9, 0x801010c8, 0x000000c8, 0x49a581c9,
-    0x881092c9, 0x000400c8, 0xc8729bc8, 0x000000c8, 0x49a523c9, 0x885492c9, 0x002401c9, 0x881092c9,
-    0x881092c9, 0x000010c8, 0x000000c8, 0xc9b593c9, 0x800010c8, 0x000000c8, 0x881492c9, 0xd9a523c9,
-];
-
 /// `DroppedItem`'s layer (generic_world.prefab, applied to its world model: `SetLayerRecursive`).
 pub const DROPPED_LAYER: u32 = 31;
 
 /// Vanilla's scene (§ Facts): PCM + CCD, MBP, wake reset 0.4, bounce 2, ccdThreshold ≤ 0.1,
-/// ignored layer pairs suppressed.
-pub fn scene_cfg() -> SceneCfg {
+/// ignored layer pairs suppressed. `collides`: Unity's layer matrix (rsf-server `truth::layers`).
+pub fn scene_cfg(collides: [u32; 32]) -> SceneCfg {
     SceneCfg {
         bounce_threshold: 2.0,
         scene_flags: BASE_FLAGS,
         wake_counter_reset: 0.4,
         broadphase: 1,
         ccd_threshold: 0.01,
-        collides: MATRIX_26139947,
+        collides,
         ignored: IGNORED_SUPPRESS,
         ..SceneCfg::default()
     }

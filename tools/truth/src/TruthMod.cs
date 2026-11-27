@@ -18,7 +18,7 @@ namespace Rsf.Truth
 
         public void OnLoaded(OnHarmonyModLoadedArgs args)
         {
-            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed && !MoveOrderOracle.Armed) return;
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed && !MoveOrderOracle.Armed && !ColliderPoseOracle.Armed) return;
             try
             {
                 _harmony = new Harmony(HarmonyId);
@@ -91,6 +91,11 @@ namespace Rsf.Truth
                 try { MoveOrderOracle.Run(); }
                 catch (Exception ex) { Debug.LogError("[rsf-truth] move order oracle failed: " + ex); }
             }
+            if (ColliderPoseOracle.Armed)
+            {
+                try { ColliderPoseOracle.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] collider pose oracle failed: " + ex); }
+            }
         }
 
         private static void Dump()
@@ -145,6 +150,7 @@ namespace Rsf.Truth
             o.Run("ch47", Ch47Dump.Ch47);
             o.Run("vehiclemodules", VehicleModuleDump.Modules);
             o.Run("horse", HorseDump.Horse);
+            o.Run("layers", LayerDump.Layers);
             o.Run("legs", LegsDump.Legs);
             o.Run("trains", TrainDump.Trains);
             o.Run("bradley", BradleyDump.Bradley);

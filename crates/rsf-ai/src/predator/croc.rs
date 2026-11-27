@@ -1,9 +1,44 @@
 //! `CrocodileFSM.InitShared`: per state, transitions in vanilla's add order (evaluation order).
 //! Its `approach` and `hurt` fields never join the graph (`hurt` only lends `Hurt` its additive).
 
+use std::collections::HashMap;
+
 use super::{B, Kind, Leaf, in_range};
 use crate::fsm::mount::DebugMove;
 use crate::fsm::{Fsm, Host, StateId, TransId};
+
+/// `CrocodileFSM`'s public state fields and their classes, in declaration order.
+pub const STATES: [(&str, &str); 16] = [
+    ("randomIdle", "State_PlayRandomAnimation"),
+    ("roam", "State_Roam"),
+    ("approach", "State_CircleDynamic"),
+    ("charge", "State_CrocCharge"),
+    ("intimidate", "State_CrocIntimidate"),
+    ("intimidateTurn", "State_CrocTurn"),
+    ("staticAttack", "State_AttackWithTracking"),
+    ("bellyFlop", "State_AttackWithTracking"),
+    ("intimidateSnap", "State_AttackWithTracking"),
+    ("swimAttack", "State_AttackWithTracking"),
+    ("flee", "State_GoBackToWater"),
+    ("hurt", "State_HurtWithAdditive"),
+    ("dead", "State_Dead"),
+    ("approachFood", "State_ApproachFood"),
+    ("bringFoodBackToWater", "State_BringFoodBackToWater"),
+    ("diveRoam", "State_TryAmbushUnderwater"),
+];
+
+/// The croc prefab's public states' serialized `_Name`s (field → name; absent = the class default).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CrocParams {
+    pub names: HashMap<String, String>,
+}
+
+impl CrocParams {
+    /// `FSMStateBase.Name` of public state `field`.
+    pub fn name(&self, field: &str) -> String {
+        super::field_state_name(&self.names, &STATES, field)
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct CrocHandles {
@@ -20,23 +55,23 @@ pub struct CrocHandles {
 
 /// port: Rust.Ai.Gen2.CrocodileFSM.InitShared
 /// Builds the graph; [`super::start`] at `handles.wait` then runs it.
-pub fn build<H: Host<State = Kind, Leaf = Leaf>>() -> (Fsm<H>, CrocHandles) {
+pub fn build<H: Host<State = Kind, Leaf = Leaf>>(p: &CrocParams) -> (Fsm<H>, CrocHandles) {
     let mut f = Fsm::<H>::default();
     let mut b = B(&mut f);
-    let random_idle = b.default_named("State_PlayRandomAnimation", Kind::PlayRandomAnimation);
-    let roam = b.default_named("State_Roam", Kind::Roam);
-    let charge = b.default_named("State_CrocCharge", Kind::CrocCharge);
-    let intimidate = b.default_named("State_CrocIntimidate", Kind::CrocIntimidate);
-    let intimidate_turn = b.default_named("State_CrocTurn", Kind::CrocTurn);
-    let static_attack = b.default_named("State_AttackWithTracking", Kind::AttackWithTracking);
-    let belly_flop = b.default_named("State_AttackWithTracking", Kind::AttackWithTracking);
-    let intimidate_snap = b.default_named("State_AttackWithTracking", Kind::AttackWithTracking);
-    let swim_attack = b.default_named("State_AttackWithTracking", Kind::AttackWithTracking);
-    let flee = b.default_named("State_GoBackToWater", Kind::GoBackToWater);
-    let dead = b.default_named("State_Dead", Kind::Dead);
-    let approach_food = b.default_named("State_ApproachFood", Kind::ApproachFood);
-    let bring_food = b.default_named("State_BringFoodBackToWater", Kind::BringFoodBackToWater);
-    let dive_roam = b.default_named("State_TryAmbushUnderwater", Kind::TryAmbushUnderwater);
+    let random_idle = b.named(&p.name("randomIdle"), Kind::PlayRandomAnimation);
+    let roam = b.named(&p.name("roam"), Kind::Roam);
+    let charge = b.named(&p.name("charge"), Kind::CrocCharge);
+    let intimidate = b.named(&p.name("intimidate"), Kind::CrocIntimidate);
+    let intimidate_turn = b.named(&p.name("intimidateTurn"), Kind::CrocTurn);
+    let static_attack = b.named(&p.name("staticAttack"), Kind::AttackWithTracking);
+    let belly_flop = b.named(&p.name("bellyFlop"), Kind::AttackWithTracking);
+    let intimidate_snap = b.named(&p.name("intimidateSnap"), Kind::AttackWithTracking);
+    let swim_attack = b.named(&p.name("swimAttack"), Kind::AttackWithTracking);
+    let flee = b.named(&p.name("flee"), Kind::GoBackToWater);
+    let dead = b.named(&p.name("dead"), Kind::Dead);
+    let approach_food = b.named(&p.name("approachFood"), Kind::ApproachFood);
+    let bring_food = b.named(&p.name("bringFoodBackToWater"), Kind::BringFoodBackToWater);
+    let dive_roam = b.named(&p.name("diveRoam"), Kind::TryAmbushUnderwater);
 
     let wait = b.named("WaitForNavMesh", Kind::Nothing);
     let to_foundation = b.named("MoveToFoundation", Kind::MoveToBreakFoundation);

@@ -80,6 +80,7 @@ fn at_bench(c: &mut Crafter, prefab: u32) -> (u64, Vec<crate::net::NetCommand>) 
         },
         layer: PLAYER_SERVER,
         owner: A_ID,
+        px: None,
     });
     let out = c.h.advance(NET);
     (bench, out)

@@ -32,7 +32,7 @@ pub fn collisions(plan: &Plan, life: &Life, names: &Names) -> Vec<Collision> {
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient);
     server
         .filter(|p| p.t >= life.finish_loading && p.t < life.end)
-        .filter_map(|p| match &p.packet {
+        .filter_map(|p| match p.packet(){
             Some(Packet::Effect(e)) if e.0.entity.0 == 0 => {
                 let name = names.get(e.0.pooledstringid);
                 let v = |v: &rsf_proto::generated::unityengine::Vector3| [v.x, v.y, v.z];
@@ -80,7 +80,7 @@ pub fn pushes(g: &Group, names: &Names) -> BTreeMap<String, Vec<Push>> {
     for m in &g.members {
         let s = &m.plan.session;
         for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-            let Some(Packet::RpcMessage(r)) = &p.packet else { continue };
+            let Some(Packet::RpcMessage(r)) = p.packet()else { continue };
             if p.t < m.life.finish_loading || p.t > m.life.end || names.get(r.name_id) != "setinheritedvelocity" {
                 continue;
             }
@@ -119,7 +119,7 @@ pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
             if p.dir == Direction::ClientToServer {
                 handled = p.frame_time;
             }
-            if let (Some(Packet::Entities(e)), Direction::ServerToClient) = (&p.packet, p.dir)
+            if let (Some(Packet::Entities(e)), Direction::ServerToClient) = (p.packet(), p.dir)
                 && let Some(n) = &e.entity.base_networkable
             {
                 prefab.insert(n.uid.0, n.prefab_id);

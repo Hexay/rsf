@@ -93,7 +93,7 @@ impl ColliderLibrary {
         let form = if owner == 0 { place::Form::Static } else { place::Form::Entity };
         for part in self.triggers.parts.get(&id).into_iter().flatten() {
             if let Some(geom) = place::place(&self.triggers.meshes, part, &root, None, form) {
-                out.push(Collider { geom, layer: part.layer, owner });
+                out.push(Collider { geom, layer: part.layer, owner, px: None });
             }
         }
     }

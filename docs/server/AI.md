@@ -232,7 +232,9 @@ The respawn's ids match vanilla's only with the det start's sorted `GetSpawnGrou
   agent destination, `s0` = Random state before the entry) and re-writes every live animal's last
   one at each `rsf.mark` (wild Gen2 animals are not saved; a window slice starts at its save).
   RandTap records the Gen2 draw sites tagged `ent`; draws.rs keys them per animal and the brain
-  ticks inside `rand::with_scope(uid)`, so cross-animal tick order does not matter.
+  ticks inside `rand::with_scope(uid)`, so cross-animal tick order does not reorder draws. Tick
+  order itself is vanilla's work queues (`brain/queue.rs`): it matters where one brain reads
+  another's pose mid-frame (a chase).
 - Restore (`brain/restore.rs`): an animal's last entry before the start save is re-entered from
   its pose with its `s0` (`Host::forced`), roam `home` and senses target (`other`), FSM clock at
   the entry, and the senses' tick phase (`sense`: `nextRefreshTime`, `LastTickTime`, written by

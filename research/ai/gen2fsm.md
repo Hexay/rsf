@@ -259,6 +259,116 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Croc (push 34: daa5a8f93, graph behind `rsf.croc.live`, off)
+
+Pick (coordinator, 2026-11-26): CrocodileFSM. 20 gated regress entries spawn a crocodile (prefab 43745372);
+panther 10, tiger 2, sea 1 each; no vectors reference any of them.
+
+- Data: `ai-gen2-init <gen2.json> data/ai/prefabs-26139947.jsonl Crocodile` adds the class's
+  CrocodileFSM.InitShared, SenseComponent.Tick and RustNavMeshAgent.Tick records.
+- rsf-ai: `Prefab::croc` (CrocParams: field → `_Name`). `croc::build(&CrocParams)` names the 16 public
+  states by `_Name` ("belly flop", "Static attack", "intimidate snap", "Swim attack", "Flee", "DiveRoam" …).
+  Each gets its own record (`prefab::state_fields`, shared with the wolf).
+- rsf-server:
+  - `is_predator` includes the crocodile, and `predator::build` builds its graph.
+  - `hurt` runs CrocodileFSM.Hurt. TODO(exact): its PlayServerAdditive.
+  - EncounterEndTrans comes from CrocHandles.
+  - `rsf.croc.live 1` gives crocodiles a brain (`brained`).
+- Off (default) the crocodiles stay pinned. With croc.live on, every croc-only body is still `Body::None`
+  (dispatch.rs `unported`).
+- Not byte-pure with off, accepted by the coordinator. Before this push the croc's only record was
+  SenseComponent.team, so it wasn't a predator and got the generic BasicAnimal brain (WaitForNavmesh →
+  Roam with no destination). It is now pinned. ai9-wolves, ai9-wolves-pose and ai12-critters change bytes,
+  with identical verdicts and statediff 0.
+
+Port order (next pushes), with what each needs:
+1. CrocIntimidate (healthFraction timer), CrocTurn (SignedAngle → turn90L/R/180 on PlayAnimationRM), and
+   AttackWithTracking (Track + invoked DoDamage: OnAttacked, strafe-dodge, DoPush). Tiger shares it.
+2. GoBackToWater / TryAmbushUnderwater: already ported in fsm/states/movers.rs, not dispatched. They need
+   HuntEnv `coarse_vector_to_shore` (TODO: TerrainTexturing shore map; rsf-vehicle shore.rs may port it),
+   `terrain_height` (rsf-server world/height.rs) and the agent's swimming (`Reserved1`; ours never swims).
+3. CrocCharge: stamina, the Surprise/ResetSurprise invokes (tapped draw sites), lastAttackedTime,
+   SetSpeedRatio, desiredSwimDepth, a player's estimatedVelocity.
+4. MoveToBreakFoundation / CrocBreakFoundation (building damage), ApproachFood / BringFoodBackToWater
+   (NpcFoodManager.Remove, the corpse's Reserved3 flag, a fixed-time MovePosition of its rigidbody).
+- Gotcha: `Bodies::set_roam_home` looks up "Roam", but the croc's roam `_Name` is "roam" (restore TODO).
+
+## ai8 roam "fewer draws" (2026-11-27): negative, roam sampling matches vanilla
+
+Census flagged ai8-hunt/herd call 0 as ours drawing fewer than vanilla: TrySetRoamDestination 1 vs 10,
+SampleConnectedPositions 0 vs 1, AnimalMontageLoop 1 vs 2. Every one of ours' calls, matched to vanilla's
+by its s0 (out/regress/ai8-{herd,hunt}/last-rf-census-4105080 vs rand.jsonl), ends on vanilla's s1:
+- TrySetRoamDestination 77/77 (herd) and 53/53 (hunt), both the 10-draw calls (Range + SCP + 8 values) and
+  the 2-draw ones (away from home). Trans_RandomChance 77/53 and nested SCP 84/56 also match.
+- AnimalMontageLoop: 68/71 and 43/46 are one step short. That step is Idle's `Animations.GetRandom()`, which
+  `Forced::draw` (entry_pins.rs) takes from the forced generator unlogged (no recorded site). Sleep, which
+  makes no clip draw, matches.
+
+Why randdiff flags it anyway: it checks each site's k-th pinned call, but entry pins pick calls in
+state-entry order.
+- herd: TSRD call 0 is 26214's, but ours first enters 26212 and 26228, and both complete.
+- hunt: SCP call 0 is scientist 23622's depth-0 State_Patrol call. ai8 has no `rsf.npc.live`, so ours makes
+  none of the scientists' patrol calls (325 hunt, 340 herd), and every SCP index after them is offset.
+
+Real gaps behind the parting:
+- (a) entry order: the brain-walk TODO, livestock's.
+- (b) unbrained scientists.
+
+Cursor-log fix (log Forced's unrecorded draws, count them as reached): routed to census.
+
+## 26128 Bark 1.5 s early (ai9-wolves): time-boxed, open
+
+What the run shows (debug run 2026-11-26, sight inputs logged per stag; vanilla has state-entry rows only):
+- Both servers spawn 26128 at 26.023 (a = window time) and enter Approach at 29.565 with the same pose, target 26116.
+  Bark (target 26118) is at 41.067 in vanilla and 39.568 in ours. Ours switches 26116 → 26118 at the 35.04 targeting
+  tick, the first one past the 5 s cooldown.
+- 26116's memory entry has LKP = origin in ours. The first tick has dt 0 (`_lastTickTime` defaults to now), so clarity
+  stays below 1 and UpdateVisibility L198 never sets the LKP. The howl payload's `TrySetTarget` touches no status.
+  Vanilla's code takes the same path.
+- `GetEyeTransform` therefore turns the eye toward (0, size_y, 0), about 27° off the body. 26116 sits about 1° off the
+  body yaw at d 50-54 m (a 32-35), so it falls outside the long rectangle's 3 m width. `in=false` every tick.
+
+Ruled out:
+- Targeting grid phase and spacing (exact on tgt-t1).
+- Score terms (exact on tgt-t1).
+- Occlusion (no raycast for non-players).
+- The far LKP distances (exact).
+- The view-cone and target-down stubs (TigerFSM only).
+
+Parked (coordinator, 2026-11-26: no recapture now). Open: vanilla's wolf yaw and eye during Approach between 29.565
+and 41.067. If vanilla's yaw differs by about 25°, 26116 enters its rectangle and its timeNotVisible resets, so the
+35.04 switch doesn't happen.
+
+Rows a later capture round needs, for wolf 26128 (`when = {prefab = "wolf2"}`), over window 29.5–41.1 s:
+- `SenseComponent.UpdateEntityVisibility`: the owner's `transform.position`/`rotation`, `GetEyeTransform()`
+  (position + rotation), and per entity `IsInAnyRange`'s result and clarity.
+- `SenseComponent.TickTargeting`: pre/post `Target`, `lastTargetTime`, and `entitiesWeAreAwareOf` (clarity, timeNotVisible,
+  lastKnownPosition, predictedPosition).
+- `State_CircleDynamic.OnStateUpdate`: the agent's destination and rotation (the Approach yaw).
+The probe configs to start from are scratchpad wolf-poses.toml (ai9-wolves-pose) and wolf-target.toml (ai9t).
+
+- Frog 12656 (ai9-wolves, from the coordinator): in ours it takes damage, is at health 15 at the end save and is killed at
+  frame 25612. In vanilla it enters Deactivate at 24.14 s and keeps full health (60). Check whether a wolf hits it
+  (targeting).
+
+## Push 33: TickTargeting scores every aware entity; tiger view-cone and target-down guards
+
+- f489bbf8f: `Senses::tick_targeting` scores every aware entry. Vanilla `SenseComponent.TickTargeting`
+  (L1456-1477) passes the best to `TrySetTarget`, which refuses an untargetable one with no fallback.
+- 880fcdfe1 + 8bed27b3d (TigerFSM only; Wolf2FSM reads neither leaf):
+  - `Trans_IsInTargetViewCone` (was `_ => false`) calls `sense::growl::is_in_target_view_cone`.
+    Inputs: `Host::transform_position`, plus the target's `Known.view_forward` (a non-NPC player's
+    `eyes.BodyForward()`, else `bounds::rotation_of` · forward).
+  - `Trans_IsTargetDown` reads `Known.wounded` (`combat::wounded::is_wounded`).
+- A/B: 8d4070ef2 vs master 16ba291d1 (out/bin archive, sim): 0 DIFF / 232, control clean. Pure.
+- 26128 (open): the TickTargeting grid is exact. On tgt-t1 (a scratch pin of out/botfarm/gen2fsm-ai9t/r1),
+  ours' ticks and terms equal vanilla's to the ms for 25 ticks; the first divergence is vision at 89.836.
+  - 26128 is an in-window spawn. Its phase drifts ~5 ms/tick, so a .178 row at t≈104 says nothing about t≈35.
+  - The gap is sight: ours loses all five stags at ≈26.03 and never re-sees 26116.
+  - Gen2 raycasts only for non-NPC players (UpdateEntityVisibility L1012), so this is `IsInAnyRange`
+    (cone, range, eye rotation clamped toward the LKP), not an occluder.
+  - Lost-before-clarity-1 entities keep LKP = origin (UpdateVisibility L198), so ours' d≈180/410 is exact.
+
 ## ai9-wolves-pose: a pose-probed window (out/botfarm/gen2fsm-ai9p/r1)
 
 - hunt-bears.txt with scratchpad wolf-poses.toml (CircleDynamic/MoveToTarget OnStateUpdate). Wolf2

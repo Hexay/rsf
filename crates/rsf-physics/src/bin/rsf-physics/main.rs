@@ -33,9 +33,11 @@ mod bench;
 mod body_check;
 mod mass_check;
 mod pose_check;
+mod bounds_check;
 mod box_check;
 mod closest_check;
 mod coast;
+mod collpose_check;
 mod compare;
 mod force_check;
 mod libdiff;
@@ -61,12 +63,14 @@ fn main() -> ExitCode {
         Some("bench") => bench::run(&argv),
         Some("sample") => bench::sample(&argv),
         Some("compare") => compare::compare(&argv),
+        Some("collpose-check") => collpose_check::run(&argv),
         Some("list") => list::run(&argv),
         Some("libdiff") => libdiff::run(&argv),
         Some("probe") => probe::run(&argv),
         Some("coast") => coast::run(&argv),
         Some("sweep-check") => sweep_check::run(),
         Some("box-sweep-check") => box_check::run(&argv),
+        Some("bounds-check") => bounds_check::run(&argv),
         Some("force-check") => force_check::run(&argv),
         Some("closest-check") => closest_check::run(&argv),
         Some("body-check") => body_check::run(&argv),

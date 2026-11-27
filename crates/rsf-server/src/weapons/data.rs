@@ -50,6 +50,8 @@ pub struct BodyDef {
     pub drag: f32,
     /// Half the smallest extent of the root collider: the swept sphere standing in for it.
     pub radius: f32,
+    /// The root GameObject's layer.
+    pub layer: Option<u32>,
 }
 
 impl Default for BodyDef {
@@ -59,6 +61,7 @@ impl Default for BodyDef {
             use_gravity: true,
             drag: 0.0,
             radius: 0.05,
+            layer: None,
         }
     }
 }
@@ -95,7 +98,7 @@ pub fn parse(json: &str) -> Result<HashMap<u32, BodyDef>, String> {
         let Some(id) = p["prefabID"].as_u64() else {
             continue;
         };
-        let mut b = BodyDef::default();
+        let mut b = BodyDef { layer: p["layer"].as_u64().and_then(|l| u32::try_from(l).ok()).filter(|&l| l < 32), ..BodyDef::default() };
         if let Some(sp) = p.get("serverProjectile") {
             let d = ServerProjectileDef::default();
             b.server_projectile = Some(ServerProjectileDef {

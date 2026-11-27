@@ -38,7 +38,7 @@ impl DynamicSet {
             if let (Some(tree), Some(Some(s))) = (self.tree.as_mut(), self.slots.get_mut(i as usize)) {
                 s.queued = false;
                 if let Some(p) = s.proxy {
-                    tree.move_entity(p, &s.aabb);
+                    tree.move_entity(p, &s.collider, &s.aabb);
                 }
             }
         }

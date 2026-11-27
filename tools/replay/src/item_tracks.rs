@@ -56,7 +56,7 @@ pub fn item_tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>
     let fl = life.finish_loading;
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t >= fl);
     for p in server {
-        let (uid, pos, rot) = match &p.packet {
+        let (uid, pos, rot) = match p.packet(){
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                 let uid = n.uid.0;

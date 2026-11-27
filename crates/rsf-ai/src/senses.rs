@@ -269,7 +269,8 @@ impl Senses {
         }
         let mut best: Option<&Seen> = None;
         let mut best_score = f32::NEG_INFINITY;
-        for m in memory.iter().filter(|m| self.can_target(Some(&m.facts), now)) {
+        // Gotcha: vanilla scores every aware entity and TrySetTarget refuses an untargetable best; no fallback to the next
+        for m in memory {
             if m.clarity < 1.0 {
                 continue;
             }

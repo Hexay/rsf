@@ -14,7 +14,7 @@ impl ColliderLibrary {
         let root = Trs { position, rotation: normalize_on_store(rotation), scale };
         for part in self.ignores.get(&id).into_iter().flatten() {
             if let Some(geom) = place::place(&self.meshes, part, &root, None, place::Form::Static) {
-                out.push(Collider { geom, layer: part.layer, owner: 0 });
+                out.push(Collider { geom, layer: part.layer, owner: 0, px: None });
             }
         }
     }
@@ -45,7 +45,7 @@ impl ColliderLibrary {
         };
         for (part, monument) in self.prevent.get(&id).into_iter().flatten() {
             if let Some(geom) = place::place(&self.meshes, part, &root, None, place::Form::Static) {
-                out.push((Collider { geom, layer: part.layer, owner: 0 }, monument.clone()));
+                out.push((Collider { geom, layer: part.layer, owner: 0, px: None }, monument.clone()));
             }
         }
     }

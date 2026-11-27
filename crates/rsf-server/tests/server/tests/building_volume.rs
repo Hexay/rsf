@@ -23,7 +23,7 @@ fn builder_with_prevent(zones: &[(f32, &str)]) -> Builder {
                 rotation: Quat::IDENTITY,
                 half: pv3(0.5, 2.0, 0.5),
             });
-            (Collider { geom, layer: 29, owner: 0 }, name.to_owned())
+            (Collider { geom, layer: 29, owner: 0, px: None }, name.to_owned())
         })
         .collect();
     Arc::get_mut(world).unwrap().set_prevent_building(volumes);

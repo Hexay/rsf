@@ -73,6 +73,7 @@ mod metabolism_tod;
 mod metabolism_tod_phase;
 mod metabolism_weather;
 mod modifiers;
+mod notify_contacts_clock;
 mod npc_brain_overrides;
 mod npc_navbuild;
 mod npc_navbuild_space;

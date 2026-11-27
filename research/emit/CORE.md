@@ -99,7 +99,7 @@ Duplicate stores the binding has to pick between (each is one vanilla member our
 | member | ours | status |
 |---|---|---|
 | `isCallingUpdateNetworkGroup` (`TryScheduleUpdateNetworkGroup`, `TransformChanged`) | a player's `PendingGroupUpdate` (`entity/network.rs`) and everyone else's invoke (`entity/position_net.rs`); two `TransformChanged` ports | navwire unifies it; the binding splits players from the rest |
-| `Time.realtimeSinceStartup` | `events::heli::realtime` (f32) and `autoturret::realtime` (f64) | open |
+| `Time.realtimeSinceStartup` | `events::heli::realtime`, `fireball_merge::realtime`, the turret, vending and Gen2-brain envs | one fn, `sim::realtime` (`real_time` at `determinism::start::time`). `autoturret::realtime` is vanilla's other member, `realtimeSinceStartupAsDouble`. Open: `notify::contacts*` take `real_time` at `SimTime`, not at `Time.time` |
 | `BaseEntity.creatorEntity` | `CreatorEntity`, vehicles' owner entry, explosives', siege's `Creator` | open; the binding reads `CreatorEntity` |
 | `Time.time` | `determinism::start::time` (fixed-step and lockstep aware, what replays use) and `SimTime::seconds` | open; the binding reads `determinism::start::time`; the hand ports below read `SimTime::seconds` |
 | `Vector3Ex.Distance2D` | `rsf_unity::unity::distance_2d` (tagged) and `events::heli::flight::distance_2d` | same math today (f64-wide sqrt); the binding calls rsf-unity |
@@ -130,6 +130,16 @@ Each store moves with all of its readers:
   `lastDecayTick`, `PlayerInventory.IsBirthday`, the `ServerFall` invoke's clock, the vehicles'
   `UpdateClients` cadence (`BaseVehicle.ServerInit`, `vehicle::frame`), and the hurt triggers'
   enter, activation and tick times (`vehicle/hurt.rs`; the physics-step grid stays on `SimTime`).
+
+fix-contactsclock does the same for the RelationshipManager (`notify/contacts*`):
+
+- `lastSeenTime` (set_seen, the acquaintance runs, load) and the save's and sends'
+  `timeSinceSeen` read realtime at `Time.time`. A disk save's fallback realtime is the frame's,
+  not `info.time`'s, so load → save round-trips (`tests/server/unit/notify_contacts_clock.rs`).
+  The recorded-save lookups (`save_clock`, `contacts_clock`) still match on the save's time.
+- `lastAcquaintanceUpdate` (a `TimeSince`: `Time.time`) and the `SendRelationships` invoke.
+- `lastMugshotTime` was on `SimTime`. Vanilla's is realtime, so a first mugshot's age now counts
+  the realtime skew too.
 
 Left alone:
 

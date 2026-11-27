@@ -33,7 +33,11 @@ impl Predator {
             Leaf::IsTargetTooFarFromWater { max } => guards::is_target_too_far_from_water(self, max),
             Leaf::TooFarFromWater { max } => guards::too_far_from_water(self, max),
             Leaf::IsTargetProtectedByMount => guards::is_target_protected_by_mount(self),
-            // TODO(exact): unported guards: TargetInRange's prediction (tiger), IsInTargetViewCone,
+            Leaf::IsInTargetViewCone { angle } => {
+                let target = GuardEnv::find_target(self).and_then(|t| self.known(t)).map(|k| (k.facts.position, k.view_forward));
+                rsf_ai::sense::growl::is_in_target_view_cone(self.host.transform_position, target, angle)
+            }
+            // TODO(exact): unported guards: TargetInRange's prediction (tiger),
             // IsTargetOnNavmesh_Slow, and SwimmingNPCFSM's NoPlayerConnectionsInRange / RecentlyHurt / LoudNoiseNearby
             _ => false,
         }
@@ -115,9 +119,8 @@ impl GuardEnv for Predator {
         GuardEnv::mount_protects_from_animals(&self.host, player)
     }
 
-    // TODO(exact): BasePlayer.IsWounded (the tick's facts carry no wounded flag)
     fn is_wounded(&self, player: u64) -> bool {
-        GuardEnv::is_wounded(&self.host, player)
+        self.known(player).is_some_and(|k| k.wounded)
     }
 
     fn agent_can_swim(&self) -> bool {
