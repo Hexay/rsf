@@ -108,15 +108,22 @@ impl T_BaseEntity for EcsCx<'_> {
         self.world.entity_mut(e).insert(crate::entity::position_tick::TicksSinceStopped(n));
     }
 
-    /// `entity::base_misc_port::CreatorEntity` only (vehicles' owner entry and explosives keep their own).
+    /// A BaseVehicle's owner entry (`vehicle::base_vehicle::owner`), else
+    /// `entity::base_misc_port::CreatorEntity` (explosives keep their own).
     fn BaseEntity__creatorEntity(&mut self, this: H) -> H {
+        if let Some(o) = self.owner_entry(this) {
+            return H::of(o.creator);
+        }
         let e = self.e(this);
         self.world.get::<crate::entity::base_misc_port::CreatorEntity>(e).map_or(H::Null, |c| H::of(c.0))
     }
 
     fn set_BaseEntity__creatorEntity(&mut self, this: H, v: H) {
-        let e = self.e(this);
         let c = if v == H::Null { None } else { Some(self.e(v)) };
+        if self.owner_entry(this).is_some() {
+            return self.update_owner_entry(this, |o| o.creator = c);
+        }
+        let e = self.e(this);
         self.world.entity_mut(e).insert(crate::entity::base_misc_port::CreatorEntity(c));
     }
 

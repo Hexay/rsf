@@ -5,7 +5,9 @@ use rsf_emit::unbound;
 
 use super::{EcsCx, H};
 use crate::emit::traits::*;
+use crate::vehicle::base_vehicle::owner::OwnerEntry;
 use crate::vehicle::car_damage;
+use rsf_physics::Vec3;
 
 impl EcsCx<'_> {
     /// The world and the held hit `h`, borrowed together.
@@ -14,6 +16,24 @@ impl EcsCx<'_> {
         let Self { world, hits, .. } = self;
         let hit = hits.get_mut(i as usize).unwrap_or_else(|| unbound("hit handle"));
         f(&mut **world, hit)
+    }
+
+    /// A BaseVehicle's `OwnerEntry` (the field defaults without one), else `None`.
+    pub(super) fn owner_entry(&self, this: H) -> Option<OwnerEntry> {
+        let e = self.e(this);
+        crate::deployable::ctx::is(self.world, e, "BaseVehicle").then(|| self.world.get::<OwnerEntry>(e).copied().unwrap_or_default())
+    }
+
+    /// `f` on a BaseVehicle's `OwnerEntry`, inserted if it had none.
+    pub(super) fn update_owner_entry(&mut self, this: H, f: impl FnOnce(&mut OwnerEntry)) {
+        let mut o = self.owner_entry(this).unwrap_or_else(|| unbound(&format!("owner entry of {this:?}")));
+        f(&mut o);
+        let e = self.e(this);
+        self.world.entity_mut(e).insert(o);
+    }
+
+    fn owner_field<T>(&self, this: H, f: impl FnOnce(OwnerEntry) -> T) -> T {
+        f(self.owner_entry(this).unwrap_or_else(|| unbound(&format!("owner entry of {this:?}"))))
     }
 }
 
@@ -35,6 +55,30 @@ impl T_BaseVehicle for EcsCx<'_> {
         self.with_hit(info, |w, h| {
             car_damage::base_vehicle_hurt(w, e, h);
         });
+    }
+
+    fn BaseVehicle__safeAreaOrigin(&mut self, this: H) -> Vec3 {
+        self.owner_field(this, |o| o.safe_origin)
+    }
+
+    fn set_BaseVehicle__safeAreaOrigin(&mut self, this: H, v: Vec3) {
+        self.update_owner_entry(this, |o| o.safe_origin = v);
+    }
+
+    fn BaseVehicle__safeAreaRadius(&mut self, this: H) -> f32 {
+        self.owner_field(this, |o| o.safe_radius)
+    }
+
+    fn set_BaseVehicle__safeAreaRadius(&mut self, this: H, v: f32) {
+        self.update_owner_entry(this, |o| o.safe_radius = v);
+    }
+
+    fn BaseVehicle__spawnTime(&mut self, this: H) -> f32 {
+        self.owner_field(this, |o| o.spawn_time)
+    }
+
+    fn set_BaseVehicle__spawnTime(&mut self, this: H, v: f32) {
+        self.update_owner_entry(this, |o| o.spawn_time = v);
     }
 }
 
