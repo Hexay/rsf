@@ -1,6 +1,7 @@
 //! `SpawnDistribution`: one population's density quadtree, position sampler and instance counts.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use super::filter::SpawnFilter;
 use super::quadtree::{ByteQuadtree, Node};
@@ -50,7 +51,8 @@ pub struct SpawnDistribution {
     pub density: f32,
     /// Live instances of this population.
     pub count: i32,
-    quadtree: ByteQuadtree,
+    /// Read-only once built: populations sharing a `(filter, cutoff)` share it ([`Self::for_filters`]).
+    quadtree: Arc<ByteQuadtree>,
     origin: Vec3,
     /// World extent of one quadtree leaf (y is the terrain height range).
     cell: Vec3,
@@ -62,7 +64,7 @@ impl SpawnDistribution {
     /// port: SpawnDistribution..ctor — `origin`/`size` are `TerrainMeta.Position`/`Size`.
     #[crate::probe::hit]
     pub fn new(base: &[u8], origin: Vec3, size: Vec3) -> Self {
-        let quadtree = ByteQuadtree::new(base);
+        let quadtree = Arc::new(ByteQuadtree::new(base));
         let sum: f32 = base.iter().map(|&b| f32::from(b)).sum();
         let side = quadtree.size().max(1) as f32;
         Self {
