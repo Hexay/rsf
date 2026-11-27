@@ -25,6 +25,7 @@ git config merge.regress.driver >/dev/null || {
   exit 2
 }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
+tools/disk-guard.sh 30 || exit
 # merges jump the build/gate queues and stay local: the warm local target beats a remote slot (tools/locked.sh)
 export LOCK_PRIO=1 REMOTE_SLOTS=0
 # run dirs outlive other runs' prunes until the byte hashes are taken (regress/lease.rs)

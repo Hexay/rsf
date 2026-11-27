@@ -22,6 +22,7 @@
 # at its old place. Merge yield rules hold for local slots only: remote builds cost the devbox no CPU
 # or memory, so during a merge any remote-capable waiter (not just the queue head) may take one.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
+# build/heavy/gate first run tools/disk-guard.sh 15 (prune under 15 GB free; exit 73 under 10 GB, RSF_DISK_OK=1 overrides).
 # Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -142,6 +143,7 @@ for l in "${rall[@]}"; do
     fi
   done
 done
+case $name in build | heavy | gate) "$root/tools/disk-guard.sh" 15 || exit ;; esac
 
 # Ticket queue instead of one blocking flock per slot: a blocking flock waits on the slot it picked
 # even after another frees. Ticket = <prio>.<ns>.<pid>; dead pids' tickets are dropped.
