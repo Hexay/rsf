@@ -6,10 +6,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use super::{cache, child, rundir};
 use super::entry::{self, Entry};
 use super::outcome::{self, Outcome};
-use super::{flag, parse_flags};
+use super::{cache, child, flag, parse_flags, rundir};
 
 /// The pinned window replayed by this binary, as botfarm's `replay::run` does; output in
 /// this process's run dir (`rundir.rs`), with ours' draw log `randlog.jsonl` (`replay randdiff`).
@@ -130,6 +129,7 @@ pub(super) enum Status {
 pub(super) struct Line {
     status: Status,
     text: String,
+    groups: Vec<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -159,7 +159,7 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     };
     let (o, cached, run) = match cache::get(name, &key).filter(|_| !fresh) {
         Some(o) => (o, " cached", String::new()),
-        None => match replay_in(name, &e, "", "") {
+        None => match replay_in(name, &e, "", "").and_then(super::sendcount::with_rows) {
             Ok((o, run)) => {
                 cache::put(name, &key, &o);
                 (o, "", format!(" {}", run.display()))
@@ -167,8 +167,9 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
             Err(err) => return fail(Status::Error, err),
         },
     };
-    let (worse, better) = outcome::judge(&e.expect, &o);
-    let mut note = String::new();
+    let (mut worse, better) = outcome::judge(&e.expect, &o);
+    worse.extend(super::sendcount::judge(o.sendcounts.rows()));
+    let mut note = super::sendcount::note(&o.sendcounts);
     let expect = match mode {
         Mode::Check => None,
         Mode::Update => Some(outcome::tighten(&e.expect, &o)),
@@ -179,23 +180,20 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
             return fail(Status::Error, err);
         }
         if !better.is_empty() {
-            note = format!(" — tightened: {}", better.join(", "));
+            note.push_str(&format!(" — tightened: {}", better.join(", ")));
         }
     } else if !better.is_empty() {
-        note = format!(" — better ({}; --update)", better.join(", "));
+        note.push_str(&format!(" — better ({}; --update)", better.join(", ")));
     }
     let accepted = matches!(mode, Mode::Accept(_));
     let status = if worse.is_empty() || accepted { Status::Pass } else { Status::Fail };
-    let worse = if worse.is_empty() || !accepted {
-        worse
-    } else {
-        vec![format!("accepted {}", worse.join("; "))]
-    };
+    let worse = if accepted && !worse.is_empty() { vec![format!("accepted {}", worse.join("; "))] } else { worse };
     let worse = if worse.is_empty() { String::new() } else { format!(" — WORSE: {}", worse.join("; ")) };
     if let Some(err) = legacy_live {
         note.push_str(&format!(" — WARN: {err}"));
     }
-    line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64()))
+    let groups = o.sendcounts.rows().iter().map(super::sendcount::group).collect();
+    Line { groups, ..line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64())) }
 }
 
 /// `--cached-only`: the names with no cached outcome for this binary (nothing is replayed).
@@ -221,7 +219,7 @@ pub(super) fn line(status: Status, name: &str, text: &str) -> Line {
         Status::Missing => "MISSING",
         Status::Error => "ERROR",
     };
-    Line { text: format!("{label:<7} {name:<20} {text}"), status }
+    Line { text: format!("{label:<7} {name:<20} {text}"), status, groups: Vec::new() }
 }
 
 /// `Ok(true)` when every entry ran and none got worse.
@@ -247,7 +245,7 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         Some(_) if !only.is_empty() => return Err("--quick picks the entries: no names".into()),
         Some(area) => entry::quick(area, &all)?,
         None if only.is_empty() => all,
-        None => only,
+        None => only.clone(),
     };
     if names.is_empty() {
         println!("regress: no entries in data/regress");
@@ -293,6 +291,8 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         lines.len(),
         t.elapsed().as_secs_f64()
     );
+    let full = only.is_empty() && flag(&flags, "quick").is_none() && canary.is_none() && missing + error == 0;
+    super::sendcount::print_unseen(full, lines.iter().flat_map(|l| &l.groups));
     Ok(u8::from(fail + missing + error > 0))
 }
 

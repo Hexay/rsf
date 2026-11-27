@@ -53,7 +53,7 @@ A `--fast` window replay is deterministic, so `run` stores each entry's numbers 
 `out/regress/<name>/cache/<key>.json` (newest 6 kept) and reuses them: the key hashes the replay
 binary's bytes, the entry's `[replay]` section and pinned checksums, the bakes it reads
 (`out/{truth,physics,building,combat,climate,occlusion,ledger}`, by path + size + mtime), every
-`data/` file outside `data/regress/`, `STATEDIFF_EXAMPLES` and every `RSF_*` env var set
+`data/` file outside `data/regress/` and data/replay-sendcount-known.toml, `STATEDIFF_EXAMPLES` and every `RSF_*` env var set
 (trial switches such as `RSF_LIVE_CRITTERS` included; not `RSF_REGRESS_KEEP`/`RSF_COVERAGE`/`RSF_REGRESS_LEASE`). Ceilings are judged fresh on every run (`--update`, `--accept` included),
 pinned files are still verified, and a reused line ends `[…s cached]` with no `last-<pid>/` output.
 `--fresh` replays anyway (the output dir for a FAIL you want to read). `--cached-only` replays
@@ -63,6 +63,21 @@ no gate lock and replays only new entries.
 The key trusts the binary, not the commit: a binary built from the wrong tree (a shared build
 worktree moved mid-build) hits that tree's outcomes under any label. Builders that cache binaries
 per commit (`replay-at.sh`, `wave-attrib.sh`) hold a lock over checkout + build + copy.
+
+### Send counts (`sendcounts.rs`, `regress/sendcount.rs`)
+
+Each replayed entry also counts, for every entity idmap.json pairs, each S2C message type's
+deliveries over the window: vanilla's tap.jsonl from `window.start` to `end`, ours' ours.jsonl over the same length
+from `ours_origin`, paired connections only, RPCs per name. A row is one side sending ≥3× the other and ≥50
+(the gate counts nothing else: a lamb flapping its state sent 4047 EntityPosition against vanilla's 104 while
+regress said PASS). Rows group by prefab + message + the side sending more; data/replay-sendcount-known.toml
+holds today's groups with their worst ratio, owner and reason. An entry FAILs (`WORSE: sendcount new|worse …`)
+on a group outside it or a ratio > 1.5× the group's `worst`. A full run (no names, no `--quick`) with no
+ERROR/MISSING prints the known groups no entry trips any more: delete them, like a vector baseline drop.
+Every run writes idmap.json (without end saves, the live pairs alone); ids loaded from window.sav that it omits
+pair to themselves, and a vanilla id sharing its ours id with another is dropped (the identity pair, else the lowest vanilla id, keeps it).
+A run missing idmap.json or a capture is not counted; its line ends ` — sendcounts skipped: <why>`.
+`replay sendcounts <run dir>… [--ratio R] [--min N]` prints one run's rows.
 
 ### Quick tier (`regress run --quick <area>`)
 
