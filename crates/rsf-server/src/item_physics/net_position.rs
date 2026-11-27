@@ -60,7 +60,7 @@ pub fn start_synced(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BaseEntity.ServerInit's `ToggleNetworkPositionTick` for an animal given a brain: it
+/// `BaseEntity.ServerInit`'s `ToggleNetworkPositionTick` state for an animal given a brain: it
 /// starts past the stop tail (`changed` comes from its first move, [`mark_changed`]). The caller
 /// inserts it with the brain (gotcha: a later insert makes new archetypes, reordering the brains'
 /// table walk).
