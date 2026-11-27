@@ -48,6 +48,8 @@ impl Forced {
         Self { g: UnityRandom::from_state(s0), pinned: false, depth: 0 }
     }
 
+    /// An unrecorded site's draw continues `g` (logged as `cursor`: vanilla's stream, no call of its own).
+    #[track_caller]
     pub(super) fn draw<R>(&mut self, rand: &mut World, site: &str, f: impl Fn(&mut UnityRandom) -> R) -> R {
         if self.pinned
             && let Some((r, s1)) = crate::rand::pinned(rand, site, &f)
@@ -55,7 +57,10 @@ impl Forced {
             self.g = UnityRandom::from_state(s1);
             return r;
         }
-        f(&mut self.g)
+        let s0 = self.g.s;
+        let r = f(&mut self.g);
+        crate::rand::log::record(rand, site, crate::rand::log::Gen::Cursor, s0, self.g.s, std::panic::Location::caller());
+        r
     }
 }
 
