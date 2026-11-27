@@ -64,9 +64,10 @@ fn init(world: &mut World) -> Result<(), String> {
     let item_models = bodies::item_models(&cfg.truth)?;
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| format!("{e:?}"))?;
     let library = world.resource::<crate::physics::Physics>().library.clone();
-    let mut px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg()).ok_or("PhysX scene creation failed")?;
+    let collides = crate::truth::layers::load(&cfg.truth)?;
+    let mut px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg(collides)).ok_or("PhysX scene creation failed")?;
     ids::keep_apart(&mut px);
-    let cells = cells::Cells::new(&map, library, &mut px)?;
+    let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
     tracing::info!("physx: scene up ({} world models, {} item models)", models.prefab_count(), item_models.len());
     world.insert_non_send(Scene { world: px, models, item_models, cells, bodies: Vec::new() });
     Ok(())

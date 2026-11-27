@@ -145,6 +145,7 @@ namespace Rsf.Truth
             o.Run("ch47", Ch47Dump.Ch47);
             o.Run("vehiclemodules", VehicleModuleDump.Modules);
             o.Run("horse", HorseDump.Horse);
+            o.Run("layers", LayerDump.Layers);
             o.Run("legs", LegsDump.Legs);
             o.Run("trains", TrainDump.Trains);
             o.Run("bradley", BradleyDump.Bradley);
