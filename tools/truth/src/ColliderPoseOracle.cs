@@ -14,7 +14,8 @@ namespace Rsf.Truth
     /// <transform.position×3> <rotation×4> <lossyScale×3> <bounds.center×3> <bounds.extents×3> <leaf box×6 | ->`,
     /// all f32 hex; a `p <index> <path>` line heads each prefab. A line with a second pose (7 more words) then
     /// moves the root there (SetPositionAndRotation, a transform sync: the pruner's update path) and writes
-    /// the colliders again under an `m <index>` line. The instance is destroyed after.
+    /// the colliders again under an `m <index>` line. The instance is destroyed after. RSF_COLLPOSE_ENABLE=1
+    /// enables every disabled collider before the first sync, as BallistaGun does its playerServerCollider.
     /// </summary>
     internal static class ColliderPoseOracle
     {
@@ -24,6 +25,7 @@ namespace Rsf.Truth
         {
             var output = Environment.GetEnvironmentVariable("RSF_COLLPOSE_OUT");
             var lines = File.ReadAllLines(Environment.GetEnvironmentVariable("RSF_COLLPOSE_IN"));
+            var enable = Environment.GetEnvironmentVariable("RSF_COLLPOSE_ENABLE") == "1";
             var sb = new StringBuilder();
             for (int n = 0; n < lines.Length; n++)
             {
@@ -34,6 +36,7 @@ namespace Rsf.Truth
                 sb.Append("p ").Append(n).Append(' ').Append(f[0]).Append('\n');
                 var go = GameManager.server.CreatePrefab(path, new Vector3(v[0], v[1], v[2]), new Quaternion(v[3], v[4], v[5], v[6]), true);
                 if (go == null) { sb.Append("missing\n"); continue; }
+                if (enable) foreach (var c in go.GetComponentsInChildren<Collider>(true)) c.enabled = true;
                 Physics.SyncTransforms();
                 Case(sb, go);
                 if (f.Length >= 15)
