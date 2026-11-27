@@ -74,8 +74,9 @@ regress said PASS). Rows group by prefab + message + the side sending more; data
 holds today's groups with their worst ratio, owner and reason. An entry FAILs (`WORSE: sendcount new|worse …`)
 on a group outside it or a ratio > 1.5× the group's `worst`. A full run (no names, no `--quick`) with no
 ERROR/MISSING prints the known groups no entry trips any more: delete them, like a vector baseline drop.
-A run with nothing to pair (no idmap.json: no end saves, as ballista/mortar/mutate/siege-wire) or no capture is
-not counted; its line ends ` — sendcounts skipped: no idmap.json`.
+Every run writes idmap.json (without end saves, the live pairs alone); ids loaded from window.sav that it omits
+pair to themselves, and a vanilla id sharing its ours id with another is dropped (the identity pair, else the lowest vanilla id, keeps it).
+A run missing idmap.json or a capture is not counted; its line ends ` — sendcounts skipped: <why>`.
 `replay sendcounts <run dir>… [--ratio R] [--min N]` prints one run's rows.
 
 ### Quick tier (`regress run --quick <area>`)
