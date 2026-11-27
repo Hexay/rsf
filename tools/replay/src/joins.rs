@@ -137,7 +137,7 @@ fn join_of(s: &Session, names: &Names, span: f64) -> Option<Join> {
             j.frames.push(Frame { t: p.t - ready, ..Frame::default() });
         }
         last = p.t;
-        if let Some(Packet::Entities(e)) = &p.packet
+        if let Some(Packet::Entities(e)) = p.packet()
             && let Some(n) = &e.entity.base_networkable
             && !j.ents.iter().any(|x| x.id == n.uid.0)
         {

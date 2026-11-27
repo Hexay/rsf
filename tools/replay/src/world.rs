@@ -135,7 +135,7 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
         if p.t >= life.end {
             break;
         }
-        match &p.packet {
+        match p.packet(){
             Some(Packet::ConsoleMessage(m)) if p.t >= life.finish_loading => {
                 commanded.extend(crate::view::spawn_reply(&m.0).map(|(_, id)| id));
             }

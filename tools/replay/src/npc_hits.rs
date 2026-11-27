@@ -61,7 +61,7 @@ pub fn killers(g: &Group, names: &Names) -> HashMap<u64, String> {
     let mut out = HashMap::new();
     for m in &g.members {
         for p in m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-            let Some(Packet::Entities(e)) = &p.packet else { continue };
+            let Some(Packet::Entities(e)) = p.packet()else { continue };
             let (Some(n), Some(bp)) = (&e.entity.base_networkable, e.entity.base_player.as_deref()) else { continue };
             if is_npc(&names.get(n.prefab_id)) {
                 out.insert(n.uid.0, killer(bp));
@@ -101,7 +101,7 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
     let mut seen: HashMap<u64, Seen> = HashMap::new();
     let mut out = Vec::new();
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t <= m.life.end) {
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                 let path = names.get(n.prefab_id);

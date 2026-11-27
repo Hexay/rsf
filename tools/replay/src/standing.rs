@@ -83,7 +83,7 @@ pub fn pins(g: &Group, names: &Names) -> serde_json::Value {
         let mut pending: Option<(u64, f64)> = None;
         for p in s.packets.iter().take_while(|p| s.start + p.t < origin) {
             let t = s.start + p.t - origin;
-            match (&p.packet, p.dir) {
+            match (p.packet(), p.dir) {
                 (Some(Packet::RpcMessage(r)), Direction::ClientToServer) if names.get(r.name_id) == "playerattack" => {
                     let hit = NetReader::new(&r.args).proto::<PlayerAttack>(Limits::rpc()).ok().and_then(|a| a.attack).map_or(0, |a| a.hit_id.0);
                     if hit != 0 {
