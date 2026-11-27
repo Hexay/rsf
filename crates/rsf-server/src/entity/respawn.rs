@@ -98,6 +98,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
             flags: model_flags::ON_GROUND,
             ..Default::default()
         },
+        last_model_state: None,
         owner: None,
         ticks: TickStream::default(),
         last_tick_time: None,

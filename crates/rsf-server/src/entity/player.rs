@@ -44,6 +44,9 @@ pub struct Player {
     /// `eyes.bodyRotation` (`super::body_facing`).
     pub body_rotation: rsf_physics::Quat,
     pub model_state: ModelState,
+    /// `lastModelState`: what `SendModelState` last sent; a field, not a component, so its first
+    /// send moves no archetype (query order feeds group join order).
+    pub last_model_state: Option<ModelState>,
     pub owner: Option<ConnId>,
     /// `lastReceivedTick` and its decoder.
     pub ticks: TickStream,

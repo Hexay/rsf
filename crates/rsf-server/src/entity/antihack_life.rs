@@ -12,15 +12,15 @@ use super::player::Player;
 /// `TickCache.Reset` — a fresh state where the player stands, once per connection.
 #[crate::probe::hit]
 pub fn reset(world: &mut World, e: Entity) {
-    let (Some(pos), Some(model_flags)) = (
-        world.get::<Transform>(e).map(|t| t.position),
-        world.get::<Player>(e).map(|p| p.model_state.flags),
-    ) else {
+    let (Some(pos), Some(model_state)) =
+        (world.get::<Transform>(e).map(|t| t.position), world.get::<Player>(e).map(|p| p.model_state.clone()))
+    else {
         return;
     };
     world.entity_mut(e).insert(AntiHack {
         state: AntiHackState::new(pos.into()),
-        model_flags,
+        model_flags: model_state.flags,
+        model_state,
     });
 }
 

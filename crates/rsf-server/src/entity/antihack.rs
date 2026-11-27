@@ -26,8 +26,11 @@ pub struct AntiHackConfig(pub Config);
 pub struct AntiHack {
     pub state: AntiHackState,
     /// `modelState.flags` as the last finalize left them (`CheckModelState`): what a received
-    /// tick's `ShouldIgnore` reads, while `Player::model_state` is already the tick's.
+    /// tick's `ShouldIgnore` reads, while `Player::model_state` is already the tick's. Unlike
+    /// `model_state`'s, a client's own mounted bit is kept (`antihack_frame`).
     pub model_flags: i32,
+    /// `modelState` as the last finalize left it (`player_model::check_model_state`).
+    pub model_state: rsf_proto::generated::global::ModelState,
 }
 
 /// Kicks the entity layer asks for; the connection layer carries them out this frame.
@@ -182,7 +185,10 @@ pub fn antihack_frame(world: &mut World) {
         let claimed = (ah.state.path.start(), ah.state.path.end());
         let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending && active);
         let cast_before = ah.state.noclip.force_cast_time;
-        // port: BasePlayer.CheckModelState — the tick's model state becomes `modelState`.
+        // TODO(exact): ServerFinalizePlayers' `modelState.waterLevel = GetModelWaterLevel(WaterFactor, IsSwimming)`.
+        if let Some(ms) = finalizing.then(|| super::player_model::check_model_state(world, e)).flatten() {
+            ah.model_state = ms;
+        }
         let outcome = finalizing.then(|| {
             ah.model_flags = finalized_flags;
             let ctx = MoveContext {
