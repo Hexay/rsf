@@ -36,7 +36,7 @@ mod predator_hunt;
 mod predator_invoke;
 mod predator_kinds;
 mod predator_tick;
-mod queue;
+pub mod queue;
 mod restore;
 mod restore_ticks;
 mod scan;
@@ -295,10 +295,14 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
         return;
     }
     // Gotcha: keep With<Networkable> a filter: a filter-only query walks archetypes by id, one reading &Networkable by hash
-    let fresh: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, (With<Networkable>, Without<Brain>), _>(world, |q, w| {
+    // spawn order, as InitShared's SetFsmActive queues them: a live spawn's net id is its spawn order.
+    // TODO(exact): a booted save spawns in file order; a live save's queue is the running vanilla's history
+    let mut fresh: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<Entity, (With<Networkable>, Without<Brain>), _>(world, |q, w| {
         let prefabs = w.resource::<Prefabs>();
-        q.iter(w).filter(|&e| w.get::<Networkable>(e).is_some_and(|n| prefabs.is_animal(n.prefab_id))).collect()
+        q.iter(w).filter_map(|e| w.get::<Networkable>(e).filter(|n| prefabs.is_animal(n.prefab_id)).map(|n| (n.id.0, e))).collect()
     });
+    fresh.sort_unstable();
+    let fresh = fresh.into_iter().map(|(_, e)| e);
     for e in fresh {
         if world.resource::<crate::config::ServerConfig>().ai.live
             && let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0)
@@ -353,10 +357,12 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     sight.allies.init_shared(now);
     let parts = Parts { senses: prefab.senses.clone(), detect: prefab.detect.clone(), encounter: Default::default(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None, entry_pins: Default::default() };
     let brain = Brain { fsm, handles, parts: Some(Excl(parts)) };
+    let critter = brain.is_critter();
     match crate::item_physics::net_position::animal_tick(world, e) {
         Some(t) => _ = world.entity_mut(e).insert((brain, t)),
         None => _ = world.entity_mut(e).insert(brain),
     }
+    queue::activate(world, e, critter);
 }
 
 /// Brain `e`'s parts lent to `f` with the world and `Ai` (the brain's own tick holds them
@@ -378,6 +384,14 @@ pub(crate) fn with_parts<R>(world: &mut World, e: Entity, f: impl FnOnce(&World,
 struct Pass {
     at: f64,
     hazards: Option<hazards::Managers>,
+    queues: queue::Queues,
+}
+
+fn pass_mut(world: &mut World) -> Mut<'_, Pass> {
+    if !world.contains_resource::<Pass>() {
+        world.insert_resource(Pass { at: f64::NEG_INFINITY, hazards: None, queues: Default::default() });
+    }
+    world.resource_mut::<Pass>()
 }
 
 /// The frame's brains: attach new animals, then tick each (`tick::tick`).
@@ -387,10 +401,7 @@ pub fn frame(world: &mut World) {
     if world.get_resource::<Pass>().is_some_and(|p| p.at >= now) {
         return;
     }
-    match world.get_resource_mut::<Pass>() {
-        Some(mut p) => p.at = now,
-        None => world.insert_resource(Pass { at: now, hazards: None }),
-    }
+    pass_mut(world).at = now;
     hazards::tick(world);
     livestock::frame(world);
     let Some(mut ai) = world.remove_resource::<Ai>() else { return };
@@ -398,23 +409,25 @@ pub fn frame(world: &mut World) {
     let animals = scan::animals(world);
     attach(world, &mut ai, &animals);
     let mut layers = world.remove_resource::<crate::world::layers::TerrainLayers>();
-    // TODO(exact): vanilla runs TickFSMWorkQueue's ListHashSet (SetFsmActive order, swap-remove, rotating RunList start); ours walks the bevy table
-    let brains: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, With<Brain>, _>(world, |q, w| q.iter(w).collect());
     let grids = sight::Grids::of(world, &animals);
-    for e in brains {
-        // draws keyed per animal, as RandTap tags vanilla's Gen2 calls
-        let uid = world.get::<Networkable>(e).map(|n| n.id.0);
-        let rec = match uid.map_or(restore::Due::Run, |u| restore::take(world, u, now)) {
-            restore::Due::Wait => {
-                trace::record(world, e);
-                continue;
-            }
-            restore::Due::Enter(r) => Some(*r),
-            restore::Due::Run => None,
-        };
-        let queued = uid.is_none_or(|u| queue::runs(world, u, now));
-        crate::rand::with_scope(world, uid, |w| tick::tick(w, e, &mut ai, &grids, &mut layers, rec, queued));
-        trace::record(world, e);
+    // ServerMgr.Update: defaultWorkQueue.RunList, then critterWorkQueue.RunList
+    for critter in [false, true] {
+        queue::run_list(world, critter, |world, e| {
+            // draws keyed per animal, as RandTap tags vanilla's Gen2 calls
+            let uid = world.get::<Networkable>(e).map(|n| n.id.0);
+            let rec = match uid.map_or(restore::Due::Run, |u| restore::take(world, u, now)) {
+                restore::Due::Wait => {
+                    trace::record(world, e);
+                    return true;
+                }
+                restore::Due::Enter(r) => Some(*r),
+                restore::Due::Run => None,
+            };
+            let queued = uid.is_none_or(|u| queue::runs(world, u, now));
+            crate::rand::with_scope(world, uid, |w| tick::tick(w, e, &mut ai, &grids, &mut layers, rec, queued));
+            trace::record(world, e);
+            queued
+        });
     }
     trace::flush(world);
     if let Some(l) = layers {
