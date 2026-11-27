@@ -16,6 +16,7 @@
 //   "rp center nc levels… nb levels…"                  BoxCollider's shape pose in its body (oracle_pose.c)
 //   "bn/bc/bd/bm/bh/bq …"                              BVHPruner's b2 tree insert/remove/move (oracle_b2.c)
 //   "cb type a b c q p inflation"                      Gu::computeBounds of a sphere/capsule/box geometry
+//   "cm type tight scale center extents q p infl n v…" Gu::computeBounds of a convex/triangle mesh geometry
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
 // the live Gu::HeightField and geometry words, the samples pointer patched to our copy.
 #define _GNU_SOURCE
@@ -235,6 +236,38 @@ int main(int argc, char** argv) {
             for (int i = 0; i < 4; i++) p.q[i] = f(tok[5 + i]);
             for (int i = 0; i < 3; i++) p.p[i] = f(tok[9 + i]);
             ((bounds_t)(base + 0x201ec50))(out, &g, &p, 0.0f, 0, f(tok[12]));
+            printf("%08x %08x %08x %08x %08x %08x\n", b(out[0]), b(out[1]), b(out[2]), b(out[3]), b(out[4]), b(out[5]));
+        } else if (!strcmp(tok[0], "cm") && n >= 21 && n >= 21 + 3 * atoi(tok[20])) {
+            // "cm type tight scale3 center3 extents3 q p inflation nverts verts…": computeBounds of a convex (4)
+            // or triangle mesh (5) geometry over fake meshes: PxMeshScale rotation identity; ConvexMesh hull data
+            // at +0x20 (padded bounds, mNbHullVertices +0x46, mNbPolygons +0x47 = 0, mPolygons +0x48 then the
+            // vertices), TriangleMesh padded bounds at +0x38; geometry: scale +4, convex ptr +0x20 / flags +0x28,
+            // triangle mesh flags +0x20 / ptr +0x28.
+            typedef void (*bounds_t)(float*, const void*, const Pose*, float, const void*, float);
+            static unsigned char geom[0x30] __attribute__((aligned(16)));
+            static unsigned char mesh[0x60] __attribute__((aligned(16)));
+            static float verts[3 * 256 + 4] __attribute__((aligned(16)));
+            static Pose p __attribute__((aligned(16)));
+            float out[6] __attribute__((aligned(16)));
+            memset(geom, 0, sizeof geom); memset(mesh, 0, sizeof mesh);
+            int type = atoi(tok[1]), nv = atoi(tok[20]);
+            if (nv > 255) nv = 255;
+            float sc[7] = {f(tok[3]), f(tok[4]), f(tok[5]), 0, 0, 0, 1}, ce[6];
+            for (int i = 0; i < 6; i++) ce[i] = f(tok[6 + i]);
+            for (int i = 0; i < 3 * nv; i++) verts[i] = f(tok[21 + i]);
+            memcpy(geom, &type, 4); memcpy(geom + 4, sc, 28);
+            void* mp = mesh;
+            if (type == 4) {
+                memcpy(mesh + 0x20, ce, 24); mesh[0x46] = (unsigned char)nv; mesh[0x47] = 0;
+                void* vp = verts; memcpy(mesh + 0x48, &vp, 8);
+                memcpy(geom + 0x20, &mp, 8); geom[0x28] = (unsigned char)atoi(tok[2]);
+            } else {
+                memcpy(mesh + 0x38, ce, 24);
+                memcpy(geom + 0x28, &mp, 8);
+            }
+            for (int i = 0; i < 4; i++) p.q[i] = f(tok[12 + i]);
+            for (int i = 0; i < 3; i++) p.p[i] = f(tok[16 + i]);
+            ((bounds_t)(base + 0x201ec50))(out, geom, &p, 0.0f, 0, f(tok[19]));
             printf("%08x %08x %08x %08x %08x %08x\n", b(out[0]), b(out[1]), b(out[2]), b(out[3]), b(out[4]), b(out[5]));
         } else {
             printf("? bad line\n");
