@@ -8,7 +8,7 @@ use bevy_ecs::prelude::{Entity, World};
 
 use super::bind::{EcsCx, H};
 use super::emitted::*;
-use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _, V};
+use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, V};
 use crate::vector::{Json, Vector};
 
 /// A vector call of an emitted body (`vector::Invoker::call`'s shape).
