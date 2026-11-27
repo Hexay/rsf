@@ -29,6 +29,17 @@ No tooling line is running. Pick from the queue only when a port or a blocked me
    `replay probes-gen --vectors npc-networking` drops observer/observerResolved and resets cap (the toml was
    hand-edited with only the include.txt keys).
 
+## Non-AI first partings in AI entries (for their owners)
+
+`replay randdiff out/regress/<e> <run dir>` (fix-randlog-ent: animals ours never ran skipped) on every ai* entry,
+master 65dbb34ec + fix-randlog-ent. The first parting is never an animal site:
+
+| site | entries | what | ours |
+|---|---|---|---|
+| `ServerMgr.FindSpawnPoint` (15–45 draws) | ai5-roam, ai5-roam-warm, ai6-roam, ai7-roam, ai8-herd, ai8-hunt, ai8-roam, ai8-roam2 | vanilla draws, ours never does | `world/spawn.rs`, `entity/respawn.rs` |
+| `DoTick/NPCVendingMachine.Refill` | ai9-bears, ai9-wolves, ai9-wolves-pose, ai10-critters, ai11-critters | vanilla's jitter draw, ours never does | `deployable/display/vending_load.rs:147` |
+| `DoTick/ItemBasedFlowRestrictor.TickPassthroughItemDecay` | ai12-critters (−3.1 s), ai12-hunt (−1.6 s) | ours draws call 0 early | `io/fuse.rs` |
+
 ## Parked (hunt tooling; pick up only for a merge-blocking regression)
 
 - wave-attrib: no run dirs kept; bisect on pins ending in a master merge; 3 conflicting steps in gf24 batch 27.
