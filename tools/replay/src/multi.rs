@@ -52,6 +52,11 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     let all_clocks = std::mem::take(&mut cx.clocks);
     let save = rsf_server::world::sav::load(&cx.opts.save).map_err(|e| e.to_string())?;
     let saved: HashSet<u64> = save.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect();
+    let saved_poses: HashMap<u64, [f32; 3]> = save
+        .entities
+        .iter()
+        .filter_map(|e| Some((e.base_networkable.as_ref()?.uid.0, e.base_entity.as_deref().map(|b| [b.pos.x, b.pos.y, b.pos.z])?)))
+        .collect();
     let loaded = idmap::loaded_ids(&save.entities);
     let start_clocks = save_gap::clocks(&save.entities);
     drop(save);
@@ -110,7 +115,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         });
         let uid_base = marks::uid_at(marks_, sel.from);
         let draws_from = save_gap::save_unix(&all_clocks, start_clocks).filter(|_| g.windowed);
-        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), probe_bites, draws_from);
+        let mut pins = multi_pins::build(&g, (&saved, &saved_poses), (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), probe_bites, draws_from);
         if let Some((end, _)) = sel.save_end {
             multi_pins::spare_survivors(&mut pins, end);
         }

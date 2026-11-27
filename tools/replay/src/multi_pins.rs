@@ -4,7 +4,7 @@
 //! consumes, its InventoryUpdate runs, the bites it took) per member, moved onto that clock and
 //! merged in vanilla's order. See docs/net/replay/SESSIONS.md § Several sessions.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use capdiff::names::Names;
 use serde_json::{Value, json};
@@ -23,9 +23,10 @@ fn shift(g: &Group, m: &Member) -> f64 {
 /// `live_save`: the `.sav` was copied from the running vanilla server at the window's start.
 /// `probe_bites`: vanilla's probed bites and eats, which replace the wire's (players' included).
 /// `uid_base`: vanilla's last given uid at the window's start (`world::runtime_world_since`).
+/// `saved_poses`: each saved entity's save position (`vehicle_tracks::tracks`).
 pub fn build(
     g: &Group,
-    saved: &HashSet<u64>,
+    (saved, saved_poses): (&HashSet<u64>, &HashMap<u64, [f32; 3]>),
     (rand, aim, spawns): (&[draws::Rec], &[aim_ticks::Rec], &[capdiff::session::Spawn]),
     names: &Names,
     (live_save, uid_base): (bool, Option<u64>),
@@ -138,7 +139,7 @@ pub fn build(
         "vehicle_collisions": vehicles::collisions(plan, span, names),
         "mounts": vehicles::mounts(g),
         "vehicle_pushes": vehicles::pushes(g, names),
-        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, &spawned_ids), &aim_ticks::unridden(aim, plan, span), &vehicle_tracks::viewers(g.members.iter().map(|m| &m.plan.session))),
+        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, saved_poses, &spawned_ids), &aim_ticks::unridden(aim, plan, span), &vehicle_tracks::viewers(g.members.iter().map(|m| &m.plan.session))),
         "saved_fireballs": saved_fires,
         "fireball_spreads": spreads,
         "update_phases_by_user": crate::phases::by_user_of_group(g),

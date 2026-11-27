@@ -29,6 +29,13 @@ pub struct Track {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at: Option<f64>,
     pub spawn: [f32; 3],
+    /// A saved body first seen off its save position: that sighting's rotation; the server poses
+    /// it there at load (rsf_server `vehicle::track::settle`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spawn_rot: Option<[f32; 3]>,
+    /// Kept only for that pose: no movement, sends or flips of its own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pose_only: bool,
     pub steps: Vec<Step>,
     /// Each `UpdateClients` RPC vanilla sent: its `InvokeRandomized` jitter is the global `Random`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -147,14 +154,15 @@ fn pose(b: &rsf_proto::generated::protobuf::BaseEntity) -> ([f32; 3], [f32; 3]) 
     ([b.pos.x, b.pos.y, b.pos.z], [b.rot.x, b.rot.y, b.rot.z])
 }
 
-/// Every root rigid body seen in the life that moved after its first sighting: a fresh spawn (a
-/// uid above every one seen before or an `entity.spawn` reply's, not in `saved`) with its spawn
-/// time, else found by uid. `gun_ticks`: `aim_ticks::unridden`, attached to the gun's parent's track.
+/// Every root rigid body seen in the life that moved after its first sighting, or that is saved
+/// and first seen off its save pose: a fresh spawn (a uid above every one seen before or an
+/// `entity.spawn` reply's, not in `saved`) with its spawn time, else found by uid. `saved_poses`:
+/// each saved entity's save position. `gun_ticks`: `aim_ticks::unridden`, attached to the gun's parent's track.
 pub fn tracks(
     plan: &Plan,
     life: &Life,
     names: &Names,
-    (saved, spawned): (&HashSet<u64>, &HashSet<u64>),
+    (saved, saved_poses, spawned): (&HashSet<u64>, &HashMap<u64, [f32; 3]>, &HashSet<u64>),
     gun_ticks: &[(u64, f64, u32)],
     viewers: &Viewers,
 ) -> Vec<Track> {
@@ -196,9 +204,10 @@ pub fn tracks(
                         continue;
                     }
                     let at = (fresh && !saved.contains(&uid) && p.t >= fl).then_some(p.t - fl);
+                    let spawn_rot = saved_poses.get(&uid).filter(|s| **s != pos).map(|_| rot);
                     slot.insert(out.len());
                     let stationary = if pins_stationary(&names.get(n.prefab_id)) { vec![((p.t - fl).max(0.0), still)] } else { Vec::new() };
-                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new(), impacts: Vec::new(), stationary });
+                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, spawn_rot, pose_only: false, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new(), impacts: Vec::new(), stationary });
                     continue;
                 }
                 // A child whose spawn snapshot predates its SetParent: its poses are local.
@@ -246,7 +255,10 @@ pub fn tracks(
         }
     }
     let flips = |t: &Track| t.stationary.len() > 1 || t.stationary.iter().any(|s| s.1);
-    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty() || !t.impacts.is_empty() || flips(t)) && !parented.contains(&t.uid));
+    for t in &mut out {
+        t.pose_only = t.spawn_rot.is_some() && t.steps.is_empty() && t.updates.is_empty() && t.gun_ticks.is_empty() && t.impacts.is_empty() && !flips(t);
+    }
+    out.retain(|t| (t.pose_only || !t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty() || !t.impacts.is_empty() || flips(t)) && !parented.contains(&t.uid));
     // A check of ours' own UpdateClients clock (the fixed-grid repro, data/repro/drive.txt).
     if std::env::var_os("RSF_REPLAY_UNPIN_UPDATES").is_some() {
         out.iter_mut().for_each(|t| t.updates.clear());

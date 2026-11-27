@@ -34,6 +34,12 @@ pub struct TrackPin {
     #[serde(default)]
     pub at: Option<f64>,
     pub spawn: [f32; 3],
+    /// A saved body first seen off its save position: that sighting's rotation ([`settle`]).
+    #[serde(default)]
+    pub spawn_rot: Option<[f32; 3]>,
+    /// Kept only for that pose: never claimed as a [`Track`].
+    #[serde(default)]
+    pub pose_only: bool,
     pub steps: VecDeque<StepPin>,
     /// Pins'-clock times of vanilla's `UpdateClients` RPCs.
     #[serde(default)]
@@ -56,6 +62,26 @@ pub struct TrackPin {
 }
 
 pub use super::track_pins::{GunTicks, UpdatePins, due_updates};
+
+/// A saved body takes its first-sighting pose, unsent (vanilla's first snapshot already shows it).
+/// TODO(exact): simulate the Rigidbody settle after load: BaseVehicle.ServerInit leaves the body
+/// non-kinematic and PhysX's steps (FixedUpdate) move it; a body never seen keeps its save pose.
+fn settle(world: &mut World, e: Entity, k: &TrackPin) {
+    let Some(r) = k.spawn_rot else { return };
+    if let Some(mut tf) = world.get_mut::<Transform>(e) {
+        tf.position = Vec3::new(k.spawn[0], k.spawn[1], k.spawn[2]);
+        tf.rotation = Vec3::new(r[0], r[1], r[2]);
+    }
+    colliders::move_colliders(world, e);
+}
+
+/// A saved (or pinned runtime-world) body's track, by uid: its first-sighting pose, then its moves.
+fn claim_by_uid(world: &mut World, e: Entity, k: TrackPin) {
+    settle(world, e, &k);
+    if !k.pose_only {
+        claim(world, e, k);
+    }
+}
 
 fn claim(world: &mut World, e: Entity, k: TrackPin) {
     // A fresh body's first pose moves it from its spawn: that fall is its first velocity.
@@ -137,9 +163,11 @@ pub fn claim_fresh(world: &mut World, e: Entity) {
     let heli = world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|p| p.is("BaseHelicopter"));
     let soon = |a: f64| (a - t).abs() <= SPAWN_TIME && (a <= t || !heli);
     // A pinned runtime-world entity placed after the clock started keeps vanilla's uid.
-    let pin = take(world, |k| k.prefab == prefab && k.at.is_none() && k.uid == uid)
-        .or_else(|| take(world, |k| k.prefab == prefab && k.at.is_some_and(soon) && near(k.spawn)));
-    if let Some(k) = pin {
+    if let Some(k) = take(world, |k| k.prefab == prefab && k.at.is_none() && k.uid == uid) {
+        claim_by_uid(world, e, k);
+        return;
+    }
+    if let Some(k) = take(world, |k| k.prefab == prefab && k.at.is_some_and(soon) && near(k.spawn)) {
         claim(world, e, k);
         return;
     }
@@ -209,7 +237,7 @@ fn claim_saved(world: &mut World) {
     let mut later = Vec::new();
     for k in saved {
         match world.resource::<NetIndex>().0.get(&NetId(k.uid)).copied() {
-            Some(e) if world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == k.prefab) => claim(world, e, k),
+            Some(e) if world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == k.prefab) => claim_by_uid(world, e, k),
             _ => later.push(k),
         }
     }
