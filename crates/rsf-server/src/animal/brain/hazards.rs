@@ -210,10 +210,7 @@ pub(super) fn lend(world: &mut World, ai: &mut Ai) -> bool {
         return false;
     }
     let m = std::mem::take(&mut ai.hazards);
-    match world.get_resource_mut::<Pass>() {
-        Some(mut p) => p.hazards = Some(m),
-        None => world.insert_resource(Pass { at: f64::NEG_INFINITY, hazards: Some(m) }),
-    }
+    super::pass_mut(world).hazards = Some(m);
     true
 }
 

@@ -33,7 +33,7 @@ fn the_child_nearer_along_the_ray_goes_first() {
 }
 
 fn ball(y: f32) -> crate::shape::Collider {
-    crate::shape::Collider { geom: crate::shape::Geom::Sphere { center: crate::math::v3(0.0, y, 0.0), radius: 1.0 }, layer: 16, owner: 7 }
+    crate::shape::Collider { geom: crate::shape::Geom::Sphere { center: crate::math::v3(0.0, y, 0.0), radius: 1.0 }, layer: 16, owner: 7, px: None }
 }
 
 /// Leaf 1 is a capture's entity sphere at y 6.
@@ -55,7 +55,7 @@ fn a_sync_moves_each_entity_collider_once_in_creation_order() {
     set.set_static_tree(Some(entity_tree()));
     let (a, b) = (set.insert(ball(20.0), false), set.insert(ball(20.0), false));
     for (h, y) in [(b, 21.0), (a, 21.0), (b, 22.0), (a, 22.0)] {
-        set.set_geom(h, ball(y).geom);
+        set.set_geom(h, ball(y).geom, None);
     }
     assert!(set.static_moves_pending());
     set.flush_static_moves();
@@ -105,7 +105,7 @@ fn an_entity_collider_takes_the_captures_leaf_else_a_new_proxy() {
     by_key.sort_by_key(|&i| t.overlap_key(i));
     assert_eq!(by_key, preorder);
     t.remove_entity(1);
-    t.move_entity(p, &ball(20.0).geom.aabb());
+    t.move_entity(p, &ball(20.0), &ball(20.0).geom.aabb());
     seen.clear();
     t.walk_ray([0.0, -40.0, 0.0], [0.0, 1.0, 0.0], 100.0, |_, l| {
         seen.push(l);

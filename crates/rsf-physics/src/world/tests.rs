@@ -42,6 +42,7 @@ fn world() -> PhysicsWorld {
             }),
             layer: layer::WORLD,
             owner: 0,
+            px: None,
         },
         Collider {
             geom: Geom::Sphere {
@@ -50,6 +51,7 @@ fn world() -> PhysicsWorld {
             },
             layer: layer::DEFAULT,
             owner: 0,
+            px: None,
         },
         Collider {
             geom: Geom::Mesh {
@@ -61,6 +63,7 @@ fn world() -> PhysicsWorld {
             },
             layer: layer::CONSTRUCTION,
             owner: 0,
+            px: None,
         },
     ];
     PhysicsWorld::new(Some(flat_terrain()), statics)
@@ -167,6 +170,7 @@ fn dynamic_colliders_move_and_vanish_and_respect_ignore() {
         geom: capsule(0.0),
         layer: layer::PLAYER_SERVER,
         owner: 7,
+        px: None,
     });
     let players = QueryFilter::mask(bit(layer::PLAYER_SERVER));
     let ray = |w: &PhysicsWorld, f: &QueryFilter| {
@@ -181,18 +185,19 @@ fn dynamic_colliders_move_and_vanish_and_respect_ignore() {
     assert_eq!((hit.collider, hit.owner), (ColliderRef::Dynamic(h), 7));
     assert!((hit.distance - 99.5).abs() < 1e-3);
     assert!(ray(&w, &players.ignoring(7)).is_none());
-    assert!(w.set_dynamic_geom(h, capsule(40.0)));
+    assert!(w.set_dynamic_geom(h, capsule(40.0), None));
     assert!((ray(&w, &players).map_or(0.0, |h| h.distance) - 139.5).abs() < 1e-3);
     assert!(w.remove_dynamic(h).is_some());
     assert!(ray(&w, &players).is_none());
     assert!(
-        !w.set_dynamic_geom(h, capsule(0.0)),
+        !w.set_dynamic_geom(h, capsule(0.0), None),
         "a stale handle stays stale"
     );
     let h2 = w.add_dynamic(Collider {
         geom: capsule(0.0),
         layer: layer::PLAYER_SERVER,
         owner: 8,
+        px: None,
     });
     assert_ne!(h, h2);
     assert_eq!(w.describe(ColliderRef::Dynamic(h)), None);
@@ -209,6 +214,7 @@ fn dynamic_rays_survive_a_collider_at_the_edge_of_cell_space() {
             geom: Geom::Sphere { center: v3(x, 0.0, x), radius: 1.0 },
             layer: layer::PLAYER_SERVER,
             owner: 9,
+            px: None,
         });
     }
     for (o, d) in [(v3(1e30, 0.0, 1e30), v3(1.0, 0.0, 0.0)), (v3(-1e30, 0.0, -1e30), v3(-1.0, 0.0, 0.0))] {
@@ -220,11 +226,11 @@ fn dynamic_rays_survive_a_collider_at_the_edge_of_cell_space() {
 fn an_exact_tie_between_one_entitys_parts_goes_to_the_earlier_then_once_moved_the_later() {
     let w = world();
     let sphere = |y: f32| Geom::Sphere { center: v3(500.0, y, 500.0), radius: 0.5 };
-    let parts: Vec<_> = (0..2).map(|_| w.add_dynamic(Collider { geom: sphere(100.0), layer: 0, owner: 7 })).collect();
+    let parts: Vec<_> = (0..2).map(|_| w.add_dynamic(Collider { geom: sphere(100.0), layer: 0, owner: 7, px: None })).collect();
     let cast = || w.spherecast(v3(500.0, 110.0, 500.0), DOWN, 0.05, 20.0, &QueryFilter::default()).map(|h| h.collider);
     assert_eq!(cast(), Some(ColliderRef::Dynamic(parts[0])));
     for &h in &parts {
-        w.set_dynamic_geom(h, sphere(101.0));
+        w.set_dynamic_geom(h, sphere(101.0), None);
     }
     assert_eq!(cast(), Some(ColliderRef::Dynamic(parts[1])));
 }

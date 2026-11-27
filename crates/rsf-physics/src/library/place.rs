@@ -5,6 +5,7 @@ use std::sync::Arc;
 use super::{Part, PartShape, Trs};
 use crate::math::lossy::lossy_scale;
 use crate::math::unity::{local_in_body, mul_hierarchy, scale_mul_quat, transform_point_native};
+use crate::math::px_bounds::PxShape;
 use crate::math::{Quat, Vec3, physx, quat};
 use crate::mesh::TriMesh;
 use crate::narrow::gjk::Obb;
@@ -66,6 +67,49 @@ impl Trs {
         let (_, p, q) = pose(chain, &root);
         (p, q)
     }
+}
+
+impl Part {
+    /// Its GameObject's `Transform.position`, `.rotation` and `.lossyScale` under `root`.
+    pub fn world_transform(&self, root: &Trs) -> (Vec3, Quat, Vec3) {
+        transform(self, root)
+    }
+}
+
+impl super::ColliderLibrary {
+    /// `place::px_shape` of one part under `root`.
+    pub fn part_px_shape(&self, part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<PxShape> {
+        px_shape(&self.meshes, part, root, primitive)
+    }
+
+    /// An entity's part under `root` as a collider (`place_part`, its `px_shape`).
+    pub fn place_collider(&self, part: &Part, root: &Trs, primitive: Option<Vec3>, owner: crate::Owner) -> Option<crate::Collider> {
+        let geom = place(&self.meshes, part, root, primitive, Form::Entity)?;
+        Some(crate::Collider { geom, layer: part.layer, owner, px: px_shape(&self.meshes, part, root, primitive) })
+    }
+}
+
+/// `part`'s shape as the static pruner bounds it (PHYSICS.md § Static tree bounds): its static-actor
+/// pose, a box's half extents from the engine lossyScale (`primitive` as in `place`), a mesh's cooked local
+/// bounds under its lossyScale. `None` for a mesh index outside `meshes`.
+pub(super) fn px_shape(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<PxShape> {
+    Some(match (place(meshes, part, root, primitive, Form::Static)?, part.shape) {
+        (Geom::Box(o), PartShape::Box { size, .. }) => PxShape::Box {
+            p: o.center,
+            q: o.rotation,
+            half: size.mul_elem(primitive.unwrap_or_else(|| engine_scale(part, root)).abs()) * 0.5,
+        },
+        (Geom::Capsule { radius, physx: Some(seg), .. }, _) => PxShape::Capsule { p: seg.center, half_axis: seg.half, radius },
+        (Geom::Sphere { center, radius }, _) => PxShape::Sphere { p: center, radius },
+        // TODO(exact): a convex's cooked hull (vertex limit, eTIGHT_BOUNDS); its source mesh's bounds stand in
+        (Geom::Mesh { mesh, position, rotation, scale, convex: true }, _) => {
+            PxShape::TightConvex { p: position, q: physx::quat_normalized_seq(rotation), scale, hull: mesh }
+        }
+        (Geom::Mesh { mesh, position, rotation, scale, .. }, _) => {
+            PxShape::Mesh { p: position, q: physx::quat_normalized_seq(rotation), scale, local: mesh.local_bounds() }
+        }
+        _ => return None,
+    })
 }
 
 /// `Transform.lossyScale` of `part` under `root`.

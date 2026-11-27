@@ -24,7 +24,7 @@ pub fn census(s: &Session, names: &Names) -> Census {
     let mut rpcs: BTreeMap<String, (usize, f64)> = BTreeMap::new();
     let mut console = Vec::new();
     for p in &s.packets {
-        match (&p.packet, p.dir) {
+        match (p.packet(), p.dir) {
             (Some(Packet::Entities(e)), Direction::ServerToClient) => {
                 if let Some(n) = &e.entity.base_networkable {
                     prefab.insert(n.uid.0, n.prefab_id);

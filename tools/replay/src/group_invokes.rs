@@ -39,7 +39,7 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
         let change = after
             .iter()
             .enumerate()
-            .map_while(|(i, p)| match &p.packet {
+            .map_while(|(i, p)| match p.packet(){
                 Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => None,
                 Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => None,
                 Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own => Some(Some(i)),
@@ -76,7 +76,7 @@ pub fn switches_by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<f64>> 
         let after: Vec<_> = s.packets.iter().filter(|p| p.t > m.life.finish_loading && p.t <= m.life.end).collect();
         let mut cause = f64::NEG_INFINITY;
         for (i, p) in after.iter().enumerate() {
-            match &p.packet {
+            match p.packet(){
                 Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => cause = p.t,
                 Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => cause = p.t,
                 Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own && p.t - cause > DIRECT_WINDOW => {
@@ -115,7 +115,7 @@ const UPDATE_FOLLOWS: f64 = 0.02;
 fn update_follows(rest: &[&capdiff::session::Pkt], start: f64, entered: &[u32], held: &HashMap<u64, u32>) -> bool {
     let mut players = Vec::new();
     rest.iter().filter(|p| p.dir == Direction::ServerToClient).take_while(|p| p.t - start < UPDATE_FOLLOWS).any(|p| {
-        let Some(Packet::Entities(e)) = &p.packet else { return false };
+        let Some(Packet::Entities(e)) = p.packet()else { return false };
         let Some(n) = &e.entity.base_networkable else { return false };
         if e.entity.base_player.is_some() {
             players.push(n.uid.0);
@@ -131,7 +131,7 @@ fn hold(held: &mut HashMap<u64, u32>, p: &capdiff::session::Pkt) {
     if p.dir != Direction::ServerToClient {
         return;
     }
-    match &p.packet {
+    match p.packet(){
         Some(Packet::Entities(e)) => {
             if let Some(n) = &e.entity.base_networkable {
                 held.insert(n.uid.0, n.group);
@@ -150,7 +150,7 @@ fn entered(before: &[&capdiff::session::Pkt]) -> Vec<u32> {
     before
         .iter()
         .rev()
-        .map_while(|p| match &p.packet {
+        .map_while(|p| match p.packet(){
             Some(Packet::GroupEnter(g)) if p.dir == Direction::ServerToClient => Some(g.0),
             _ => None,
         })
@@ -165,7 +165,7 @@ fn switch_start(upto: &[&capdiff::session::Pkt]) -> f64 {
     before
         .iter()
         .rev()
-        .take_while(|p| p.dir == Direction::ServerToClient && matches!(p.packet, Some(Packet::GroupEnter(_))))
+        .take_while(|p| p.dir == Direction::ServerToClient && matches!(p.packet(), Some(Packet::GroupEnter(_))))
         .last()
         .map_or(last, |p| p.t)
 }

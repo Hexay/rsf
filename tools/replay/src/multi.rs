@@ -48,21 +48,23 @@ pub struct Selection<'a> {
 }
 
 /// Returns whether no connection diverged.
-pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
+pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
     let all_clocks = std::mem::take(&mut cx.clocks);
     let save = rsf_server::world::sav::load(&cx.opts.save).map_err(|e| e.to_string())?;
     let saved: HashSet<u64> = save.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect();
-    let loaded = sel.save_end.map(|_| idmap::loaded_ids(&save.entities));
+    let loaded = idmap::loaded_ids(&save.entities);
     let start_clocks = save_gap::clocks(&save.entities);
     drop(save);
     let mut window = marks::window(marks_, sel.from, sel.to)?;
-    let conns = group::conns(recs, sel.which)?;
-    let mut g = group::build(recs, &conns, window, &saved, cx.names)?;
+    let conns = group::conns(&recs, sel.which)?;
+    let mut g = group::build(&recs, &conns, window, &saved, cx.names)?;
     let marked_end = window.1;
     if let Some(u) = sel.until {
         window.1 = Some(window.1.map_or(g.origin() + u, |e| e.min(g.origin() + u)));
-        g = group::build(recs, &conns, window, &saved, cx.names)?;
+        g = group::build(&recs, &conns, window, &saved, cx.names)?;
     }
+    // freed before the boot, the replay's memory peak (research/speed/agent-time.md § Replay memory)
+    drop(recs);
     let mut text = String::new();
     for m in &g.members {
         let unsaved = m.preconnected && !m.plan.session.own_id.is_some_and(|u| saved.contains(&u));
@@ -164,7 +166,7 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             pins["sync_sends"] = serde_json::json!(crate::sync_sends::sync_sends(&g.merged, w[1]));
         }
         let s = &g.merged.session;
-        let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet.as_ref()?)));
+        let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet()?)));
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
         ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, g.origin())));
@@ -187,6 +189,7 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
     drop(all_clocks);
+    g.drop_merged_packets();
     cx.sink.take();
     let started = std::time::Instant::now();
     let injects: Vec<Vec<inject::Inject>> = g
@@ -201,16 +204,17 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
     }
     let outcome = multi_drive::run(cfg, &g, (&injects, kept), cx.names, cx.sink, end_save.as_mut())?;
     tracing::info!("{} sessions replayed in {:.1}s", g.members.len(), started.elapsed().as_secs_f64());
-    let end_json = match (&end_save, &loaded) {
-        (Some(es), Some(loaded)) => {
-            let path = cx.out.join(statediff::IDMAP);
+    let path = cx.out.join(statediff::IDMAP);
+    let end_json = match &end_save {
+        Some(es) => {
             let load = |p: &Path| rsf_server::world::sav::load(p).map(|s| s.entities).map_err(|e| format!("{}: {e}", p.display()));
             let saves = if es.vanilla.exists() { Some((load(&es.vanilla)?, load(&es.ours)?)) } else { None };
-            let c = idmap::write(&path, &outcome.pairs, loaded, saves.as_ref().map(|(v, o)| (&v[..], &o[..])))?;
+            let c = idmap::write(&path, &outcome.pairs, &loaded, saves.as_ref().map(|(v, o)| (&v[..], &o[..])))?;
             _ = writeln!(text, "end save ({}): ours {}, vanilla {}, idmap {} {c:?}", es.how, es.ours.display(), es.vanilla.display(), path.display());
             Some(es.json(&path, &c))
         }
-        _ => None,
+        // no end save: the live pairs alone (regress send counts read them, regress/sendcount.rs)
+        None => idmap::write(&path, &outcome.pairs, &loaded, None).map(|_| None)?,
     };
     let logs = cx.sink.take();
     let log_text: String = logs.iter().map(|l| format!("{:.6} {} {}: {}\n", l.t, l.level, l.target, l.message)).collect();

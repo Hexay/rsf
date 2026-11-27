@@ -221,6 +221,7 @@ fn hits_too_far_off_trajectory_through_a_wall_or_too_old_are_refused() {
                 geom: rsf_physics::Geom::Box(obb),
                 layer: 0,
                 owner: 0,
+                px: None,
             });
     }
     g.fire(1, (1.0, 0.0, 0.0));

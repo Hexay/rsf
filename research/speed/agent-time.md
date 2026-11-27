@@ -85,7 +85,9 @@ the push) is in the brief.
   - Spawn population: ~230 MiB (quadtree clones 66).
   - Vanilla probe records: 150 MiB (from a 36 MB probe.jsonl).
   - Save restore + dungeon cells JSON: 137 MiB.
-- Decoding the tap once would save ~10%.
+- fix-speed-tapmem decodes each tap line once and frees the raw lines and merged packets before the boot.
+  On gunpairing the tap went from 410 to 189 MiB. Heap peak went from 1.43 to 1.19 G, RSS from 1617 to
+  1376 MB, and runtime from 145 to 129 s. Full A/B: 0 DIFF of 232.
 
 ## Proposed, not implemented (they would weaken or change a check)
 

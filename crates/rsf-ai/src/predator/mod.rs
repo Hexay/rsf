@@ -1,8 +1,9 @@
 //! The Gen2 predator and sea-creature FSM graphs (`Wolf2FSM`, `TigerFSM`, `CrocodileFSM`,
 //! `JellyfishFSM`, `SeaTurtleFSM`): their `InitShared` builders and outside triggers (`Hurt`,
 //! `OnDied`, the wolf pack calls). States are named by vanilla's default (`Name` = class name
-//! without `State_`) unless `InitShared` or the prefab (`_Name`, Wolf2: `WolfParams::names`) sets one.
-// TODO(exact): the tiger/croc/jellyfish/turtle prefabs' serialized state `_Name`s
+//! without `State_`) unless `InitShared` or the prefab (`_Name`: `WolfParams::names`,
+//! `CrocParams::names`) sets one.
+// TODO(exact): the tiger/jellyfish/turtle prefabs' serialized state `_Name`s
 
 pub mod bodies;
 pub mod croc;
@@ -144,6 +145,16 @@ impl Leaf {
 }
 
 /// `new Trans_TargetInRange { Range = r }`.
+/// `FSMStateBase.Name` of public state `field` of an FSM whose public fields are `states`
+/// (field, class): its serialized `_Name` from `names`, else the class default.
+pub fn field_state_name(names: &std::collections::HashMap<String, String>, states: &[(&str, &str)], field: &str) -> String {
+    if let Some(n) = names.get(field).filter(|n| !n.is_empty()) {
+        return n.clone();
+    }
+    let class = states.iter().find(|s| s.0 == field).map_or(field, |s| s.1);
+    default_state_name(class)
+}
+
 pub fn in_range(range: f32) -> Leaf {
     Leaf::TargetInRange { range, predict: 0.0 }
 }

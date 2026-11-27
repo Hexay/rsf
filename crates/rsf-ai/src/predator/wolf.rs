@@ -54,11 +54,7 @@ pub const STATES: [(&str, &str); 23] = [
 impl WolfParams {
     /// `FSMStateBase.Name` of public state `field`: its `_Name`, else the class default.
     pub fn name(&self, field: &str) -> String {
-        if let Some(n) = self.names.get(field).filter(|n| !n.is_empty()) {
-            return n.clone();
-        }
-        let class = STATES.iter().find(|s| s.0 == field).map_or(field, |s| s.1);
-        crate::fsm::default_state_name(class)
+        super::field_state_name(&self.names, &STATES, field)
     }
 
     /// The state whose prefab record holds `state`'s fields: a [`build`] clone's source (Circle

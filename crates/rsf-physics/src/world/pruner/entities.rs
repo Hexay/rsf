@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use super::{Cell, Leaf, StaticTree, cell, fit, kind_of, near, node_box};
 use crate::layers::Layer;
-use crate::math::Aabb;
+use crate::math::{Aabb, px_bounds};
 use crate::pruner_aabb::Box3;
 use crate::shape::Collider;
 
@@ -23,11 +23,20 @@ impl Unclaimed {
     }
 }
 
-/// TODO(exact): PhysX's shape bounds (`Gu::computeBounds`); ours is the collider's AABB, inflated as
-/// `Sq::inflateBounds`.
-fn bounds(aabb: &Aabb) -> ([f32; 3], [f32; 3]) {
-    let b = Box3::from(*aabb).inflated();
-    (b.min, b.max)
+/// The box an add or a transform sync gives `c`'s leaf: `Gu::computeBounds` at `SQ_PRUNER_INFLATION` of its
+/// `PxShape` (PHYSICS.md § Static tree bounds), else (`false`) TODO(exact): mesh and convex bounds, the
+/// collider's AABB inflated as `Sq::inflateBounds`.
+fn bounds(c: &Collider, aabb: &Aabb) -> (([f32; 3], [f32; 3]), bool) {
+    match &c.px {
+        Some(s) => {
+            let b = s.bounds(px_bounds::PRUNER_INFLATION);
+            (([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z]), true)
+        }
+        None => {
+            let b = Box3::from(*aabb).inflated();
+            ((b.min, b.max), false)
+        }
+    }
 }
 
 impl StaticTree {
@@ -41,7 +50,10 @@ impl StaticTree {
             }
             None => {
                 self.entities.created += 1;
-                let p = self.tree.create_proxy(bounds(aabb), slot as i32);
+                let (b, exact) = bounds(c, aabb);
+                self.entities.aabb_proxies += usize::from(!exact);
+                self.entities.aabb_layers |= u32::from(!exact) << c.layer;
+                let p = self.tree.create_proxy(b, slot as i32);
                 if self.leaves.len() < self.tree.nodes.len() {
                     self.leaves.resize(self.tree.nodes.len(), Leaf::Inner);
                 }
@@ -57,8 +69,11 @@ impl StaticTree {
         self.leaves[node as usize] = Leaf::Inner;
     }
 
-    pub(crate) fn move_entity(&mut self, node: i32, aabb: &Aabb) {
-        self.tree.move_proxy(node, bounds(aabb));
+    pub(crate) fn move_entity(&mut self, node: i32, c: &Collider, aabb: &Aabb) {
+        let (b, exact) = bounds(c, aabb);
+        self.entities.aabb_moves += usize::from(!exact);
+        self.entities.aabb_layers |= u32::from(!exact) << c.layer;
+        self.tree.move_proxy(node, b);
     }
 
     /// The unclaimed leaf of `c`'s kind and layer nearest its bounds (`fit`), taken.

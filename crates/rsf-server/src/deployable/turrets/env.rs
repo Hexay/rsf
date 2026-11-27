@@ -48,8 +48,7 @@ impl Env for WorldEnv<'_> {
 
 impl TurretEnv for WorldEnv<'_> {
     fn realtime(&mut self) -> f32 {
-        let t = crate::determinism::start::time(self.0);
-        crate::sim::real_time(self.0, t)
+        crate::sim::realtime(self.0)
     }
 
     fn trigger_contents(&mut self, turret: u64) -> Option<Vec<Option<Occupant>>> {

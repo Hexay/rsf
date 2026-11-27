@@ -124,8 +124,8 @@ impl T_BaseEntity for EcsCx<'_> {
         flags_port::is_transfer_protected(self.world, self.e(this))
     }
 
-    /// Ours keeps two `TryScheduleUpdateNetworkGroup` states: a player's `PendingGroupUpdate` (its
-    /// tick, `entity::position_tick`), everyone else's invoke (`position_net`).
+    /// One `isCallingUpdateNetworkGroup` (`network::PendingGroupUpdate`); a player's invoke is
+    /// `network::update_network_groups`', everyone else's `InvokeHandler`'s (`position_net`).
     fn BaseEntity__TransformChanged(&mut self, this: H) {
         let e = self.e(this);
         if self.world.get::<crate::entity::player::Player>(e).is_some() {

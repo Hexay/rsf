@@ -60,6 +60,7 @@ impl LsPrefab {
             detect: rsf_ai::sense::detect::Detect { hearing_range: 0.0, food_range: 0.0, fire_range: 0.0, ..Default::default() },
             critter: None,
             wolf: None,
+            croc: None,
             sea: None,
             curves: Arc::default(),
             // TODO(exact): livestock's RootMotionData plays are in place (no root motion yet)

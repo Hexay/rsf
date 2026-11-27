@@ -6,7 +6,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::invoke_handler::{InvokeHandler, invoke_randomized, is_invoking};
+use super::invoke_handler::{InvokeHandler, invoke_randomized};
 use super::network::GROUP_UPDATE_DELAY;
 use super::{Networkable, Transform};
 
@@ -36,10 +36,29 @@ pub fn network_position_tick(world: &mut World, e: Entity) {
     // Unity's flag starts set: the first tick always runs
     let changed = pose.is_some() && pose != t.pose;
     t.pose = pose;
-    let runs = super::position_tick::step(&mut t.stopped, changed);
+    tick(world, e, changed);
+}
+
+/// `NetworkPositionTick`'s body with `transform.hasChanged` = `changed`, on the handler's
+/// `ticksSinceStopped` (nothing without the handler).
+pub fn tick(world: &mut World, e: Entity, changed: bool) {
+    let Some(mut h) = world.get_resource_mut::<InvokeHandler>() else { return };
+    let runs = super::position_tick::step(&mut h.npt.entry(e).or_default().stopped, changed);
     if runs {
         transform_changed(world, e);
     }
+}
+
+/// The handler's `ticksSinceStopped` for `e`; None without the handler or a tick.
+pub fn ticks_since_stopped(world: &World, e: Entity) -> Option<u8> {
+    world.get_resource::<InvokeHandler>()?.npt.get(&e).map(|t| t.stopped)
+}
+
+/// Sets the handler's `ticksSinceStopped` for `e`, installing an empty handler when there is none
+/// (a vector's pre-state: `vector::scope` removes it again).
+pub fn install_ticks_since_stopped(world: &mut World, e: Entity, n: u8) {
+    let mut h = world.get_resource_or_insert_with(InvokeHandler::default);
+    h.npt.entry(e).or_default().stopped = n;
 }
 
 /// port: BaseEntity.TransformChanged — `InvalidateNetworkCache`, then the group update
@@ -54,11 +73,12 @@ pub(crate) fn transform_changed(world: &mut World, e: Entity) {
     crate::animal::brain::food::transform_changed(world, e);
 }
 
-/// port: BaseEntity.TryScheduleUpdateNetworkGroup — `isCallingUpdateNetworkGroup` is the invoke
-/// being listed: `UpdateNetworkGroup` clears it as it runs, as the one-shot's removal is queued.
+/// port: BaseEntity.TryScheduleUpdateNetworkGroup — the invoke is `InvokeHandler`'s; the flag is
+/// `network::PendingGroupUpdate`'s, cleared as the invoke runs (`invoke_actions`).
 #[crate::probe::hit(vector = skip("lockstep handler state; vectors run network::try_schedule_group_update"))]
 fn try_schedule_update_network_group(world: &mut World, e: Entity) {
-    if !is_invoking(world, e, UPDATE_NETWORK_GROUP) {
+    if !super::network::is_calling_update_network_group(world, e) {
         invoke_randomized(world, e, UPDATE_NETWORK_GROUP, GROUP_UPDATE_DELAY, -1.0, 0.0);
+        super::network::set_calling_invoked(world, e);
     }
 }

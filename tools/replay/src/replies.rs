@@ -55,7 +55,7 @@ fn replies(s: &Session) -> Vec<(f64, String)> {
     s.packets
         .iter()
         .filter(|p| p.dir == Direction::ServerToClient)
-        .filter_map(|p| match &p.packet {
+        .filter_map(|p| match p.packet(){
             Some(Packet::ConsoleMessage(m)) => Some((p.t, key(&m.0))),
             _ => None,
         })
@@ -64,7 +64,7 @@ fn replies(s: &Session) -> Vec<(f64, String)> {
 
 /// The command (`inventory.giveid`, `entity.spawn`, …) of the client console line sent at `t`.
 fn command_at(s: &Session, t: f64) -> Option<String> {
-    s.packets.iter().find_map(|p| match &p.packet {
+    s.packets.iter().find_map(|p| match p.packet(){
         Some(Packet::ConsoleCommandC2S(c)) if (p.t - t).abs() < 1e-6 => {
             c.0.split_whitespace().next().map(str::to_lowercase)
         }

@@ -41,7 +41,7 @@ pub fn by_user_of_group(g: &Group) -> BTreeMap<String, Vec<f64>> {
 /// where session time `t` reads `t + shift`.
 fn passes(plan: &Plan, from: f64, to: f64, shift: f64) -> Vec<f64> {
     let sends = plan.session.packets.iter().filter(|p| p.t >= from && p.t <= to && p.dir == Direction::ServerToClient);
-    let times = sends.filter(|p| matches!(p.packet, Some(Packet::GroupEnter(_) | Packet::GroupLeave(_)))).map(|p| p.t + shift);
+    let times = sends.filter(|p| matches!(p.packet(), Some(Packet::GroupEnter(_) | Packet::GroupLeave(_)))).map(|p| p.t + shift);
     frame_starts(times)
 }
 

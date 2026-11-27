@@ -86,6 +86,7 @@ pub(crate) fn terrain_margins(terrain: &Terrain) -> Vec<Collider> {
         },
         layer: layer::WORLD,
         owner: 0,
+        px: None,
     })
     .into()
 }

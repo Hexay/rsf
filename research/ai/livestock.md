@@ -407,8 +407,7 @@ Before the team data: 27/17, 7/4, 14/5.
 - Gate: data/regress/gather8-mutate-live (s10's window, live). Store from
   out/livestock/install-gather8-mutate-live.sh. Its extra causes over s10: an id shift from live
   grazing's overgrazed areas (three gather hits on corpse 35462 miss); the 1 kick is s10's own.
-- Open: lamb 34445 (live, 156 vanilla credits) ends acquaintance[0] 18.43 s vs vanilla 2.16, plus a
-  user vanilla lacks.
+- Open: lamb 34445 ends with no acquaintance vs vanilla's …000 at 2.16 s (§ Open's lamb splits).
 - Next (Stage B): livestock brains on a real server through `brain::attach` → `give_brain`
   (agreed with gen2fsm): a Prefab field, a `brained()` clause on rsf.livestock.live, a give_brain
   arm; restore.rs becomes an overlay on a fresh brain.
@@ -421,11 +420,57 @@ them). The leadable age timer is scheduled on ours' clock: `start_if_idle` maps 
 vanilla `Time.time` through `clocks::vanilla::sim_at`; `copy_acquaintances` stamps vanilla time
 like every familiarity stamp.
 
+## Follow and CuriousFollow (lamb 34445)
+
+- `WouldFollowOutOfCuriosity` (LivestockAnimal.cs 2106) was a constant false: the lamb rested and
+  ours over-credited. Wired with `CuriousAbout` (845) and `StartCuriousFollow` (2099); State_Follow
+  and State_CuriousFollow (LivestockAnimalFSM.cs 14–153, 261–317) ported in rsf-ai
+  `livestock_fsm/follow.rs` (wiring the gate without them flapped).
+- Inputs: `estimated_speed_2d` (entity/estimated.rs `speed_2d`), the agent's
+  `raycast_between` (rsf-ai agent/path.rs). TODO(exact): `CountWalkingAbreast` answers (0, 0): the
+  other brains' `IsWalkingAfter` isn't readable inside a tick.
+- Transitions now match vanilla through Graze 1047.835; open splits in § Open.
+
+## Send cadence (NetworkPositionTick)
+
+- Every brained animal's pose goes through `animal/brain/place.rs::place`, which sets
+  `transform.hasChanged` on its `item_physics::net_position::PositionTick`; the tick sends
+  (`TransformChanged`: ValidBounds, group update, `SendNetworkUpdate_Position`; BaseEntity.cs
+  3114–3156) at `PositionTickRate`. Started by `give_brain` / the livestock install for loaded
+  animals (past the stop tail) and by `spawn_group::create` for spawned ones (fresh).
+- Gotcha: place compares the agent's quat with the transform's own; the euler round trip is an ulp
+  off, and counted every resting animal as moved.
+- TODO(exact): under lockstep this tick runs on SimTime at the jitter's mean, not the handler's NPT
+  invoke; a loaded animal's `ticksSinceStopped` at the start mark; `swim_tick`'s writes don't mark.
+- Numbers (2026-11-26, vs 2d4a941d8): gather8-mutate-live lamb 5815 → 294 deliveries (132 send
+  times vs vanilla's 104, gap 0.095 s); `replay sendcounts` over the 49 entries with animal rows:
+  307 → 148 flagged animal rows. Regenerate: out/livestock/sendcounts-ab.sh.
+- Vectors: position-tick NetworkPositionTick runs non-players through `position_net::tick`.
+  BaseVehicle classes (RHIB, RidableHorse, ModularCar, MotorRowboat, Bike) skip: their
+  `TransformChanged` override (lastGoodPos, lastPosition, lastNavmeshMoveTime,
+  navmeshRebuildPending) is unported (routed to car-sim).
+
 ## Open
 
+- Brain tick order (done, animal/brain/queue.rs): the two TickFSMWorkQueues as lists in the brain
+  `Pass`, default then critter; give_brain appends (attach sorts a pass's new brains by net id), the
+  `Networkable` remove hook swap-removes, the first fsm_skip brain is the next RunList start.
+  Order now matters for content, not only line order: a Chase reads its prey's pose mid-frame
+  (ai9-wolves roam dests 178 → 181/199). Open: a live save's queue is vanilla's history (needs a
+  tap dumping `workList` at the window save); a booted save adds in file order; livestock FSMs
+  (defaultWorkQueue) still tick in livestock::frame before both queues (Stage B).
 - Kick classification (pre-existing, not livestock): gather8-mutate-s10 user 76561190000000001 (ours
   conn 12) is kicked "Invalid Packet: Client Ready" where vanilla says "Packet Flooding: Client
   Ready" (s10's and -live's max_kicked 1).
+- Subscribers (navwire's): gather8-mutate-live cow 12664 sends at vanilla's 827 times but to 25
+  conns vs 13 (1698 deliveries vs 827); lamb 34445 to 8 vs 2.
+- Lamb 34445 splits (§ Follow): an extra CuriousFollow exit at 1031.197 (re-entered 1031.20;
+  `Trans_StillCuriousAboutPlayer` false for a tick); at 1049.1 vanilla enters CuriousFollow, ours
+  RaiseHead → walks on, ending (729.29, −664.08) vs (722.42, −666.37). Likely input: ours credits user
+  …001 once vs vanilla's 35 (TrustOf, curiousBreakDistance).
+- Animals vanilla keeps still that ours moves (rsf-ai agent/FSM, not the send path): sendcounts
+  rows with vanilla 0, e.g. quarry-run boar 26139 (224 sends, each an ulp-level drift of pos/rot),
+  livestock-firstsnap-r1 cow 24893 (walks 4.5 m, 291 sends).
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
   (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
   (cow 34384, conn 344); then re-score both, no code change expected in puppet.rs.
