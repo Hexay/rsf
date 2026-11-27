@@ -32,6 +32,9 @@ pub struct Vector {
     /// `<run>#<seq>`.
     #[serde(default)]
     pub src: String,
+    /// The directory [`load`] read it from: with the run, its capture (run names repeat across dirs).
+    #[serde(skip)]
+    pub dir: std::path::PathBuf,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -164,6 +167,7 @@ pub fn load(path: &Path) -> Result<Vec<Vector>, String> {
         .enumerate()
         .map(|(i, l)| {
             let mut v: Vector = serde_json::from_str(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
+            v.dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
             crate::killed::pair(&mut v);
             Ok(v)
         })

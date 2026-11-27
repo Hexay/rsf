@@ -88,15 +88,15 @@ pub fn load_dir(dir: &Path) -> Result<Vec<Vector>, String> {
     Ok(all)
 }
 
-/// A vector's capture run: its `src` before `#`.
-fn run_of(v: &Vector) -> &str {
-    v.src.split_once('#').map_or(v.src.as_str(), |(r, _)| r)
+/// A vector's capture: its directory and its `src` before `#` (dirs reuse run names: r1, r2, …).
+fn run_of(v: &Vector) -> (&Path, &str) {
+    (&v.dir, v.src.split_once('#').map_or(v.src.as_str(), |(r, _)| r))
 }
 
 /// `vectors` in the given order. `probed` = every fn named by a vector or a recorded callee of the
-/// same capture run (vanilla's probe set there: another run's fns were invisible to it).
+/// same capture (vanilla's probe set there: another capture's fns were invisible to it).
 pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
-    let mut probed: HashMap<&str, HashSet<String>> = HashMap::new();
+    let mut probed: HashMap<(&Path, &str), HashSet<String>> = HashMap::new();
     for v in vectors {
         let set = probed.entry(run_of(v)).or_default();
         set.insert(v.f.clone());
@@ -104,7 +104,7 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
     }
     let mut rep = Report::default();
     for v in vectors {
-        let out = check(port, v, &probed[run_of(v)]);
+        let out = check(port, v, &probed[&run_of(v)]);
         let c = rep.per_fn.entry(v.f.clone()).or_default();
         match &out {
             Outcome::Pass => c.pass += 1,
