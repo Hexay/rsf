@@ -172,7 +172,8 @@ mkdir -p "$d/out/area/ab-old-runs/x" "$d/out/area/ab-new-runs" "$d/out/area/ab-h
 echo z >"$d/out/area/ab-old-runs/x/f"
 for p in ab-old-runs ab-held-runs; do find "$d/out/area/$p" -exec touch -d '2 days ago' {} +; done
 touch -d '2 days ago' "$d/out/regress/q-runs"
-(cd "$d/out/area/ab-held-runs" && exec sleep 30) & hp=$!
+# killed below; 30 s ran out under load (a /proc scan took 15 s at load 50) and the held dir was pruned
+(cd "$d/out/area/ab-held-runs" && exec sleep 600) & hp=$!
 op() { (cd "$d" && tools/out-prune.sh "$@" 2>&1); }
 cp "$wt/tools/out-prune.sh" "$d/tools/"
 op >"$d/prune.txt"
@@ -281,7 +282,7 @@ check "disk guard: merge-wave's 30G threshold prunes at 20G" 0 dg_wave
 # step 1: incremental dirs of caches nobody holds go first; enough freed, out-prune doesn't run
 c=$RSF_CARGO_CACHE
 mkdir -p "$c/ab/h1/sim/incremental/x" "$c/ab/h1/sim/deps" "$c/ab/h2/debug/build/incremental" "$c/cd/h3/sim/incremental"
-(cd "$c/cd/h3/sim" && exec sleep 30) & hp=$!
+(cd "$c/cd/h3/sim" && exec sleep 600) & hp=$!
 old; DF_MARK=$c/ab/h1/sim/incremental
 check "disk guard: 5G, 40G once incremental dirs go, runs" 0 dg 5 40 build
 check "disk guard: free caches' incremental and build/incremental dropped" 0 test ! -e "$c/ab/h1/sim/incremental" -a ! -e "$c/ab/h2/debug/build/incremental"
@@ -293,4 +294,5 @@ DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
 . "$wt/tools/out-guard-test.sh"
+. "$wt/tools/remote-build-test.sh"
 exit $bad
