@@ -129,6 +129,10 @@ fn take(world: &mut World, pick: impl Fn(&TrackPin) -> bool) -> Option<TrackPin>
 
 /// A fresh vehicle's `ServerInit` in a replay: the recorded spawn it is.
 pub fn claim_fresh(world: &mut World, e: Entity) {
+    // a thrown body (a recorder's whole ServerInit runs) falls by its own pins: weapons::body_pins
+    if world.get::<crate::weapons::flight::Body>(e).is_some() {
+        return;
+    }
     let Some(t) = crate::populate::pinned::clock(world) else { return };
     let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else { return };
     let (prefab, p, uid) = (n.prefab_id, tf.position, n.id.0);
