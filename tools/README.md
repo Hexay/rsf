@@ -32,7 +32,8 @@ the wave's byte ratchet (docs/net/replay/MERGING.md § Byte ratchet) shows any e
 A full A/B's run dirs are ~20 GB; 28 copied `abN-<a>-<b>-runs` dirs filled the disk (561 GB, 2026-11-24).
 - `ab-bytes.sh [--keep-runs] [--out DIR] <A> <B> <entry>…` keeps its results in DIR (default
   `out/ab-runs/<stamp>-<pid>/`): `report.txt` (its output), `summary.txt` (`same|DIFF|ERROR|cached|control
-  <entry>`), `<entry>.diff` and `{a,b}/<entry>/` (+ `.log`) for DIFF/ERROR entries only. A `same` entry's
+  <entry>`), `{a,b}.regress.txt` (each side's regress verdict lines; the report's `regress non-PASS` line names
+  its FAIL/MISSING/ERROR entries), `<entry>.diff` and `{a,b}/<entry>/` (+ `.log`) for DIFF/ERROR entries only. A `same` entry's
   run dirs are deleted when it finishes; `--keep-runs` keeps every entry's (debugging). Don't copy run dirs
   out of `out/regress` yourself: `{a,b}/<entry>` are already outside its prune.
 - `det-twice.sh [--keep-runs] <replay> <out-dir> …`: the same rule for `<out-dir>/{a,b}/`.
