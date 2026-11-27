@@ -101,7 +101,13 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
 - Open, owner to be assigned: teleport timing. Our teleports land at different times than vanilla's in
   corpse2-ownerpair-s28. Player 37437 lands on x=-608.00006 (f32 cell 237, f64 236), and vanilla never regroups
   there, so with f64 cells push 2 moves 91 Entities and 78 group leaves (L1 same).
-- Next in this line: push 3 (cassette 33105 parent link source), then one store for
+- Open, routed to the layer-matrix line: a thrown cassette recorder sticks to its thrower. In mount-dpvshallow,
+  33105 is cassetterecorder.deployed: vanilla's window.end.sav has it unparented at (-69.3, 3.05, 387.7), while ours
+  parents it to player 32478. Its first body contact is its own eye spawn point. weapons/flight.rs `cast()` skips
+  the creator only via `Explosive.creator`, and weapons/thrown.rs `create()` inserts Explosive only for TimedExplosive;
+  BODY_MASK (flight.rs:30) is inferred. Vanilla has no creator ignore (ThrownWeapon.DoThrowImpl only sets
+  creatorEntity), so the fix is the layer matrix (Physics.GetIgnoreLayerCollision truth), not a guard.
+- Next in this line: one store for
   isCallingUpdateNetworkGroup: `PendingGroupUpdate` (players, network.rs) vs the position_net invoke (others),
   and the two `BaseEntity.TransformChanged` tags (position_net.rs, item_physics/net_position.rs). Tell emit
   agent a1a471feaa49cf832 the fn to bind.

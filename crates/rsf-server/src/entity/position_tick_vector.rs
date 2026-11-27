@@ -156,7 +156,7 @@ inventory::submit! {
                 Some(mut p) => p.calling = calling,
                 // gotcha: the probe records the invoke's name, not its time
                 None if calling => {
-                    w.entity_mut(e).insert(PendingGroupUpdate { at: now + GROUP_UPDATE_DELAY, calling });
+                    w.entity_mut(e).insert(PendingGroupUpdate { at: Some(now + GROUP_UPDATE_DELAY), calling });
                 }
                 None => {}
             }

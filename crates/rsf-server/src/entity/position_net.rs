@@ -6,7 +6,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::invoke_handler::{InvokeHandler, invoke_randomized, is_invoking};
+use super::invoke_handler::{InvokeHandler, invoke_randomized};
 use super::network::GROUP_UPDATE_DELAY;
 use super::{Networkable, Transform};
 
@@ -73,11 +73,12 @@ pub(crate) fn transform_changed(world: &mut World, e: Entity) {
     crate::animal::brain::food::transform_changed(world, e);
 }
 
-/// port: BaseEntity.TryScheduleUpdateNetworkGroup — `isCallingUpdateNetworkGroup` is the invoke
-/// being listed: `UpdateNetworkGroup` clears it as it runs, as the one-shot's removal is queued.
+/// port: BaseEntity.TryScheduleUpdateNetworkGroup — the invoke is `InvokeHandler`'s; the flag is
+/// `network::PendingGroupUpdate`'s, cleared as the invoke runs (`invoke_actions`).
 #[crate::probe::hit(vector = skip("lockstep handler state; vectors run network::try_schedule_group_update"))]
 fn try_schedule_update_network_group(world: &mut World, e: Entity) {
-    if !is_invoking(world, e, UPDATE_NETWORK_GROUP) {
+    if !super::network::is_calling_update_network_group(world, e) {
         invoke_randomized(world, e, UPDATE_NETWORK_GROUP, GROUP_UPDATE_DELAY, -1.0, 0.0);
+        super::network::set_calling_invoked(world, e);
     }
 }
