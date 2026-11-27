@@ -107,6 +107,14 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
   the creator only via `Explosive.creator`, and weapons/thrown.rs `create()` inserts Explosive only for TimedExplosive;
   BODY_MASK (flight.rs:30) is inferred. Vanilla has no creator ignore (ThrownWeapon.DoThrowImpl only sets
   creatorEntity), so the fix is the layer matrix (Physics.GetIgnoreLayerCollision truth), not a guard.
+- Open, owner to be assigned: player dead-at-disconnect divergence (`BasePlayer.OnDisconnected` → dead:
+  `Invoke(KillMessage, 0)`; the rejoin then spawns a fresh BasePlayer with a new net id). tapclock-loottags-s22:
+  vanilla's 33500 dies (`DamageType.Suicide`, ~74.84 s, mounted on the singleplayer pooltable; source not
+  isolated) before its 75.09 s disconnect and rejoins as 36019; ours never dies there and keeps 33500.
+  combat-kill-s3: ours kills dead 22726 at disconnect (schedule/invokes.rs:33) and rejoins as 32311; vanilla's 22726
+  lives on (dies again at 21.0 s); gather8-auto-s6 likewise (ours kills 24035 at persist/sleeper.rs:178, rejoins as
+  34104). idmap then pairs one side's sends with the other's new id
+  (data/replay-sendcount-known.toml onmodelstate rows).
 - Next in this line: one store for
   isCallingUpdateNetworkGroup: `PendingGroupUpdate` (players, network.rs) vs the position_net invoke (others),
   and the two `BaseEntity.TransformChanged` tags (position_net.rs, item_physics/net_position.rs). Tell emit

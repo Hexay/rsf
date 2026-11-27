@@ -240,9 +240,17 @@ reason = "animal EntityPosition: vanilla sends poses ours does not (1 entries: t
 prefab = "assets/prefabs/player/player.prefab"
 message = "RPC onmodelstate"
 more = "vanilla"
-worst = 338.0
+worst = 105.0
 owner = "navwire"
-reason = "player OnModelState: vanilla sends, ours does not (127 entries: alloweditems-bait-s10, alloweditems-crateuid-s7, antihack3-utf8tp-s8 +124)"
+reason = "player OnModelState: a player entity replaced on one side only, so idmap pairs one side's sends with the other's newer id (2 entries: combat-kill-s3, gather8-auto-s6); research/navwire-handover.md § Left, dead-at-disconnect"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "RPC onmodelstate"
+more = "ours"
+worst = 4.0
+owner = "navwire"
+reason = "player OnModelState: vanilla's player gets a new id (36019) ours keeps (33500); idmap pairs all of ours' sends with vanilla's newer id (1 entries: tapclock-loottags-s22); research/navwire-handover.md § Left, dead-at-disconnect"
 
 [[row]]
 prefab = "assets/bundled/prefabs/system/net_env.prefab"
