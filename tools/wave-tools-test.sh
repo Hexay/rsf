@@ -228,6 +228,15 @@ held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 
+# remote routing: a cargo command goes to buildbox (stub remote-build.sh) unless it brings its own --message-format
+printf '#!/usr/bin/env bash\n[ "$1" = --probe ] && exit 0\necho REMOTE\n' >"$m/tools/remote-build.sh"
+fb0=$d-bin0; mkdir -p "$fb0"; printf '#!/bin/sh\necho LOCAL\n' >"$fb0/cargo"
+chmod +x "$m/tools/remote-build.sh" "$fb0/cargo"
+rr() { (cd "$m" && PATH=$fb0:$PATH RBUILD_PREFER=remote-only LOCK_REPORT_S=3600 tools/locked.sh build cargo check "$@" 2>/dev/null); }
+check "locked.sh: plain cargo check goes remote" 0 test "$(rr -p x)" = REMOTE
+check "locked.sh: cargo with its own --message-format stays local" 0 test "$(rr -p x --message-format json)" = LOCAL
+rm -f "$m/tools/remote-build.sh" "$m/out/.rbuild.state"
+
 # disk guard: a fake df reports $DF_FREE GB, or $DF_AFTER once out-prune deleted the old runs dir
 fb=$d-bin; mkdir -p "$fb"
 printf '#!/bin/sh\nv=$DF_AFTER; [ -e "$DF_MARK" ] && v=$DF_FREE\nprintf "F 1G-blocks Used Available Capacity Mounted\\nfake 100 0 %%s 0%%%% /\\n" "$v"\n' >"$fb/df"
