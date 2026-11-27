@@ -35,6 +35,7 @@ pub mod item_pickup;
 pub mod horse;
 pub mod items;
 pub mod landmine;
+pub mod layers;
 pub mod turret;
 pub mod liquid_weapon;
 pub mod excavator;

@@ -10,7 +10,7 @@ use std::sync::Arc;
 use bevy_ecs::prelude::*;
 use rsf_physics::library::ColliderLibrary;
 use rsf_physics::{Quat, Vec3};
-use rsf_physx::dropped::{DROPPED_LAYER, MATRIX_26139947, static_actor};
+use rsf_physx::dropped::{DROPPED_LAYER, static_actor};
 
 use super::{PhysxBody, Scene};
 use crate::entity::colliders::EntityColliders;
@@ -42,10 +42,12 @@ pub struct Cells {
     entities: HashMap<Entity, Placed>,
     /// Entity prefabs with a part PhysX refused (warned once).
     failed: HashSet<u32>,
+    /// The layers a dropped item collides with (its row of the layer matrix).
+    dropped_row: u32,
 }
 
-fn keeps(layer: u8) -> bool {
-    layer != TERRAIN_LAYER && MATRIX_26139947[DROPPED_LAYER as usize] & (1 << layer) != 0
+fn keeps(dropped_row: u32, layer: u8) -> bool {
+    layer != TERRAIN_LAYER && dropped_row & (1 << layer) != 0
 }
 
 fn cell_of(x: f32, z: f32) -> Cell {
@@ -54,11 +56,12 @@ fn cell_of(x: f32, z: f32) -> Cell {
 
 impl Cells {
     /// Adds the terrain and this map's world-generation meshes; indexes the map placements.
-    pub fn new(map: &rsf_map::Map, library: Arc<ColliderLibrary>, px: &mut rsf_physx::World) -> Result<Cells, String> {
+    pub fn new(map: &rsf_map::Map, library: Arc<ColliderLibrary>, px: &mut rsf_physx::World, collides: &crate::truth::layers::Matrix) -> Result<Cells, String> {
+        let row = collides[DROPPED_LAYER as usize];
         let t = rsf_physx::statics::terrain(map, rsf_physx::statics::TerrainOpts::default())?;
         px.add_static(t.pose, &[t.shape()])?;
         let key = rsf_physics::library::map_key(map);
-        for pp in library.placed_world(key).iter().filter(|pp| keeps(pp.part.layer)) {
+        for pp in library.placed_world(key).iter().filter(|pp| keeps(row, pp.part.layer)) {
             let a = static_actor(pp, String::new());
             px.add_static(a.pose, &[a.shape()])?;
         }
@@ -67,7 +70,7 @@ impl Cells {
         for (i, p) in rsf_physics::map_placements(map, &library).0.into_iter().enumerate() {
             let (pos, rot, scale) = (p.position, p.rotation, p.scale);
             for (k, pp) in library.placed_parts(p.id, pos, rot, scale).iter().enumerate() {
-                if !keeps(pp.part.layer) || !p.keeps(k) {
+                if !keeps(row, pp.part.layer) || !p.keeps(k) {
                     continue;
                 }
                 let b = pp.geom.aabb();
@@ -80,7 +83,7 @@ impl Cells {
             }
             placements.push(Placement { id: p.id, pos, rot, scale });
         }
-        Ok(Cells { library, placements, index, loaded_cells: HashSet::new(), loaded: HashSet::new(), entities: HashMap::new(), failed: HashSet::new() })
+        Ok(Cells { library, placements, index, loaded_cells: HashSet::new(), loaded: HashSet::new(), entities: HashMap::new(), failed: HashSet::new(), dropped_row: row })
     }
 
     fn load(&mut self, cell: Cell, px: &mut rsf_physx::World) {
@@ -113,9 +116,10 @@ impl Cells {
     /// `e`'s colliders at its new transform: each actor's `setGlobalPose`, as Unity syncs a moved
     /// static collider (no wake), when the same parts are placed; else rebuilt.
     fn place(&mut self, px: &mut rsf_physx::World, e: Entity, (prefab, pos, rot): (u32, Vec3, Vec3), (q, scale): (Quat, Vec3)) {
+        let row = self.dropped_row;
         let parts = self.library.placed_parts(prefab, pos, q, scale);
         if let Some(old) = self.entities.get_mut(&e)
-            && old.2.iter().all(|&(k, _)| parts.get(k).is_some_and(|pp| keeps(pp.part.layer)))
+            && old.2.iter().all(|&(k, _)| parts.get(k).is_some_and(|pp| keeps(row, pp.part.layer)))
         {
             for &(k, id) in &old.2 {
                 px.set_static_pose(id, rsf_physx::statics::pose(&parts[k]));
@@ -127,7 +131,7 @@ impl Cells {
             ids.into_iter().for_each(|(_, id)| px.remove_static(id));
         }
         let mut ids = Vec::new();
-        for (k, pp) in parts.iter().enumerate().filter(|(_, pp)| keeps(pp.part.layer)) {
+        for (k, pp) in parts.iter().enumerate().filter(|(_, pp)| keeps(row, pp.part.layer)) {
             let a = static_actor(pp, String::new());
             match px.add_static(a.pose, &[a.shape()]) {
                 Ok(id) => ids.push((k, id)),

@@ -5,6 +5,10 @@ workspace, and the feature needs `out/physx/src` (`tools/physx-fetch.sh`). Build
 `--features physx` on rsf-server (`rsf-server/physx` from tools/replay). The C++ PhysX core
 compiles once per OUT_DIR (~1 min); after that, a shim change rebuilds only the shim.
 
+One PxFoundation per process: a second live `rsf_physx::World` is `None`. rsf-physx's tests that
+build a World hold `one_world()` (they segfaulted when run in parallel before it). The scene's
+layer matrix is truth `layers.json` (`truth::layers`).
+
 With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
 (docs/server/METABOLISM.md § Dropped items), with vanilla's Rigidbody and colliders (`kinds`):
 - a `WorldItem` launch: `DroppedItem.SetupRigidbody` over the item's world model, layer 31;

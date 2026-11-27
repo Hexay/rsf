@@ -25,9 +25,21 @@ pub const FIXED_DT: f32 = 0.0625;
 const GRAVITY: f32 = -9.81;
 /// `ServerProjectile.mask`.
 pub(super) const PROJECTILE_MASK: i32 = 1_237_003_025;
-/// What a thrown body collides with: the projectile mask without other physics projectiles
-/// [inferred: the layer collision matrix is not in the dump].
-const BODY_MASK: i32 = PROJECTILE_MASK & !(1 << 20);
+/// What a thrown body's Rigidbody collides with: its layer's row of the layer matrix. Its layer is
+/// explosives.json's root one, else its colliders' (a cassette recorder).
+fn body_mask(world: &World, e: Entity) -> i32 {
+    let combat = world.resource::<CombatData>();
+    let Some(m) = combat.layers else { panic!("thrown body without the layer matrix: CombatData not from combat::data::from_config") };
+    let id = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
+    let own = combat.explosives.get(&id).and_then(|d| d.layer);
+    let layer = own.or_else(|| {
+        let parts = world.resource::<Physics>().library.prefab(id)?;
+        let l = parts.first()?.layer;
+        parts.iter().all(|p| p.layer == l).then_some(u32::from(l))
+    });
+    // TODO(exact): a body whose colliders span layers filters per shape; the sphere has one
+    layer.map_or(-1, |l| m[l as usize] as i32)
+}
 
 /// A moving explosive's velocity and step clock.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -209,7 +221,7 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     b.velocity = b.velocity * (1.0 / (1.0 + b.def.drag * FIXED_DT));
     let len = crate::entity::tick_history::magnitude(b.velocity) * FIXED_DT;
     let dir = normalized(b.velocity);
-    let Some(h) = cast(world, e, pos, dir, b.def.radius, len, BODY_MASK) else {
+    let Some(h) = cast(world, e, pos, dir, b.def.radius, len, body_mask(world, e)) else {
         world.entity_mut(e).insert(b);
         return set_pose(world, e, pos + b.velocity * FIXED_DT, None);
     };

@@ -201,11 +201,18 @@ pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | g
 check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
 gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
 check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: none "
+# the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
+printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
+chmod +x "$p/tools/locked.sh"
+echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m farm
+(cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >/dev/null 2>&1)
+check "prepush: cargo stage = one locked.sh build hold over the touched set" 0 \
+  grep -qx 'build|-p rsf-farm |remote|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
 
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock
 rm -rf "${m:?}" "$m"-w? && mkdir -p "$m/tools" "$m/out" || exit 2
-cp "$wt/tools/locked.sh" "$m/tools/"
+cp "$wt/tools/locked.sh" "$wt/tools/disk-guard.sh" "$wt/tools/out-prune.sh" "$m/tools/"
 git -C "$m" init -q -b master && git -C "$m" config user.email t@t && git -C "$m" config user.name t
 git -C "$m" add tools && git -C "$m" commit -q -m base
 for w in p s n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
@@ -220,5 +227,54 @@ check "locked.sh: the main checkout itself" 0 lk "$m"
 held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
+
+# remote routing: a cargo command goes to buildbox (stub remote-build.sh) unless it brings its own --message-format
+printf '#!/usr/bin/env bash\n[ "$1" = --probe ] && exit 0\necho REMOTE\n' >"$m/tools/remote-build.sh"
+fb0=$d-bin0; mkdir -p "$fb0"; printf '#!/bin/sh\necho LOCAL\n' >"$fb0/cargo"
+chmod +x "$m/tools/remote-build.sh" "$fb0/cargo"
+rr() { (cd "$m" && PATH=$fb0:$PATH RBUILD_PREFER=remote-only LOCK_REPORT_S=3600 tools/locked.sh build cargo check "$@" 2>/dev/null); }
+check "locked.sh: plain cargo check goes remote" 0 test "$(rr -p x)" = REMOTE
+check "locked.sh: cargo with its own --message-format stays local" 0 test "$(rr -p x --message-format json)" = LOCAL
+rm -f "$m/tools/remote-build.sh" "$m/out/.rbuild.state"
+
+# disk guard: a fake df reports $DF_FREE GB, or $DF_AFTER once out-prune deleted the old runs dir
+fb=$d-bin; mkdir -p "$fb"
+printf '#!/bin/sh\nv=$DF_AFTER; [ -e "$DF_MARK" ] && v=$DF_FREE\nprintf "F 1G-blocks Used Available Capacity Mounted\\nfake 100 0 %%s 0%%%% /\\n" "$v"\n' >"$fb/df"
+chmod +x "$fb/df"
+export DF_MARK=$m/out/area/old-runs RSF_CARGO_CACHE=$d-cache
+rm -rf "${RSF_CARGO_CACHE:?}"; mkdir -p "$RSF_CARGO_CACHE"
+old() { mkdir -p "$DF_MARK" && touch -d '2 days ago' "$DF_MARK"; }
+dg() { # dg <free> <after> <lock|guard threshold> → locked.sh <lock> true, or disk-guard.sh <threshold>
+  local f=$1 a=$2 w=$3; shift 3
+  case $w in [0-9]*) set -- tools/disk-guard.sh "$w" ;; *) set -- env LOCK_REPORT_S=3600 tools/locked.sh "$w" true ;; esac
+  (cd "$m" && PATH=$fb:$PATH DF_FREE=$f DF_AFTER=$a "$@")
+}
+old; check "disk guard: 50G free, gate runs, nothing pruned" 0 dg 50 50 gate
+check "disk guard: 50G free leaves the old runs dir" 0 test -d "$DF_MARK"
+check "disk guard: 12G < 15G, build prunes then runs" 0 dg 12 12 build
+check "disk guard: the prune deleted the old runs dir" 0 test ! -e "$DF_MARK"
+old; check "disk guard: 5G after the prune, gate refused (73)" 73 dg 5 5 gate
+old; check "disk guard: the refusal says how to override" 0 grep -q 'REFUSED: 5G free < 10G.*RSF_DISK_OK=1' <(dg 5 5 gate 2>&1)
+dg_ok() { RSF_DISK_OK=1 dg 5 5 heavy; }
+old; check "disk guard: RSF_DISK_OK=1 runs anyway" 0 dg_ok
+dg_freed() { old; dg 5 40 gate; }
+check "disk guard: 5G, then 40G once pruned, runs" 0 dg_freed
+old; check "disk guard: vanilla is not guarded" 0 dg 5 5 vanilla
+check "disk guard: vanilla pruned nothing" 0 test -d "$DF_MARK"
+dg_wave() { dg 20 20 30 && test ! -e "$DF_MARK"; }
+check "disk guard: merge-wave's 30G threshold prunes at 20G" 0 dg_wave
+# step 1: incremental dirs of caches nobody holds go first; enough freed, out-prune doesn't run
+c=$RSF_CARGO_CACHE
+mkdir -p "$c/ab/h1/sim/incremental/x" "$c/ab/h1/sim/deps" "$c/ab/h2/debug/build/incremental" "$c/cd/h3/sim/incremental"
+(cd "$c/cd/h3/sim" && exec sleep 30) & hp=$!
+old; DF_MARK=$c/ab/h1/sim/incremental
+check "disk guard: 5G, 40G once incremental dirs go, runs" 0 dg 5 40 build
+check "disk guard: free caches' incremental and build/incremental dropped" 0 test ! -e "$c/ab/h1/sim/incremental" -a ! -e "$c/ab/h2/debug/build/incremental"
+check "disk guard: the rest of a cache stays" 0 test -d "$c/ab/h1/sim/deps"
+check "disk guard: a cache a live process holds keeps its incremental" 0 test -d "$c/cd/h3/sim/incremental"
+check "disk guard: enough freed by step 1, out-prune not run" 0 test -d "$m/out/area/old-runs"
+kill "$hp" 2>/dev/null
+DF_MARK=$m/out/area/old-runs
+check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
 exit $bad

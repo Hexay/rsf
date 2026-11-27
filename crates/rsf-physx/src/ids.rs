@@ -75,6 +75,7 @@ mod tests {
 
     #[test]
     fn forced_ids_stay_apart_from_unforced() {
+        let _one = crate::one_world();
         let mut w = World::new(&SceneCfg::default()).unwrap();
         w.rigid_base(UNFORCED_BASE);
         let shape = [Shape::new(Shape::BOX, 0.5, 0.5, 0.5)];
