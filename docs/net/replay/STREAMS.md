@@ -4,7 +4,8 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
 ## Draw log (`+rsf.randlog`, `replay randdiff`)
 
 Every `rand::` draw of ours goes to `+rsf.randlog <path>` in rand.jsonl's shape plus `gen`
-(`pin`/`sim`/`cursor`), `n`, `call`, `frame`, `at` (caller file:line) and, with
+(`pin`/`sim`/`cursor`), `n`, `call`, `frame`, `at` (caller file:line), `tag` (the scope: a Gen2
+animal's net id, a loot container's) and, with
 `+rsf.randstack N`, `stack`/`sys` (record format: `crates/rsf-server/src/rand/log.rs`). `regress
 run` always writes `last-<pid>/randlog.jsonl` (~1 MB per window).
 
@@ -19,7 +20,9 @@ replay randdiff <vanilla rand.jsonl | dir> <ours replay out dir>       # port ga
   Use it first when regress entries move after a change: run the entries with the baseline
   binary and the new one, then randdiff the two `last-<pid>` dirs.
 - **vs vanilla** uses the replay's `pins.json` `draws` (exactly the calls ours had) and reports per
-  recorded site the first call ours never opened (`Missing`), drew less of (`Incomplete`), drew
+  recorded site (each vanilla call paired with ours' first draw on its state path; calls of an
+  entity vanilla draws for at a site ours draws scoped (a Gen2 animal) that no ours `tag` names
+  are skipped at every site and counted) the first call ours never opened (`Missing`), drew less of (`Incomplete`), drew
   > `--tol` (0.25 s) off vanilla's time (`Moved`, after the median offset), or ran past (`Extra`);
   plus the unrecorded sites ours draws only unpinned (port gaps where vanilla's draws aren't ours).
 - `DoTick/<Type.Method>` sites: InvokeRandomized's ±random jitter of an IOEntity's repeat

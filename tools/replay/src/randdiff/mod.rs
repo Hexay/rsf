@@ -46,6 +46,8 @@ pub struct Rec {
     pub sys: Option<String>,
     /// Lockstep's fill key when not the site (a DoTick jitter draw's invoke).
     pub key: Option<String>,
+    /// Ours: the draw's scope tag (a Gen2 animal's net id, vanilla's `ent`; rsf-server `rand::log`).
+    pub tag: Option<u64>,
 }
 
 impl Rec {
