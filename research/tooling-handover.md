@@ -47,6 +47,7 @@ master 65dbb34ec + fix-randlog-ent. The first parting is never an animal site:
 | `HeldEntity.Save`, `BaseProjectile.Save`, `ResourceEntity.Save` (createdThisFrame) | rsre marks `BaseNetworkable::creationFrame` `Saved` (a Save reads it; `tools/rsre/Packet/FieldFacts.cs` Saved()), but only the `!forDisk` bool is saved, so the probe never records the frame; vanilla's msg has field 100 = true | `*.Save state creationFrame` in include.txt (the bench setter exists, `vector/fields.rs`), recapture those fns |
 | `OvergrazedArea.IsOvergrazed` (ret true, ours false) | `DepletedArea.GetAtPosition` reads the static `DepletedGrid`; no root captures it, so `pre` has no nodes | a `roots` / `graph` include for DepletedGrid's areas, recapture |
 | `OvergrazedArea.MarkOvergrazed` (ret = vanilla's net id, ours 1031) | the ret is vanilla's next `Net.sv` id, which no vector records | record the next id as a static (and seed ours' allocator from it), or compare a spawned ret by prefab |
+| `BaseCorpse.ResetRemovalTime` r2#106086/7, r2#1417481/2 (corpse.parentID) | the pre save holds `corpse.parentID` of the dying animal (alive until its 0.5 s Kill), which is no graph node, so ours' Save drops it (`combat/corpse.rs` save: parent not in NetIndex) | `BaseCorpse.* graph parentEnt` in include.txt, recapture |
 
 ## Parked (hunt tooling; pick up only for a merge-blocking regression)
 
