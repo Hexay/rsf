@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::{STORE, lease, rundir};
+use super::{STORE, lease, rmguard, rundir};
 
 pub const DEFAULT_KEEP: usize = 3;
 
@@ -34,8 +34,7 @@ fn prune_entry(dir: &Path, keep: usize, now: SystemTime, alive: fn(u32) -> bool)
             continue;
         }
         for p in paths {
-            let r = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
-            removed += usize::from(r.is_ok());
+            removed += usize::from(rmguard::remove(&p).is_ok());
         }
     }
     removed

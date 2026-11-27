@@ -36,7 +36,7 @@ fn ai_args(map: &str, dir: &std::path::Path, last: &std::path::Path) -> String {
 pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outcome, PathBuf), String> {
     let dir = entry::store(name);
     let last = dir.join(rundir::name(tag));
-    _ = std::fs::remove_dir_all(&last);
+    _ = super::rmguard::remove(&last);
     std::fs::create_dir_all(&last).map_err(|err| format!("{}: {err}", last.display()))?;
     super::lease::take(&last)?;
     let mut mods: String = e.replay.moderators.iter().map(|id| format!("+moderatorid {id} ")).collect();

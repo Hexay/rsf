@@ -25,6 +25,7 @@ mod lease;
 mod outcome;
 mod pin;
 mod prune;
+mod rmguard;
 mod run;
 pub mod rundir;
 mod sendcount;
