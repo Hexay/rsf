@@ -47,7 +47,7 @@ impl Live<'_> {
 
     /// `Time.realtimeSinceStartup`.
     pub fn rt(&self) -> f32 {
-        crate::sim::real_time(self.w, self.now())
+        crate::sim::realtime(self.w)
     }
 
     pub fn ent(&self, id: u64) -> Option<Entity> {

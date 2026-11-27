@@ -204,11 +204,7 @@ impl PatrolHeli {
 
 const UPDATE_WIND: &str = "PatrolHelicopterAI.UpdateWind";
 
-/// `Time.realtimeSinceStartup`.
-pub(crate) fn realtime(world: &World) -> f32 {
-    let skew = world.get_resource::<crate::sim::RealTimeSkew>().map_or(0.0, |s| s.0);
-    (f64::from(crate::determinism::start::time(world)) + f64::from(skew)) as f32
-}
+pub(crate) use crate::sim::realtime;
 
 pub fn install(world: &mut World) {
     data::install(world);
