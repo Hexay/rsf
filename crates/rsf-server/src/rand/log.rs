@@ -6,6 +6,8 @@
 //!   `cursor` (vanilla's stream after the last recorded draw), `shared` (lockstep's one Unity
 //!   stream, `rand::shared`; `key` = its fill key when not the site);
 //! - `n` draws taken, `i` the record's index in the run, `frame`, `at` (the caller, file:line);
+//! - `tag`: the draw's [`with_scope`](super::with_scope) tag when set (a Gen2 animal's net id,
+//!   rand.jsonl's `ent`; a loot container's);
 //! - with `+rsf.randstack N`: `stack`, the innermost run of rsf_server frames outside `rand` (at
 //!   most N), and `sys`, the outermost of them (the system or command that drew).
 //!
@@ -135,6 +137,9 @@ pub fn record_keyed(world: &World, site: &str, key: Option<&str>, src: Gen, s0: 
     }
     if let Some(k) = key {
         rec["key"] = k.into();
+    }
+    if let Some(tag) = world.get_resource::<super::Draws>().map(|d| d.scope).filter(|&t| t != 0) {
+        rec["tag"] = tag.into();
     }
     if o.stack > 0 {
         let (stack, sys) = stack(o.stack);

@@ -25,6 +25,7 @@ git config merge.regress.driver >/dev/null || {
   exit 2
 }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
+tools/disk-guard.sh 30 || exit
 # merges jump the build/gate queues and stay local: the warm local target beats a remote slot (tools/locked.sh)
 export LOCK_PRIO=1 REMOTE_SLOTS=0
 # run dirs outlive other runs' prunes until the byte hashes are taken (regress/lease.rs)
@@ -226,7 +227,7 @@ fi
 
 # Byte ratchet: every entry's output digests against the nearest earlier wave's on master (MERGING.md § Byte ratchet)
 mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
-rm -rf "${log:?}/hashes"
+tools/rm-out.sh "${log:?}/hashes"
 tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}"
 tools/ab-bytes.sh --seed "$bin" "${vlogs[@]}" >"$log/ab-seed.txt" 2>&1 || true
 if prev=$(tools/wave-hashes.sh prev "$base"); then
@@ -244,8 +245,8 @@ if [ ${#fails[@]} -eq 0 ]; then
   git add data/regress
   git diff --cached --quiet || git commit -q -m "regress: ratchet after merge wave (${merged[*]})"
   h=$(git rev-parse HEAD)
-  mkdir -p out/wave-hashes && rm -rf "out/wave-hashes/${h:?}" && cp -r "$log/hashes" "out/wave-hashes/.$h.$$" && mv -T "out/wave-hashes/.$h.$$" "out/wave-hashes/$h"
-  ls -dt out/wave-hashes/*/ | tail -n +201 | xargs -r rm -rf
+  mkdir -p out/wave-hashes && tools/rm-out.sh "out/wave-hashes/${h:?}" && cp -r "$log/hashes" "out/wave-hashes/.$h.$$" && mv -T "out/wave-hashes/.$h.$$" "out/wave-hashes/$h"
+  ls -dt out/wave-hashes/*/ | tail -n +201 | sed 's#/$##' | xargs -r tools/rm-out.sh
   # the vector baseline later fixgates compare against (crates/rsf-server/tests/vectors.rs RSF_VECTORS_BASELINE)
   vs=$(sed -n 's/^gate .* → //p' "$log/build.txt" | head -n 1)/vectors.json
   [ -n "$test" ] && [ -s "$vs" ] && mkdir -p out/vectors-baseline &&

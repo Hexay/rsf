@@ -22,6 +22,8 @@
 # at its old place. Merge yield rules hold for local slots only: remote builds cost the devbox no CPU
 # or memory, so during a merge any remote-capable waiter (not just the queue head) may take one.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
+# Every call refreshes the 5-min top-level census of out/ (tools/out-census.sh).
+# build/heavy/gate first run tools/disk-guard.sh 15 (prune under 15 GB free; exit 73 under 10 GB, RSF_DISK_OK=1 overrides).
 # Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -67,7 +69,14 @@ locks=()
 for r in "${rels[@]}"; do
   locks+=("$base/$r")
   mkdir -p "$(dirname "$base/$r")" && touch "$base/$r" || exit 2
+  # a killed holder leaves its <lock>.<pid>.got stamp behind
+  for f in "$base/$r".*.got; do
+    [ -e "$f" ] || continue
+    p=${f%.got}
+    kill -0 "${p##*.}" 2>/dev/null || rm -f "$f"
+  done
 done
+[ -x "$root/tools/out-census.sh" ] && "$root/tools/out-census.sh" "$base/out" 2>/dev/null
 # remote slots: see the header
 export REMOTE_SLOTS=${REMOTE_SLOTS:-2}
 rlocks=() rall=() cargo_args=() remote_ok=
@@ -76,7 +85,9 @@ if [ "$name" = build ]; then
   c=("$@")
   [ "${c[0]}" = nice ] && { c=("${c[@]:1}"); [ "${c[0]:-}" = -n ] && c=("${c[@]:2}"); }
   case ${c[0]:-}/${c[1]:-} in
-    cargo/build | cargo/test | cargo/check | cargo/clippy | cargo/doc) cargo_args=("${c[@]:1}") remote_ok=1 ;;
+    # an own --message-format stays local: remote-build.sh adds json-render-diagnostics (cargo rejects two)
+    cargo/build | cargo/test | cargo/check | cargo/clippy | cargo/doc)
+      [[ " ${c[*]} " == *" --message-format"* ]] || { cargo_args=("${c[@]:1}") remote_ok=1; } ;;
     *) [ -n "${LOCK_REMOTE_OK:-}" ] && remote_ok=1 ;;
   esac
   [ -n "$remote_ok" ] && rlocks=("${rall[@]}")
@@ -142,6 +153,7 @@ for l in "${rall[@]}"; do
     fi
   done
 done
+case $name in build | heavy | gate) "$root/tools/disk-guard.sh" 15 || exit ;; esac
 
 # Ticket queue instead of one blocking flock per slot: a blocking flock waits on the slot it picked
 # even after another frees. Ticket = <prio>.<ns>.<pid>; dead pids' tickets are dropped.
@@ -162,8 +174,15 @@ lane_head() {
 }
 
 t0=$(date +%s)
+# out/.locks.log: a `got` line when the slot is taken (`got <name> <t0> locker=<this pid> <got> flock=<pid> pid=<cmd pid>
+# <tree> <cmd>`: an unlogged holder, 2026-11-27's pid 1285734, stays nameable), then one line per finished hold
+# (`<name> <t0> <got> <end> rc=N <tree> <cmd>`): requested, acquired, released (epoch s)
+ll=$base/out/.locks.log
+tree=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 (
-  while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1; do
+  # killing the subshell alone orphans its sleep, which keeps the caller's cwd (a false holder to out-prune)
+  trap 'kill "$s" 2>/dev/null; exit 0' TERM
+  while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1 & s=$!; wait "$s"; do
     [ -e "$ticket" ] || exit 0
     ahead=0
     for f in "$queue"/*; do [ "$f" \< "$ticket" ] && ahead=$((ahead + 1)); done
@@ -186,8 +205,6 @@ t0=$(date +%s)
 ) </dev/null >&2 &
 reporter=$!
 disown
-# one line per hold in out/.locks.log: requested, acquired, released (epoch s), wait/hold measurable
-ll=$base/out/.locks.log
 got=
 rc=1
 while [ -z "$got" ]; do
@@ -216,8 +233,10 @@ while [ -z "$got" ]; do
     cmd=("$@") y=$yield
     case $l in */.rbuild*) remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= ;; esac
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
-    flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; date +%s >"$0"; rm -f "$3"; shift 3; exec "$@"' \
-      "$l.$$.got" "$y" "$0" "$ticket" "${cmd[@]}"
+    rt=; case $l in */.rbuild*) rt='[remote] ' ;; esac
+    flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
+      printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3"; shift 6; exec "$@"' \
+      "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$(echo "$*" | cut -c1-120)" "${cmd[@]}"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }
   done
@@ -233,6 +252,6 @@ while [ -z "$got" ]; do
 done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
-  "$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" "$(case $got in */.rbuild*) printf '[remote] ' ;; esac; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+  "$tree" "$(case $got in */.rbuild*) printf '[remote] ' ;; esac; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
 rm -f "$got.$$.got"
 exit $rc

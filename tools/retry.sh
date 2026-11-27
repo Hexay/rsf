@@ -42,7 +42,7 @@ if [ -z "$run" ] || [ ! -f "$run/report.json" ]; then
   tail -n 10 "$cur.run.log"
   exit 2
 fi
-rm -rf "${prev:?}"
+tools/rm-out.sh "${prev:?}"
 [ -d "$cur" ] && mv "$cur" "$prev"
 mv "$run" "$cur"
 [ -f "$run.log" ] && mv "$run.log" "$cur.log"

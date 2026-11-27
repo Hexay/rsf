@@ -25,7 +25,7 @@ for pair in "$o-a $o-b" "$farm/$s/det-$tag-a $farm/$s/det-$tag-b"; do
   fi
 done
 if [ $fail = 0 ]; then
-  rm -rf $o-a $o-b $o-a.txt $o-b.txt $farm/$s/det-$tag-a $farm/$s/det-$tag-b $farm/$s/det-$tag-a.log $farm/$s/det-$tag-b.log
+  tools/rm-out.sh $o-a $o-b $o-a.txt $o-b.txt $farm/$s/det-$tag-a $farm/$s/det-$tag-b $farm/$s/det-$tag-a.log $farm/$s/det-$tag-b.log
   echo "determinism: identical (corpus 10-24 #1, botfarm batch-3 $s)"
 else
   echo "determinism: FAILED — outputs kept in $o-{a,b} and $farm/$s/det-$tag-{a,b}"
