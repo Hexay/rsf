@@ -40,7 +40,7 @@ pub fn pins(views: &[View]) -> Value {
         let mut shown: HashMap<u64, (bool, u32)> = HashMap::new();
         for p in v.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t <= v.to) {
             let early = p.t <= v.from;
-            match &p.packet {
+            match p.packet(){
                 Some(Packet::Entities(e)) => {
                     if let Some(n) = &e.entity.base_networkable {
                         shown.entry(n.uid.0).or_insert((early, n.group)).1 = n.group;

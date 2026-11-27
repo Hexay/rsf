@@ -34,7 +34,7 @@ pub fn impacts(plan: &Plan, life: &Life, names: &Names) -> Vec<Impact> {
     // Signals after the life's end count: a death drop lands after it.
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient);
     for p in server {
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) if p.t < life.end => {
                 let Some(n) = &e.entity.base_networkable else { continue };
                 if n.uid.0 <= max_uid {

@@ -98,24 +98,44 @@ pub fn diff<'a>(vanilla: &'a Log, ours: &'a Log, pins: &Path, tol: f64) -> Resul
     outer.iter().for_each(|r| when.entry((r.site.as_str(), r.s0, r.s1)).or_default().push_back(r.t));
     let mut by_call: HashMap<(&str, usize), Vec<&Rec>> = HashMap::new();
     let mut sims: HashMap<&str, Vec<&Rec>> = HashMap::new();
+    let mut opened: HashMap<(&str, State), &Rec> = HashMap::new();
     let mut reached: HashSet<State> = HashSet::new();
     for r in &ours.recs {
         match (r.source(), r.call) {
             ("pin", Some(c)) => {
                 by_call.entry((r.site.as_str(), c)).or_default().push(r);
+                opened.entry((r.site.as_str(), r.s0)).or_insert(r);
+                reached.insert(r.s1);
+            }
+            // an unrecorded site's draw inside a pinned call (entry_pins::Forced::draw) carries the stream on
+            ("cursor", _) => {
                 reached.insert(r.s1);
             }
             ("sim", _) => sims.entry(r.site.as_str()).or_default().push(r),
             _ => {}
         }
     }
+    // Ours' first record of call k: the earliest state on its path ours drew from (entry pins take
+    // a site's calls in state-entry order, not k's; the cursor may open a call mid-way).
+    let ours_call = |site: &str, k: usize| -> Option<&Rec> {
+        let (s0, s1) = calls.get(site)?.get(k)?;
+        let mut g = rsf_server::rand::UnityRandom::from_state(*s0);
+        (0..steps(*s0, *s1)).find_map(|_| {
+            let hit = opened.get(&(site, g.s)).copied();
+            g.next_u32();
+            hit
+        })
+    };
     let vt = |site: &str, k: usize| -> Option<f64> {
         let (s0, s1) = calls.get(site)?.get(k)?;
         when.get(&(site, *s0, *s1)).and_then(|q| q.front().copied())
     };
     // Median of per-site medians: one site with many shifted calls (startup loot) must not set it.
     let mut per_site: BTreeMap<&str, Vec<f64>> = BTreeMap::new();
-    by_call.iter().filter_map(|(&(s, k), rs)| Some((s, rs[0].t - vt(s, k)?))).for_each(|(s, d)| per_site.entry(s).or_default().push(d));
+    for (site, list) in &calls {
+        let d = (0..list.len()).filter_map(|k| Some(ours_call(site, k)?.t - vt(site, k)?));
+        d.for_each(|d| per_site.entry(site.as_str()).or_default().push(d));
+    }
     let offset = median(per_site.into_values().filter_map(median).collect());
     let off = offset.unwrap_or(0.0);
     let mut rows = Vec::new();
@@ -132,12 +152,10 @@ pub fn diff<'a>(vanilla: &'a Log, ours: &'a Log, pins: &Path, tol: f64) -> Resul
                 vanilla_n: Some(steps(*s0, *s1)),
                 ours: ours.cloned(),
             };
-            let m = match by_call.get(&(site.as_str(), k)) {
+            let m = match ours_call(site, k) {
                 None => Some(mk(Kind::Missing, at_v.unwrap_or(f64::MAX), None)),
-                Some(rs) if !reached.contains(s1) => Some(mk(Kind::Incomplete, rs[0].t, Some(rs[0]))),
-                Some(rs) => at_v
-                    .filter(|v| (rs[0].t - v).abs() > tol)
-                    .map(|v| mk(Kind::Moved(rs[0].t - v), rs[0].t.min(v), Some(rs[0]))),
+                Some(r) if !reached.contains(s1) => Some(mk(Kind::Incomplete, r.t, Some(r))),
+                Some(r) => at_v.filter(|v| (r.t - v).abs() > tol).map(|v| mk(Kind::Moved(r.t - v), r.t.min(v), Some(r))),
             };
             if m.is_some() {
                 first = m;

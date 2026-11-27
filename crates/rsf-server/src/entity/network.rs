@@ -32,26 +32,40 @@ type MovedPlayer = (
     Option<&'static PendingGroupUpdate>,
 );
 
-/// A scheduled `UpdateNetworkGroup` invoke, due at `at` sim seconds. `calling` is
-/// `isCallingUpdateNetworkGroup`: a direct `UpdateNetworkGroup` clears it without cancelling the
+/// `isCallingUpdateNetworkGroup` (`calling`) for every entity, and its invoke's due time `at` when
+/// `update_network_groups` runs it; `None`: a lockstep sender's, whose invoke is `InvokeHandler`'s
+/// (`position_net`). A direct `UpdateNetworkGroup` clears `calling` without cancelling the
 /// invoke, so the next move reschedules it (`Invoke` of a queued action replaces its time).
 #[derive(Component, Debug)]
 pub struct PendingGroupUpdate {
-    pub at: f32,
+    pub at: Option<f32>,
     pub calling: bool,
 }
 
-impl PendingGroupUpdate {
-    fn scheduled(pending: Option<&Self>) -> bool {
-        pending.is_some_and(|p| p.calling)
-    }
+/// `isCallingUpdateNetworkGroup`.
+pub fn is_calling_update_network_group(world: &World, e: Entity) -> bool {
+    calling(world.get::<PendingGroupUpdate>(e))
+}
+
+fn calling(p: Option<&PendingGroupUpdate>) -> bool {
+    p.is_some_and(|p| p.calling)
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup
 #[crate::probe::hit]
 pub fn try_schedule_group_update(ent: &mut EntityWorldMut, now: f32) {
-    if !PendingGroupUpdate::scheduled(ent.get::<PendingGroupUpdate>()) {
-        ent.insert(PendingGroupUpdate { at: now + GROUP_UPDATE_DELAY, calling: true });
+    if !calling(ent.get::<PendingGroupUpdate>()) {
+        ent.insert(PendingGroupUpdate { at: Some(now + GROUP_UPDATE_DELAY), calling: true });
+    }
+}
+
+/// A lockstep sender's `isCallingUpdateNetworkGroup = true` beside its `InvokeHandler` invoke (`position_net`).
+pub fn set_calling_invoked(world: &mut World, e: Entity) {
+    match world.get_mut::<PendingGroupUpdate>(e) {
+        Some(mut p) => p.calling = true,
+        None => {
+            world.entity_mut(e).insert(PendingGroupUpdate { at: None, calling: true });
+        }
     }
 }
 
@@ -68,7 +82,7 @@ pub fn update_network_groups(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let reach = now + super::group_pins::GUARD;
     let mut due: Vec<(Entity, u64, f32)> = super::net_cached::with_query::<(Entity, &PendingGroupUpdate, &Networkable), (), _>(world, |q, w| {
-        q.iter(w).filter(|(_, p, _)| p.at <= reach).map(|(e, p, n)| (e, n.id.0, p.at)).collect()
+        q.iter(w).filter_map(|(e, p, n)| p.at.filter(|&at| at <= reach).map(|at| (e, n.id.0, at))).collect()
     });
     due.sort_by_key(|&(_, id, _)| id);
     for (e, _, at) in due {
@@ -208,9 +222,9 @@ pub fn send_network_positions(
     moved.sort_by_key(|(_, n, _, _, _)| n.id);
     for (e, net, tf, p, pending) in moved {
         commands.entity(e).remove::<PositionDirty>();
-        if !PendingGroupUpdate::scheduled(pending) {
+        if !calling(pending) {
             commands.entity(e).insert(PendingGroupUpdate {
-                at: time.seconds() + GROUP_UPDATE_DELAY,
+                at: Some(time.seconds() + GROUP_UPDATE_DELAY),
                 calling: true,
             });
         }

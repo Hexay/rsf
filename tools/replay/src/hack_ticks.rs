@@ -18,7 +18,7 @@ const SAME_RUN: f64 = 0.1;
 pub fn hack_ticks(plan: &Plan, names: &Names, origin: f64) -> BTreeMap<String, Vec<f64>> {
     let mut out: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        let Some(Packet::RpcMessage(r)) = &p.packet else { continue };
+        let Some(Packet::RpcMessage(r)) = p.packet()else { continue };
         if names.get(r.name_id) != "updatehackprogress" || r.args.get(..4).is_none_or(|a| a == [0; 4]) {
             continue;
         }

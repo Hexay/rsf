@@ -102,7 +102,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
         if p.t > life.end + RESPONSE_TAIL {
             break;
         }
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(msg)) => {
                 let e = &msg.entity;
                 let (Some(n), Some(_)) = (&e.base_networkable, e.base_entity.as_deref()) else { continue };

@@ -37,7 +37,7 @@ fn fresh_items(s: &Session, names: &Names) -> HashSet<u64> {
     let mut spawned: HashMap<u64, f64> = HashMap::new();
     let mut fresh = HashSet::new();
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) => {
                 if let Some(n) = &e.entity.base_networkable {
                     spawned.entry(n.uid.0).or_insert(p.t);
@@ -131,12 +131,12 @@ pub fn collect(s: &Session, names: &Names) -> Events {
     let fresh = fresh_items(s, names);
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         let mut ev = |kind: String, entity: u64| events.push(Event { t: p.t, kind, entity, dist: 0.0 });
-        if let Some(Packet::EntityPosition(e)) = &p.packet
+        if let Some(Packet::EntityPosition(e)) = p.packet()
             && let Some(at) = placed.get_mut(&e.id)
         {
             at.0 = [e.position.x, e.position.y, e.position.z];
         }
-        match &p.packet {
+        match p.packet(){
             Some(Packet::EntityPosition(e)) if Some(e.id) == own => {
                 own_pos = [e.position.x, e.position.y, e.position.z];
             }

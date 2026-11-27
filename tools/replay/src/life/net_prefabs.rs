@@ -11,7 +11,7 @@ use crate::plan::Plan;
 /// First snapshot's prefab per uid (a server run never reuses an id).
 pub fn net_prefabs(plan: &Plan, out: &mut BTreeMap<u64, u32>) {
     for p in &plan.session.packets {
-        if let Some(Packet::Entities(e)) = &p.packet
+        if let Some(Packet::Entities(e)) = p.packet()
             && let Some(n) = &e.entity.base_networkable
         {
             out.entry(n.uid.0).or_insert(n.prefab_id);

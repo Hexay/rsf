@@ -15,7 +15,6 @@ use crate::entity::player::{Player, life};
 use crate::entity::player_flags::is_sleeping;
 use crate::entity::Networkable;
 use crate::math::Vec3;
-use crate::sim::SimTime;
 
 /// `relationshipmanager.seendistance`.
 pub(super) const SEEN_DISTANCE: f32 = 10.0;
@@ -39,7 +38,7 @@ pub fn update_queue(world: &mut World) {
     if let Some(runs) = crate::clocks::relation_runs(world) {
         return recorded_runs(world, runs);
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let first = first_age(world, now);
     let realtime = crate::sim::real_time(world, now);
     for p in subscribers_in_order(world) {
@@ -59,7 +58,7 @@ pub fn update_queue(world: &mut World) {
 /// player's phase are vanilla's; with its writes recorded (`seen`), who it saw and their
 /// `lastSeenTime` are too (`pairs`), else its realtime.
 fn recorded_runs(world: &mut World, runs: Vec<(u64, crate::clocks::pins::Tick)>) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let realtime = crate::sim::real_time(world, now);
     for (user, tick) in runs {
         let Some(dt) = tick.dt() else { continue };
@@ -161,7 +160,8 @@ pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity,
         return;
     }
     super::contacts::get_relations(world, owner, userid);
-    let now = world.resource::<SimTime>().seconds();
+    // `lastMugshotTime` is realtime, not `Time.time`
+    let now = crate::sim::real_time(world, crate::determinism::start::time(world));
     let r = {
         let mut c = world.resource_mut::<Contacts>();
         let r = c.relation(owner, userid, None);

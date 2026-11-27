@@ -13,7 +13,7 @@ pub fn spawn_ids(plan: &Plan, life: &Life) -> Vec<(f64, String, u64)> {
     let mut pending: VecDeque<(f64, String)> = VecDeque::new();
     let mut out = Vec::new();
     for p in plan.session.packets.iter().filter(|p| p.t >= life.finish_loading && p.t < life.end) {
-        match (&p.packet, p.dir) {
+        match (p.packet(), p.dir) {
             (Some(Packet::ConsoleCommandC2S(c)), Direction::ClientToServer) => {
                 let line = c.0.trim();
                 let (cmd, args) = line.split_once(char::is_whitespace).unwrap_or((line, ""));

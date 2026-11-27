@@ -8,6 +8,7 @@
 
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use std::sync::Arc;
 
 use rsf_net::tap::{self, Record};
 use rsf_net::{Direction, Packet};
@@ -23,7 +24,8 @@ pub struct Pkt {
     /// A client packet's bytes (the replay resends them); empty for server sends, which are
     /// most of a capture and only read decoded.
     pub raw: Vec<u8>,
-    pub packet: Option<Packet>,
+    /// Shared with every other session cut from the same [`decode_all`] (one decode per line).
+    pub decoded: Option<Arc<Packet>>,
     pub shared: bool,
     pub label: String,
     /// A server send the tap logged with no recipient (`global` only): e.g. an owner RPC of an NPC.
@@ -37,6 +39,12 @@ pub struct Pkt {
     /// The line's connection (`tap::Record::conn`): a single-recipient server send's recipient,
     /// a broadcast's first one.
     pub conn: u64,
+}
+
+impl Pkt {
+    pub fn packet(&self) -> Option<&Packet> {
+        self.decoded.as_deref()
+    }
 }
 
 pub struct Session {
@@ -153,11 +161,29 @@ pub fn player_sessions(recs: &[Record]) -> Vec<(u64, f64, f64)> {
 }
 
 pub fn select(recs: &[Record], which: Select, names: &Names) -> Result<Session, String> {
-    select_shared(recs, which, names, Shared::Alone)
+    cut(recs, which, names, Shared::Alone, |_, r| decode(r))
 }
 
-/// `select`, attributing recipient-less multi-recipient lines per `mode`.
-pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared) -> Result<Session, String> {
+/// `select`, attributing recipient-less multi-recipient lines per `mode`, with `decoded` = [`decode_all`]`(recs)`.
+pub fn select_shared(recs: &[Record], decoded: &[Option<Arc<Packet>>], which: Select, names: &Names, mode: Shared) -> Result<Session, String> {
+    cut(recs, which, names, mode, |i, _| decoded.get(i).cloned().flatten())
+}
+
+/// Each line's decoded packet (`None`: it doesn't decode), for sessions that share them.
+pub fn decode_all(recs: &[Record]) -> Vec<Option<Arc<Packet>>> {
+    recs.iter().map(decode).collect()
+}
+
+fn direction(r: &Record) -> Direction {
+    if r.dir == "in" { Direction::ClientToServer } else { Direction::ServerToClient }
+}
+
+fn decode(r: &Record) -> Option<Arc<Packet>> {
+    Packet::decode(direction(r), &r.raw).ok().map(Arc::new)
+}
+
+/// The session `which`; `decode(i, recs[i])` gives line i's packet.
+fn cut(recs: &[Record], which: Select, names: &Names, mode: Shared, decode: impl Fn(usize, &Record) -> Option<Arc<Packet>>) -> Result<Session, String> {
     let sessions = player_sessions(recs);
     let found = match which {
         Select::Index(i) => sessions.get(i),
@@ -178,7 +204,7 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
         notes.push("another player session overlaps: shared broadcasts not attributed".into());
     }
     let mut packets = Vec::new();
-    for r in recs {
+    for (i, r) in recs.iter().enumerate() {
         let listed = r.conns.contains(&conn);
         let mine = (r.conn == conn && !r.fake) || listed;
         let unlisted = r.conns.is_empty() && r.to >= 2 && r.t >= start && r.t <= end;
@@ -191,17 +217,13 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
         if !(mine || shared) {
             continue;
         }
-        let dir = if r.dir == "in" {
-            Direction::ClientToServer
-        } else {
-            Direction::ServerToClient
-        };
+        let dir = direction(r);
         packets.push(Pkt {
             t: r.t - start,
             dir,
             ty: r.ty.clone(),
             len: r.raw.len(),
-            packet: Packet::decode(dir, &r.raw).ok(),
+            decoded: decode(i, r),
             raw: client_raw(dir, &r.raw),
             shared,
             label: String::new(),
@@ -214,7 +236,7 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
     }
     let userid = packets
         .iter()
-        .find_map(|p| match &p.packet {
+        .find_map(|p| match p.packet() {
             Some(Packet::GiveUserInformation(g)) => Some(g.userid),
             _ => None,
         })
@@ -239,7 +261,7 @@ pub fn select_shared(recs: &[Record], which: Select, names: &Names, mode: Shared
 pub fn users(packets: &[Pkt]) -> std::collections::HashMap<u64, u64> {
     packets
         .iter()
-        .filter_map(|p| match &p.packet {
+        .filter_map(|p| match p.packet() {
             Some(Packet::GiveUserInformation(g)) if p.dir == Direction::ClientToServer => Some((p.conn, g.userid)),
             _ => None,
         })
@@ -252,19 +274,20 @@ fn client_raw(dir: Direction, raw: &[u8]) -> Vec<u8> {
 
 /// Every line of the capture as one stream, from its first line: what the server sent anyone
 /// (each send once: the tap writes a broadcast under its first recipient) and every client's
-/// packets. No own player.
-pub fn global(recs: &[Record], names: &Names) -> Session {
+/// packets. No own player. `decoded` = [`decode_all`]`(recs)`.
+pub fn global(recs: &[Record], decoded: &[Option<Arc<Packet>>], names: &Names) -> Session {
     let start = recs.first().map_or(0.0, |r| r.t);
     let packets = recs
         .iter()
-        .map(|r| {
-            let dir = if r.dir == "in" { Direction::ClientToServer } else { Direction::ServerToClient };
+        .enumerate()
+        .map(|(i, r)| {
+            let dir = direction(r);
             let mut p = Pkt {
                 t: r.t - start,
                 dir,
                 ty: r.ty.clone(),
                 len: r.raw.len(),
-                packet: Packet::decode(dir, &r.raw).ok(),
+                decoded: decoded.get(i).cloned().flatten(),
                 raw: client_raw(dir, &r.raw),
                 shared: r.to >= 2,
                 label: String::new(),
@@ -282,7 +305,7 @@ pub fn global(recs: &[Record], names: &Names) -> Session {
 }
 
 fn own_entity_id(p: &Pkt, userid: u64) -> Option<u64> {
-    match &p.packet {
+    match p.packet() {
         Some(Packet::Entities(e)) => {
             let bp = e.entity.base_player.as_ref()?;
             // Metabolism is owner-only: a dead sleeper of an earlier session shares the userid.
@@ -299,7 +322,7 @@ fn label(p: &Pkt, own: Option<u64>, names: &Names) -> String {
         Direction::ClientToServer => "in",
     };
     let whose = |id: u64| if Some(id) == own { "own" } else { "other" };
-    let detail = match &p.packet {
+    let detail = match p.packet() {
         Some(Packet::Entities(e)) => {
             let id = e.entity.base_networkable.as_ref().map_or(0, |n| n.uid.0);
             format!("({})", whose(id))

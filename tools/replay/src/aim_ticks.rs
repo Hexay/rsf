@@ -55,14 +55,14 @@ pub fn sends(recs: &[Rec], plan: &Plan, life: &Life, names: &Names) -> BTreeMap<
     let mut skipped: HashMap<u64, f64> = HashMap::new();
     let mut out: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        if let Some(Packet::Entities(e)) = &p.packet
+        if let Some(Packet::Entities(e)) = p.packet()
             && let Some(bp) = &e.entity.base_player
             && seat_of.insert(bp.userid, bp.mounted.0) != Some(bp.mounted.0)
             && bp.mounted.0 != 0
         {
             mounted_at.insert(bp.mounted.0, p.t);
         }
-        let Some(Packet::RpcMessage(m)) = &p.packet else { continue };
+        let Some(Packet::RpcMessage(m)) = p.packet()else { continue };
         if !names.get(m.name_id).eq_ignore_ascii_case("client_receiveaimdir") {
             continue;
         }
