@@ -99,7 +99,7 @@ Duplicate stores the binding has to pick between (each is one vanilla member our
 | member | ours | status |
 |---|---|---|
 | `isCallingUpdateNetworkGroup` (`TryScheduleUpdateNetworkGroup`, `TransformChanged`) | a player's `PendingGroupUpdate` (`entity/network.rs`) and everyone else's invoke (`entity/position_net.rs`); two `TransformChanged` ports | navwire unifies it; the binding splits players from the rest |
-| `Time.realtimeSinceStartup` | `events::heli::realtime` (f32) and `autoturret::realtime` (f64) | open |
+| `Time.realtimeSinceStartup` | `events::heli::realtime`, `fireball_merge::realtime`, the turret, vending and Gen2-brain envs | one fn, `sim::realtime` (`real_time` at `determinism::start::time`). `autoturret::realtime` is vanilla's other member, `realtimeSinceStartupAsDouble`. Open: `notify::contacts*` take `real_time` at `SimTime`, not at `Time.time` |
 | `BaseEntity.creatorEntity` | `CreatorEntity`, vehicles' owner entry, explosives', siege's `Creator` | open; the binding reads `CreatorEntity` |
 | `Time.time` | `determinism::start::time` (fixed-step and lockstep aware, what replays use) and `SimTime::seconds` | open; the binding reads `determinism::start::time`; the hand ports below read `SimTime::seconds` |
 | `Vector3Ex.Distance2D` | `rsf_unity::unity::distance_2d` (tagged) and `events::heli::flight::distance_2d` | same math today (f64-wide sqrt); the binding calls rsf-unity |

@@ -37,3 +37,9 @@ pub struct BootClock {
 pub fn real_time(world: &World, time: f32) -> f32 {
     time + world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0)
 }
+
+/// `Time.realtimeSinceStartup` now: at vanilla's `Time.time` (`determinism::start::time`). The one
+/// port of it; `autoturret::realtime` is the separate `realtimeSinceStartupAsDouble`.
+pub fn realtime(world: &World) -> f32 {
+    real_time(world, crate::determinism::start::time(world))
+}
