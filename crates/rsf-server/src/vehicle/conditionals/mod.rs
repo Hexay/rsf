@@ -142,7 +142,7 @@ pub fn conditional_active(c: &Conditional, me: Placed, look: Look, adjacent: &mu
 }
 
 pub(crate) fn health_fraction(world: &World, e: Entity) -> f32 {
-    let max = crate::clocks::decay::max_health(world, e);
+    let max = crate::combat::health_port::max_health(world, e);
     if max > 0.0 { crate::combat::state::health(world, e) / max } else { 0.0 }
 }
 
@@ -172,12 +172,27 @@ pub fn refresh_car(world: &mut World, car: Entity) {
         }
     }
     for (e, now) in changed {
-        // the body's shapes are the active state: an inactive conditional still holding some was active
-        for k in (0..now.active.len()).filter(|&k| !now.active[k]) {
-            crate::vehicle::car_sync::conditional_off(world, car, e, k);
-        }
+        let old = world.get::<ModuleConditionals>(e).map(|c| c.active.clone());
+        set_actives(world, car, e, old, &now.active);
         world.entity_mut(e).insert(now);
         crate::entity::colliders::move_colliders(world, e);
+    }
+}
+
+/// RefreshConditional's `SetActive` per conditional in index order, on the car body's shapes: off detaches, on
+/// re-attaches with each conditional's state as the loop has it (earlier ones new, later ones `old`; without `old`,
+/// a load, the new ones: nothing is detached yet). Off runs whatever `old` says: the body's shapes are the state.
+fn set_actives(world: &mut World, car: Entity, e: Entity, old: Option<Vec<bool>>, now: &[bool]) {
+    for k in 0..now.len() {
+        if !now[k] {
+            crate::vehicle::car_sync::conditional_off(world, car, e, k);
+        } else if old.as_ref().is_some_and(|o| o.get(k) == Some(&false)) {
+            let at = |j: u32| {
+                let j = j as usize;
+                if j <= k { now.get(j) } else { old.as_ref().and_then(|o| o.get(j)) }.copied().unwrap_or(true)
+            };
+            crate::vehicle::car_sync::conditional_on(world, car, e, k, &at);
+        }
     }
 }
 

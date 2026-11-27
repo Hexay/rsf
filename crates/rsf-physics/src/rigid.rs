@@ -113,6 +113,7 @@ pub mod body;
 pub mod bounds;
 pub mod closest;
 pub mod mass;
+pub mod mass_aabb;
 pub mod record;
 pub mod shape_pose;
 

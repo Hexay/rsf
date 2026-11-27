@@ -7,8 +7,9 @@
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
 # build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
-# install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) and the head takes whichever slot
-# frees first.
+# install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) in two lanes: the oldest waiter that
+# may use a local slot takes the next free local one, the oldest remote-capable waiter the next free
+# remote one, so a remote-only head (prepush, replay-at) no longer idles the local slots behind it.
 # build also has REMOTE_SLOTS (default 2: 3 swapped there, measured 2026-11-19) on buildbox, through
 # tools/remote-build.sh, while its probe (cached in out/.rbuild.state, 30 s up / 60 s down) passes.
 # Remote slots are overflow, tried after the local ones (RBUILD_PREFER=remote reverses that;
@@ -24,6 +25,14 @@
 # Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
+# Locks, queue and log live in the main checkout's out/, which every worktree's out symlinks to: a private
+# out/ (rf-gen2fsm-base, 2026-11-26) gave its builds private slots beside everyone else's. Outside git: $root.
+base=$root
+common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && base=$(dirname "$common")
+if [ -e "$root/out" ] && [ "$(realpath "$root/out")" != "$(realpath -m "$base/out")" ]; then
+  echo "locked.sh: $root/out is not the shared $base/out; its locks would be private. Replace it with a symlink: ln -s $base/out $root/out" >&2
+  exit 2
+fi
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-2}; i++)); do rels+=("out/.build$i.lock"); done ;;
   heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-1}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
@@ -39,7 +48,7 @@ name=$1; shift
 # (exit 75) and waits again.
 merging() {
   local f
-  for f in "$root"/out/regress/.merge-"$1".*; do
+  for f in "$base"/out/regress/.merge-"$1".*; do
     [ -e "$f" ] || continue
     kill -0 "${f##*.}" 2>/dev/null && return 0
     rm -f "$f"
@@ -47,6 +56,8 @@ merging() {
   return 1
 }
 [ "$name" = pending ] && { merging "${1:-pending}"; exit; }
+# replay `regress run` without it takes the one filtered slot at -j 1 (tools/replay/src/regress/slot.rs)
+if [ "$name" = gate ]; then export RSF_GATE_HELD=1; fi
 yield=
 if [ -z "${LOCK_PRIO:-}" ]; then
   case $name in build) yield=building ;; gate) yield=pending ;; esac
@@ -54,14 +65,14 @@ fi
 [ $# -gt 0 ] || { sed -n '3p' "$0" >&2; exit 2; }
 locks=()
 for r in "${rels[@]}"; do
-  locks+=("$root/$r")
-  mkdir -p "$(dirname "$root/$r")" && touch "$root/$r" || exit 2
+  locks+=("$base/$r")
+  mkdir -p "$(dirname "$base/$r")" && touch "$base/$r" || exit 2
 done
 # remote slots: see the header
 export REMOTE_SLOTS=${REMOTE_SLOTS:-2}
 rlocks=() rall=() cargo_args=() remote_ok=
 if [ "$name" = build ]; then
-  for ((i = 1; i <= REMOTE_SLOTS; i++)); do rall+=("$root/out/.rbuild$i.lock"); touch "${rall[-1]}" || exit 2; done
+  for ((i = 1; i <= REMOTE_SLOTS; i++)); do rall+=("$base/out/.rbuild$i.lock"); touch "${rall[-1]}" || exit 2; done
   c=("$@")
   [ "${c[0]}" = nice ] && { c=("${c[@]:1}"); [ "${c[0]:-}" = -n ] && c=("${c[@]:2}"); }
   case ${c[0]:-}/${c[1]:-} in
@@ -74,7 +85,7 @@ remote_cmd() {
   if [ ${#cargo_args[@]} -gt 0 ]; then cmd=("$root/tools/remote-build.sh" "${cargo_args[@]}"); else cmd=("$@"); fi
 }
 remote_up() {
-  local st=$root/out/.rbuild.state age
+  local st=$base/out/.rbuild.state age
   age=$(($(date +%s) - $(stat -c %Y "$st" 2>/dev/null || echo 0)))
   if [ "$age" -gt "$(grep -q '^up' "$st" 2>/dev/null && echo 30 || echo 60)" ]; then
     timeout 20 "$root/tools/remote-build.sh" --probe 2>/dev/null && echo up >"$st" || echo down probe >"$st"
@@ -134,17 +145,19 @@ done
 
 # Ticket queue instead of one blocking flock per slot: a blocking flock waits on the slot it picked
 # even after another frees. Ticket = <prio>.<ns>.<pid>; dead pids' tickets are dropped.
-queue=$root/out/.locks.queue/$name
+queue=$base/out/.locks.queue/$name
 mkdir -p "$queue" || exit 2
 ticket=$queue/$([ -n "${LOCK_PRIO:-}" ] && echo 0 || echo 1).$(date +%s%N).$$
 : >"$ticket" || exit 2
 trap 'rm -f "$ticket"' EXIT
-head_ticket() {
-  local f
+# A ticket's content is its lane: local, remote (remote-only while buildbox is up) or both; empty
+# (just written, or an older locked.sh) counts in both lanes.
+lane_head() {
+  local f other=$([ "$1" = local ] && echo remote || echo local)
   for f in "$queue"/*; do
     [ -e "$f" ] || continue
-    kill -0 "${f##*.}" 2>/dev/null && { echo "$f"; return; }
-    rm -f "$f"
+    kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
+    [ "$(cat "$f" 2>/dev/null)" = "$other" ] || { echo "$f"; return; }
   done
 }
 
@@ -155,7 +168,7 @@ t0=$(date +%s)
     ahead=0
     for f in "$queue"/*; do [ "$f" \< "$ticket" ] && ahead=$((ahead + 1)); done
     if [ -n "$yield" ] && merging "$yield"; then
-      echo "locked.sh: $name waiting $(($(date +%s) - t0)) s, $ahead ahead: yielding to a merge ($(ls "$root"/out/regress/.merge-"$yield".* 2>/dev/null | sed 's/.*\.//' | tr '\n' ' '))" >&2
+      echo "locked.sh: $name waiting $(($(date +%s) - t0)) s, $ahead ahead: yielding to a merge ($(ls "$base"/out/regress/.merge-"$yield".* 2>/dev/null | sed 's/.*\.//' | tr '\n' ' '))" >&2
       continue
     fi
     for l in "${locks[@]}"; do
@@ -174,20 +187,24 @@ t0=$(date +%s)
 reporter=$!
 disown
 # one line per hold in out/.locks.log: requested, acquired, released (epoch s), wait/hold measurable
-ll=$root/out/.locks.log
+ll=$base/out/.locks.log
 got=
 rc=1
 while [ -z "$got" ]; do
   same_tree && { kill "$reporter" 2>/dev/null; rm -f "$ticket"; exec "$@"; }
-  yielding= head= slots=()
+  yielding= up= slots=() lane=local
   [ -n "$yield" ] && merging "$yield" && yielding=1
-  [ "$(head_ticket)" = "$ticket" ] && head=1
-  if [ -n "$head" ] && [ -z "$yielding" ]; then
+  if [ ${#rlocks[@]} -gt 0 ]; then
+    lane=both
+    remote_up && up=1 && [ "${RBUILD_PREFER:-local}" = remote-only ] && lane=remote
+  fi
+  [ "$(cat "$ticket" 2>/dev/null)" = "$lane" ] || printf '%s' "$lane" >"$ticket"
+  if [ "$lane" != remote ] && [ -z "$yielding" ] && [ "$(lane_head local)" = "$ticket" ]; then
     slots=("${locks[@]}")
     [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
   fi
-  # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the head
-  if [ ${#rlocks[@]} -gt 0 ] && [ -n "$head$yielding" ] && remote_up; then
+  # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
+  if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; }; then
     case ${RBUILD_PREFER:-local} in
       remote-only) slots=("${rlocks[@]}") ;;
       remote) slots=("${rlocks[@]}" "${slots[@]}") ;;
@@ -205,7 +222,7 @@ while [ -z "$got" ]; do
     [ -e "$l.$$.got" ] && { got=$l; break; }
   done
   if [ $rc = 74 ] && [[ $got == */.rbuild* ]]; then
-    echo "down rc74 $(date -Is)" >"$root/out/.rbuild.state"
+    echo "down rc74 $(date -Is)" >"$base/out/.rbuild.state"
     echo "locked.sh: buildbox unusable, queueing for a local slot" >&2
     rm -f "$got.$$.got"
     got=

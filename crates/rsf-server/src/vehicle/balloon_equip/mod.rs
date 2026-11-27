@@ -38,7 +38,7 @@ fn equipment(world: &mut World, hab: Entity) -> Vec<Entity> {
     super::engine::car::children(world, hab, "HotAirBalloonEquipment")
 }
 
-/// `MaxHealth()` once equipment set it (`clocks::decay::max_health` reads it first).
+/// `_maxHealth` once equipment set it (`combat::max_health`'s HotAirBalloon arm).
 pub fn max_health(world: &World, hab: Entity) -> Option<f32> {
     world.get::<HabEquip>(hab).map(|h| h.max_health)
 }
@@ -120,7 +120,7 @@ fn apply_to_hab(world: &mut World, hab: Entity, eq: &HabEquipment) {
 #[crate::probe::hit]
 fn added(world: &mut World, armor: Entity, hab: Entity) {
     let Some(add) = armor_health(world, armor) else { return };
-    let max = crate::clocks::decay::max_health(world, hab) + add;
+    let max = crate::combat::health_port::max_health(world, hab) +add;
     let next = next_upgrade(world, hab);
     world.entity_mut(hab).insert((HabEquip { max_health: max, next_upgrade: next }, crate::entity::NetworkDirty));
     let h = crate::combat::state::health(world, hab).min(max);
@@ -141,7 +141,7 @@ pub fn on_health_changed(world: &mut World, e: Entity, old: f32, new: f32) {
 /// port: HotAirBalloonEquipment.UpdateArmorPanels
 #[crate::probe::hit]
 fn update_equipment_health_toggles(world: &mut World, hab: Entity, healed: f32) {
-    let fraction = crate::combat::state::health(world, hab) / crate::clocks::decay::max_health(world, hab);
+    let fraction = crate::combat::state::health(world, hab) / crate::combat::health_port::max_health(world, hab);
     for eq in equipment(world, hab) {
         let entries = super::prefab(world, eq).map(|i| i.components.thresholds.clone()).unwrap_or_default();
         let (Some(old), false) = (mask(world, eq), entries.is_empty()) else { continue };
@@ -215,7 +215,7 @@ pub fn on_kill(world: &mut World, e: Entity) {
 fn delay_next_upgrade(world: &mut World, hab: Entity, delay: f32) {
     let at = crate::determinism::start::time(world) + delay;
     if at > next_upgrade(world, hab) {
-        let max_health = crate::clocks::decay::max_health(world, hab);
+        let max_health = max_health(world, hab).unwrap_or_else(|| crate::combat::max_health::base_max_health(world, hab));
         world.entity_mut(hab).insert(HabEquip { max_health, next_upgrade: at });
     }
 }
@@ -247,10 +247,10 @@ pub fn post_server_load(world: &mut World) {
     let habs: Vec<Entity> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, _)| e).filter(|&e| is(world, e, "HotAirBalloon")).collect();
     for hab in habs {
         let armor: f32 = equipment(world, hab).into_iter().filter_map(|c| armor_health(world, c)).sum();
-        if armor == 0.0 || crate::clocks::decay::max_health_override(world, hab) > 0.0 {
+        if armor == 0.0 || crate::combat::max_health::max_health_override(world, hab) > 0.0 {
             continue;
         }
-        let max = crate::clocks::decay::max_health(world, hab) + armor;
+        let max = crate::combat::health_port::max_health(world, hab) +armor;
         world.entity_mut(hab).insert(HabEquip { max_health: max, next_upgrade: f32::NEG_INFINITY });
         let saved = world.get::<crate::entity::saved::Restored>(hab).and_then(|r| r.0.base_combat.as_deref()).map(|c| c.health);
         if let Some(h) = saved.filter(|h| !h.is_nan()) {

@@ -8,9 +8,11 @@ pub mod balloon_ground;
 pub mod base_vehicle;
 pub mod boat_load;
 mod car_body_vector;
+pub mod car_live;
 pub mod car_sync;
 pub mod car_damage;
 mod car_damage_vector;
+pub mod vehicle_hurt;
 pub(crate) mod car_pose_vector;
 pub mod catapult;
 pub mod climb;
@@ -19,7 +21,7 @@ pub mod collision_damage;
 pub mod comfort;
 pub mod conditionals;
 pub mod crane_colliders;
-mod crude_explosion;
+pub(crate) mod crude_explosion;
 pub mod death;
 pub mod dismount;
 pub mod dismount_pos;
@@ -60,6 +62,7 @@ pub mod spawned;
 pub mod track;
 pub mod track_pins;
 pub mod track_sends;
+mod velocity_vector;
 pub mod update;
 pub mod vine;
 pub mod waterwheel;
@@ -69,7 +72,6 @@ use rsf_net::RpcMessage;
 
 use crate::entity::{Networkable, net_cached::with_query, rpc_server::RpcError, save::SaveInfo};
 use crate::rand::UnityRandom;
-use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
 
 pub use self::{base_vehicle::get_driver as driver, mount::Mounted, seats::{from_mounted, has_driver, is_driver_seat, seats_of, swap}};
@@ -177,7 +179,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let fresh_boat = info.is("BaseBoat") && world.get::<crate::entity::saved::Restored>(e).is_none();
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
-        let now = world.resource::<SimTime>().seconds();
+        let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, last_explosion_spawned: 0.0, animator_steps: 0 });
         if kind == Kind::PlayerHelicopter {
@@ -206,7 +208,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// Per frame (Inbound): due `UpdateClients` invokes (a replay's pinned runs in place of a pinned
 /// vehicle's schedule: `track::UpdatePins`) in net id order, then the replay's pinned collisions.
 pub fn frame(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let mut due: Vec<(u64, Entity, Option<usize>)> =
         with_query::<(Entity, &Networkable, &Vehicle), Without<track::UpdatePins>, _>(world, |q, world| {
             q.iter(world)

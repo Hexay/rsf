@@ -1,24 +1,36 @@
-//! The vector harness's view of a player's `NetworkPositionTick` (`super::position_tick`, crate::vector):
-//! its invoker and the non-saved fields it reads and writes, by vanilla name.
+//! The vector harness's view of `NetworkPositionTick` (crate::vector): its invoker and the
+//! non-saved fields it reads and writes, by vanilla name. A player's runs from `MovePosition`
+//! (`super::position_tick`); any other non-physics sender's is lockstep's handler invoke
+//! (`super::position_net`), whose state the fields then read.
 
 use bevy_ecs::prelude::{Entity, World};
 
+use super::invoke_handler::{InvokeHandler, invoke_randomized, is_invoking};
 use super::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate, try_schedule_group_update};
 use super::player::Player;
+use super::position_net::{UPDATE_NETWORK_GROUP, install_ticks_since_stopped, ticks_since_stopped};
 use super::position_tick::{TicksSinceStopped, runs};
 use crate::probe::{V, inventory};
 use crate::sim::SimTime;
 use crate::vector::{Cx, FromProbe, Json, Vector};
 
-/// `runs` on `this` with vanilla's pre `transform.hasChanged`; a run's `TransformChanged` reschedules
+/// `this`'s tick with vanilla's pre `transform.hasChanged`; a run's `TransformChanged` reschedules
 /// the group invoke (its send is a message, not state).
 pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
-    if !is_player(world, e) {
-        return Err("not a player: physics bodies tick in item_physics::net_position, other types not ported".into());
+    if is_physics(world, e) {
+        return Err("physics body: its tick is item_physics::net_position's".into());
+    }
+    // TODO(exact): port BaseVehicle.TransformChanged and its subclasses' overrides
+    if prefab_field(world, e, |p| Some(p.is("BaseVehicle"))).unwrap_or(false) {
+        return Err("BaseVehicle.TransformChanged override not ported: lastGoodPos, lastPosition, lastNavmeshMoveTime (navmesh move clock), navmeshRebuildPending".into());
     }
     let changed = v.this().and_then(|n| n.v.get("transform.hasChanged")).and_then(Json::as_bool).ok_or("transform.hasChanged not recorded")?;
-    if runs(world, e, changed) {
+    if !is_player(world, e) {
+        // off lockstep the bench has no handler: `vector::scope` drops the one put here
+        world.get_resource_or_insert_with(InvokeHandler::default);
+        super::position_net::tick(world, e, changed);
+    } else if runs(world, e, changed) {
         let now = world.resource::<SimTime>().seconds();
         try_schedule_group_update(&mut world.entity_mut(e), now);
     }
@@ -27,6 +39,15 @@ pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Jso
 
 fn is_player(w: &World, e: Entity) -> bool {
     w.get::<Player>(e).is_some()
+}
+
+fn is_physics(w: &World, e: Entity) -> bool {
+    w.get::<crate::item_physics::net_position::PositionTick>(e).is_some()
+}
+
+/// A sender whose tick state is the handler's (`super::position_net`).
+fn on_handler(w: &World, e: Entity) -> bool {
+    networked(w, e) && !is_player(w, e) && !is_physics(w, e)
 }
 
 /// Any entity: BaseNetworkable's / BaseEntity's own fields.
@@ -41,10 +62,17 @@ fn flag(v: &Json) -> Result<bool, String> {
 inventory::submit! {
     crate::watch::Field {
         path: "ticksSinceStopped",
-        read: |w, e| networked(w, e).then(|| V::Int(w.get::<TicksSinceStopped>(e).map_or(0, |t| t.0).into())),
+        read: |w, e| {
+            let n = if on_handler(w, e) { ticks_since_stopped(w, e) } else { w.get::<TicksSinceStopped>(e).map(|t| t.0) };
+            networked(w, e).then(|| V::Int(n.unwrap_or(0).into()))
+        },
         set: Some(|w, e, v| {
             let n = v.as_u64().and_then(|n| u8::try_from(n).ok()).ok_or_else(|| format!("not a count: {v}"))?;
-            w.entity_mut(e).insert(TicksSinceStopped(n));
+            if on_handler(w, e) {
+                install_ticks_since_stopped(w, e, n);
+            } else {
+                w.entity_mut(e).insert(TicksSinceStopped(n));
+            }
             Ok(())
         }),
     }
@@ -108,9 +136,21 @@ inventory::submit! {
 inventory::submit! {
     crate::watch::Field {
         path: "isCallingUpdateNetworkGroup",
-        read: |w, e| is_player(w, e).then(|| V::Bool(w.get::<PendingGroupUpdate>(e).is_some_and(|p| p.calling))),
+        read: |w, e| {
+            if on_handler(w, e) {
+                return Some(V::Bool(is_invoking(w, e, UPDATE_NETWORK_GROUP)));
+            }
+            networked(w, e).then(|| V::Bool(w.get::<PendingGroupUpdate>(e).is_some_and(|p| p.calling)))
+        },
         set: Some(|w, e, v| {
             let calling = flag(v)?;
+            if on_handler(w, e) {
+                if calling && !is_invoking(w, e, UPDATE_NETWORK_GROUP) {
+                    w.get_resource_or_insert_with(InvokeHandler::default);
+                    invoke_randomized(w, e, UPDATE_NETWORK_GROUP, GROUP_UPDATE_DELAY, -1.0, 0.0);
+                }
+                return Ok(());
+            }
             let now = w.resource::<SimTime>().seconds();
             match w.get_mut::<PendingGroupUpdate>(e) {
                 Some(mut p) => p.calling = calling,

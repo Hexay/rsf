@@ -122,7 +122,7 @@ docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
 | Stats panel `RequestAnimalStats` → `OnReceivedAnimalStats` | ported (`stats`, `husbandry`, `genes`) |
 | Sync vars (IsMale … LeadingPlayer, Genes): kept in the auto-saved `baseEntity.syncVars` bytes, a change sent as `PackedSyncVar` 0.0333 s later | ported (`sync`) |
 | Trust `TrustOf` / `TrustsToHandle` (≥ `trustToLead` 300) | ported from the acquaintances (`trust`) |
-| Familiarity: `CreditFamiliarity` (8 slots + probation), `TickFamiliarity` on the needs queue, the `IsLeadable` flag, `SaveFamiliarity` (as the save cache holds it) | ported (`familiarity`); the senses' credit (`OnPlayerSensed`: sense-tick dt, the walked pose) **pinned**: `herd_familiar` (captures from 2026-11-11 on; older ones keep the loaded acquaintances, no forgetting); live, trust never grows. Not ported: becoming leadable's `StartAgeTimerIfIdle`, `CopyAcquaintancesTo` (growing up, calving), the hurt penalties |
+| Familiarity: `CreditFamiliarity` (8 slots + probation), `TickFamiliarity` on the needs queue, the `IsLeadable` flag, `SaveFamiliarity` (as the save cache holds it) | ported (`familiarity`); the senses' credit (`OnPlayerSensed`: sense-tick dt, the walked pose) **pinned**: `herd_familiar` (captures from 2026-11-11 on; older ones keep the loaded acquaintances, no forgetting); live, trust never grows. `CopyAcquaintancesTo` ported for growing up (`grow`: GrowIntoAdult's ReplaceWith/TransferStateTo, the age timer's infant branch). Not ported: becoming leadable's `StartAgeTimerIfIdle`, calving's copy, the hurt penalties |
 | `Cow.MilkCow` → `TryMilk`: male/infant/dead/not `MilkReady` (Reserved9) refuse; an untrusting cow is grabbed; else `max(1, round(MilkAmount × Yield))` milk (`GiveItem`, `note.inv`), the `MilkEffect`, the cooldown `MilkCooldown / Yield` (`MilkReady` off, `EnableMilking` when it runs out; saved as timer 5, restarted on load) | ported (`milk`) |
 | `RPC_Lead` → `TryLead`: the `Leading` flag (Reserved7) + `LeadingPlayer`; the leader stops it; `TickLead` (needs queue) breaks it when the leader is gone, dead, asleep or past `leadBreakDistance` 7; a loaded lead stops | ported (`lead`); the taut lead's leader slowdown (`SlowLeaderWhenTaut`: PlayerModifiers, `UpdateModifiers`) and the mount stash are not |
 | `OnGrabbedBy` (untrusted milk/lead: spook, provoke, calf defence) and following the leader | FSM: **pinned** with the herd's decisions |
@@ -137,8 +137,8 @@ MilkCow/RPC_Lead rows are not these RPCs: bots are strangers, and the missing `u
 are the snapshots of a bot-spawned cow (`entity.spawn Cow`, s15) whose id ours allocates 10
 lower than vanilla's, so its pins (keyed by vanilla's id) never drive it.
 
-Stats gaps: `LivestockSpecies.SaleValueScale` is taken as 1 (the cow's, from hunt-10 s7's calf
-payload; the sheep's is unverified); not ported: remembered aggressors (`IsSoreAt`),
+Stats gaps: `LivestockSpecies.SaleValueScale` comes from livestockspecies.json (cow 1, sheep 0.6)
+and is 1 when that file is absent; not ported: remembered aggressors (`IsSoreAt`),
 `TickCondition`'s unsent health, `LivestockHandling` modifiers.
 
 ## Replay status

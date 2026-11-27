@@ -27,38 +27,111 @@ pub fn insert_prefab_global_broadcast(world: &mut bevy_ecs::world::DeferredWorld
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
         return;
     };
-    if world.get_resource::<Prefabs>().and_then(|p| p.get(prefab)).is_some_and(|i| i.global_broadcast.is_some()) {
+    if world.get_resource::<Prefabs>().and_then(|p| p.get(prefab)).is_some_and(prefab_global_broadcast) {
         world.commands().entity(e).insert(super::groups::GlobalBroadcast);
     }
 }
 
-/// port: BaseNetworkable.UpdateNetworkGroup — a root, unlimited entity in a grid cell moves to
-/// its position's cell (`GroupChange` to the new cell, `EntityDestroy` to viewers that lose it).
-/// Parented, limited (Limbo) and special-group entities keep theirs.
+/// The prefab's serialized `globalBroadcast`: spawned (the hook above) and restored (`saved::spawn`) entities start with it.
+pub fn prefab_global_broadcast(info: &crate::truth::PrefabInfo) -> bool {
+    info.global_broadcast.is_some()
+}
+
+/// port: BaseEntity.UpdateNetworkGroup — global broadcast: its global group; a parent ref that no
+/// longer resolves: retry in 2 s (not while the save loads); an inheriting child: its parent's group;
+/// limited: Limbo; else the base's grid cell (`BaseNetworkable.UpdateNetworkGroup`). Each switch sends
+/// `GroupChange` (once spawned) and moves the children (`OnNetworkGroupChange`). An unspawned entity
+/// (no group yet) takes its first group here (`spawn::create_prefab_with`). Spawned players
+/// (`player::update_network_group`) and held entities (`held`: ours keeps a limited one in Limbo,
+/// vanilla in its owner's group behind `ShouldNetworkTo`) are not this path's.
+/// port: BaseNetworkable.UpdateNetworkGroup
 #[crate::probe::hit]
 pub fn update_world_entity_group(world: &mut World, e: Entity) {
+    update_group(world, e, false);
+}
+
+fn update_group(world: &mut World, e: Entity, unparented: bool) {
     super::network::group_update_ran(world, e);
     let Some(net) = world.get::<Networkable>(e) else {
         return;
     };
-    let Some(old) = net.group else { return };
-    if world.resource::<VisibilityGrid>().is_special(old)
-        || world.get::<LimitNetworking>(e).is_some()
-        || world.get::<super::player::Player>(e).is_some()
-        || world.get::<crate::base::slots::Child>(e).is_some()
-        || super::held::owner_player(world, e).is_some()
-    {
+    if net.group.is_some() && (world.get::<super::player::Player>(e).is_some() || super::held::owner_player(world, e).is_some()) {
         return;
     }
-    let group = grid_group(world, e);
+    if world.get::<super::groups::GlobalBroadcast>(e).is_some() {
+        let group = global_group(world, e);
+        switch_and_send(world, e, group);
+        return;
+    }
+    let inherits = inherits_network_group(world, e);
+    let parent = super::networkable_port::get_parent_entity(world, e).filter(|_| !unparented);
+    if parent.is_none() && !unparented && parent_ref_set(world, e) && inherits {
+        if !world.contains_resource::<crate::stability::LoadingSave>() {
+            tracing::warn!("UpdateNetworkGroup: Missing parent entity {:?}", world.get::<Networkable>(e).map(|n| n.id));
+            let at = world.resource::<crate::sim::SimTime>().seconds() + MISSING_PARENT_RETRY;
+            world.entity_mut(e).insert(super::network::PendingGroupUpdate { at, calling: true });
+        }
+    } else if let Some(p) = parent.filter(|&p| inherits && super::networkable_port::should_children_inherit_network_group(world, p)) {
+        if let Some(group) = world.get::<Networkable>(p).and_then(|n| n.group) {
+            switch_and_send(world, e, group);
+        }
+    } else if world.get::<LimitNetworking>(e).is_some() {
+        switch_and_send(world, e, super::visibility::LIMBO_GROUP);
+    } else if let Some(group) = try_get_room_group(world, e) {
+        switch_and_send(world, e, group);
+    } else {
+        let group = grid_group(world, e);
+        switch_and_send(world, e, group);
+    }
+}
+
+/// `DoServerDestroy`'s `SetParent(null, true)`: `UpdateNetworkGroup` with `parentEntity` cleared.
+pub fn kill_regroup(world: &mut World, e: Entity) {
+    update_group(world, e, true);
+}
+
+/// `UpdateNetworkGroup`'s `Invoke(UpdateNetworkGroup, 2f)` for a missing parent.
+const MISSING_PARENT_RETRY: f32 = 2.0;
+
+/// `net.SwitchGroup(group)` (with `OnNetworkGroupChange`'s children), then `SendNetworkGroupChange`.
+fn switch_and_send(world: &mut World, e: Entity, group: u32) {
+    let spawned = world.get::<Networkable>(e).is_some_and(|n| n.group.is_some());
     if switch_group(world, e, group) {
-        send_network_group_change(world, e);
+        if spawned {
+            send_network_group_change(world, e);
+        }
         children_follow(world, e, group);
     }
 }
 
-/// port: BaseEntity.EnableGlobalBroadcast — on a change, `UpdateNetworkGroup`: the global group,
-/// or back to its cell; children follow.
+/// `parentEntity.IsSet()`: a slot child's or a restored record's parent id, resolvable or not.
+fn parent_ref_set(world: &World, e: Entity) -> bool {
+    world.get::<crate::base::slots::Child>(e).is_some()
+        || world.get::<crate::weapons::world_object::Parented>(e).is_some()
+        || world.get::<super::saved::Restored>(e).is_some_and(|r| r.0.parent.as_deref().is_some_and(|p| p.uid.0 != 0))
+}
+
+/// `BaseNetworkable.GetGlobalNetworkGroup(globalNetworkBehavior)` of `e`'s prefab.
+fn global_group(world: &World, e: Entity) -> u32 {
+    let behavior = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.global_network_behavior);
+    match behavior {
+        Some(1) => super::visibility::MAIN_ISLAND_GROUP,
+        Some(2) => super::visibility::DEEP_SEA_GROUP,
+        _ => super::visibility::GLOBAL_GROUP,
+    }
+}
+
+/// port: RoomOcclusionDelivery.TryGetRoomGroup — `IsEnforcing` needs `room.occlusion` ≥ 2 (default 0,
+/// the partition is not ported), so never.
+#[crate::probe::hit]
+fn try_get_room_group(_world: &World, _e: Entity) -> Option<u32> {
+    None
+}
+
+/// port: BaseEntity.EnableGlobalBroadcast — on a change, `UpdateNetworkGroup`.
 #[crate::probe::hit]
 pub fn enable_global_broadcast(world: &mut World, e: Entity, wants: bool) {
     if world.get::<super::groups::GlobalBroadcast>(e).is_some() == wants {
@@ -69,11 +142,7 @@ pub fn enable_global_broadcast(world: &mut World, e: Entity, wants: bool) {
     } else {
         world.entity_mut(e).remove::<super::groups::GlobalBroadcast>();
     }
-    let group = if wants { super::visibility::GLOBAL_GROUP } else { grid_group(world, e) };
-    if switch_group(world, e, group) {
-        send_network_group_change(world, e);
-        children_follow(world, e, group);
-    }
+    update_world_entity_group(world, e);
 }
 
 /// `ShouldInheritNetworkGroup` overrides returning false (their `UpdateNetworkGroup` is not ported).
@@ -100,7 +169,8 @@ fn inherits_network_group_vector(world: &mut World, v: &crate::vector::Vector) -
 
 /// port: BaseNetworkable.OnNetworkGroupChange — children (slot children, template children such
 /// as a boat's seats, restored records parented to it) inherit the new group: `net.SwitchGroup`,
-/// no `GroupChange`; in net id order.
+/// no `GroupChange`; in net id order. A child that doesn't inherit (or under a parent whose children
+/// don't) runs its own `UpdateNetworkGroup`.
 #[crate::probe::hit]
 fn children_follow(world: &mut World, e: Entity, group: u32) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
@@ -121,9 +191,17 @@ fn children_follow(world: &mut World, e: Entity, group: u32) {
     kids.extend(restored);
     kids.sort_by_key(|(n, _)| *n);
     kids.dedup_by_key(|(n, _)| *n);
+    let children_inherit = super::networkable_port::should_children_inherit_network_group(world, e);
     for (_, child) in kids {
-        if inherits_network_group(world, child) &&world.get::<super::world_item::WorldItem>(child).is_none() && switch_group(world, child, group) {
-            children_follow(world, child, group);
+        if world.get::<super::world_item::WorldItem>(child).is_some() {
+            continue;
+        }
+        if inherits_network_group(world, child) && children_inherit {
+            if switch_group(world, child, group) {
+                children_follow(world, child, group);
+            }
+        } else {
+            update_world_entity_group(world, child);
         }
     }
 }

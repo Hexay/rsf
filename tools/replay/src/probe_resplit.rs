@@ -22,7 +22,9 @@ const STAMP_OFFSET: f64 = 0.03;
 pub fn longest_frame(pins: &Path) -> f64 {
     let v: Option<serde_json::Value> = std::fs::read_to_string(pins).ok().and_then(|t| serde_json::from_str(&t).ok());
     let frames = v.as_ref().and_then(|v| v["clock_ticks"]["frames"].as_array()).cloned().unwrap_or_default();
-    frames.iter().filter_map(|b| b.as_u64()).map(|b| f64::from(f32::from_bits(b as u32))).fold(1.0 / 240.0, f64::max)
+    // the pre-roll's frames (`frames_pre`: before the window's save) are no window step
+    let pre = v.as_ref().and_then(|v| v["clock_ticks"]["frames_pre"].as_u64()).unwrap_or(0) as usize;
+    frames.iter().skip(pre).filter_map(|b| b.as_u64()).map(|b| f64::from(f32::from_bits(b as u32))).fold(1.0 / 240.0, f64::max)
 }
 
 type Key = (String, Option<u64>, Option<u64>);

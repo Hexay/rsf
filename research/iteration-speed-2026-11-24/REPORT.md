@@ -48,5 +48,5 @@ Not causes:
 
 From the worktree root:
 - `mine-transcripts.py --rules research/iteration-speed-2026-11-21/mine-rules.json --json out/speedup/mine-{last,prev}.json`, run once per window;
-- `sinks.py`, `waves.py --until '2026-11-24 12:17'`, `latency.py` and `gatewait.py` in this directory;
+- `sinks.py`, `waves.py --until '2026-11-24 12:17'`, `latency.py`, `gatewait.py` and `longcalls.py` (sink 2) in this directory;
 - `research/iteration-speed-2026-11-21/locks.py --since … --until …`.

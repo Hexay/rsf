@@ -9,6 +9,7 @@
 mod animal_env;
 mod base_env;
 mod bodies;
+mod bodies_prefab;
 mod defence;
 mod env;
 mod env_owner;
@@ -105,12 +106,21 @@ pub fn install(world: &mut World) {
     let Some(ids) = restore_all(world) else { return };
     save_cache::start(world.id(), &ids);
     live::drop_pins(world, &ids);
+    for e in ids.iter().filter_map(|&id| env_owner::entity_of(world, id)).collect::<Vec<_>>() {
+        if let Some(t) = crate::item_physics::net_position::animal_tick(world, e) {
+            world.entity_mut(e).insert(t);
+        }
+    }
 }
 
 /// The SHADOW's install; `Some(ids)` of the animals it drives when live.
 fn restore_all(world: &World) -> Option<Vec<u64>> {
     let cfg = world.resource::<crate::config::ServerConfig>();
-    let (Some(path), Some(dir), Some(save)) = (cfg.ai.livestock.clone(), cfg.ai.livestock_shadow.clone(), cfg.save.clone()) else { return None };
+    let (Some(path), Some(save)) = (cfg.ai.livestock.clone(), cfg.save.clone()) else { return None };
+    let dir = cfg.ai.livestock_shadow.clone();
+    if dir.is_none() && !cfg.ai.livestock_live {
+        return None;
+    }
     let text = match std::fs::read_to_string(&path) {
         Ok(t) => t,
         Err(e) => {
@@ -139,7 +149,7 @@ fn restore_all(world: &World) -> Option<Vec<u64>> {
         }
     }
     let entry = save.parent().and_then(|d| d.file_name()).map_or("window".into(), |n| n.to_string_lossy().into_owned());
-    let mut trace = Trace::open(&dir, &entry);
+    let mut trace = Trace::open(dir.as_deref(), &entry);
     trace.vanilla(&recs);
     tracing::info!("rsf.livestock.shadow: opened {opened}, {} marked, {} animals, navmesh {}", recs.start.len(), animals.len(), nav.is_some());
     let layers = world.get_resource::<TerrainLayers>().cloned();
@@ -180,13 +190,19 @@ pub fn frame(world: &mut World) {
         let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
         // TODO(exact): vanilla's brain grid moves as each animal does; this is the pass's start
         let grids = super::sight::Grids::of_read(world);
-        for (i, a) in animals.iter_mut().enumerate().filter(|(_, a)| a.started(now)) {
+        for i in 0..animals.len() {
+            let a = &mut animals[i];
+            if !a.started(now) {
+                continue;
+            }
             a.ls.herd.clone_from(&mates);
             a.ls.bodies.clone_from(&bodies);
             if let Some(w) = tick(world, sh, &grids, a, now, dt) {
                 live::apply(world, a.ls.entity, w);
             }
             (mates[i], bodies[i]) = herd::snapshot(&mut a.ls);
+            let calls = std::mem::take(&mut a.ls.sensed_calls);
+            sensed_calls(world, sh, &mut animals, calls, now);
         }
         sh.animals = animals;
         sh.prev = now;
@@ -197,11 +213,13 @@ pub fn frame(world: &mut World) {
 fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Animal, now: f64, dt: f32) -> Option<live::Writes> {
     let queued = a.queued(sh.prev, now);
     let ls = &mut a.ls;
+    // before the sense tick: its OnPlayerSensed reads the frame's clock, world and familiarity
+    lend(world, sh, ls, now, dt);
     if let Some(ai) = world.get_resource::<super::Ai>().or(sh.ai.as_deref()) {
         let pose = ls.h.parts.agent.as_ref().map_or(ls.h.pose, |g| (g.position, g.rotation));
         if queued {
             let was = ls.h.parts.senses.target;
-            super::sight::sense_read(world, ls.entity, ai, grids, &mut ls.h.parts, pose, now);
+            defence::sense(world, ai, grids, ls, pose);
             if ls.h.parts.senses.target != was {
                 sh.trace.target(ls.id, ls.h.parts.senses.target, now);
             }
@@ -209,7 +227,6 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         ls.h.target = super::sight::target_facts_read(world, ls.entity, ai, &ls.h.parts.senses, now);
         ls.h.target_mounted = super::host::mounted_of(world, ls.h.target.as_ref());
     }
-    lend(world, sh, ls, now, dt);
     let mut net = None;
     if queued {
         a.fsm.tick(ls);
@@ -233,6 +250,24 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
     give_back(sh, a, net, marks, now)
 }
 
+/// An animal's OnPlayerSensed mate calls (defence.rs `MateCall`), each on its mate; live, their
+/// writes land as a tick's do.
+fn sensed_calls(world: &mut World, sh: &mut Shadow, animals: &mut [Animal], calls: Vec<defence::MateCall>, now: f64) {
+    for c in calls {
+        let Some(a) = animals.iter_mut().find(|a| a.ls.id == c.mate() && a.started(now)) else { continue };
+        let dt = a.ls.h.dt;
+        lend(world, sh, &mut a.ls, now, dt);
+        let was = a.ls.h.parts.senses.target;
+        defence::mate_call(world, world.get_resource::<super::Ai>().or(sh.ai.as_deref()), &mut a.ls, c);
+        if a.ls.h.parts.senses.target != was {
+            sh.trace.target(a.ls.id, a.ls.h.parts.senses.target, now);
+        }
+        if let Some(w) = give_back(sh, a, None, Vec::new(), now) {
+            live::apply(world, a.ls.entity, w);
+        }
+    }
+}
+
 /// `ls`'s host gets the frame: clock, pinned needs, the shared navmesh and layers, the world.
 fn lend(world: &World, sh: &mut Shadow, ls: &mut Ls, now: f64, dt: f32) {
     ls.h.now = now;
@@ -244,6 +279,13 @@ fn lend(world: &World, sh: &mut Shadow, ls: &mut Ls, now: f64, dt: f32) {
     }
     ls.h.nav = sh.nav.take();
     ls.h.layers = sh.layers.take();
+    ls.fam = crate::livestock::familiarity::current(world, ls.entity);
+    ls.own.acquaintances = ls.fam.mirror();
+    if sh.live {
+        // the needs queue's RefreshHusbandryClocks sets it on the world between ticks
+        let leadable = crate::base::flags::has(world, ls.entity, rsf_ai::livestock::flags::LEADABLE as i32);
+        ls.flags = if leadable { ls.flags | rsf_ai::livestock::flags::LEADABLE } else { ls.flags & !rsf_ai::livestock::flags::LEADABLE };
+    }
     ls.begin(world);
 }
 
@@ -258,6 +300,7 @@ fn give_back(sh: &mut Shadow, a: &mut Animal, net: Option<rsf_ai::networking::In
     ls.h.sends.clear();
     ls.h.flags.clear();
     ls.flag_changes.clear();
+    ls.credits.clear();
     for (n, t) in ls.entered.drain(..) {
         sh.trace.ours(ls.id, &n, t);
     }

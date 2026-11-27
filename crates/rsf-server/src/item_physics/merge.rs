@@ -8,7 +8,7 @@ use rsf_physics::Vec3 as PVec3;
 
 use crate::entity::invoke::Invoke;
 use crate::entity::world_item::{WorldItem, despawn_duration, idle_destroy};
-use crate::entity::{NetId, NetIndex, Transform};
+use crate::entity::Transform;
 use crate::gather::stream_pins::MergePin;
 use crate::truth::ItemDefinitions;
 
@@ -53,7 +53,7 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     idle_destroy(world, from);
     a.amount = sum;
     let despawn = despawn_duration(world, &a);
-    world.entity_mut(into).insert(WorldItem(a));
+    world.entity_mut(into).insert(WorldItem::new(a));
     // Item.MarkDirty → WorldItem.OnItemDirty → DoItemNetworking.
     crate::entity::invoke_lockstep::send_item_update(world, into);
     crate::entity::invoke_lockstep::invoke(world, into, Invoke::IdleDestroy, despawn);
@@ -156,6 +156,6 @@ fn resolve(world: &mut World, uid: u64, fresh: bool) -> Option<Entity> {
         let mut q = world.query::<(Entity, &PinnedBody)>();
         return q.iter(world).find(|(_, b)| b.0 == uid).map(|(e, _)| e);
     }
-    let e = world.resource::<NetIndex>().0.get(&NetId(uid)).copied()?;
+    let e = crate::entity::id_pins::pinned_entity(world, uid)?;
     (world.get::<WorldItem>(e).is_some() && world.get::<PinnedBody>(e).is_none()).then_some(e)
 }

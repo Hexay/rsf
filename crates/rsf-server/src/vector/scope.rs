@@ -34,8 +34,12 @@ struct Before {
     skew: Option<f32>,
     start: Option<StartFrame>,
     shared: bool,
+    /// Lockstep's `InvokeHandler`, which a non-player's `NetworkPositionTick` vector installs.
+    handler: bool,
     /// Per-site streams (`rand::SimStreams`): an unpinned draw must not see an earlier vector's.
     streams: Option<crate::rand::SimStreams>,
+    /// Net-id-keyed clock state (livestock `conditions`): a later vector reusing the id must not see it.
+    pins: Option<crate::gather::pins::SpawnPins>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
     parked: Vec<super::park::Parked>,
@@ -56,7 +60,9 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         skew: world.get_resource::<RealTimeSkew>().map(|s| s.0),
         start: world.get_resource::<StartFrame>().copied(),
         shared: world.contains_resource::<Shared>(),
+        handler: world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>(),
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
+        pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         undo: Vec::new(),
         parked: Vec::new(),
     };
@@ -144,8 +150,10 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         let p = std::path::Path::new(&dir).join(format!("{}.jsonl", v.src.replace('#', "_")));
         crate::rand::log::install(world, Some(&p), 6);
     }
+    crate::vehicle::car_sync::mark_all_synced(world);
     let tracer = super::callees::install(world, cfg.probed)?;
     super::save_arg::take_msg();
+    super::save_arg::take_chain_msg();
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);
@@ -161,7 +169,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let calls = tracer.calls(world);
     let brains = super::gen2::observe(world, v);
     let part = super::save_arg::take_msg();
-    let chain = part.as_ref().and_then(|_| super::save_arg::chain_msg(world, v));
+    let chain = super::save_arg::take_chain_msg().filter(|_| v.msg.is_some()).or_else(|| part.as_ref().and_then(|_| super::save_arg::chain_msg(world, v)));
     let msg_chain = chain.is_some();
     Ok(Observed { calls, msg: chain.or(part), msg_chain, unmodelled, ..observe(world, v, ret, cfg.excludes, brains) })
 }
@@ -299,9 +307,15 @@ fn restore(world: &mut World, before: Before) {
     if !before.shared {
         world.remove_resource::<Shared>();
     }
+    if !before.handler {
+        world.remove_resource::<crate::entity::invoke_handler::InvokeHandler>();
+    }
     match before.streams {
         Some(s) => world.insert_resource(s),
         None => _ = world.remove_resource::<crate::rand::SimStreams>(),
+    }
+    if let Some(p) = before.pins {
+        world.insert_resource(p);
     }
     world.remove_resource::<crate::probe::trace::Trace>();
     match before.skew {

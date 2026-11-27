@@ -51,6 +51,13 @@ namespace Rsf.Tap
             "Trans_ElapsedTimeRandomized.OnStateEnter", "State_AnimalMontageLoop.OnStateEnter",
             "State_PlayRandomAnimation.OnStateEnter",
             "State_Circle.OnStateEnter", "State_Attack.OnStateEnter", "State_PlayAnimLoop.OnStateEnter",
+            // Owner.Invoke callbacks (and OnStateEnter's direct calls): entry pins never see them
+            "State_CircleDynamic.UpdateAngle", "State_CircleDynamic.UpdateBurst", "State_CircleDynamic.EndBurst",
+            "State_CircleDynamic.OnStateEnter", "State_Bark.OnStateEnter",
+            "State_CrocCharge.Surprise", "State_CrocCharge.ResetSurprise",
+            "ClawMarkSpawner.SpawnClawMarks", "Chicken.CheckEggDrop",
+            // the NPC shot's spread and miss draws (sja/npcshots entries, too)
+            "NpcShootingComponent.CalculateSpreadOffset", "NpcShootingComponent.CheckIfShouldMiss",
             "Rust.Ai.Gen2.LivestockAnimalFSM+State_ConsumeAtLocation.OnStateUpdate",
             "Rust.Ai.Gen2.LivestockAnimalFSM+State_Frolic.StartStretch",
             "Rust.Ai.Gen2.LivestockAnimalFSM+State_FriskyCanter.GetMoveDestination",

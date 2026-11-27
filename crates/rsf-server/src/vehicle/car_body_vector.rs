@@ -21,6 +21,7 @@ fn body(w: &World, e: Entity) -> Option<Body> {
 fn with_body(w: &mut World, e: Entity, put: impl FnOnce(&mut Body)) -> Result<(), String> {
     let mut en = w.get_mut::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).ok_or("not a modular car")?;
     put(&mut en.0.car.body);
+    en.0.car.synced_tick = 0;
     Ok(())
 }
 

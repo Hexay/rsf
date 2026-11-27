@@ -16,7 +16,7 @@ use crate::entity::{NetId, NetIndex, Networkable, Transform};
 
 pub const RPC_LEAD: u32 = 3_653_170_552;
 /// `LivestockAnimal.Leading`.
-const LEADING: i32 = flags::RESERVED7;
+pub(super) const LEADING: i32 = flags::RESERVED7;
 /// `BaseNPC2.IsMounted` (Busy).
 const MOUNTED: i32 = flags::BUSY;
 /// `Livestock.leadBreakDistance`.

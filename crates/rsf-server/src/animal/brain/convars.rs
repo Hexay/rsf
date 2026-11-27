@@ -36,6 +36,7 @@ pub struct AiConvars {
     pub livestock: Option<PathBuf>,
     /// `rsf.livestock.shadow <trace.jsonl>`: run ours' livestock FSM beside the replay's herd
     /// pins, touching nothing, and trace its state entries against them (`brain::livestock`).
+    /// `rsf.livestock.live` runs it without one, untraced.
     pub livestock_shadow: Option<PathBuf>,
     /// `rsf.livestock.navmesh <file>` / `rsf.livestock.native <libRustNative.so>`: the shadow's
     /// own navmesh (`rsf.navmesh` and `rsf.rustnative` also start other systems).

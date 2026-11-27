@@ -9,25 +9,8 @@ use super::hurt::{Combat, LastAttacked, set_dead};
 use super::state::{health, set_any_health};
 use crate::entity::NetworkDirty;
 use crate::entity::player::{Player, life};
-use crate::sim::SimTime;
 
-/// `BaseCombatEntity._maxHealth` / `maxHealthOverride` once code set them (`InitializeHealth`,
-/// `SetMaxHealth`, `OverrideMaxHealth`); absent = the prefab's (`privilege::decay::max_health`).
-#[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
-pub struct MaxHealthState {
-    pub max: Option<f32>,
-    pub max_override: f32,
-}
-
-/// port: BaseCombatEntity.MaxHealth — the override when positive, else `_maxHealth`.
-#[crate::probe::hit]
-pub fn max_health(world: &World, e: Entity) -> f32 {
-    let s = world.get::<MaxHealthState>(e).copied().unwrap_or_default();
-    if s.max_override > 0.0 {
-        return s.max_override;
-    }
-    s.max.unwrap_or_else(|| crate::privilege::decay::max_health(world, e))
-}
+pub use super::max_health::{MaxHealthState, max_health};
 
 /// port: BaseCombatEntity.get_healthFraction — `Health() / MaxHealth()` (NaN or ∞ at max 0, as vanilla).
 #[crate::probe::hit]
@@ -41,11 +24,37 @@ pub fn get_health(world: &World, e: Entity) -> f32 {
     health(world, e)
 }
 
-/// port: BaseCombatEntity.set_health — clamped to `[0, MaxHealth()]`; a change runs
-/// `OnHealthChanged` (`state::set_any_health`'s).
+/// port: BaseCombatEntity.set_health — clamped to `[0, MaxHealth()]`; a change runs the virtual
+/// `OnHealthChanged`: a player's and the overrides' run from `state::set_any_health` / their own
+/// systems, the base one here for every other type.
 #[crate::probe::hit]
 pub fn set_health(world: &mut World, e: Entity, value: f32) {
+    let old = health(world, e);
     set_any_health(world, e, mathf_clamp(value, 0.0, max_health(world, e)));
+    let new = health(world, e);
+    if new != old && world.get::<Player>(e).is_none() && !overrides_on_health_changed(world, e) {
+        on_health_changed(world, e, old, new);
+    }
+}
+
+/// Vanilla's `OnHealthChanged` overrides below BaseCombatEntity (26139947; BasePlayer runs on the player path).
+const ON_HEALTH_CHANGED_OVERRIDES: &[&str] = &[
+    "AttackHelicopter",
+    "BaseVehicleModule",
+    "BatteringRam",
+    "BatteringRamHead",
+    "BoatBuildingBlock",
+    "BradleyAPC",
+    "BuildingBlock",
+    "HotAirBalloon",
+    "MonumentBlocker",
+    "ScrapTransportHelicopter",
+    "StagedResourceEntity",
+    "VehicleModuleEngine",
+];
+
+fn overrides_on_health_changed(world: &World, e: Entity) -> bool {
+    ON_HEALTH_CHANGED_OVERRIDES.iter().any(|c| crate::deployable::ctx::is(world, e, c))
 }
 
 /// `Mathf.Clamp`: never panics (a max below the min wins), NaN passes through.
@@ -177,7 +186,7 @@ pub fn reset_state(world: &mut World, e: Entity) {
     let m = max_health(world, e);
     set_health(world, e, m);
     let mut ent = world.entity_mut(e);
-    ent.remove::<MaxHealthState>();
+    ent.insert(MaxHealthState::default());
     ent.remove::<LastAttacked>();
     if let Some(mut s) = ent.get_mut::<super::state::CombatState>() {
         s.last_attacked_dir = None;
@@ -212,7 +221,7 @@ pub struct Noise {
 /// port: BaseCombatEntity.MakeNoise
 #[crate::probe::hit]
 pub fn make_noise(world: &mut World, e: Entity, position: PVec3, loudness: ActionVolume) {
-    let time = world.resource::<SimTime>().seconds();
+    let time = crate::determinism::start::time(world);
     world.entity_mut(e).insert(Noise { position, volume: loudness, time });
 }
 
@@ -237,7 +246,7 @@ pub fn set_last_noise_volume(world: &mut World, e: Entity, volume: ActionVolume)
 #[crate::probe::hit]
 pub fn time_since_last_noise(world: &World, e: Entity) -> f32 {
     let last = world.get::<Noise>(e).map_or(0.0, |n| n.time);
-    world.resource::<SimTime>().seconds() - last
+    crate::determinism::start::time(world) - last
 }
 
 /// `BaseCombatEntity.faction`.

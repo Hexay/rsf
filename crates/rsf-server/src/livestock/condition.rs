@@ -83,6 +83,7 @@ pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, sta
 
 fn state(world: &World, e: Entity) -> Option<&Condition> {
     let id = world.get::<Networkable>(e)?.id.0;
+    crate::entity::id_pins::vanilla_rows(world, id).then_some(())?;
     world.get_resource::<SpawnPins>()?.clocks.conditions.get(&id)
 }
 
@@ -91,9 +92,26 @@ pub fn unsent_health(world: &World, e: Entity) -> f32 {
     if let Some(c) = state(world, e) {
         return c.unsent_health;
     }
-    let id = world.get::<Networkable>(e).map(|n| n.id.0);
+    let id = world.get::<Networkable>(e).map(|n| n.id.0).filter(|&id| crate::entity::id_pins::vanilla_rows(world, id));
     let pin = id.and_then(|id| world.get_resource::<SpawnPins>()?.clocks.livestock_cond.get(&id).copied());
     pin.map_or(0.0, |(bits, _)| f32::from_bits(bits))
+}
+
+/// `e`'s condition state as loaded (a first tick's), with `conditionUnsentHealth = h`; it replaces
+/// any state held for `e`'s net id.
+fn set_unsent_health(world: &mut World, e: Entity, h: f32) -> Result<(), String> {
+    let id = world.get::<Networkable>(e).ok_or("no Networkable")?.id.0;
+    let st = Condition { unsent_health: h, ..Condition::loaded(world, e, id, None) };
+    world.get_resource_mut::<SpawnPins>().ok_or("no SpawnPins")?.clocks.conditions.insert(id, st);
+    Ok(())
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "conditionUnsentHealth",
+        read: |w, e| super::lifecycle::is_livestock(w, e).then(|| crate::probe::V::F32(unsent_health(w, e))),
+        set: Some(|w, e, v| set_unsent_health(w, e, rsf_vectors::format::f32_of(v).ok_or("not a float")?)),
+    }
 }
 
 /// port: LivestockAnimal.SaveCondition — once a tick ran (before that the loaded value stands).

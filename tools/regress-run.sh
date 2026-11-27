@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # `task regress`: replay regress run under the gate lock, except a filtered check (1-10 named entries, no
-# --update/--accept), which needs none (docs/net/FIX-AGENT-BRIEF.md § Locks) and only leases its dirs.
+# --update/--accept), which takes the binary's filtered slot instead (tools/replay/src/regress/slot.rs) and leases its dirs.
 # usage: tools/regress-run.sh [regress run args…]
 set -u
 bin=${CARGO_TARGET_DIR:-target}/sim/replay

@@ -63,7 +63,7 @@ fn base_do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair, k: K
     if since <= cooldown {
         return failed(world, player, e, r, RECENTLY_DAMAGED, &[rsf_vectors::cs_format::fixed_single(cooldown - since, 0)]);
     }
-    let max = crate::privilege::decay::max_health(world, e);
+    let max = crate::combat::health_port::max_health(world, e);
     let missing = max - crate::combat::state::health(world, e);
     let fraction = missing / max;
     if missing <= 0.0 || fraction <= 0.0 {

@@ -66,7 +66,7 @@ pub fn pin_save_poses(world: &mut World) {
 
 /// The disk record's pose (`persist::disk::finish`).
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
-    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0).filter(|&id| crate::entity::id_pins::vanilla_rows(world, id)) else { return };
     let Some(&(pos, rot)) = world.get_resource::<SpawnPins>().and_then(|p| p.clocks.cached_poses.get(&id)) else { return };
     if let Some(b) = msg.base_entity.as_deref_mut() {
         b.pos = super::herd::vec3(pos).proto();

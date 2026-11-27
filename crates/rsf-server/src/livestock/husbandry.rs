@@ -61,6 +61,8 @@ pub struct Animal<'a> {
     pub age_left: Option<f32>,
     /// `IsBred`: a mother is set.
     pub bred: bool,
+    /// `SpeciesSaleScale()`.
+    pub species_sale: f32,
 }
 
 impl Animal<'_> {
@@ -141,14 +143,17 @@ impl Animal<'_> {
         Some((item, next, if next > 0.0 { clamp01(best / next) } else { 0.0 }))
     }
 
-    /// port: LivestockAnimal.SaleValueScale — species (`LivestockSpecies.SaleValueScale`, 1 for
-    /// the cow's: hunt-10 s7's calf payload) × genes × condition × age × origin.
-    #[crate::probe::hit]
+    /// `SaleValueScale`'s product: species × genes × condition × age × origin (the port is
+    /// `stats::sale_value_scale`).
     pub fn sale_value(&self) -> f32 {
         let condition = lerp_exact(0.4, 1.0, inverse_lerp_exact(0.15, 0.8, self.condition));
         let age = lerp_exact(1.0, 0.5, inverse_lerp_exact(0.5, 1.0, self.age_fraction()));
         let origin = if self.bred { 1.0 } else { clamp01(1.0 - 0.85) };
-        let v = f64::from(genes::sale_scale(self.genes)) * f64::from(condition) * f64::from(age) * f64::from(origin);
+        let v = f64::from(self.species_sale)
+            * f64::from(genes::sale_scale(self.genes))
+            * f64::from(condition)
+            * f64::from(age)
+            * f64::from(origin);
         v as f32
     }
 }

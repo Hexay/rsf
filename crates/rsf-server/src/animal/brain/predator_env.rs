@@ -40,6 +40,10 @@ pub(crate) struct Known {
     pub has_target: bool,
     /// A player's `IsOnGround()`.
     pub on_ground: bool,
+    /// A non-NPC player's `eyes.BodyForward()`, else its `transform.forward` (Trans_IsInTargetViewCone).
+    pub view_forward: V3,
+    /// A player's `IsWounded()`.
+    pub wounded: bool,
 }
 
 /// A world write from an invoked `DoDamage` (`Owner.Invoke(DoDamageAction, delay)`, so vanilla
@@ -104,11 +108,11 @@ impl StateEnv for Predator {
     }
 
     fn range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
-        self.host.draw_range(site, min, max)
+        self.host.draw_range(super::host::site_name(site), min, max)
     }
 
     fn value(&mut self, site: &'static str) -> f32 {
-        self.host.draw_value(site)
+        self.host.draw_value(super::host::site_name(site))
     }
 
     fn agent_reset_path(&mut self) {

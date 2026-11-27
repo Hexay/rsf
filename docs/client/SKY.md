@@ -38,8 +38,7 @@ Never copy them into tracked files.
    brightness/contrast, halo power 1/HaloSize, ground blend, no HDR->LDR). TOD colours go in
    as stored (gamma): the client's SetGlobalColor is SetGlobalVector, and the 2026-10-25 capture
    uploads `TOD_SunSkyColor` (0.75, 0.839, 1), `TOD_GroundColor` = AmbientColor unconverted.
-   `TOD_Fogginess` is at least 0.25 (`sky::weather` MIN_FOGGINESS: captured with
-   `weather.fog 0`; the client code is untraced). Sun disc per the Sun
+   `TOD_Fogginess` has a per-biome floor (`sky/climate.rs`, § Approximated or missing). Sun disc per the Sun
    material (MeshScale 0.5 of the 8 tan(MeshSize/2) quad, brightness MeshBrightness x weather x
    (1 - fogginess)).
 6. Lighting (`lighting`): the Light gets TOD's colour and runtimeLightIntensity x visibility;

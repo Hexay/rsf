@@ -49,7 +49,7 @@ pub fn modules_among(world: &mut World, kids: &[Entity]) -> Vec<Module> {
 /// A module's engine state with its live `healthFraction` (`Health() / MaxHealth()`).
 pub fn module_state(world: &World, m: Entity) -> Option<EngineModule> {
     let mut e = world.get::<ModuleEngine>(m)?.0;
-    let max = crate::clocks::decay::max_health(world, m);
+    let max = crate::combat::health_port::max_health(world, m);
     e.health_fraction = if max > 0.0 { crate::combat::state::health(world, m) / max } else { 0.0 };
     Some(e)
 }

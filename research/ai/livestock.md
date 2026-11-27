@@ -350,8 +350,27 @@ Before the team data: 27/17, 7/4, 14/5.
 - TODO(exact) left: `Random.rotationUniform` (native icall `get_rotationUniform_Injected`; the name
   has no rip-relative or relocation xref in UnityPlayer.so, so the registration table is reached
   indirectly; route: find it and run it with a seeded tools/unity-native oracle, as oracle_b2.c);
-  the infant's GrowIntoAdult (AdultForm + ReplaceWith/TransferStateTo); LivestockCensus.RecordDung
-  (no host census).
+  LivestockCensus.RecordDung (no host census).
+- GrowIntoAdult ported (livestock/grow.rs, rsf-ai transfer.rs): AdultForm from livestockspecies.json
+  (truth `livestockspecies`; staged out/truth-stage/livestock-species, install
+  out/livestock/install-species.sh). ReplaceWith: CreateEntity at the pose, parent, OwnerID, skinID,
+  Spawn (the adult's own ServerInit draws), TransferStateTo, send, Kill. Ours has no NPC mount or
+  pregnancy/breed timers, so HandOverMountTo and their CopyTo are no-ops. Test:
+  livestock_timers.rs `an_infants_age_timer_grows_it_into_its_species_adult`.
+  - SpeciesSaleScale ported from the same dump (stats.rs `species_sale_scale`; 1 without the file).
+  - Vectors: data/vectors/server/livestock (scenario data/scenarios/livestock.txt, det vanilla on the
+    m2 save): get_SaleValueScale 12, GrowIntoAdult 3, all pass. Recapture: `SYSTEM=livestock
+    PROBES=data/vector-probes/server/livestock.toml VEC_OUT=data/vectors/server/livestock FRAMES=auto
+    tools/locked.sh vanilla sh tools/vectors-run.sh`. The scenario tags the grown adults by net id
+    (#4129-4131), which is fixed only while the scenario's spawns before them stay the same.
+  - Regress sale values vs vanilla: out/livestock/salecheck.py <ab dir> out/regress (11/35 equal at
+    3f2872844). The 24 unequal are capture gaps, not port gaps (2026-11-26): their sessions (hunt-2…15)
+    predate the herd pins. No `herd_familiar` → ours' trust stays 0 (vanilla's senses credit it); no
+    `livestock_cond` → TickCondition's health write stays pinned; no `ent`-tagged draws → an in-window
+    spawn's ServerInit rolls its own IsMale/name/genes (antihack3-vineterrain-s32 uid 38444: ours male
+    "Rickey" 0x029e66ab, vanilla "Marla" 0x050eb77b; the Yield gene follows). Only recap1 captures
+    (gather8-*) carry all three, and all 7 of their lines match. Raising the count needs those
+    sessions re-captured with the current tap.
 - No regress window fires either timer: tests/server/tests/livestock_timers.rs fires them directly.
 
 ## Queued capture: SpawnTick's SubFill calls (item 1, deferred)
@@ -369,8 +388,87 @@ Before the team data: 27/17, 7/4, 14/5.
 - Then: populate/tick.rs walks in pinned replays with recorded SpawnRepeating calls (its mid_frame
   gate `pinned::active`), each slot at its recorded tt, num from its call.
 
+## Familiarity credit (live)
+
+- SenseComponent.Tick calls `Observer.OnPlayerSensed(player, dt)` per non-NPC player in its grid
+  query (rsf-ai `Sight::tick_observed`); dt = now − LastTickTime (0 first), refresh 0.2 s with a
+  player near, else 1 s. The livestock host's sense tick (`defence::sense`) runs rsf-ai
+  `on_player_sensed` over `DefEnv`.
+- AddFamiliarity credits the host's tick copy (`Ls::fam`, loaded at `lend` from the world) so later
+  TrustOf reads see it; `Ls::credits` replay on the world in `live::apply` through
+  `familiarity::add_at` (CreditFamiliarity + RefreshHusbandryClocks), after the tick's flags
+  (TODO(exact): vanilla credits before them). rsf-ai's `acquaintances` mirror is loaded each tick
+  (before: always None, trust 0 everywhere in the host).
+- `lend` runs before the sense tick (the tick reads the world through `Ls`).
+- Live drops `herd_familiar` for the live ids (`familiar_recorded` latched first, so forgetting runs).
+  `rsf.livestock.shadow` is optional when live (untraced).
+- Vectors: data/vectors/server/livestock-familiar (scenario livestock-familiar.txt): 6 pass (#13 after
+  § Timers on save).
+- Gate: data/regress/gather8-mutate-live (s10's window, live). Store from
+  out/livestock/install-gather8-mutate-live.sh. Its extra causes over s10: an id shift from live
+  grazing's overgrazed areas (three gather hits on corpse 35462 miss); the 1 kick is s10's own.
+- Open: lamb 34445 ends with no acquaintance vs vanilla's …000 at 2.16 s (§ Open's lamb splits).
+- Next (Stage B): livestock brains on a real server through `brain::attach` → `give_brain`
+  (agreed with gen2fsm): a Prefab field, a `brained()` clause on rsf.livestock.live, a give_brain
+  arm; restore.rs becomes an overlay on a fresh brain.
+
+### Timers on save
+
+`persist::clocks::livestock_timers` writes the running age/dung/milk timers on every save, with or
+without `LoadedAt` (before: only after a save load, so a fresh-map boot and the vector bench lost
+them). The leadable age timer is scheduled on ours' clock: `start_if_idle` maps the credit's
+vanilla `Time.time` through `clocks::vanilla::sim_at`; `copy_acquaintances` stamps vanilla time
+like every familiarity stamp.
+
+## Follow and CuriousFollow (lamb 34445)
+
+- `WouldFollowOutOfCuriosity` (LivestockAnimal.cs 2106) was a constant false: the lamb rested and
+  ours over-credited. Wired with `CuriousAbout` (845) and `StartCuriousFollow` (2099); State_Follow
+  and State_CuriousFollow (LivestockAnimalFSM.cs 14–153, 261–317) ported in rsf-ai
+  `livestock_fsm/follow.rs` (wiring the gate without them flapped).
+- Inputs: `estimated_speed_2d` (entity/estimated.rs `speed_2d`), the agent's
+  `raycast_between` (rsf-ai agent/path.rs). TODO(exact): `CountWalkingAbreast` answers (0, 0): the
+  other brains' `IsWalkingAfter` isn't readable inside a tick.
+- Transitions now match vanilla through Graze 1047.835; open splits in § Open.
+
+## Send cadence (NetworkPositionTick)
+
+- Every brained animal's pose goes through `animal/brain/place.rs::place`, which sets
+  `transform.hasChanged` on its `item_physics::net_position::PositionTick`; the tick sends
+  (`TransformChanged`: ValidBounds, group update, `SendNetworkUpdate_Position`; BaseEntity.cs
+  3114–3156) at `PositionTickRate`. Started by `give_brain` / the livestock install for loaded
+  animals (past the stop tail) and by `spawn_group::create` for spawned ones (fresh).
+- Gotcha: place compares the agent's quat with the transform's own; the euler round trip is an ulp
+  off, and counted every resting animal as moved.
+- TODO(exact): under lockstep this tick runs on SimTime at the jitter's mean, not the handler's NPT
+  invoke; a loaded animal's `ticksSinceStopped` at the start mark; `swim_tick`'s writes don't mark.
+- Numbers (2026-11-26, vs 2d4a941d8): gather8-mutate-live lamb 5815 → 294 deliveries (132 send
+  times vs vanilla's 104, gap 0.095 s); `replay sendcounts` over the 49 entries with animal rows:
+  307 → 148 flagged animal rows. Regenerate: out/livestock/sendcounts-ab.sh.
+- Vectors: position-tick NetworkPositionTick runs non-players through `position_net::tick`.
+  BaseVehicle classes (RHIB, RidableHorse, ModularCar, MotorRowboat, Bike) skip: their
+  `TransformChanged` override (lastGoodPos, lastPosition, lastNavmeshMoveTime,
+  navmeshRebuildPending) is unported (routed to car-sim).
+
 ## Open
 
+- First after the cadence push: brain tick order (crates/rsf-server/src/animal/brain/mod.rs:398,
+  TODO(exact)) walks bevy's archetype tables, so any component insert/remove on a brained animal
+  (NetCache drop at TransformChanged, PendingGroupUpdate) reorders the walk. Sort explicitly in
+  vanilla's order (TickFSMWorkQueue's ListHashSet: SetFsmActive order, swap-remove, rotating
+  RunList start) instead.
+- Kick classification (pre-existing, not livestock): gather8-mutate-s10 user 76561190000000001 (ours
+  conn 12) is kicked "Invalid Packet: Client Ready" where vanilla says "Packet Flooding: Client
+  Ready" (s10's and -live's max_kicked 1).
+- Subscribers (navwire's): gather8-mutate-live cow 12664 sends at vanilla's 827 times but to 25
+  conns vs 13 (1698 deliveries vs 827); lamb 34445 to 8 vs 2.
+- Lamb 34445 splits (§ Follow): an extra CuriousFollow exit at 1031.197 (re-entered 1031.20;
+  `Trans_StillCuriousAboutPlayer` false for a tick); at 1049.1 vanilla enters CuriousFollow, ours
+  RaiseHead → walks on, ending (729.29, −664.08) vs (722.42, −666.37). Likely input: ours credits user
+  …001 once vs vanilla's 35 (TrustOf, curiousBreakDistance).
+- Animals vanilla keeps still that ours moves (rsf-ai agent/FSM, not the send path): sendcounts
+  rows with vanilla 0, e.g. quarry-run boar 26139 (224 sends, each an ulp-level drift of pos/rot),
+  livestock-firstsnap-r1 cow 24893 (walks 4.5 m, 291 sends).
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
   (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
   (cow 34384, conn 344); then re-score both, no code change expected in puppet.rs.
@@ -400,6 +498,22 @@ Before the team data: 27/17, 7/4, 14/5.
     deaths2), so frame membership from stamps isn't enough. Needs vanilla's per-send frame (a tap of
     the SnapshotQueue's sends with Time.frameCount), then the step that is the subscription's send
     poses before ours' subscription.
+  - The tap already records it: `sf`/`stt` on every out send since fix-tapframes. Capture with it:
+    `livestock-npcsub-det` (det vanilla, one bot walking west from (-107, 407) on bigmap's beach,
+    stopped by ForcePosition near (-215, 403); `data/repro/npc-subscribe.txt`). It is det-twice
+    (REPRO.md § det-twice): B and C agree on pins and every per-send frame. Live repro runs never
+    agree (different uids, step times). It does not hold the case: its 18 start-None puppets are
+    in-window spawns (uid > the start mark's 35935). Runner out/livestock/det/detsub.sh (record A,
+    replay B/C; detcmp.py compares), private copy out/livestock/det, install out/livestock/install-npcsub.sh.
+  - Not captured, capped (3 walks). What the walk needs: a saved puppet (livestock, horse) whose cell is
+    9+ cells from the join and comes within 8 along the walk. NPCs and Gen2 wild animals aren't
+    saved, so a det run from a save has none unseen at the start. `replay sav near <sav> x z r` lists
+    candidates: from the det save, sheep 12683 at (-210, 86) is 10 cells south of the sleeper. It also
+    needs a dry path with no map statics (`rsf-physics probe` down rays; scratchpad hgrid.sh), because
+    walk_to only steers around entities and vanilla corrects a walk into a rock (NoClip) or the sea
+    floor. Tried: west along z 400 (rock near -215), east (rocks at (-80..-65, 405)), and south of
+    them (blocked by entities 17 m along z 392, then corrected 46 m into the south leg). Next: a path from a probe
+    grid of the whole route at 2 m, or a `walk` that follows the navmesh.
 - No reached leaf is unported (TrustOf 6812ed186; TrySetTarget, PlayServerAdditive after it).
 - Victim timing is frame phase. herd2-savepose-r4 cow 12640: wolf 26310's bite lands late in frame
   tt 77.60857, GetUp on the next frame 77.61795 (frames bracketed from rand.jsonl's per-frame records

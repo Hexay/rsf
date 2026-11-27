@@ -148,7 +148,7 @@ impl Draws {
         Some((r, call, s0, s1))
     }
 
-    /// A vanilla call of `site` begins (untagged, fresh-boot sites only): the recorder writes it
+    /// A vanilla call of `site` begins (untagged sites only): the recorder writes it
     /// iff any draw lands in its span, its own or a nested call's, so the first such draw opens
     /// its next call ([`Draws::generator`]); [`Draws::end_span`] drops it when none did.
     pub(super) fn begin_span(&mut self, site: &str) {

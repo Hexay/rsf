@@ -3,7 +3,7 @@
 //! ([`LivestockFsmEnv`]), and the generic base states' bodies ([`BaseStateEnv`]).
 
 use crate::animal::chase::{Flee, MoveToTarget};
-use crate::animal::env::AnimalEnv;
+use crate::animal::env::{AnimalEnv, Gait};
 use crate::fsm::Status;
 use crate::livestock::DayActivity;
 use crate::livestock::footprint::Footprint;
@@ -85,7 +85,13 @@ pub trait LivestockFsmEnv: AnimalEnv {
 
     /// `LeadingPlayer.Get(true)`.
     fn leading_player(&mut self) -> Option<u64>;
+    /// `CuriousAbout` (the getter: `null` unless `WouldFollowOutOfCuriosity`).
     fn curious_about(&mut self) -> Option<u64>;
+    /// `StartCuriousFollow`: `curiousAbout = NearbyTrustedPlayer`, returned.
+    fn start_curious_follow(&mut self) -> Option<u64>;
+    fn stop_curious_follow(&mut self);
+    /// `CountWalkingAbreast(player, out onLeft, out onRight)`.
+    fn count_walking_abreast(&mut self, player: u64) -> (i32, i32);
     fn acts_curious(&mut self) -> bool;
     fn nearby_trusted_player(&mut self) -> Option<u64>;
     fn would_follow_out_of_curiosity(&mut self, player: Option<u64>) -> bool;
@@ -182,9 +188,15 @@ pub trait LivestockFsmEnv: AnimalEnv {
     fn agent_jog_speed(&mut self) -> f32;
     fn agent_stopping_distance(&mut self) -> f32;
     fn agent_destination(&mut self) -> V3;
+    fn agent_emergency_deceleration(&mut self) -> f32;
+    /// `Agent.GetSpeedForGait(Agent.PenalisedGait(gait))`.
+    fn agent_penalised_gait_speed(&mut self, gait: Gait) -> f32;
+    /// `Agent.Raycast(startNS, endNS, out hitNS)`: the hit's position (nav space), None = no hit.
+    fn agent_raycast(&mut self, start: V3, end: V3) -> Option<V3>;
     /// `Agent.CanReach(p)` (world space).
     fn agent_can_reach(&mut self, p: V3) -> bool;
     fn world_to_nav(&mut self, p: V3) -> V3;
+    fn nav_to_world(&mut self, p: V3) -> V3;
     fn is_at_topology(&mut self, p: V3, topology: i32) -> bool;
     fn is_splat(&mut self, p: V3, splats: i32) -> bool;
     fn is_biome(&mut self, p: V3, biomes: i32) -> bool;

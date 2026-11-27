@@ -3,31 +3,11 @@
 Port of vanilla's `Rust.Ai.Gen2` brains (build 26139947), engine-free, checked against vanilla's own
 runs. The server runs it for live animals behind `+rsf.ai` (§ Server); replays pin animals
 (docs/server/ANIMALS.md § Pins) except in `live_animals` entries. Recon: `research/ai/brain-map.md` (FSMs per species, states,
-senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `research/ai/tooling.md`.
+RNG sites; senses and prefab params in `research/ai/gen2-senses.md`), `research/ai/locomotion.md` (navmesh), `research/ai/tooling.md`.
 
-## Ported
-
-| Family | Where | Check |
-|---|---|---|
-| FSMComponent: hierarchy, tick/end/failure transitions, inherited self, >3 changes deferred, refresh 0.5 s / fast, slow-transition 1 s cache | `fsm/` | life oracle |
-| Transitions: And/Or/Not (in-place invert), RandomChance, ElapsedTime(Randomized), Cooldown, Triggerable, TriggeredWithin, Dead, AlwaysValid | `fsm/trans.rs` | life oracle |
-| BasicAnimalFsm graph (bear, polar bear, boar, stag, chicken), in add order | `animal/basic.rs` | life oracle |
-| CritterAnimalFSM graph (rabbit, squirrel, crabs; patrol off), Deactivate / PlayRandomAnimation / Interested bodies, NoPlayerConnections, RecentlyHurt, IsInterestingLocation guards; prefab fields from its `InitShared` record | `animal/critter{,_states}.rs`, server `brain/critter.rs` | unit (`tests/critter_fsm.rs`), npcw1 poses (rabbit death, critters' deactivated poses) |
-| State bodies: MontageLoop (Idle/Sleep), Roam (`TrySetRoamDestination`), Bite (`ScheduleDamage`), MoveToTarget + Chase override (no-path turn), Flee (`MoveAway` scoring, attempts, water), Dead (`PlayDeathAnim` clip choice, `StartRagdoll` delay) | `animal/{states,chase,dead,eqs}.rs`, run by `animal/bodies.rs` | life oracle (args of every engine call, `DoDamage`/`StartRagdoll` frame) |
-| Agent: SetDestination, path following, speed/acceleration, pause, `isOnNavMesh`, `hasPath`, rotation | `agent/` | life oracle: position, next position, rotation, speed, `followingPath` at every tick |
-| Montage clock (`RootMotionPlayer.PlayServerState.Step`) | `montage.rs` | life oracle (`isPlaying`, remaining) |
-| Guards: IsHealthBelow, HasTarget, IsAfraidOfTarget, TargetIsInSafeZone, IsTargetInWater (non-players), TargetInRange (no player prediction), IsNavmeshReady | `life/script.rs` (oracle host), `rsf-server animal/brain/host.rs` | life oracle |
-| Senses: NPCTeam stances, CanTarget, FindTarget, ShouldRefreshFast, NoteAttacker, TrySetTarget, TickTargeting (score + `BaseEntity.Distance` = OBB closest point) | `senses.rs` | life oracle |
-| Sight: `SenseComponent.Tick` (refresh interval, sphere query, `UpdateEntityVisibility` → `IsInAnyRange` cone/rectangle/touch, LOS for players, clarity), `VisibilityStatus` upkeep and forgetting, Dictionary slot order, Hurt's simulated sighting | `vision/` | sight oracle |
-| Scientist2FSM graph (`InitShared`, `AddTickBranchingTrans`, shared guard instances), State_Patrol (`TrySetPatrolDestination`), State_PatrolIdle, `overrideDirectionWS` rotation | `scientist/`, `agent/tick.rs` | unit (`tests/scientist.rs`); server host § Scientist2, npcw1 poses |
-| Blackboard, NPCEncounterTimer | `blackboard.rs`, `encounter.rs` | unit |
-| `UnityEngine.Random` (xorshift128) | `rng.rs` | life oracle (state after every call) |
-| Navmesh queries, corridors (`RecastWrapper.Corridor*`), runtime tile/door edits, tile builds | `rsf-nav` | nav oracle, `+rsf.navtiles` |
-
-Not ported: Scientist2's target states (Search, Rush, DogFight, cover, PopOut, Flank, grenades,
-Surprised) and its target guards' bodies, the `isScientist` eye-facing rotation; hearing, food/fire detection, allies; the eye transform's matrix → quaternion step
-(≤ 2 ulps of clarity); Wolf2 FSM, FrogFSM's stopIdle, the critters' patrol branch and hearing
-(`Trans_LoudNoiseNearby` false), steering agents' `RotateTowardsFlat`.
+Parts:
+- docs/server/AI-PORTED.md — what is ported where (Gen2 families, Gen1 pieces), not ported, next.
+- Animals' damage/corpses/pins: docs/server/ANIMALS.md; Gen1 NPCs' server side: docs/server/NPCS.md.
 
 ## Oracles
 
@@ -50,7 +30,7 @@ Surprised) and its target guards' bodies, the `isScientist` eye-facing rotation;
   and capped at 1 %. The capture had no players: the LOS/player paths are unchecked.
 - **Window oracle** (`replay aicmp`, § Trace and mid-life restore): ours' live brains against a
   repro window's vanilla state entries (regress `ai5-roam`, `ai5-roam-warm`, `ai6-roam`, `ai7-roam`
-  (first with the senses target `other`), `ai8-*`, `ai9-bears` (bear deaths); `regress pin … --live`; script
+  (first with the senses target `other`), `ai8-*`, `ai9-bears` (bear deaths), `ai9-wolves` (Wolf2 combat, CircleDynamic); `regress pin … --live`; script
   data/repro/animals.txt; needs this branch's tap, `TAP_BIN=out/tap-bin/<own>`).
 - **Nav oracle** (`cargo test -p rsf-nav --test oracle`): vanilla's `RustNavmesh` calls, recorded
   by tools/tap `NavTap.cs` (`RSF_TAP_NAV=1`). At the det start frame `NavTileTap.cs` saves the
@@ -193,8 +173,6 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   refresh is due over the frame's player/brain grid (32 m cells; order within a cell by net id,
   vanilla's is HashSet order); LOS = game physics, mask 1218519041; safe zones
   (`safe_zone_trigger::entity_in_safe_zone`); no smoke, vehicles or `Reserved3` combat flag. Targets feed every guard (HasTarget … CanReachTarget).
-  Unbrained classes' teams (`PUPPET_TEAMS`: Wolf2 = NPCTeam_Wolf, as vision.jsonl records it) make
-  boars and stags fear pinned wolves.
 - Bite (`brain/bite.rs`): `DoDamage` at the invoke time, range from `ServerPosition` +
   `AttackOffset`, `OnAttacked(Damage, Bite)`. Hurt (`brain/hurt.rs`): `BaseNPC2.Hurt` →
   NoteAttacker, simulated sighting, `AttackedTrans` + forced tick.
@@ -217,8 +195,8 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   (`tools/map-sav.sh`).
 
 Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only captures with
-`gen2_state` records may carry it (docs/net/replay/REGRESS.md § Regression set). Old captures (a trial passed 36 of
-156) mostly gain `destroy/spawn <animal>(other)` diffs: ours roams elsewhere than vanilla's animal.
+`gen2_state` records may carry it (docs/net/replay/REGRESS.md § Regression set). Old captures
+mostly gain `destroy/spawn <animal>(other)` diffs: ours roams elsewhere than vanilla's animal.
 
 ### Scientist2 (`npc/sci2/`, `+rsf.npc.live 1`)
 
@@ -263,12 +241,12 @@ The respawn's ids match vanilla's only with the det start's sorted `GetSpawnGrou
   re-paths, `Agent::relocate`). The FSM's next refresh follows vanilla's ticks over those frames
   (a forced tick the frame after the entry, then every 0.5 s), else every restored brain shares
   ours' restore phase. A restored `Roam` from a capture without `home` (before fix-ai6) keeps
-  vanilla's recorded `target` (`Agent::retarget`): without home, ours' scoring picks elsewhere
-  (ai5-roam-warm bear 26242: 0/11 → 11/11 states). An animal first recorded after the save (its state then is unknown)
+  vanilla's recorded `target` (`Agent::retarget`): without home, ours' scoring picks elsewhere.
+  An animal first recorded after the save (its state then is unknown)
   waits until that entry and enters it from its own pose.
 - Puppets' hidden stretches (`animal::shadow`): a pinned animal no viewer sees yet (no `start`)
-  or that left to Limbo follows its `gen2_state` poses, as after its track ends; before, ours
-  held it at its first sighting (ai7-roam: wolves stood next to bear 28806 15 s early).
+  or that left to Limbo follows its `gen2_state` poses, as after its track ends (holding it at
+  its first sighting puts it there early).
 - Navmesh: vanilla builds its own at boot, and donut sampling differs on another one. Repro
   windows copy it as `window.navmesh`; `regress pin` pins it and live runs load it (else
   `out/nav/<map>.navmesh`).
@@ -283,25 +261,7 @@ Port of `BaseAIBrain` with `UseAIDesign` (HumanNPC: scientists, tunnel/underwate
 guards; ScarecrowNPC). Recon: `research/ai/human-brain-map.md` (think loop, designs, events,
 senses, Random sites), `research/ai/human-nav-weapons.md` (navigator, aim/fire, doors, zones).
 Replays still puppet NPCs; the server runs these brains behind `+rsf.npc.live` (docs/server/NPCS.md
-§ Live brains; next: research/npc-handover.md).
-
-| Piece | Where |
-|---|---|
-| `AIDesign` from the install's `cfg/ai/<Filename>` (rsf-proto codec), containers in file order | `design.rs` (`tests/designs.rs`: all 34 decode) |
-| `BaseAIEvent` + all 27 subclasses (rates, Reset draws, Execute) | `event.rs`, `event_input.rs` |
-| `AIEvents.Tick` (And blocks, first passing trigger wins), `AIMemory` banks | `events.rs`, `memory.rs` |
-| `Think`, `SwitchToState` (both overloads, `OnStateChanged` → Relaxed), aggression timer, blinding | `brain.rs` |
-| ScientistBrain states (Chase, Combat, CombatStationary, Cover, TakeCover, Roam, Dismounted, MoveToVector3, Blinded, KillSelf, MountAPC) + base FollowPath / MoveTowards / NavigateHome / Mounted / Flee | `scientist.rs`, `scientist_move.rs`, `base_states.rs` |
-| ScarecrowBrain states (Idle, Chase + beancans, Attack, Roam, BaseFlee) | `scarecrow.rs` |
-| Senses: `AIBrainSenses` Update/AiCaresAbout (incl. `CanLastNoiseBeHeard`)/known-players LOS, `SimpleAIMemory`, GetNearest* (vanilla's "last in range" bug kept), `HumanNPC.GetBestTarget` | `senses.rs`, `sense_memory.rs`, `sense_query.rs` |
-| `BaseNavigator` destination layer: SetDestination (both overloads; NavMesh branch only), SampleDestination, SetCurrentNavigationType, SetNavMeshEnabled, PlaceOnNavMesh, Warp, Stop, over `AgentHost` (rsf-ai's agent on the server) | `navigator.rs` |
-| Fire timeline: `HumanNPC.TickAttack`, `NPCPlayer.ShotTest`/`TriggerDown`/`CancelBurst` over `Arms` (the shot = `ServerUse`, engine) | `weapons.rs` |
-| `AIInformationZone.GetBestMovePointNear` (returnRandom's 2048-slot buffer bug kept) / `GetBestCoverPoint` (straight distance: `distancesToCover` never filled) over `zone::ZoneHost`; `AIInformationGrid` Init, cells, shared result buffers | `zone.rs`, `zone_grid.rs` |
-| `HumanPathFinder.GetBestRoamPoint` over the same `ZoneHost` | `roam_point.rs` |
-| `BasePathFinder` GetRandomPositionAround, GetPointOnCircle, GetBestRoamPosition(+FromAnchor), GetBestFleePosition/TestFleeDirection over `path_finder::PathHost` (navmesh sample + terrain/water predicates) | `path_finder.rs` |
-| `NPCPlayer.TryUseThrownWeapon` (both overloads), `HasThrownItemCooldown` over `thrown::ThrowHost`; `AttemptReload` + `CanReload` overrides over `reload::ReloadHost`; Random by site: `draws::Draws` | `thrown.rs`, `reload.rs`, `draws.rs` |
-| Prefab brain/navigator config from truth `npcs.json` | `prefab.rs` |
-| `NPCDoorTriggerBox` OnTriggerEnter / TryOpenDoorFor (no vectors yet) | `crates/rsf-deploy` `doors::npc_trigger` |
+§ Live brains; next: research/npc-handover.md). Ported pieces: docs/server/AI-PORTED.md § Gen1 NPCs.
 
 The engine is two traits: `host::Host` (clock, Random, entity facts, senses, `IAIAttack`) and
 `nav::Nav` (`BaseNavigator`, `HumanPathFinder`, `AIInformationZone` points, HumanNPC actions),
@@ -327,22 +287,9 @@ Gotchas:
 - `AttackEntity.ServerUse` never binds as a probe: the shot's recorded callees are copied up to
   TriggerDown's next own call; rng and invokes after a shot come from post.
 - AI scene objects travel as `{iid, pos, r, wait}` (tap `ProbeValue`).
-Capture npc8 (same recipe; zone / path-finder / throw / reload probes carry state): 6289 pass / 0
-fail / 90 skip, incl. GetBestMovePointNear 72, GetBestCoverPoint 10, GetBestRoamPoint 140,
-GetRandomPositionAround 100, GetBestRoamPosition 17 / FromAnchor 79, GetBestFleePosition 14,
-TryUseThrownWeapon 26, AttemptReload 5. Unexercised: zone grids (no npc8 zone has one) and
-`returnRandom`. Capture npc7 (FRAMES=4800, `--cap 3000 --per-shape 40`): 5674 pass / 0 fail / 551 skip
-(ServerThink human 1280 + scarecrow 944 incl. Attack/Flee, Senses Update 1588 / AiCaresAbout 293 /
-GetNearestTarget 130, GetBestTarget 476, SetDestination 233 + Stop 80, AttackTick 278,
-TriggerDown 372; skips = the SetDestination NavigationSpeed overload, checked through its float call,
-and leaves vanilla never recorded). Checked in (`data/vectors`): a pick per (design, state,
-callee-shape) bucket, all passing. Truth `npcs.json` (`tools/truth/src/NpcDump.cs`) →
-`prefab::parse_all`, `tests/prefabs.rs` (`RSF_NPC_TRUTH`: every Scientist/Scarecrow prefab has a design
-that decodes). Next: research/npc-handover.md.
-
-## Next
-
-Queue and live-animal leads: research/ai-handover.md § Live queue.
-1. Capture `State_Dead` (death clips) for bear, boar, stag, polar bear; players in a sight
-   capture (LOS, watched/aimed paths).
-2. Wolf2/critter FSMs; `MoveInternal` steering (`RotateTowardsFlat`).
+Captures: npc8 (zone / path-finder / throw / reload probes carry state; unexercised: zone grids,
+`returnRandom`), npc7 (FRAMES=4800, `--cap 3000 --per-shape 40`; skips = the SetDestination
+NavigationSpeed overload, checked through its float call, and leaves vanilla never recorded).
+Checked in (`data/vectors`): a pick per (design, state, callee-shape) bucket. Truth `npcs.json`
+(`tools/truth/src/NpcDump.cs`) → `prefab::parse_all`, `tests/prefabs.rs` (`RSF_NPC_TRUTH`: every
+Scientist/Scarecrow prefab has a design that decodes). Next: research/npc-handover.md.

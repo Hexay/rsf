@@ -123,7 +123,7 @@ client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned
 
 - **Placement**: seed 12345 has no buildable rally spot (Harbor's no-build volume), so on vanilla
   `DoPlace` mostly toasts and the box templates run on spawned boxes. `botfarm --world bigmap` (2000/2026)
-  has 233 build-OK rally spots and vanilla places there (docs/net/BOTFARM-RUN.md § bigmap). On rsf-server the same flow places,
+  has 233 build-OK rally spots and vanilla places there (docs/net/BOTFARM-RUN.md § Worlds). On rsf-server the same flow places,
   loots, locks and picks up.
 - **Wounding**: vanilla killed outright in every duel ("victim never wounded"); `RPC_Assist` was sent
   but never on a wounded player. rsf-server does not handle `RPC_Assist`.

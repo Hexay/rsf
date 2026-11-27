@@ -259,6 +259,173 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 33: TickTargeting scores every aware entity; tiger view-cone and target-down guards
+
+- f489bbf8f: `Senses::tick_targeting` scores every aware entry. Vanilla `SenseComponent.TickTargeting`
+  (L1456-1477) passes the best to `TrySetTarget`, which refuses an untargetable one with no fallback.
+- 880fcdfe1 + 8bed27b3d (TigerFSM only; Wolf2FSM reads neither leaf):
+  - `Trans_IsInTargetViewCone` (was `_ => false`) calls `sense::growl::is_in_target_view_cone`.
+    Inputs: `Host::transform_position`, plus the target's `Known.view_forward` (a non-NPC player's
+    `eyes.BodyForward()`, else `bounds::rotation_of` · forward).
+  - `Trans_IsTargetDown` reads `Known.wounded` (`combat::wounded::is_wounded`).
+- A/B: 8d4070ef2 vs master 16ba291d1 (out/bin archive, sim): 0 DIFF / 232, control clean. Pure.
+- 26128 (open): the TickTargeting grid is exact. On tgt-t1 (a scratch pin of out/botfarm/gen2fsm-ai9t/r1),
+  ours' ticks and terms equal vanilla's to the ms for 25 ticks; the first divergence is vision at 89.836.
+  - 26128 is an in-window spawn. Its phase drifts ~5 ms/tick, so a .178 row at t≈104 says nothing about t≈35.
+  - The gap is sight: ours loses all five stags at ≈26.03 and never re-sees 26116.
+  - Gen2 raycasts only for non-NPC players (UpdateEntityVisibility L1012), so this is `IsInAnyRange`
+    (cone, range, eye rotation clamped toward the LKP), not an occluder.
+  - Lost-before-clarity-1 entities keep LKP = origin (UpdateVisibility L198), so ours' d≈180/410 is exact.
+
+## ai9-wolves-pose: a pose-probed window (out/botfarm/gen2fsm-ai9p/r1)
+
+- hunt-bears.txt with scratchpad wolf-poses.toml (CircleDynamic/MoveToTarget OnStateUpdate). Wolf2
+  FSM ticks are 0.5 s apart (deltaTime ≈ 0x3f004c5a). 26144's 14 Approach ticks: ours' pose within
+  2 cm of Owner.transform, Agent.speed steps on the same ticks, Charge on the same tick. 26145 Howl →
+  Approach → Bark → Charge → Combo circle identical in time. First split: 26144 Hurt 65.84 (ours none).
+- So ai9-wolves' 26128 early Bark (3 ticks) is window-specific, not the Approach port.
+- Pinned at a0a800b43: 13/97 differ, 38 state≠, 10 causes; det-twice 0 DIFF of 10. Install
+  (create-only): out/gen2fsm/recap/install-ai9-wolves-pose.sh, stage out/gen2fsm/stage-pose.
+
+## Push 32: TargetInRange from Owner.transform; food pin through pinned_entity
+
+- host.rs `target_in_range` (84c31ef2e, 88443392d): position = `Host.transform_position`, the
+  Transform as the tick starts (place.rs writes the agent's pose after each agent tick); offset
+  still turns by the agent's rotation (ours keeps Track's mid-tick transform.rotation writes
+  there). A/B 15f8caf1d vs 88443392d: 0 DIFF of 230, statediff 0. Ours' transform = the agent's
+  last write at every FSM tick, so 26128's 1.5 s-early Bark stays.
+- detect.rs `pinned_food_immobile` → `entity::id_pins::pinned_entity` first (census, wave 252):
+  an id shifted onto another prefab keeps ours' body state. A/B ca49fd5f5 vs 92ec72de2: 0 DIFF of
+  230, statediff 0.
+- Bark gap next: a pose recapture with scratchpad wolf-poses.toml (CircleDynamic/MoveToTarget
+  OnStateUpdate: transform, Agent.speed/currentSpeed, randomAngle, burst offset, target pos).
+
+## Push 31: food detection reads the food_immobile pin (466c9320d)
+
+- detect.rs `pinned_food_immobile`: on a window replay with tap rows for the id, vanilla's
+  IsFoodImmobile (latest row by Time.time, else the first); none → ours' body state (live servers).
+  TODO(exact): PhysX corpse sleep, physics-corpse-settle. ClockPins.food_immobile; data/pins.toml.
+- A/B (a667e0604 = 00d3013d4 + origin/master vs 466c9320d), private binaries, all 230 entries:
+  control 0 DIFF, A/B 0 DIFF, statediff 0 (no gated entry has food_immobile rows).
+- r2 check (scratch pin food-r2, A pins / B runs): ours/aitrace/randlog byte-identical. Vanilla's
+  row entity 31842 is a chicken.corpse ours never spawns (`<missing>`); ours' 31842 is an
+  overgrazedarea (idmap: vanilla 31843), so no capture exercises the pin end to end yet.
+
+## Recapture: ai9-wolves on tap push 2 (out/botfarm/gen2fsm-ai9w/r1)
+
+- hunt-bears.txt on c7042c54c's tap, private clone, port 29440: wolves 26127-26130 Approach/Bark/
+  Charge/Attack/Combo circle, 3 State_Bark ally draws, 18 CircleDynamic enters; 26127 kills 12658.
+  Pinned (947716264's binary = c7042c54c's Rust): 19/167 differ, 47 state≠, 8 causes; det-twice
+  through the gate path 0 DIFF of 10. aicmp: 429/518 states ±0.5 s, 3 strays > 2 m.
+- r2 (same vanilla): no Bark ally draw but food_immobile rows (31842 false 261.91 → true 262.91):
+  the food consumer's check capture. r1 has no food read (12658's corpse spawns < 3.7 s before end).
+- Install: out/gen2fsm/recap/install-ai9-wolves-r2.sh (stage out/gen2fsm/stage-ai9w2; backs the r5
+  store up to out/regress/.ai9-wolves.r5-<date>).
+- Next stray: 26128 Bark 39.6 vs 41.1 (Approach → Bark 1.5 s early); 26127's Charge 41.6 vs 43.1
+  follows it.
+
+## Tap push 2: the remaining Gen2 draw sites and food_immobile (947d33a45, 2178f3af1)
+
+- RandTap.Sites += State_CircleDynamic.OnStateEnter (clockWise), State_Bark.OnStateEnter (each
+  ally's Bark delay `Mathf.Max(0, Animation.length + Random.Range(-0.5f, 0.5f))`: 26324's 0.5 s-early
+  Charge), State_CrocCharge.Surprise/ResetSurprise, ClawMarkSpawner.SpawnClawMarks,
+  Chicken.CheckEggDrop, NpcShootingComponent.CalculateSpreadOffset/CheckIfShouldMiss (sja/npcshots
+  entries pin these too once recaptured). All in `Rust.Ai.Gen2`; rand: 94 → 102 methods patched.
+- tools/tap/src/FoodSleepTap.cs: `food_immobile` {ent,on} on each IsFoodImmobile first read and flip,
+  every read entity at rsf.mark. Cause of 26325's 0.8 s-early Approach food: vanilla's
+  TickFoodDetection skips boar 32325's corpse until its rigidbody sleeps (~84.84); ours'
+  `food_immobile` counts a corpse on recorded poses as asleep at once. Consumer (later push): a replay
+  pin, TODO(exact) PhysX corpse sleep → physics-corpse-settle; live servers keep today's behaviour.
+- Det A/B (tap-ab.sh, base 8b1f7ae1e vs 2178f3af1, 3200 frames): 17695/17695 rand lines same, 0
+  added, gen2_state 28/28. The det scenario has no corpse, so no food_immobile rows: the recapture
+  checks them.
+
+## Push 30: steering path following applies the path's deviation (behaviour)
+
+- agent/tick.rs `follow` (merged CalculatePathFollowing) only marked `path deviation` unported.
+  Vanilla, RustNavMeshAgent.cs 2510-2512: `if (path.deviation != 0f && Mathf.Abs(path.speed.remaining
+  - Vector3.Distance(path.position, path.destination)) < 5f) vector2 = math.mul(quaternion.AxisAngle(
+  math.up(), path.deviation * (MathF.PI / 180f)), vector2);` before RotateTowardsFlat. It now does
+  this through `burst::deviate`, shared with the batch form and AdjustMovementForSteering.
+  TODO(exact) kept there: native AngleAxis, not Burst's quaternion.
+- Cause (ai9-wolves 26323): Approach (State_CircleDynamic) steers at the bot with deviation
+  `RemapValClamped(dist, 10, 50, randomAngle, 0)`. Ours ran straight at it (slope -0.587 = the line;
+  vanilla -0.45, 6° off) and was 5 m away by Charge at 77.36, with every Circle draw pinned.
+- Byte A/B (7617f1346 vs 947716264, all 230, control A/A clean): 229 byte-identical; ai9-wolves
+  changed, PASS. Its one extra end entity is vanilla's boar.corpse 32353, which A missed (state≠
+  24 → 23, ratcheted). The other changed outputs (aitrace, randlog, ours.jsonl, det-spawns, idmap,
+  coverage) follow from the movement and that kill.
+- aicmp (wolf.live): 266/299 states (was 255), roams 109/119; strays 14 → 11. 26323 and 26326 never
+  stray now. Open: 26324 strays at 78.2 s in Charge (4.5 m), 26325 at 85.1 s in Approach food (2.4 m).
+
+## Push 29: predator draws key on the rand site name; ai9-wolves gated with wolf.live
+
+- predator_env.rs `range`/`value` pass `host::site_name(site)` (50cbbad9a). rsf-ai's sites are
+  `Rust.Ai.Gen2.State_*.M`; RandTap keys recordings `State_*.M`. Before this, every predator draw
+  fell to the sim stream: in r5 with wolf.live on, 0 of 45 CircleDynamic draws were pinned; after,
+  68 of 86 Circle draws are.
+- regress `[replay] server = [...]` (7617f1346): an entry's own server args, joined after
+  `RSF_REGRESS_SERVER`'s. An absent list isn't serialized, so other entries' cache keys don't move.
+- Byte A/B (master 76eaf9d3d, post-232, vs 7617f1346; every entry but ai9-wolves; private binary
+  copies, because shared out/bin got pruned mid-run twice): 0 DIFF, 0 ERROR, 229/229 pass, 2016 outputs
+  same, control A/A clean. Regress has no predator
+  brain in any other entry (wolf.live off), so the site fix is byte-pure there.
+- ai9-wolves = out/botfarm/gen2fsm-ai9b/r5 (hunt-bears.txt; wolves 26323-26327 fight the bot,
+  26327 dies, 2 boars die). Pinned with 7617f1346 under `+rsf.wolf.live 1`, frame grid:
+  18/131 differ, 24 state≠, 9 causes. Det-twice through the entry's `server` arg: 0 DIFF of
+  10 outputs, statediff 7976/7976 equal, 68 Circle draws pinned. Install (creates only
+  out/regress/ai9-wolves): out/gen2fsm/recap/install-ai9-wolves-r5.sh.
+- aicmp, wolf.live on: 255/299 states ±0.5 s, roams 106/113 < 1 cm (253/299 and 106/112
+  before the fix). Wolves 26323-26326 stray about 2 m in Approach/Charge. That gap is next.
+
+## Tap push: CircleDynamic invoke sites and a start mark's frame pre-roll (9c6a54c7b, de8e501e7)
+
+- RandTap.Sites adds `State_CircleDynamic.UpdateAngle/UpdateBurst/EndBurst` (Owner.Invoke
+  callbacks; OnStateEnter calls EndBurst and UpdateAngle directly).
+- SaveClockTap keeps a 600 s ring of flushed frame runs. HerdTap.Mark("start…") writes them as
+  `frames_pre` back to the oldest live BaseNPC2's last state entry. Replay clock_ticks/pre_roll.rs
+  prepends them before the slice's first frames record, shifting frame_runs, save_rt fi, tod and
+  frame_realtimes. This retires the filler start restore (ai12-hunt's +1 after a recapture).
+- Replay A/B (b5eff66d9 = push 28 + same master): 0 DIFF of 228. Tap det A/B: 17695/17695 rand
+  lines identical.
+- Recapture (private clone, gen2fsm-ai9b): r2 has a bear death and no wolf fight (39918 pre
+  frames); r5 has the wolf fight and no bear death. ai9-bears stays as it is; r5 is ai9-wolves (push 29).
+
+## Push 28: an animal first recorded after the save takes the mark's clocks (behaviour)
+
+- restore.rs `install`: for an after-save entry, the mark's rewrite of that entry (same tt and state,
+  `rfind`) carries its sense and FSM clocks; the raw entry has neither. TODO(exact): those are
+  the mark's, so a sense tick between the entry and the mark is skipped.
+- Cause (ai9-bears 26185, wolf.live on): the mark's sense last is 467.1725. Vanilla ticks at
+  488.2303/489.2313 see boar 32537 (first record 488.1916) twice and are aware by 489.23 (Combat
+  entry 489.296). Ours ticked at 488.1624 and took the target only at 490.17.
+- Byte A/B (push 27 d16e2b753 vs 8d8c8e73a, all 228, control 0 DIFF): 228/228 pass; 2 entries
+  changed bytes, with the same counts:
+  - ai8-herd: 26266 (after-save Idle at -0.53) enters Flee at 66.22 instead of 66.72;
+    vanilla is at 65.21. One sense tick closer; the 1 s left is open.
+  - ai12-hunt: 28866 (after-save Idle at -0.20) sends the same RPCs and draws one frame
+    later (FSM phase from the mark's `fsm`). That is not resolvable on packet times
+    (no frame grid).
+- ai9-bears' regress entry (wolf.live off) is unchanged in bytes.
+
+## Push 27: restore fills no gap inside a recorded frame run (behaviour)
+
+- restore.rs `frames_between`: a recorded frame's dt is Unity's deltaTime (since the frame before),
+  so `s - (prev_s + prev_dt) > fill` inside a run is no gap. The old code filled it and counted the
+  time twice. Fill now goes only before the first record, at a run's start and after the last record.
+- Cause (ai9-bears 26188): interior fills, 11 frames = 51 ms, ended the restored wolf_idle_5 before
+  the 469.36 FSM tick, so every state ran about 0.5 s early. Stage results (`+rsf.wolf.live 1`):
+  26188 1/7 → 6/7 states, total 254 → 259/292, roams 121/122; off unchanged (216/245).
+- Byte A/B (master d26cde8fc vs d16e2b753, all 228 entries, control 0 DIFF): 8 entries changed bytes
+  (ai12-critters, ai12-hunt, ai5-roam-warm, ai6-roam, ai7-roam, ai8-hunt, ai8-roam2, ai9-bears).
+  All but ai12-hunt keep their differ, state≠ and cause counts.
+- ai12-hunt: 10 → 11 differ (`ConsoleCommand extra destroy bear`, #96). Bear 28863's Roam was
+  entered at -7.84 s, before the first recorded frame (237.47), so it restores over filler. The
+  pose moves 5 mm and later destinations about 3e-5 m. Near a slope, native `CorridorMoveWithQuery`
+  holds y for 0.5 s and then jumps 1.76 m; the bear stops 0.45 s early and leaves view at 50.33 s.
+  Entry max_differ is now 11 (coordinator-accepted). TODO(exact): tap pre-roll frames back to the
+  oldest restored entry retire the filler; after a recapture, set it back to 10.
+
 ## Push 26: ai9-bears recaptured with the Wolf2FSM roam home (data)
 
 - Capture: private clone 26139947-gen2fsm, `BOTFARM_REPRO_RUN=gen2fsm-ai9`, push 25's tap, stag/boar/

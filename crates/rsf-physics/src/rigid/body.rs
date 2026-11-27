@@ -28,8 +28,8 @@ pub struct Body {
     pub ang_dv: Vec3,
     /// Each shape's collider as tools/tap PxShapes.Owners words, parallel to `shapes` (`shape_pose::owner`).
     pub owners: Vec<Vec<u32>>,
-    /// Net ids of owners whose transforms were assigned since the last sync (`Body::sync_moved`).
-    pub moved: Vec<u64>,
+    /// Shapes a deactivated conditional took off the actor, `(shape words, owner words)` (`attach_conditional_shapes`).
+    pub detached: Vec<(Vec<u32>, Vec<u32>)>,
 }
 
 const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
@@ -37,8 +37,7 @@ const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
 impl Default for Body {
     fn default() -> Self {
         let z = Vec3::ZERO;
-        let (owners, moved) = (Vec::new(), Vec::new());
-        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, owners, moved }
+        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, owners: Vec::new(), detached: Vec::new() }
     }
 }
 
@@ -115,7 +114,13 @@ impl Body {
             self.set_cmass_local_pose(Pose { q: Quat::IDENTITY, p: com });
             return Ok(());
         }
-        let (m, diag, q, p) = super::mass::set_mass_and_update_inertia(&shapes, self.physx_mass(), Some(com))?;
+        let g = self.global_pose();
+        let actor = || {
+            let local = shapes.iter().map(|s| (&s.geom, s.local.q, s.local.p));
+            let bounds = super::bounds::actor_world_bounds(g.q, g.p, local, 1.01).ok_or("getWorldBounds: a shape has no bounds")?;
+            Ok(super::mass_aabb::Actor { bounds, q: g.q, p: g.p })
+        };
+        let (m, diag, q, p) = super::mass::set_mass_and_update_inertia(&shapes, self.physx_mass(), Some(com), actor)?;
         self.set_mass(m);
         self.set_mass_space_inertia_tensor(diag);
         self.set_cmass_local_pose(Pose { q, p });

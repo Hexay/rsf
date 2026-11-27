@@ -57,7 +57,54 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
   branch: global broadcast, parent inherit, Limbo, RoomOcclusion branches are inlined/approximated),
   PlayerHelicopter VehicleFixedUpdate (body not simulated), BasePlayer.ServerUpdateParallel family.
 
+- Push 7 (965d3cf54, 18718b8ef): BaseEntity.UpdateNetworkGroup's branches in entity/regroup.rs (global
+  broadcast → GetGlobalNetworkGroup(behavior); unresolved parent ref → warn + retry in 2 s unless loading;
+  inheriting child → parent's group; Limbo; RoomOcclusion stub; base grid), OnNetworkGroupChange children
+  (inherit → switch, else their own UpdateNetworkGroup), GhostShip.ShouldChildrenInheritNetworkGroup false,
+  EnableGlobalBroadcast through it, kill's `SetParent(null, true)` regroup unparented (`update_unparented_group`).
+  A/B vs master f2fc921ee (control A/A 0 DIFF): 21 entries change. L1 (report.json totals): 2 better
+  (cassette-stick, inv4-droplos-s21: cassette recorder GroupChange now as vanilla), 7 worse by differ +1/+2
+  or state +2, 12 same. Every worse one is a restored entity whose saved group is 0 without GlobalBroadcast
+  (ghost-ship hackable crates 14785/14881 in the shared s2 save, supply_drop in ckpt-hunt-r2, confetti
+  cannon in deaths4/hang-spread): its unparented regroup leaves 0 for a grid cell, while vanilla already
+  regrouped it at load (SaveRestore.Load runs UpdateNetworkGroup per record). Tried: porting that load pass
+  (lifecycle.rs TODO) — 228/228 entries worse (Entities −11.., deep-sea/global restored entities hidden):
+  our grid/global grouping of restored deep-sea entities isn't vanilla's yet. Reverted (857d72e13 → 5d5f189c7).
+  Coordinator held 6731941cd for the 7 worse. Follow-up (0ce6fad82, 28ba6a8ce): kill keeps master's
+  grid-only regroup (`regroup::kill_regroup`, TODO(exact)); restored records get their prefab's GlobalBroadcast
+  (`regroup::prefab_global_broadcast`; `saved::load` runs before `Prefabs` is a resource, so the Networkable
+  hook missed — debug: hook `res=false` on ckpt-hunt-r2 supply_drop 47500). A/B vs master 76eaf9d3d (control
+  0 DIFF): 8 entries change; 2 better (cassette-stick, inv4-droplos-s21 state −1), 0 worse, 6 L1 same:
+  mount-dpvshallow (cassette parented to a player now joins the player's group: +3 GroupChange, vanilla 0),
+  gather8-gaps-s11 (cassette 36105's parented GroupChange moves from 42.35 s to the kill, same count, vanilla
+  has neither), clocks3-loot-w8 / combat3-groundwatch-s40 / sja2-firespread-s35 / sja3-npcshots-s25 reorder only.
+  Next item (coordinator): load pass + its deep-sea/global grouping + kill's unparented regroup, driven by a
+  vanilla UpdateNetworkGroup vector (branch + resulting group per entity).
+  Scripts: `<scratchpad>/navwire/l1.py` (A/B L1 from report.json), `idmsgs.py`, `perid.py`, `snapids.py`, `vecgrp.py`
+  (group/layer/pos per vector from its saves).
+- Load-pass push 1 (unification + vectors): `spawn::create_prefab_with`'s first group goes through
+  `regroup::update_world_entity_group` (unspawned: no GroupChange). Vectors data/vectors/server/netgroup-load
+  (scenario data/scenarios/netgroup-load.txt): 20 pass, 4 known (save gaps, not the grouping; see its known.txt).
+  Gotcha: capture on the bench map 1000/12345; a 2000/2026 capture failed 4 cave/tunnel layer picks on terrain.
+  A/B vs master 354d9cea0 (control A/A 0 DIFF): 70 of 230 DIFF, all coverage.json only (pure).
+- Load-pass push 2: SaveRestore.Load's per-record UpdateNetworkGroup in lifecycle.rs (skipped when
+  `SpawnPins.live_save`: vanilla never ran it on a live snapshot), kill's `SetParent(null, true)` regroup
+  unparented (`regroup::update_group`), Layer.PositionToGrid in double, and BaseFirework's EnableGlobalBroadcast
+  through `regroup::enable_global_broadcast` (its own copy never cleared the flag, so the kill regroup sent a
+  mortar to the global group: sja2-firespread-s35 34277 +3 GroupChange, vanilla none). A/B vs 354d9cea0: 23 non-coverage
+  DIFF, L1 23 same, 0 worse. Attribution: a local f32-PositionToGrid build leaves only sja2 (det-spawns call-site
+  line), so the rest is f64. Spot traces: ai5-roam boar 26282 x=-96.00018 (f32 cell 253, f64 252: crossing one
+  tick later), ai6-roam 26097 x=-64.00009 (same); rtclocks2-contacts 31994 +3 GroupChange at kill, as vanilla.
+
 ## Left
+
+- Open, owner to be assigned: teleport timing. Our teleports land at different times than vanilla's in
+  corpse2-ownerpair-s28. Player 37437 lands on x=-608.00006 (f32 cell 237, f64 236), and vanilla never regroups
+  there, so with f64 cells push 2 moves 91 Entities and 78 group leaves (L1 same).
+- Next in this line: push 3 (cassette 33105 parent link source), then one store for
+  isCallingUpdateNetworkGroup: `PendingGroupUpdate` (players, network.rs) vs the position_net invoke (others),
+  and the two `BaseEntity.TransformChanged` tags (position_net.rs, item_physics/net_position.rs). Tell emit
+  agent a1a471feaa49cf832 the fn to bind.
 
 - SwimmingNPC.ServerSwim ported (animal/swim_tick.rs; truth npc_fields `SwimFields`), run only for swimmers
   with a live `animal::brain::Brain`: none today. Sea creatures are predator classes and `prefab_of` gives

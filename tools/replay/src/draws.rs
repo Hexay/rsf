@@ -49,6 +49,16 @@ fn tag_loot(recs: &mut [Rec], loot: &[(usize, u64, f64)]) {
     }
 }
 
+/// [`tag_loot`] from `loot` records derived after the load (`loot_ticks::derive`, a tap without
+/// ClockTap's hook): each carries its `SpawnLoot` call's own `t`.
+pub fn tag_derived_loot(recs: &mut [Rec], loot: &[crate::clock_ticks::Rec]) {
+    let at: Vec<(usize, u64, f64)> = loot
+        .iter()
+        .filter_map(|l| Some((recs.iter().position(|r| r.site == SPAWN_LOOT && r.t == l.t)?, l.ent?, l.t)))
+        .collect();
+    tag_loot(recs, &at);
+}
+
 /// A collision's draws (`OnModuleDamaged`, `PropagateDamageToModules`) follow its ClockTap
 /// `car_damage` record in the same `DoCollisionDamage`: tagged with the vehicle, so a car ours
 /// lacks leaves its calls unused (rsf_server `vehicle::car_damage`).
@@ -108,9 +118,31 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
     Ok(out)
 }
 
-fn life_calls<'a>(recs: &'a [Rec], plan: &Plan, life: &Life) -> impl Iterator<Item = &'a Rec> {
+/// Root calls ours replays in a window's preroll (vanilla's start save → the start mark): saved
+/// timers. Not derived from ours' opens: a span-only call (`PopulateLoot` around its
+/// `SpawnIntoContainer`s) opens nothing in ours, and dropping it at the opening shifted that site.
+/// Gotcha: add a root when randdiff shows a preroll call of ours taking a window entry's call 0.
+const PREROLL_ROOTS: &[&str] = &[SPAWN_LOOT];
+
+/// The life's calls; from `gap` (unix: vanilla's start save, `save_gap::save_unix`) on, also the
+/// [`PREROLL_ROOTS`] calls (and their descendants) before the life starts.
+fn life_calls<'a>(recs: &'a [Rec], plan: &Plan, life: &Life, gap: Option<f64>) -> impl Iterator<Item = &'a Rec> {
     let (start, from, to) = (plan.session.start, life.finish_loading, life.end);
-    outermost(recs).into_iter().filter(move |r| (from..to).contains(&(r.t - start)))
+    let calls = outermost(recs);
+    // a record's root is the next depth-0 record (records are written as calls end)
+    let mut root = vec![""; calls.len()];
+    let mut next = "";
+    for (i, r) in calls.iter().enumerate().rev() {
+        if r.depth == 0 {
+            next = r.site.as_str();
+        }
+        root[i] = next;
+    }
+    let preroll = gap.map(|g| g - start).filter(|&g| g < from);
+    calls.into_iter().zip(root).filter(move |(r, root)| {
+        let t = r.t - start;
+        (from..to).contains(&t) || preroll.is_some_and(|g| (g..from).contains(&t) && PREROLL_ROOTS.contains(root))
+    }).map(|(r, _)| r)
 }
 
 /// Per window call of `DensitySpawnPopulation.SubFill` (`for_life`'s order), the uids of the
@@ -119,7 +151,7 @@ fn life_calls<'a>(recs: &'a [Rec], plan: &Plan, life: &Life) -> impl Iterator<It
 pub fn subfill_ids(recs: &[Rec], plan: &Plan, life: &Life, spawns: &[capdiff::session::Spawn]) -> Vec<Vec<u64>> {
     let mut prev = f64::NEG_INFINITY;
     let mut out = Vec::new();
-    for r in life_calls(recs, plan, life).filter(|r| r.site == "DensitySpawnPopulation.SubFill") {
+    for r in life_calls(recs, plan, life, None).filter(|r| r.site == "DensitySpawnPopulation.SubFill") {
         let mut ids: Vec<u64> = spawns.iter().filter(|s| !s.load && s.pop.is_some() && s.t > prev && s.t <= r.t).map(|s| s.uid).collect();
         ids.sort_unstable();
         out.push(ids);
@@ -128,10 +160,10 @@ pub fn subfill_ids(recs: &[Rec], plan: &Plan, life: &Life, spawns: &[capdiff::se
     out
 }
 
-/// The life's calls per site, in order.
-pub fn for_life(recs: &[Rec], plan: &Plan, life: &Life) -> BTreeMap<String, Vec<[u32; 8]>> {
+/// The life's calls per site, in order (`gap`: [`life_calls`]).
+pub fn for_life(recs: &[Rec], plan: &Plan, life: &Life, gap: Option<f64>) -> BTreeMap<String, Vec<[u32; 8]>> {
     let mut out: BTreeMap<String, Vec<[u32; 8]>> = BTreeMap::new();
-    for r in life_calls(recs, plan, life) {
+    for r in life_calls(recs, plan, life, gap) {
         let [a, b, c, d] = r.s0;
         let [e, f, g, h] = r.s1;
         out.entry(r.site.clone()).or_default().push([a, b, c, d, e, f, g, h]);
@@ -141,9 +173,9 @@ pub fn for_life(recs: &[Rec], plan: &Plan, life: &Life) -> BTreeMap<String, Vec<
 
 /// `for_life`'s calls' tags (`Rec::tag`), only for sites with a tagged call (rsf_server
 /// `rand::Draws::tagged`).
-pub fn tags_for_life(recs: &[Rec], plan: &Plan, life: &Life) -> BTreeMap<String, Vec<u64>> {
+pub fn tags_for_life(recs: &[Rec], plan: &Plan, life: &Life, gap: Option<f64>) -> BTreeMap<String, Vec<u64>> {
     let mut out: BTreeMap<String, Vec<u64>> = BTreeMap::new();
-    for r in life_calls(recs, plan, life) {
+    for r in life_calls(recs, plan, life, gap) {
         out.entry(r.site.clone()).or_default().push(r.tag);
     }
     out.retain(|_, t| t.iter().any(|&x| x != 0));
@@ -151,9 +183,9 @@ pub fn tags_for_life(recs: &[Rec], plan: &Plan, life: &Life) -> BTreeMap<String,
 }
 
 /// Each tag's `SpawnLoot` call on the pins' clock (unix − `origin`), the first per tag.
-pub fn tag_times(recs: &[Rec], plan: &Plan, life: &Life, origin: f64) -> BTreeMap<String, f64> {
+pub fn tag_times(recs: &[Rec], plan: &Plan, life: &Life, gap: Option<f64>, origin: f64) -> BTreeMap<String, f64> {
     let mut out = BTreeMap::new();
-    for r in life_calls(recs, plan, life).filter(|r| r.tag != 0 && r.site == SPAWN_LOOT) {
+    for r in life_calls(recs, plan, life, gap).filter(|r| r.tag != 0 && r.site == SPAWN_LOOT) {
         out.entry(r.tag.to_string()).or_insert(r.t - origin);
     }
     out
@@ -196,6 +228,16 @@ mod tests {
         tag_loot(&mut recs, &[(3, 77, 0.0), (5, 78, 9.0)]);
         let tags: Vec<u64> = recs.iter().map(|r| r.tag).collect();
         assert_eq!(tags, [77, 77, 77, 77, 0, 0]);
+    }
+
+    #[test]
+    fn a_derived_loot_record_tags_its_own_spawn_loot_call() {
+        let at = |site: &str, depth: u32, t: f64| Rec { t, ..rec(site, depth, 1) };
+        let mut recs = [at("Into", 1, 1.0), at(SPAWN_LOOT, 0, 1.0), at("Into", 1, 2.0), at(SPAWN_LOOT, 0, 2.0)];
+        let loot = crate::clock_ticks::Rec { t: 2.0, ent: Some(9), clock: "loot".into(), ..Default::default() };
+        tag_derived_loot(&mut recs, &[loot]);
+        let tags: Vec<u64> = recs.iter().map(|r| r.tag).collect();
+        assert_eq!(tags, [0, 0, 9, 9]);
     }
 
     #[test]

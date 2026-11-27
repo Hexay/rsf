@@ -77,6 +77,24 @@ fn aabb_closest(min: Vec3, max: Vec3, p: Vec3) -> (Vec3, f32) {
 /// the oracle answers it: point and squared distance (f32 hex), the point 7fc0dead when no shape answered.
 #[doc(hidden)]
 pub fn oracle_cp_line(fields: &[&str]) -> String {
+    let (point, actor, cmass, shapes) = cp_fields(fields);
+    let (p, s) = closest_point_on_bounds(actor, cmass, &shapes, point)
+        .map_or(([0x7fc0_dead; 3], f32::MAX.to_bits()), |(p, s)| ([p.x, p.y, p.z].map(f32::to_bits), s.to_bits()));
+    format!("{:08x} {:08x} {:08x} {s:08x}", p[0], p[1], p[2])
+}
+
+/// A `wb` line (a `cp` line's fields) through `bounds::actor_world_bounds` at inflation 1.01, as the oracle answers
+/// NpRigidDynamic::getWorldBounds: min, max (f32 hex), 7fc0dead when a shape has no bounds.
+#[doc(hidden)]
+pub fn oracle_wb_line(fields: &[&str]) -> String {
+    let (_, actor, _, shapes) = cp_fields(fields);
+    let local = shapes.iter().map(|s| (&s.geom, s.local.q, s.local.p));
+    let w = super::bounds::actor_world_bounds(actor.q, actor.p, local, 1.01)
+        .map_or([0x7fc0_dead; 6], |(lo, hi)| [lo.x, lo.y, lo.z, hi.x, hi.y, hi.z].map(f32::to_bits));
+    w.map(|b| format!("{b:08x}")).join(" ")
+}
+
+fn cp_fields(fields: &[&str]) -> (Vec3, Pose, Vec3, Vec<Shape>) {
     let mut t = Tokens(fields.iter());
     let (point, actor, cmass) = (t.vec(), t.pose(), t.vec());
     let shapes: Vec<Shape> = (0..t.int())
@@ -99,9 +117,7 @@ pub fn oracle_cp_line(fields: &[&str]) -> String {
             Shape { flags: 1, local, geom }
         })
         .collect();
-    let (p, s) = closest_point_on_bounds(actor, cmass, &shapes, point)
-        .map_or(([0x7fc0_dead; 3], f32::MAX.to_bits()), |(p, s)| ([p.x, p.y, p.z].map(f32::to_bits), s.to_bits()));
-    format!("{:08x} {:08x} {:08x} {s:08x}", p[0], p[1], p[2])
+    (point, actor, cmass, shapes)
 }
 
 struct Tokens<'a>(std::slice::Iter<'a, &'a str>);

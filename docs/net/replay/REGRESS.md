@@ -5,7 +5,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
 
 ```
 task regress:pin -- <run-dir> <name> [--map F] [--colliders F] [--note T] [--from-mark L --to-mark L]
-task regress -- [name…] [--update | --accept REASON] [-j N] [--keep N]   # = replay regress run; -j 4 default
+task regress -- [name…] [--update | --accept REASON] [-j N] [--keep N]   # = replay regress run; -j 4 default (outside locked.sh gate: one filtered slot, -j 1)
 ```
 Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get worse.
 `pin` copies tap.jsonl, window.sav, rand.jsonl, probe.jsonl and the world's `.map` (default
@@ -42,7 +42,8 @@ animals. `run` marks such an entry `WARN` and refuses `--accept` on it (`entry::
 the flag instead; `regress pin … --live` sets it and refuses such a capture. No entry runs live
 without the records since fix-ai9.
 `RSF_REGRESS_SERVER='+rsf.trace F'` adds server args to every entry's replay (a trace on a
-filtered run; part of the cache key like every `RSF_*` var).
+filtered run; part of the cache key like every `RSF_*` var). An entry's own `server = ["+rsf.wolf.live 1"]`
+under `[replay]` goes after it (ai9-wolves gates its wolves this way).
 `RSF_REGRESS_TRUTH=<dir>` replays every entry on a staged truth dump (a truth run's impact before
 it replaces out/truth).
 
@@ -66,7 +67,7 @@ per commit (`replay-at.sh`, `wave-attrib.sh`) hold a lock over checkout + build 
 ### Quick tier (`regress run --quick <area>`)
 
 Runs the entries of one area plus every `rng_canary = true` entry (the ones a shared-RNG draw
-shift moved before: research/iteration-speed.md § 4). An entry's area is its `area` field, else
+shift moved before). An entry's area is its `area` field, else
 its name up to the first `-` without trailing digits (`combat2-eats-s18` → `combat`); the
 ballista/mortar repros say `area = "siege"`; `regress pin … --area A` sets it. The inner loop of
 a fix agent; the full set still runs before push and once per wave.
@@ -116,6 +117,9 @@ diff maps to tags only (no entry toml changed, not ALL) and each passes ≥ 2 ve
 (`porttags/src/vectors.rs` `MIN_PASS`) with no fail (a known.txt fail counts) or skip. Fixgate
 then skips regress. A change outside port fns, to a fn without vectors or with a failing one
 selects as above. `FULL=1` (merges) ignores it.
+**Baseline**: each PASS wave stores its `vectors.json` as `out/vectors-baseline/<head>.json`; fixgate passes the merge
+base's (nearest first-parent one) as `RSF_VECTORS_BASELINE`, and the test fails a fn that passes fewer vectors than
+there while still having them: pass → fail-unmodelled/skip/fail counts, unless known.txt lists the vector.
 
 **Vector-Skip** (research/port-harness-design.md § 6.2): `porttags lint` also fails a port tag new since merge-base(`--base`,
 HEAD) that `out/census/*.json` shows vanilla calling and that has no

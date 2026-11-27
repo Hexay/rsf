@@ -75,11 +75,25 @@ pub fn on_attacked(world: &mut World, module: Entity, info: &HitInfo) -> bool {
 /// port: BaseCombatEntity.Hurt(HitInfo) on a module: its `Die` is empty, so it stays alive at 0
 /// (the health setter's `BaseVehicleModule.OnHealthChanged` is `conditionals::on_health_changed`).
 #[crate::probe::hit]
-fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
+fn module_base_hurt(world: &mut World, module: Entity, info: &mut HitInfo) -> bool {
     if is_dead(world, module) || crate::entity::flags_port::is_transfer_protected(world, module) {
-        return;
+        return false;
     }
-    crate::combat::hurt::base_hurt(world, module, info, |w, i| crate::combat::structure::scale_damage(w, module, i));
+    crate::combat::hurt::base_hurt(world, module, info, |w, i| crate::combat::structure::scale_damage(w, module, i))
+}
+
+/// port: BaseVehicle.Hurt — rsf_vehicle `vehicle_hurt` over `engine::mount_env` (`DoExplosionForce` pushes only a
+/// modular car's body), then `BaseCombatEntity.Hurt`. Returns `Health() <= 0`; the caller runs `Die` (a module's is
+/// empty). Callers: a module's base Hurt, and `combat::structure::hurt` for every other BaseVehicle.
+#[crate::probe::hit]
+pub fn base_vehicle_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bool {
+    let cfg = super::prefab(world, e).and_then(|p| p.fields.vehicle.as_ref().map(|v| v.explosion_force));
+    let Some(cfg) = cfg else { unimplemented!("BaseVehicle.Hurt off a BaseVehicle prefab") };
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return false };
+    let (types, _, _, pos) = hit_of(world, info);
+    let mut base = false;
+    rsf_vehicle::mountable::vehicle_hurt(&mut super::engine::env::WorldEnv::new(world, e), id, cfg, &types, pos, |_| base = true);
+    base && module_base_hurt(world, e, info)
 }
 
 /// port: ModularCar.ModuleReachedZeroHealth — every module at 0: the car dies.
@@ -90,15 +104,16 @@ pub(crate) fn module_reached_zero_health(world: &mut World, car: Entity) {
     }
 }
 
-/// port: ModularCar.OnDied — the modules' `repair.enabled = false`, `timeSinceDeath = 0`; with
-/// `vehicle.carwrecks` (on) a network update, a car without modules gibs.
-/// TODO(exact): DismountAllPlayers, CarLock.RemoveLock.
+/// port: ModularCar.OnDied — DismountAllPlayers, the modules' `repair.enabled = false`, the lock removed,
+/// `timeSinceDeath = 0`; with `vehicle.carwrecks` (on) a network update, a car without modules gibs.
 #[crate::probe::hit]
 fn car_on_died(world: &mut World, car: Entity) {
+    super::boat_load::dismount_all_players(world, car);
     let modules = attached(world, car);
     for &m in &modules {
         crate::combat::repair_enabled::disable(world, m);
     }
+    remove_lock(world, car);
     let now = crate::determinism::start::time(world);
     if let Some(mut en) = world.get_mut::<super::engine::Engine>(car) {
         en.0.car.death.death_time = now;
@@ -108,6 +123,20 @@ fn car_on_died(world: &mut World, car: Entity) {
     } else {
         world.entity_mut(car).insert(crate::entity::NetworkDirty);
     }
+}
+
+/// port: ModularCarCodeLock.RemoveLock — with a lock (`HasALock`: a code set), the code cleared and the car's network
+/// update. The code is the saved `modularCar.lockCode` ours keeps (`DiskOnly`); the networked `hasLock`
+/// (`HasALock`) is `Restored`'s.
+#[crate::probe::hit]
+fn remove_lock(world: &mut World, car: Entity) {
+    let Some(mut d) = world.get_mut::<crate::persist::disk::DiskOnly>(car) else { return };
+    let Some(m) = d.0.modular_car.as_deref_mut().filter(|m| m.lock_code.as_deref().is_some_and(|c| !c.is_empty())) else { return };
+    m.lock_code = Some(String::new());
+    if let Some(m) = world.get_mut::<crate::entity::saved::Restored>(car).and_then(|r| r.into_inner().0.modular_car.as_deref_mut()) {
+        m.has_lock = false;
+    }
+    world.entity_mut(car).insert(crate::entity::NetworkDirty);
 }
 
 /// A module's `Hurt(HitInfo)` (virtual).
@@ -125,7 +154,7 @@ pub(super) fn module_hurt(world: &mut World, module: Entity, info: &mut HitInfo)
 /// car and not transfer protected, then base Hurt. Both need the world, so the port only says
 /// which ran; they run after it in its order (nothing follows them in the port).
 #[crate::probe::hit]
-fn vehicle_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
+pub(crate) fn vehicle_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
     let id = world.get::<Networkable>(module).map_or(0, |n| n.id.0);
     let (mut car, mut base) = (None, false);
     rsf_vehicle::modular_inventory::module_hurt(&mut super::engine::env::WorldEnv::new(world, module), id, |_, c| car = Some(c), |_| base = true);
@@ -137,10 +166,10 @@ fn vehicle_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
         return;
     }
     if world.get_entity(module).is_ok() {
-        module_base_hurt(world, module, info);
+        base_vehicle_hurt(world, module, info);
     } else {
         // a gibbed car took its modules: vanilla's base Hurt goes on on the destroyed one
-        let now = world.resource::<crate::sim::SimTime>().seconds();
+        let now = crate::determinism::start::time(world);
         crate::combat::hurt::attacker_dealt_damage(world, info.initiator, None, mark, now);
     }
 }
@@ -155,7 +184,7 @@ fn hit_of(world: &World, info: &HitInfo) -> (Vec<f32>, Option<u64>, bool, rsf_ve
 /// death counter is the car's `Engine` one (written back while dead: a live car's propagated
 /// kill sets `death_time` itself, `car_on_died`).
 #[crate::probe::hit]
-fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &HitInfo) {
+pub(crate) fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &HitInfo) {
     let (Some(car_id), Some(module_id)) = (crate::farming::net_id(world, car), crate::farming::net_id(world, hurt_module)) else { return };
     let dead = is_dead(world, car);
     let death = world.get::<super::engine::Engine>(car).map(|en| en.0.car.death);
@@ -170,7 +199,7 @@ fn car_module_hurt(world: &mut World, car: Entity, hurt_module: Entity, info: &H
 
 /// port: VehicleModuleStorage.Hurt — `TrySpawnExplosion`, then BaseVehicleModule's.
 #[crate::probe::hit]
-fn storage_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
+pub(crate) fn storage_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
     super::crude_explosion::try_spawn_explosion(world, module, info);
     vehicle_module_hurt(world, module, info);
 }
@@ -191,11 +220,11 @@ fn engine_module_hurt(world: &mut World, module: Entity, info: &mut HitInfo) {
 }
 
 /// port: ModularCar.PropagateDamageToModules(HitInfo,float,float,BaseVehicleModule) — rsf_vehicle's
-/// over `engine::modular_env`; `car_module_hurt` reaches it there, this is its vector entry.
+/// over `engine::modular_env`; `car_module_hurt` reaches it there, `ModularCar.Hurt` here.
 #[crate::probe::hit]
-fn propagate_damage_to_modules(world: &mut World, car: Entity, info: &HitInfo, min_propagation_percent: f32, max_propagation_percent: f32, ignore_module: Entity) {
+pub(super) fn propagate_damage_to_modules(world: &mut World, car: Entity, info: &HitInfo, min_propagation_percent: f32, max_propagation_percent: f32, ignore_module: Option<Entity>) {
     let Some(car_id) = crate::farming::net_id(world, car) else { return };
-    let ignore = crate::farming::net_id(world, ignore_module);
+    let ignore = ignore_module.and_then(|m| crate::farming::net_id(world, m));
     let (types, initiator, use_protection, hit_position) = hit_of(world, info);
     let hit = rsf_vehicle::modular_inventory::Hit { damage_types: &types, initiator, use_protection, hit_position };
     let mut env = super::engine::env::WorldEnv::new(world, car);

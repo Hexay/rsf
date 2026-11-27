@@ -22,6 +22,7 @@ fn nearest<'a>(ticks: impl Iterator<Item = &'a Tick>, time: f32) -> Option<&'a T
 
 /// Vanilla's realtime when its save at `time` serialized entity `id`.
 pub fn save_realtime(world: &World, id: u64, time: f32) -> Option<f32> {
+    crate::entity::id_pins::vanilla_rows(world, id).then_some(())?;
     let q = world.get_resource::<SpawnPins>()?.clocks.save_rt.get(&id.to_string())?;
     nearest(q.iter(), time)?.rt()
 }
@@ -40,7 +41,7 @@ pub fn loading_read(world: &World, id: u64, userid: u64, time: f32) -> Option<(f
         .until_user
         .get(&userid.to_string())
         .and_then(|q| nearest(q.iter(), time))
-        .or_else(|| nearest(c.until.get(&id.to_string())?.iter(), time))?;
+        .or_else(|| nearest(c.until.get(&id.to_string()).filter(|_| crate::entity::id_pins::vanilla_rows(world, id))?.iter(), time))?;
     Some((f32::from_bits(t.until?), t.rt()?))
 }
 
@@ -53,6 +54,7 @@ pub fn loading_now(world: &World, id: u64, userid: u64, time: f32) -> Option<f32
 /// The realtime each relation's `ToProto` read in vanilla's save at `time` of manager `id`, in
 /// serialization order (SeenClockTap `save_seen`).
 pub fn relation_reads(world: &World, id: u64, time: f32) -> Option<Vec<f32>> {
+    crate::entity::id_pins::vanilla_rows(world, id).then_some(())?;
     let q = world.get_resource::<SpawnPins>()?.clocks.save_seen.get(&id.to_string())?;
     Some(nearest(q.iter(), time)?.rts.iter().map(|&b| f32::from_bits(b)).collect())
 }

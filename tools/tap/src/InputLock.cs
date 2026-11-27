@@ -59,6 +59,10 @@ namespace Rsf.Tap
 
         private static int Frame => DetClock.StartFrame < 0 ? -1 : Time.frameCount - DetClock.StartFrame;
 
+        /// A live packet replay mode holds or drops (ReadPrefix): the tap's own ProcessRead prefix
+        /// runs first and skips it, so the capture has only the input the server processes.
+        public static bool Withheld => _replay != null && !_pass && Frame >= 0;
+
         private static bool ReadPrefix(NetRead read)
         {
             if (_pass || Frame < 0) return true;

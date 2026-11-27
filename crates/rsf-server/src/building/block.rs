@@ -150,7 +150,7 @@ pub fn arm_window_closes(world: &mut World) {
         if by_clock.contains(&p.uid.to_string()) {
             continue;
         }
-        let e = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(p.uid)).copied();
+        let e = crate::entity::id_pins::pinned_entity(world, p.uid);
         let Some(mut placed) = e.and_then(|e| world.get_mut::<Placed>(e)) else {
             continue;
         };
