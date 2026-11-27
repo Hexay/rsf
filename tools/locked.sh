@@ -180,7 +180,9 @@ t0=$(date +%s)
 ll=$base/out/.locks.log
 tree=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 (
-  while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1; do
+  # killing the subshell alone orphans its sleep, which keeps the caller's cwd (a false holder to out-prune)
+  trap 'kill "$s" 2>/dev/null; exit 0' TERM
+  while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1 & s=$!; wait "$s"; do
     [ -e "$ticket" ] || exit 0
     ahead=0
     for f in "$queue"/*; do [ "$f" \< "$ticket" ] && ahead=$((ahead + 1)); done
