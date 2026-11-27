@@ -224,6 +224,12 @@ check "locked.sh: a symlinked out locks in the main out" 0 lk "$m-ws"
 check "locked.sh: a worktree without out locks in the main out" 0 lk "$m-wn"
 check "locked.sh: both holds logged in the main out" 0 test "$(grep -c '^vanilla ' "$m/out/.locks.log")" = 2 -a ! -e "$m-wn/out" -a ! -e "$m-wp/out/.vanilla.lock"
 check "locked.sh: the main checkout itself" 0 lk "$m"
+check "locked.sh: each hold also logs a got line naming its pids" 0 \
+  test "$(grep -cE '^got vanilla [0-9]+ locker=[0-9]+ [0-9]+ flock=[0-9]+ pid=[0-9]+ [^ ]+ true$' "$m/out/.locks.log")" = 3
+touch "$m/out/.vanilla.lock.999999999.got" "$m/out/.vanilla.lock.$$.got"
+check "locked.sh: a dead pid's .got stamp is dropped, a live one's kept" 0 \
+  sh -c 'cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true && test ! -e out/.vanilla.lock.999999999.got -a -e "out/.vanilla.lock.$2.got"' _ "$m" "$$"
+rm -f "$m/out/.vanilla.lock.$$.got"
 held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla

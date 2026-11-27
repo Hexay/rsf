@@ -68,6 +68,12 @@ locks=()
 for r in "${rels[@]}"; do
   locks+=("$base/$r")
   mkdir -p "$(dirname "$base/$r")" && touch "$base/$r" || exit 2
+  # a killed holder leaves its <lock>.<pid>.got stamp behind
+  for f in "$base/$r".*.got; do
+    [ -e "$f" ] || continue
+    p=${f%.got}
+    kill -0 "${p##*.}" 2>/dev/null || rm -f "$f"
+  done
 done
 # remote slots: see the header
 export REMOTE_SLOTS=${REMOTE_SLOTS:-2}
@@ -166,6 +172,11 @@ lane_head() {
 }
 
 t0=$(date +%s)
+# out/.locks.log: a `got` line when the slot is taken (`got <name> <t0> locker=<this pid> <got> flock=<pid> pid=<cmd pid>
+# <tree> <cmd>`: an unlogged holder, 2026-11-27's pid 1285734, stays nameable), then one line per finished hold
+# (`<name> <t0> <got> <end> rc=N <tree> <cmd>`): requested, acquired, released (epoch s)
+ll=$base/out/.locks.log
+tree=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 (
   while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1; do
     [ -e "$ticket" ] || exit 0
@@ -190,8 +201,6 @@ t0=$(date +%s)
 ) </dev/null >&2 &
 reporter=$!
 disown
-# one line per hold in out/.locks.log: requested, acquired, released (epoch s), wait/hold measurable
-ll=$base/out/.locks.log
 got=
 rc=1
 while [ -z "$got" ]; do
@@ -220,8 +229,10 @@ while [ -z "$got" ]; do
     cmd=("$@") y=$yield
     case $l in */.rbuild*) remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= ;; esac
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
-    flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; date +%s >"$0"; rm -f "$3"; shift 3; exec "$@"' \
-      "$l.$$.got" "$y" "$0" "$ticket" "${cmd[@]}"
+    rt=; case $l in */.rbuild*) rt='[remote] ' ;; esac
+    flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
+      printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3"; shift 6; exec "$@"' \
+      "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$(echo "$*" | cut -c1-120)" "${cmd[@]}"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }
   done
@@ -237,6 +248,6 @@ while [ -z "$got" ]; do
 done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
-  "$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" "$(case $got in */.rbuild*) printf '[remote] ' ;; esac; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+  "$tree" "$(case $got in */.rbuild*) printf '[remote] ' ;; esac; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
 rm -f "$got.$$.got"
 exit $rc
