@@ -134,7 +134,7 @@ case "$1 $2" in
       r=out/regress/$e/last-t-$$; mkdir -p "$r"; echo log >"$r.log"
       if [ "$SIDE$e" = be ]; then echo "ERROR   $e   panicked (see $r.log)"; rm -rf "$r"; continue; fi
       v=o; [ "$SIDE$e" = bx ] && v=o2; echo "$v" >"$r/ours.jsonl"
-      echo "PASS    $e   0/1 differ [1.0s] $r"
+      l=PASS; [ "$SIDE$e" = bf ] && l=FAIL; echo "$l    $e   0/1 differ [1.0s] $r"
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
   "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e"; done ;;
@@ -162,6 +162,10 @@ check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")
 check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat "$d/ab5/summary.txt")" = "cached x" -a -f "$d/out/ab-cache/x/kax.ctl"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
 check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
+abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
+check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-bytes: regress non-PASS 2: b FAIL f, b ERROR e (all: .*/ab7/{a,b}.regress.txt)' "$d/ab7/report.txt"
+check "ab-bytes: keeps each side's regress verdicts after settling" 0 \
+  sh -c 'grep -q "^FAIL  *f " "$1/b.regress.txt" && grep -q "^PASS  *f " "$1/a.regress.txt" && test ! -e "$1/a/f"' _ "$d/ab7"
 
 # out-prune: an old runs dir goes, a young one and a held one stay
 mkdir -p "$d/out/area/ab-old-runs/x" "$d/out/area/ab-new-runs" "$d/out/area/ab-held-runs" "$d/out/regress/q-runs"

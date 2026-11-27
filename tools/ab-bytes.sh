@@ -8,6 +8,8 @@
 # Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
 # summary.txt (`<verdict> <entry>`), <entry>.diff and {a,b}/<entry>/ run dirs of DIFF/ERROR entries only; a `same`
 # entry's run dirs are deleted at the end (~20 GB per full A/B otherwise). --keep-runs keeps every entry's.
+# {a,b}.regress.txt keep each side's regress output; the report's `regress non-PASS` line names its FAIL/MISSING/ERROR
+# entries (a FAIL on both sides with equal bytes is still `same`).
 # --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
 # keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
 set -u
@@ -84,6 +86,7 @@ run() {
   local side=$1 bin=$2 d e; shift 2
   "$bin" regress run --fresh -j "${AB_J:-6}" --keep 200 "$@" >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
+  cp "$log/$side" "$keep/$side.regress.txt"
   # an ERROR line names its run's log, not a dir
   while read -r d; do
     e=${d#out/regress/}; e=${e%%/*}
@@ -222,6 +225,11 @@ for e in "$@"; do
   case ${verdict[$e]} in DIFF | ERROR) bad=1; cp "$log/$e.block" "$keep/$e.diff" ;; esac
   settle "$e"
 done
+np=$(for side in a b; do awk -v s=$side '$1 ~ /^(FAIL|MISSING|ERROR)$/ { print s, $1, $2 }' "$log/$side" 2>/dev/null; done)
+if [ -n "$np" ]; then
+  n=$(wc -l <<<"$np")
+  echo "ab-bytes: regress non-PASS $n: $(head -n 20 <<<"$np" | paste -sd, | sed 's/,/, /g')$([ "$n" -gt 20 ] && echo ", ...") (all: $keep/{a,b}.regress.txt)"
+fi
 echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
 # report.txt and the caller's log complete before we exit
 exec >&-
