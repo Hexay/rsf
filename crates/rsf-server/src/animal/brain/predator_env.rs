@@ -40,6 +40,10 @@ pub(crate) struct Known {
     pub has_target: bool,
     /// A player's `IsOnGround()`.
     pub on_ground: bool,
+    /// A non-NPC player's `eyes.BodyForward()`, else its `transform.forward` (Trans_IsInTargetViewCone).
+    pub view_forward: V3,
+    /// A player's `IsWounded()`.
+    pub wounded: bool,
 }
 
 /// A world write from an invoked `DoDamage` (`Owner.Invoke(DoDamageAction, delay)`, so vanilla

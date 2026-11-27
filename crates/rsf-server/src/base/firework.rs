@@ -9,12 +9,9 @@ use bevy_ecs::prelude::*;
 use super::flags::{self, ON, RESERVED8};
 use crate::combat::damage;
 use crate::combat::hit::HitInfo;
-use crate::entity::groups::switch_group;
 use crate::entity::net_cached::with_query;
-use crate::entity::network::send_network_group_change;
-use crate::entity::regroup::grid_group;
+use crate::entity::regroup::enable_global_broadcast;
 use crate::entity::rpc::rpc_to_group;
-use crate::entity::visibility::GLOBAL_GROUP;
 use crate::entity::{Networkable, kill};
 use crate::sim::SimTime;
 use crate::truth::firework::FireworkFields;
@@ -109,15 +106,6 @@ fn send_flags(world: &mut World, e: Entity) {
     crate::guns::broadcast::send_flags(world, e, f);
 }
 
-/// port: BaseEntity.EnableGlobalBroadcast — the firework's: global group while it burns, its cell after.
-#[crate::probe::hit]
-fn global_broadcast(world: &mut World, e: Entity, on: bool) {
-    let group = if on { GLOBAL_GROUP } else { grid_group(world, e) };
-    if switch_group(world, e, group) {
-        send_network_group_change(world, e);
-    }
-}
-
 /// port: BaseFirework.TryLightFuse — lit (`SendNetworkUpdate`), broadcast to everyone, `Begin`
 /// after the fuse; no pickup, no saving.
 #[crate::probe::hit]
@@ -126,7 +114,7 @@ fn try_light_fuse(world: &mut World, e: Entity, f: &FireworkFields) {
         return;
     }
     flags::set(world, e, ON_FIRE, true);
-    global_broadcast(world, e, true);
+    enable_global_broadcast(world, e, true);
     invoke(world, e, Step::Begin, f.fuse_length);
 }
 
@@ -171,7 +159,7 @@ fn on_exhausted(world: &mut World, e: Entity, f: &FireworkFields) {
     flags::set_local(world, e, RESERVED8, true);
     flags::set_local(world, e, ON_FIRE, false);
     flags::set_local(world, e, ON, false);
-    global_broadcast(world, e, false);
+    enable_global_broadcast(world, e, false);
     send_flags(world, e);
     cancel(world, e, Step::Fire);
     invoke(world, e, Step::Cleanup, f.corpse_duration);

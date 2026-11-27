@@ -259,6 +259,24 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Push 33: TickTargeting scores every aware entity; tiger view-cone and target-down guards
+
+- f489bbf8f: `Senses::tick_targeting` scores every aware entry. Vanilla `SenseComponent.TickTargeting`
+  (L1456-1477) passes the best to `TrySetTarget`, which refuses an untargetable one with no fallback.
+- 880fcdfe1 + 8bed27b3d (TigerFSM only; Wolf2FSM reads neither leaf):
+  - `Trans_IsInTargetViewCone` (was `_ => false`) calls `sense::growl::is_in_target_view_cone`.
+    Inputs: `Host::transform_position`, plus the target's `Known.view_forward` (a non-NPC player's
+    `eyes.BodyForward()`, else `bounds::rotation_of` · forward).
+  - `Trans_IsTargetDown` reads `Known.wounded` (`combat::wounded::is_wounded`).
+- A/B: 8d4070ef2 vs master 16ba291d1 (out/bin archive, sim): 0 DIFF / 232, control clean. Pure.
+- 26128 (open): the TickTargeting grid is exact. On tgt-t1 (a scratch pin of out/botfarm/gen2fsm-ai9t/r1),
+  ours' ticks and terms equal vanilla's to the ms for 25 ticks; the first divergence is vision at 89.836.
+  - 26128 is an in-window spawn. Its phase drifts ~5 ms/tick, so a .178 row at t≈104 says nothing about t≈35.
+  - The gap is sight: ours loses all five stags at ≈26.03 and never re-sees 26116.
+  - Gen2 raycasts only for non-NPC players (UpdateEntityVisibility L1012), so this is `IsInAnyRange`
+    (cone, range, eye rotation clamped toward the LKP), not an occluder.
+  - Lost-before-clarity-1 entities keep LKP = origin (UpdateVisibility L198), so ours' d≈180/410 is exact.
+
 ## ai9-wolves-pose: a pose-probed window (out/botfarm/gen2fsm-ai9p/r1)
 
 - hunt-bears.txt with scratchpad wolf-poses.toml (CircleDynamic/MoveToTarget OnStateUpdate). Wolf2

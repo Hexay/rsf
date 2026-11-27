@@ -205,7 +205,7 @@ fn unable_to_fire_at_players(world: &World, c: &Crew, now: f32) -> bool {
     if now - c.attacked_target_since < MOUNT_AFTER_NOT_FIRED {
         return false;
     }
-    let dealt = |s: Entity| world.get::<crate::combat::state::CombatState>(s).and_then(|x| x.last_dealt_damage).map_or(f32::INFINITY, |t| world.resource::<crate::sim::SimTime>().seconds() - t);
+    let dealt = |s: Entity| world.get::<crate::combat::state::CombatState>(s).and_then(|x| x.last_dealt_damage).map_or(f32::INFINITY, |t| crate::determinism::start::time(world) - t);
     !c.active.iter().any(|&s| world.get_entity(s).is_ok() && dealt(s) < MOUNT_AFTER_NOT_FIRED)
 }
 

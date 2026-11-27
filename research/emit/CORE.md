@@ -52,6 +52,9 @@ output reads like this:
     paths, so a wrong path mapping cancels out on the emitted side and can't show as a
     disagreement. The finder counts such runs apart (`via registry`); only the other passes and
     emit-only vectors check the hand port independently.
+- A by-value `this` (a plain class: no net id, no `at`) is `H::Obj` (`bind/obj.rs`): its fields
+  read the vector's recorded `pre`, not a member path, so these runs check the hand port
+  independently; a field write is unbound (the node's post isn't compared).
 - A ProtoBuf message is `H::Msg` over rsf-proto's structs (`proto_bind.rs`, `bind/msg.rs`); a
   `SaveInfo` arg is `H::Save`. A base `Save` call is ours' whole flat save, untraced, so a Save
   vector checks the override's own writes against vanilla's whole msg.
@@ -112,3 +115,27 @@ tag aren't listed): `BaseCombatEntity.MakeNoise`, `.get_TimeSinceLastNoise`,
 `TriggerHurtNotChild.OnTick` (`vehicle/hurt.rs`); `BaseVehicle.ServerInit`.
 Rebinding `Time.time` from `SimTime::seconds` moved no vector: on every vector the finder reaches the
 two clocks agree (no fixed step or lockstep start frame in force), so it can't tell these ports apart.
+
+fix-clock moves the reachable ones to `determinism::start::time`. Under lockstep `SimTime` runs from
+boot, not the start frame, and a hurt inside `clocks::fixed::each_step` reads the step's `fixedTime`.
+Each store moves with all of its readers:
+
+- `lastAttackedTime` / `lastDealtDamageTime`: `Hurt`, `SetJustAttacked`, `get_SecondsSinceAttacked`,
+  the gibbed car's `attacker_dealt_damage` and the bradley scientists' read. The Gen2 brain's
+  `on_brain_clock` converter is dropped.
+- The animal brains' clock, `clocks::vanilla::time` (Gen2 FSMs and blackboards read `Time.time`):
+  it ignored lockstep and now returns `determinism::start::time` under it, so a window's `Shift` is
+  the only conversion left between the two (`clocks::vanilla::at`).
+- `MakeNoise` / `get_TimeSinceLastNoise`, `TreeEntity.OnAttacked`'s `lastHitTime`, `DecayEntity`'s
+  `lastDecayTick`, `PlayerInventory.IsBirthday`, the `ServerFall` invoke's clock, the vehicles'
+  `UpdateClients` cadence (`BaseVehicle.ServerInit`, `vehicle::frame`), and the hurt triggers'
+  enter, activation and tick times (`vehicle/hurt.rs`; the physics-step grid stays on `SimTime`).
+
+Left alone:
+
+- Dormant: `GetNetworkTime` has no caller.
+- Open: the loot countdowns (`RespawnableLootFridge.StartLootRefreshCountdown`,
+  `LootContainer.StartLootRefreshCountdown`, `.GetLootCountdownTimeRemaining`). Their stamps share
+  `SaveInfo.time`'s domain (`fridge_disk`, `refresh` `left(info.time)`), which needs its own pass.
+- Open, a `realtimeSinceStartup` site: `TreeEntity.DoBirds` (`gather/tree.rs`) reads `SimTime`
+  where vanilla reads `Time.realtimeSinceStartup` (IL, not `Time.time`).

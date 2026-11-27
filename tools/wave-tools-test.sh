@@ -46,6 +46,9 @@ echo r2 >>"$d/crates/a/README.md"
 c6=$(commit readme)
 check "not docs-only: include_str!'d md" 1 do_ "$c5" "$c6"
 check "not docs-only: empty diff" 1 do_ "$c6" "$c6"
+check "docs-only --code: docs + code range lists only the code" 0 test "$(do_ --code "$c0" "$c3")" = crates/a/src/lib.rs
+check "docs-only --code: include_str!'d md counts" 0 test "$(do_ --code "$c5" "$c6")" = crates/a/README.md
+check "docs-only --code: docs-only diff lists nothing" 0 test -z "$(do_ --code "$c0" "$c1")"
 
 # wave-hashes: two waves' run dirs of entries a (line shifts only), b (an output changed), c (coverage/report only)
 cp "$wt/tools/wave-hashes.sh" "$d/tools/"
@@ -181,7 +184,7 @@ p=$d-prepush
 rm -rf "${p:?}" "$p.git" && mkdir -p "$p/tools" || exit 2
 gp() { git -C "$p" "$@"; }
 gp init -q -b master && gp config user.email t@t && gp config user.name t
-cp "$wt/tools/prepush.sh" "$p/tools/"
+cp "$wt/tools/prepush.sh" "$wt/tools/docs-only.sh" "$p/tools/"
 printf '[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n' >"$p/Cargo.toml"
 crate() { # crate <name> [dep]
   mkdir -p "$p/crates/$1/src" && echo 'pub fn f() {}' >"$p/crates/$1/src/lib.rs"
@@ -196,6 +199,8 @@ echo 'pub fn g() {}' >>"$p/crates/rsf-unity/src/lib.rs"; echo 'pub fn g() {}' >>
 gp add -A && gp commit -q -m two
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
 check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
+gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
+check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: none "
 
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock
@@ -212,5 +217,8 @@ check "locked.sh: a symlinked out locks in the main out" 0 lk "$m-ws"
 check "locked.sh: a worktree without out locks in the main out" 0 lk "$m-wn"
 check "locked.sh: both holds logged in the main out" 0 test "$(grep -c '^vanilla ' "$m/out/.locks.log")" = 2 -a ! -e "$m-wn/out" -a ! -e "$m-wp/out/.vanilla.lock"
 check "locked.sh: the main checkout itself" 0 lk "$m"
+held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
+check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
+check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 
 exit $bad
