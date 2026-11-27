@@ -96,7 +96,8 @@ if [ -n "$pk" ] && [ $quick = 1 ]; then
     *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
   esac
 elif [ -n "$pk" ]; then
-  # The gate's own cargo stage over $pk in one hold: the first free slot, buildbox's first; RBUILD_JOBS=6 (buildbox cap).  PKGS="$flags" RBUILD_JOBS=6 RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
+  # The gate's own cargo stage over $pk in one hold: the first free slot, buildbox's first; RBUILD_JOBS=6 (buildbox cap).
+  PKGS="$flags" RBUILD_JOBS=6 RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
   echo "prepush PASS"
