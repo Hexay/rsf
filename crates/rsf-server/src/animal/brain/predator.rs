@@ -1,11 +1,12 @@
-//! The rsf-ai `predator` graphs on an animal brain (`Wolf2FSM`, `JellyfishFSM`, `SeaTurtleFSM`)
+//! The rsf-ai `predator` graphs on an animal brain (`Wolf2FSM`, `CrocodileFSM`, `JellyfishFSM`, `SeaTurtleFSM`)
 //! over [`Predator`], the animal host seen through the predator kinds, and their outside
 //! triggers. Bench brains only until the state bodies are wired: `super::prefab_of` keeps these
 //! classes on their pins.
 
 use rsf_ai::fsm::states::react::Hit;
 use rsf_ai::fsm::{self, Fsm, StateId, Status, TransId};
-use rsf_ai::predator::hurt::{HurtEnv, wolf_hurt};
+use rsf_ai::predator::croc::{self, CrocHandles};
+use rsf_ai::predator::hurt::{HurtEnv, croc_hurt, wolf_hurt};
 use rsf_ai::predator::wolf::{self, WolfHandles};
 use rsf_ai::predator::bodies::Bodies;
 use rsf_ai::predator::dispatch::BodyEnv;
@@ -20,6 +21,8 @@ pub(crate) struct Graph {
     pub dead: StateId,
     /// `Wolf2FSM`'s handles: its `Hurt` override.
     pub wolf: Option<WolfHandles>,
+    /// `CrocodileFSM`'s handles: its `Hurt` override.
+    pub croc: Option<CrocHandles>,
     /// The owner's `BlackboardComponent` (lent to [`Predator`] for a tick).
     pub blackboard: rsf_ai::blackboard::Blackboard,
     /// The states' bodies (lent to [`Predator`] for a tick, like the blackboard).
@@ -114,23 +117,29 @@ pub(crate) struct Predator {
 
 /// Whether `p`'s FSM is a predator graph (`Wolf2FSM.InitShared`, `JellyfishFSM.InitShared` …).
 pub(super) fn is_predator(p: &Prefab) -> bool {
-    p.wolf.is_some() || p.sea.is_some()
+    p.wolf.is_some() || p.croc.is_some() || p.sea.is_some()
 }
 
 /// The class's `InitShared` graph, if it is a predator's; its `SetState`/`SetFsmActive` run at the
 /// first tick, as the animal graphs' do (predator_tick.rs).
 pub(super) fn build(p: &Prefab) -> Option<Graph> {
+    let graph = |fsm: Fsm<Predator>, bodies, death, dead, first| Graph { fsm, death, dead, first, wolf: None, croc: None, blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false };
     if let Some(w) = &p.wolf {
         let (fsm, h) = wolf::build::<Predator>(w);
         let bodies = bodies_of(&fsm, |n| p.states.get(&w.record_name(n)));
-        return Some(Graph { fsm, death: h.death, dead: h.dead, first: h.wait, wolf: Some(h), blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false });
+        return Some(Graph { wolf: Some(h), ..graph(fsm, bodies, h.death, h.dead, h.wait) });
+    }
+    if let Some(c) = &p.croc {
+        let (fsm, h) = croc::build::<Predator>(c);
+        let bodies = bodies_of(&fsm, |n| p.states.get(n));
+        return Some(Graph { croc: Some(h), ..graph(fsm, bodies, h.death, h.dead, h.wait) });
     }
     let (fsm, h) = match p.sea? {
         Sea::Jellyfish => sea::build_jellyfish::<Predator>(),
         Sea::SeaTurtle => sea::build_sea_turtle::<Predator>(),
     };
     let bodies = bodies_of(&fsm, |n| p.states.get(n));
-    Some(Graph { fsm, death: h.death, dead: h.dead, first: h.spawning, wolf: None, blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false })
+    Some(graph(fsm, bodies, h.death, h.dead, h.spawning))
 }
 
 fn bodies_of<'a>(fsm: &'a Fsm<Predator>, rec: impl Fn(&str) -> Option<&'a rsf_ai::life::record::Rec>) -> Bodies {
@@ -275,18 +284,22 @@ impl HurtEnv for HurtFacts<'_> {
     fn value(&mut self, _site: &'static str) -> f32 {
         (self.draw)()
     }
-    // Wolf2FSM.Hurt calls none of these (TigerFSM/CrocodileFSM do)
+    // TODO(exact): CrocodileFSM.Hurt's RootMotionPlayer.PlayServerAdditive(hurt.WeakHitAdditive) (Wolf2FSM.Hurt has none)
     fn play_hurt_additive(&mut self) {}
+    // Wolf2FSM.Hurt and CrocodileFSM.Hurt call neither (TigerFSM does)
     fn blackboard_add(&mut self, _key: &'static str) {}
     fn should_stagger(&mut self) -> bool {
         false
     }
 }
 
-/// `Wolf2FSM.Hurt(hitInfo)`; the sea graphs don't override `Hurt`.
+/// `Wolf2FSM.Hurt(hitInfo)` / `CrocodileFSM.Hurt(hitInfo)`; the sea graphs don't override `Hurt`.
 pub(super) fn hurt(g: &mut Graph, env: &mut HurtFacts, hit: Hit) {
+    let payload = Payload { hit: Some(hit), entity: None };
     if let Some(h) = &g.wolf {
-        wolf_hurt(&mut g.fsm, h, env, Payload { hit: Some(hit), entity: None });
+        wolf_hurt(&mut g.fsm, h, env, payload);
+    } else if let Some(h) = &g.croc {
+        croc_hurt(&mut g.fsm, h, env, payload);
     }
 }
 

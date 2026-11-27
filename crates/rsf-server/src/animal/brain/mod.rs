@@ -261,10 +261,12 @@ fn live_class(world: &World, p: &Prefab) -> bool {
     brained(world, p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
-/// Whether class `p` gets ours' brain: every non-predator; Wolf2 under `rsf.wolf.live`.
+/// Whether class `p` gets ours' brain: every non-predator; Wolf2 under `rsf.wolf.live`, the
+/// crocodile under `rsf.croc.live`.
 /// TODO(exact): the sea predators' (Jellyfish, SeaTurtle) bodies on the host
 fn brained(world: &World, p: &Prefab) -> bool {
-    !predator::is_predator(p) || (p.wolf.is_some() && world.resource::<crate::config::ServerConfig>().ai.wolf_live)
+    let ai = &world.resource::<crate::config::ServerConfig>().ai;
+    !predator::is_predator(p) || (p.wolf.is_some() && ai.wolf_live) || (p.croc.is_some() && ai.croc_live)
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -343,8 +345,9 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
         }
         None => match predator::build(&prefab) {
             Some(g) => {
-                // TODO(exact): TigerFSM's / CrocodileFSM's EncounterEndTrans (no handles for them)
-                let h = Handles { death: g.death, attacked: None, dead: g.dead, encounter_end: g.wolf.map(|w| w.encounter_end) };
+                // TODO(exact): TigerFSM's EncounterEndTrans (no tiger graph on the server)
+                let encounter_end = g.wolf.map(|w| w.encounter_end).or(g.croc.map(|c| c.encounter_end));
+                let h = Handles { death: g.death, attacked: None, dead: g.dead, encounter_end };
                 ((Graph::Predator(Box::new(g)), h), None)
             }
             None => (map(basic::build::<Host>(&prefab.basic)), None),
