@@ -109,7 +109,7 @@ macro_rules! same_dec {
         }
     )*};
 }
-same_dec!(bool, i8, u8, i16, u16, i32, u32, i64, u64, f32, rsf_physics::Vec3, rsf_physics::Quat);
+same_dec!(bool, i8, u8, i16, u16, i32, u32, i64, u64, f32, Option<f32>, rsf_physics::Vec3, rsf_physics::Quat);
 
 /// `table.rs` kind names → (decoded type, emitted type).
 #[allow(non_camel_case_types, dead_code)]
@@ -124,6 +124,7 @@ mod kinds {
     pub type U64 = u64;
     pub type Bool = bool;
     pub type F32 = f32;
+    pub type OptF32 = Option<f32>;
     pub type Vec3 = rsf_physics::Vec3;
     pub type Quat = rsf_physics::Quat;
     pub type Ref = Option<bevy_ecs::prelude::Entity>;
