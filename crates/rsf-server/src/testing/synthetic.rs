@@ -88,6 +88,12 @@ pub fn spawns() -> String {
     r#"{"handler":{"PlacementMask":8388608,"PlacementCheckMask":-962362623,"PlacementCheckHeight":50.0,"RadiusCheckMask":2228224,"RadiusCheckDistance":5.0,"BoundsCheckMask":1277395713,"MinSpawnsPerTick":100,"MaxSpawnsPerTick":100,"TickInterval":60.0},"populations":[],"convarPopulations":[]}"#.to_owned()
 }
 
+/// layers.json: every layer pair collides.
+pub fn layers() -> String {
+    let rows = vec![u32::MAX.to_string(); 32].join(",");
+    format!(r#"{{"collides":[{rows}],"names":[]}}"#)
+}
+
 /// prefabs.json: the effect categories only.
 pub fn manifest() -> String {
     r#"{"effectCategories":[]}"#.to_owned()

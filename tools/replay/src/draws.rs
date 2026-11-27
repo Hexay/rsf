@@ -121,7 +121,9 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
 /// Root calls ours replays in a window's preroll (vanilla's start save → the start mark): saved
 /// timers. Not derived from ours' opens: a span-only call (`PopulateLoot` around its
 /// `SpawnIntoContainer`s) opens nothing in ours, and dropping it at the opening shifted that site.
-/// Gotcha: add a root when randdiff shows a preroll call of ours taking a window entry's call 0.
+/// Gotcha: add a root when randdiff shows a preroll call of ours opening at a window call's `s0`.
+/// Never Gen2 animal sites: their gap calls are entries ours restores (drawn unpinned), and keeping
+/// them from the save shifted ai8-hunt (differ 9→10); from the mark it changed nothing.
 const PREROLL_ROOTS: &[&str] = &[SPAWN_LOOT];
 
 /// The life's calls; from `gap` (unix: vanilla's start save, `save_gap::save_unix`) on, also the

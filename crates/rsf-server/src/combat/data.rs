@@ -58,6 +58,8 @@ pub struct CombatData {
     pub explosives: HashMap<u32, crate::weapons::data::BodyDef>,
     /// Corpse runtime colliders by prefab id: `corpses.json` beside the combat file.
     pub corpses: HashMap<u32, super::corpse_box::CorpseBox>,
+    /// The layer collision matrix (`truth::layers`): `from_config` fails without it.
+    pub layers: Option<crate::truth::layers::Matrix>,
 }
 
 #[derive(Deserialize)]
@@ -152,17 +154,18 @@ pub fn from_config(
     cfg: &crate::config::ServerConfig,
     pool: &StringPool,
 ) -> Result<CombatData, Error> {
+    let layers = Some(crate::truth::layers::load(&cfg.truth)?);
     let Some(path) = cfg.combat.as_deref() else {
-        return Ok(CombatData::default());
+        return Ok(CombatData { layers, ..CombatData::default() });
     };
     if !path.exists() && path == Path::new(crate::config::DEFAULT_COMBAT) {
         tracing::warn!(
             "combat: {} missing (placebake --combat-out) — hits carry no bone areas",
             path.display()
         );
-        return Ok(CombatData::default());
+        return Ok(CombatData { layers, ..CombatData::default() });
     }
-    let mut data = CombatData::load(path, pool)?;
+    let mut data = CombatData { layers, ..CombatData::load(path, pool)? };
     let explosives = path.with_file_name("explosives.json");
     if let Ok(text) = std::fs::read_to_string(&explosives) {
         data.explosives = crate::weapons::data::parse(&text)

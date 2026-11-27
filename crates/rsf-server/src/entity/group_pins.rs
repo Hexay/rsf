@@ -74,9 +74,9 @@ pub fn seed(world: &mut World) {
         let at = (t + offset) as f32;
         let mut ent = world.entity_mut(e);
         match ent.get_mut::<PendingGroupUpdate>() {
-            Some(mut p) => p.at = p.at.min(at),
+            Some(mut p) => p.at = Some(p.at.map_or(at, |a| a.min(at))),
             None => {
-                ent.insert(PendingGroupUpdate { at, calling: true });
+                ent.insert(PendingGroupUpdate { at: Some(at), calling: true });
             }
         }
     }

@@ -8,6 +8,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use crate::probe_fields::Fields;
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Rec {
     /// Absent only on a vector probe's `skip` record ([`load`] drops those).
@@ -21,7 +23,7 @@ pub struct Rec {
     #[serde(default)]
     pub user: Option<u64>,
     #[serde(default)]
-    pub v: BTreeMap<String, Value>,
+    pub v: Fields,
     /// Probed callers on the stack.
     #[serde(default)]
     pub depth: u32,
@@ -256,7 +258,7 @@ fn pair(t: &mut Totals, vs: &[&Rec], os: &[&Rec], id: &dyn Fn(u64) -> Option<u64
         t.unequal += 1;
         t.by_fn.entry(a.f.clone()).or_default()[0] += 1;
         if first.is_none() {
-            let get = |m: &BTreeMap<String, Value>| m.get(&field).cloned().unwrap_or(Value::Null);
+            let get = |m: &Fields| m.get(&field).cloned().unwrap_or(Value::Null);
             first = Some(Unequal {
                 f: a.f.clone(),
                 kind: "unequal",
@@ -291,10 +293,10 @@ fn pair(t: &mut Totals, vs: &[&Rec], os: &[&Rec], id: &dyn Fn(u64) -> Option<u64
 
 /// Fields both sides recorded whose values differ, inputs before `ret`. A field only one side has
 /// (a parameter ours names differently or cannot convert) is not compared.
-pub fn differing(a: &BTreeMap<String, Value>, b: &BTreeMap<String, Value>, id: &dyn Fn(u64) -> Option<u64>) -> Vec<String> {
-    let mut keys: Vec<&String> = a.keys().filter(|k| b.contains_key(*k)).collect();
-    keys.sort_by_key(|k| (k.as_str() == "ret", k.as_str()));
-    keys.into_iter().filter(|k| !same(&a[*k], &b[*k], id)).cloned().collect()
+pub fn differing(a: &Fields, b: &Fields, id: &dyn Fn(u64) -> Option<u64>) -> Vec<String> {
+    let mut both: Vec<(&str, &Value, &Value)> = a.iter().filter_map(|(k, x)| Some((k, x, b.get(k)?))).collect();
+    both.sort_by_key(|(k, _, _)| (*k == "ret", *k));
+    both.into_iter().filter(|(_, x, y)| !same(x, y, id)).map(|(k, _, _)| k.to_owned()).collect()
 }
 
 /// Identical, or a number that is vanilla's net id for ours' (an entity-valued field).
