@@ -103,6 +103,7 @@ fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields,
     };
     let e = create(world, f, eye, facing, velocity, player)?;
     spawn_thrown(world, e, player, throw_id);
+    crate::deployable::media::recorder::set_up_thrown_weapon(world, w, e);
     start_attack_cooldown(world, w, Some(player), f.repeat_delay);
     Some(e)
 }
@@ -131,7 +132,8 @@ pub(crate) fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3
 }
 
 /// port: ThrownWeapon.SpawnThrownEntity — a predicted throw (id ≠ 0) names its thrower and gets
-/// `Client_ThrowResult` before `Spawn` (ServerInit: the fuse, then the snapshot).
+/// `Client_ThrowResult` before `Spawn` (ServerInit: an explosive's fuse, any other entity's whole
+/// chain, e.g. a recorder's `StorageContainer` inventory; then the snapshot).
 #[crate::probe::hit]
 pub(crate) fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_id: u32) {
     if throw_id != 0 {
@@ -140,7 +142,11 @@ pub(crate) fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_i
         }
         send_throw_result(world, player, throw_id, Some(e));
     }
-    explosive::server_init(world, e);
+    if world.get::<Explosive>(e).is_some() {
+        explosive::server_init(world, e);
+    } else {
+        crate::lifecycle::server_init(world, e);
+    }
     network::send_network_update_immediate(world, e);
 }
 
@@ -203,6 +209,7 @@ pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Res
         stick::do_stick(world, e, point, normal, target, c);
     }
     spawn_thrown(world, e, player, id);
+    crate::deployable::media::recorder::set_up_thrown_weapon(world, w, e);
     start_attack_cooldown(world, w, Some(player), f.repeat_delay);
     explosive_hook(world, Hook::OnExplosiveDropped, player, Some(e), w);
     use_item_amount(world, w, 1);
