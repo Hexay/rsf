@@ -29,6 +29,26 @@ No tooling line is running. Pick from the queue only when a port or a blocked me
    `replay probes-gen --vectors npc-networking` drops observer/observerResolved and resets cap (the toml was
    hand-edited with only the include.txt keys).
 
+## Non-AI first partings in AI entries (for their owners)
+
+`replay randdiff out/regress/<e> <run dir>` (fix-randlog-ent: animals ours never ran skipped) on every ai* entry,
+master 65dbb34ec + fix-randlog-ent. The first parting is never an animal site:
+
+| site | entries | what | ours |
+|---|---|---|---|
+| `ServerMgr.FindSpawnPoint` (15–45 draws) | ai5-roam, ai5-roam-warm, ai6-roam, ai7-roam, ai8-herd, ai8-hunt, ai8-roam, ai8-roam2 | vanilla draws, ours never does | `world/spawn.rs`, `entity/respawn.rs` |
+| `DoTick/NPCVendingMachine.Refill` | ai9-bears, ai9-wolves, ai9-wolves-pose, ai10-critters, ai11-critters | vanilla's jitter draw, ours never does | `deployable/display/vending_load.rs:147` |
+| `DoTick/ItemBasedFlowRestrictor.TickPassthroughItemDecay` | ai12-critters (−3.1 s), ai12-hunt (−1.6 s) | ours draws call 0 early | `io/fuse.rs` |
+
+## Passive-gather bench gaps that need a recapture (capture side, not ports)
+
+| known.txt fns | cause | fix |
+|---|---|---|
+| `HeldEntity.Save`, `BaseProjectile.Save`, `ResourceEntity.Save` (createdThisFrame) | rsre marks `BaseNetworkable::creationFrame` `Saved` (a Save reads it; `tools/rsre/Packet/FieldFacts.cs` Saved()), but only the `!forDisk` bool is saved, so the probe never records the frame; vanilla's msg has field 100 = true | `*.Save state creationFrame` in include.txt (the bench setter exists, `vector/fields.rs`), recapture those fns |
+| `OvergrazedArea.IsOvergrazed` (ret true, ours false) | `DepletedArea.GetAtPosition` reads the static `DepletedGrid`; no root captures it, so `pre` has no nodes | a `roots` / `graph` include for DepletedGrid's areas, recapture |
+| `OvergrazedArea.MarkOvergrazed` (ret = vanilla's net id, ours 1031) | the ret is vanilla's next `Net.sv` id, which no vector records | record the next id as a static (and seed ours' allocator from it), or compare a spawned ret by prefab |
+| `BaseCorpse.ResetRemovalTime` r2#106086/7, r2#1417481/2 (corpse.parentID) | the pre save holds `corpse.parentID` of the dying animal (alive until its 0.5 s Kill), which is no graph node, so ours' Save drops it (`combat/corpse.rs` save: parent not in NetIndex) | `BaseCorpse.* graph parentEnt` in include.txt, recapture |
+
 ## Parked (hunt tooling; pick up only for a merge-blocking regression)
 
 - wave-attrib: no run dirs kept; bisect on pins ending in a master merge; 3 conflicting steps in gf24 batch 27.
