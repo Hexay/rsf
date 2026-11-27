@@ -32,10 +32,12 @@ impl WorkQueue {
     /// port: PersistentObjectWorkQueue.Remove
     /// (`ListHashSet.Remove`: `RemoveUnordered` moves the last value into the hole).
     #[crate::probe::hit]
-    fn remove(&mut self, e: Entity) {
-        if let Some(i) = self.list.iter().position(|&x| x == e) {
-            self.list.swap_remove(i);
-        }
+    fn remove(&mut self, i: usize) {
+        self.list.swap_remove(i);
+    }
+
+    fn position(&self, e: Entity) -> Option<usize> {
+        self.list.iter().position(|&x| x == e)
     }
 }
 
@@ -59,14 +61,21 @@ pub(super) fn activate(world: &mut World, e: Entity, critter: bool) {
     super::pass_mut(world).queues.of(critter).add(e);
 }
 
-/// port: FSMComponent.DestroyShared — `SetFsmActive(false)`: a killed entity leaves its queue
-/// (from the `Networkable` remove hook, so a kill inside the run swap-removes at once).
-#[crate::probe::hit]
+/// The `Networkable` remove hook: a queued brain's [`destroy_shared`], so a kill inside the run swap-removes at once.
 pub fn on_kill(world: &mut DeferredWorld, e: Entity) {
-    if let Some(mut p) = world.get_resource_mut::<Pass>() {
-        p.queues.default.remove(e);
-        p.queues.critter.remove(e);
+    let Some(mut p) = world.get_resource_mut::<Pass>() else { return };
+    let qs = &mut p.queues;
+    for q in [&mut qs.default, &mut qs.critter] {
+        if let Some(i) = q.position(e) {
+            destroy_shared(q, i);
+        }
     }
+}
+
+/// port: FSMComponent.DestroyShared — `SetFsmActive(false)`: the FSM at `i` leaves its queue.
+#[crate::probe::hit]
+fn destroy_shared(q: &mut WorkQueue, i: usize) {
+    q.remove(i);
 }
 
 /// port: PersistentObjectWorkQueue.RunList — `job` on each slot from `currentIndex`, wrapping at the
