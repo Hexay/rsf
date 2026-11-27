@@ -71,7 +71,8 @@ Rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 
 ## Rules
 - No pgrep -f/-x, pkill -f or killall, even read-only: use printed pids or `ps --ppid`.
-- Never rm lock or marker files under out/; rm targets as `"${x:?}"`.
+- Never rm lock or marker files under out/. Delete under out/ only with `tools/rm-out.sh <path>` (refuses
+  shared dirs; tools/README.md § Deleting under out/), never `rm -rf …/out/…` by hand.
 - No rebase, amend, force-push or `git stash -u` (eats the `out` symlink); merge instead.
 - No new ECS component or Resource (reorders sends); order-sensitive changes need a wide byte A/B (§ 2).
 - Keep `validate` wording stable. `RSF_WORLD_TRUTH` must be absolute.

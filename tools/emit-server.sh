@@ -5,7 +5,7 @@
 set -uo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
-rm -rf out/emit/rsf-server
+tools/rm-out.sh out/emit/rsf-server
 task rsre -- emit 26139947 --crate rsf-server --to out/emit/rsf-server > out/emit/server-run.log 2>&1 || { tail -n 20 out/emit/server-run.log; exit 1; }
 grep -E '^emit:|FAILED' out/emit/server-run.log | head -n 5
 [ "${NOCHECK:-0}" = 1 ] && exit 0

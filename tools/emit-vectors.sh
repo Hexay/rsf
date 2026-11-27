@@ -27,6 +27,6 @@ for f in $(for d in "${dirs[@]}"; do ls "data/vectors/server/$d"; done | grep '\
   fns+=("${hint[$f]:-$f}")
 done
 out=out/emit/rsf-server-vectors
-rm -rf "$out" out/emit/rsf-server-core
+tools/rm-out.sh "$out" out/emit/rsf-server-core
 task rsre -- emit 26139947 "${fns[@]}" --bind crates/rsf-server/src/emit --bind-type "crate::emit::bind::EcsCx<'_>" --to "$out" > out/emit/vectors-run.log 2>&1 || { tail -n 20 out/emit/vectors-run.log; exit 1; }
 grep -E '^emit:|FAILED|ambiguous|no such' out/emit/vectors-run.log | head -n "${TAIL:-20}"

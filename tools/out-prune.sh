@@ -33,6 +33,6 @@ while IFS= read -r d; do
   kb=$(du -s --apparent-size "$d" | cut -f1)
   total=$((total + kb)) n=$((n + 1))
   printf '%6.1f %4d %s\n' "$(echo "$kb / 1048576" | bc -l)" "$age" "$d"
-  [ -n "$apply" ] && rm -rf "${d:?}"
+  [ -n "$apply" ] && "$top/tools/rm-out.sh" "${d:?}"
 done < <(ls -d "$out"/ab-runs/*/ "$out"/*/*runs/ "$out"/*/*/*runs/ 2>/dev/null | sed 's#/$##' | sort -u)
 printf '%s %d dirs, %.1f GB apparent\n' "$([ -n "$apply" ] && echo deleted || echo "would delete (--apply)")" "$n" "$(echo "$total / 1048576" | bc -l)"

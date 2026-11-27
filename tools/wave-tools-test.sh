@@ -125,7 +125,7 @@ check "replay-at: overlap (2nd start before 1st end)" 0 awk '$1 == "start" { s[+
 check "replay-at: archived sha builds nothing" 0 test ! -s "$STAMPS"
 
 # ab-bytes run-dir policy: stub replays; entry s same, x DIFF (B's ours differs), e ERROR on B
-cp "$wt/tools/ab-bytes.sh" "$d/tools/"
+cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$d/tools/"
 cat >"$d/rep" <<'EOF'
 #!/usr/bin/env bash
 case "$1 $2" in
@@ -212,7 +212,7 @@ check "prepush: cargo stage = one locked.sh build hold over the touched set" 0 \
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock
 rm -rf "${m:?}" "$m"-w? && mkdir -p "$m/tools" "$m/out" || exit 2
-cp "$wt/tools/locked.sh" "$wt/tools/disk-guard.sh" "$wt/tools/out-prune.sh" "$m/tools/"
+cp "$wt/tools/locked.sh" "$wt/tools/disk-guard.sh" "$wt/tools/out-prune.sh" "$wt/tools/rm-out.sh" "$wt/tools/out-census.sh" "$m/tools/"
 git -C "$m" init -q -b master && git -C "$m" config user.email t@t && git -C "$m" config user.name t
 git -C "$m" add tools && git -C "$m" commit -q -m base
 for w in p s n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
@@ -224,6 +224,17 @@ check "locked.sh: a symlinked out locks in the main out" 0 lk "$m-ws"
 check "locked.sh: a worktree without out locks in the main out" 0 lk "$m-wn"
 check "locked.sh: both holds logged in the main out" 0 test "$(grep -c '^vanilla ' "$m/out/.locks.log")" = 2 -a ! -e "$m-wn/out" -a ! -e "$m-wp/out/.vanilla.lock"
 check "locked.sh: the main checkout itself" 0 lk "$m"
+check "locked.sh: takes the out/ census in the main out" 0 grep -qE '^\.vanilla\.lock [0-9]+$' "$m/out/.census/now.txt"
+check "locked.sh: each hold also logs a got line naming its pids" 0 \
+  test "$(grep -cE '^got vanilla [0-9]+ locker=[0-9]+ [0-9]+ flock=[0-9]+ pid=[0-9]+ [^ ]+ true$' "$m/out/.locks.log")" = 3
+touch "$m/out/.vanilla.lock.999999999.got" "$m/out/.vanilla.lock.$$.got"
+check "locked.sh: a dead pid's .got stamp is dropped, a live one's kept" 0 \
+  sh -c 'cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true && test ! -e out/.vanilla.lock.999999999.got -a -e "out/.vanilla.lock.$2.got"' _ "$m" "$$"
+rm -f "$m/out/.vanilla.lock.$$.got"
+reporters() { local p n=0; for p in /proc/[0-9]*; do case $(readlink "$p/cwd" 2>/dev/null) in "$m"*)
+  [ "$(tr '\0' ' ' <"$p/cmdline" 2>/dev/null)" = "sleep 3600 " ] && n=$((n + 1)) ;; esac; done; [ $n = 0 ]; }
+gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do "$@" && return 0; sleep 0.2; done; return 1; }
+check "locked.sh: no reporter sleep outlives its call (an orphan keeps the cwd)" 0 gone reporters
 held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
@@ -277,4 +288,5 @@ kill "$hp" 2>/dev/null
 DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
+. "$wt/tools/out-guard-test.sh"
 exit $bad
