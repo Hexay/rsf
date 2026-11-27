@@ -112,6 +112,20 @@ pub(super) fn px_shape(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primiti
     })
 }
 
+/// A static CapsuleCollider's segment half axis: its actor carries the whole pose (the shape's local pose
+/// is the identity), the GameObject's rotation `q` turned onto PhysX's X axis and normalised, times the
+/// half height (PHYSICS.md § Sphere sweeps, capsules).
+pub fn static_capsule_axis(q: Quat, direction: u8, half: f32) -> Vec3 {
+    let h = std::f32::consts::FRAC_1_SQRT_2;
+    let turn = match direction {
+        0 => None,
+        1 => Some(quat(0.0, 0.0, -h, h)),
+        _ => Some(quat(0.0, h, 0.0, h)),
+    };
+    let aq = physx::quat_normalized_seq(turn.map_or(q, |t| q.mul_native(t)));
+    physx::basis_vector0(aq) * half.max(5e-6)
+}
+
 /// `Transform.lossyScale` of `part` under `root`.
 pub(super) fn engine_scale(part: &Part, root: &Trs) -> Vec3 {
     transform(part, root).2
@@ -198,16 +212,7 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
                 let axis = physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)));
                 PxSegment { center: offset(center), half: -(axis * half.max(0.0)) }
             } else {
-                // A static collider's actor carries the whole pose (its shape's local pose is the
-                // identity): TransformPoint(center) and the normalised turned rotation (PHYSICS.md
-                // § Sphere sweeps, capsules).
-                let turn = match direction {
-                    0 => None,
-                    1 => Some(quat(0.0, 0.0, -h, h)),
-                    _ => Some(quat(0.0, h, 0.0, h)),
-                };
-                let aq = physx::quat_normalized_seq(turn.map_or(q, |t| q.mul_native(t)));
-                PxSegment { center: centre_point(part, root, center), half: physx::basis_vector0(aq) * half.max(5e-6) }
+                PxSegment { center: centre_point(part, root, center), half: static_capsule_axis(q, direction, half) }
             };
             let (a, b) = seg.ends();
             Geom::Capsule { a, b, radius: r, physx: Some(seg) }
