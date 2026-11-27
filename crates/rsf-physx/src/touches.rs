@@ -38,6 +38,7 @@ mod tests {
 
     #[test]
     fn a_body_landing_on_another_is_one_touch_and_the_ground_none() {
+        let _one = crate::one_world();
         let mut w = World::new(&scene_cfg([u32::MAX; 32])).unwrap();
         let mut ground = Shape::new(Shape::BOX, 10.0, 0.5, 10.0);
         ground.layer = DROPPED_LAYER;

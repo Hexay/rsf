@@ -18,6 +18,13 @@ mod touches;
 
 use std::ffi::c_void;
 
+/// Held by every test that builds a [`World`]: one PxFoundation per process (`rsfpx_new`).
+#[cfg(test)]
+pub(crate) fn one_world() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// PxSceneFlag bits used here.
 pub mod scene_flag {
     pub const ENABLE_CCD: u32 = 1 << 1;
