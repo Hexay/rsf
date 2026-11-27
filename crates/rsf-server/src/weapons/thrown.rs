@@ -49,11 +49,38 @@ fn owner_item_amount(world: &World, w: Entity) -> i32 {
         .map_or(0, |i| i.amount)
 }
 
-/// port: ThrownWeapon.DoValidationChecks — finite direction and scale, `ValidateEyePos` (no
-/// mounts, parents, water or helicopters).
+/// port: ThrownWeapon.DoValidationChecks — finite direction and scale; a mounted or parented
+/// thrower's eye is its `eyes.position`, anyone else's must pass `ValidateEyePos`; then
+/// `canThrowUnderwater` and `canThrowFromHelicopter`. The eye to throw from, `None` refused.
 #[crate::probe::hit]
-fn validation_checks(world: &World, player: Entity, w: Entity, eye: PVec3, dir: PVec3, scale: f32) -> bool {
-    dir.is_finite() && scale.is_finite() && validate_eye_pos(world, player, &short_name(world, w), eye, true)
+fn validation_checks(world: &World, player: Entity, w: Entity, f: &ThrownFields, eye: PVec3, dir: PVec3, scale: f32) -> Option<PVec3> {
+    if !dir.is_finite() || !scale.is_finite() {
+        return None;
+    }
+    let eye = if crate::entity::player_flags::is_mounted(world, player) || crate::entity::bounds::parent_entity(world, player).is_some() {
+        crate::entity::bounds::eyes_position(world, player)
+    } else if validate_eye_pos(world, player, &short_name(world, w), eye, true) {
+        eye
+    } else {
+        return None;
+    };
+    if !f.can_throw_underwater && crate::entity::player_move::is_head_underwater(world, player) {
+        return None;
+    }
+    if !f.can_throw_from_helicopter && is_in_a_helicopter(world, player) {
+        return None;
+    }
+    Some(eye)
+}
+
+/// port: BasePlayer.IsInAHelicopter — its mounted vehicle or its parent is a `BaseHelicopter`.
+#[crate::probe::hit]
+fn is_in_a_helicopter(world: &World, player: Entity) -> bool {
+    let heli = |e: Entity| {
+        world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is("BaseHelicopter"))
+    };
+    crate::entity::player_flags::get_mounted_vehicle(world, player).is_some_and(heli)
+        || crate::entity::bounds::parent_entity(world, player).is_some_and(heli)
 }
 
 /// port: ThrownWeapon.DoThrow (guard `IsActiveItem`) — args eye position, direction, throw scale
@@ -68,13 +95,15 @@ pub fn do_throw(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Re
     let Some(f) = thrown_fields(world, w) else {
         return Ok(());
     };
-    if owner_item_amount(world, w) <= 0
-        || has_attack_cooldown(world, w)
-        || !validation_checks(world, player, w, eye, dir, scale)
-    {
+    let checked = if owner_item_amount(world, w) <= 0 || has_attack_cooldown(world, w) {
+        None
+    } else {
+        validation_checks(world, player, w, &f, eye, dir, scale)
+    };
+    let Some(eye) = checked else {
         send_throw_result(world, player, id, None);
         return Ok(());
-    }
+    };
     let inherited = PVec3::ZERO;
     let velocity = inherited
         + dir * f.max_throw_velocity * scale
@@ -103,6 +132,7 @@ fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields,
     };
     let e = create(world, f, eye, facing, velocity, player)?;
     spawn_thrown(world, e, player, throw_id);
+    crate::deployable::media::recorder::set_up_thrown_weapon(world, w, e);
     start_attack_cooldown(world, w, Some(player), f.repeat_delay);
     Some(e)
 }
@@ -131,7 +161,8 @@ pub(crate) fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3
 }
 
 /// port: ThrownWeapon.SpawnThrownEntity — a predicted throw (id ≠ 0) names its thrower and gets
-/// `Client_ThrowResult` before `Spawn` (ServerInit: the fuse, then the snapshot).
+/// `Client_ThrowResult` before `Spawn` (ServerInit: an explosive's fuse, any other entity's whole
+/// chain, e.g. a recorder's `StorageContainer` inventory; then the snapshot).
 #[crate::probe::hit]
 pub(crate) fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_id: u32) {
     if throw_id != 0 {
@@ -140,7 +171,11 @@ pub(crate) fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_i
         }
         send_throw_result(world, player, throw_id, Some(e));
     }
-    explosive::server_init(world, e);
+    if world.get::<Explosive>(e).is_some() {
+        explosive::server_init(world, e);
+    } else {
+        crate::lifecycle::server_init(world, e);
+    }
     network::send_network_update_immediate(world, e);
 }
 
@@ -184,13 +219,15 @@ pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Res
     let Some(f) = thrown_fields(world, w) else {
         return Ok(());
     };
-    if owner_item_amount(world, w) <= 0
-        || has_attack_cooldown(world, w)
-        || !validation_checks(world, player, w, eye, dir, 1.0)
-    {
+    let checked = if owner_item_amount(world, w) <= 0 || has_attack_cooldown(world, w) {
+        None
+    } else {
+        validation_checks(world, player, w, &f, eye, dir, 1.0)
+    };
+    let Some(eye) = checked else {
         send_throw_result(world, player, id, None);
         return Ok(());
-    }
+    };
     let Some(e) = create(world, &f, eye, look_euler(PVec3::UP), dir, player) else {
         send_throw_result(world, player, id, None);
         return Ok(());
@@ -203,6 +240,7 @@ pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Res
         stick::do_stick(world, e, point, normal, target, c);
     }
     spawn_thrown(world, e, player, id);
+    crate::deployable::media::recorder::set_up_thrown_weapon(world, w, e);
     start_attack_cooldown(world, w, Some(player), f.repeat_delay);
     explosive_hook(world, Hook::OnExplosiveDropped, player, Some(e), w);
     use_item_amount(world, w, 1);

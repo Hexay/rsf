@@ -290,6 +290,19 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
     recorder 33105 rests unparented as vanilla's; state≠ 113→125 from its newly paired fields (rest pose: no settle,
     TODO W4; ownership and storageBox deploy fields not ported). Regress-Accept on 9d5b3f091.
   - rsf-physx lib tests segfault when run in parallel, on master too (concurrent PhysX worlds); serial passes.
+- Push 16: the thrown recorder and DoValidationChecks.
+  - RecorderTool.SetUpThrownWeapon (OwnerID, the cassette into its inventory, the tool's ownership share); a thrown
+    non-explosive runs the full ServerInit (its StorageContainer inventory).
+  - vehicle::track `claim_fresh`: a thrown body never claims a vehicle track (its pose pins fought the flight Body).
+  - ThrownWeapon.DoValidationChecks: a mounted or parented thrower throws from `eyes.position`, anyone else must pass
+    ValidateEyePos; `canThrowUnderwater`, `canThrowFromHelicopter` (BasePlayer.IsInAHelicopter).
+  - A/B (ca2776d19 vs master 8b94648f0, all 232): control 0; 232 coverage-only `instrumented`; 4 det-spawns site lines;
+    19 recorder entries closer to vanilla (13 fewer action diffs, 6 equal, none more).
+  - Residual: vanilla's same-frame resends repeat its `_NetworkCache` bytes (no `ownership` until the next
+    invalidation); net_cache models only the flag, so ours shows the ownership one send early.
+  - Regress-Accept gather8-auto-s12 (differ 32→37, unmapped 1): our noclip holds the player against scrap heli 33223's
+    layer-28 part (its saved pose, not vanilla's settled one), so ValidateEyePos passes from the teleport point and
+    the DoDrop vanilla refused goes through. Fix: fix-heli-noclip (saved bodies take their first-sighting pose).
 
 ## d2 (live `Car::body`)
 

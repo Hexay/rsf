@@ -15,6 +15,7 @@ pub struct ThrownFields {
     pub override_angle: [f32; 3],
     pub can_stick: bool,
     pub can_throw_underwater: bool,
+    pub can_throw_from_helicopter: bool,
     pub repeat_delay: f32,
     pub deploy_delay: f32,
 }
@@ -190,6 +191,7 @@ impl WeaponPrefab {
             override_angle: v3(v, "overrideAngle"),
             can_stick: b(v, "canStick", true),
             can_throw_underwater: b(v, "canThrowUnderwater", true),
+            can_throw_from_helicopter: b(v, "canThrowFromHelicopter", true),
             repeat_delay: f(v, "repeatDelay", 0.5),
             deploy_delay: f(v, "deployDelay", 1.0),
         });

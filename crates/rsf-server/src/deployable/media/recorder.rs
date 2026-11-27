@@ -16,6 +16,45 @@ pub fn is_recorder(world: &World, e: Entity) -> bool {
         .is_some_and(|p| p.is("DeployedRecorder"))
 }
 
+/// port: ThrownWeapon.SetUpThrownWeapon — empty but on a `RecorderTool`:
+/// port: RecorderTool.SetUpThrownWeapon — the thrown entity's `OwnerID` is the thrower's; a
+/// `DeployedRecorder` takes the tool item's cassette (`cachedCassette`: its item's contents) into its
+/// inventory, and the tool item's ownership share (`ItemOwnership`).
+#[crate::probe::hit]
+pub fn set_up_thrown_weapon(world: &mut World, tool: Entity, e: Entity) {
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    if !world.get::<crate::entity::Networkable>(tool).and_then(|n| prefabs.get(n.prefab_id)).is_some_and(|p| p.is("RecorderTool")) {
+        return;
+    }
+    let player = crate::entity::held::owner_player(world, tool);
+    if let Some(p) = player {
+        let id = crate::deployable::ctx::userid(world, p);
+        crate::deployable::signs::access::set_owner(world, e, id);
+    }
+    if !is_recorder(world, e) {
+        return;
+    }
+    if let Some(cassette) = player.and_then(|p| take_cassette(world, p, tool))
+        && let Some(mut inv) = world.get_mut::<crate::loot::LootInventory>(e)
+    {
+        // a one-slot inventory, empty at spawn
+        let _ = inv.0.insert(cassette);
+    }
+    crate::entity::held::take_deployed_ownership(world, e, tool);
+}
+
+/// The tool item's first content (`contents.itemList[0]`), out of it.
+fn take_cassette(world: &mut World, player: Entity, tool: Entity) -> Option<crate::item::Item> {
+    let uid = world.get::<crate::entity::held::Held>(tool)?.item_uid;
+    let mut inv = world.get_mut::<crate::entity::inventory::PlayerInventory>(player)?;
+    let (c, i) = inv.containers.find(uid)?;
+    let contents = inv.containers.0[c].items[i].contents.as_mut()?;
+    let first = contents.items.first()?.uid;
+    let cassette = contents.remove(first)?;
+    inv.containers.0[c].dirty = true;
+    Some(cassette)
+}
+
 /// port: DeployedRecorder.OnCollision — `DoCollisionStick` with the first contact.
 /// port: DeployedRecorder.DoCollisionStick
 #[crate::probe::hit]
