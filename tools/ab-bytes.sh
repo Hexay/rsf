@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
-# usage: [AB_J=6] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
+# usage: [AB_J=7] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 #        tools/ab-bytes.sh --seed <replay> <regress-log>…   (in the checkout the logged runs ran in; no gate lock)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
@@ -8,6 +8,8 @@
 # Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
 # summary.txt (`<verdict> <entry>`), <entry>.diff and {a,b}/<entry>/ run dirs of DIFF/ERROR entries only; a `same`
 # entry's run dirs are deleted at the end (~20 GB per full A/B otherwise). --keep-runs keeps every entry's.
+# {a,b}.regress.txt keep each side's regress output; the report's `regress non-PASS` line names its FAIL/MISSING/ERROR
+# entries (a FAIL on both sides with equal bytes is still `same`).
 # --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
 # keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
 set -u
@@ -34,7 +36,7 @@ store() {
   [ -n "$2" ] && [ -n "$3" ] || return 0
   local dir=$cache/$1
   mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
-  ls -t "${dir:?}"/*.sums | tail -n +13 | xargs -r rm -f
+  ls -t "${dir:?}"/*.sums | tail -n +13 | xargs -r tools/rm-out.sh
 }
 # keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then)
 keys() {
@@ -59,6 +61,7 @@ fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
+. "$(dirname "$self")/rm-out.sh"
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 # one gate hold for the whole compare, at merge priority up to AB_PRIO_MAX entries: see docs/net/replay/REGRESS.md § Perf-only changes
@@ -81,8 +84,9 @@ declare -A dir_a dir_b key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 run() {
   local side=$1 bin=$2 d e; shift 2
-  "$bin" regress run --fresh -j "${AB_J:-6}" --keep 200 "$@" >>"$log/$side" 2>&1
+  "$bin" regress run --fresh -j "${AB_J:-7}" --keep 200 "$@" >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
+  cp "$log/$side" "$keep/$side.regress.txt"
   # an ERROR line names its run's log, not a dir
   while read -r d; do
     e=${d#out/regress/}; e=${e%%/*}
@@ -104,7 +108,7 @@ same_lines() {
 control() { [ -n "${key_a[$1]:-}" ] && [ "${key_a[$1]}" = "${key_b[$1]:-}" ]; }
 passed() {
   mkdir -p "$cache/$1" && : >"$cache/$1/${key_a[$1]}.ctl"
-  ls -t "${cache:?}/$1"/*.ctl | tail -n +13 | xargs -r rm -f
+  ls -t "${cache:?}/$1"/*.ctl | tail -n +13 | xargs -r tools/rm-out.sh
 }
 if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
 # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
@@ -200,7 +204,7 @@ settle() {
     rm -f "$d/.lease"
     case ${verdict[$e]}/${AB_KEEP_RUNS:-} in
       DIFF/* | ERROR/* | */1) mkdir -p "$keep/$side" && mv "$d" "$keep/$side/$e" && mv "$d.log" "$keep/$side/$e.log" 2>/dev/null ;;
-      *) rm -rf "${d:?}" "${d:?}.log" ;;
+      *) rm_out "${d:?}" "$d.log" ;;
     esac
   done
   # an ERROR side has no run dir, only the per-entry log its line names
@@ -221,6 +225,11 @@ for e in "$@"; do
   case ${verdict[$e]} in DIFF | ERROR) bad=1; cp "$log/$e.block" "$keep/$e.diff" ;; esac
   settle "$e"
 done
+np=$(for side in a b; do awk -v s=$side '$1 ~ /^(FAIL|MISSING|ERROR)$/ { print s, $1, $2 }' "$log/$side" 2>/dev/null; done)
+if [ -n "$np" ]; then
+  n=$(wc -l <<<"$np")
+  echo "ab-bytes: regress non-PASS $n: $(head -n 20 <<<"$np" | paste -sd, | sed 's/,/, /g')$([ "$n" -gt 20 ] && echo ", ...") (all: $keep/{a,b}.regress.txt)"
+fi
 echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
 # report.txt and the caller's log complete before we exit
 exec >&-

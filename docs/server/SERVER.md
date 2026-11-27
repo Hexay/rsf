@@ -83,6 +83,26 @@ An overloaded method takes its parameter types touching the name: `/// port: Wor
 `rsre ledger` resolves every tag and reports coverage and changed ports per update — see
 `tools/rsre/README.md` § Port ledger.
 
+## Sim thread
+
+`runtime::sim_thread::spawn` builds `Sim` (Sim::new, install_world_data, determinism start) on
+`rsf-sim` and runs the loop there; `RunningServer::spawn` returns only after that boot, and a boot
+panic is its Err. Before, the sim was built on main and moved, so every thread-local set during
+boot was invisible to the frames. Replays and tests are single-threaded, so only real servers
+were hit. Audit of rsf-server's thread-locals and those of the crates it uses (2026-11):
+
+- Broken before: `animal/brain/livestock` SHADOW (herd empty, so no livestock brains), `livestock/save_cache` CLEARED
+  (live/cleared save-pose lost), `item/container_log` MOVED (boot loot fills' OnItemAdded/RemovedFromContainer lost).
+- Worked around before, harmless now: rsf-plugins RUNNING (re-set each host frame; `lent()` was None until then),
+  VIEW and altstack DONE (per thread by design).
+- Unaffected (scoped to one call, or a cache): probe CTX/HOST/OPEN/CHAIN, rcon RUNNING/QUIET, FROM_SAVE, route_gate
+  and rsf-plugins sites BODIES/ROUTING, OUTBOX, vector save_arg MSG_OUT/CHAIN_OUT, car_damage NOT_PROPAGATING,
+  rand SPARE/DETACHED (every `lend_detached` is in a frame), predator_tick STAND_IN, io plugin_hooks SPARE, rsf-io cover SEEN.
+
+Main-thread state: none. The RakNet socket and its tokio runtime live on `rsf-net`; Steam's
+`Server::init` runs before spawn and `Auth` is `Send + Sync`; .NET now starts on the thread that calls it.
+A new thread-local must be set on `rsf-sim` (in boot or a frame), never on main.
+
 ## Tests
 
 Every rsf-server test lives under `tests/`, none in `src/`: the lib has `test = false`, so an edit

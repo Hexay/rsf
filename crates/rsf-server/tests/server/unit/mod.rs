@@ -94,6 +94,7 @@ mod rand_unity;
 mod rcon;
 mod rcon_bans;
 mod rcon_hub;
+mod runtime_sim_thread;
 mod rcon_listener;
 mod rcon_log;
 mod rcon_wire;

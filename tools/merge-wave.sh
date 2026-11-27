@@ -6,7 +6,7 @@
 # A failure pinned on some branches drops them and retries the rest in the same wave (MERGING.md § Retries).
 set -uo pipefail
 
-push= test= jobs=2 branches=()
+push= test= jobs=7 branches=()
 while [ $# -gt 0 ]; do
   case $1 in
     --push) push=$2; shift 2 ;;
@@ -227,7 +227,7 @@ fi
 
 # Byte ratchet: every entry's output digests against the nearest earlier wave's on master (MERGING.md § Byte ratchet)
 mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
-rm -rf "${log:?}/hashes"
+tools/rm-out.sh "${log:?}/hashes"
 tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}"
 tools/ab-bytes.sh --seed "$bin" "${vlogs[@]}" >"$log/ab-seed.txt" 2>&1 || true
 if prev=$(tools/wave-hashes.sh prev "$base"); then
@@ -245,8 +245,8 @@ if [ ${#fails[@]} -eq 0 ]; then
   git add data/regress
   git diff --cached --quiet || git commit -q -m "regress: ratchet after merge wave (${merged[*]})"
   h=$(git rev-parse HEAD)
-  mkdir -p out/wave-hashes && rm -rf "out/wave-hashes/${h:?}" && cp -r "$log/hashes" "out/wave-hashes/.$h.$$" && mv -T "out/wave-hashes/.$h.$$" "out/wave-hashes/$h"
-  ls -dt out/wave-hashes/*/ | tail -n +201 | xargs -r rm -rf
+  mkdir -p out/wave-hashes && tools/rm-out.sh "out/wave-hashes/${h:?}" && cp -r "$log/hashes" "out/wave-hashes/.$h.$$" && mv -T "out/wave-hashes/.$h.$$" "out/wave-hashes/$h"
+  ls -dt out/wave-hashes/*/ | tail -n +201 | sed 's#/$##' | xargs -r tools/rm-out.sh
   # the vector baseline later fixgates compare against (crates/rsf-server/tests/vectors.rs RSF_VECTORS_BASELINE)
   vs=$(sed -n 's/^gate .* → //p' "$log/build.txt" | head -n 1)/vectors.json
   [ -n "$test" ] && [ -s "$vs" ] && mkdir -p out/vectors-baseline &&

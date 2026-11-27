@@ -76,7 +76,7 @@ the push) is in the brief.
 - Gate -j 8 or a second gate slot: no. Per-entry peak PSS (smaps, 97 entries, 90 min) has a median of 1195
   MiB, p90 1386 and a max of 1551. PSS is within 2% of RSS: it's private anon (heap + malloc arenas).
 - 8 replays at p90 + 16384 rustc + 3025 other anon = 30497 MiB against MemoryHigh 30720. That leaves no
-  room for page cache. 7 (gate -j 6 + one filtered) = 29111. So `regress run` outside the gate takes one
+  room for page cache. 7 (gate -j 6 + one filtered) = 29111 (before the cuts below). So `regress run` outside the gate takes one
   slot at -j 1 (tools/replay/src/regress/slot.rs).
 - Heap at peak (heaptrack, vehicles-gunpairing, 1360 MiB):
   - The tap: 410 MiB, held three ways: Records 57, the global session 166, and per-member select_shared
@@ -88,6 +88,12 @@ the push) is in the brief.
 - fix-speed-tapmem decodes each tap line once and frees the raw lines and merged packets before the boot.
   On gunpairing the tap went from 410 to 189 MiB. Heap peak went from 1.43 to 1.19 G, RSS from 1617 to
   1376 MB, and runtime from 145 to 129 s. Full A/B: 0 DIFF of 232.
+- fix-speed-probemem stores each probe record's fields in a sorted boxed slice: probe records went from
+  150 to 60 MiB. fix-speed-quadshare puts the spawn quadtree behind an Arc. With all three cuts,
+  gunpairing's RSS went from 1617 to 1218 MB and heap from 1.43 to 1.04 G.
+- Gate PSS after the cuts (wave 311, 208 entries): p50 992, p90 1087, max 1323 MiB. Gate -j 7 plus the
+  one filtered replay is 8 at p90: 8 x 1087 + 19409 = 28105 MiB, which leaves 2.6 GB for page cache.
+  -j 7 alone at p90 is 27018 MiB. So the gate runs at -j 7 (fixgate, merge-wave/merge-batch, ab-bytes).
 
 ## Proposed, not implemented (they would weaken or change a check)
 

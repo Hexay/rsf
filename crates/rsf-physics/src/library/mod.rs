@@ -43,6 +43,7 @@ pub use door_poses::{DoorPose, DoorState};
 pub use door_sweeps::{DoorSweep, DoorSweeps};
 pub use names::read_stringpool;
 pub use part_bones::{BUSY_ROOT, CLOSED_ROOT, PartBones};
+pub use place::static_capsule_axis;
 pub use target_poses::TargetPoses;
 pub use triggers::TriggerDestroyer;
 pub use scene::{import_scene, map_key};
