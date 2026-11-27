@@ -90,8 +90,8 @@ impl super::ColliderLibrary {
 }
 
 /// `part`'s shape as the static pruner bounds it (PHYSICS.md § Static tree bounds): its static-actor
-/// pose, a box's half extents from the engine lossyScale (`primitive` as in `place`). `None` for a mesh.
-/// TODO(exact): mesh and convex bounds.
+/// pose, a box's half extents from the engine lossyScale (`primitive` as in `place`), a mesh's cooked local
+/// bounds under its lossyScale. `None` for a mesh index outside `meshes`.
 pub(super) fn px_shape(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<PxShape> {
     Some(match (place(meshes, part, root, primitive, Form::Static)?, part.shape) {
         (Geom::Box(o), PartShape::Box { size, .. }) => PxShape::Box {
@@ -101,6 +101,13 @@ pub(super) fn px_shape(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primiti
         },
         (Geom::Capsule { radius, physx: Some(seg), .. }, _) => PxShape::Capsule { p: seg.center, half_axis: seg.half, radius },
         (Geom::Sphere { center, radius }, _) => PxShape::Sphere { p: center, radius },
+        // TODO(exact): a convex's cooked hull (vertex limit, eTIGHT_BOUNDS); its source mesh's bounds stand in
+        (Geom::Mesh { mesh, position, rotation, scale, convex: true }, _) => {
+            PxShape::TightConvex { p: position, q: physx::quat_normalized_seq(rotation), scale, hull: mesh }
+        }
+        (Geom::Mesh { mesh, position, rotation, scale, .. }, _) => {
+            PxShape::Mesh { p: position, q: physx::quat_normalized_seq(rotation), scale, local: mesh.local_bounds() }
+        }
         _ => return None,
     })
 }

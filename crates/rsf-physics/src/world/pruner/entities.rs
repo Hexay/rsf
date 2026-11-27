@@ -27,7 +27,7 @@ impl Unclaimed {
 /// `PxShape` (PHYSICS.md § Static tree bounds), else (`false`) TODO(exact): mesh and convex bounds, the
 /// collider's AABB inflated as `Sq::inflateBounds`.
 fn bounds(c: &Collider, aabb: &Aabb) -> (([f32; 3], [f32; 3]), bool) {
-    match c.px {
+    match &c.px {
         Some(s) => {
             let b = s.bounds(px_bounds::PRUNER_INFLATION);
             (([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z]), true)
@@ -52,6 +52,7 @@ impl StaticTree {
                 self.entities.created += 1;
                 let (b, exact) = bounds(c, aabb);
                 self.entities.aabb_proxies += usize::from(!exact);
+                self.entities.aabb_layers |= u32::from(!exact) << c.layer;
                 let p = self.tree.create_proxy(b, slot as i32);
                 if self.leaves.len() < self.tree.nodes.len() {
                     self.leaves.resize(self.tree.nodes.len(), Leaf::Inner);
@@ -71,6 +72,7 @@ impl StaticTree {
     pub(crate) fn move_entity(&mut self, node: i32, c: &Collider, aabb: &Aabb) {
         let (b, exact) = bounds(c, aabb);
         self.entities.aabb_moves += usize::from(!exact);
+        self.entities.aabb_layers |= u32::from(!exact) << c.layer;
         self.tree.move_proxy(node, b);
     }
 
