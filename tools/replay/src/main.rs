@@ -83,6 +83,7 @@ mod pins;
 mod plan;
 mod probe_bites;
 mod probe_carry;
+mod probe_fields;
 mod probe_resplit;
 mod probe_conveyor;
 mod regroups;
