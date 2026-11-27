@@ -150,7 +150,13 @@ one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statedi
 1 on any DIFF. It keeps report, summary and DIFF/ERROR entries' run dirs only (tools/README.md § A/B run dirs). An entry a side ERRORs on prints why from its per-entry log (`timeout`, `panic: <site>
 <message>`, else the log's last line); a missing binary exits 2. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
 that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
-binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical.
+binary run against itself is identical, so ab-bytes controls its own DIFFs: after the compare it replays A again
+on the DIFF entries only (a `same` entry needs no excusal) and prints `== <entry> control: A against itself same:
+the DIFF counts`, or `… differs too …` with the differing files; that entry's summary verdict becomes `flaky`
+(exit 1 still; the rerun is kept in `c/<entry>`). Over 20% of entries DIFF or ERROR prints a WARNING (with or
+without the control): that is more often a broken environment than the change (out/ pins re-made under an older
+data/, binaries from another tree), so check A with det-twice first. `AB_CONTROL=0` skips the control; a whole-run
+determinism check is `ab-bytes.sh <base> <base> <entry>…` or det-twice.
 Output-digest cache: every side ab-bytes replays stores its outputs' sha256 in `out/ab-cache/<entry>/<key>.sums`
 (`<key>` = `replay regress key <entry>`, the outcome cache's key; newest 12 kept). An entry whose A key
 has sums and whose fresh B outputs all hash the same prints `== <entry> cached:<key>` and `same` lines

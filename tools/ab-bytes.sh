@@ -2,7 +2,8 @@
 # Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
 # usage: [AB_J=6] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 #        tools/ab-bytes.sh --seed <replay> <regress-log>…   (in the checkout the logged runs ran in; no gate lock)
-# Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
+# Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs. Then the control, on DIFF
+# entries only: A replays them again; `flaky` = A differs from itself, so that DIFF doesn't count (AB_CONTROL=0: none).
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
 # this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
 # Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
@@ -75,9 +76,9 @@ teepid=$!
 : >"$keep/summary.txt"
 # other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs)
 export RSF_REGRESS_LEASE=$$
-release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
+release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}" "${dir_c[@]}"; do rm -f "$d/.lease"; done; }
 trap 'release; rm -rf "$log"' EXIT
-declare -A dir_a dir_b key_a key_b
+declare -A dir_a dir_b dir_c key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 run() {
   local side=$1 bin=$2 d e; shift 2
@@ -86,7 +87,7 @@ run() {
   # an ERROR line names its run's log, not a dir
   while read -r d; do
     e=${d#out/regress/}; e=${e%%/*}
-    if [ "$side" = a ]; then dir_a[$e]=$d; else dir_b[$e]=$d; fi
+    case $side in a) dir_a[$e]=$d ;; b) dir_b[$e]=$d ;; c) dir_c[$e]=$d ;; esac
   done < <(grep -v '^ERROR' "$log/$side" | grep -o 'out/regress/[^/ ]*/last-[^ ]*')
 }
 # same_lines <A sums> <B sums>: the `same` lines when every A output matches, else exit 1
@@ -147,6 +148,18 @@ cause() {
   elif p=$(grep -m 1 -A 1 'panicked at' "$l"); then echo "panic: $(tr '\n' ' ' <<<"$p" | cut -c1-300) ($l)"
   else echo "$text: $(grep -v '^[[:space:]]*$' "$l" | tail -n 1 | cut -c1-300)"; fi
 }
+# compare <dir A> <dir B>: `same|DIFF <file>` per output; exit 1 on any DIFF
+# (report.txt/report.json carry run-dir paths and timings: statediff covers their content)
+compare() {
+  local f bad=0
+  for f in $(outputs "$1"); do
+    if cmp -s "$1/$f" "$2/$f"; then echo "  same $f"
+    # randlog "at" is the draw's caller file:line, which moves with any edit above it
+    elif cmp -s <(at_file "$1/$f") <(at_file "$2/$f"); then echo "  same $f (except \"at\" line numbers)"
+    else echo "  DIFF $f"; bad=1; fi
+  done
+  return $bad
+}
 # judge <entry>: its block of the report; sets verdict[<entry>] = control|cached|same|DIFF|ERROR
 declare -A verdict
 judge() {
@@ -180,13 +193,7 @@ judge() {
     return
   fi
   echo "== $e $da $db"
-  # report.txt/report.json carry run-dir paths and timings: statediff covers their content
-  for f in $(outputs "$da"); do
-    if cmp -s "$da/$f" "$db/$f"; then echo "  same $f"
-    # randlog "at" is the draw's caller file:line, which moves with any edit above it
-    elif cmp -s <(at_file "$da/$f") <(at_file "$db/$f"); then echo "  same $f (except \"at\" line numbers)"
-    else echo "  DIFF $f"; same=; fi
-  done
+  compare "$da" "$db" || same=
   "$b" statediff --ab "$da" "$db" 2>&1 | tail -n 4
   [ -n "$same" ] && control "$e" && passed "$e"
   verdict[$e]=$([ -n "$same" ] && echo same || echo DIFF)
@@ -221,7 +228,31 @@ for e in "$@"; do
   case ${verdict[$e]} in DIFF | ERROR) bad=1; cp "$log/$e.block" "$keep/$e.diff" ;; esac
   settle "$e"
 done
-echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
+# lazy control (REGRESS.md § Perf-only changes): only a DIFF needs A against itself; a same entry needs no excusal
+mapfile -t diffs < <(awk '$1 == "DIFF" || $1 == "ERROR" { print $2 }' "$keep/summary.txt")
+if [ $((${#diffs[@]} * 5)) -gt $# ]; then
+  echo "ab-bytes: WARNING: ${#diffs[@]} of $# entries DIFF or ERROR (> 20%): that is more often a broken environment (out/" \
+    "bakes or pins, data/ vs the binaries, env) than the change. Check A first: tools/det-twice.sh $a <out-dir> ${diffs[*]:0:3}"
+fi
+mapfile -t diffs < <(awk '$1 == "DIFF" { print $2 }' "$keep/summary.txt")
+if [ ${#diffs[@]} -gt 0 ] && [ "$a" != "$b" ] && [ "${AB_CONTROL:-1}" != 0 ]; then
+  run c "$a" "${diffs[@]}"
+  for e in "${diffs[@]}"; do
+    dc=${dir_c[$e]:-}
+    if [ -z "$dc" ]; then
+      echo "== $e control: A's rerun gave no run dir ($(awk -v e="$e" '$2 == e' "$log/c" | tail -n 1 | cut -c1-200)): inconclusive, the DIFF stands"
+    elif compare "$keep/a/$e" "$dc" >"$log/$e.ctl"; then
+      echo "== $e control: A against itself same: the DIFF counts"
+    else
+      echo "== $e control: A against itself differs too: A is nondeterministic here, so the DIFF doesn't count (flaky)"
+      grep '^  DIFF' "$log/$e.ctl"
+      awk -v e="$e" '$1 == "DIFF" && $2 == e { $1 = "flaky" } { print }' "$keep/summary.txt" >"$log/summary" && cp "$log/summary" "$keep/summary.txt"
+    fi
+    [ -n "$dc" ] && rm -f "$dc/.lease" && mkdir -p "$keep/c" && mv "$dc" "$keep/c/$e" && mv "$dc.log" "$keep/c/$e.log" 2>/dev/null
+  done
+fi
+flaky=$(grep -c '^flaky' "$keep/summary.txt")
+echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries;$([ "$flaky" -gt 0 ] && echo " $flaky flaky (A differs from itself);") kept in $keep"
 # report.txt and the caller's log complete before we exit
 exec >&-
 wait "$teepid" 2>/dev/null

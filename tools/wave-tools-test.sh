@@ -133,7 +133,7 @@ case "$1 $2" in
     for e in "$@"; do
       r=out/regress/$e/last-t-$$; mkdir -p "$r"; echo log >"$r.log"
       if [ "$SIDE$e" = be ]; then echo "ERROR   $e   panicked (see $r.log)"; rm -rf "$r"; continue; fi
-      v=o; [ "$SIDE$e" = bx ] && v=o2; echo "$v" >"$r/ours.jsonl"
+      v=o; [ "$SIDE$e" = bx ] && v=o2; [ "$SIDE$e" = af ] && v=$$-$RANDOM; echo "$v" >"$r/ours.jsonl"
       echo "PASS    $e   0/1 differ [1.0s] $r"
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
@@ -150,6 +150,16 @@ check "ab-bytes: DIFF/ERROR kept, same not" 0 test -d "$k/a/x" -a -d "$k/b/x" -a
 check "ab-bytes: report.txt holds the output" 0 grep -q '^ab-bytes: 1 DIFF, 1 ERROR of 3' "$k/report.txt"
 check "ab-bytes: same entry's run dirs deleted" 0 test -z "$(ls -d "$d"/out/regress/s/last-* 2>/dev/null)"
 check "ab-bytes: exit 1 on DIFF" 1 abr --out "$d/ab2" "$d/repA" "$d/repB" x
+# lazy control: only DIFF entries replay A again; f's A output changes per run (flaky)
+check "ab-bytes control: a deterministic A's DIFF counts" 0 grep -q '^== x control: A against itself same: the DIFF counts' "$k/report.txt"
+check "ab-bytes control: only the DIFF entry is rerun" 0 test -d "$k/c/x" -a ! -e "$k/c/s" -a ! -e "$k/c/e"
+check "ab-bytes: 2 DIFF/ERROR of 3 (> 20%) warns, names det-twice" 0 grep -q '^ab-bytes: WARNING: 2 of 3 entries DIFF or ERROR.*det-twice' "$k/report.txt"
+check "ab-bytes: the warning holds without a control" 0 grep -q '^ab-bytes: WARNING: 1 of 1' <(cd "$d" && AB_HELD=1 AB_CACHE=0 AB_CONTROL=0 tools/ab-bytes.sh --out "$d/ab9" "$d/repA" "$d/repB" x 2>&1)
+check "ab-bytes control: a flaky A exits 1" 1 abr --out "$d/ab7" "$d/repA" "$d/repB" f s1 s2 s3 s4 s5
+check "ab-bytes control: flaky verdict and count" 0 test "$(grep -c '^flaky f$' "$d/ab7/summary.txt")$(grep -c '0 DIFF, 0 ERROR of 6 entries; 1 flaky' "$d/ab7/report.txt")" = 11
+check "ab-bytes control: 1 DIFF of 6 doesn't warn" 1 grep -q WARNING "$d/ab7/report.txt"
+(cd "$d" && AB_HELD=1 AB_CACHE=0 AB_CONTROL=0 tools/ab-bytes.sh --out "$d/ab8" "$d/repA" "$d/repB" x >/dev/null 2>&1)
+check "ab-bytes control: AB_CONTROL=0 reruns nothing" 0 test ! -e "$d/ab8/c" -a "$(cat "$d/ab8/summary.txt")" = "DIFF x"
 abr --keep-runs --out "$d/ab3" "$d/repA" "$d/repB" s
 check "ab-bytes: --keep-runs keeps a same entry" 0 test -d "$d/ab3/a/s" -a -d "$d/ab3/b/s"
 # ab-bytes --seed: a wave's regress log seeds repA's cached A outputs (the stub keys k<side><entry>)
