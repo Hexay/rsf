@@ -180,13 +180,31 @@ fn tiger_hierarchy() {
 
 #[test]
 fn croc_hierarchy() {
-    let (f, _) = croc::build::<Mock>();
+    let (f, _) = croc::build::<Mock>(&croc::CrocParams::default());
     assert_eq!(names(&f, "CrocIntimidate"), ["Root", "Alive", "OnNavmesh", "Has target", "Reachable", "CrocIntimidate"]);
     assert_eq!(names(&f, "MoveToFoundation")[3..], ["Has target", "MoveToFoundation"]);
     assert_eq!(names(&f, "TryAmbushUnderwater"), ["Root", "Alive", "OnNavmesh", "TryAmbushUnderwater"]);
     assert_eq!(count(&f, "CrocCharge"), (6, 1));
     assert_eq!(count(&f, "CrocIntimidate"), (5, 1));
     assert_eq!(count(&f, "Roaming"), (3, 0));
+}
+
+/// The repo's prefab data (ai-gen2-init `Crocodile`): the serialized `_Name`s name the graph's
+/// states, each with its own record (the four `State_AttackWithTracking` fields included).
+#[test]
+fn croc_prefab_names_states() -> Result<(), String> {
+    let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl")).map_err(|e| e.to_string())?;
+    let p = rsf_ai::prefab::load(&text).remove("Crocodile").ok_or("no Crocodile prefab")?;
+    let c = p.croc.as_ref().ok_or("no CrocodileFSM.InitShared")?;
+    assert_eq!(c.name("bellyFlop"), "belly flop");
+    assert_eq!(c.name("staticAttack"), "Static attack");
+    let (f, _) = croc::build::<Mock>(c);
+    let bodies = rsf_ai::predator::bodies::Bodies::build(f.states.iter().map(|s| (s.name.as_str(), &s.data)), |n| p.states.get(n));
+    for n in ["belly flop", "Static attack", "intimidate snap", "Swim attack", "Flee", "DiveRoam"] {
+        assert!(p.states.contains_key(n), "{n}");
+        assert!(bodies.by_name.iter().any(|b| b.0 == n), "{n}");
+    }
+    Ok(())
 }
 
 #[test]

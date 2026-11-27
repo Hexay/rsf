@@ -16,7 +16,7 @@ pub fn team_ids(plan: &Plan, names: &Names) -> Vec<u64> {
         .packets
         .iter()
         .filter(|p| p.dir == Direction::ServerToClient)
-        .filter_map(|p| match &p.packet {
+        .filter_map(|p| match p.packet(){
             Some(Packet::RpcMessage(r)) => match names.get(r.name_id).as_str() {
                 "client_receiveteaminfo" => NetReader::new(&r.args).proto::<PlayerTeam>(Limits::rpc()).ok().map(|t| t.team_id),
                 "client_pendinginvite" => pending_team(&r.args),
@@ -46,7 +46,7 @@ pub fn team_updates(plan: &Plan, life: &Life, names: &Names) -> Vec<f64> {
         .iter()
         .filter(|p| p.dir == Direction::ServerToClient && p.t >= life.finish_loading && p.t < life.end)
         .filter(|p| {
-            matches!(&p.packet, Some(Packet::RpcMessage(r))
+            matches!(p.packet(), Some(Packet::RpcMessage(r))
                 if Some(r.entity) == own && names.get(r.name_id) == "client_receiveteaminfo")
         })
         .map(|p| p.t - life.finish_loading)

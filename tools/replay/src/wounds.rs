@@ -23,7 +23,7 @@ pub fn hostile_before(g: &Group, names: &Names) -> BTreeMap<String, f64> {
     let mut out = BTreeMap::new();
     for m in &g.members {
         let own = m.plan.session.own_id;
-        let ends = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).filter_map(|p| match &p.packet {
+        let ends = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).filter_map(|p| match p.packet(){
             Some(Packet::RpcMessage(r)) if Some(r.entity) == own && names.get(r.name_id) == "sethostilelength" => {
                 let d = f32::from_le_bytes(r.args.get(..4)?.try_into().ok()?);
                 Some(m.unix(p.t) - g.origin() + f64::from(d))

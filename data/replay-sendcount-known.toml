@@ -1,0 +1,757 @@
+# Per-entity send-count gaps the regress gate accepts (tools/replay/src/regress/sendcount.rs;
+# docs/net/replay/REGRESS.md § Send counts). One row per prefab + message + the side sending more; `worst` is the
+# largest ratio any entry showed when added. A new group, or a ratio > 1.5× `worst`, fails the entry. Delete a
+# group once a full run lists it as tripped by no entry; never raise `worst` without a reason.
+# Owners are areas (who fixes that send path), not live agents.
+
+[[row]]
+prefab = "assets/bundled/prefabs/fireball.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 11.7
+owner = "car-sim"
+reason = "corpse/fireball EntityPosition: vanilla sends poses ours does not (3 entries: hang-spread-s29, hurt-fire-s33, sja2-firespread-s35)"
+
+[[row]]
+prefab = "assets/prefabs/npc/murderer/murderer_corpse.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 2603.0
+owner = "car-sim"
+reason = "corpse/fireball EntityPosition: vanilla sends poses ours does not (3 entries: gather-herd3-r3, physics-corpse-settle, siege-wire-s3)"
+
+[[row]]
+prefab = "assets/prefabs/player/player_corpse.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 439.0
+owner = "car-sim"
+reason = "corpse/fireball EntityPosition: vanilla sends poses ours does not (14 entries: build2-portal, clocks3-loot-w7, clocks3-loot-w8 +11)"
+
+[[row]]
+prefab = "assets/prefabs/weapons/flamethrower/flamethrower_fireball.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 22.9
+owner = "car-sim"
+reason = "corpse/fireball EntityPosition: vanilla sends poses ours does not (2 entries: itemphys-poses-s10, sja2-flamepin-s10)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/bear/bear.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 7708.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (25 entries: ai12-critters, ai12-hunt, ai5-roam +22)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/bear/polarbear.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 155.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (2 entries: ai8-hunt, ai8-roam2)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/bear/polarbear.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 52.0
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (2 entries: sja2-flamepin-s10, social2-demolish-s30)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/boar/boar.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 224.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (23 entries: ai12-hunt, ai5-roam-warm, ai6-roam +20)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/boar/boar.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 465.0
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (4 entries: ai12-critters, ai12-hunt, deaths-npchits-s14 +1)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/calf/calfmale.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 232.0
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (2 entries: combat4-climate-s38, vehicles2-horseupdate)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/chicken/chicken.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 3149.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (15 entries: ai5-roam-warm, ai6-roam, ai7-roam +12)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/chicken/chicken.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 88.0
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (1 entries: ai8-roam2)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/cow/cow.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 291.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (4 entries: ai8-roam, livestock-firstsnap-r1, livestock-firstsnap-r2 +1)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/cow/cow.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 331.0
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (3 entries: build2-portal, deaths-npchits-s14, drops-backpack-s9)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/crabs/crabs.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 10.3
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (1 entries: gather8-siege-s7)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/crocodile/crocodile.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 7.2
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (1 entries: gather8-siege-s2)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/crocodile/crocodile.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 3.4
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (1 entries: clans-roles-s18)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/frog/frog.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 64.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (4 entries: ai9-bears, livestock-firstsnap-r1, livestock-firstsnap-r2 +1)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/jellyfish/jellyfish.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 146.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (1 entries: vehicles5-carshove)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/panther/panther.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 52.0
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (1 entries: clocks2-warp-s13)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/sheep/lamb.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 684.0
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (3 entries: combat2-eats-s18, gather8-mutate-live, vehicles2-horseupdate)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/sheep/sheep.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 67.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (3 entries: livestock-herd-cond-r11, livestock-herd-graze-r15, livestock-herd-r3)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/sheep/sheep.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 60.0
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (1 entries: alloweditems-crateuid-s7)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/squirrel/squirrel.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 202.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (2 entries: io-devices-s10, io-fuelgen-s10)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/stag/stag.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 1266.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (13 entries: ai10-critters, ai12-hunt, ai5-roam +10)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/stag/stag.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 9.0
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (3 entries: combat5-rad-s9, deaths-npchits-s14, social2-demolish-s30)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/tiger/tiger.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 4.5
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (1 entries: corpse2-ownerpair-s28)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/wolf/wolf2.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 66.0
+owner = "livestock"
+reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (7 entries: ai9-wolves, drop-loot-r2, gather-cooldown +4)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/wolf/wolf2.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 3.1
+owner = "livestock"
+reason = "animal EntityPosition: vanilla sends poses ours does not (1 entries: turret-flap-s12)"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "RPC onmodelstate"
+more = "vanilla"
+worst = 338.0
+owner = "navwire"
+reason = "player OnModelState: vanilla sends, ours does not (127 entries: alloweditems-bait-s10, alloweditems-crateuid-s7, antihack3-utf8tp-s8 +124)"
+
+[[row]]
+prefab = "assets/bundled/prefabs/system/net_env.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 24.3
+owner = "world"
+reason = "Entities: vanilla sends more (126 entries: alloweditems-bait-s10, alloweditems-crateuid-s7, alloweditems-workbench-s39 +123)"
+
+[[row]]
+prefab = "assets/bundled/prefabs/system/tree_manager.prefab"
+message = "RPC client_receivetrees"
+more = "ours"
+worst = 117.0
+owner = "world"
+reason = "RPC client_receivetrees: ours sends more (4 entries: car-spawn-wear, io-pool-s10, join-metab-alive +1)"
+
+[[row]]
+prefab = "assets/bundled/prefabs/system/tree_manager.prefab"
+message = "RPC client_receivetrees"
+more = "vanilla"
+worst = 8.0
+owner = "world"
+reason = "RPC client_receivetrees: vanilla sends more (28 entries: clans-results-s33, clans-roles-s18, clocks2-warp-s13 +25)"
+
+[[row]]
+prefab = "assets/content/props/sentry_scientists/sentry.bandit.static.prefab"
+message = "RPC client_receiveaimdir"
+more = "vanilla"
+worst = 542.0
+owner = "turrets"
+reason = "RPC client_receiveaimdir: vanilla sends more (34 entries: ballista-r10, ballista-r5, building-demolish-s1 +31)"
+
+[[row]]
+prefab = "assets/content/vehicles/bikes/motorbike_sidecar.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 4.8
+owner = "car-sim"
+reason = "EntityPosition: vanilla sends more (1 entries: estvel-tickdt)"
+
+[[row]]
+prefab = "assets/content/vehicles/boats/rowboat/rowboat.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 10.5
+owner = "car-sim"
+reason = "EntityPosition: ours sends more (1 entries: gather8-siege-s2)"
+
+[[row]]
+prefab = "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab"
+message = "Entities"
+more = "ours"
+worst = 157.0
+owner = "car-sim"
+reason = "Entities: ours sends more (2 entries: corpse-gather-s1, hurt2-helikill-s1)"
+
+[[row]]
+prefab = "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 15.2
+owner = "car-sim"
+reason = "Entities: vanilla sends more (9 entries: alloweditems-bait-s10, alloweditems-crateuid-s7, clocks3-loot-s30 +6)"
+
+[[row]]
+prefab = "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 168.0
+owner = "car-sim"
+reason = "EntityPosition: ours sends more (3 entries: clocks3-loot-w7, corpse-gather-s1, hurt2-helikill-s1)"
+
+[[row]]
+prefab = "assets/content/vehicles/dpv/dpv.deployed.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 22.0
+owner = "car-sim"
+reason = "Entities: vanilla sends more (2 entries: drops-backpack-s21, items-woundsave-s40)"
+
+[[row]]
+prefab = "assets/content/vehicles/minicopter/minicopter.entity.prefab"
+message = "EntityFlags"
+more = "vanilla"
+worst = 69.0
+owner = "car-sim"
+reason = "EntityFlags: vanilla sends more (1 entries: items-woundsave-s32)"
+
+[[row]]
+prefab = "assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 52.0
+owner = "car-sim"
+reason = "EntityPosition: ours sends more (1 entries: car-spawn-wear)"
+
+[[row]]
+prefab = "assets/content/vehicles/modularcar/admin_prefabs/4_modules/car_4mod_01.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 234.0
+owner = "car-sim"
+reason = "EntityPosition: ours sends more (1 entries: vehicles5-carshove)"
+
+[[row]]
+prefab = "assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab"
+message = "EntityFlags"
+more = "vanilla"
+worst = 218.0
+owner = "car-sim"
+reason = "EntityFlags: vanilla sends more (9 entries: combat4-hurtparent-s16, deaths2-carrepel-s31, gather8-auto-s6 +6)"
+
+[[row]]
+prefab = "assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 327.0
+owner = "car-sim"
+reason = "EntityPosition: vanilla sends more (1 entries: combat4-hurtparent-cond-r12)"
+
+[[row]]
+prefab = "assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 101.0
+owner = "car-sim"
+reason = "EntityPosition: vanilla sends more (2 entries: proj-water-s4, sja2-flamepin-s10)"
+
+[[row]]
+prefab = "assets/content/vehicles/submarine/submarineduo.entity.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 72.0
+owner = "car-sim"
+reason = "EntityPosition: ours sends more (1 entries: clocks3-loot-w7)"
+
+[[row]]
+prefab = "assets/prefabs/ammo/arrow/arrow.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 121.0
+owner = "combat"
+reason = "EntityPosition: vanilla sends more (1 entries: clocks3-loot-w7)"
+
+[[row]]
+prefab = "assets/prefabs/deployable/chickencoop/simplechicken.entity.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 77.0
+owner = "farm"
+reason = "EntityPosition: vanilla sends more (1 entries: herd2-puppetpose)"
+
+[[row]]
+prefab = "assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 43.8
+owner = "events"
+reason = "Entities: vanilla sends more (1 entries: hang-spread-s29)"
+
+[[row]]
+prefab = "assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab"
+message = "RPC client_setjustattacked"
+more = "vanilla"
+worst = 214.0
+owner = "events"
+reason = "RPC client_setjustattacked: vanilla sends more (1 entries: hang-spread-s29)"
+
+[[row]]
+prefab = "assets/prefabs/deployable/hot air balloon/hotairballoon.prefab"
+message = "Entities"
+more = "ours"
+worst = 3.0
+owner = "car-sim"
+reason = "Entities: ours sends more (1 entries: cmds-terrainkill-s3)"
+
+[[row]]
+prefab = "assets/prefabs/deployable/hot air balloon/hotairballoon.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 88.0
+owner = "car-sim"
+reason = "EntityPosition: ours sends more (3 entries: car-spawn-wear, join-metab-alive, join-metab-dead)"
+
+[[row]]
+prefab = "assets/prefabs/deployable/mortar/mortar.entity.prefab"
+message = "Entities"
+more = "ours"
+worst = 16.5
+owner = "siege"
+reason = "Entities: ours sends more (2 entries: gather8-siege-s4, life6-lifeclock-s2)"
+
+[[row]]
+prefab = "assets/prefabs/deployable/mortar/mortar_shell_basic.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 106.0
+owner = "siege"
+reason = "EntityPosition: ours sends more (1 entries: gather8-siege-s4)"
+
+[[row]]
+prefab = "assets/prefabs/deployable/mortar/mortar_shell_fragment.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 66.0
+owner = "siege"
+reason = "EntityPosition: ours sends more (1 entries: gather8-siege-s7)"
+
+[[row]]
+prefab = "assets/prefabs/misc/burlap sack/generic_world.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 154.0
+owner = "physorder"
+reason = "EntityPosition: ours sends more (8 entries: clocks3-loot-w7, corpse-gather-s1, deaths-helispawn-s21 +5)"
+
+[[row]]
+prefab = "assets/prefabs/misc/burlap sack/generic_world.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 100.0
+owner = "physorder"
+reason = "EntityPosition: vanilla sends more (3 entries: deaths-helispawn-s21, rotport-canrotate-s36, sja2-firespread-s35)"
+
+[[row]]
+prefab = "assets/prefabs/misc/chinesenewyear/throwablefirecrackers/firecrackers.deployed.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 15.1
+owner = "combat"
+reason = "EntityPosition: vanilla sends more (2 entries: attacked-fireball, dropmove-holster-s3)"
+
+[[row]]
+prefab = "assets/prefabs/misc/chinesenewyear/throwablefirecrackers/firecrackers.deployed.prefab"
+message = "RPC client_bodyvelocity"
+more = "vanilla"
+worst = 10.4
+owner = "combat"
+reason = "RPC client_bodyvelocity: vanilla sends more (1 entries: dropmove-holster-s3)"
+
+[[row]]
+prefab = "assets/prefabs/misc/item drop/item_drop_backpack.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 343.0
+owner = "physorder"
+reason = "EntityPosition: vanilla sends more (1 entries: physics-corpse-settle)"
+
+[[row]]
+prefab = "assets/prefabs/npc/sam_site_turret/sam_static.prefab"
+message = "Entities"
+more = "ours"
+worst = 3.7
+owner = "turrets"
+reason = "Entities: ours sends more (1 entries: vehicles-samdip2)"
+
+[[row]]
+prefab = "assets/prefabs/npc/scarecrow/scarecrow.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 92.0
+owner = "npc"
+reason = "EntityPosition: ours sends more (7 entries: ai9-bears, car-spawn-wear, ckpt-gather-r1 +4)"
+
+[[row]]
+prefab = "assets/prefabs/npc/scarecrow/scarecrow.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 13.2
+owner = "npc"
+reason = "EntityPosition: vanilla sends more (1 entries: drops-backpack-s9)"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "Entities"
+more = "ours"
+worst = 4.1
+owner = "navwire"
+reason = "Entities: ours sends more (1 entries: frames-animals-r10)"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 69.5
+owner = "navwire"
+reason = "Entities: vanilla sends more (1 entries: gather8-auto-s6)"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 60.0
+owner = "navwire"
+reason = "EntityPosition: ours sends more (4 entries: gather8-mutate-live, gather8-mutate-s10, gather8-siege-s7 +1)"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 260.0
+owner = "navwire"
+reason = "EntityPosition: vanilla sends more (2 entries: gather8-auto-s6, vehicles2-horseupdate)"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "RPC client_setjustattacked"
+more = "ours"
+worst = 5.1
+owner = "navwire"
+reason = "RPC client_setjustattacked: ours sends more (1 entries: frames-animals-r10)"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "RPC forcepositiontoparentoffset"
+more = "ours"
+worst = 130.5
+owner = "navwire"
+reason = "RPC forcepositiontoparentoffset: ours sends more (9 entries: alloweditems-workbench-s39, clocks3-loot-w7, gather8-auto-s12 +6)"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "RPC updateditemcontainer"
+more = "ours"
+worst = 6.4
+owner = "navwire"
+reason = "RPC updateditemcontainer: ours sends more (1 entries: tapclock-loottags-s22)"
+
+[[row]]
+prefab = "assets/prefabs/player/player.prefab"
+message = "RPC updatemetabolism"
+more = "ours"
+worst = 5.2
+owner = "navwire"
+reason = "RPC updatemetabolism: ours sends more (1 entries: frames-animals-r10)"
+
+[[row]]
+prefab = "assets/prefabs/player/player_corpse.prefab"
+message = "EntityPosition"
+more = "ours"
+worst = 215.0
+owner = "car-sim"
+reason = "EntityPosition: ours sends more (6 entries: clocks3-loot-w7, clocks4-playerclocks-s2, gather8-auto-s6 +3)"
+
+[[row]]
+prefab = "assets/prefabs/voiceaudio/cassetterecorder/cassetterecorder.deployed.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 132.0
+owner = "deploy"
+reason = "EntityPosition: vanilla sends more (2 entries: combat6-fire-s28, sja3-npcshots-s25)"
+
+[[row]]
+prefab = "assets/prefabs/weapons/chainsaw/chainsaw.entity.prefab"
+message = "EntityFlags"
+more = "vanilla"
+worst = 460.0
+owner = "items"
+reason = "EntityFlags: vanilla sends more (1 entries: physics-corpse-settle)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/bear/bear.prefab"
+message = "Entities"
+more = "ours"
+worst = 54.0
+owner = "livestock"
+reason = "Entities: ours sends more (6 entries: ai12-hunt, ai8-hunt, ai8-roam +3)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/boar/boar.prefab"
+message = "Entities"
+more = "ours"
+worst = 95.0
+owner = "livestock"
+reason = "Entities: ours sends more (6 entries: ai12-hunt, ai8-herd, io-pool-s10 +3)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/boar/boar.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 56.0
+owner = "livestock"
+reason = "Entities: vanilla sends more (2 entries: ai6-roam, ai8-roam2)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/calf/calfmale.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 19.4
+owner = "livestock"
+reason = "Entities: vanilla sends more (2 entries: combat4-climate-s38, vehicles2-horseupdate)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/chicken/chicken.prefab"
+message = "Entities"
+more = "ours"
+worst = 81.0
+owner = "livestock"
+reason = "Entities: ours sends more (7 entries: clocks4-playerclocks-s2, corpse-gather-s1, drop-loot-r2 +4)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/cow/cow.prefab"
+message = "Entities"
+more = "ours"
+worst = 185.0
+owner = "livestock"
+reason = "Entities: ours sends more (4 entries: ai8-roam, livestock-firstsnap-r1, livestock-firstsnap-r2 +1)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/cow/cow.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 57.5
+owner = "livestock"
+reason = "Entities: vanilla sends more (2 entries: build2-portal, drops-backpack-s9)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/crocodile/crocodile.prefab"
+message = "Entities"
+more = "ours"
+worst = 5.6
+owner = "livestock"
+reason = "Entities: ours sends more (1 entries: gather8-siege-s2)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/frog/frog.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 66.0
+owner = "livestock"
+reason = "Entities: vanilla sends more (1 entries: antihack3-vineterrain-s32)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/frog/frog.prefab"
+message = "PackedSyncVar"
+more = "vanilla"
+worst = 67.0
+owner = "livestock"
+reason = "PackedSyncVar: vanilla sends more (6 entries: combat4-hurtparent-s16, combat5-flame-s26, combat6-bites-s25 +3)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/rabbit/rabbit.prefab"
+message = "Entities"
+more = "ours"
+worst = 8.5
+owner = "livestock"
+reason = "Entities: ours sends more (1 entries: life6-lifeclock-s2)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/rabbit/rabbit.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 5.8
+owner = "livestock"
+reason = "Entities: vanilla sends more (1 entries: metab-respawn-s30)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/sheep/lamb.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 28.0
+owner = "livestock"
+reason = "Entities: vanilla sends more (3 entries: combat2-eats-s18, gather8-mutate-live, vehicles2-horseupdate)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/sheep/sheep.prefab"
+message = "Entities"
+more = "ours"
+worst = 7.5
+owner = "livestock"
+reason = "Entities: ours sends more (1 entries: livestock-herd-r3)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/squirrel/squirrel.prefab"
+message = "Entities"
+more = "ours"
+worst = 38.5
+owner = "livestock"
+reason = "Entities: ours sends more (2 entries: io-devices-s10, io-fuelgen-s10)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/squirrel/squirrel.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 5.3
+owner = "livestock"
+reason = "Entities: vanilla sends more (1 entries: build2-portal)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/squirrel/squirrel.prefab"
+message = "RPC cl_playmontagedelayed"
+more = "ours"
+worst = 71.0
+owner = "livestock"
+reason = "RPC cl_playmontagedelayed: ours sends more (1 entries: gather8-auto-s12)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/squirrel/squirrel.prefab"
+message = "RPC cl_stopmontage"
+more = "ours"
+worst = 69.0
+owner = "livestock"
+reason = "RPC cl_stopmontage: ours sends more (1 entries: gather8-auto-s12)"
+
+[[row]]
+prefab = "assets/rust.ai/agents/wolf/wolf2.prefab"
+message = "Entities"
+more = "ours"
+worst = 23.9
+owner = "livestock"
+reason = "Entities: ours sends more (4 entries: drop-loot-r2, io-devices-s10, join-metab-dead +1)"

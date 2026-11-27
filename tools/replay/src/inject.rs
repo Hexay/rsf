@@ -76,7 +76,7 @@ pub fn from_server_log(log: &str, ids: &HashMap<String, Vec<i32>>, plan: &Plan, 
     let mut notes = Vec::new();
     let mut own_gives = Vec::new();
     for p in plan.session.packets.iter().filter(|p| in_life(p.t)) {
-        match (&p.packet, p.dir) {
+        match (p.packet(), p.dir) {
             (Some(Packet::ConsoleCommandS2C(c)), Direction::ServerToClient) => {
                 notes.extend(note_inv(&c.0).map(|n| (p.t, n)));
             }

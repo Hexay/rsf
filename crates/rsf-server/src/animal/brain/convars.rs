@@ -54,6 +54,9 @@ pub struct AiConvars {
     /// `rsf.wolf.live 1`: Wolf2 brains run ours' predator graph (with `rsf.ai.live`, their pins
     /// dropped). Off: wolves stay pinned. Open inputs: research/ai/gen2fsm.md § Live switch.
     pub wolf_live: bool,
+    /// `rsf.croc.live 1`: crocodile brains run ours' CrocodileFSM graph, as `rsf.wolf.live` does
+    /// wolves. Off: crocodiles stay pinned. Open inputs: research/ai/gen2fsm.md § Croc.
+    pub croc_live: bool,
 }
 
 impl AiConvars {
@@ -80,6 +83,7 @@ impl AiConvars {
                 | "rsf.livestock.ai"
                 | "rsf.livestock.live"
                 | "rsf.wolf.live"
+                | "rsf.croc.live"
         )
     }
 
@@ -106,6 +110,7 @@ impl AiConvars {
             "rsf.livestock.ai" => self.livestock_ai = path,
             "rsf.livestock.live" => self.livestock_live = matches!(value, "1" | "true"),
             "rsf.wolf.live" => self.wolf_live = matches!(value, "1" | "true"),
+            "rsf.croc.live" => self.croc_live = matches!(value, "1" | "true"),
             _ => return Err(format!("not an AI convar: {name}")),
         }
         Ok(())

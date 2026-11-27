@@ -69,7 +69,7 @@ fn update_group(world: &mut World, e: Entity, unparented: bool) {
         if !world.contains_resource::<crate::stability::LoadingSave>() {
             tracing::warn!("UpdateNetworkGroup: Missing parent entity {:?}", world.get::<Networkable>(e).map(|n| n.id));
             let at = world.resource::<crate::sim::SimTime>().seconds() + MISSING_PARENT_RETRY;
-            world.entity_mut(e).insert(super::network::PendingGroupUpdate { at, calling: true });
+            world.entity_mut(e).insert(super::network::PendingGroupUpdate { at: Some(at), calling: true });
         }
     } else if let Some(p) = parent.filter(|&p| inherits && super::networkable_port::should_children_inherit_network_group(world, p)) {
         if let Some(group) = world.get::<Networkable>(p).and_then(|n| n.group) {

@@ -22,6 +22,7 @@
 //! `replay randdiff …`: where two draw logs part (`randdiff/mod.rs`).
 //! `replay sav near <file.sav> x z r`: saved entities near a point (`sav.rs`).
 //! `replay groups …`: one-sided entity sends, subscription steps and passes (`groups.rs`).
+//! `replay sendcounts <run dir>…`: per paired entity, message counts one side sends ≥3× the other (`sendcounts.rs`).
 //! `replay actions <report.json | dir>`: both sides' messages per action, with times (`actions.rs`).
 //! The default subcommand's flow: `run.rs`.
 //! `replay --build-info`: `{commit, dirty, profile}` as built (botfarm's binary archive).
@@ -127,6 +128,7 @@ mod ticks;
 mod triage;
 mod vehicle_deaths;
 mod send_rounds;
+mod sendcounts;
 mod vehicle_speeds;
 mod vehicle_tracks;
 mod vehicles;
@@ -159,6 +161,7 @@ fn main() -> ExitCode {
         Some("firstdiv") => return firstdiv::main(&args[1..]),
         Some("joins") => return joins::main(&args[1..]),
         Some("groups") => return groups::main(&args[1..]),
+        Some("sendcounts") => return sendcounts::main(&args[1..]),
         Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("sav") => return sav::main(&args[1..]),

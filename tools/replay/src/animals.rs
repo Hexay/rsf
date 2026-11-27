@@ -203,7 +203,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let mut trigger_hits: Vec<f64> = Vec::new();
     let users = capdiff::session::users(&plan.session.packets);
     for p in &plan.session.packets {
-        let Some(packet) = &p.packet else { continue };
+        let Some(packet) = p.packet()else { continue };
         if p.dir == Direction::ClientToServer {
             if let Packet::RpcMessage(r) = packet
                 && let Some(hit) = hit_id(&names.get(r.name_id), &r.args)

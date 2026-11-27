@@ -27,7 +27,7 @@ max_differ = 30
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 113
+max_state_diffs = 125
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -146,4 +146,5 @@ accepted = [
     "pin made on fix-mount's base before the netgroup/proj/hurt2/life5/inv5 wave; their aim/anchor and hurt shifts move a few actions, its fixed causes stay absent — let through: differ 58>56",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 148>147",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 4>0",
+    "state≠ 125>113: the thrown cassette recorder 33105 no longer sticks to its thrower (layer 20 vs 17 ignored by the matrix) and now pairs with vanilla's on the ground (pos within 0.2 m), exposing field gaps the missing/extra pair hid: rest pose (no settle, TODO W4), ownerInfo/ownership and storageBox contents (thrown DeployedRecorder deploy fields not ported) [fix-car-sim] — let through: state≠ 125>113",
 ]

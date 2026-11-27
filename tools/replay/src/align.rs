@@ -137,7 +137,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
     let acts: Vec<(usize, f64)> = out
         .sent
         .iter()
-        .filter(|x| !matches!(van.packets[x.index].packet, Some(Packet::Tick(_))))
+        .filter(|x| !matches!(van.packets[x.index].packet(), Some(Packet::Tick(_))))
         .filter(|x| van.packets[x.index].t >= fl_van)
         .map(|x| (x.index, ours_rel(x.at)))
         .collect();
@@ -148,7 +148,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
         let (vnext, onext) = acts
             .get(n + 1)
             .map_or((f64::INFINITY, f64::INFINITY), |&(j, o)| (van.packets[j].t - fl_van, o));
-        let vtarget = p.packet.as_ref().and_then(|q| target(q, van.own_id, s.names));
+        let vtarget = p.packet().and_then(|q| target(q, van.own_id, s.names));
         let otarget = vtarget.map(|v| out.remap.last(v).unwrap_or(v));
         let (vspan, ospan) = ((vt + fl_van, vnext.min(vt + WINDOW) + fl_van), (ot + fl_ours, onext.min(ot + WINDOW) + fl_ours));
         let (vk, ok) = (ve.keys(vspan.0, vspan.1, vtarget), oe.keys(ospan.0, ospan.1, otarget));

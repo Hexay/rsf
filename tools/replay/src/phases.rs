@@ -49,7 +49,7 @@ pub fn by_user_of_group(g: &Group) -> BTreeMap<String, Vec<[f64; 2]>> {
 fn segments(plan: &Plan, from: f64, to: f64, shift: f64) -> Vec<[f64; 2]> {
     let mut frames: Vec<f64> = Vec::new();
     for p in plan.session.packets.iter().filter(|p| p.t >= from && p.t <= to) {
-        let (Direction::ServerToClient, Some(Packet::Entities(_))) = (p.dir, &p.packet) else {
+        let (Direction::ServerToClient, Some(Packet::Entities(_))) = (p.dir, p.packet()) else {
             continue;
         };
         if frames.last().is_none_or(|&l| p.t - l > FRAME) {
