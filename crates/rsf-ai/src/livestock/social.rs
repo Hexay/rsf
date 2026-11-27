@@ -68,14 +68,29 @@ impl Livestock {
         self.trusted_nearby.filter(|&p| env.entity_exists(p))
     }
 
+    /// port: Rust.Ai.Gen2.LivestockAnimal.get_CuriousAbout
+    /// `trust` = `TrustOf(curiousAbout)`.
+    pub fn curious_about_now(&self, env: &mut impl LivestockEnv, cv: &Convars, trust: f32) -> Option<u64> {
+        let p = self.curious_about;
+        if !self.would_follow_out_of_curiosity(env, cv, p, trust) {
+            return None;
+        }
+        p
+    }
+
+    /// port: Rust.Ai.Gen2.LivestockAnimal.StartCuriousFollow
+    pub fn start_curious_follow(&mut self, env: &mut impl LivestockEnv, cv: &Convars) -> Option<u64> {
+        self.curious_about = self.nearby_trusted_player(env, cv);
+        self.curious_about
+    }
+
     /// port: Rust.Ai.Gen2.LivestockAnimal.get_ActsCurious
     pub fn acts_curious(&self) -> bool {
         self.is_curious && self.is_dependent()
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.WouldFollowOutOfCuriosity
-    /// `trust` = `TrustOf(player)`.
-    // TODO(exact): TrustOf (IsSoreAt / StoredSecondsFor / PartialCreditFor) unported: the host passes it.
+    /// `trust` = `TrustOf(player)` (the host's `Ls::trust_of`).
     pub fn would_follow_out_of_curiosity(&self, env: &mut impl LivestockEnv, cv: &Convars, player: Option<u64>, trust: f32) -> bool {
         let Some(p) = player.filter(|&p| env.entity_exists(p)) else { return false };
         if env.player_dead_sleeping_or_destroyed(p) {

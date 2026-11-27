@@ -97,9 +97,7 @@ pub fn heal(world: &mut World, e: Entity, amount: f32) {
 }
 
 fn speeds(world: &World, e: Entity) -> (f32, f32) {
-    let v = estimated::get(world, e);
-    let s2d = (v.velocity.x * v.velocity.x + v.velocity.z * v.velocity.z).sqrt();
-    (v.speed, if s2d < 0.01 { 0.0 } else { s2d })
+    (estimated::get(world, e).speed, estimated::speed_2d(world, e))
 }
 
 fn set_no_sprint(world: &mut World, e: Entity, on: bool) {

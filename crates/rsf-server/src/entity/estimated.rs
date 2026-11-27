@@ -53,6 +53,13 @@ pub fn reset(world: &mut World, e: Entity) {
     }
 }
 
+/// `estimatedSpeed2D`: `UpdateEstimatedVelocity`'s `estimatedVelocity.Magnitude2D()` (below 0.01: 0).
+pub fn speed_2d(world: &World, e: Entity) -> f32 {
+    let v = get(world, e).velocity;
+    let s = (v.x * v.x + v.z * v.z).sqrt();
+    if s < 0.01 { 0.0 } else { s }
+}
+
 /// `estimatedVelocity` (zero before the first finalize and after a respawn).
 pub fn get(world: &World, e: Entity) -> EstimatedVelocity {
     world
