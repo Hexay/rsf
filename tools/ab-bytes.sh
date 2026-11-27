@@ -34,7 +34,7 @@ store() {
   [ -n "$2" ] && [ -n "$3" ] || return 0
   local dir=$cache/$1
   mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
-  ls -t "${dir:?}"/*.sums | tail -n +13 | xargs -r rm -f
+  ls -t "${dir:?}"/*.sums | tail -n +13 | xargs -r tools/rm-out.sh
 }
 # keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then)
 keys() {
@@ -59,6 +59,7 @@ fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
+. "$(dirname "$self")/rm-out.sh"
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 # one gate hold for the whole compare, at merge priority up to AB_PRIO_MAX entries: see docs/net/replay/REGRESS.md § Perf-only changes
@@ -104,7 +105,7 @@ same_lines() {
 control() { [ -n "${key_a[$1]:-}" ] && [ "${key_a[$1]}" = "${key_b[$1]:-}" ]; }
 passed() {
   mkdir -p "$cache/$1" && : >"$cache/$1/${key_a[$1]}.ctl"
-  ls -t "${cache:?}/$1"/*.ctl | tail -n +13 | xargs -r rm -f
+  ls -t "${cache:?}/$1"/*.ctl | tail -n +13 | xargs -r tools/rm-out.sh
 }
 if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
 # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
@@ -200,7 +201,7 @@ settle() {
     rm -f "$d/.lease"
     case ${verdict[$e]}/${AB_KEEP_RUNS:-} in
       DIFF/* | ERROR/* | */1) mkdir -p "$keep/$side" && mv "$d" "$keep/$side/$e" && mv "$d.log" "$keep/$side/$e.log" 2>/dev/null ;;
-      *) rm -rf "${d:?}" "${d:?}.log" ;;
+      *) rm_out "${d:?}" "$d.log" ;;
     esac
   done
   # an ERROR side has no run dir, only the per-entry log its line names

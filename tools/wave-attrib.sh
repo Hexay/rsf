@@ -120,7 +120,7 @@ regress() {
   [ -n "$keep" ] || return 0
   for e in "${E[@]}"; do
     d=$(run_dir "$e" "$pid" "$judge") || continue
-    mkdir -p "$work/runs/$keep" && rm -rf "${work:?}/runs/$keep/$e" &&
+    mkdir -p "$work/runs/$keep" && tools/rm-out.sh "${work:?}/runs/$keep/$e" &&
       mv "$d" "$work/runs/$keep/$e" && mv "$d.log" "$work/runs/$keep/$e.log" 2>/dev/null
   done
 }

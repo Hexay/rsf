@@ -22,6 +22,7 @@
 # at its old place. Merge yield rules hold for local slots only: remote builds cost the devbox no CPU
 # or memory, so during a merge any remote-capable waiter (not just the queue head) may take one.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
+# Every call refreshes the 5-min top-level census of out/ (tools/out-census.sh).
 # build/heavy/gate first run tools/disk-guard.sh 15 (prune under 15 GB free; exit 73 under 10 GB, RSF_DISK_OK=1 overrides).
 # Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
 set -u
@@ -75,6 +76,7 @@ for r in "${rels[@]}"; do
     kill -0 "${p##*.}" 2>/dev/null || rm -f "$f"
   done
 done
+[ -x "$root/tools/out-census.sh" ] && "$root/tools/out-census.sh" "$base/out" 2>/dev/null
 # remote slots: see the header
 export REMOTE_SLOTS=${REMOTE_SLOTS:-2}
 rlocks=() rall=() cargo_args=() remote_ok=

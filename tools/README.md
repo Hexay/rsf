@@ -40,6 +40,21 @@ A full A/B's run dirs are ~20 GB; 28 copied `abN-<a>-<b>-runs` dirs filled the d
   never `out/regress`) with nothing inside modified for 24 h, no open fd or cwd under them and no live
   `.lease`; `--apply` deletes them. Prints `<GB> <age h> <dir>` and a total.
 
+### Deleting under out/
+
+2026-11-27 something removed out/regress, decomp, corpus, m2-* and five RBUILD_DATA dirs (10:59–11:39), and
+nothing recorded who or when. Now:
+- Every tool deletes under out/ through `rm-out.sh [--target <path>]… <path>…` (or `. tools/rm-out.sh; rm_out …`).
+  It refuses the shared out and anything above it, a direct child of it (`out/<x>`), an entry dir
+  `out/regress/<e>`, unless that exact path is a `--target`, and a trailing slash on a symlink
+  (`rm -rf link/` deletes the target's contents). A refusal exits 3; the other paths still go. Each delete
+  appends `<UTC> <pid> <resolved path> <caller>` to `out/.deletes.log` (rotated at 8 MB to `.deletes.log.1`).
+  Rust's twin for run dirs: `replay/src/regress/rmguard.rs`.
+- `out-census.sh <out>` (run by every `locked.sh` call, at most every 5 min): `out/.census/now.txt` lists the
+  top level with birth times; `changes.log` gets `<UTC> -|+ <name> <birth>` per change. No locked.sh call in
+  5 min (idle box), no census: nothing changes then either, short of a manual delete.
+- `out/.locks.log` has a `got` line per acquisition (`locked.sh` header), so a killed holder is named.
+
 ## The wave (coordinator)
 
 | Script | Use |
