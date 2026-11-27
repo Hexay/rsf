@@ -141,6 +141,11 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
 RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
     RsfWorld* w = new RsfWorld();
     w->foundation = PxCreateFoundation(PX_PHYSICS_VERSION, w->alloc, w->err);
+    // one PxFoundation per process: a second live World gets null
+    if (!w->foundation) {
+        delete w;
+        return nullptr;
+    }
     PxTolerancesScale tol;
     w->physics = PxCreatePhysics(PX_PHYSICS_VERSION, *w->foundation, tol);
     PxCookingParams cp(tol);
