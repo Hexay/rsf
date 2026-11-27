@@ -11,4 +11,14 @@ impl T_AutoTurret for EcsCx<'_> {
         let e = self.e(this);
         crate::autoturret::brain(self.world, e).map_or_else(|| unbound("AutoTurret.target off a Brain"), |b| H::of(b.target))
     }
+
+    fn AutoTurret__TargetScan(&mut self, this: H) {
+        let e = self.e(this);
+        crate::autoturret::schedule::target_scan(self.world, e);
+    }
+
+    fn AutoTurret__RunScheduledTick(&mut self, this: H) {
+        let e = self.e(this);
+        crate::autoturret::schedule::run_scheduled_tick(self.world, e);
+    }
 }

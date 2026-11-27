@@ -27,6 +27,7 @@ mod pin;
 mod prune;
 mod run;
 pub mod rundir;
+mod slot;
 mod span;
 
 use std::process::ExitCode;

@@ -1,0 +1,17 @@
+# botfarm repro script (docs/net/REPRO.md), `run --seed 2`: RidableHorse.Hurt from console-spawned rockets
+# (rocket-ground.txt's resting rocket_basic) exploding beside two ridable horses on car-gib-rocket.txt's flat
+# ground (y ~31.3 there). Neither horse is for sale; each takes a blast per wave until it dies.
+god
+flat 0 0 16
+console entity.spawn ridablehorse -17,32,0
+console entity.spawn ridablehorse -12,32,4
+wait 4000
+console entity.spawn rocket_basic -17,33.5,1.5
+console entity.spawn rocket_basic -12,33.5,5.5
+wait 5000
+console entity.spawn rocket_basic -18.5,33.5,0
+console entity.spawn rocket_basic -10.5,33.5,4
+wait 5000
+console entity.spawn rocket_basic -17,33.5,-1.5
+console entity.spawn rocket_basic -12,33.5,2.5
+wait 6000

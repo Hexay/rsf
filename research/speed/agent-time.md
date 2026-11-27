@@ -71,6 +71,22 @@ the push) is in the brief.
 - Tools-script waves on the docs-only path: 3 of 95 waves, 1 of them outside the gate's own scripts. Not
   worth the rules.
 
+### Replay memory
+
+- Gate -j 8 or a second gate slot: no. Per-entry peak PSS (smaps, 97 entries, 90 min) has a median of 1195
+  MiB, p90 1386 and a max of 1551. PSS is within 2% of RSS: it's private anon (heap + malloc arenas).
+- 8 replays at p90 + 16384 rustc + 3025 other anon = 30497 MiB against MemoryHigh 30720. That leaves no
+  room for page cache. 7 (gate -j 6 + one filtered) = 29111. So `regress run` outside the gate takes one
+  slot at -j 1 (tools/replay/src/regress/slot.rs).
+- Heap at peak (heaptrack, vehicles-gunpairing, 1360 MiB):
+  - The tap: 410 MiB, held three ways: Records 57, the global session 166, and per-member select_shared
+    188, which decodes the same packets again.
+  - load_world: 278 MiB (physics library files 171).
+  - Spawn population: ~230 MiB (quadtree clones 66).
+  - Vanilla probe records: 150 MiB (from a 36 MB probe.jsonl).
+  - Save restore + dungeon cells JSON: 137 MiB.
+- Decoding the tap once would save ~10%.
+
 ## Proposed, not implemented (they would weaken or change a check)
 
 - data/vectors, data/repro, data/fidelity → no ALL. 5 of 59 merges. Rejected for now: rsf-server and

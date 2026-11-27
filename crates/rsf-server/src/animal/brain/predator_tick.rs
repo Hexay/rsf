@@ -115,6 +115,7 @@ pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) ->
         None => hz.is_corpse(id).then_some(FoodKind::Corpse),
     };
     let item_amount = world.get::<crate::entity::world_item::WorldItem>(t).map_or(0, |w| w.0.amount);
+    let view_forward = view_forward(world, t, facts.non_npc_player());
     Some(Known {
         food,
         item_amount,
@@ -125,9 +126,22 @@ pub(super) fn known_of(world: &World, ai: &Ai, me: Entity, id: u64, now: f64) ->
         health_fraction: if combat { crate::combat::health_port::health_fraction(world, t) } else { 0.0 },
         mounted: player.then(|| crate::entity::player_flags::is_mounted(world, t)),
         on_ground: player && crate::entity::standing::is_on_ground(world, t),
+        view_forward,
+        wounded: player && crate::combat::wounded::is_wounded(world, t),
         has_target: has_target(world, ai, t, now),
         ..Known::default()
     })
+}
+
+/// The target's forward for rsf-ai `growl::is_in_target_view_cone`:
+/// `(target.ToNonNpcPlayer(out player) ? player.eyes.BodyForward() : target.transform.forward)`.
+fn view_forward(world: &World, t: Entity, non_npc_player: bool) -> rsf_ai::math::V3 {
+    let f = if non_npc_player {
+        crate::combat::player::body_forward(world, t)
+    } else {
+        crate::entity::bounds::rotation_of(world, t).rotate(rsf_physics::v3(0.0, 0.0, 1.0))
+    };
+    [f.x, f.y, f.z]
 }
 
 /// A Gen2 brain's `Senses.FindTarget` as its last tick left it.
