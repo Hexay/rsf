@@ -6,6 +6,7 @@ use super::bodies::{Bodies, Body};
 use crate::fsm::Status;
 use crate::fsm::states::attack::DO_DAMAGE;
 use crate::fsm::states::circle::{END_BURST, UPDATE_ANGLE, UPDATE_BURST};
+use crate::fsm::states::croc::{REALLOW, RESET_SURPRISE, SURPRISE};
 use crate::fsm::states::fire::{self, ALREADY_GROWLED};
 use crate::fsm::states::hunt_env::HuntEnv;
 use crate::fsm::states::movers::take_payload;
@@ -61,6 +62,10 @@ impl Bodies {
             (_, Body::EatFood(f)) => f.enter(e),
             (_, Body::Reachable(r)) => r.enter(e, entity),
             (_, Body::Unreachable(u)) => u.enter(e),
+            (_, Body::Tracking(a)) => a.enter(e),
+            (_, Body::Charge(c)) => c.enter(e, entity),
+            (_, Body::Intimidate(i)) => i.enter(e),
+            (_, Body::Turn(t)) => t.enter(e),
             (k, Body::None) => unported(k),
         }
     }
@@ -88,6 +93,10 @@ impl Bodies {
                 let length = e.clip_length(u.clip.as_deref());
                 u.update(e, dt, length)
             }
+            Body::Tracking(a) => a.update(e, name),
+            Body::Charge(c) => c.update(e, dt),
+            Body::Intimidate(i) => i.update(dt),
+            Body::Turn(t) => t.play.base.update(e, name),
             Body::None => unported(kind),
         }
     }
@@ -113,6 +122,10 @@ impl Bodies {
             (_, Body::EatFood(f)) => f.exit(e),
             (_, Body::Reachable(r)) => r.exit(e),
             (_, Body::Unreachable(u)) => u.exit(e),
+            (_, Body::Tracking(a)) => a.exit(e),
+            (_, Body::Charge(c)) => c.exit(e),
+            (_, Body::Intimidate(_)) => {}
+            (_, Body::Turn(t)) => t.play.base.exit(e),
             (k, Body::None) => {
                 unported(k);
             }
@@ -128,6 +141,10 @@ impl Bodies {
             (Body::Dynamic(c), UPDATE_BURST) => c.update_burst(e),
             (Body::Dynamic(c), END_BURST) => c.end_burst(e),
             (Body::Dynamic(c), UPDATE_ANGLE) => c.update_angle(e),
+            (Body::Tracking(a), DO_DAMAGE) => a.do_damage(e),
+            (Body::Charge(c), SURPRISE) => c.surprise(e),
+            (Body::Charge(c), RESET_SURPRISE) => c.reset_surprise(e),
+            (Body::Charge(c), REALLOW) => c.reset_stamina(),
             _ => return false,
         }
         true

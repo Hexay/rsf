@@ -1,6 +1,10 @@
-//! `State_CrocCharge`: rush the target with a 6 s sprint stamina and surprise bursts on timers.
+//! `State_CrocCharge`: rush the target with a 6 s sprint stamina and surprise bursts on timers;
+//! `State_CrocIntimidate` (a health-scaled hold) and `State_CrocTurn` (a 90/180 turn clip).
 
+use super::anim::PlayAnimation;
 use super::attack::CombatEnv;
+use super::react::signed_angle_up;
+use super::AnimEnv;
 use crate::fsm::Status;
 use crate::math::{self, V3};
 use crate::vision::status::WaterInfo;
@@ -135,5 +139,55 @@ impl CrocCharge {
             p[1] = wi.terrain_height;
         }
         Some(p)
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct CrocIntimidate {
+    pub remaining_duration: f32,
+}
+
+impl CrocIntimidate {
+    /// port: Rust.Ai.Gen2.State_CrocIntimidate.OnStateEnter
+    /// (`Owner is BaseCombatEntity`: a crocodile always is.)
+    pub fn enter(&mut self, e: &mut impl CrocEnv) -> Status {
+        self.remaining_duration = math::remap_clamped(e.owner_health_fraction(), 1.0, 0.3, 5.0, 0.0);
+        if self.remaining_duration == 0.0 { Status::SUCCESS } else { Status::NONE }
+    }
+
+    /// port: Rust.Ai.Gen2.State_CrocIntimidate.OnStateUpdate
+    pub fn update(&mut self, dt: f32) -> Status {
+        if self.remaining_duration > 0.0 {
+            self.remaining_duration -= dt;
+            if self.remaining_duration <= 0.0 {
+                return Status::SUCCESS;
+            }
+        }
+        Status::NONE
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct CrocTurn {
+    pub play: PlayAnimation,
+    pub turn90_l: Option<String>,
+    pub turn90_r: Option<String>,
+    pub turn180: Option<String>,
+}
+
+impl CrocTurn {
+    /// port: Rust.Ai.Gen2.State_CrocTurn.OnStateEnter
+    pub fn enter(&mut self, e: &mut (impl CombatEnv + AnimEnv)) -> Status {
+        let Some(p) = e.find_target_position() else { return Status::FAILURE };
+        let to = math::normalized(math::sub(p, e.owner_position()));
+        let n = signed_angle_up(e.owner_forward(), to);
+        self.play.animation = if n.abs() > 130.0 {
+            self.turn180.clone()
+        } else if n > 0.0 {
+            self.turn90_r.clone()
+        } else {
+            self.turn90_l.clone()
+        };
+        self.play.enter(e)
     }
 }
