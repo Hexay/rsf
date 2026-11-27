@@ -27,11 +27,12 @@ pub fn has_child(world: &World, this: Entity, c: Entity) -> bool {
     super::networkable_port::get_parent_entity(world, c).is_some_and(|p| has_child(world, this, p))
 }
 
-/// port: BaseEntity.ToPlayer — BasePlayer's override returns itself.
+/// port: BaseEntity.ToPlayer — BasePlayer's override returns itself, NPC players included (ours'
+/// restored or spawned NPCs carry `Npc`, not `Player`).
 /// port: BasePlayer.ToPlayer
 #[crate::probe::hit]
 pub fn to_player(world: &World, e: Entity) -> Option<Entity> {
-    world.get::<super::player::Player>(e).map(|_| e)
+    (world.get::<super::player::Player>(e).is_some() || super::trigger_subclass_port::prefab_is(world, e, "BasePlayer")).then_some(e)
 }
 
 /// port: BaseEntity.get_IsNpc — the NPC players' and animals' overrides are `npc::is`.
