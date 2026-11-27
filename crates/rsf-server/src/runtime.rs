@@ -20,6 +20,7 @@ use crate::sim::Content;
 use crate::{Error, ServerConfig, Sim, world};
 
 mod preload;
+pub mod sim_thread;
 
 pub use preload::preload;
 use preload::joined;
@@ -99,25 +100,33 @@ impl RunningServer {
         let local_addr = ready_rx
             .blocking_recv()
             .map_err(|_| "net thread died before binding")??;
-        let mut sim = Sim::new(cfg, map, auth, content);
-        install_world_data(&mut sim, combat);
-        if let Some(state) = rcon_state {
-            sim.world_mut().insert_resource(state);
-        }
-        {
-            // a probe/trace scope, so the boot's initial spawns are recorded too
-            let _probes = crate::probe::scope(sim.world());
-            if let Some(l) = lockstep {
-                sim.world_mut().insert_resource(l);
-                crate::determinism::start::install(sim.world_mut(), l.0.as_secs_f64(), &determ);
-            } else {
-                crate::determinism::start::install_free(sim.world_mut());
+        let boot = move || {
+            let mut sim = Sim::new(cfg, map, auth, content);
+            install_world_data(&mut sim, combat);
+            if let Some(state) = rcon_state {
+                sim.world_mut().insert_resource(state);
             }
-            crate::probe::trace::flush(sim.world());
-        }
-        let sim = thread::Builder::new()
-            .name("rsf-sim".into())
-            .spawn(move || sim_loop(&mut sim, &input_rx, &cmd_tx))?;
+            {
+                // a probe/trace scope, so the boot's initial spawns are recorded too
+                let _probes = crate::probe::scope(sim.world());
+                if let Some(l) = lockstep {
+                    sim.world_mut().insert_resource(l);
+                    crate::determinism::start::install(sim.world_mut(), l.0.as_secs_f64(), &determ);
+                } else {
+                    crate::determinism::start::install_free(sim.world_mut());
+                }
+                crate::probe::trace::flush(sim.world());
+            }
+            sim
+        };
+        let sim = match sim_thread::spawn(boot, move |mut sim| sim_loop(&mut sim, &input_rx, &cmd_tx)) {
+            Ok(sim) => sim,
+            Err(e) => {
+                // the boot's unwind dropped `cmd_tx`, which ends the net loop
+                _ = net.join();
+                return Err(e);
+            }
+        };
         Ok(Self {
             local_addr,
             rcon_addr,

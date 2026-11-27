@@ -3,6 +3,10 @@
 # usage: remote-build-host.sh probe | start <id> <dir> <commit> <dirty> <slots> <cargo args…> | wait <id> [new]
 #        | cancel <id>
 # Jobs run detached (setsid nohup) so a dropped ssh never kills a build; files in ~/rsf-build/jobs/<id>.*.
+# Orphans: `wait` holds a shared flock on <id>.attach until its stdin hits EOF (remote-build.sh keeps it open
+# while it lives), and a job with no client attached for RBUILD_ORPHAN_S (120: ServerAlive 45 s + 3 reattaches)
+# cancels itself, so a SIGKILLed client, a "job lost" fallback or an unreachable box leaves no build running
+# (2026-11-27: two orphaned replay builds overlapped another build and buildbox stopped answering ssh).
 # Exit 74 = unusable (bench lock held, toolchain missing, all slots busy, job lost).
 set -uo pipefail
 self=$(realpath "$0")
@@ -33,6 +37,9 @@ probe)
 start)
   id=$1 dir=$(realpath -m "$2") commit=$3 dirty=$4 slots=$5
   shift 5
+  # the host's cap, 1 job: a job peaks near 16 GB (rsf_server 12-14 GB + -j 4 opt-2 rustcs), two don't fit in
+  # user-1000.slice's MemoryHigh=26G (2026-11-27 livelock); a client's REMOTE_SLOTS can't raise it
+  slots=1
   benched && { echo "bench lock held" >&2; exit 74; }
   mkdir -p "$J"
   cd "$dir" || exit 74
@@ -70,6 +77,7 @@ start)
     flock -n 9 && break
   done
   [ "$i" -le "$slots" ] || { echo "all $slots buildbox slots busy" >&2; exit 74; }
+  : >"$J/$id.attach"
   # the job inherits fds 8 (checkout lock) and 9 (slot)
   RSF_BUILD_COMMIT=$commit RSF_BUILD_DIRTY=$dirty setsid nohup "$self" job "$id" "$@" >"$J/$id.log" 2>&1 </dev/null &
   echo $! >"$J/$id.pid"
@@ -80,11 +88,19 @@ job)
   setsid nice -n 10 cargo "$@" > >(awk -v j="$J/$id.json" '/^\{"reason":/ {print > j; next} {print; fflush()}') 9>&- &
   cpid=$!
   echo "$cpid" >"$J/$id.cpid"
-  ( while sleep 2; do benched && { kill -STOP -- -"$cpid"; while benched; do sleep 2; done; kill -CONT -- -"$cpid"; }; done ) 9>&- &
+  ( n=0
+    while sleep 2; do
+      benched && { kill -STOP -- -"$cpid"; while benched; do sleep 2; done; kill -CONT -- -"$cpid"; }
+      if flock -n -x "$J/$id.attach" true; then n=$((n + 2)); else n=0; fi
+      [ "$n" -lt "${RBUILD_ORPHAN_S:-120}" ] && continue
+      echo "remote-build-host: no client attached for $n s: cancelling (orphan)"
+      kill -TERM -- -"$cpid"
+      break
+    done ) 9>&- &
   watch=$!
   wait "$cpid"
   rc=$?
-  kill "$watch"
+  kill "$watch" 2>/dev/null
   wait
   grep -o '"executable":"[^"]*"' "$J/$id.json" 2>/dev/null | sed "s#\"executable\":\"$PWD/target/##; s#\"\$##" >"$J/$id.exe"
   # "<exe> <package dir>" (relative): remote-build.sh runs `cargo test` executables locally from there
@@ -99,7 +115,15 @@ job)
 wait)
   id=$1
   pid=$(cat "$J/$id.pid") || exit 74
-  tail -n "$([ "${2:-}" = new ] && echo 0 || echo +1)" -f --pid="$pid" "$J/$id.log"
+  exec 6>>"$J/$id.attach" 5<&0
+  flock -s 6
+  tail -n "$([ "${2:-}" = new ] && echo 0 || echo +1)" -f --pid="$pid" "$J/$id.log" 5<&- 6>&- &
+  t=$!
+  # stdin EOF = the client is gone; cat must not hold the session's stdout/stderr open
+  cat <&5 >/dev/null 2>&1 6>&- &
+  c=$!
+  wait -n "$t" "$c"
+  kill "$t" "$c" 2>/dev/null
   [ -s "$J/$id.rc" ] || exit 74
   exit "$(cat "$J/$id.rc")"
   ;;

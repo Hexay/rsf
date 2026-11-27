@@ -5,7 +5,7 @@
 # One line per stage: `<stage> ok|FAIL <exit> <s>s`; logs in out/gate/<checkout>-<stamp>/. Exit 0 = all green.
 # Without regress args only the entries `porttags select` picks for the diff against origin/master
 # run (docs/net/replay/REGRESS.md § Selective gate); FULL=1 (merge-verify) runs all and is the only stamped gate.
-# REGRESS_J (default 6: replays peak 1.4 GB, scope 22 GB since 11-10) = `regress run -j`. PKGS overrides the tested packages.
+# REGRESS_J (default 7: p90 replay PSS 1.1 GB, research/speed/agent-time.md § Replay memory) = `regress run -j`. PKGS overrides the tested packages.
 set -uo pipefail
 if [ "${1:-}" = --cargo ]; then
   log=$2; clippy=$3
@@ -93,9 +93,9 @@ if [ -n "$regress" ]; then
     [ "$sel" = ALL ] || { set -- $sel; stamp=; }
   fi
   # every outcome cached for this binary (an accept/pin/doc re-gate): no replay, so no gate lock
-  "$bin" regress run --cached-only -j "${REGRESS_J:-6}" "$@" >"$log/regress.txt" 2>&1
+  "$bin" regress run --cached-only -j "${REGRESS_J:-7}" "$@" >"$log/regress.txt" 2>&1
   rc=$?
-  [ $rc = 3 ] && { tools/locked.sh gate "$bin" regress run -j "${REGRESS_J:-6}" "$@" >"$log/regress.txt" 2>&1; rc=$?; }
+  [ $rc = 3 ] && { tools/locked.sh gate "$bin" regress run -j "${REGRESS_J:-7}" "$@" >"$log/regress.txt" 2>&1; rc=$?; }
   grep -E '^(FAIL|ERROR|MISSING)' "$log/regress.txt" | cut -c1-240
   echo "regress $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s: $(tail -n 1 "$log/regress.txt")"
   [ $rc = 0 ] || { echo "gate FAIL after $(($(date +%s) - t0))s"; exit 1; }

@@ -6,7 +6,7 @@
 # A failure pinned on some branches drops them and retries the rest in the same wave (MERGING.md § Retries).
 set -uo pipefail
 
-push= test= jobs=2 branches=()
+push= test= jobs=7 branches=()
 while [ $# -gt 0 ]; do
   case $1 in
     --push) push=$2; shift 2 ;;

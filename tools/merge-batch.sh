@@ -58,7 +58,7 @@ if [ -n "$host" ]; then
 fi
 mw=$(mktemp --suffix=-merge-wave.sh) && cp $g/tools/merge-wave.sh "$mw" && chmod +x "$mw"
 mwlog=$(mktemp --suffix=-merge-wave.log)
-(cd $g && set -o pipefail && "$mw" --test -j 6 --push master "${pins[@]}" 2>&1 | tee "$mwlog" \
+(cd $g && set -o pipefail && "$mw" --test -j 7 --push master "${pins[@]}" 2>&1 | tee "$mwlog" \
   | grep -v -E '^(PASS|locked.sh|WAVE FAIL)' | grep -v '^    ' | grep -v '^- ' | tail -n 25 \
   && git push -q origin HEAD:ballista && echo pushed ballista)
 git -C $g fetch -q

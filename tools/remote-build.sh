@@ -86,19 +86,24 @@ rs -a --from0 --files-from="$list" --delete-missing-args --stats "$top/" "$host:
   rs -aR --stats "$inst/./cfg/ai" "$inst/./RustDedicated_Data/Plugins/libRustNative.so" \
     "$host:${dir%/*}/rust-builds/26139947/" >>"$list.up" || unavailable "sync failed"
 t1=$(date +%s.%N)
-r "$host_sh $(printf '%q ' start "$id" "$dir" "$(git -C "$top" rev-parse HEAD)" "$dirty" "${REMOTE_SLOTS:-2}" "$sub" \
+r "$host_sh $(printf '%q ' start "$id" "$dir" "$(git -C "$top" rev-parse HEAD)" "$dirty" "${REMOTE_SLOTS:-1}" "$sub" \
   --message-format=json-render-diagnostics -j "${RBUILD_JOBS:-4}" "${args[@]}")" || unavailable "buildbox would not start the job"
-trap 'r "$host_sh cancel $id"; exit 130' INT TERM
-r "$host_sh wait $id"
+cancel() { r "$host_sh cancel $id" </dev/null; }
+trap 'cancel; exit 130' INT TERM HUP
+# only this process holds the fifo's write end, so the host's `wait` sees EOF however we die (remote-build-host.sh header).
+# Gotcha: its own connection, not the mux: a SIGKILLed mux client leaves the master's channel (and the job) open.
+mkfifo "$list.hb" && exec 4<>"$list.hb" || exit 2
+attach() { ssh -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=15 "$host" "$host_sh wait $id $*" <"$list.hb" 4>&-; }
+attach
 rc=$?
 # ssh dropped (255): the job runs on; reattach a few times before calling it lost
 for _ in 1 2 3; do
   [ $rc = 255 ] || break
   sleep 5
-  r "$host_sh wait $id new"
+  attach new
   rc=$?
 done
-[ $rc = 255 ] || [ $rc = 74 ] && unavailable "buildbox job lost (rc $rc)"
+[ $rc = 255 ] || [ $rc = 74 ] && { cancel; unavailable "buildbox job lost (rc $rc)"; }
 t2=$(date +%s.%N)
 n=0
 : >"$list.down"

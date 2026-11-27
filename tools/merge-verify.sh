@@ -45,7 +45,7 @@ fi
 # Gotcha: a stamped gate skips the build, so target/sim/replay can be an older merge's (11-11: 10 ceilings
 # ratcheted below master's real numbers): build HEAD first, a no-op when already current.
 tools/locked.sh build cargo build -q -j 4 --profile sim -p replay -p botfarm || { stamp "NOT-PUSHED: build"; exit 1; }
-tools/locked.sh gate target/sim/replay regress run --update -j "${REGRESS_J:-6}" | tail -n 1
+tools/locked.sh gate target/sim/replay regress run --update -j "${REGRESS_J:-7}" | tail -n 1
 [ -n "$(git status --porcelain data/regress)" ] && git commit -q -m "regress: ratchet after $b" data/regress && stamp "ratcheted"
 for r in "${refs[@]}"; do
   git push -q origin "HEAD:$r" || git push -q origin "HEAD:$r" || { stamp "PUSH-FAILED $r"; exit 1; }

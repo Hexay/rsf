@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
-# usage: [AB_J=6] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
+# usage: [AB_J=7] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 #        tools/ab-bytes.sh --seed <replay> <regress-log>…   (in the checkout the logged runs ran in; no gate lock)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
@@ -84,7 +84,7 @@ declare -A dir_a dir_b key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 run() {
   local side=$1 bin=$2 d e; shift 2
-  "$bin" regress run --fresh -j "${AB_J:-6}" --keep 200 "$@" >>"$log/$side" 2>&1
+  "$bin" regress run --fresh -j "${AB_J:-7}" --keep 200 "$@" >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
   cp "$log/$side" "$keep/$side.regress.txt"
   # an ERROR line names its run's log, not a dir

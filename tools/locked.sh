@@ -10,7 +10,7 @@
 # install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) in two lanes: the oldest waiter that
 # may use a local slot takes the next free local one, the oldest remote-capable waiter the next free
 # remote one, so a remote-only head (prepush, replay-at) no longer idles the local slots behind it.
-# build also has REMOTE_SLOTS (default 2: 3 swapped there, measured 2026-11-19) on buildbox, through
+# build also has REMOTE_SLOTS (default 1, the host's cap: tools/remote-build-host.sh start) on buildbox, through
 # tools/remote-build.sh, while its probe (cached in out/.rbuild.state, 30 s up / 60 s down) passes.
 # Remote slots are overflow, tried after the local ones (RBUILD_PREFER=remote reverses that;
 # RBUILD_PREFER=remote-only waits for a remote slot and goes local only while buildbox is down): a remote
@@ -78,7 +78,7 @@ for r in "${rels[@]}"; do
 done
 [ -x "$root/tools/out-census.sh" ] && "$root/tools/out-census.sh" "$base/out" 2>/dev/null
 # remote slots: see the header
-export REMOTE_SLOTS=${REMOTE_SLOTS:-2}
+export REMOTE_SLOTS=${REMOTE_SLOTS:-1}
 rlocks=() rall=() cargo_args=() remote_ok=
 if [ "$name" = build ]; then
   for ((i = 1; i <= REMOTE_SLOTS; i++)); do rall+=("$base/out/.rbuild$i.lock"); touch "${rall[-1]}" || exit 2; done
