@@ -408,9 +408,15 @@ Before the team data: 27/17, 7/4, 14/5.
   out/livestock/install-gather8-mutate-live.sh. Its extra causes over s10: an id shift from live
   grazing's overgrazed areas (three gather hits on corpse 35462 miss); the 1 kick is s10's own.
 - Open: lamb 34445 ends with no acquaintance vs vanilla's …000 at 2.16 s (§ Open's lamb splits).
-- Next (Stage B): livestock brains on a real server through `brain::attach` → `give_brain`
-  (agreed with gen2fsm): a Prefab field, a `brained()` clause on rsf.livestock.live, a give_brain
-  arm; restore.rs becomes an overlay on a fresh brain.
+- Stage B step 1 (fix-livestock-b): the live herd ticks as its own RunJob in defaultWorkQueue
+  (livestock::run_job from brain::frame's queue), on `rsf.ai`'s prefabs and `rsf.navmesh`.
+  gather8-mutate-live runs `+rsf.ai` without `rsf.ai.live`: `live_animals = true` unpins the
+  window's wild animals and NPCs (differ 46, state≠ 424: corpse loot net ids shift, scarecrow
+  sends), the wild-AI parity gap, not livestock; flip it once wild entries are neutral.
+- Next: step 2, a fresh `LivestockAnimalFSM.InitShared` brain through attach for an unrecorded
+  animal (owner fields from ours' livestock entity, not records' `owner.*`), and one navmesh
+  (TODO(exact) in restore_all: the herd loads its own copy of `rsf.navmesh`); step 3, restore.rs
+  as an overlay on that fresh brain.
 
 ### Timers on save
 
