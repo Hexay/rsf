@@ -3,6 +3,7 @@
 //! whenever the gun's pose is committed.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::math::px_bounds::PxShape;
 use rsf_physics::{Collider, Geom, Vec3, v3};
 
 use super::Gun;
@@ -50,11 +51,13 @@ fn placed(world: &World, e: Entity) -> Option<Collider> {
         1 => v3(0.0, 1.0, 0.0),
         _ => v3(0.0, 0.0, 1.0),
     };
-    let half: Vec3 = u::rotate(transform::world_rotation(&c), axis) * (k.height * 0.5 - k.radius).max(0.0);
+    let q = transform::world_rotation(&c);
+    let half: Vec3 = u::rotate(q, axis) * (k.height * 0.5 - k.radius).max(0.0);
+    let half_axis = rsf_physics::library::static_capsule_axis(q, k.direction, k.height * 0.5 - k.radius);
     Some(Collider {
         geom: Geom::Capsule { a: center - half, b: center + half, radius: k.radius, physx: None },
         layer: k.layer as u8,
         owner: owner(net.id),
-        px: None,
+        px: Some(PxShape::Capsule { p: center, half_axis, radius: k.radius }),
     })
 }

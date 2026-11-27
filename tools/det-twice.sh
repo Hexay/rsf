@@ -35,7 +35,7 @@ for da in "$out"/a/*/; do
     same "$da/$f" "$db/$f" || { echo "DIFF $e $f"; hit=1; }
   done
   bad=$((bad + hit))
-  [ $hit = 0 ] && [ -z "${DET_KEEP_RUNS:-}" ] && rm -rf "${da:?}" "${db:?}" "$out/a/$e.log" "$out/b/$e.log"
+  [ $hit = 0 ] && [ -z "${DET_KEEP_RUNS:-}" ] && tools/rm-out.sh "${da:?}" "${db:?}" "$out/a/$e.log" "$out/b/$e.log"
 done
 echo "det-twice: $bad of $n entries differ ($out)"
 [ "$bad" -eq 0 ]
