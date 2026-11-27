@@ -37,7 +37,7 @@ impl Fridge {
 }
 
 /// The prefab's serialized settings.
-pub(super) struct Settings {
+pub(crate) struct Settings {
     pub min: f32,
     pub max: f32,
     pub refreshes_for_full: i32,
@@ -53,7 +53,7 @@ impl Settings {
     }
 }
 
-pub(super) fn settings(world: &World, e: Entity) -> Option<Settings> {
+pub(crate) fn settings(world: &World, e: Entity) -> Option<Settings> {
     let f = ctx::prefab(world, e).filter(|p| p.is(rsf_io::fridge::TYPE))?.io.clone()?;
     let n = |k: &str| f.get(k).and_then(serde_json::Value::as_f64).unwrap_or(0.0);
     let b = |k: &str| f.get(k).and_then(serde_json::Value::as_bool).unwrap_or(false);
@@ -67,14 +67,14 @@ pub(super) fn settings(world: &World, e: Entity) -> Option<Settings> {
     })
 }
 
-pub(super) fn state(world: &World, e: Entity) -> Fridge {
+pub(crate) fn state(world: &World, e: Entity) -> Fridge {
     world.get::<Fridge>(e).copied().unwrap_or_else(|| {
         let (min, max) = settings(world, e).map_or((0.0, 0.0), |s| (s.min, s.max));
         Fridge { min, max, ..Default::default() }
     })
 }
 
-pub(super) fn update(world: &mut World, e: Entity, f: impl FnOnce(&mut Fridge)) {
+pub(crate) fn update(world: &mut World, e: Entity, f: impl FnOnce(&mut Fridge)) {
     let mut s = state(world, e);
     f(&mut s);
     world.entity_mut(e).insert(s);
@@ -182,12 +182,23 @@ pub fn start_countdown(world: &mut World, e: Entity, countdown_length: Option<f3
     let started = world.resource::<crate::sim::SimTime>().seconds();
     let length = countdown_length.unwrap_or_else(|| crate::rand::range(world, "RespawnableLootFridge.StartLootRefreshCountdown", s.min, s.max));
     update(world, e, |f| (f.started, f.length) = (started, length));
-    super::refresh_clock::invoke_countdown(world, e, Countdown { started, length, action: ELAPSED }, length);
+    invoke_refresh_loot(world, e, length);
+}
+
+/// `Invoke(actionRefreshLoot, delay)`: the countdown of the component's `started`/`length`.
+pub fn invoke_refresh_loot(world: &mut World, e: Entity, delay: f32) {
+    let f = state(world, e);
+    super::refresh_clock::invoke_countdown(world, e, Countdown { started: f.started, length: f.length, action: ELAPSED }, delay);
 }
 
 /// port: RespawnableLootFridge.CancelLootRefreshCountdown
 #[crate::probe::hit]
 pub fn cancel_countdown(world: &mut World, e: Entity) {
+    cancel_refresh_loot(world, e);
+}
+
+/// `CancelInvoke(actionRefreshLoot)` (a no-op when not invoking).
+pub fn cancel_refresh_loot(world: &mut World, e: Entity) {
     if running(world, e).is_some() {
         invoke::cancel(world, e, Invoke::SpawnLoot(Countdown::default()));
     }

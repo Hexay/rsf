@@ -6,6 +6,7 @@
 mod combat;
 mod entity;
 mod flags;
+mod fridge;
 mod hit;
 mod msg;
 mod net;
@@ -96,6 +97,8 @@ pub struct EcsCx<'w> {
     obj: Option<serde_json::Map<String, serde_json::Value>>,
     /// A field went through the harness's member paths (`part.rs`): the run isn't independent.
     pub via_registry: bool,
+    /// The vanilla method whose emitted body runs: its `Random` draws' site (`crate::rand`).
+    pub site: &'static str,
 }
 
 /// Classes every entity is an instance of, above the truth chain's `BaseNetworkable`.
@@ -103,7 +106,7 @@ const ROOTS: &[&str] = &["BaseNetworkable", "BaseMonoBehaviour", "FacepunchBehav
 
 impl<'w> EcsCx<'w> {
     pub fn new(world: &'w mut World) -> Self {
-        Self { world, has_changed: Default::default(), hits: Vec::new(), msgs: Vec::new(), save: None, scopes: Vec::new(), obj: None, via_registry: false }
+        Self { world, has_changed: Default::default(), hits: Vec::new(), msgs: Vec::new(), save: None, scopes: Vec::new(), obj: None, via_registry: false, site: "" }
     }
 
     pub fn hold_hit(&mut self, h: crate::combat::hit::HitInfo) -> H {

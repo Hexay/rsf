@@ -173,6 +173,7 @@ macro_rules! call_body {
         let rec = open_record($w, $name, this);
         let (r, msg, via) = guarded(|| {
             let cx = &mut EcsCx::new($w);
+            cx.site = $name;
             cx.seed($vec);
             $(let $v = cx.adopt($v);)*
             let r = call_body!(@call $kind, $f, cx, this, $($v),*);
