@@ -452,11 +452,13 @@ like every familiarity stamp.
 
 ## Open
 
-- First after the cadence push: brain tick order (crates/rsf-server/src/animal/brain/mod.rs:398,
-  TODO(exact)) walks bevy's archetype tables, so any component insert/remove on a brained animal
-  (NetCache drop at TransformChanged, PendingGroupUpdate) reorders the walk. Sort explicitly in
-  vanilla's order (TickFSMWorkQueue's ListHashSet: SetFsmActive order, swap-remove, rotating
-  RunList start) instead.
+- Brain tick order (done, animal/brain/queue.rs): the two TickFSMWorkQueues as lists in the brain
+  `Pass`, default then critter; give_brain appends (attach sorts a pass's new brains by net id), the
+  `Networkable` remove hook swap-removes, the first fsm_skip brain is the next RunList start.
+  Order now matters for content, not only line order: a Chase reads its prey's pose mid-frame
+  (ai9-wolves roam dests 178 → 181/199). Open: a live save's queue is vanilla's history (needs a
+  tap dumping `workList` at the window save); a booted save adds in file order; livestock FSMs
+  (defaultWorkQueue) still tick in livestock::frame before both queues (Stage B).
 - Kick classification (pre-existing, not livestock): gather8-mutate-s10 user 76561190000000001 (ours
   conn 12) is kicked "Invalid Packet: Client Ready" where vanilla says "Packet Flooding: Client
   Ready" (s10's and -live's max_kicked 1).
