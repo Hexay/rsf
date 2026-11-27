@@ -131,6 +131,16 @@ Each store moves with all of its readers:
   `UpdateClients` cadence (`BaseVehicle.ServerInit`, `vehicle::frame`), and the hurt triggers'
   enter, activation and tick times (`vehicle/hurt.rs`; the physics-step grid stays on `SimTime`).
 
+fix-contactsclock does the same for the RelationshipManager (`notify/contacts*`):
+
+- `lastSeenTime` (set_seen, the acquaintance runs, load) and the save's and sends'
+  `timeSinceSeen` read realtime at `Time.time`. A disk save's fallback realtime is the frame's,
+  not `info.time`'s, so load → save round-trips (`tests/server/unit/notify_contacts_clock.rs`).
+  The recorded-save lookups (`save_clock`, `contacts_clock`) still match on the save's time.
+- `lastAcquaintanceUpdate` (a `TimeSince`: `Time.time`) and the `SendRelationships` invoke.
+- `lastMugshotTime` was on `SimTime`. Vanilla's is realtime, so a first mugshot's age now counts
+  the realtime skew too.
+
 Left alone:
 
 - Dormant: `GetNetworkTime` has no caller.
