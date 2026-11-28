@@ -1,7 +1,7 @@
 //! Workspace `.rs` files the replay build never compiles: a `mod` on the file's chain from the
 //! crate's `src/lib.rs` (or the file itself, `#![cfg]`) is cfg'd off under the features
-//! `cargo tree -p replay` resolves for that crate. Unproven (a `#[path]`, an inline or missing
-//! `mod`, a cfg on anything but `feature`/`test`) counts as compiled.
+//! `cargo tree` resolves for that crate over `BUILT_WITH` (see there). Unproven (a `#[path]`, an
+//! inline or missing `mod`, a cfg on anything but `feature`/`test`) counts as compiled.
 
 use std::collections::{BTreeSet, HashMap};
 use std::process::Command;
@@ -13,10 +13,18 @@ use syn::{Attribute, Item, Meta, Token};
 #[derive(Default)]
 pub struct Features(pub HashMap<String, BTreeSet<String>>);
 
+/// Gotcha: cargo unifies features across packages built together, so this is the union of every
+/// `-p` set that builds a replay binary the gate or an A/B runs. Mirrors tools/fixgate.sh (`run build`,
+/// replay+botfarm+porttags), tools/merge-verify.sh (replay+botfarm), tools/merge-wave.sh and
+/// tools/replay-at.sh (replay alone); a package added to any of those belongs here.
+const BUILT_WITH: &[&str] = &["-p", "replay", "-p", "botfarm", "-p", "porttags"];
+
 pub fn replay_features() -> Result<Features, String> {
     let root = crate::diff::git(&["rev-parse", "--show-toplevel"])?.trim().to_owned() + "/";
     let out = Command::new("cargo")
-        .args(["tree", "-p", "replay", "-e", "normal,build", "--prefix", "none", "-f", "{p}|{f}", "--offline"])
+        .arg("tree")
+        .args(BUILT_WITH)
+        .args(["-e", "normal,build", "--prefix", "none", "-f", "{p}|{f}", "--offline"])
         .output()
         .map_err(|e| format!("cargo tree: {e}"))?;
     if !out.status.success() {
@@ -158,5 +166,13 @@ mod tests {
         let f = parse_tree("rsf-raknet v0.1.0 (/w/crates/rsf-raknet)|default,tokio (*)\nrsf-server v0.1.0 (/w/crates/rsf-server)|\nserde v1 |std\n", "/w/");
         assert_eq!(f.0["crates/rsf-raknet/"], BTreeSet::from(["default".to_owned(), "tokio".to_owned()]));
         assert!(f.0["crates/rsf-server/"].is_empty() && f.0.len() == 2);
+    }
+
+    #[test]
+    fn a_feature_only_botfarm_enables_counts_as_on() {
+        let text = "replay v0.1.0 (/w/tools/replay)|\nk v0.1.0 (/w/crates/k)|\n\nbotfarm v0.1.0 (/w/tools/botfarm)|\nk v0.1.0 (/w/crates/k)|emit\n";
+        let f = parse_tree(text, "/w/");
+        let read = tree(&[("lib.rs", LIB), ("emit.rs", "")]);
+        assert!(unbuilt(&f, "crates/k/src/emit.rs", &read).is_none(), "botfarm's emit is unified into the gate build");
     }
 }
