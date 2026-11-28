@@ -12,13 +12,18 @@ use crate::physics::Physics;
 use crate::truth::Prefabs;
 
 /// Whether `e`'s colliders sit on a Rigidbody: its prefab has one at the root (components.json
-/// `Rigidbody` at `$path` ""), or they are compound shapes of a parent's (`BodyChild`).
+/// `Rigidbody` at `$path` ""), it is a ragdoll corpse (BaseCorpse.SetupRigidBody adds one), or they
+/// are compound shapes of a parent's (`BodyChild`).
 /// TODO(exact): Rigidbodies on child nodes (the library keeps no node names), `$active`.
 pub fn in_dynamic_pruner(world: &World, e: Entity) -> bool {
     if world.get::<BodyChild>(e).is_some() {
         return super::bounds::parent_entity(world, e).is_some_and(|p| in_dynamic_pruner(world, p));
     }
     let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id);
+    let corpses = world.get_resource::<crate::combat::data::CombatData>().map(|d| &d.corpses);
+    if prefab.zip(corpses).is_some_and(|(p, c)| c.contains_key(&p)) {
+        return true;
+    }
     let info = prefab.and_then(|p| world.get_resource::<Prefabs>()?.get(p));
     match info {
         Some(i) => i.components.rigidbodies.iter().any(String::is_empty),
