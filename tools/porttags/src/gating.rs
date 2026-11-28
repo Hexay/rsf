@@ -142,8 +142,8 @@ mod tests {
         assert!(unbuilt(&feats(&[]), "crates/k/src/emit.rs", &other).is_none(), "non-feature cfg");
         let twice = tree(&[("lib.rs", "#[cfg(feature = \"emit\")]\nmod emit;\n#[cfg(not(feature = \"emit\"))]\nmod emit;\n"), ("emit.rs", "")]);
         assert!(unbuilt(&feats(&[]), "crates/k/src/emit.rs", &twice).is_none(), "an ungated twin");
-        assert!(unbuilt(&feats(&[]), "crates/k/src/missing.rs", &tree(&[("lib.rs", LIB)])).is_none(), "no mod line");
-        assert!(unbuilt(&feats(&[]), "crates/other/src/emit.rs", &tree(&[])).is_none(), "not a replay crate");
+        assert!(unbuilt(&feats(&[]), "crates/k/src/missing.rs", tree(&[("lib.rs", LIB)])).is_none(), "no mod line");
+        assert!(unbuilt(&feats(&[]), "crates/other/src/emit.rs", tree(&[])).is_none(), "not a replay crate");
     }
 
     #[test]
