@@ -42,7 +42,10 @@ mapfile -t need < <(awk '/^  tags: / { on = 1; next } on && /^  [^ ]+: / { e = $
   done)
 if [ ${#need[@]} = 0 ]; then
   n=$(wc -w <<<"$tags")
-  if [ "$n" = 0 ]; then echo "skip: the diff reaches no port fn the replay runs (tests, tooling, other binaries)"
+  gated=$(grep "off in replay's" "$err" | sort -u | wc -l)
+  [ "$gated" -gt 0 ] && grep "off in replay's" "$err" | sort -u | head -n 3 | sed 's/^ */ab-needed: /' >&2
+  if [ "$n" = 0 ] && [ "$gated" -gt 0 ]; then echo "skip: $gated changed file(s) cfg'd off in replay's build (porttags gating.rs)"
+  elif [ "$n" = 0 ]; then echo "skip: the diff reaches no port fn the replay runs (tests, tooling, other binaries)"
   else echo "skip: $n changed tag(s), none in any entry's coverage (unwired or not replayed)"; fi
   exit 3
 fi

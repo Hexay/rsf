@@ -3,7 +3,7 @@
 //! whose `out/regress/<e>/coverage.json` reached that tag; one in another fn selects by the port
 //! fns it reaches (`graph.rs`); one outside fns by all of the file's tags. Anything else the replay
 //! binary is built from (other crates it links, tools/replay, data/, Cargo.lock) selects
-//! everything. Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
+//! everything; a file replay's features cfg off selects nothing (`gating.rs`). Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
 //! With `--vectors <status>`: `VECTORS` (no regress) when every changed tag passes its vectors
 //! (`vectors.rs`) and no entry toml changed.
 
@@ -56,6 +56,10 @@ impl Sel {
 pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&str>) -> Result<u8, String> {
     let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
     let closure = crate::deps::replay_closure()?;
+    let feats = crate::gating::replay_features().unwrap_or_else(|e| {
+        eprintln!("porttags select: {e}; every feature-gated file counts as built");
+        crate::gating::Features::default()
+    });
     let mut sel = Sel { head: head.map(str::to_owned), ..Sel::default() };
     for c in diff::changes(&mb, head)? {
         if let Some(p) = comments_only(&c, &mb, head) {
@@ -67,6 +71,10 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&st
         for (path, rev, ranges) in sides {
             let Some(path) = path else { continue };
             if !whole && ranges.is_empty() {
+                continue;
+            }
+            if let Some(r) = crate::gating::unbuilt(&feats, path, |p| diff::content(rev, p)) {
+                sel.why.push(r);
                 continue;
             }
             classify(&mut sel, &closure, path, rev, ranges, whole)?;
