@@ -144,6 +144,7 @@ impl Agent {
 
     /// `Tick`'s unbatched branch (`TryQueuePathFollowing` refuses `canSwim`): the Mono step, then
     /// `MoveInternal(delta, remaining)` as a lone move (no batch is active outside path following).
+    // TODO(exact): ai9-wolves croc 26095's first leg ends 2.5 s before vanilla's (research/ai/gen2fsm.md § Croc swim path)
     fn follow_unbatched(&mut self, nav: &NavMesh, s: SwimStep, dt: f32, env: &mut impl AgentEnv) {
         let SwimStep { waypoint, remaining, stopping } = s;
         let mut v = burst::sub(waypoint, self.next);

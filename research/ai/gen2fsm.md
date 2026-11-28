@@ -267,8 +267,10 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
 - Swim speeds were never loaded (Ext 0 → a swimming croc decelerated to 0 and stuck at 32 s in
   ai9-wolves); now `Params.swim_speed/swim_sprint_speed` (croc 2.5/9; C# defaults 0.6/0.89).
 - ai9-wolves croc 26095, croc.live on: roam dest exact, swim y = vanilla's 6.3805, but ours
-  arrives 37.0 vs vanilla 39.5 (stop 0.44 m apart), so later states cascade. Open: the capture has
-  no croc poses between entries (no viewer); a pose probe on 26095 is the discriminator.
+  arrives 37.0 vs vanilla 39.5 (stop 0.44 m apart), so later states cascade. First divergence:
+  t = 37.0017 (ours' `Random post idle wait` entry; vanilla's is 39.5014). TODO(exact) at
+  agent/tick.rs `follow_unbatched`. The capture has no croc poses between entries (no viewer);
+  a per-tick pose probe on 26095 over 26.0–39.5 is the discriminator.
 - Frog (canSwim, data/ai has only its team) and the montage root motion's swim are later steps.
 
 ## Croc (push 34: daa5a8f93, graph behind `rsf.croc.live`, off)
