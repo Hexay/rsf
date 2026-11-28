@@ -1,5 +1,5 @@
 note = "fix-recapture recap2 s1: 3 bots, botfarm reach template, probes-windows (clocks3-loot-w8 equivalent); tap with gather clock and sf/stt"
-source = "/srv/agents/work/rf-recapture/out/botfarm/recap2/s1"
+source = "out/botfarm/recap2/s1"
 
 [replay]
 from_mark = "start-1"

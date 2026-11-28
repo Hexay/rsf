@@ -1,5 +1,5 @@
 note = "fix-recapture repro animals.txt, 3 bots (frames-animals-r10 equivalent); tap with gather clock and sf/stt"
-source = "/srv/agents/work/rf-recapture/out/botfarm/recap-rep/r1"
+source = "out/botfarm/recap-rep/r1"
 
 [replay]
 from_mark = "start-1"
