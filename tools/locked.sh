@@ -6,6 +6,10 @@
 # heavy (HEAVY_SLOTS, default 1) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
+# Lock order is build → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
+# gate request under a held heavy exits 78 unless an ancestor already holds it (re-entry). Heavy-then-build
+# deadlocked the box ~1.5 h (2026-11-28: `locked.sh heavy tools/prepush.sh` waited for build while the
+# build holders' rustcs waited for heavy).
 # build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
 # install clone + port). Waiters queue in class order (below) in two lanes: the oldest waiter that
 # may use a local slot takes the next free local one, the oldest remote-capable waiter the next free
@@ -160,6 +164,12 @@ for l in "${rall[@]}"; do
     fi
   done
 done
+case $name/" ${RSF_HELD_LOCKS:-} " in
+  build/*" heavy "* | gate/*" heavy "*)
+    echo "locked.sh: refused: $name requested while this process holds heavy; order is build → heavy (tools/locked.sh header). Take $name outside the heavy hold." >&2
+    exit 78 ;;
+esac
+export RSF_HELD_LOCKS="${RSF_HELD_LOCKS:+$RSF_HELD_LOCKS }$name"
 case $name in build | heavy | gate) "$root/tools/disk-guard.sh" 15 || exit ;; esac
 
 t0=$(date +%s)
