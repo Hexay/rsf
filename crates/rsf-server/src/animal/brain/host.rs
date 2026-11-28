@@ -22,6 +22,10 @@ pub struct Host {
     pub(super) parts: Parts,
     pub(super) nav: Option<NavMesh>,
     pub(super) layers: Option<TerrainLayers>,
+    /// `TerrainMeta.HeightMap` (a shared clone).
+    pub(super) heights: Option<crate::world::HeightMap>,
+    /// The owner's `BaseEntity.flags` as of the lend, the agent's `flags` writes applied.
+    pub(super) entity_flags: i32,
     /// The world's draw resources for the tick (vanilla's `Random` sites).
     pub(super) rand: Lent,
     /// Every draw from this generator instead (vanilla's global stream: `restore::enter`, entry_pins.rs).
@@ -125,6 +129,8 @@ impl Host {
             parts,
             nav: ai.nav.take().map(Excl::into_inner),
             layers: layers.take(),
+            heights: crate::world::terrain_meta_maps::height_map(world).cloned(),
+            entity_flags: crate::base::flags::get(world, e),
             rand: lend_detached(world),
             forced: None,
             set_depth: 0,
@@ -149,9 +155,13 @@ impl Host {
 
     /// `RustNavMeshAgent.Tick` after the FSM's.
     pub(super) fn agent_tick(&mut self) {
-        if let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) {
-            a.tick(nav, Frame { dt: self.dt, smooth_dt: self.dt, time: self.now as f32 });
+        let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) else { return };
+        let fr = Frame { dt: self.dt, smooth_dt: self.dt, time: self.now as f32 };
+        if !a.p.can_swim {
+            return a.tick(nav, fr);
         }
+        let water = super::predator_ground::Water { layers: self.layers.as_ref(), heights: self.heights.as_ref(), position: a.position, flags: &mut self.entity_flags, changes: &mut self.flags };
+        a.tick_env(nav, fr, &mut super::predator_ground::GroundEnv { physics: None, dt: self.dt, water: Some(water) });
     }
 
     pub(super) fn unpause(&mut self, clip: usize) {

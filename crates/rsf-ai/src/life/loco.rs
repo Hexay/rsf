@@ -137,6 +137,8 @@ pub fn params(r: &Rec) -> Option<Params> {
         npc_doors_open_for_entity: b(r, "npcDoorsOpenForEntity"),
         // the prefab's, from gen2.json (ai-gen2-fill); a probe capture lacks it: the C# initializer
         desired_swim_depth: f("desiredSwimDepth.DefaultValue").unwrap_or(0.7),
+        swim_speed: f("swimSpeed").unwrap_or(0.6),
+        swim_sprint_speed: f("swimSprintSpeed").unwrap_or(0.89),
     })
 }
 

@@ -131,7 +131,7 @@ impl DetectEnv for ServerDetect<'_> {
     fn on_navmesh(&mut self, p: V3) -> bool {
         let Some(a) = self.agent else { return false };
         let physics = self.sight.world.get_resource::<crate::physics::Physics>();
-        let mut env = super::predator_ground::GroundEnv { physics, dt: 0.0 };
+        let mut env = super::predator_ground::GroundEnv { physics, dt: 0.0, water: None };
         a.is_position_on_navmesh_ws(self.nav, p, &mut env).is_some()
     }
 

@@ -96,6 +96,8 @@ pub fn agent_params() -> Params {
         npc_doors_open_for_entity: false,
         // gen2.json Scientist2.prefab
         desired_swim_depth: 0.7,
+        swim_speed: 0.6,
+        swim_sprint_speed: 0.89,
     }
 }
 

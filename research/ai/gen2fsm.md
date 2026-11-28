@@ -259,6 +259,18 @@ wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leav
   control A/A all same (control-truth2.txt: 223 passed keys), A old truth / B `RSF_REGRESS_TRUTH`=
   staged copy: 223/223, 1966 same, 0 DIFF (out/gen2fsm/ab/ab-truth.txt).
 
+## Croc swim path (step 2, 2026-11-28; step 1 = wave 315)
+
+- canSwim agents take `Tick`'s unbatched branch: `Agent::tick_env` (agent/tick.rs `follow_unbatched`)
+  with brain/predator_ground.rs `Water` (GetWaterInfo waves/volumes off over layers + HeightMap;
+  Reserved1 through `Host::entity_flags`, a write only on change). Non-swimmers keep `tick`.
+- Swim speeds were never loaded (Ext 0 → a swimming croc decelerated to 0 and stuck at 32 s in
+  ai9-wolves); now `Params.swim_speed/swim_sprint_speed` (croc 2.5/9; C# defaults 0.6/0.89).
+- ai9-wolves croc 26095, croc.live on: roam dest exact, swim y = vanilla's 6.3805, but ours
+  arrives 37.0 vs vanilla 39.5 (stop 0.44 m apart), so later states cascade. Open: the capture has
+  no croc poses between entries (no viewer); a pose probe on 26095 is the discriminator.
+- Frog (canSwim, data/ai has only its team) and the montage root motion's swim are later steps.
+
 ## Croc (push 34: daa5a8f93, graph behind `rsf.croc.live`, off)
 
 Pick (coordinator, 2026-11-26): CrocodileFSM. 20 gated regress entries spawn a crocodile (prefab 43745372);

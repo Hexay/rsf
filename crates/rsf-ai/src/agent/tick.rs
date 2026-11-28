@@ -5,8 +5,17 @@ use rsf_nav::NavMesh;
 
 use super::Agent;
 use super::burst::{self, Speed};
+use super::env::AgentEnv;
 use super::rotation;
 use crate::math::{self, V3};
+
+/// A swimmer's path-following inputs (`Tick`'s `navVector`, `num2`, `num`).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct SwimStep {
+    waypoint: V3,
+    remaining: f32,
+    stopping: f32,
+}
 
 /// The frame's clock as the tick reads it.
 #[derive(Debug, Clone, Copy)]
@@ -21,9 +30,25 @@ pub struct Frame {
 
 impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Tick
+    /// A swimmer's path following needs [`Self::tick_env`] (water, the Swimming flag).
     pub fn tick(&mut self, nav: &NavMesh, fr: Frame) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Tick");
-        self.tick_inner(nav, fr);
+        if self.tick_inner(nav, fr).is_some() {
+            self.unported("RustNavMeshAgent: swimming path following without an engine env");
+        }
+        self.end_tick();
+    }
+
+    /// [`Self::tick`] with the engine side a swimmer's unbatched move reads.
+    pub fn tick_env(&mut self, nav: &NavMesh, fr: Frame, env: &mut impl AgentEnv) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Tick");
+        if let Some(s) = self.tick_inner(nav, fr) {
+            self.follow_unbatched(nav, s, fr.dt, env);
+        }
+        self.end_tick();
+    }
+
+    fn end_tick(&mut self) {
         if !self.rebind_pending {
             self.prev = self.next;
         }
@@ -43,7 +68,8 @@ impl Agent {
         }
     }
 
-    fn tick_inner(&mut self, nav: &NavMesh, fr: Frame) {
+    /// Some = a swimmer's unbatched step, left to the caller.
+    fn tick_inner(&mut self, nav: &NavMesh, fr: Frame) -> Option<SwimStep> {
         let w = f64::from;
         // TODO: isScientist without an override faces the senses' eye (the host's)
         if self.p.update_rotation
@@ -57,10 +83,11 @@ impl Agent {
             if !self.following {
                 self.ensure_anchor_valid_after_rebuild(nav);
                 if self.rebind_pending {
-                    return;
+                    return None;
                 }
             }
-            return self.idle_speed(fr);
+            self.idle_speed(fr);
+            return None;
         }
         let steer = self.steers();
         let rest = self.resting(self.stopping());
@@ -82,7 +109,7 @@ impl Agent {
                 };
                 if !ok {
                     self.reset_path();
-                    return;
+                    return None;
                 }
             }
         }
@@ -91,13 +118,13 @@ impl Agent {
         }
         if self.corners.is_empty() {
             self.reset_path();
-            return;
+            return None;
         }
         let waypoint = self.corners[0];
         let remaining = self.remaining_along_corners();
         if self.last_is_end && remaining <= rest {
             self.reset_path();
-            return;
+            return None;
         }
         if steer {
             self.pending_optimize = Some(self.corners[1.min(self.corners.len() - 1)]);
@@ -109,10 +136,30 @@ impl Agent {
         }
         // door openers take the same unbatched move; their TryOpenDoors is the host's
         if self.p.can_swim {
-            self.unported("RustNavMeshAgent: swimming path following");
-            return;
+            return Some(SwimStep { waypoint, remaining, stopping: rest });
         }
         self.follow(nav, waypoint, remaining, rest, steer, fr.dt);
+        None
+    }
+
+    /// `Tick`'s unbatched branch (`TryQueuePathFollowing` refuses `canSwim`): the Mono step, then
+    /// `MoveInternal(delta, remaining)` as a lone move (no batch is active outside path following).
+    fn follow_unbatched(&mut self, nav: &NavMesh, s: SwimStep, dt: f32, env: &mut impl AgentEnv) {
+        let SwimStep { waypoint, remaining, stopping } = s;
+        let mut v = burst::sub(waypoint, self.next);
+        v[1] = 0.0;
+        let mag = burst::magnitude_mono(v);
+        let auto_braking = self.auto_braking;
+        self.adjust_current_speed_from_desired_speed(auto_braking, remaining, stopping, dt, env);
+        let mut step = self.speed * dt;
+        if self.last_is_end && self.corners.len() == 1 {
+            step = step.clamp(-mag, mag);
+        }
+        let delta = if mag > 1e-5 { burst::scale(v, step / mag) } else { [0.0; 3] };
+        let mut batch = super::batch::TransformBatch::default();
+        let mut m = super::moves::Moving { agents: std::slice::from_mut(self), batch: &mut batch, navs: &[nav], alive: |_: usize| true };
+        m.move_internal(0, Some(0), delta, Some(remaining), env);
+        self.velocity = [delta[0] / dt, delta[1] / dt, delta[2] / dt];
     }
 
     fn plan_from(&self, nav: &NavMesh, start: &mut u64, to: V3) -> Option<super::NavPath> {

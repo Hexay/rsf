@@ -133,6 +133,8 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
         parts,
         nav: None,
         layers: None,
+        heights: None,
+        entity_flags: crate::base::flags::get(world, e),
         rand: lent_draws(world, id, start, calls),
         forced: None,
         set_depth: 0,

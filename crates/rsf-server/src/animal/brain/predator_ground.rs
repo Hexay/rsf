@@ -2,18 +2,79 @@
 //! (`GamePhysics.TraceRealm` over the `Physics` its lend cloned, predator_tick.rs `lend`) and for
 //! the root-motion tick's `Agent.Move` (montage.rs `root_motion_tick`, no physics). The ground
 //! sample reads only `use_unity_navmesh`, `independant_built`, `log_error` and `trace_down`; the
-//! rest answer as ours' agents run (no Unity agent, no independent navmesh, no batch).
+//! rest answer as ours' agents run (no Unity agent, no independent navmesh, no batch). A swimmer's
+//! `Tick` (host.rs `agent_tick`) adds [`Water`]: the water lookup and the owner's flags.
 
 use rsf_ai::agent::env::{AgentEnv, AgentFlag, RayHit, UnityNavAgent, WaterInfo};
 use rsf_ai::math::V3;
-use rsf_physics::v3;
+use rsf_physics::vanilla::Bounds;
+use rsf_physics::{Vec3, v3};
 
+use crate::base::flags::{RESERVED1, RESERVED2};
 use crate::physics::Physics;
+use crate::world::HeightMap;
+use crate::world::layers::TerrainLayers;
+use crate::world::water_level_port::{self as water, WaterQueries};
 
 pub(super) struct GroundEnv<'a> {
     pub physics: Option<&'a Physics>,
     /// `Time.deltaTime`.
     pub dt: f32,
+    pub water: Option<Water<'a>>,
+}
+
+/// The owner's side of a swimmer's move.
+pub(super) struct Water<'a> {
+    pub layers: Option<&'a TerrainLayers>,
+    pub heights: Option<&'a HeightMap>,
+    /// `base.transform.position` as the move starts.
+    pub position: V3,
+    /// The owner's `BaseEntity.flags`, this tick's writes applied (host.rs `entity_flags`).
+    pub flags: &'a mut i32,
+    /// host.rs `flags`: the networked writes the tick flushes.
+    pub changes: &'a mut Vec<(i32, bool)>,
+}
+
+impl WaterQueries for Water<'_> {
+    fn water_level(&self, pos: Vec3, _waves: bool) -> f32 {
+        self.layers.map_or(crate::world::height::TERRAIN_Y, |l| l.water_level(pos.x, pos.z))
+    }
+
+    fn terrain_height(&self, pos: Vec3) -> Option<f32> {
+        self.heights.map(|h| h.height(pos.x, pos.z))
+    }
+
+    fn volumes_at(&self, _: Vec3, _: Option<u64>) -> water::WaterInfo {
+        water::WaterInfo::default()
+    }
+
+    fn volumes_in(&self, _: &Bounds, _: Option<u64>) -> water::WaterInfo {
+        water::WaterInfo::default()
+    }
+
+    fn volumes_along(&self, _: Vec3, _: Vec3, _: f32, _: Option<u64>) -> water::WaterInfo {
+        water::WaterInfo::default()
+    }
+
+    // TODO(exact): WaterSystem.Collision.GetIgnore (water-excluding volumes) is unported
+    fn ignore_at(&self, _: Vec3) -> bool {
+        false
+    }
+
+    fn ignore_in(&self, _: &Bounds) -> bool {
+        false
+    }
+
+    fn ignore_along(&self, _: Vec3, _: Vec3, _: f32) -> bool {
+        false
+    }
+}
+
+fn bit(f: AgentFlag) -> i32 {
+    match f {
+        AgentFlag::Swimming => RESERVED1,
+        AgentFlag::Jumping => RESERVED2,
+    }
 }
 
 impl AgentEnv for GroundEnv<'_> {
@@ -62,18 +123,26 @@ impl AgentEnv for GroundEnv<'_> {
         p
     }
 
-    fn has_flag(&self, _: AgentFlag) -> bool {
-        false
+    fn has_flag(&self, f: AgentFlag) -> bool {
+        self.water.as_ref().is_some_and(|w| *w.flags & bit(f) != 0)
     }
 
-    fn set_flag(&mut self, _: AgentFlag, _: bool) {}
+    /// `StartSetFlags(SendNetworkUpdate).Set(f, on)`: a write only when it changes the flag.
+    fn set_flag(&mut self, f: AgentFlag, on: bool) {
+        let Some(w) = &mut self.water else { return };
+        let b = bit(f);
+        if (*w.flags & b != 0) != on {
+            *w.flags = if on { *w.flags | b } else { *w.flags & !b };
+            w.changes.push((b, on));
+        }
+    }
 
     fn has_parent(&self) -> bool {
         false
     }
 
     fn entity_position(&self) -> V3 {
-        [0.0; 3]
+        self.water.as_ref().map_or([0.0; 3], |w| w.position)
     }
 
     fn entity_forward(&self) -> V3 {
@@ -97,8 +166,11 @@ impl AgentEnv for GroundEnv<'_> {
         None
     }
 
-    fn water_info(&self, _: V3) -> WaterInfo {
-        WaterInfo::default()
+    /// `WaterLevel.GetWaterInfo(p, waves: false, volumes: false)`.
+    fn water_info(&self, p: V3) -> WaterInfo {
+        let Some(w) = &self.water else { return WaterInfo::default() };
+        let i = water::get_water_info(w, v3(p[0], p[1], p[2]), false, false, None);
+        WaterInfo { current_depth: i.current_depth, surface_level: i.surface_level, terrain_height: i.terrain_height }
     }
 
     fn water_depth(&self, _: V3) -> f32 {

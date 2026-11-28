@@ -106,7 +106,9 @@ impl Host {
         c.m.elapsed = s.elapsed;
         c.m.playing = playing;
         let constrain = s.constrain_to_navmesh;
-        let mut env = super::predator_ground::GroundEnv { physics: None, dt: self.dt };
+        let position = self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position);
+        let water = super::predator_ground::Water { layers: self.layers.as_ref(), heights: self.heights.as_ref(), position, flags: &mut self.entity_flags, changes: &mut self.flags };
+        let mut env = super::predator_ground::GroundEnv { physics: None, dt: self.dt, water: Some(water) };
         let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) else {
             // TODO(exact): an owner without an agent or navmesh (vanilla's `Agent.Move` throws without one)
             self.pose = (loc, rot);

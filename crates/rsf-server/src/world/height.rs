@@ -16,8 +16,8 @@ const SHORT_TO_FLOAT: f32 = 3.051944e-5;
 pub struct HeightMap {
     size: f32,
     res: usize,
-    /// Row-major, `z * res + x`, as `TerrainHeightMap.src`.
-    data: Vec<i16>,
+    /// Row-major, `z * res + x`, as `TerrainHeightMap.src`; shared so a brain host's lend is a clone.
+    data: Arc<Vec<i16>>,
     /// `deepSeaHeights`, written only through `deep_sea_terrain::publish`.
     deep_sea: Arc<Vec<i16>>,
 }
@@ -28,7 +28,7 @@ impl HeightMap {
         (res >= 2 && data.len() == res * res).then(|| Self {
             size: size as f32,
             res,
-            data,
+            data: Arc::new(data),
             deep_sea: deep_sea::floor_layer(res),
         })
     }

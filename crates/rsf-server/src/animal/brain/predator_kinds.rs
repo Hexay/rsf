@@ -147,7 +147,7 @@ impl UnreachableEnv for Predator {
         let at = StateEnv::position(self, player);
         // TODO(exact): a predator without an agent (vanilla's always has one): a miss at the target
         let Some(a) = &self.host.parts.agent else { return (false, at) };
-        let env = super::predator_ground::GroundEnv { physics: self.physics.as_ref(), dt: self.host.dt };
+        let env = super::predator_ground::GroundEnv { physics: self.physics.as_ref(), dt: self.host.dt, water: None };
         let (hit, g) = a.sample_ground_position_with_physics_ws(at, 2.0, rsf_antihack::PLAYER_RADIUS, rsf_ai::agent::GROUND_LAYER_MASK, &env);
         (hit, a.nav_to_world_space(g.point, &env))
     }
@@ -176,7 +176,9 @@ impl UnreachableEnv for Predator {
 
     /// `IsJumping`: `Reserved2` with `SendNetworkUpdate`.
     fn set_agent_jumping(&mut self, on: bool) {
-        self.host.flags.push((crate::base::flags::RESERVED2, on));
+        let b = crate::base::flags::RESERVED2;
+        self.host.entity_flags = if on { self.host.entity_flags | b } else { self.host.entity_flags & !b };
+        self.host.flags.push((b, on));
     }
 
     /// A clamped curve's object cache only ever holds `evaluate`'s own segment (`rsf_farm::curve`

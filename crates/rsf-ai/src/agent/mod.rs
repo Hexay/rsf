@@ -55,6 +55,9 @@ pub struct Params {
     pub npc_doors_open_for_entity: bool,
     /// `desiredSwimDepth`'s default (`ResettableFloat`).
     pub desired_swim_depth: f32,
+    /// `swimSpeed` / `swimSprintSpeed` (C# initializers 0.6 / 0.89).
+    pub swim_speed: f32,
+    pub swim_sprint_speed: f32,
 }
 
 /// `RustNavMeshPath`.
@@ -200,7 +203,7 @@ impl Agent {
             defer_rebind: false,
             rebind_pending: false,
             last_valid_path: Vec::new(),
-            ext: props::Ext { desired_swim_depth: p.desired_swim_depth, ..Default::default() },
+            ext: props::Ext { desired_swim_depth: p.desired_swim_depth, swim_speed: p.swim_speed, swim_sprint_speed: p.swim_sprint_speed, ..Default::default() },
             p,
         };
         a.try_bind(nav);
