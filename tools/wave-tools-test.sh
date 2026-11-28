@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, replay-at, ab-bytes, out-prune, prepush --dry) on a toy
+# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, replay-at, ab-bytes, out-prune, prepush --dry, lock order) on a toy
 # repo with stub porttags/locked.sh; no real build, lock or out/ touched (~10 s).
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
@@ -295,4 +295,5 @@ check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 
 
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
+. "$wt/tools/lock-order-test.sh"
 exit $bad
