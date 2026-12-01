@@ -206,12 +206,22 @@ impl ServerPort {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
     }
 
-    /// The emitted bodies (`emit::harness::get`) in place of the hand ports, for every tag both have.
+    /// The emitted bodies (`emit::harness::get`) in place of the hand ports, for every tag both have,
+    /// and for a probed port with no invoker of its own (its signature: `no invoker`). Gotcha: such a
+    /// run proves only the emit; the finder reports it apart (`emit-covers`), never as a hand pass.
     #[cfg(feature = "emit")]
     pub fn with_emitted(mut self) -> Self {
+        let emitted = |tag: &'static str| crate::emit::harness::get(tag).map(|call| &*Box::leak(Box::new(Invoker { tag, site: "emit", call })));
         for (tag, inv) in self.invokers.iter_mut() {
-            if let Some(call) = crate::emit::harness::get(tag) {
-                *inv = Box::leak(Box::new(Invoker { tag, site: "emit", call }));
+            if let Some(e) = emitted(tag) {
+                *inv = e;
+            }
+        }
+        for &tag in &self.hits {
+            if !self.invokers.contains_key(tag)
+                && let Some(e) = emitted(tag)
+            {
+                self.invokers.insert(tag, e);
             }
         }
         self

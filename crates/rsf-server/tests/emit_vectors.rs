@@ -1,8 +1,9 @@
 //! `rsre emit` as a hand-port bug finder (research/emit/CORE.md): every vector of the server suites
 //! whose fn has an emitted body runs once through the hand port and once through the emitted body.
 //! Prints `HAND-BUG?` for each fn where the emitted body passes a vector the hand port fails (a
-//! hand-port bug candidate), `ARTEFACT` where that is a known harness gap ([`ARTEFACTS`]), `COVERS`
-//! where it passes what the hand port skips (coverage, not a disagreement),
+//! hand-port bug candidate), `ARTEFACT` where that is a known harness gap ([`ARTEFACTS`]),
+//! `EMIT-ONLY PASS` where it passes what the hand port skips (`emit-covers`: proves the emit, not
+//! the hand port, so it is never a hand-port pass or coverage),
 //! `EMIT-FAIL` where only the hand port passes (a binding or emitter bug), and the skip causes
 //! ranked. A pass whose emitted run bound a field through the harness's own member paths counts
 //! apart (`via registry`): it isn't independent of the harness. `RSF_EMIT_DIRS` (space-separated
@@ -160,7 +161,7 @@ fn emit_vs_hand() {
     }
     for (f, r) in &rows {
         if let Some(s) = &r.first_hand_skip {
-            println!("COVERS {f} ({} vectors): hand skips: {}", r.emit_covers, cut(s, 300));
+            println!("EMIT-ONLY PASS {f} ({} vectors, not a hand-port pass): hand skips: {}", r.emit_covers, cut(s, 300));
         }
     }
     for (f, r) in &rows {
