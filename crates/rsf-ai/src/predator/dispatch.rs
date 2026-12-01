@@ -13,10 +13,11 @@ use crate::fsm::states::movers::take_payload;
 use crate::fsm::states::predator::{PredatorEnv, bark_enter, howl_enter, wolf_hurt_enter};
 use crate::fsm::states::react::Hit;
 use crate::fsm::states::AnimEnv;
+use crate::fsm::states::generic::{HEALS_WHEN_UNDISTURBED, HealEnv, roam_heal};
 use crate::fsm::states::unreachable::UnreachableEnv;
 
-/// The leaves a predator body reads, plus the owner's blackboard writes no leaf trait has.
-pub trait BodyEnv: PredatorEnv + HuntEnv + AnimEnv + UnreachableEnv {
+/// The leaves a predator body reads, plus the owner's blackboard and health writes no leaf trait has.
+pub trait BodyEnv: PredatorEnv + HuntEnv + AnimEnv + UnreachableEnv + HealEnv {
     /// `Blackboard.Clear()` (`State_Roam.Reset`).
     fn blackboard_clear(&mut self);
     /// `Blackboard.Increment(key)` (duration 30).
@@ -24,11 +25,11 @@ pub trait BodyEnv: PredatorEnv + HuntEnv + AnimEnv + UnreachableEnv {
 }
 
 impl Bodies {
-    /// `State_Roam.Reset`'s blackboard part (`Senses.ClearTarget` is the roam body's own
-    /// `roam_reset`; nothing between the two reads the blackboard, so clearing it first is the same).
-    fn roam_reset_blackboard(e: &mut impl BodyEnv) {
+    /// `State_Roam.Reset`'s blackboard clear and heal (`Senses.ClearTarget` is the roam body's own
+    /// `roam_reset`; it reads neither, so running it after them is the same).
+    fn roam_reset_blackboard_heal(e: &mut impl BodyEnv) {
         e.blackboard_clear();
-        // TODO(exact): Reset's heal (healthFraction < 1, SecondsSinceAttacked > 120 → SetHealth(MaxHealth))
+        roam_heal(e, HEALS_WHEN_UNDISTURBED);
     }
 
     /// `OnStateEnter(payload)` of state `name`; `hit`/`entity` = the payload's.
@@ -43,7 +44,7 @@ impl Bodies {
             (_, Body::Random(p)) => p.enter(e),
             (_, Body::Loop(l)) => l.enter(e),
             (_, Body::Roam(r)) => {
-                Self::roam_reset_blackboard(e);
+                Self::roam_reset_blackboard_heal(e);
                 r.enter(e)
             }
             (_, Body::Circle(c)) => c.enter(e, entity),

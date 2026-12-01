@@ -49,7 +49,33 @@ namespace Rsf.Truth
             tree["clips"] = clips;
             tree["rootMotion"] = rootMotion;
             tree["teams"] = Teams(ser);
+            tree["headDispensers"] = HeadDispensers();
             o.Write("gen2.json", tree, prefabs.Count);
+        }
+
+        /// Every entity prefab with a root <c>HeadDispenser</c> (the corpses): its
+        /// <c>SourceEntity</c> prefab, whose <c>SenseComponent</c> team
+        /// <c>SenseComponent.TickFoodDetection</c> compares (<c>InSameTeam</c>).
+        private static List<object> HeadDispensers()
+        {
+            var list = new List<object>();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                var hd = go != null ? go.GetComponent<HeadDispenser>() : null;
+                if (hd == null) continue;
+                var src = hd.SourceEntity != null && hd.SourceEntity.isValid ? hd.SourceEntity.resourcePath : null;
+                var rec = Out.Obj();
+                rec["path"] = e.Key;
+                rec["prefabID"] = e.Value;
+                rec["source"] = src;
+                rec["sourceID"] = src != null ? (object)StringPool.Get(src) : null;
+                var sgo = src != null ? Game.Prefab(src) : null;
+                var sense = sgo != null ? sgo.GetComponent<SenseComponent>() : null;
+                rec["sourceTeam"] = sense != null && sense.Team != null ? sense.Team.name : null;
+                list.Add(rec);
+            }
+            return list;
         }
 
         /// Every NPCTeam asset by name (loaded ones, plus any a SenseComponent's team reaches through
