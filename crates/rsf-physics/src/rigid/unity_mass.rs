@@ -8,7 +8,7 @@ impl Body {
     /// `rigidBody.mass = m` (icall 0x842470 → 0xda8d00): `m < 1e-7 ? 1e-7 : minss(1e9, m)` (NaN passes), Unity's cached
     /// mass, slot 3's PhysX setMass, then UpdateMassDistribution (0xda86a0).
     pub fn unity_set_mass(&mut self, m: f32) -> Result<(), String> {
-        // clamp's compare order equals the native's, NaN included
+        // constant bounds, min < max: clamp can't panic and matches the native compares (NaN m passes through)
         let m = m.clamp(1e-7, 1e9);
         self.mass = m;
         self.set_mass(m);
