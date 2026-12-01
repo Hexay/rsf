@@ -6,7 +6,7 @@ const JSON: &str = r#"{"prefabs":[{"path":"assets/a.prefab","prefabID":42,"attri
     "Socket_Base":[
       {"$type":"Socket_Specific","$hierachyName":"root/s1","$localName":"s1","$localPosition":{"x":1.5,"y":0.0,"z":-0.0},
        "$localRotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"$localScale":{"x":1.0,"y":1.0,"z":1.0},
-       "$worldPosition":{"x":1.5,"y":0.0,"z":0.0},"$worldRotation":{"x":0.0,"y":0.7071068,"z":0.0,"w":0.7071068},
+       "$worldPosition":{"x":1.5,"y":0.0,"z":0.0},"$worldRotation":{"x":0.0,"y":0.6,"z":0.0,"w":0.8},
        "$worldForward":{"x":1.0,"y":0.0,"z":0.0},"female":true},
       {"$type":"Socket_Base","$hierachyName":"root/s2","$localName":"s2"}],
     "Construction":[{"$type":"Construction","$hierachyName":"root","$localName":"root"}]}}]}"#;
@@ -19,7 +19,7 @@ fn prefab_attributes_find_by_indexed_type_in_order() {
     assert_eq!(s[0].type_name, "Socket_Specific");
     assert_eq!(s[0].hierachy_name, "root/s1");
     assert_eq!(s[0].local_position, v3(1.5, 0.0, -0.0));
-    assert_eq!(s[0].world_rotation.y, 0.707_106_8);
+    assert_eq!(s[0].world_rotation.y, 0.6);
     assert_eq!(s[0].fields["female"], Value::Bool(true));
     assert_eq!(s[1].local_name, "s2");
     assert_eq!(s[1].world_rotation, quat(0.0, 0.0, 0.0, 1.0));
