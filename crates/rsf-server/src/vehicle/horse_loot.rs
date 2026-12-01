@@ -4,15 +4,14 @@
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
-use rsf_proto::generated::protobuf::ItemContainer as ProtoContainer;
 
 use super::{HorseInventories, equipment_update};
 use crate::vehicle::base_vehicle::{any_mounted, player_is_mounted};
 use crate::entity::NetworkDirty;
 use crate::item::ItemContainer;
-use crate::item::save::save_container;
 use crate::loot::component_take::{settle_in, take_out};
 use crate::loot::panel::{clear, open_panel, send_update, start_looting};
+use crate::loot::player_loot::{LootRef, add_container};
 use crate::loot::pickup::can_interact;
 use crate::vector::RpcRead;
 
@@ -64,18 +63,11 @@ pub fn server_open_loot(world: &mut World, player: Entity, horse: Entity, rpc: R
     clear(world, player);
     start_looting(world, player, horse);
     world.entity_mut(player).insert(HorseLoot { storage });
+    add_container(world, player, LootRef::Horse(horse, storage));
     send_update(world, player);
     open_panel(world, player, if storage { STORAGE_PANEL } else { LOOT_PANEL });
     world.entity_mut(horse).insert(NetworkDirty);
     Ok(true)
-}
-
-/// The container in `looter`'s panel while it loots `horse`.
-pub fn containers(world: &World, looter: Entity, horse: Entity) -> Vec<ProtoContainer> {
-    let (Some(inv), Some(l)) = (world.get::<HorseInventories>(horse), world.get::<HorseLoot>(looter)) else {
-        return Vec::new();
-    };
-    vec![save_container(held(inv, l.storage))]
 }
 
 /// Item `uid` in the horse container open in `looter`'s panel.

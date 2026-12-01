@@ -85,7 +85,7 @@ impl Ch47 {
             hover_force_scale: 0.99,
             input: Input::default(),
             parented: Vec::new(),
-            brain: brain::Brain::default(),
+            brain: brain::initialize_ai(),
         }
     }
 }

@@ -38,6 +38,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     panel::clear(world, player);
     panel::start_looting(world, player, target);
     panel::set_open(world, target, true);
+    crate::loot::player_loot::add_container(world, player, crate::loot::player_loot::LootRef::Inventory(target));
     panel::send_update(world, player);
     let name = crate::loot::container_io::fields(world, target).map_or_else(|| "generic".into(), |f| f.loot_panel_name);
     panel::open_panel(world, player, &name);

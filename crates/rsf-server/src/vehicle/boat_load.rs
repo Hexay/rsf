@@ -77,6 +77,13 @@ pub fn dismount_all_players(world: &mut World, v: Entity) {
     }
 }
 
+/// port: MotorRowboat.Load — `motorBoat`'s `(fuelStorageID, storageid)`: the fuel system's and
+/// `storageUnitInstance`'s uids (`None`: no record).
+#[crate::probe::hit]
+pub fn load(world: &World, e: Entity) -> Option<(u64, u64)> {
+    world.get::<Restored>(e).and_then(|r| r.0.motor_boat.as_deref()).map(|m| (m.fuel_storage_id.0, m.storageid.0))
+}
+
 /// port: MotorRowboat.CheckInvalidBoat — a prefab's fuel tank or storage unit gone: the saved
 /// `EntityRef` (`motorBoat.fuelStorageID` / `storageid`) not a live entity; a boat without that
 /// record, not among the children (a deep-sea RHIB's storages need not be its children).
@@ -88,7 +95,7 @@ pub fn check_invalid_boat(world: &mut World, e: Entity) {
         return;
     }
     let Some(info) = super::prefab(world, e).cloned() else { return };
-    let saved = world.get::<Restored>(e).and_then(|r| r.0.motor_boat.as_deref()).map(|m| (m.fuel_storage_id.0, m.storageid.0));
+    let saved = load(world, e);
     let missing = |world: &mut World, field: &str| {
         let wants = info.fields.vehicle.as_ref().is_some_and(|v| v.storages.iter().any(|(k, _)| k == field));
         let id = saved.map(|(fuel, unit)| if field == "fuelStoragePrefab" { fuel } else { unit });

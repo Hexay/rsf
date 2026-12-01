@@ -16,6 +16,14 @@ fn rowboat(world: &World, e: Entity) -> Option<&Vehicle> {
     world.get::<Engine>(e).map(|en| &en.0).filter(|v| matches!(v.kind, Kind::Rowboat | Kind::Rhib))
 }
 
+/// port: MotorRowboat.ServerInit — after BaseBoat's (`timeSinceLastUsedFuel = 0` is the model's):
+/// `InvokeRandomized(BoatDecay, Random.Range(30, 60), 60, 6)`'s draw; the schedule is
+/// `determinism::start`'s table.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World) {
+    crate::rand::unpinned_range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
+}
+
 /// port: MotorRowboat.BoatDecay — none while `IsDying` (Broken), else `WaterVehicleDecay(this, 60,
 /// timeSinceLastUsedFuel, motorrowboat's decay convars, preventDecayIndoors)`.
 #[crate::probe::hit]
