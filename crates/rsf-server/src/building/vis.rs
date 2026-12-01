@@ -39,6 +39,14 @@ pub fn entity_of(world: &World, owner: u64) -> Option<Entity> {
         .flatten()
 }
 
+/// port: Vis.Buffer(Vector3,Single,Int32,QueryTriggerInteraction) — `colBuffer[..colCount]`: the
+/// sphere's colliders on `HandleIgnoreCollision`'s mask (the 32768 cap is never reached here).
+#[crate::probe::hit]
+pub fn buffer(phys: &Physics, position: Vec3, radius: f32, layer_mask: i32) -> Vec<Hit> {
+    let mask = phys.game().handle_ignore_collision(position, layer_mask);
+    colliders(phys, &Volume::Sphere { center: position, radius }, mask)
+}
+
 /// port: Vis.Entities(Vector3,float,List,int,QueryTriggerInteraction) (position, radius, list, layerMask) — distinct owners of the colliders a
 /// sphere overlaps.
 #[crate::probe::hit]
@@ -50,7 +58,7 @@ pub fn entities(
     mask: i32,
 ) -> Vec<Entity> {
     let mut out = Vec::new();
-    for h in colliders(phys, &Volume::Sphere { center, radius }, mask) {
+    for h in buffer(phys, center, radius, mask) {
         if let Some(e) = entity_of(world, h.owner)
             && !out.contains(&e)
         {

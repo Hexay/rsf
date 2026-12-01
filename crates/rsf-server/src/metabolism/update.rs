@@ -94,6 +94,7 @@ pub fn heal(world: &mut World, e: Entity, amount: f32) {
         state(world, e).wounding.healing_while_crawling += healed;
     }
     world.entity_mut(e).insert(NetworkDirty);
+    crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Combat, 2, &|| format!("healed {amount}"));
 }
 
 fn speeds(world: &World, e: Entity) -> (f32, f32) {

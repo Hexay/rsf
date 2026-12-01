@@ -11,7 +11,6 @@ use crate::entity::player_flags;
 use crate::entity::state_port::has_flag;
 use crate::entity::network;
 use crate::entity::player::{Player, life};
-use crate::sim::SimTime;
 use crate::truth::base_fields::DoorFields;
 
 pub use super::door_model::{DoorState, fields};
@@ -117,7 +116,7 @@ fn touch_decay(world: &mut World, door: Entity, l: Entity) {
     if !is_locked(world, l) {
         return;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     if let Some(mut s) = world.get_mut::<DoorState>(door)
         && s.decay_reset_last.is_none_or(|t| now - t > 60.0)
     {
@@ -160,7 +159,7 @@ fn close(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
 /// (`DoorKnocker.Knock`), else the door's knock effect.
 #[crate::probe::hit]
 fn knock(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let next = world.get::<DoorState>(door).map_or(f32::NEG_INFINITY, |s| s.next_knock);
     let Some(fx) = d.knock_effect.clone() else {
         return;

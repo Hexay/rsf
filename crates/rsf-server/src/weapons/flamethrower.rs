@@ -2,8 +2,7 @@
 //! primary magazine's contents and mirrored into the item's `ammoCount`), the flame state
 //! (`OnFire`) with its `FlameTick` every 0.15 s (`flame_tick`), and the reload/unload of
 //! low grade fuel; an NPC owner's `ServerUse` / `ServerReload` (`flame_npc.rs`).
-//! Gotcha: vanilla times the tick's damage, fuel and fireballs on `realtimeSinceStartup`; ours
-//! uses sim time for both clocks.
+//! The tick's damage, fuel and fireballs time on realtime (`sim::realtime`), its invoke on `Time.time`.
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, RpcMessage};
@@ -17,7 +16,6 @@ use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable};
 use crate::guns::ammo::{amount_of, find_items_by_itemid, give_to_inventory, use_item};
 use crate::guns::fire::infinite_ammo;
-use crate::sim::SimTime;
 use crate::truth::flamethrower::FlameThrowerFields;
 use crate::truth::{ItemDefinitions, Prefabs};
 
@@ -136,8 +134,8 @@ pub fn set_flame_state(world: &mut World, w: Entity, mut wants_on: bool) {
     if !flame_on(world, w) {
         return cancel(world, w, Invoke::FlameTick);
     }
-    let now = world.resource::<SimTime>().seconds();
-    let first = if npc_owned(world, w) { 0.4 } else { 1.0 };
+    let now = crate::sim::realtime(world);
+    let first =if npc_owned(world, w) { 0.4 } else { 1.0 };
     if let Some(mut s) = world.get_mut::<FlameThrower>(w) {
         s.next_flame_time = now + first;
         s.last_flame_tick = now;

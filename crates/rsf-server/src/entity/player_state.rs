@@ -51,9 +51,7 @@ pub struct HostilePauseTime(pub f32);
 /// port: BasePlayer.IsHostilePaused
 #[crate::probe::hit]
 pub fn is_hostile_paused(world: &World, player: Entity) -> bool {
-    // TODO(exact): realtimeSinceStartup; sim seconds stand in.
-    let now = world.resource::<crate::sim::SimTime>().seconds();
-    now < world.get::<HostilePauseTime>(player).map_or(0.0, |t| t.0)
+    crate::sim::realtime(world) < world.get::<HostilePauseTime>(player).map_or(0.0, |t| t.0)
 }
 
 /// port: BasePlayer.DropSpectators — every spectator stops watching (a spectator stops spectating).

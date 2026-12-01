@@ -16,7 +16,7 @@ pub struct Clan {
     pub roles: Vec<Role>,
     pub members: Vec<Member>,
     pub invites: Vec<Invite>,
-    /// `_sinceLastRefresh` was reset at this sim second.
+    /// `_sinceLastRefresh` was reset at this realtime.
     pub refreshed: f32,
 }
 

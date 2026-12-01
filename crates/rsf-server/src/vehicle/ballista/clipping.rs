@@ -28,8 +28,5 @@ fn clipping(world: &World, e: Entity, gun: &Gun) -> bool {
     let seat = position(world, e, gun, 0);
     let dir = u::normalized_v(eye - seat);
     let start = eye - dir * (c.radius - 0.2);
-    if c.head_only {
-        return phys.game().check_sphere(start, c.radius, CLIP_MASK);
-    }
-    phys.game().check_capsule(start, seat + dir * (c.radius + 0.05), c.radius, CLIP_MASK, None)
+    crate::vehicle::clipping::seat_clipping_at(phys, c.head_only, start, c.radius, CLIP_MASK, seat, dir)
 }
