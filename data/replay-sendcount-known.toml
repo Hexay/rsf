@@ -47,14 +47,6 @@ reason = "animal EntityPosition cadence: ours sends per frame or while vanilla s
 [[row]]
 prefab = "assets/rust.ai/agents/bear/polarbear.prefab"
 message = "EntityPosition"
-more = "ours"
-worst = 155.0
-owner = "livestock"
-reason = "animal EntityPosition cadence: ours sends per frame or while vanilla sends none (2 entries: ai8-hunt, ai8-roam2)"
-
-[[row]]
-prefab = "assets/rust.ai/agents/bear/polarbear.prefab"
-message = "EntityPosition"
 more = "vanilla"
 worst = 52.0
 owner = "livestock"
