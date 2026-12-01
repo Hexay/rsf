@@ -11,7 +11,6 @@ use crate::console_args::Args;
 use crate::entity::player::{Player, flags};
 use crate::entity::rpc::build_command;
 use crate::net::{ConnId, Outbox, SendInfo};
-use crate::sim::SimTime;
 
 /// `Chat.ChatChannel`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,7 +73,7 @@ pub fn say_impl(world: &mut World, conn: ConnId, player: Entity, ch: Channel, ar
 
 /// [`say_impl`] without Harmony routing.
 pub fn say_impl_unrouted(world: &mut World, conn: ConnId, player: Entity, ch: Channel, args: &str) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let privileged = world
         .get::<Player>(player)
         .is_some_and(|p| p.has(flags::IS_ADMIN) || p.has(flags::IS_DEVELOPER));

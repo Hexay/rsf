@@ -2,6 +2,7 @@
 
 mod animal_brain_env;
 mod clans_score;
+mod clock_domains;
 mod clocks_queues;
 mod clocks_refrigeration;
 mod clocks_spoil;
@@ -65,6 +66,7 @@ mod livestock_herd;
 mod livestock_husbandry;
 mod livestock_stats;
 mod livestock_sync;
+mod loot_countdown_clock;
 mod loot_nested;
 mod metabolism_climate;
 mod metabolism_pins;
