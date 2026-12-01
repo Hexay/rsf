@@ -1,5 +1,5 @@
-//! FileStorage's id of a stored file and its per-entity removal. The store itself (sv.files.db,
-//! `Store`, `Get`) is not run: docs/server/DEPLOYABLES.md § Signs.
+//! FileStorage's id of a stored file, `Store` and the per-entity removal. The server keeps no store
+//! (sv.files.db, `Get`): docs/server/DEPLOYABLES.md § Signs.
 
 /// `FileStorage.Type`.
 #[derive(Clone, Copy)]
@@ -21,6 +21,8 @@ pub fn crc(data: &[u8], kind: Kind) -> u32 {
 pub trait FileDb {
     /// `DELETE FROM data WHERE entid = ?`
     fn delete_by_entity(&mut self, ent: u64);
+    /// `INSERT OR REPLACE INTO data ( crc, data, entid, filetype, part )`
+    fn insert_or_replace(&mut self, crc: u32, data: &[u8], ent: u64, kind: Kind, part: u32);
 }
 
 /// `FileStorage.server`: `db` (null until opened) and `_cache`'s keys with their `entityID`.
@@ -28,6 +30,17 @@ pub trait FileDb {
 pub struct FileStorage {
     pub db: Option<Box<dyn FileDb>>,
     pub cache: Vec<(u32, u64)>,
+}
+
+/// port: FileStorage.Store — the row (when the db is open), then the crc's cache entry replaced.
+pub fn store(fs: &mut FileStorage, data: &[u8], kind: Kind, ent: u64, num_id: u32) -> u32 {
+    let crc = crc(data, kind);
+    if let Some(db) = fs.db.as_mut() {
+        db.insert_or_replace(crc, data, ent, kind, num_id);
+    }
+    fs.cache.retain(|(k, _)| *k != crc);
+    fs.cache.push((crc, ent));
+    crc
 }
 
 /// port: FileStorage.RemoveAllByEntity
@@ -68,6 +81,21 @@ mod tests {
         fn delete_by_entity(&mut self, ent: u64) {
             self.0.borrow_mut().push(ent);
         }
+
+        fn insert_or_replace(&mut self, crc: u32, _data: &[u8], ent: u64, _kind: Kind, part: u32) {
+            self.0.borrow_mut().extend([u64::from(crc), ent, u64::from(part)]);
+        }
+    }
+
+    #[test]
+    fn store_returns_crc_and_replaces_its_cache_entry() {
+        let log = std::rc::Rc::default();
+        let mut fs = FileStorage { db: Some(Box::new(Db(std::rc::Rc::clone(&log)))), cache: vec![(9, 1)] };
+        let a = store(&mut fs, b"x", Kind::Png, 7, 2);
+        assert_eq!(a, crc(b"x", Kind::Png));
+        assert_eq!(store(&mut fs, b"x", Kind::Png, 8, 0), a);
+        assert_eq!(fs.cache, vec![(9, 1), (a, 8)]);
+        assert_eq!(log.borrow()[..3], [u64::from(a), 7, 2]);
     }
 
     #[test]

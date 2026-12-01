@@ -184,6 +184,7 @@ pub fn send_network_update(world: &mut World, e: Entity) {
 /// subscriber of its group, now.
 #[crate::probe::hit]
 pub fn send_network_update_immediate(world: &mut World, e: Entity) {
+    super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdateImmediate".into());
     super::net_cache::invalidate(world, e);
     crate::plugins::hooks::entity_spawned(world, e);
     super::global::spawn_finished(world, e);
@@ -242,6 +243,7 @@ pub fn send_network_positions(
 /// port: BaseNetworkable.SendNetworkUpdate_Position — one EntityPosition to the group, now.
 #[crate::probe::hit]
 pub fn send_network_update_position(world: &mut World, e: Entity) {
+    super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdate_Position".into());
     let now = world.resource::<SimTime>().seconds();
     send_position_at(world, e, now);
 }

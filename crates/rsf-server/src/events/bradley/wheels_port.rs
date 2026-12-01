@@ -93,7 +93,7 @@ pub fn cache_spawn_prefab_ids(world: &World) -> Vec<(u32, String)> {
     for (_, group) in &data.crew.groups {
         for path in group {
             // TODO(exact): GameObjectRef.GetEntity() on a path truth doesn't know throws (NRE) in vanilla
-            let Some(key) = prefabs.and_then(|p| p.id_of(path)) else { continue };
+            let Some(key) = prefabs.and_then(|p| p.get_entity(path)).map(|e| e.prefab_id) else { continue };
             if !lookup.iter().any(|(k, _)| *k == key) {
                 lookup.push((key, path.clone()));
             }

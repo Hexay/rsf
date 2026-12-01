@@ -164,6 +164,13 @@ impl DoorNav {
         let g = self.gate(prefab, pos)?;
         Some(DoorGeo { aperture: g.aperture, leaf_region: p.leaf_region, leaf_slabs: g.leaf_slabs, reverse_start: p.reverse_start, can_reverse: p.can_reverse })
     }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.TryGetDoorWriteBounds — `allDoors`' cache keeps what
+    /// BuildDoorWriteBounds gives for the same matrix, so this builds each time; None = no doorway.
+    #[crate::probe::hit]
+    pub fn try_get_door_write_bounds(&self, prefab: u32, pos: [f32; 3], m: &Mat4) -> Option<Bounds> {
+        Some(self.geo(prefab, pos)?.write_bounds(m))
+    }
 }
 
 /// World door `w`'s colliders `is_source` rejects, as world centres (its row-major matrix).
@@ -217,8 +224,8 @@ pub fn collect_reaching(dn: &DoorNav, world: &mut World, aabb: &Aabb, pose: impl
             continue;
         }
         let m = pose(world, e);
-        let (Some(g), Some(geo)) = (gate_door(dn, world, e, prefab, m), dn.geo(prefab, p)) else { continue };
-        if geo.write_bounds(&m).intersects(&region) {
+        let Some(g) = gate_door(dn, world, e, prefab, m) else { continue };
+        if dn.try_get_door_write_bounds(prefab, p, &m).is_some_and(|b| b.intersects(&region)) {
             set.push(g);
         }
     }
