@@ -3,7 +3,7 @@
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
-# heavy (HEAVY_SLOTS, default 1) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
+# heavy (HEAVY_SLOTS, default 2: devbox2's 50 GB scope fits two 12–14 GB rsf_server rustcs) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
 # Lock order is build → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
@@ -48,7 +48,7 @@ if [ -e "$root/out" ] && [ "$(realpath "$root/out")" != "$(realpath -m "$base/ou
 fi
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-2}; i++)); do rels+=("out/.build$i.lock"); done ;;
-  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-1}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
+  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-2}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
   gate) rels=(out/regress/.gate.lock) ;;
   pending) rels=() ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
