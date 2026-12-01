@@ -182,7 +182,7 @@ pub fn building_dirty(world: &mut World, building: u32) {
 /// port: BuildingPrivlidge.DelayedUpdate — `MarkProtectedMinutesDirty` + `SendNetworkUpdate`.
 #[crate::probe::hit]
 fn delayed_update(world: &mut World, e: Entity) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     if let Some(mut p) = world.get_mut::<Privilege>(e) {
         p.next_protected_calc = now;
     }

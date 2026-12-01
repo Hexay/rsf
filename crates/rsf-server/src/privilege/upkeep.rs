@@ -12,7 +12,6 @@ use crate::building::{Block, BuildingDefs, BuildingManager, Placed};
 use crate::config::ServerConfig;
 use crate::entity::Networkable;
 use crate::loot::LootInventory;
-use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::blueprints::Blueprints;
 
@@ -249,7 +248,7 @@ pub fn calculate_protected_minutes(world: &World, tc: Entity) -> f32 {
 /// (or marked dirty by `DelayedUpdate`).
 #[crate::probe::hit]
 pub fn protected_minutes(world: &mut World, tc: Entity, force: bool) -> f32 {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let Some(p) = world.get::<Privilege>(tc) else {
         return 0.0;
     };
