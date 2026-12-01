@@ -39,6 +39,12 @@ scenarios to claim.
 | CH47AIBrain.InitializeAI, AddStates | events/ch47/brain.rs | Ch47 construction |
 | MotorRowboat.ServerInit, Load | vehicle/engine/boat_decay.rs `server_init`, vehicle/boat_load.rs `load` | vehicle server_init, CheckInvalidBoat |
 
+Proof: ab-needed ALL. A/B push-1 binary vs 1c99279ce over all 232 (out/queue/ab2): with randlog `at` and
+det-spawns `site` (file:line) normalized, all equal except livestock-spawninit. There, AnyBlockingNpcInRadius
+rejects samples, so later SubFill draws shift (its snakes move), and the regress state≠ drops 79→73
+("better"). Coverage gained: AddContainer, ProcessMissionEvent, AnyBlockingNpcInRadius, MotorRowboat.ServerInit and Load.
+None dropped. gather8-mutate-live FAILs equally in A and B against the new master ratchet, so it predates this push.
+
 Tool: `tools/port-callers.sh Type::Method …` (README: tools/rsre § xref) lists vanilla callers with ours' tag sites.
 
 AddContainer gaps (TODO(exact) in code): only `LootInventory` containers report onDirty (a sleeper's,
