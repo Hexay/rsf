@@ -6,7 +6,6 @@ use super::hit::HitInfo;
 use super::state::{CombatState, is_dead, state};
 use super::{convars, damage, wounded};
 use crate::entity::player::{Player, flags, life};
-use crate::sim::SimTime;
 
 /// `BasePlayer.MarkSuicide`'s cooldown.
 const SUICIDE_COOLDOWN: f32 = 60.0;
@@ -40,7 +39,7 @@ pub fn kill(world: &mut World, player: Entity) {
         return;
     }
     let admin = p.has(flags::IS_ADMIN) || p.has(flags::IS_DEVELOPER);
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let next = world.get::<CombatState>(player).map_or(f32::NEG_INFINITY, |s| s.next_suicide);
     if !admin && now <= next {
         return echo(world, player, "You can't suicide again so quickly, wait a while");

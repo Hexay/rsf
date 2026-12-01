@@ -15,7 +15,6 @@ use crate::entity::Networkable;
 use crate::entity::player::{Player, flags};
 use crate::entity::rpc_server::calls_per_second;
 use crate::gather::pins::SpawnPins;
-use crate::sim::SimTime;
 use crate::truth::missions::MissionData;
 
 /// `BasePlayer.Server_RequestValidMissionsUpdate` (`FromOwner`, `CallsPerSecond(1)`).
@@ -98,7 +97,7 @@ pub fn rpc_request(world: &mut World, player: Entity) {
 /// current states at once.
 #[crate::probe::hit]
 pub fn player_requested_update(world: &mut World, player: Entity) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     if !world.contains_resource::<Missions>() {
         let pins = world.get_resource::<SpawnPins>().map(|p| p.missions.clone()).unwrap_or_default();
         if let Some(m) = Missions::from_world(world, &pins).or_else(|| Missions::from_pins(&pins)) {
@@ -153,7 +152,7 @@ fn start_queue(m: &mut Missions, now: f32) {
 /// replay waits for vanilla's recorded finish, [`pinned_completion`]), then [`finish_queue`].
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let Some(m) = world.get_resource::<Missions>() else {
         return;
     };
@@ -207,17 +206,17 @@ fn answered_at_once(world: &World, player: Entity, started: f32) -> bool {
     ) else {
         return false;
     };
-    let from = f64::from(started) - (f64::from(world.resource::<SimTime>().seconds()) - clock);
+    let from = f64::from(started) - (f64::from(crate::sim::realtime(world)) - clock);
     pins.notify.mission_at_once_of(p.userid).iter().any(|&t| t >= from && t <= from + QUEUE_REACH)
 }
 
 /// In a replay: when vanilla's queue finished — its first recorded send to a waiter within
 /// `QUEUE_REACH` of the start (the queue's 0.1 ms per frame budget is CPU time, so vanilla's
-/// takes 0–0.35 s and a player asleep by then hears nothing), sim seconds.
+/// takes 0–0.35 s and a player asleep by then hears nothing), realtime (vanilla's queue clock throughout).
 fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<f32> {
     let clock = crate::populate::pinned::clock(world)?;
     let pins = world.get_resource::<SpawnPins>()?;
-    let offset = f64::from(world.resource::<SimTime>().seconds()) - clock;
+    let offset = f64::from(crate::sim::realtime(world)) - clock;
     let from = f64::from(started) - offset;
     waiters
         .iter()

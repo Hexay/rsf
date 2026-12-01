@@ -14,7 +14,6 @@ use crate::entity::player::Player;
 use crate::entity::{NetworkDirty, Networkable, Transform, guards, rpc};
 use crate::net::Outbox;
 use crate::physics::Physics;
-use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::components::TriggerBox;
 
@@ -184,7 +183,7 @@ pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
         world.entity_mut(player).insert(st);
         return 0.0;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     if st.next_check > now {
         return st.cached;
     }
