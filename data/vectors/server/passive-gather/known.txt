@@ -48,12 +48,6 @@ Door.Save r2#54326 # Save chain: vanilla records the override's base.Save callee
 Door.Save r2#6793 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 Door.Save r2#6798 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 Elevator.Save r2#7234 # passive capture 2026-11-25, untriaged: ElevatorStatic info.msg elevator.floorList[0]: vanilla <missing> ours Net(1453)
-HeldEntity.GetOwnerPlayer r2#43716 # passive capture 2026-11-25, untriaged: ret: vanilla 22223 ours none
-HeldEntity.GetOwnerPlayer r2#43717 # passive capture 2026-11-25, untriaged: ret: vanilla 22223 ours none
-HeldEntity.GetOwnerPlayer r2#51314 # passive capture 2026-11-25, untriaged: ret: vanilla 28784 ours none
-HeldEntity.GetOwnerPlayer r2#51319 # passive capture 2026-11-25, untriaged: ret: vanilla 28784 ours none
-HeldEntity.GetOwnerPlayer r2#65932 # passive capture 2026-11-25, untriaged: ret: vanilla 26138 ours none
-HeldEntity.GetOwnerPlayer r2#65933 # passive capture 2026-11-25, untriaged: ret: vanilla 26138 ours none
 HeldEntity.Save r2#105711 # createdThisFrame: the bench builds the entity on another frame than vanilla's
 HeldEntity.Save r2#106038 # createdThisFrame: the bench builds the entity on another frame than vanilla's
 HeldEntity.Save r2#155066 # createdThisFrame: the bench builds the entity on another frame than vanilla's
