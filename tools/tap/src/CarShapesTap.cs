@@ -40,8 +40,44 @@ namespace Rsf.Tap
             harmony.Patch(AccessTools.Method(typeof(BaseVehicleModule), nameof(BaseVehicleModule.RefreshConditionals)),
                 prefix: new HarmonyMethod(typeof(CarShapesTap), nameof(RefreshPrefix)),
                 postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(RefreshPostfix)));
+            if (Environment.GetEnvironmentVariable("RSF_TAP_CAR_SHAPES_HISTORY") == "1")
+            {
+                harmony.Patch(AccessTools.Method(typeof(BaseModularVehicle), nameof(BaseModularVehicle.ServerInit)),
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(InitPostfix)));
+                harmony.Patch(AccessTools.Method(typeof(BaseEntity), nameof(BaseEntity.SetParent), new[] { typeof(BaseEntity), typeof(uint), typeof(bool), typeof(bool) }),
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(ParentPostfix)));
+                harmony.Patch(AccessTools.Method(typeof(BaseModularVehicle), "ModuleEntityAdded"),
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(AddedPostfix)));
+                harmony.Patch(AccessTools.Method(typeof(BaseModularVehicle), "ModuleEntityRemoved"),
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(RemovedPostfix)));
+                harmony.Patch(AccessTools.Method(typeof(BaseModularVehicle), nameof(BaseModularVehicle.PostServerLoad)),
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(LoadPostfix)));
+            }
             Debug.Log("[rsf-tap] car shapes: ModularCar.ModuleHurt, BaseVehicle.DoExplosionForce, BaseVehicleModule.RefreshConditionals patched");
         }
+
+        /// RSF_TAP_CAR_SHAPES_HISTORY=1: the shape list (printed when changed) after each step that can attach or detach a
+        /// car's shapes: ServerInit, a SetParent onto a car, ModuleEntityAdded/Removed, PostServerLoad, each refresh.
+        private static void History(BaseEntity car, string tag)
+        {
+            try
+            {
+                if (car is ModularCar mc) Dump(mc, tag);
+            }
+            catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
+        }
+
+        private static string Id(BaseEntity e) => (e?.net?.ID.Value ?? 0).ToString(CultureInfo.InvariantCulture) + " " + (e == null ? "-" : e.ShortPrefabName);
+
+        private static void InitPostfix(BaseModularVehicle __instance) => History(__instance, "init");
+
+        private static void LoadPostfix(BaseModularVehicle __instance) => History(__instance, "load");
+
+        private static void ParentPostfix(BaseEntity __instance, BaseEntity entity) => History(entity, "parent " + Id(__instance));
+
+        private static void AddedPostfix(BaseModularVehicle __instance, BaseVehicleModule addedModule) => History(__instance, "added " + Id(addedModule));
+
+        private static void RemovedPostfix(BaseModularVehicle __instance, BaseVehicleModule removedModule) => History(__instance, "removed " + Id(removedModule));
 
         private static void ForcePrefix(BaseVehicle __instance) => Accumulators(__instance, "dxf pre");
 
@@ -49,7 +85,11 @@ namespace Rsf.Tap
 
         private static void RefreshPrefix(BaseVehicleModule __instance) => Accumulators(__instance.Vehicle, "rc pre " + (__instance.net?.ID.Value ?? 0));
 
-        private static void RefreshPostfix(BaseVehicleModule __instance) => Accumulators(__instance.Vehicle, "rc post " + (__instance.net?.ID.Value ?? 0));
+        private static void RefreshPostfix(BaseVehicleModule __instance)
+        {
+            Accumulators(__instance.Vehicle, "rc post " + (__instance.net?.ID.Value ?? 0));
+            if (Environment.GetEnvironmentVariable("RSF_TAP_CAR_SHAPES_HISTORY") == "1") History(__instance.Vehicle, "refresh " + Id(__instance));
+        }
 
         /// ` b2w <q p> inv <invI invMass> cm <q p>`: Sc::BodyCore's body2World (core+0xc0) and inverses (core+0x80), and
         /// the actor's stored body2Actor (+0xb0, getCMassLocalPose's unbuffered source), raw.
@@ -105,7 +145,7 @@ namespace Rsf.Tap
                 var rb = __instance.GetComponent<Rigidbody>();
                 var actor = rb == null ? 0 : PxIds.Actor(rb);
                 if (actor != 0) CarPxHook.Hook(actor, _out.WriteLine);
-                Dump(__instance);
+                Dump(__instance, "hurt");
             }
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
         }
@@ -127,16 +167,21 @@ namespace Rsf.Tap
             return parts.Count == 0 ? "." : string.Join("/", parts);
         }
 
-        private static void Dump(ModularCar car)
+        private static void Dump(ModularCar car, string tag)
         {
             var rb = car.GetComponent<Rigidbody>();
             var actor = rb == null ? 0 : PxIds.Actor(rb);
             var id = car.net?.ID.Value ?? 0;
-            var head = new StringBuilder(256).Append("hurt ").Append(id.ToString(CultureInfo.InvariantCulture))
+            var head = new StringBuilder(256).Append(tag).Append(' ').Append(id.ToString(CultureInfo.InvariantCulture))
                 .Append(" frame ").Append(Time.frameCount);
             if (actor == 0) { _out.WriteLine(head.Append(" actor -")); return; }
             var cols = new Dictionary<long, Collider>();
-            foreach (var c in car.GetComponentsInChildren<Collider>(true)) cols[PxIds.Native(c)] = c;
+            var order = new Dictionary<long, int>();
+            foreach (var c in car.GetComponentsInChildren<Collider>(true))
+            {
+                order[PxIds.Native(c)] = order.Count;
+                cols[PxIds.Native(c)] = c;
+            }
             var shapes = PxShapes.List(actor);
             var nb = shapes.Length;
             var body = new StringBuilder(4096);
@@ -147,7 +192,8 @@ namespace Rsf.Tap
                 if (cols.TryGetValue(PxIds.P(s + 16), out var c))
                     body.Append(" col ").Append(c.GetType().Name).Append(' ').Append(RelPath(c.transform, car.transform))
                         .Append(" trig ").Append(c.isTrigger ? 1 : 0).Append(" en ").Append(c.enabled ? 1 : 0)
-                        .Append(" layer ").Append(c.gameObject.layer).Append(" rb ").Append(c.attachedRigidbody == rb ? 1 : 0);
+                        .Append(" layer ").Append(c.gameObject.layer).Append(" rb ").Append(c.attachedRigidbody == rb ? 1 : 0)
+                        .Append(" gc ").Append(order[PxIds.P(s + 16)]);
                 else body.Append(" col ? ").Append(PxIds.P(s + 16).ToString("x"));
                 body.Append(" pose");
                 Sret(body, s, 0xa0, 7);
