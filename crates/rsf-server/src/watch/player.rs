@@ -16,25 +16,18 @@ fn float(v: &serde_json::Value) -> Result<f32, String> {
     rsf_vectors::format::f32_of(v).ok_or_else(|| format!("not a float: {v}"))
 }
 
-/// Ours keeps a non-player's `unHostileTime` on the sim clock, vanilla on realtime.
-fn skew(w: &World) -> f32 {
-    w.get_resource::<crate::sim::RealTimeSkew>().map_or(0.0, |s| s.0)
-}
-
 inventory::submit! {
     super::Field {
         path: "unHostileTime",
         read: |w, e| {
             let s = w.get::<crate::combat::state::CombatState>(e).map_or(0.0, |s| s.un_hostile);
-            (w.get::<Player>(e).is_none() && crate::deployable::ctx::is(w, e, "BaseCombatEntity")).then(|| V::F32(if s == 0.0 { 0.0 } else { s + skew(w) }))
+            (w.get::<Player>(e).is_none() && crate::deployable::ctx::is(w, e, "BaseCombatEntity")).then_some(V::F32(s))
         },
         set: Some(|w, e, v| {
             if w.get::<Player>(e).is_some() {
                 return Err("not settable (a player's is State.unHostileTimestamp)".into());
             }
-            let t = float(v)?;
-            let sim = if t == 0.0 { 0.0 } else { t - skew(w) };
-            crate::combat::state::state(w, e).un_hostile = sim;
+            crate::combat::state::state(w, e).un_hostile = float(v)?;
             Ok(())
         }),
     }

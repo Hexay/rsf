@@ -9,7 +9,6 @@ use crate::console::Arg;
 use crate::console::text::format_seconds_long;
 use crate::entity::NetworkDirty;
 use crate::entity::player::{Player, flags};
-use crate::sim::SimTime;
 
 /// `PlayerState.chatMuted` / `chatMuteExpiryTimestamp` (Epoch seconds, 0 = permanent) and
 /// `BasePlayer.nextMuteCheckTime` (sim seconds).
@@ -88,7 +87,7 @@ pub fn mutelist(world: &mut World, _: &Arg) -> String {
 /// a passed expiry unmutes with "You have been unmuted".
 #[crate::probe::hit]
 pub fn update_player_mutes(world: &mut World) {
-    let t = world.resource::<SimTime>().seconds();
+    let t = crate::sim::realtime(world);
     let now = crate::users::now(world) as f64;
     for e in active_players(world) {
         if !world.get::<Player>(e).is_some_and(|p| p.has(flags::CHAT_MUTE)) {
