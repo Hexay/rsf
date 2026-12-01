@@ -10,7 +10,7 @@ use super::net_queue::NetworkQueue;
 use super::network::update_batch;
 use super::player::Player;
 use super::save::{send_asked_snapshot, should_network_to_native};
-use super::{NetIndex, Networkable};
+use super::{NetId, NetIndex, Networkable};
 
 /// One queued snapshot: viewer, entity, and whether it goes unordered.
 type Pair = (Entity, Entity, bool);
@@ -21,10 +21,11 @@ type Pair = (Entity, Entity, bool);
 /// SendEntitySnapshots: a dependency chain whose every entity has a valid network cache for that
 /// connection goes unordered, any other ordered. Gotcha: every pair is classified before any is
 /// sent, so two viewers flushing the same frame both get an uncached entity ordered. Send order
-/// is the gather order (vanilla sends the unordered chains from worker threads).
+/// is the chain order ([`classify`]; vanilla sends the unordered chains from worker threads).
 #[crate::probe::hit]
 pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
     let mut pairs: Vec<Pair> = Vec::new();
+    let mut with_children: Option<HashSet<Entity>> = None;
     for &viewer in admitted {
         let Some(batch) = world.get::<Player>(viewer).map(update_batch) else {
             continue;
@@ -36,7 +37,10 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
         for pick in [snapshot_queue, update_queue] {
             let found = gather_from(world, viewer, pick, batch, &mut scheduled);
             let targets: Vec<Entity> = found.into_iter().filter(|&t| network_to(world, t, viewer)).collect();
-            classify(world, viewer, &targets, &mut pairs);
+            if targets.len() > 1 && with_children.is_none() {
+                with_children = Some(parents(world));
+            }
+            classify(world, viewer, &targets, with_children.as_ref().unwrap_or(&HashSet::new()), &mut pairs);
         }
     }
     for (viewer, target, unordered) in pairs {
@@ -101,34 +105,50 @@ fn networkable_should_network_to(world: &World, e: Entity, viewer: Entity) -> bo
 }
 
 /// port: BasePlayer.BuildSnapshotDependencyChains —
-/// one queue's targets: an entity chains to its root (its nearest ancestor not gathered before it
-/// in this queue); a chain goes unordered when none of it needs serialization.
+/// one queue's targets as chains: an entity chains to its root (its nearest ancestor gathered
+/// before it in this queue). Chains keyed by root, in first-key order (one with children
+/// keys its own), then each childless unchained entity alone. A chain goes unordered when none of
+/// it needs serialization; pairs are pushed in chain order.
 /// port: BasePlayer.SendEntitySnapshots.FilterPairsForThreads
 #[crate::probe::hit]
-fn classify(world: &World, viewer: Entity, targets: &[Entity], pairs: &mut Vec<Pair>) {
+fn classify(world: &World, viewer: Entity, targets: &[Entity], parents: &HashSet<Entity>, pairs: &mut Vec<Pair>) {
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return;
     };
     let mut processed: HashSet<Entity> = HashSet::new();
-    let mut roots = Vec::with_capacity(targets.len());
+    let mut keyed: Vec<(Entity, Vec<Entity>)> = Vec::new();
+    let mut singles = Vec::new();
     for &t in targets {
         let mut root = t;
         while let Some(p) = parent(world, root).filter(|p| processed.contains(p)) {
             root = p;
         }
-        roots.push(root);
+        if targets.len() > 1 && (root != t || parents.contains(&t)) {
+            match keyed.iter_mut().find(|(r, _)| *r == root) {
+                Some((_, chain)) => chain.push(t),
+                None => keyed.push((root, vec![t])),
+            }
+        } else {
+            singles.push(vec![t]);
+        }
         processed.insert(t);
     }
-    let needs: HashSet<Entity> = targets
-        .iter()
-        .zip(&roots)
-        .filter(|&(&t, _)| !super::net_cache::cached_for(world, t, viewer, conn))
-        .map(|(_, &r)| r)
-        .collect();
-    pairs.extend(targets.iter().zip(&roots).map(|(&t, r)| (viewer, t, !needs.contains(r))));
+    for chain in keyed.into_iter().map(|(_, c)| c).chain(singles) {
+        let unordered = chain.iter().all(|&t| super::net_cache::cached_for(world, t, viewer, conn));
+        pairs.extend(chain.into_iter().map(|t| (viewer, t, unordered)));
+    }
 }
 
 /// `GetParentEntity`: a held entity's player, else a child's parent.
 fn parent(world: &World, e: Entity) -> Option<Entity> {
     super::held::owner_player(world, e).or_else(|| crate::children::parent_of(world, e))
+}
+
+/// `ChildCount != 0`: every entity some entity's [`parent`] names.
+fn parents(world: &mut World) -> HashSet<Entity> {
+    let mut set = crate::children::parents(world);
+    let owners: Vec<NetId> = world.query::<&super::held::Held>().iter(world).filter_map(|h| h.owner).collect();
+    let index = &world.resource::<NetIndex>().0;
+    set.extend(owners.iter().filter_map(|id| index.get(id).copied()));
+    set
 }
