@@ -122,9 +122,10 @@ impl DetectEnv for ServerDetect<'_> {
         w.get::<crate::item_physics::ItemBody>(e).is_none()
     }
 
-    /// TODO(exact): `HeadDispenser.SourceEntity` is not in the truth dump; no corpse counts as an own kill.
-    fn corpse_source_team(&mut self, _: u64) -> Option<String> {
-        None
+    /// The corpse prefab's `HeadDispenser.SourceEntity` prefab's team (truth gen2.json `headDispensers`).
+    fn corpse_source_team(&mut self, id: u64) -> Option<String> {
+        let n = self.sight.world.get::<crate::entity::Networkable>(self.entity(id)?)?;
+        self.sight.ai.corpse_teams.get(&n.prefab_id).cloned()
     }
 
     /// `RustNavMeshAgent.IsPositionOnNavmesh(p, out _)` of the brain's agent (none: false).

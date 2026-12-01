@@ -8,18 +8,22 @@ use crate::fsm::Status;
 use crate::math::{V3, clamp01};
 use crate::timer::TimeUntil;
 
-/// The owner entity's core calls the resets and `State_Dead` make.
-pub trait OwnerEnv {
-    /// `Senses.ClearTarget()`.
-    fn clear_target(&mut self);
-    /// `Blackboard.Clear()`.
-    fn blackboard_clear(&mut self);
+/// The owner's health calls `State_Roam.Reset` makes.
+pub trait HealEnv {
     /// A `BaseCombatEntity` owner's (`healthFraction`, `SecondsSinceAttacked`); None: not one.
     fn combat_health(&mut self) -> Option<(f32, f32)>;
     /// `Owner.MaxHealth()`.
     fn max_health(&mut self) -> f32;
     /// `BaseCombatEntity.SetHealth(v)`.
     fn set_health(&mut self, v: f32);
+}
+
+/// The owner entity's core calls the resets and `State_Dead` make.
+pub trait OwnerEnv: HealEnv {
+    /// `Senses.ClearTarget()`.
+    fn clear_target(&mut self);
+    /// `Blackboard.Clear()`.
+    fn blackboard_clear(&mut self);
     /// `Owner.Kill()`.
     fn kill(&mut self);
 }
@@ -32,6 +36,11 @@ pub const HEALS_WHEN_UNDISTURBED: bool = true;
 pub fn roam_reset(env: &mut impl OwnerEnv, heals: bool) {
     env.clear_target();
     env.blackboard_clear();
+    roam_heal(env, heals);
+}
+
+/// `State_Roam.Reset`'s heal, after its `ClearTarget` and `Blackboard.Clear`.
+pub fn roam_heal(env: &mut impl HealEnv, heals: bool) {
     if heals
         && let Some((fraction, since)) = env.combat_health()
         && fraction < 1.0
