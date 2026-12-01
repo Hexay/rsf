@@ -21,9 +21,14 @@ pub fn in_dynamic_pruner(world: &World, e: Entity) -> bool {
     let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id);
     let info = prefab.and_then(|p| world.get_resource::<Prefabs>()?.get(p));
     match info {
-        Some(i) => i.components.rigidbodies.iter().any(String::is_empty),
+        Some(i) => root_rigidbody(i),
         None => world.get::<RootBody>(e).is_some(),
     }
+}
+
+/// Whether the prefab has a Rigidbody at its root (components.json `Rigidbody` at `$path` "").
+pub fn root_rigidbody(info: &crate::truth::PrefabInfo) -> bool {
+    info.components.rigidbodies.iter().any(String::is_empty)
 }
 
 /// Adds one of `e`'s colliders to its pruner ([`in_dynamic_pruner`]).

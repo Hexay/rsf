@@ -42,12 +42,16 @@ fn moved_body(world: &World, prefab: u32) -> bool {
     world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(|i| MOVED_BODY.iter().any(|t| i.is(t)))
 }
 
-/// [`root_body`] for entities restored before the `Prefabs` resource exists.
+/// A restored entity's root Rigidbody ([`super::collider_bodies::root_rigidbody`]), kept because the
+/// save load runs before the `Prefabs` resource exists; `compound`: [`root_body`].
 #[derive(Component, Debug, Clone, Copy)]
-pub struct RootBody;
+pub struct RootBody {
+    pub compound: bool,
+}
 
 fn on_body(world: &World, e: Entity, prefab: u32) -> bool {
-    world.get::<RootBody>(e).is_some() || world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(root_body)
+    world.get::<RootBody>(e).is_some_and(|b| b.compound)
+        || world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(root_body)
 }
 
 /// Instantiates `e`'s prefab colliders and triggers where it stands (nothing for a prefab without
