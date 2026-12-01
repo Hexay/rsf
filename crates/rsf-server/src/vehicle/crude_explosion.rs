@@ -64,7 +64,7 @@ pub(crate) fn try_spawn_explosion(world: &mut World, module: Entity, info: &HitI
     let (pos, rot) = (world_position(&chain), StoredRotation::new(world_rotation(&chain)));
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let Some(x) = crate::entity::spawn::create_prefab_with(world, None, prefab, pos.into(), rot.euler, one, rot) else { return };
-    let creator = world.get::<crate::entity::base_misc_port::CreatorEntity>(module).and_then(|c| c.0);
+    let creator = crate::entity::base_misc_port::creator_entity(world, module);
     crate::weapons::explosive::spawn_and_explode(world, x, creator);
     if let Some(fx) = c.effect.as_deref() {
         crate::combat::effects::run_at(world, fx, pos, rsf_physics::Vec3::ZERO, 0);

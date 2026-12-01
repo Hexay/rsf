@@ -39,9 +39,27 @@ pub fn get_local_velocity_server() -> PVec3 {
 /// port: BaseEntity.SetCreatorEntity
 #[crate::probe::hit]
 pub fn set_creator_entity(world: &mut World, e: Entity, creator: Option<Entity>) {
-    if let Ok(mut em) = world.get_entity_mut(e) {
-        em.insert(CreatorEntity(creator));
+    if world.get_entity(e).is_err() {
+        return;
     }
+    if is_vehicle(world, e) {
+        crate::vehicle::base_vehicle::owner::set_creator(world, e, creator);
+    } else {
+        world.entity_mut(e).insert(CreatorEntity(creator));
+    }
+}
+
+/// `creatorEntity`: one home per entity, a BaseVehicle's owner entry (its owner code reads it) or [`CreatorEntity`].
+pub fn creator_entity(world: &World, e: Entity) -> Option<Entity> {
+    if is_vehicle(world, e) {
+        crate::vehicle::base_vehicle::owner::creator(world, e)
+    } else {
+        world.get::<CreatorEntity>(e).and_then(|c| c.0)
+    }
+}
+
+fn is_vehicle(world: &World, e: Entity) -> bool {
+    crate::deployable::ctx::is(world, e, "BaseVehicle")
 }
 
 /// A trigger in `BaseEntity.triggers`, as the combat-zone checks read it.

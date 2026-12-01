@@ -3,7 +3,7 @@
 //! whose `out/regress/<e>/coverage.json` reached that tag; one in another fn selects by the port
 //! fns it reaches (`graph.rs`); one outside fns by all of the file's tags. Anything else the replay
 //! binary is built from (other crates it links, tools/replay, data/, Cargo.lock) selects
-//! everything. Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
+//! everything, except tooling-only data (`TOOLS_ONLY`, a vector dir's `known.txt`). Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
 //! With `--vectors <status>`: `VECTORS` (no regress) when every changed tag passes its vectors
 //! (`vectors.rs`) and no entry toml changed.
 
@@ -131,6 +131,12 @@ fn outside_replay(path: &str) -> bool {
     (target && !path.starts_with("tools/replay/")) || UNREACHED.iter().any(|p| path.starts_with(p))
 }
 
+/// A vector dir's explained-fails list: read only by `crates/rsf-server/tests/vectors.rs`. Other
+/// `data/vectors` files still select everything (no proof the replay never reads them).
+fn bench_known(path: &str) -> bool {
+    path.starts_with("data/vectors/") && path.ends_with("/known.txt")
+}
+
 fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
     if is_test(path) || outside_replay(path) {
         return Ok(());
@@ -148,7 +154,7 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
             }
             Err(r) => sel.all(r),
         }
-    } else if TOOLS_ONLY.contains(&path) {
+    } else if TOOLS_ONLY.contains(&path) || bench_known(path) {
         sel.why.push(format!("{path}: tooling data, no replay reads it"));
     } else if path.starts_with("data/") || ROOT_ALL.contains(&path) || path.starts_with(".cargo/") {
         sel.all(format!("{path} changed"));
@@ -249,6 +255,20 @@ mod tests {
         let s = sel_of("use a::b;\n\n/// port: A.B\n#[crate::probe::hit]\nfn ab() {}\n")?;
         assert!(s.all.is_none() && s.tags.contains("A.B"), "a use line maps to its file's tags");
         assert!(sel_of("use a::b;\n\nfn helper() {}\n")?.all.is_some(), "no port fn in the file: everything");
+        Ok(())
+    }
+
+    #[test]
+    fn a_vector_known_txt_selects_nothing_other_vector_data_everything() -> Result<(), String> {
+        let classify = |path: &str| -> Result<super::Sel, String> {
+            let mut s = super::Sel::default();
+            super::classify(&mut s, &[], path, None, &vec![(1, 1)], true).map(|()| s)
+        };
+        let known = classify("data/vectors/server/passive-gather/known.txt")?;
+        assert!(known.all.is_none() && known.tags.is_empty() && known.entries.is_empty(), "known.txt: bench-only");
+        assert!(classify("data/vectors/server/known.txt")?.all.is_none(), "the shared known.txt too");
+        assert!(classify("data/vectors/server/passive-gather/HeldEntity.Save.jsonl")?.all.is_some(), "a vector file: everything");
+        assert!(classify("data/vectors/server/known.txt.bak")?.all.is_some(), "only known.txt itself");
         Ok(())
     }
 }
