@@ -6,7 +6,7 @@ Shared rules for agents fixing botfarm triage causes. The task prompt names the 
 
 - Worktree off origin/master: `git -C /srv/agents/work/rustframework worktree add /srv/agents/work/rf-<area> -b fix-<area> origin/master`,
   then `ln -s /srv/agents/work/rustframework/out /srv/agents/work/rf-<area>/out` (untracked). Build there.
-- Commit + push branch `fix-<area>`; don't merge. Stage only your own files.
+- Commit + push branch `fix-<area>`; don't merge it yourself (§ Landing). Stage only your own files.
 - Read CLAUDE.md, ~/.claude/CLAUDE.md, docs/net/PROBES.md (§ Triage, § Ours), docs/net/REPLAY.md
   (Regression set), docs/net/REPRO.md, and the area's docs/server/*.md.
 
@@ -40,14 +40,14 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
   when you touch tools/replay, data/, Cargo.lock, another linked crate or an rsf-server file without
   port fns: REPLAY.md § Selective gate); one line per stage, exit 0 = green. New `/// port:` fns
   need `#[crate::probe::hit]` (`porttags lint --fix` adds it). The full set runs on master at merge
-  (merge-verify). An entry that broke on master: `tools/regress-bisect.sh <entry> <good> <bad>`
+  (the merge queue). An entry that broke on master: `tools/regress-bisect.sh <entry> <good> <bad>`
   (REPLAY.md § Bisect). Don't take the build lock once per cargo step: each
   acquisition re-queues behind every other agent. Regress outcomes are cached per binary
   (REPLAY.md § Outcome cache): after `--accept`/`--update`/a pin, re-gating the same build
   replays only new entries, and with none skips the gate lock.
 - Right before the final gate, `git merge origin/master` (other waves land meanwhile).
-- The regress set must pass: no ceiling exceeded. Never `regress run --update`: only
-  `tools/merge-verify.sh` ratchets, on master after the merge, so ceilings never conflict.
+- The regress set must pass: no ceiling exceeded. Never `regress run --update`: only the merge
+  queue ratchets, on master after the merge, so ceilings never conflict.
   A reviewed trade (a fix that pairs more actions and exposes other areas' causes): `--accept
   "<reason>" <names>` — never a blanket loosen — and put each in that commit's message as a
   trailer `Regress-Accept: <entry>: <reason>`: the merge driver keeps master's lower ceilings and
@@ -59,6 +59,22 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
   worktree's `out/`. When you report, delete only those; the scratchpad itself is shared with the
   coordinator and other agents.
 - Pin 1–3 windows where your fix removed causes (`task regress:pin`, name `<area>-<cause>`).
+
+## Landing
+
+The merge queue (a systemd service, REPLAY.md § Merge queue) merges, verifies and pushes; nobody
+needs a message. After a green gate and a push:
+
+1. `tools/merge-queue.sh add fix-<area>` (staged truth to install on landing: `--install <area>/<file>`,
+   relative to `out/truth-stage/`). Pushing again later? Re-add: it replaces the queued item.
+2. Wait for the result with a background Bash: `tools/merge-queue.sh wait fix-<area>` (exit 0 =
+   `out/merge-queue/landed/fix-<area>`, 1 = `bounced/fix-<area>`), then end your turn.
+3. Landed: done; the file names the merged sha. Bounced: read its paragraph and the wave dir it
+   names (`attribution.md`, `mq-judge.tsv`, `build.txt`), fix, push, re-add.
+
+The queue auto-accepts a failing entry your branch didn't touch only when wave attribution proves
+your binary alone reproduces it (it writes the `Regress-Accept` trailer). An entry whose toml you
+changed is never auto-accepted: put your reviewed accepts in trailers yourself.
 
 ## Locks
 

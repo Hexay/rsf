@@ -509,6 +509,40 @@ lists, per failing entry, each branch's committed ceilings and the failing entri
 each branch worktree's own `target/sim/replay` (and the base's `out/bin/<base>/replay`), so the
 branch whose numbers moved is named without a rebuild.
 
+### Merge queue (`tools/merge-queue.sh`, systemd `rsf-merge-queue`)
+
+```
+tools/merge-queue.sh add <branch> [--install STAGE_REL]…   # agents, after pushing
+tools/merge-queue.sh wait <branch>                         # background; exit 0 landed, 1 bounced
+tools/merge-queue.sh status | once | run                   # run = the service loop
+```
+The loop (`tools/merge-queue/wave.sh`) takes the oldest ≤2 items of `out/merge-queue/queue/`,
+resets the main checkout to origin/master (never a tree with tracked changes; waits while another
+merge's `.merge-pending` marker is live), runs `porttags lint` on each tip, builds the plugin host
+first when a branch touches `dotnet/` or `crates/rsf-plugins/`, then `merge-wave.sh --test -j 6`.
+Pass: push to master and ballista, `botfarm archive`, install `--install` files from
+`out/truth-stage/` (new files only), delete the remote branch, write `landed/<branch>` (merged sha,
+wave dir). Failing regress entries (`tools/merge-queue/judge.py`):
+- an entry whose `data/regress/<entry>.toml` a branch changed (attribution.md's "touched") bounces
+  that branch;
+- untouched entries go to `wave-attrib.sh --no-bisect` (the wave's build is reused as merged). An
+  entry is accepted only when exactly one pin moves it off base and base + that pin reproduces the
+  wave's line exactly; the accept runs on the wave's tree (cached outcomes) and the ratchet commit
+  carries `Regress-Accept: <entry>: auto: <branch> binary reproduces <metric> <n> (attribution out/attrib/<stamp>)`;
+- anything else (ERROR/MISSING after the retry, not reproduced, interaction, base fails too, a
+  build/test/clippy failure, a conflict only with the other branch) bounces a lone branch and
+  requeues a pair to run alone, front of the queue (3 tries max).
+`bounced/<branch>` is one paragraph: the reason and the wave dir. `add` replaces the branch's queued
+item and old result. Logs: `out/merge-queue/log.txt`, merge-wave output `waves/<stamp>.txt`. Stop
+after the current wave: `touch out/merge-queue/STOP` (the loop exits; delete it before a restart).
+Dry run: `--dir out/merge-queue-dry --checkout <detached worktree> --no-push --only "<≤5 entries>"
+[--no-test]`: no push, host build or installs; `merge-wave --dry` (no LOCK_PRIO, no merge markers:
+it queues like an agent build), regress `-j 2` on those entries; it starts only while no real
+merge-wave is alive. Local branches work.
+Install (once; no root): `systemctl --user link /srv/agents/work/rustframework/tools/systemd/rsf-merge-queue.service && systemctl --user enable --now rsf-merge-queue`;
+log `journalctl --user -u rsf-merge-queue`. The service runs in its own cgroup, outside the
+session scopes.
+
 ### Selective gate (`tools/porttags`, `#[hit]`)
 
 Every non-const `/// port:` fn of rsf-server carries `#[crate::probe::hit]` (or `#[port]`, which

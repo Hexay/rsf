@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Merge a wave of fix branches, verify once, ratchet (docs/net/REPLAY.md § Merging).
-# usage: tools/merge-wave.sh [--push REMOTE-BRANCH] [--test] [-j N] <branch>…
+# usage: tools/merge-wave.sh [--push REMOTE-BRANCH] [--test] [-j N] [--dry] [--only "entry…"] <branch>…
 # Run from the checkout that receives the merges (clean tree). Output: out/merge-wave/<stamp>/.
+# --dry (merge-queue dry runs): no merge priority or markers, queues like an agent build; --only: those entries only.
 set -uo pipefail
 
-push= test= jobs=2 branches=()
+push= test= jobs=2 dry= only=() branches=()
 while [ $# -gt 0 ]; do
   case $1 in
     --push) push=$2; shift 2 ;;
     --test) test=1; shift ;;
+    --dry) dry=1; shift ;;
+    --only) read -ra only <<<"$2"; shift 2 ;;
     -j) jobs=$2; shift 2 ;;
     -*) echo "merge-wave: unknown flag $1" >&2; exit 2 ;;
     *) branches+=("$1"); shift ;;
@@ -24,12 +27,15 @@ git config merge.regress.driver >/dev/null || {
 }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
 # merges jump the build/gate queues (tools/locked.sh)
-export LOCK_PRIO=1
-mkdir -p out/regress && : >"out/regress/.merge-pending.$$" && : >"out/regress/.merge-building.$$" &&
-  trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
+if [ -z "$dry" ]; then
+  export LOCK_PRIO=1
+  mkdir -p out/regress && : >"out/regress/.merge-pending.$$" && : >"out/regress/.merge-building.$$" &&
+    trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
+fi
 
 log=out/merge-wave/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$log" out/regress
+echo "wave $log"
 accepts=$log/accepts.tsv
 : >"$accepts"
 t0=$(date +%s)
@@ -69,7 +75,7 @@ else
 fi
 rm -f "out/regress/.merge-building.$$"
 
-tools/locked.sh gate "$bin" regress run --update -j "$jobs" >"$log/regress.txt" 2>&1
+tools/locked.sh gate "$bin" regress run --update -j "$jobs" "${only[@]}" >"$log/regress.txt" 2>&1
 stamp "$(tail -n 1 "$log/regress.txt")"
 failing() { awk '$1 == "FAIL" || $1 == "ERROR" || $1 == "MISSING" { print $2 }' "$1"; }
 mapfile -t fails < <(failing "$log/regress.txt")

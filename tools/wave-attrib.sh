@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Which pin of a failed merge wave moves each failing entry (docs/net/REPLAY.md § Wave attribution).
-# usage: tools/wave-attrib.sh <out/merge-wave/<stamp>> [--merged SHA] [--entries "a b"] [--no-bisect]
+# usage: tools/wave-attrib.sh <out/merge-wave/<stamp>> [--merged SHA [--merged-bin PATH]] [--entries "a b"] [--no-bisect]
+# --merged-bin: an existing build of the merged sha (merge-wave's target/sim/replay), cached instead of a rebuild.
 # Builds base, merged and base + each pin (one at a time, worktree ../rf-attrib, binaries cached in
 # out/attrib/bin/<inputs key>/), runs the failing entries on each (`regress run -j 2`, judged by the
 # merged tree's tomls in ../rf-attrib-judge), bisects a lone mover's first-parent commits
@@ -9,10 +10,11 @@
 set -uo pipefail
 top=$(cd "$(dirname "$0")/.." && pwd)
 cd "$top" || exit 2
-wave= merged= entries= bisect=1
+wave= merged= merged_bin= entries= bisect=1
 while [ $# -gt 0 ]; do
   case $1 in
     --merged) merged=$2; shift 2 ;;
+    --merged-bin) merged_bin=$(realpath "$2"); shift 2 ;;
     --entries) entries=$2; shift 2 ;;
     --no-bisect) bisect=; shift ;;
     -*) echo "wave-attrib: unknown flag $1" >&2; exit 2 ;;
@@ -142,6 +144,15 @@ run() {
 }
 nums() { echo "${1#* }"; }
 
+if [ -n "$merged_bin" ]; then
+  d=out/attrib/bin/$(inputs_key "$merged")
+  if [ ! -x "$d/replay" ] && mkdir -p "$d" && cp "$merged_bin" "$d/replay.tmp"; then
+    cp "$(dirname "$merged_bin")/libsteam_api.so" "$d/" 2>/dev/null
+    mv "$d/replay.tmp" "$d/replay"
+    printf '{"commit":"%s","from":"%s","built":%s}\n' "$merged" "$merged_bin" "$(date +%s)" >"$d/build.json"
+    log "cached $merged_bin as merged ${merged:0:10}"
+  fi
+fi
 log "base ${base:0:10}"
 b=$(binary "$base") || exit 1
 run base "$b" "${E[@]}"
