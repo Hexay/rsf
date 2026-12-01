@@ -67,7 +67,8 @@ per commit (`replay-at.sh`, `wave-attrib.sh`) hold a lock over checkout + build 
 ### Send counts (`sendcounts.rs`, `regress/sendcount.rs`)
 
 Each replayed entry also counts, for every entity idmap.json pairs, each S2C message type's
-deliveries over the window: vanilla's tap.jsonl from `window.start` to `end`, ours' ours.jsonl over the same length
+deliveries over the window: vanilla's tap.jsonl stamps, warped onto `Time.time` like the run's (`warp.rs`;
+raw wall stamps ended vanilla's window 10–25 s early), from `window.start` to `end`, ours' ours.jsonl over the same length
 from `ours_origin`, paired connections only, RPCs per name. A row is one side sending ≥3× the other and ≥50
 (the gate counts nothing else: a lamb flapping its state sent 4047 EntityPosition against vanilla's 104 while
 regress said PASS). Rows group by prefab + message + the side sending more; data/replay-sendcount-known.toml
