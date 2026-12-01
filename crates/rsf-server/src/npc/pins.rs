@@ -36,6 +36,9 @@ pub struct NpcPin {
     pub rpcs: Vec<RpcPin>,
     #[serde(default)]
     pub snaps: Vec<SnapPin>,
+    /// A child's first vanilla send, when later than its parent's: limited till then.
+    #[serde(default)]
+    pub first: Option<f64>,
 }
 
 /// A grenade an NPC's AI threw (`ThrownWeapon.ServerThrow`): spawned at vanilla's pose with
