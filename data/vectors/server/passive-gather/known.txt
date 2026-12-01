@@ -7,13 +7,10 @@ AttackEntity.HasAttackCooldown r2#743577 # passive capture 2026-11-25, untriaged
 Ballistics.GetAimToTarget r2#6661 # passive capture 2026-11-25, untriaged: ret: vanilla [\"0x3e8a6a6d\",\"0x3f703adb\",\"0x3e55be89\"] ours none
 Ballistics.GetAimToTarget r2#6734 # passive capture 2026-11-25, untriaged: ret: vanilla [\"0x3e8a6a6d\",\"0x3f703adb\",\"0x3e55be89\"] ours none
 BaseCombatEntity.SetJustAttacked r2#105749 # passive capture 2026-11-25, untriaged: call 0: vanilla BaseEntity.ClientRPC#Some(26287) ours StringPool.Get#None
-BaseCorpse.ResetRemovalTime r2#106086 # passive capture 2026-11-25, untriaged: BaseCorpse#29009 corpse: vanilla <missing> ours {}; corpse.parentID: vanilla Net(26287) ou
-BaseCorpse.ResetRemovalTime r2#106087 # passive capture 2026-11-25, untriaged: BaseCorpse#29009 corpse: vanilla <missing> ours {}; corpse.parentID: vanilla Net(26287) ou
-BaseCorpse.ResetRemovalTime r2#1214801 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseCorpse.ResetRemovalTime
-BaseCorpse.ResetRemovalTime r2#1230240 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseCorpse.ResetRemovalTime
-BaseCorpse.ResetRemovalTime r2#1417481 # passive capture 2026-11-25, untriaged: LivestockCorpse#31698 corpse: vanilla <missing> ours {}; corpse.parentID: vanilla Net(1268
-BaseCorpse.ResetRemovalTime r2#1417482 # passive capture 2026-11-25, untriaged: LivestockCorpse#31698 corpse: vanilla <missing> ours {}; corpse.parentID: vanilla Net(1268
-BaseCorpse.ResetRemovalTime r2#183612 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseCorpse.ResetRemovalTime
+BaseCorpse.ResetRemovalTime r2#106086 # corpse.parentID: the dying animal is no graph node, so ours' Save drops it (research/tooling-handover.md, recapture)
+BaseCorpse.ResetRemovalTime r2#106087 # corpse.parentID: the dying animal is no graph node, so ours' Save drops it (research/tooling-handover.md, recapture)
+BaseCorpse.ResetRemovalTime r2#1417481 # corpse.parentID: the dying animal is no graph node, so ours' Save drops it (research/tooling-handover.md, recapture)
+BaseCorpse.ResetRemovalTime r2#1417482 # corpse.parentID: the dying animal is no graph node, so ours' Save drops it (research/tooling-handover.md, recapture)
 BaseEntity.EnableSaving r2#249447 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseEntity.EnableSaving
 BaseEntity.EnableSaving r2#249620 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours BaseEntity.EnableSaving
 BaseNetworkable.SendNetworkUpdateImmediate r2#11144 # vanilla's net.group is null at the call (pre and post); ours' build puts the collectible in a group
@@ -48,12 +45,6 @@ Door.Save r2#54326 # Save chain: vanilla records the override's base.Save callee
 Door.Save r2#6793 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 Door.Save r2#6798 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 Elevator.Save r2#7234 # passive capture 2026-11-25, untriaged: ElevatorStatic info.msg elevator.floorList[0]: vanilla <missing> ours Net(1453)
-HeldEntity.GetOwnerPlayer r2#43716 # passive capture 2026-11-25, untriaged: ret: vanilla 22223 ours none
-HeldEntity.GetOwnerPlayer r2#43717 # passive capture 2026-11-25, untriaged: ret: vanilla 22223 ours none
-HeldEntity.GetOwnerPlayer r2#51314 # passive capture 2026-11-25, untriaged: ret: vanilla 28784 ours none
-HeldEntity.GetOwnerPlayer r2#51319 # passive capture 2026-11-25, untriaged: ret: vanilla 28784 ours none
-HeldEntity.GetOwnerPlayer r2#65932 # passive capture 2026-11-25, untriaged: ret: vanilla 26138 ours none
-HeldEntity.GetOwnerPlayer r2#65933 # passive capture 2026-11-25, untriaged: ret: vanilla 26138 ours none
 HeldEntity.Save r2#105711 # createdThisFrame: the bench builds the entity on another frame than vanilla's
 HeldEntity.Save r2#106038 # createdThisFrame: the bench builds the entity on another frame than vanilla's
 HeldEntity.Save r2#155066 # createdThisFrame: the bench builds the entity on another frame than vanilla's

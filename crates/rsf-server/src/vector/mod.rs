@@ -39,6 +39,8 @@ pub struct Invoker {
     pub tag: &'static str,
     /// `module::fn` of the port: orders invokers that share a tag ([`pick_invokers`]).
     pub site: &'static str,
+    /// The args it decodes (camelCase); `None` = a hand-written invoker's, unknown.
+    pub params: Option<&'static [&'static str]>,
     pub call: fn(&mut World, &Vector) -> Result<Option<Json>, String>,
 }
 
@@ -49,12 +51,29 @@ inventory::collect!(Invoker);
 /// edit moves: prefer the fn named after the vanilla method (its own port, not a helper), then the
 /// lowest `site`, so a vector's outcome never depends on the build.
 pub fn pick_invokers<'a>(all: impl IntoIterator<Item = &'a Invoker>) -> HashMap<&'static str, &'a Invoker> {
-    let rank = |i: &Invoker| (!names_method(i), i.site);
-    let mut out: HashMap<&'static str, &'a Invoker> = HashMap::new();
+    tag_invokers(all).into_iter().map(|(t, v)| (t, v[0])).collect()
+}
+
+/// Every tag's invokers, best first by the [`pick_invokers`] rank.
+fn tag_invokers<'a>(all: impl IntoIterator<Item = &'a Invoker>) -> HashMap<&'static str, Vec<&'a Invoker>> {
+    let mut out: HashMap<&'static str, Vec<&'a Invoker>> = HashMap::new();
     for i in all {
-        out.entry(i.tag).and_modify(|cur| if rank(i) < rank(cur) { *cur = i }).or_insert(i);
+        out.entry(i.tag).or_default().push(i);
+    }
+    for v in out.values_mut() {
+        v.sort_by_key(|i| (!names_method(i), i.site));
     }
     out
+}
+
+/// The ranked first unless it can't decode one of the vector's args; then the overload that
+/// can with the fewest params (`ResetRemovalTime()` vs `ResetRemovalTime(dur)` share one tag).
+fn fit<'a>(invokers: &[&'a Invoker], v: &Vector) -> &'a Invoker {
+    let covers = |i: &Invoker| i.params.is_none_or(|p| v.args.keys().all(|k| p.contains(&k.as_str())));
+    if covers(invokers[0]) {
+        return invokers[0];
+    }
+    invokers.iter().copied().filter(|i| covers(i)).min_by_key(|i| i.params.map_or(usize::MAX, <[_]>::len)).unwrap_or(invokers[0])
 }
 
 /// Tags carried by several ports: (tag, the picked site, every site), sorted.
@@ -161,7 +180,7 @@ impl Bench {
 /// [`Port`] over the bench; direct probed callees are traced (`callees`).
 pub struct ServerPort {
     bench: Result<RefCell<Bench>, String>,
-    invokers: HashMap<&'static str, &'static Invoker>,
+    invokers: HashMap<&'static str, Vec<&'static Invoker>>,
     hits: HashSet<&'static str>,
     schema: Option<Schema>,
     excludes: statics::Excludes,
@@ -182,7 +201,7 @@ fn unbuildable_leaves(v: &Vector) -> HashSet<&'static str> {
 
 impl ServerPort {
     pub fn new(root: &Path) -> Self {
-        let invokers = pick_invokers(inventory::iter::<Invoker>());
+        let invokers = tag_invokers(inventory::iter::<Invoker>());
         let hits = crate::probe::hits().0.into_iter().collect();
         let schema = Schema::load(&root.join(rsf_vectors::proto::DEFAULT_SCHEMA)).ok();
         let excludes = statics::Excludes::load(root);
@@ -209,9 +228,9 @@ impl ServerPort {
     /// The emitted bodies (`emit::harness::get`) in place of the hand ports, for every tag both have.
     #[cfg(feature = "emit")]
     pub fn with_emitted(mut self) -> Self {
-        for (tag, inv) in self.invokers.iter_mut() {
+        for (tag, invs) in self.invokers.iter_mut() {
             if let Some(call) = crate::emit::harness::get(tag) {
-                *inv = Box::leak(Box::new(Invoker { tag, site: "emit", call }));
+                *invs = vec![Box::leak(Box::new(Invoker { tag, site: "emit", params: None, call }))];
             }
         }
         self
@@ -220,7 +239,7 @@ impl ServerPort {
 
 impl Port for ServerPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        let Some(inv) = self.invokers.get(v.f.as_str()) else {
+        let Some(inv) = self.invokers.get(v.f.as_str()).map(|invs| fit(invs, v)) else {
             return self.hits.contains(v.f.as_str()).then(|| Err("no invoker (signature)".into()));
         };
         let bench = match &self.bench {

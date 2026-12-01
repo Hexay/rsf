@@ -64,10 +64,9 @@ a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
 . "$(dirname "$self")/rm-out.sh"
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
-# one gate hold for the whole compare, at merge priority up to AB_PRIO_MAX entries: see docs/net/replay/REGRESS.md § Perf-only changes
+# one gate hold for the whole compare, small class up to 12 entries (tools/locked.sh header)
 if [ -z "${AB_HELD:-}" ]; then
-  [ $# -le "${AB_PRIO_MAX:-12}" ] && export LOCK_PRIO=1
-  AB_HELD=1 exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
+  AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
 fi
 log=$(mktemp -d)
 cache=out/ab-cache
