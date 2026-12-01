@@ -83,6 +83,26 @@ pub fn parented_children(world: &mut World, parent: Entity) -> Vec<Entity> {
     v.into_iter().map(|(_, e)| e).collect()
 }
 
+/// Every entity some entity's [`parent_of`] points to ([`parented_children`] inverted, all at once).
+pub fn parents(world: &mut World) -> std::collections::HashSet<Entity> {
+    type Linked = Or<(With<crate::base::slots::Child>, With<crate::weapons::world_object::Parented>)>;
+    let links = restored_links(world);
+    crate::entity::net_cached::with_query::<ParentParts, (), _>(world, |q, w| {
+        let index = w.get_resource::<NetIndex>();
+        let restored = links.iter().filter_map(|(uid, kids)| {
+            let p = index?.0.get(&NetId(*uid)).copied()?;
+            kids.iter().any(|&(_, e)| q.get(w, e).is_ok_and(|parts| parent_from(index, parts) == Some(p))).then_some(p)
+        });
+        restored.collect::<std::collections::HashSet<_>>()
+    })
+    .into_iter()
+    .chain(crate::entity::net_cached::with_query::<ParentParts, Linked, _>(world, |q, w| {
+        let index = w.get_resource::<NetIndex>();
+        q.iter(w).filter_map(|p| parent_from(index, p)).collect::<Vec<_>>()
+    }))
+    .collect()
+}
+
 #[derive(PartialEq)]
 struct RestoredLinksKey;
 

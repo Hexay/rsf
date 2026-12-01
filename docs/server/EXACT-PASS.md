@@ -143,8 +143,8 @@ Round-8 items, each from its handover:
   uid 32037 stays stream-inferred; StopBeingRotatable never fired (needs a DoRotation capture; § 2).
   Silent bites: herd-distress soreness and a missed first bite before a silent one (§ 3).
 - research/net-handover.md: 79 mount entries without a frame grid and 7 with `after`-less pins keep the
-  1 s window (recapture frame-stamped). SnapshotQueue order: model vanilla's HashSet slot array + free
-  list (9 pairs on gather-herd3-r3 / gather-herdjoin3-r4). Phase-path entries with per-frame rt: recapture
+  1 s window (recapture frame-stamped). Held children of pinned NPCs (the 9 gather-* pairs; the queue
+  is exact, research/snapqueue-handover.md). Phase-path entries with per-frame rt: recapture
   with the gather tap for pinned update frames. ai8-herd 31029 extra ordered copy and frames-herd-r9
   queued-pose sends: the update frame (two tried fixes reverted, § ai8-herd).
 - research/determinism-handover.md: optional memory-pressure budget for wave timeouts (harness).
