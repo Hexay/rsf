@@ -37,8 +37,7 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     }
     let forward = world.get::<Player>(player).is_some_and(|p| p.buttons.0 & FORWARD != 0);
     let hungry = world.get::<Metabolism>(player).is_some_and(|m| m.calories.value < field(world, seat, "caloriesRequired"));
-    let t = world.resource::<crate::sim::SimTime>();
-    let (now, dt) = (t.seconds(), t.delta);
+    let (now, dt) = (crate::determinism::start::time(world), world.resource::<crate::sim::SimTime>().delta);
     let last = world.get::<LastToast>(seat).map_or(0.0, |l| l.0);
     if hungry && now - last > 2.0 {
         crate::base::toast(world, player, 1, NEED_SUSTENANCE);

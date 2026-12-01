@@ -3,7 +3,6 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::sim::SimTime;
 use crate::truth::StringPool;
 
 /// `BaseVehicle.timeSinceLastPush`, sim seconds.
@@ -13,12 +12,12 @@ pub struct LastPush(f32);
 /// port: BaseVehicle.get_RecentlyPushed — a push under 1 s ago.
 #[crate::probe::hit]
 pub fn recently_pushed(world: &World, e: Entity) -> bool {
-    world.get::<LastPush>(e).is_some_and(|l| world.resource::<SimTime>().seconds() - l.0 < 1.0)
+    world.get::<LastPush>(e).is_some_and(|l| crate::determinism::start::time(world) - l.0 < 1.0)
 }
 
 /// `(float)timeSinceLastPush` (never pushed: the TimeSince's 0 stamp).
 pub fn since_last_push(world: &World, e: Entity) -> f32 {
-    world.resource::<SimTime>().seconds() - world.get::<LastPush>(e).map_or(0.0, |l| l.0)
+    crate::determinism::start::time(world) - world.get::<LastPush>(e).map_or(0.0, |l| l.0)
 }
 
 /// port: BaseVehicle.RPC_WantsPush (MaxDistance 5) — not mounted, not pushed within 1 s,
@@ -29,7 +28,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     if name != world.resource::<StringPool>().get("RPC_WantsPush") || world.get::<super::Vehicle>(target).is_none() {
         return false;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     if tracing::enabled!(target: "rsf_server::vehicle::push", tracing::Level::DEBUG) {
         let class = super::prefab(world, target).map(|p| p.type_name.clone()).unwrap_or_default();
         let can = super::push_rules::can_push_now(world, player, target);
