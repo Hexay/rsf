@@ -41,14 +41,17 @@ static class Driver
         Rsf.Standin.Bridge.Log = Host.Log;
         Rsf.Standin.Bridge.Original = Routing.Original;
         Rsf.Standin.RsfWorld.SyncContainer = ContainerSync.Sync;
+        string? truth = null, world = null;
         foreach (var (key, value) in info)
         {
             if (key == "rsf.savefile") Rsf.Standin.Bridge.SaveFileName = value;
             else if (key == "rsf.build") Rsf.Standin.Bridge.BuildNumber = value;
-            else if (key == "rsf.truth") TruthData.Load(value);
+            else if (key == "rsf.truth") truth = value;
+            else if (key == "rsf.world") world = value;
             else if (key == "rsf.community") continue;
             else SetConvar(key, value);
         }
+        if (truth != null) TruthData.Load(truth, world);
     }
 
     /// `server.hostname` → the stand-in's `ConVar.Server.hostname` (a data field).
