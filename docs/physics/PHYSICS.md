@@ -60,6 +60,16 @@ dungeon and group spawns). Before installing a rebake, `rsf-physics libdiff --li
 Every part also records its `PhysicMaterial` (`MATL` section, `ColliderLibrary::part_material`),
 which only a rigid-body simulation reads.
 
+### Installing a bake
+
+Install by rename only: write the new file beside its target, then `mv` it over
+(`cp stage/colliders5.bv4 out/physics/<build>/colliders5.bv4.new && mv out/physics/<build>/colliders5.bv4.new out/physics/<build>/colliders5.bv4`,
+or `mv` straight from a stage on the same filesystem). Never `cp` onto an installed file: running
+replays map `colliders5.bv4` (`mesh::bv4_map`) and parse each tree on its first sweep, and an
+in-place write changes those pages under them. A mapped sidecar whose inode, size or mtime changed
+panics on its next parse instead of reading changed bytes. `bv4-bake` (`task physics:bv4`,
+`tools/bake-all.sh`) writes a temp file and renames it.
+
 ### Scene dump (world-generation meshes)
 
 Road meshes (`GenerateRoadMeshes`: one `Road Mesh` GameObject per segment of a road with

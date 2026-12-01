@@ -3,11 +3,15 @@
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
-# heavy (HEAVY_SLOTS, default 1) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
+# heavy (HEAVY_SLOTS, default 2: devbox2's 50 GB scope fits two 12–14 GB rsf_server rustcs) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
+# Lock order is build → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
+# gate request under a held heavy exits 78 unless an ancestor already holds it (re-entry). Heavy-then-build
+# deadlocked the box ~1.5 h (2026-11-28: `locked.sh heavy tools/prepush.sh` waited for build while the
+# build holders' rustcs waited for heavy).
 # build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
-# install clone + port). Waiters queue FIFO (LOCK_PRIO=1 first) in two lanes: the oldest waiter that
+# install clone + port). Waiters queue in class order (below) in two lanes: the oldest waiter that
 # may use a local slot takes the next free local one, the oldest remote-capable waiter the next free
 # remote one, so a remote-only head (prepush, replay-at) no longer idles the local slots behind it.
 # build also has REMOTE_SLOTS (default 1, the host's cap: tools/remote-build-host.sh start) on buildbox, through
@@ -25,6 +29,13 @@
 # Every call refreshes the 5-min top-level census of out/ (tools/out-census.sh).
 # build/heavy/gate first run tools/disk-guard.sh 15 (prune under 15 GB free; exit 73 under 10 GB, RSF_DISK_OK=1 overrides).
 # Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
+# Queue order, every lock: merge waves (LOCK_PRIO=1), then gate's small class, then everything else; FIFO
+# within a class. Small = a gate hold of 1-12 entries (tools/lock-class.sh): LOCK_ENTRIES=<n> declares it, or
+# it is read off an ab-bytes.sh / `replay regress run|pin` command line, so wrappers need nothing;
+# LOCK_CLASS=small refuses a missing or larger count, LOCK_CLASS=full opts out. Aging: a non-small waiting
+# over LOCK_AGE_S (default 3600) ranks with the smalls by request time, so later smalls can't pass it (60 min
+# kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full delay stayed
+# +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
 # Locks, queue and log live in the main checkout's out/, which every worktree's out symlinks to: a private
@@ -37,7 +48,7 @@ if [ -e "$root/out" ] && [ "$(realpath "$root/out")" != "$(realpath -m "$base/ou
 fi
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-2}; i++)); do rels+=("out/.build$i.lock"); done ;;
-  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-1}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
+  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-2}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
   gate) rels=(out/regress/.gate.lock) ;;
   pending) rels=() ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
@@ -153,32 +164,62 @@ for l in "${rall[@]}"; do
     fi
   done
 done
+case $name/" ${RSF_HELD_LOCKS:-} " in
+  build/*" heavy "* | gate/*" heavy "*)
+    echo "locked.sh: refused: $name requested while this process holds heavy; order is build → heavy (tools/locked.sh header). Take $name outside the heavy hold." >&2
+    exit 78 ;;
+esac
+export RSF_HELD_LOCKS="${RSF_HELD_LOCKS:+$RSF_HELD_LOCKS }$name"
 case $name in build | heavy | gate) "$root/tools/disk-guard.sh" 15 || exit ;; esac
-
-# Ticket queue instead of one blocking flock per slot: a blocking flock waits on the slot it picked
-# even after another frees. Ticket = <prio>.<ns>.<pid>; dead pids' tickets are dropped.
-queue=$base/out/.locks.queue/$name
-mkdir -p "$queue" || exit 2
-ticket=$queue/$([ -n "${LOCK_PRIO:-}" ] && echo 0 || echo 1).$(date +%s%N).$$
-: >"$ticket" || exit 2
-trap 'rm -f "$ticket"' EXIT
-# A ticket's content is its lane: local, remote (remote-only while buildbox is up) or both; empty
-# (just written, or an older locked.sh) counts in both lanes.
-lane_head() {
-  local f other=$([ "$1" = local ] && echo remote || echo local)
-  for f in "$queue"/*; do
-    [ -e "$f" ] || continue
-    kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
-    [ "$(cat "$f" 2>/dev/null)" = "$other" ] || { echo "$f"; return; }
-  done
-}
 
 t0=$(date +%s)
 # out/.locks.log: a `got` line when the slot is taken (`got <name> <t0> locker=<this pid> <got> flock=<pid> pid=<cmd pid>
 # <tree> <cmd>`: an unlogged holder, 2026-11-27's pid 1285734, stays nameable), then one line per finished hold
-# (`<name> <t0> <got> <end> rc=N <tree> <cmd>`): requested, acquired, released (epoch s)
+# (`<name> <t0> <got> <end> rc=N <tree> <cmd>`): requested, acquired, released (epoch s); or, never acquired,
+# `left <name> <t0> <end> waited=<s> <tree> <cmd>`. A small gate hold's <cmd> starts `[small <n>] `.
 ll=$base/out/.locks.log
 tree=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
+# Ticket queue instead of one blocking flock per slot: a blocking flock waits on the slot it picked
+# even after another frees. Ticket = <class>.<ns>.<pid> (0 wave, 1 small, 2 rest); dead pids' tickets are dropped.
+cls=full ctag=
+if [ "$name" = gate ]; then
+  . "$root/tools/lock-class.sh" && cls=$(gate_class "$@") || exit 2
+  [ "${cls%% *}" = small ] && ctag="[$cls] "
+fi
+unset LOCK_CLASS LOCK_ENTRIES
+prio=2
+[ -n "$ctag" ] && prio=1
+[ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=
+queue=$base/out/.locks.queue/$name
+mkdir -p "$queue" || exit 2
+ticket=$queue/$prio.$(date +%s%N).$$
+: >"$ticket" || exit 2
+# the command drops the ticket once it holds a slot: a ticket still here at exit was never served
+left() {
+  [ -e "$ticket" ] || return 0
+  rm -f "$ticket"
+  kill "${reporter:-}" 2>/dev/null
+  printf 'left %s %s %s waited=%s %s %s%s\n' "$name" "$t0" "$(date +%s)" "$(($(date +%s) - t0))" "$tree" "$ctag" "$(echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+}
+trap 'left "$@"' EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
+# A ticket's content is its lane: local, remote (remote-only while buildbox is up) or both; empty
+# (just written, or an older locked.sh) counts in both lanes. Rank: class, then request time (aging: header).
+lane_head() {
+  local f b k best= bk= LC_ALL=C other=$([ "$1" = local ] && echo remote || echo local) old=$((($(date +%s) - ${LOCK_AGE_S:-3600}) * 1000000000))
+  for f in "$queue"/*; do
+    [ -e "$f" ] || continue
+    kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
+    [ "$(cat "$f" 2>/dev/null)" = "$other" ] && continue
+    b=${f##*/} k=${f##*/}
+    case $b in 2.*) b=${b#2.}; [ "${b%%.*}" -lt "$old" ] && k=1.$b ;; esac
+    if [ -z "$best" ] || [[ $k < $bk ]]; then best=$f bk=$k; fi
+  done
+  echo "$best"
+}
+
 (
   # killing the subshell alone orphans its sleep, which keeps the caller's cwd (a false holder to out-prune)
   trap 'kill "$s" 2>/dev/null; exit 0' TERM
@@ -236,7 +277,7 @@ while [ -z "$got" ]; do
     rt=; case $l in */.rbuild*) rt='[remote] ' ;; esac
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
       printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3"; shift 6; exec "$@"' \
-      "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$(echo "$*" | cut -c1-120)" "${cmd[@]}"
+      "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$ctag$(echo "$*" | cut -c1-120)" "${cmd[@]}"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }
   done
@@ -252,6 +293,6 @@ while [ -z "$got" ]; do
 done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
-  "$tree" "$(case $got in */.rbuild*) printf '[remote] ' ;; esac; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+  "$tree" "$(case $got in */.rbuild*) printf '[remote] ' ;; esac; printf '%s' "$ctag"; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
 rm -f "$got.$$.got"
 exit $rc

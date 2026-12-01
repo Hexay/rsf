@@ -30,6 +30,12 @@ pub fn creator(world: &World, v: Entity) -> Option<Entity> {
     world.get::<OwnerEntry>(v).and_then(|o| o.creator)
 }
 
+/// `creatorEntity = creator`, the rest of the entry kept (or the field defaults).
+pub fn set_creator(world: &mut World, v: Entity, creator: Option<Entity>) {
+    let o = world.get::<OwnerEntry>(v).copied().unwrap_or_default();
+    world.entity_mut(v).insert(OwnerEntry { creator, ..o });
+}
+
 /// port: BaseVehicle.SetupOwner — no `BaseGameMode` in ours: `Locked` always on (sent).
 /// `OwnerID` goes to the disk record (`ownerInfo`).
 #[crate::probe::hit]

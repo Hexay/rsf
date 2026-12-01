@@ -14,10 +14,10 @@ moderators = [
 ]
 console = false
 server = [
+    "+rsf.ai data/ai/prefabs-26139947.jsonl",
+    "+rsf.navmesh out/regress/gather8-mutate-live/window.navmesh",
+    "+rsf.rustnative /srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so",
     "+rsf.livestock data/ai/livestock-26139947.jsonl",
-    "+rsf.livestock.navmesh out/regress/gather8-mutate-live/window.navmesh",
-    "+rsf.livestock.native /srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so",
-    "+rsf.livestock.ai data/ai/prefabs-26139947.jsonl",
     "+rsf.livestock.live 1",
 ]
 

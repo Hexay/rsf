@@ -1,0 +1,58 @@
+# Sourced by tools/locked.sh (gate class, rule in its header) and tools/regress-run.sh. No side effects.
+LOCK_SMALL_MAX=12
+
+# regress_names <regress run args…>: how many entries the run names (0 = every entry).
+regress_names() {
+  local x n=0 skip=
+  for x in "$@"; do
+    if [ -n "$skip" ]; then skip=; continue; fi
+    case $x in
+      --accept | -j | --keep | --timeout | --quick | --canary) skip=1 ;;
+      -*) ;;
+      *) n=$((n + 1)) ;;
+    esac
+  done
+  echo "$n"
+}
+
+# command_entries <cmd…>: the entries a gate command replays, from ab-bytes.sh and `replay regress run|pin`
+# command lines (after nice/env prefixes); empty when unknown.
+command_entries() {
+  local c=("$@") x n=0 skip=
+  while :; do
+    case ${c[0]:-} in
+      nice) c=("${c[@]:1}"); [ "${c[0]:-}" = -n ] && c=("${c[@]:2}") ;;
+      env) c=("${c[@]:1}"); while [[ ${c[0]:-} == *=* ]]; do c=("${c[@]:1}"); done ;;
+      *) break ;;
+    esac
+  done
+  case ${c[0]:-} in
+    */ab-bytes.sh | ab-bytes.sh)
+      for x in "${c[@]:1}"; do
+        if [ -n "$skip" ]; then skip=; continue; fi
+        case $x in --seed) return ;; --out) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
+      done
+      [ "$n" -gt 2 ] && echo $((n - 2)) ;;
+    *replay*)
+      case ${c[1]:-}/${c[2]:-} in
+        regress/run) regress_names "${c[@]:3}" ;;
+        regress/pin) echo 1 ;;
+      esac ;;
+  esac
+}
+
+# gate_class <cmd…>: `small <n>` or `full`, from LOCK_CLASS/LOCK_ENTRIES or the command line; a declared
+# small over LOCK_SMALL_MAX entries (or without a count) fails with the reason on stderr.
+gate_class() {
+  local n=${LOCK_ENTRIES:-}
+  [ -n "$n" ] || n=$(command_entries "$@")
+  if [ "${LOCK_CLASS:-}" = small ] && ! { [ -n "$n" ] && [ "$n" -ge 1 ] && [ "$n" -le $LOCK_SMALL_MAX ]; }; then
+    echo "locked.sh: refused: LOCK_CLASS=small needs LOCK_ENTRIES of 1-$LOCK_SMALL_MAX (got '${n}')" >&2
+    return 2
+  fi
+  if [ "${LOCK_CLASS:-}" != full ] && [ -n "$n" ] && [ "$n" -ge 1 ] && [ "$n" -le $LOCK_SMALL_MAX ]; then
+    echo "small $n"
+  else
+    echo full
+  fi
+}
