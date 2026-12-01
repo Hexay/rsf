@@ -33,7 +33,7 @@ pub struct Persist {
     pub interval: f32,
     /// `server.savebackupcount`.
     pub backups: i32,
-    /// When `TimeSinceLastSave` was reset, sim seconds.
+    /// When `TimeSinceLastSave` (a `RealTimeSince`) was reset, realtime.
     pub last_save: f32,
     /// `WipeId` (kept from the loaded save, else `InitializeWipeId`) and the discovered specials.
     pub extra: SaveExtraData,
@@ -141,7 +141,7 @@ pub fn startup_save(cfg: &ServerConfig) -> Result<Option<SavFile>, crate::Error>
 /// port: SaveRestore.Save(string,bool)
 #[crate::probe::hit]
 pub fn save_now(world: &mut World) -> bool {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let Some(p) = world.get_resource_mut::<Persist>().map(|mut p| {
         p.last_save = now;
         p.clone()
@@ -167,7 +167,7 @@ pub fn save_now(world: &mut World) -> bool {
 /// port: SaveRestore.SaveRegularly — checked once a second (Housekeeping).
 #[crate::probe::hit]
 pub fn save_regularly(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let due = world
         .get_resource::<Persist>()
         .is_some_and(|p| p.path.is_some() && now - p.last_save >= p.interval);
