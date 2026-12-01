@@ -32,7 +32,8 @@ fn is_debugging(world: &World, e: Entity) -> bool {
         && !world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is("TravellingVendor"))
 }
 
-/// port: BaseMonoBehaviour.LogEntry — `msg` is the formatted `fmtString`, built only when it logs.
+/// port: BaseMonoBehaviour.LogEntry(EntryType,int,string) — and the `<T1..T3>` overloads: `msg` is
+/// the formatted `fmtString`, built only when it logs.
 #[crate::probe::hit]
 pub fn log_entry(world: &World, e: Entity, log: EntryType, level: i32, msg: &dyn Fn() -> String) {
     if is_debugging(world, e) || get_level(log) >= level {
