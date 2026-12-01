@@ -23,11 +23,7 @@ pub(super) fn enter(world: &mut World, e: Entity, h: &mut Ch47, s: State) {
             h.aim_override = true;
             super::crew::initiate_anger(world, e);
         }
-        State::Egress => {
-            h.aim_override = false;
-            h.brain.mip = egress_point(h);
-            h.move_target = h.brain.mip;
-        }
+        State::Egress => egress_enter(h),
         State::DropCrate => {
             super::crew::set_drop_door(world, e, true);
             h.aim_override = false;
@@ -43,12 +39,35 @@ pub(super) fn enter(world: &mut World, e: Entity, h: &mut Ch47, s: State) {
             h.brain.mip = z;
             h.move_target = z;
         }
-        State::Land => {
-            h.brain.mip = h.landing_target;
-            h.brain.landing_height = 15.0;
-        }
+        State::Land => land_enter(h),
     }
     h.brain.times[s.index()].in_state = 0.0;
+}
+
+/// port: CH47AIBrain.EgressState.StateEnter (before `base.StateEnter`, the caller's) — facing
+/// override off, the egress point as interest point and move target.
+#[crate::probe::hit]
+fn egress_enter(h: &mut Ch47) {
+    h.aim_override = false;
+    h.brain.mip = egress_point(h);
+    h.move_target = h.brain.mip;
+}
+
+/// port: CH47AIBrain.LandState.StateEnter (before `base.StateEnter`, the caller's)
+#[crate::probe::hit]
+fn land_enter(h: &mut Ch47) {
+    h.brain.mip = h.landing_target;
+    h.brain.landing_height = 15.0;
+}
+
+/// port: CH47AIBrain.LandState.StateLeave (before `base.StateLeave`, the caller's) — facing
+/// override off, altitude protection on, 30 m minimum hover.
+#[crate::probe::hit]
+fn land_leave(h: &mut Ch47) {
+    h.aim_override = false;
+    h.alt_protection = true;
+    h.hover_height = 30.0;
+    h.brain.landed_for = 0.0;
 }
 
 /// DropCrate's airfield branch: `selectedChinook = heli`, the selected zone's position.
@@ -83,12 +102,7 @@ pub(super) fn leave(world: &mut World, e: Entity, h: &mut Ch47, s: State) {
             super::crew::set_drop_door(world, e, false);
             h.brain.next_drop = time(world) + 60.0;
         }
-        State::Land => {
-            h.aim_override = false;
-            h.alt_protection = true;
-            h.hover_height = 30.0;
-            h.brain.landed_for = 0.0;
-        }
+        State::Land => land_leave(h),
         _ => {}
     }
     base_leave(world, h, s);
@@ -106,10 +120,7 @@ pub(super) fn think(world: &mut World, e: Entity, h: &mut Ch47, s: State, delta:
             orbit_think(h);
             tick(h, s, delta);
         }
-        State::Egress => {
-            tick(h, s, delta);
-            egress_think(world, e, h);
-        }
+        State::Egress => egress_think(world, e, h, delta),
         State::DropCrate => {
             tick(h, s, delta);
             if active_airfield_call(world)
@@ -144,9 +155,11 @@ fn orbit_think(h: &mut Ch47) {
     h.aim_dir = super::flight::direction_2d(target, h.pos);
 }
 
-/// EgressState.StateThink after its tick: climb 100 m off a landing zone first, then the egress
-/// point; past 300 s `DelayedKill` in 2 s.
-fn egress_think(world: &mut World, e: Entity, h: &mut Ch47) {
+/// port: CH47AIBrain.EgressState.StateThink — the base tick, then: climb 100 m off a landing zone
+/// first, then the egress point; past 300 s `DelayedKill` in 2 s.
+#[crate::probe::hit]
+fn egress_think(world: &mut World, e: Entity, h: &mut Ch47, delta: f32) {
+    tick(h, State::Egress, delta);
     if h.brain.killing {
         return;
     }

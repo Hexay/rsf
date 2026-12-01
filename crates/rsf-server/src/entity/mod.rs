@@ -81,6 +81,7 @@ pub mod player_life;
 pub mod player_lookup;
 pub mod player_misc;
 pub mod player_missions;
+pub mod rust_log;
 pub mod player_model;
 pub mod player_mount;
 pub mod position_net;

@@ -56,6 +56,7 @@ pub mod ram;
 pub mod ride;
 pub mod ride_misc_port;
 pub mod rng;
+pub mod seeker;
 pub mod shore;
 pub mod sub;
 pub mod terrain;
