@@ -93,7 +93,7 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
     let Some(team) = find(world, team_id).cloned() else {
         return;
     };
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let mut msg = PlayerTeam {
         team_id,
         team_leader: team.leader,

@@ -31,7 +31,7 @@ pub struct Explosive {
     pub creator: Option<Entity>,
     /// `Invoke(Explode, fuse)`: sim seconds.
     pub explode_at: Option<f32>,
-    /// `DudTimedExplosive.explodeTime` (the save's fuse time left).
+    /// `DudTimedExplosive.explodeTime`, realtime (the save's fuse time left).
     pub explode_time: f32,
     /// `Invoke(KillMessage, 1200)` of a dud.
     pub kill_at: Option<f32>,
@@ -138,11 +138,12 @@ fn random_timer_time(world: &mut World, f: &ExplosiveFields) -> f32 {
 #[crate::probe::hit]
 pub fn set_fuse(world: &mut World, e: Entity, fuse: f32) {
     let now = world.resource::<SimTime>().seconds();
+    let real = crate::sim::realtime(world);
     let dud = fields(world, e).is_some_and(|f| f.dud.is_some());
     if let Some(mut x) = world.get_mut::<Explosive>(e) {
         x.explode_at = Some(now + fuse);
         if dud {
-            x.explode_time = now + fuse;
+            x.explode_time = real + fuse;
             x.kill_at = None;
         }
     }
@@ -292,9 +293,8 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
         }));
     }
     if fields(world, e).is_some_and(|f| f.dud.is_some()) {
-        let now = world.resource::<SimTime>().seconds();
         msg.dud_explosive = Some(Box::new(DudExplosive {
-            fuse_time_left: x.explode_time - now,
+            fuse_time_left: x.explode_time - crate::sim::realtime(world),
         }));
     }
 }
