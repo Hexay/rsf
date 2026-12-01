@@ -46,11 +46,11 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     }
     // Bike.Save: `GetNetworkTime` (BaseVehicle: `FixedTime`), only `hasSidecar` (so saved non-zero).
     if let Some(b) = rec.bike.as_mut().filter(|b| b.time != 0.0) {
-        b.time = fixed_time(info.time);
+        b.time = fixed_time(info.game_time(world));
     }
     // BatteringRam.Save: `GetNetworkTime` (FixedTime), always.
     if let Some(r) = rec.battering_ram.as_mut() {
-        r.time = fixed_time(info.time);
+        r.time = fixed_time(info.game_time(world));
     }
     // InvisibleVendingMachine.Save: `nextOrderRefresh.LeftFrom`.
     if let Some(v) = rec.npc_vending_machine.as_mut() {
