@@ -6,6 +6,7 @@ version.workspace = true
 publish.workspace = true
 
 [dependencies]
+memmap2 = "0.9"
 rayon = "1.12"
 rsf-assets = { path = "../rsf-assets" }
 rsf-map = { path = "../rsf-map" }

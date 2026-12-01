@@ -162,7 +162,7 @@ fn vec(a: [f32; 3]) -> Vec3 {
     v3(a[0], a[1], a[2])
 }
 
-pub use codec::{mesh_hash, read_sidecar, write_sidecar};
+pub use codec::{entry_at, mesh_hash, read_sidecar, scan_sidecar, write_sidecar};
 
 mod codec {
     use super::{Bv4, vec};
@@ -236,6 +236,11 @@ mod codec {
     /// Attaches every entry whose hash matches its mesh; returns how many did and how many
     /// entries carried a tree.
     pub fn read_sidecar(bytes: &[u8], meshes: &[std::sync::Arc<TriMesh>]) -> Result<(usize, usize), String> {
+        scan_sidecar(bytes, meshes, |mesh, b, _| mesh.set_bv4(b))
+    }
+
+    /// [`read_sidecar`] calling `attach(mesh, tree, entry offset in bytes)` instead of attaching.
+    pub fn scan_sidecar(bytes: &[u8], meshes: &[std::sync::Arc<TriMesh>], mut attach: impl FnMut(&TriMesh, Bv4, usize) -> bool) -> Result<(usize, usize), String> {
         let body = bytes.strip_prefix(MAGIC.as_slice()).ok_or("not a bv4 sidecar")?;
         let mut r = Reader(body);
         let bad = || "truncated bv4 sidecar".to_string();
@@ -247,25 +252,35 @@ mod codec {
                 continue;
             }
             cooked += 1;
-            let [nn, init_data, nv, nt] = [(); 4].map(|_| r.u32());
-            let (nn, init_data, nv, nt) = (nn.ok_or_else(bad)? as usize, init_data.ok_or_else(bad)?, nv.ok_or_else(bad)? as usize, nt.ok_or_else(bad)? as usize);
-            let c: Vec<f32> = (0..6).map(|_| r.f32()).collect::<Option<_>>().ok_or_else(bad)?;
-            let nodes = r.u32s(nn).ok_or_else(bad)?;
-            let verts = r.u32s(nv * 3).ok_or_else(bad)?;
-            let tris = r.u32s(nt * 3).ok_or_else(bad)?;
-            let remap = r.u32s(nt).ok_or_else(bad)?;
+            let at = bytes.len() - r.0.len();
+            let b = entry(&mut r).ok_or_else(bad)?;
             let Some(mesh) = meshes.get(i).filter(|m| mesh_hash(m) == hash) else { continue };
-            let b = Bv4 {
-                nodes,
-                init_data,
-                min_coeff: vec([c[0], c[1], c[2]]),
-                max_coeff: vec([c[3], c[4], c[5]]),
-                vertices: verts.as_chunks::<3>().0.iter().map(|v| vec(v.map(f32::from_bits))).collect(),
-                triangles: tris.as_chunks::<3>().0.to_vec(),
-                remap,
-            };
-            attached += usize::from(mesh.set_bv4(b));
+            attached += usize::from(attach(mesh, b, at));
         }
         Ok((attached, cooked))
+    }
+
+    /// The tree of the entry [`scan_sidecar`] gave offset `at`.
+    pub fn entry_at(bytes: &[u8], at: usize) -> Option<Bv4> {
+        entry(&mut Reader(bytes.get(at..)?))
+    }
+
+    fn entry(r: &mut Reader) -> Option<Bv4> {
+        let [nn, init_data, nv, nt] = [(); 4].map(|_| r.u32());
+        let (nn, init_data, nv, nt) = (nn? as usize, init_data?, nv? as usize, nt? as usize);
+        let c: Vec<f32> = (0..6).map(|_| r.f32()).collect::<Option<_>>()?;
+        let nodes = r.u32s(nn)?;
+        let verts = r.u32s(nv * 3)?;
+        let tris = r.u32s(nt * 3)?;
+        let remap = r.u32s(nt)?;
+        Some(Bv4 {
+            nodes,
+            init_data,
+            min_coeff: vec([c[0], c[1], c[2]]),
+            max_coeff: vec([c[3], c[4], c[5]]),
+            vertices: verts.as_chunks::<3>().0.iter().map(|v| vec(v.map(f32::from_bits))).collect(),
+            triangles: tris.as_chunks::<3>().0.to_vec(),
+            remap,
+        })
     }
 }
