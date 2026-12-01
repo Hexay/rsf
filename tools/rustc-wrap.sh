@@ -15,7 +15,10 @@ case " $* " in
 *" --crate-name rsf_server "*)
     case ${RSF_RUSTC_SLOT:-} in
     "") RSF_RUSTC_SLOT=held REMOTE_SLOTS=0 LOCK_REMOTE_OK= LOCK_SAME_TREE=$PWD exec "$(dirname "$0")/locked.sh" build "$0" "$rustc" "$@" ;;
-    held) RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;;
+    held)
+        # a check (metadata only) peaks at 3.4 GB vs 12–14 GB (2026-12-01): slot yes, heavy no
+        case " $* " in *" --emit=dep-info,metadata "*) RSF_RUSTC_SLOT=heavy exec "$0" "$rustc" "$@" ;; esac
+        RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;;
     remote)
         l=${RSF_REMOTE_HEAVY:-$HOME/rsf-build/heavy.lock}
         # `<epoch> wait|got|done <tree>` lines: how long a heavy rustc queued (RSF_REMOTE_HEAVY_LOG)
