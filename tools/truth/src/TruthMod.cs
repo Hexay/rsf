@@ -131,6 +131,10 @@ namespace Rsf.Truth
             o.Run("powergridstages", PowergridDump.Stages);
             o.Run("powerlinespawns", PowergridDump.PowerlineSpawns);
             o.Run("monuments", MonumentDump.Monuments);
+            o.Run("monumenttags", WorldBoundsDump.MonumentTags);
+            o.Run("validbounds", WorldBoundsDump.ValidBoundsDump);
+            o.Run("prefabcomps", PrefabCompDump.PrefabComps);
+            o.Run("prefabattributes", PrefabCompDump.PrefabAttributes);
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
             o.Run("vending", VendingDump.Vending);
             o.Run("mapentities", MapEntityDump.MapEntities);
