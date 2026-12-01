@@ -19,6 +19,16 @@ Baseline (origin/master 6d6da1d97): covered 6239, verified 1981.
 | Vis.Buffer(Vector3,..) | building/vis.rs `buffer` (HandleIgnoreCollision mask) | building::vis::entities (behaviour: terrain bit off in ignore zones) |
 | PuzzleReset.TryDDrawAIZone | spawn_group/puzzle_tick.rs (server.drawpuzzleresets off) | PassesResetCheck |
 
+Also split out of the CH47 dispatchers (byte-neutral): CH47AIBrain.EgressState.StateEnter/StateThink,
+LandState.StateEnter/StateLeave, FixedUpdate (events/ch47/states.rs, flight.rs `brain_fixed_update`).
+
+Proof: ab-needed ALL (rsf-deploy linked). Full byte A/B vs c5fbeddb0 (out/queue/ab1, 232 entries):
+every output equal except coverage.json and det-spawns.jsonl's `site` line (entity/mod.rs:171→172,
+a `mod` line). Coverage gained in all 232: Vis.Buffer, LogEntry, GetLevel, BaseEntity.IsDebugging; in 1:
+MoveAlongSpline/MoveToNext/MoveToPrev. None dropped. No entry reaches GetEntity's callers, CH47 states,
+GetPlayerOrSleeper, TryGetDoorWriteBounds, seat_clipping_at or TryDDrawAIZone: those need vectors or
+scenarios to claim.
+
 ## Skipped (with reason)
 
 - PlayerLoot.AddContainer: ours' panel keeps a source, not a container list; a loot/panel.rs rewrite
