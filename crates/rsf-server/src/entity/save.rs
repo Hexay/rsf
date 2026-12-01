@@ -37,6 +37,21 @@ impl SaveInfo {
             for_disk: true,
         }
     }
+
+    /// `cachedTime.Time`: vanilla's `Time.time` at the save. `time` is `SimTime`'s, which lockstep
+    /// counts from boot, not from its start frame (`determinism::start::time`).
+    pub fn game_time(self, world: &World) -> f32 {
+        let Some(s) = world.get_resource::<crate::determinism::start::StartFrame>() else { return self.time };
+        if self.frame == world.resource::<SimTime>().frame {
+            return crate::determinism::start::time(world);
+        }
+        (self.frame.saturating_sub(s.frame) as f64 * s.dt) as f32
+    }
+
+    /// `cachedTime.RealTimeSinceStartup`, as [`Self::game_time`].
+    pub fn real_time(self, world: &World) -> f32 {
+        crate::sim::real_time(world, self.game_time(world))
+    }
 }
 
 /// The whole `Save` chain for one networkable as `info.for_connection` sees it, or its disk form

@@ -36,7 +36,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let f = state(world, e);
     msg.loot_container = running(world, e).map(|c| {
         Box::new(ProtoLootContainer {
-            countdown_time_remaining: c.left(info.time),
+            countdown_time_remaining: c.left(info.game_time(world)),
             refreshes_until_full_spawn: f.refreshes_until_full,
             opened_since_full_spawn: f.opened_since_full,
         })
