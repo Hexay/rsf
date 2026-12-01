@@ -12,7 +12,6 @@ use crate::deployable::ctx;
 use crate::entity::Transform;
 use crate::entity::invoke::Invoke;
 use crate::rand;
-use crate::sim::SimTime;
 
 const SITE: &str = "SurveyCharge.Explode";
 /// `GetGroundInfo(pos, out hit, 0.3f, 8388608)`: Terrain only.
@@ -50,7 +49,7 @@ pub fn explode(world: &mut World, e: Entity) {
         return;
     }
     let cell = get_or_create(world, [pos.x, pos.y, pos.z]);
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let Some(mut deps) = world.get_resource_mut::<ResourceDeposits>() else { return };
     let Some(d) = deps.0.get_mut(&cell) else { return };
     if !survey::take_survey(d, now) {
