@@ -4,15 +4,10 @@
 # usage: tools/regress-run.sh [regress run args…]
 set -u
 bin=${CARGO_TARGET_DIR:-target}/sim/replay
-names=0 writes= skip=
+. "$(dirname "$0")/lock-class.sh"
+names=$(regress_names "$@") writes=
 for x in "$@"; do
-  if [ -n "$skip" ]; then skip=; continue; fi
-  case $x in
-    --update | --accept) writes=1; [ "$x" = --accept ] && skip=1 ;;
-    -j | --keep | --timeout | --quick | --canary) skip=1 ;;
-    -*) ;;
-    *) names=$((names + 1)) ;;
-  esac
+  case $x in --update | --accept) writes=1 ;; esac
 done
 if [ "$names" -ge 1 ] && [ "$names" -le 10 ] && [ -z "$writes" ]; then
   # a concurrent run's prune keeps our dirs while this shell lives (tools/replay/src/regress/lease.rs)

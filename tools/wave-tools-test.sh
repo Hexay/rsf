@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, replay-at, ab-bytes, out-prune, prepush --dry) on a toy
+# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, replay-at, ab-bytes, out-prune, prepush --dry, lock order, gate classes) on a toy
 # repo with stub porttags/locked.sh; no real build, lock or out/ touched (~10 s).
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
@@ -217,7 +217,7 @@ check "prepush: cargo stage = one locked.sh build hold over the touched set" 0 \
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock
 rm -rf "${m:?}" "$m"-w? && mkdir -p "$m/tools" "$m/out" || exit 2
-cp "$wt/tools/locked.sh" "$wt/tools/disk-guard.sh" "$wt/tools/out-prune.sh" "$wt/tools/rm-out.sh" "$wt/tools/out-census.sh" "$m/tools/"
+cp "$wt/tools/locked.sh" "$wt/tools/lock-class.sh" "$wt/tools/disk-guard.sh" "$wt/tools/out-prune.sh" "$wt/tools/rm-out.sh" "$wt/tools/out-census.sh" "$m/tools/"
 git -C "$m" init -q -b master && git -C "$m" config user.email t@t && git -C "$m" config user.name t
 git -C "$m" add tools && git -C "$m" commit -q -m base
 for w in p s n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
@@ -295,4 +295,6 @@ check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 
 
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
+. "$wt/tools/lock-order-test.sh"
+. "$wt/tools/gate-class-test.sh"
 exit $bad

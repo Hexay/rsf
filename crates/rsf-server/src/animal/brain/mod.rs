@@ -418,6 +418,11 @@ pub fn frame(world: &mut World) {
         queue::run_list(world, critter, |world, e| {
             // draws keyed per animal, as RandTap tags vanilla's Gen2 calls
             let uid = world.get::<Networkable>(e).map(|n| n.id.0);
+            if world.get::<Brain>(e).is_none()
+                && let Some(ran) = livestock::run_job(world, &ai, &grids, e, now)
+            {
+                return ran;
+            }
             let rec = match uid.map_or(restore::Due::Run, |u| restore::take(world, u, now)) {
                 restore::Due::Wait => {
                     trace::record(world, e);
@@ -432,6 +437,7 @@ pub fn frame(world: &mut World) {
             queued
         });
     }
+    livestock::ran_queue(world, now);
     trace::flush(world);
     if let Some(l) = layers {
         world.insert_resource(l);

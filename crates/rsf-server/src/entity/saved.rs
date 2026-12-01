@@ -216,8 +216,8 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
     if super::regroup::prefab_global_broadcast(info) {
         ent.insert(super::groups::GlobalBroadcast);
     }
-    if super::colliders::root_body(info) {
-        ent.insert(super::colliders::RootBody);
+    if super::collider_bodies::root_rigidbody(info) {
+        ent.insert(super::colliders::RootBody { compound: super::colliders::root_body(info) });
     }
     if info.is("StorageContainer") || info.fields.base.container_io.is_some() || info.is("MiningQuarry") {
         ent.insert(Disk(Box::new(disk.clone())));
