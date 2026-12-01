@@ -20,6 +20,11 @@ fn body(w: &World, e: Entity) -> Option<Body> {
 
 fn with_body(w: &mut World, e: Entity, put: impl FnOnce(&mut Body)) -> Result<(), String> {
     let mut en = w.get_mut::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).ok_or("not a modular car")?;
+    // a vector's keys set the whole body: a live-built one (the pre world's spawn) is not its start
+    if en.0.car.live_body {
+        en.0.car.body = Body::default();
+        en.0.car.live_body = false;
+    }
     put(&mut en.0.car.body);
     en.0.car.synced_tick = 0;
     Ok(())

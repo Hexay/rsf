@@ -26,12 +26,25 @@ fn car_mut(world: &mut World, e: Entity) -> Option<Mut<'_, Engine>> {
     world.get_mut::<Engine>(e).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar)
 }
 
+/// A body path failed: a vector's is an unported path (panics); a live server's body is dropped, so the car carries on
+/// as it did before live bodies (car_body_live).
+pub fn failed(world: &mut World, car: Entity, why: &str) {
+    let Some(mut en) = car_mut(world, car) else { return };
+    if !en.0.car.live_body {
+        unimplemented!("{why}")
+    }
+    tracing::debug!("car body dropped: {why}");
+    en.0.car.body = Body::default();
+    en.0.car.live_body = false;
+    en.0.car.synced_tick = 0;
+}
+
 /// `car`'s body as it stands, no sync.
 pub fn car_body(world: &World, e: Entity) -> Option<&Body> {
     car(world, e).map(|c| &c.body)
 }
 
-fn chain(world: &World, e: Entity) -> Vec<Trs> {
+pub(crate) fn chain(world: &World, e: Entity) -> Vec<Trs> {
     entity_chain(world, e).into_iter().map(|l| Trs { position: l.position, rotation: l.rotation, scale: l.scale }).collect()
 }
 
@@ -71,8 +84,9 @@ pub fn mark_all_synced(world: &mut World) {
 pub fn conditional_off(world: &mut World, car: Entity, module: Entity, k: usize) {
     let Some(id) = world.get::<Networkable>(module).map(|n| n.id.0) else { return };
     let Some(mut en) = car_mut(world, car) else { return };
-    if let Err(why) = en.0.car.body.remove_conditional_shapes(id, k as u32) {
-        unimplemented!("{why}")
+    let removed = en.0.car.body.remove_conditional_shapes(id, k as u32);
+    if let Err(why) = removed {
+        failed(world, car, &why);
     }
 }
 
@@ -99,7 +113,7 @@ pub fn conditional_on(world: &mut World, car: Entity, module: Entity, k: usize, 
         Ok(None)
     };
     if let Err(why) = body.attach_conditional_shapes(id, k as u32, active, place) {
-        unimplemented!("{why}")
+        return failed(world, car, &why);
     }
     if let Some(mut en) = car_mut(world, car) {
         en.0.car.body = body;

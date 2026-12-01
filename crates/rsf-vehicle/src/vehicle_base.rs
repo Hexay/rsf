@@ -149,6 +149,29 @@ pub fn set_com(env: &mut dyn ModularBaseEnv, ent: u64, real_local_com: &mut V3, 
     env.set_center_of_mass(ent, [c[0] * multiplier[0], c[1] * multiplier[1], c[2] * multiplier[2]]);
 }
 
+/// port: BaseModularVehicle.AddMass(Single,Vector3,Vector3) — server side: the `(mass, com)` its SetMass then SetCOM
+/// take, from `TotalMass`, `realLocalCOM` and `local` = `transform.InverseTransformPoint(moduleWorldPos)`. The first
+/// mass (TotalMass 0) sets both outright.
+pub fn add_mass(total_mass: f32, real_local_com: V3, module_mass: f32, module_com: V3, local: V3) -> (f32, V3) {
+    let v = [local[0] + module_com[0], local[1] + module_com[1], local[2] + module_com[2]];
+    if total_mass == 0.0 {
+        return (module_mass, v);
+    }
+    let num = total_mass + module_mass;
+    let (a, b) = (total_mass / num, module_mass / num);
+    let c = real_local_com;
+    (num, [c[0] * a + v[0] * b, c[1] * a + v[1] * b, c[2] * a + v[2] * b])
+}
+
+/// port: BaseModularVehicle.RemoveMass(Single,Vector3,Vector3) — as `add_mass`.
+pub fn remove_mass(total_mass: f32, real_local_com: V3, module_mass: f32, module_com: V3, local: V3) -> (f32, V3) {
+    let num = total_mass - module_mass;
+    let v = [local[0] + module_com[0], local[1] + module_com[1], local[2] + module_com[2]];
+    let (k, d) = (module_mass / total_mass, num / total_mass);
+    let c = real_local_com;
+    (num, [(c[0] - v[0] * k) / d, (c[1] - v[1] * k) / d, (c[2] - v[2] * k) / d])
+}
+
 /// port: BaseModularVehicle.RefreshModulesExcept(BaseVehicleModule)
 pub fn refresh_modules_except(env: &mut dyn ModularBaseEnv, ent: u64, ignored: Option<u64>) {
     for m in env.attached_modules(ent) {

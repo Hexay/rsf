@@ -1,6 +1,7 @@
 //! A car module's `ConditionalObject`s (docs/server/VEHICLES.md § Module conditionals): which of
 //! its colliders stand, from its socket, its neighbours, its health and the car's lock.
 
+pub mod body_data;
 pub mod camper;
 pub mod data;
 
