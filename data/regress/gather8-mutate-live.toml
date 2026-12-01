@@ -13,6 +13,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 server = [
     "+rsf.ai data/ai/prefabs-26139947.jsonl",
     "+rsf.navmesh out/regress/gather8-mutate-live/window.navmesh",
