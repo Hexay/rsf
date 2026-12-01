@@ -108,6 +108,14 @@ pub fn arg_entity_id(args: &Args, i: usize, def: u64) -> u64 {
     args.uint64(i, def)
 }
 
+/// port: UnityEngine.ArgEx.GetPlayerOrSleeper — `GetString(i)` is "" past the end, never null, so a
+/// missing argument still searches (and "" prefixes every name).
+#[crate::probe::hit]
+pub fn arg_player_or_sleeper(world: &mut World, args: &Args, i: usize) -> Option<Entity> {
+    let s = args.get(i).to_owned();
+    crate::admin::find_awake_or_sleeping(world, &s)
+}
+
 /// port: UnityEngine.ArgEx.GetItemID — `GetUInt64(i, def)` as an item id.
 #[crate::probe::hit]
 pub fn arg_item_id(args: &Args, i: usize, def: u64) -> u64 {

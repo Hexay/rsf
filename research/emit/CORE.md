@@ -144,8 +144,16 @@ fix-contactsclock does the same for the RelationshipManager (`notify/contacts*`)
 Left alone:
 
 - Dormant: `GetNetworkTime` has no caller.
-- Open: the loot countdowns (`RespawnableLootFridge.StartLootRefreshCountdown`,
-  `LootContainer.StartLootRefreshCountdown`, `.GetLootCountdownTimeRemaining`). Their stamps share
-  `SaveInfo.time`'s domain (`fridge_disk`, `refresh` `left(info.time)`), which needs its own pass.
-- Open, a `realtimeSinceStartup` site: `TreeEntity.DoBirds` (`gather/tree.rs`) reads `SimTime`
-  where vanilla reads `Time.realtimeSinceStartup` (IL, not `Time.time`).
+
+fix-clocks (2026-12-01) closes those two and sweeps the rest (research/clocks-handover.md):
+
+- `SaveInfo::game_time` / `::real_time` are `cachedTime.Time` / `.RealTimeSinceStartup`:
+  `SaveInfo.time` stays `SimTime`'s, and lockstep maps it by frame. The loot countdowns stamp and
+  read `Time.time` (`loot/refresh.rs`, `loot/fridge.rs`) and save against `game_time`
+  (`tests/server/unit/loot_countdown_clock.rs`); the recorded-countdown paths stay on the pins' clock.
+- `TreeEntity.DoBirds` reads `sim::realtime`; a window's standing `nextBirdTime` lands on it.
+- Every other ported vanilla read of `realtimeSinceStartup` that read `SimTime` now reads
+  `sim::realtime`, and a few `TimeSince` sites read `start::time` (handover § Sites).
+- Still open: `SaveInfo.time` on the wire (`baseEntity.time`, `mortarCooldown`, train/crane time)
+  and `persist::clocks`' `LoadedAt`, the antihack violation stamps, `BasePlayer.lastWoundedStartTime`
+  (shares `wounding.started` with `secondsSinceWoundedStarted`).

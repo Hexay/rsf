@@ -39,8 +39,9 @@ pub fn wants_fire(world: &mut World, player: Entity, e: Entity) {
     fire(world, e, player, force);
     set_reload_progress(world, e, 0.0);
     let now = world.resource::<SimTime>().seconds();
+    let time = crate::determinism::start::time(world);
     if let Some(mut c) = world.get_mut::<Catapult>(e) {
-        c.last_fire = Some(now);
+        c.last_fire = Some(time);
         c.zero_at = Some(now + 0.5);
     }
     if let Some(fx) = firing_effect(world, e) {

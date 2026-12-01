@@ -12,7 +12,6 @@ use crate::entity::invoke::{Invoke, cancel, schedule};
 use crate::entity::network::send_network_update_immediate;
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::{NetworkDirty, Transform};
-use crate::sim::SimTime;
 use crate::truth::StringPool;
 
 /// `BaseEntity.Flags.Open`.
@@ -28,8 +27,9 @@ fn rpc(world: &mut World, e: Entity, name: &str) {
     rpc_to_group(world, e, id, Vec::new());
 }
 
+/// `lastFillTime`'s clock.
 fn now(world: &World) -> f32 {
-    world.resource::<SimTime>().seconds()
+    crate::sim::realtime(world)
 }
 
 fn last_fill(world: &World, e: Entity) -> f32 {

@@ -9,7 +9,6 @@ use crate::config::ServerConfig;
 use crate::entity::groups::SubscriberIndex;
 use crate::entity::player::Player;
 use crate::entity::save::SaveInfo;
-use crate::sim::SimTime;
 
 fn viewer_userid(world: &World, info: SaveInfo) -> u64 {
     world
@@ -56,7 +55,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 /// when due for the cupboards about to send an update. Runs before the Network schedule sends.
 pub fn refresh_protected_minutes(world: &mut World) {
     world.get_resource_or_init::<crate::entity::msg_pool::MessagePools>();
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let due: Vec<Entity> = crate::entity::net_cached::with_query::<(Entity, &Privilege), With<crate::entity::NetworkDirty>, _>(world, |q, w| {
         q.iter(w).filter(|(_, p)| now >= p.next_protected_calc).map(|(e, _)| e).collect()
     });

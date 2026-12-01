@@ -62,12 +62,18 @@ pub fn fixed_update(world: &mut World) {
 fn step(world: &mut World, e: Entity, h: &mut Ch47) {
     let pinned = super::pins::take(world, e, h);
     let forces = vehicle_fixed_update(world, e, h);
-    super::brain::think(world, e, h, FIXED_DT);
+    brain_fixed_update(world, e, h);
     if pinned {
         super::pins::advance(world, e, h);
     } else {
         super::body::integrate(world, h, &forces);
     }
+}
+
+/// port: CH47AIBrain.FixedUpdate — `Think(Time.fixedDeltaTime)` on the server's brain.
+#[crate::probe::hit]
+fn brain_fixed_update(world: &mut World, e: Entity, h: &mut Ch47) {
+    super::brain::think(world, e, h, FIXED_DT);
 }
 
 /// port: CH47HelicopterAIController.VehicleFixedUpdate (with BaseHelicopter's and BaseVehicle's)

@@ -86,7 +86,7 @@ pub struct Clans {
     pub convars: ClanConvars,
     /// The `HandleEvents` invoke's next run, sim seconds.
     next_events: f32,
-    /// `_leaderboardCache` and when it was read, sim seconds.
+    /// `_leaderboardCache` and when it was read, realtime.
     pub leaderboard: Option<(Vec<model::LeaderboardEntry>, f32)>,
     /// The invokes' jitter; private, not `SimRng` (see docs/server/CLANS.md § Determinism).
     jitter: crate::rand::unity::UnityRandom,
@@ -141,7 +141,7 @@ pub fn init(world: &mut World) {
 pub fn now(world: &World) -> Now {
     let sim = world.resource::<SimTime>().seconds();
     let unix = world.get_resource::<crate::persist::Persist>().map_or_else(wall_clock, |p| p.epoch0 + f64::from(sim));
-    Now { ms: (unix * 1000.0) as i64, sim }
+    Now { ms: (unix * 1000.0) as i64, real: crate::sim::realtime(world) }
 }
 
 fn wall_clock() -> f64 {

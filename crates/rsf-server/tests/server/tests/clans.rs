@@ -21,7 +21,7 @@ const B: u64 = 76561198000000012;
 const C: u64 = 76561198000000013;
 
 fn at(ms: i64) -> Now {
-    Now { ms, sim: 0.0 }
+    Now { ms, real: 0.0 }
 }
 
 fn backend() -> Backend {

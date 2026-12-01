@@ -45,6 +45,7 @@ absent = [
     "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "rpc server_togglebroadcasting missing update @ megaphone.weapon: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc requestanimalstats missing update @ lamb: -",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",

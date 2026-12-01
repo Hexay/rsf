@@ -157,7 +157,9 @@ pub(crate) fn setup_ai(world: &mut World, boat: Entity) {
     let Some(ai) = ai_of(world, boat) else { return };
     let info = world.get::<crate::entity::Networkable>(ai).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
     let Some((scientist, fields)) = info.and_then(|i| Some((i.fields.npc.boat_scientist.clone(), i.fields.npc.boat_ai?))) else { return };
-    let scientist = scientist.and_then(|p| world.resource::<Prefabs>().id_of(&p));
+    // SpawnScientist's `_scientistPrefab.GetEntity().Is<HumanNPC>()` gate, settled once: the ref is fixed.
+    let prefabs = world.resource::<Prefabs>();
+    let scientist = scientist.filter(|p| prefabs.get_entity(p).is_some_and(|e| e.is("HumanNPC"))).and_then(|p| prefabs.id_of(&p));
     world.entity_mut(ai).insert(BoatAi { boat, scientist });
     world.entity_mut(boat).insert(boat_ai::Brain::new(ai, fields));
     let id = world.get::<crate::entity::Networkable>(ai).map_or(0, |n| n.id.0);

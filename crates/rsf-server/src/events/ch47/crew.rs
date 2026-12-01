@@ -61,7 +61,9 @@ fn spawn_passenger(world: &mut World, e: Entity, spawn_pos: PVec3) {
 fn spawn_internal(world: &mut World, e: Entity, at: PVec3, which: Passenger) {
     let p = super::data::params(world, e);
     let path = if which == Passenger::Scientist { p.scientist } else { p.dismountable };
-    let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(&path) else { return };
+    // TODO(exact): the BaseNPC2 branch (a non-HumanNPC prefab) isn't ported.
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let Some(prefab) = prefabs.get_entity(&path).filter(|e| e.is("HumanNPC")).and_then(|_| prefabs.id_of(&path)) else { return };
     let Some(npc) = crate::spawn_group::create_spawned(world, prefab, at.into()) else { return };
     if let Some(seat) = ideal_seat(world, e, at) {
         crate::vehicle::npc_mount::attempt_mount_unchecked(world, npc, seat);

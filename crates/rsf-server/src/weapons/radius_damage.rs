@@ -83,6 +83,17 @@ pub fn radius_damage(world: &mut World, p: &RadiusDamage) {
     }
 }
 
+/// `IBoatBuildingPiece`'s implementors.
+const BOAT_PIECES: [&str; 6] = ["Anchor", "Plank", "Sail", "SmallEngine", "SmallRamp", "SteeringWheel"];
+
+/// port: DamageUtil.ShouldSingleHitSharedParentEntity — a boat block or piece on a PlayerBoat.
+#[crate::probe::hit]
+pub fn should_single_hit_shared_parent_entity(world: &World, hit: Entity, parent: Option<Entity>) -> bool {
+    use crate::deployable::ctx::is;
+    let Some(parent) = parent else { return false };
+    is(world, parent, "PlayerBoat") && (is(world, hit, "BoatBuildingBlock") || BOAT_PIECES.iter().any(|c| is(world, hit, c)))
+}
+
 /// `GamePhysics.LineOfSight(target.CenterPoint(), pos, …, target)`.
 fn extended_line_of_sight(world: &World, t: Entity, pos: PVec3) -> bool {
     let me = world.get::<Networkable>(t).map(|n| owner(n.id));
