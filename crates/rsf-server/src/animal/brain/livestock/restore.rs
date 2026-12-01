@@ -109,7 +109,12 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
     if agent.as_ref().is_some_and(|g| g.current_poly() == 0) {
         tracing::debug!(target: "rsf_server::validate", "livestock {id}: no navmesh within 10 m of its pose; its agent can't move (the window's navmesh lacks that tile)");
     }
-    let sight = Sight { params: gen2.sight.clone(), ..Sight::default() };
+    let mut sight = Sight { params: gen2.sight.clone(), ..Sight::default() };
+    // the mark's SenseComponent clock (nextRefreshTime, LastTickTime), as brain/restore.rs `seed`
+    if let Some([next, last]) = start.last.get("sense").and_then(Value::as_array).and_then(|s| Some([s.first()?.as_u64()?, s.get(1)?.as_u64()?])) {
+        sight.next_refresh = f64::from_bits(next);
+        sight.last_tick = Some(f64::from_bits(last));
+    }
     let parts = Parts {
         senses: gen2.senses.clone(),
         detect: gen2.detect.clone(),

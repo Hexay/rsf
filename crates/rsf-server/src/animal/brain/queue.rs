@@ -54,8 +54,7 @@ impl Queues {
     }
 }
 
-/// port: FSMComponent.SetFsmActive — `true`: brain `e` joins its queue.
-/// TODO(exact): Livestock FSMs (defaultWorkQueue) still tick in livestock::frame, before this queue.
+/// port: FSMComponent.SetFsmActive — `true`: brain `e` joins its queue (live livestock: `livestock::install`).
 #[crate::probe::hit]
 pub(super) fn activate(world: &mut World, e: Entity, critter: bool) {
     super::pass_mut(world).queues.of(critter).add(e);
