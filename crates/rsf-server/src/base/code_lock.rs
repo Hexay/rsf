@@ -211,7 +211,7 @@ fn unlock_with_code(world: &mut World, player: Entity, l: Entity, r: &mut NetRea
     };
     let (is_guest, is_code) = (text == c.guest_code, text == c.code);
     let f = fields(world, l).unwrap_or_default();
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     if !is_code && !(c.has_guest_code && is_guest) {
         let reset = c.last_wrong_time.is_none_or(|t| now > t + 60.0);
         let wrong = if reset { 0 } else { c.wrong_codes };

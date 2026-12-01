@@ -55,6 +55,7 @@ pub(crate) fn destroy_on_client(world: &mut World, e: Entity, conn: ConnId) {
     world
         .resource_mut::<Outbox>()
         .send_payload(conn, &msg, SendInfo::RELIABLE);
+    crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Network, 2, &|| "EntityDestroy".into());
 }
 
 /// port: BasePlayer.SendEntitySnapshotsWithChildren for one pair — the entity, then each child

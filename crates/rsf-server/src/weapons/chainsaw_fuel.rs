@@ -9,7 +9,6 @@ use crate::entity::network::send_network_update_immediate;
 use crate::entity::{NetId, NetIndex};
 use crate::guns::ammo::{amount_of, find_items_by_itemid, use_item};
 use crate::item::moves::{MAIN, MoveOpts, Moving};
-use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 
 fn set_ammo(world: &mut World, w: Entity, n: i32) {
@@ -35,7 +34,7 @@ pub(super) fn mark_item_dirty(world: &mut World, w: Entity) {
 
 /// `DoReload`'s window: `reloadDuration` × [0.25, 2] after the client's last `Reload` signal.
 fn in_reload_window(world: &World, w: Entity, reload_duration: f32) -> bool {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let since = world.get::<Chainsaw>(w).map_or(now, |s| now - s.last_reload_signal);
     since >= reload_duration * 0.25 && since <= reload_duration * 2.0
 }

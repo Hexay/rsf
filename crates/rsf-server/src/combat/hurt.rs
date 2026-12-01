@@ -266,6 +266,8 @@ pub fn base_hurt(
     if !world.get::<crate::entity::Networkable>(e).is_some_and(|n| crate::animal::puppet::is_puppet(world, n.id.0)) {
         world.entity_mut(e).insert(NetworkDirty);
     }
+    let left = health(world, e);
+    crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Combat, 2, &|| format!("hurt {}/{total} - {left} health left", info.damage_types.majority()));
     let last_damage = info.damage_types.majority();
     let attacker = info.initiator.filter(|a| world.get_entity(*a).is_ok());
     let now = crate::determinism::start::time(world);

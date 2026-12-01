@@ -12,7 +12,6 @@ use crate::entity::bounds::position;
 use crate::entity::player::Player;
 use crate::entity::{NetworkDirty, Networkable};
 use crate::entity::save::SaveInfo;
-use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::base_fields::BagFields;
 
@@ -48,7 +47,7 @@ pub fn fields(world: &World, e: Entity) -> Option<BagFields> {
 }
 
 fn now(world: &World) -> f32 {
-    world.resource::<SimTime>().seconds()
+    crate::sim::realtime(world)
 }
 
 /// port: SleepingBag.EvaluatedSecondsBetweenReuses (the additions are 0)

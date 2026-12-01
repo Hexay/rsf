@@ -3,13 +3,12 @@
 
 use bevy_ecs::prelude::*;
 
-use super::{active_players, conn_of, find_awake_or_sleeping};
+use super::{active_players, conn_of};
 use crate::conn::chat::chat_add;
 use crate::console::Arg;
 use crate::console::text::format_seconds_long;
 use crate::entity::NetworkDirty;
 use crate::entity::player::{Player, flags};
-use crate::sim::SimTime;
 
 /// `PlayerState.chatMuted` / `chatMuteExpiryTimestamp` (Epoch seconds, 0 = permanent) and
 /// `BasePlayer.nextMuteCheckTime` (sim seconds).
@@ -32,8 +31,7 @@ fn set_muted(world: &mut World, e: Entity, muted: bool, expiry: f64) {
 
 /// `Arg.GetPlayerOrSleeper(0)` with a connection (so a sleeper is "Player not found" too).
 fn target(world: &mut World, arg: &Arg) -> Option<Entity> {
-    let s = arg.args.0.first()?.clone();
-    find_awake_or_sleeping(world, &s).filter(|&e| conn_of(world, e).is_some())
+    crate::entity::ext_port::arg_player_or_sleeper(world, &arg.args, 0).filter(|&e| conn_of(world, e).is_some())
 }
 
 /// port: ConVar.Admin.mute — `GetTimestamp(1, 0)`: an expiry, or 0 for permanent.
@@ -89,7 +87,7 @@ pub fn mutelist(world: &mut World, _: &Arg) -> String {
 /// a passed expiry unmutes with "You have been unmuted".
 #[crate::probe::hit]
 pub fn update_player_mutes(world: &mut World) {
-    let t = world.resource::<SimTime>().seconds();
+    let t = crate::sim::realtime(world);
     let now = crate::users::now(world) as f64;
     for e in active_players(world) {
         if !world.get::<Player>(e).is_some_and(|p| p.has(flags::CHAT_MUTE)) {

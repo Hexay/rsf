@@ -29,7 +29,7 @@ const FIREBALL_MASK: i32 = 1_084_293_377;
 pub fn flame_tick(world: &mut World, w: Entity, at: f32) {
     let next = at + TICK_RATE - world.resource::<SimTime>().seconds();
     schedule(world, w, Invoke::FlameTick, next);
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let Some(mut s) = world.get_mut::<FlameThrower>(w) else { return };
     let dt = now - s.last_flame_tick;
     s.last_flame_tick = now;

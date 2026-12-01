@@ -178,10 +178,26 @@ fn passes_reset_check(world: &mut World, cfg: &Cfg) -> bool {
         return true;
     }
     if cfg.check_aiz {
-        return crate::npc::brain::zone_sleeping_at(world, [cfg.position.x, cfg.position.y, cfg.position.z]);
+        let sleeping = crate::npc::brain::zone_sleeping_at(world, [cfg.position.x, cfg.position.y, cfg.position.z]);
+        if !sleeping {
+            try_ddraw_ai_zone();
+        }
+        return sleeping;
     }
     let origin = cfg.origin.unwrap_or(cfg.position);
     !any_players_within(world, origin, cfg.radius, cfg.min_height, false)
+}
+
+/// `server.drawpuzzleresets` (default off; not settable here).
+const DRAW_PUZZLE_RESETS: bool = false;
+
+/// port: PuzzleReset.TryDDrawAIZone — only with `server.drawpuzzleresets`.
+#[crate::probe::hit]
+fn try_ddraw_ai_zone() {
+    if !DRAW_PUZZLE_RESETS {
+        return;
+    }
+    // TODO(exact): the two DDraw boxes to admins inside the AI zone's first wake trigger.
 }
 
 fn is_npc_prefab(prefabs: &Prefabs, id: u32) -> bool {

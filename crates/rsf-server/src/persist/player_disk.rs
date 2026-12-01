@@ -24,24 +24,25 @@ use crate::item::save::{load_item, save_item};
 use crate::truth::ItemDefinitions;
 
 /// A loaded player's `BasePlayer.Load` (fromDisk) timers: `timeUntilLoadingExpires` (a
-/// `RealTimeUntil`) and `mortarCooldown` (a `TimeUntil`), as sim times; saved as what is left of them.
+/// `RealTimeUntil`) and `mortarCooldown` (a `TimeUntil`), as targets on realtime and `Time.time`;
+/// saved as what is left of them.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LoadedTimers {
     pub loading_until: f32,
     pub mortar_until: f32,
-    /// The saved `loadingTimeout` and the sim time it loaded at (`clocks::save_clock`).
+    /// The saved `loadingTimeout` and the sim time it loaded at (`clocks::save_clock`'s key).
     pub loading_left: f32,
     pub loaded_at: f32,
 }
 
 impl LoadedTimers {
     pub fn of(world: &World, bp: &BasePlayer) -> Self {
-        let now = world.resource::<crate::sim::SimTime>().seconds();
+        let time = crate::determinism::start::time(world);
         Self {
-            loading_until: crate::sim::real_time(world, now) + bp.loading_timeout,
-            mortar_until: now + bp.mortar_cooldown,
+            loading_until: crate::sim::realtime(world) + bp.loading_timeout,
+            mortar_until: time + bp.mortar_cooldown,
             loading_left: bp.loading_timeout,
-            loaded_at: now,
+            loaded_at: world.resource::<crate::sim::SimTime>().seconds(),
         }
     }
 
@@ -55,8 +56,8 @@ impl LoadedTimers {
         let now = save_clock::loading_now(world, id, userid, info.time);
         bp.loading_timeout = target
             .zip(now)
-            .map_or_else(|| self.loading_until - crate::sim::real_time(world, info.time), |(t, n)| t - n);
-        bp.mortar_cooldown = self.mortar_until - info.time;
+            .map_or_else(|| self.loading_until - info.real_time(world), |(t, n)| t - n);
+        bp.mortar_cooldown = self.mortar_until - info.game_time(world);
     }
 }
 
@@ -94,7 +95,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     // A player of this run never sets `timeUntilLoadingExpires`: still `default`, 0.
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     let rt = save_clock::loading_now(world, id, p.userid, info.time);
-    bp.loading_timeout = -rt.unwrap_or_else(|| crate::sim::real_time(world, info.time));
+    bp.loading_timeout = -rt.unwrap_or_else(|| info.real_time(world));
     if let Some(t) = world.get::<LoadedTimers>(e) {
         t.save(world, (id, p.userid), info, bp);
     }
@@ -119,11 +120,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         .get::<CombatState>(e)
         .and_then(|s| s.previous_life.clone())
         .map(Box::new);
-    bp.item_crafter = Some(Box::new(save_crafter(
-        world,
-        world.get::<ItemCrafter>(e),
-        info.time,
-    )));
+    // ItemCrafter.Save reads the live realtime, not cachedTime's
+    let real = save_clock::player_save_realtime(world, id, p.userid, info.time).unwrap_or_else(|| info.real_time(world));
+    bp.item_crafter = Some(Box::new(save_crafter(world, world.get::<ItemCrafter>(e), real)));
 }
 
 /// `lifeStory` — the save's `currentLife`, `LifeStoryEnd`'s `previousLife` (`LifeStoryStart`'s

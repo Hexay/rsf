@@ -28,6 +28,7 @@ pub mod fireball;
 pub mod firework;
 pub mod chainsaw;
 pub mod flamethrower;
+pub mod game_object_ref;
 pub mod gather_items;
 pub mod modifier_defs;
 pub mod item_container;

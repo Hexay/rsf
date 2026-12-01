@@ -9,11 +9,11 @@ use super::db::{CONSTRAINT_UNIQUE, Db, DbResult, constraint};
 use super::model::{ClanResult, Invitation, LeaderboardEntry, Role, source};
 use super::tracker::Events;
 
-/// The clock of one call: `ClanUtility.Timestamp()` (Unix ms) and sim seconds (`RealTimeSince`).
+/// The clock of one call: `ClanUtility.Timestamp()` (Unix ms) and realtime (`RealTimeSince`).
 #[derive(Debug, Clone, Copy)]
 pub struct Now {
     pub ms: i64,
-    pub sim: f32,
+    pub real: f32,
 }
 
 pub type Found = Result<i64, ClanResult>;
@@ -53,7 +53,7 @@ impl Backend {
         if let Some(c) = self.clans.get(&id) {
             return Ok(c.is_some());
         }
-        let mut clan = Clan { clan_id: id, refreshed: now.sim, ..Default::default() };
+        let mut clan = Clan { clan_id: id, refreshed: now.real, ..Default::default() };
         let found = clan.refresh(&self.db, source::ALL)?;
         self.clans.insert(id, found.then_some(clan));
         Ok(found)
@@ -164,7 +164,7 @@ impl Backend {
     #[crate::probe::hit]
     pub fn refresh_if_stale(&mut self, id: i64, now: Now) -> DbResult<()> {
         match self.clans.get_mut(&id) {
-            Some(Some(c)) => c.refresh_if_stale(&self.db, now.sim),
+            Some(Some(c)) => c.refresh_if_stale(&self.db, now.real),
             _ => Ok(()),
         }
     }

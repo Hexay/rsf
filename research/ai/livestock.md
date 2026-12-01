@@ -463,20 +463,35 @@ like every familiarity stamp.
   `Networkable` remove hook swap-removes, the first fsm_skip brain is the next RunList start.
   Order now matters for content, not only line order: a Chase reads its prey's pose mid-frame
   (ai9-wolves roam dests 178 → 181/199). Open: a live save's queue is vanilla's history (needs a
-  tap dumping `workList` at the window save); a booted save adds in file order; livestock FSMs
-  (defaultWorkQueue) still tick in livestock::frame before both queues (Stage B).
+  tap dumping `workList` at the window save; FsmQueueTap would record it, ~30 lines C# plus a
+  recapture); a booted save adds in file order. Live livestock FSMs run as defaultWorkQueue jobs
+  (fix-livestock-b, `livestock::run_job`), joined at install in net id order ahead of the Gen2
+  brains attach adds; only shadow mode still ticks in `livestock::frame`.
 - Kick classification (pre-existing, not livestock): gather8-mutate-s10 user 76561190000000001 (ours
   conn 12) is kicked "Invalid Packet: Client Ready" where vanilla says "Packet Flooding: Client
   Ready" (s10's and -live's max_kicked 1).
 - Subscribers (navwire's): gather8-mutate-live cow 12664 sends at vanilla's 827 times but to 25
   conns vs 13 (1698 deliveries vs 827); lamb 34445 to 8 vs 2.
-- Lamb 34445 splits (§ Follow): an extra CuriousFollow exit at 1031.197 (re-entered 1031.20;
-  `Trans_StillCuriousAboutPlayer` false for a tick); at 1049.1 vanilla enters CuriousFollow, ours
-  RaiseHead → walks on, ending (729.29, −664.08) vs (722.42, −666.37). Likely input: ours credits user
-  …001 once vs vanilla's 35 (TrustOf, curiousBreakDistance).
-- Animals vanilla keeps still that ours moves (rsf-ai agent/FSM, not the send path): sendcounts
-  rows with vanilla 0, e.g. quarry-run boar 26139 (224 sends, each an ulp-level drift of pos/rot),
-  livestock-firstsnap-r1 cow 24893 (walks 4.5 m, 291 sends).
+- Lamb 34445 (§ Follow). Fixed: restore.rs left the SenseComponent clock at its default, so the
+  first sense tick ran at the mark (dt 0) and every later one ~0.11 s early: one extra 0.2 s credit
+  to user …000 at 1016.06 put TrustOf over trustToFollow a tick early (GetUp 1027.668 vs 1027.847),
+  and all later splits followed. Now seeded from `herd_last`'s `sense` [nextRefreshTime,
+  LastTickTime]. With it and `frame_grid` (needed: off-grid frames drift the 0.2 s refresh by a
+  frame) every state entry matches through Graze 1047.834; 1031.197's extra exit is gone.
+  The …001 "35 credits" were downstream: vanilla's lamb stayed near that player after 1049.1.
+- Open, lamb 34445: at 1049.1 vanilla enters CuriousFollow, ours RaiseHead (head already down: its
+  first Graze ended at (721.46, −667.83) vs (721.49, −667.19)). Poses part at CuriousFollow's start
+  (1030.854): vanilla speeds up and turns faster (68.5° vs 70.2° by +0.39 s). No other brain is within
+  10 m, so CountWalkingAbreast (0, 0) is right; the inputs left are the player's pose and
+  `estimatedSpeed2D` (KeepUpWith's gait and autoBraking) and the agent's ramp. Next: probe
+  `BasePlayer.estimatedSpeed2D` for 34228 at 1030.85 (not in this capture).
+- Not an AI bug: "animals vanilla keeps still" (quarry-run boar 26139, livestock-firstsnap-r1 cow
+  24893) came from `replay sendcounts` (tools/replay/src/sendcounts.rs:197). It counts vanilla's raw
+  tap.jsonl wall stamps over report.json's `window`, which is on the warped clock (warp.rs). Where
+  Time.time fell behind before the mark (quarry-run 25.4 s, firstsnap 13.4 s, gather8 10.7 s), the
+  vanilla window ends before the action. Boar 26139: vanilla's 224 EntityPosition bytes equal ours.
+  Cow 24893: same walk; vanilla sends to conn 1 78×, conns 2/3 22×/13× from +49 s, ours 78/100/113
+  (a subscription gap, not the FSM). Fixing the window rebases data/replay-sendcount-known.toml.
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
   (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
   (cow 34384, conn 344); then re-score both, no code change expected in puppet.rs.
