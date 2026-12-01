@@ -10,7 +10,7 @@
 # gate request under a held heavy exits 78 unless an ancestor already holds it (re-entry). Heavy-then-build
 # deadlocked the box ~1.5 h (2026-11-28: `locked.sh heavy tools/prepush.sh` waited for build while the
 # build holders' rustcs waited for heavy).
-# build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
+# build has BUILD_SLOTS (default 4; checks skip heavy, so 2 heavy + 2 checks fit 50 GB) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
 # install clone + port). Waiters queue in class order (below) in two lanes: the oldest waiter that
 # may use a local slot takes the next free local one, the oldest remote-capable waiter the next free
 # remote one, so a remote-only head (prepush, replay-at) no longer idles the local slots behind it.
@@ -47,7 +47,7 @@ if [ -e "$root/out" ] && [ "$(realpath "$root/out")" != "$(realpath -m "$base/ou
   exit 2
 fi
 case ${1:-} in
-  build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-2}; i++)); do rels+=("out/.build$i.lock"); done ;;
+  build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-4}; i++)); do rels+=("out/.build$i.lock"); done ;;
   heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-2}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
   gate) rels=(out/regress/.gate.lock) ;;
   pending) rels=() ;;
