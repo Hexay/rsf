@@ -468,15 +468,16 @@ like every familiarity stamp.
 - Kick classification (pre-existing, not livestock): gather8-mutate-s10 user 76561190000000001 (ours
   conn 12) is kicked "Invalid Packet: Client Ready" where vanilla says "Packet Flooding: Client
   Ready" (s10's and -live's max_kicked 1).
-- Subscribers (navwire's): gather8-mutate-live cow 12664 sends at vanilla's 827 times but to 25
-  conns vs 13 (1698 deliveries vs 827); lamb 34445 to 8 vs 2.
+- Subscribers: not a divergence (fix-subs, research/subs-handover.md). sendcounts cut vanilla's tap
+  at the warped window end on wall stamps; per conn, cow 12664 (gather8-mutate-live) and cow 24893
+  (livestock-firstsnap-r1) get the same counts on both sides. Lamb 34445's extra conns 10/11 are its
+  walk-on (§ Follow below), not subscriptions.
 - Lamb 34445 splits (§ Follow): an extra CuriousFollow exit at 1031.197 (re-entered 1031.20;
   `Trans_StillCuriousAboutPlayer` false for a tick); at 1049.1 vanilla enters CuriousFollow, ours
   RaiseHead → walks on, ending (729.29, −664.08) vs (722.42, −666.37). Likely input: ours credits user
   …001 once vs vanilla's 35 (TrustOf, curiousBreakDistance).
-- Animals vanilla keeps still that ours moves (rsf-ai agent/FSM, not the send path): sendcounts
-  rows with vanilla 0, e.g. quarry-run boar 26139 (224 sends, each an ulp-level drift of pos/rot),
-  livestock-firstsnap-r1 cow 24893 (walks 4.5 m, 291 sends).
+- (Gone, fix-subs) "vanilla 0" sendcounts rows (quarry-run boar 26139, livestock-firstsnap-r1 cow
+  24893) were the unwarped-window tool bug; no row with vanilla 0 remains.
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
   (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
   (cow 34384, conn 344); then re-score both, no code change expected in puppet.rs.
