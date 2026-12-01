@@ -35,6 +35,7 @@ mod determinism;
 mod determinism_census_chain;
 mod determinism_start;
 mod entity_core_ports;
+mod entity_creator;
 mod entity_groups;
 mod entity_hierarchy_port;
 mod entity_map_spawn_slots;
