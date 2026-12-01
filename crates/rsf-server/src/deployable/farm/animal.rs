@@ -253,6 +253,7 @@ fn heal(world: &mut World, e: Entity, amount: f32) {
     let old = crate::combat::state::health(world, e);
     crate::combat::health_port::set_health(world, e, (w(old) + w(amount)) as f32);
     crate::entity::network::send_network_update(world, e);
+    crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Combat, 2, &|| format!("healed {amount}"));
 }
 
 /// FarmableAnimal.ServerPetChicken's `AnimalLove + 15`.

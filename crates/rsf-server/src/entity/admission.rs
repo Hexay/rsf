@@ -237,6 +237,7 @@ pub fn queue_network_updates(world: &mut World) {
 
 fn queue_update(world: &mut World, e: Entity, id: u64, group: Option<u32>) {
     world.entity_mut(e).remove::<NetworkDirty>();
+    super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdate".into());
     super::net_cache::invalidate(world, e);
     let Some(g) = group else { return };
     let viewers: Vec<Entity> = {
