@@ -15,7 +15,6 @@ use crate::entity::bounds::position;
 use crate::entity::rpc::{rpc_to_group, vector_arg};
 use crate::entity::{NetId, Networkable, kill};
 use crate::math::mathf::clamp;
-use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 
 const BIRDS: &str = "assets/prefabs/npc/birds/birdemission.prefab";
@@ -152,11 +151,10 @@ pub(crate) fn seed_range(seed: u32, min: i32, max: i32) -> i32 {
 }
 
 /// port: TreeEntity.DoBirds — trees taller than 12 m, at most every 90 s, when the tree's
-/// seeded coin (`net id + birdCycleIndex`) says so. TODO(exact): vanilla's clock here is
-/// `Time.realtimeSinceStartup`, not `SimTime`.
+/// seeded coin (`net id + birdCycleIndex`) says so. `nextBirdTime` is realtime.
 #[crate::probe::hit]
 fn do_birds(world: &mut World, e: Entity) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let Some(mut s) = world.get::<TreeState>(e).cloned() else {
         return;
     };
