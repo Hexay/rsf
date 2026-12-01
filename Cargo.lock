@@ -5057,6 +5057,7 @@ dependencies = [
 name = "rsf-physics"
 version = "0.1.0"
 dependencies = [
+ "memmap2",
  "rayon",
  "rsf-assets",
  "rsf-map",

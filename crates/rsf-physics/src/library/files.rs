@@ -14,8 +14,8 @@ impl ColliderLibrary {
     pub fn load(path: &Path) -> io::Result<ColliderLibrary> {
         let mut lib = codec::decode(&std::fs::read(path)?)?;
         let bv4 = Self::bv4_path(path);
-        if let Ok(bytes) = std::fs::read(&bv4) {
-            let (attached, cooked) = crate::mesh::bv4::read_sidecar(&bytes, &lib.meshes).map_err(io::Error::other)?;
+        if let Ok(mapped) = crate::mesh::bv4_map::Mapped::open(&bv4) {
+            let (attached, cooked) = mapped.attach(&lib.meshes).map_err(io::Error::other)?;
             if attached < cooked {
                 eprintln!(
                     "warning: {}: {attached} of {cooked} cooked mesh trees match their mesh ({} meshes): stale sidecar? rebake with `task physics:bv4`",

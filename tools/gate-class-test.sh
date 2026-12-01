@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# tools/locked.sh's gate classes and `left` line (rule: its header) on a toy root with a stub disk-guard;
+# sourced by tools/wave-tools-test.sh (needs its $wt, $d, check). No real lock taken (~20 s).
+q=$d-gateclass
+rm -rf "${q:?}" && mkdir -p "$q/tools" "$q/out" || exit 2
+cp "$wt/tools/locked.sh" "$wt/tools/lock-class.sh" "$q/tools/"
+printf '#!/bin/sh\nexit 0\n' >"$q/tools/disk-guard.sh"
+chmod +x "$q/tools/disk-guard.sh"
+gk() { (cd "$q" && LOCK_REPORT_S=600 exec "$q/tools/locked.sh" gate "$@"); }
+# mark <tag>: a gate hold that appends its tag to $q/order
+mark() { gk sh -c 'echo "$1" >>"$2"; sleep 0.3' _ "$1" "$q/order"; }
+# race <age_s> <tag:env…>…: one 3 s holder, then each tag queued 1 s apart with its env; prints the serve order
+race() {
+  local age=$1 a; shift
+  : >"$q/order"
+  LOCK_AGE_S=$age gk sleep 3 & sleep 0.5
+  for a in "$@"; do
+    # shellcheck disable=SC2086
+    env LOCK_AGE_S="$age" ${a#*:} bash -c "$(declare -f gk mark); q=$q; mark ${a%%:*}" & sleep 1
+  done
+  wait
+  tr '\n' ' ' <"$q/order"
+}
+check "gate class: a small passes a waiting full" 0 test "$(race 3600 F:LOCK_CLASS=full S:LOCK_ENTRIES=3)" = "S F "
+check "gate class: a full past LOCK_AGE_S blocks later smalls" 0 test "$(race 1 F:LOCK_CLASS=full S:LOCK_ENTRIES=3)" = "F S "
+check "gate class: a wave beats a small and a full" 0 test "$(race 3600 F:LOCK_CLASS=full S:LOCK_ENTRIES=3 W:LOCK_PRIO=1)" = "W S F "
+gk sleep 3 & sleep 0.5
+check "gate class: a queued request killed by timeout (124)" 124 timeout 1.5 env LOCK_ENTRIES=2 LOCK_REPORT_S=600 "$q/tools/locked.sh" gate true
+wait
+check "gate class: ... logs left with its wait and class" 0 grep -qE '^left gate [0-9]+ [0-9]+ waited=[12] [^ ]+ \[small 2\] true$' "$q/out/.locks.log"
+check "gate class: a served hold logs no left" 0 test "$(grep -c '^left ' "$q/out/.locks.log")" = 1
+gc() { (. "$q/tools/lock-class.sh" && gate_class "$@"); }
+check "gate class: ab-bytes entries read off the command" 0 test "$(gc nice -n 10 /x/tools/ab-bytes.sh --out d /a /b e1 e2)" = "small 2"
+check "gate class: a named regress run is small" 0 test "$(gc env A=1 target/sim/replay regress run -j 3 --accept 'why' e1 e2 e3)" = "small 3"
+check "gate class: a whole-set regress run is full" 0 test "$(gc target/sim/replay regress run -j 3 --update)" = full
+check "gate class: 13 named entries are full" 0 test "$(gc target/sim/replay regress run $(seq -f e%g 13))" = full
+check "gate class: a declared small over 12 is refused (2)" 2 env LOCK_CLASS=small LOCK_ENTRIES=13 "$q/tools/locked.sh" gate true
+check "gate class: a declared small without a count is refused (2)" 2 env LOCK_CLASS=small "$q/tools/locked.sh" gate true
