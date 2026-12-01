@@ -64,3 +64,14 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   NPC-only); judge each with a lockstep entry, not by sweep.
 - Recorded loot countdowns (`start_recorded`, `resume_recorded`) compare vanilla's recorded
   `Time.time` with `SimTime` (pins' clock).
+- `teamStartTime` of a team made before a replay window is unpinned (ours 0).
+
+## Proof
+
+ab-needed ALL (clans `Now` rename): full A/B vs c5fbeddb0 (= merge base 24524a967's binary),
+out/clocks/abfull2 (report.txt, summary.txt): 137 DIFF, 0 ERROR of 232; B regress 232/232 pass.
+Classified over ours.jsonl: `det-spawns.jsonl` site line numbers only; PlayerTeam `teamLifetime`
+(RelationshipManager.cs:207, realtime − teamStartTime) in 115 entries — vanilla's differs from both
+sides (team started before the window, see above); flamethrower condition / ammo remainder and the
+`MountedWeapon` snapshot time move by ulps, each closer to vanilla's tap value (life5-tod,
+decay-vehicles-s20). Prepush PASS after the merge.
