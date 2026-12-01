@@ -9,6 +9,13 @@ State and open items: research/ai/livestock.md § Open. This file: runs and paid
   sense+grid 31/119, 26 causes, lamb states equal vanilla's through 1047.834.
 - queue.rs: stale TODO dropped (live livestock already run from defaultWorkQueue, fix-livestock-b).
 
+## Push 2
+- restore.rs: the prefab's own gait speeds (prefab.rs `gait_speeds`, truth gen2.json) and
+  AgeGaitPenalty at build. gather8-mutate-live: all 16 lamb states equal vanilla's, 31 differ,
+  116 state≠; `--accept` for RequestAnimalStats #32 (ours now sends OnReceivedAnimalStats).
+  A/B vs 071540982: out/livestock/ab-gait (only gather8 moves; the lamb's end pose, acquaintance
+  and overgrazed area now equal vanilla's).
+
 ## Run dirs and tools
 - out/livestock/lamb/<tag>/ (run.log, trace/ = shadow state trace); tags base, base2, dbg, sense,
   sense-grid, base-grid. Binaries out/livestock/binV/replay-{base,sense}.
