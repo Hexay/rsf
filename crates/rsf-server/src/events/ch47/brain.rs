@@ -88,6 +88,20 @@ impl Default for Brain {
     }
 }
 
+/// port: CH47AIBrain.AddStates — base's empty `states`, then the six, in [`ORDER`].
+#[crate::probe::hit]
+pub fn add_states() -> [State; 6] {
+    ORDER
+}
+
+/// port: CH47AIBrain.InitializeAI — BaseAIBrain's (no `UseAIDesign`; `HasBrain` and the brain
+/// query are implicit), `ThinkMode.FixedUpdate` (`flight::brain_fixed_update`), a fresh
+/// `CH47PathFinder` (`visited`), and the states' timers.
+#[crate::probe::hit]
+pub fn initialize_ai() -> Brain {
+    Brain { times: add_states().map(|_| Times::default()), visited: Vec::new(), ..Brain::default() }
+}
+
 pub(super) const UP: PVec3 = v3(0.0, 1.0, 0.0);
 
 pub(super) fn time(world: &World) -> f32 {

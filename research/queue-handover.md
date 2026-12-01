@@ -29,10 +29,32 @@ MoveAlongSpline/MoveToNext/MoveToPrev. None dropped. No entry reaches GetEntity'
 GetPlayerOrSleeper, TryGetDoorWriteBounds, seat_clipping_at or TryDDrawAIZone: those need vectors or
 scenarios to claim.
 
+## Push 2 — ported and wired
+
+| vanilla | ours | wired into |
+|---|---|---|
+| PlayerLoot.AddContainer | loot/player_loot.rs `add_container` over `Looting.containers: Vec<LootRef>` (Inventory / Player slot / Corpse slot / Horse side); `OPEN_STORAGE` mission event | StorageContainer/ContainerIO/Dropped/Vending/IndustrialCrafter opens, RPC_LootPlayer, RPC_LootCorpse, SERVER_OpenLoot. `SendUpdate`, `IsLooting`, `FindItem` and `Clear` read the list |
+| BackgroundTileBuilder.IsDefaultNavmeshSaveGated | npc/navbuild/queue.rs (the boot save gate frame) | land, synchronous_at |
+| DensitySpawnPopulation.AnyBlockingNpcInRadius | spawn/def.rs; `SpawnWorld::brains_in_sphere` (populate/env.rs: live BaseNPC2 within r, their Spawnable population); truth `NpcRadiusCheckPopulations` → FilenameStringIds | SubFill's sample (Tiger/Panther/Crocodile populations, 300 m) |
+| CH47AIBrain.InitializeAI, AddStates | events/ch47/brain.rs | Ch47 construction |
+| MotorRowboat.ServerInit, Load | vehicle/engine/boat_decay.rs `server_init`, vehicle/boat_load.rs `load` | vehicle server_init, CheckInvalidBoat |
+
+Tool: `tools/port-callers.sh Type::Method …` (README: tools/rsre § xref) lists vanilla callers with ours' tag sites.
+
+AddContainer gaps (TODO(exact) in code): only `LootInventory` containers report onDirty (a sleeper's,
+corpse's or horse's change waits for the next open); `Clear` still keys on the source; not wired: ShopFront's
+customer inventory (ShopFront.PlayerOpenLoot not wired at all), Mailbox visitor's InputContainer (move
+support needed), Workbench recycle bin (no upgrades), OnDied's re-loot of the new corpse.
+
 ## Skipped (with reason)
 
-- PlayerLoot.AddContainer: ours' panel keeps a source, not a container list; a loot/panel.rs rewrite
-  (onDirty subscription + ProcessMissionEvent OPEN_STORAGE). Deferred, ~1 day.
+- MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
+  fresh boats' snapshots — vehicles' call. DisableTransferProtection: no Nexus transfers (unreachable).
+- ConvarControlledSpawnPopulationRail.GetSpawnPosOverride/SubFill: needs TrainTrackSpline.SidingSplines
+  and HasAnyUsersOfType; still `rejecting_override`.
+- Vectors for push-1's unreached ports: none cheap. CH47 states need the bench's heli lending plus new
+  probes and a vanilla recapture of ch47.txt; GetPlayerOrSleeper takes a ConsoleSystem.Arg (no bench
+  builder); GetEntity callers / seat clipping / door bounds are inside spawn/physics paths no scenario reaches.
 - BaseEntity.get_Components, OnParentSpawningEx.BroadcastOnParentSpawning, PrefabAttribute.Library.Find:
   no per-prefab component/attribute list in truth (components.json has selected ones). Needs an extractor field.
 - PoolableEx.AwakeFromInstantiate: engine (Poolable behaviour enable), no ours equivalent.

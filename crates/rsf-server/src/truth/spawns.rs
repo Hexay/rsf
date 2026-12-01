@@ -32,8 +32,15 @@ pub struct SpawnPopulations {
 impl SpawnPopulations {
     pub fn from_json(json: &str) -> Result<Self, Error> {
         let raw: RawFile = serde_json::from_str(json).map_err(|e| format!("spawns.json: {e}"))?;
+        // `NpcRadiusCheckPopulations` entries are "<$type>:<$name>"
+        let ids: std::collections::HashMap<String, u32> = raw
+            .populations
+            .iter()
+            .chain(&raw.convar_populations)
+            .map(|p| (format!("{}:{}", p.type_name, p.name), p.filename_string_id))
+            .collect();
         let defs = |v: Vec<RawPopulation>| -> Result<Vec<PopulationDef>, Error> {
-            v.into_iter().map(RawPopulation::into_def).collect()
+            v.into_iter().map(|p| p.into_def(&ids)).collect()
         };
         Ok(Self {
             handler: raw.handler.into_settings()?,
@@ -187,6 +194,7 @@ struct RawPopulation {
     resource_list: Vec<Option<String>>,
     max_distance_from_water: f32,
     npc_radius_check_distance: f32,
+    npc_radius_check_populations: Vec<String>,
     filter_out_tutorial_islands: bool,
     filter_out_monuments: Vec<Value>,
     population_convar: Option<String>,
@@ -227,6 +235,7 @@ impl Default for RawPopulation {
             resource_list: Vec::new(),
             max_distance_from_water: d.max_distance_from_water,
             npc_radius_check_distance: d.npc_radius_check_distance,
+            npc_radius_check_populations: Vec::new(),
             filter_out_tutorial_islands: d.filter_out_tutorial_islands,
             filter_out_monuments: Vec::new(),
             population_convar: d.population_convar,
@@ -236,7 +245,12 @@ impl Default for RawPopulation {
 }
 
 impl RawPopulation {
-    fn into_def(self) -> Result<PopulationDef, Error> {
+    fn into_def(self, ids: &std::collections::HashMap<String, u32>) -> Result<PopulationDef, Error> {
+        let npc_radius_check_populations = self
+            .npc_radius_check_populations
+            .iter()
+            .map(|n| ids.get(n).copied().ok_or_else(|| format!("{}: NpcRadiusCheckPopulations {n}", self.name)))
+            .collect::<Result<_, _>>()?;
         let filter = self
             .filter
             .into_filter()
@@ -270,6 +284,7 @@ impl RawPopulation {
                 .collect(),
             max_distance_from_water: self.max_distance_from_water,
             npc_radius_check_distance: self.npc_radius_check_distance,
+            npc_radius_check_populations,
             filter_out_tutorial_islands: self.filter_out_tutorial_islands,
             filter_out_monuments: self
                 .filter_out_monuments
