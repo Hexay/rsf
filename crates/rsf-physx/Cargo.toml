@@ -12,6 +12,7 @@ publish = false
 [dependencies]
 rsf-map = { path = "../rsf-map" }
 rsf-physics = { path = "../rsf-physics" }
+serde_json = "1"
 
 [build-dependencies]
 cc = { version = "1", features = ["parallel"] }
@@ -19,6 +20,10 @@ cc = { version = "1", features = ["parallel"] }
 [[bin]]
 name = "bv4-bake"
 path = "src/bin/bv4_bake.rs"
+
+[[bin]]
+name = "convex-cook"
+path = "src/bin/convex_cook.rs"
 
 [[bin]]
 name = "drop-spike"
