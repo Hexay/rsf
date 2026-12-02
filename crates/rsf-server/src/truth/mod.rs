@@ -75,8 +75,12 @@ pub mod vehicle_parts;
 pub mod weapon;
 pub mod world_bounds;
 pub mod color_swap;
+pub mod convex_hulls;
 pub mod env_volumes;
 pub mod spawn_points;
+pub mod field_poses;
+pub mod clothing_movement;
+pub mod prefab_base;
 
 use std::collections::HashMap;
 use std::path::Path;

@@ -21,7 +21,7 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 54
+max_differ = 53
 max_unmapped = 6
 max_kicked = 2
 max_unequal_probes = 0
@@ -140,6 +140,7 @@ absent = [
     "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
     "rpc rpc_open_rockets missing destroy player @ mlrs.entity: -",
     "rpc rpc_assist missing update @ player: RPC_Assist: IsVisible(#)",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -161,7 +162,6 @@ causes = [
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_clearteam @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",

@@ -48,6 +48,10 @@ namespace Rsf.Tap
         /// The geometry holder's convex mesh (word 0 == 4: PxConvexMeshGeometry, mesh pointer at +0x20).
         internal static long ConvexMesh(uint[] geom) => geom[0] == 4 ? (long)geom[8] | (long)geom[9] << 32 : 0;
 
+        /// Gu::ConvexHullData (mesh +0x20) getHullVertices: after the mNbPolygons (+0x47) 20-byte HullPolygonData at
+        /// mPolygons (+0x48).
+        internal static long HullVertices(long mesh) => PxIds.P(mesh + 0x48) + 20 * ((PxIds.U(mesh + 0x44) >> 24) & 0xff);
+
         /// `type, shape flags (+0x138, PxShapeFlags), local pose (q xyzw, p xyz)`, then sphere `radius`, capsule
         /// `radius halfHeight`, box `half xyz`, convex `flags, scale xyz, scale rotation xyzw, hull center xyz, extents
         /// xyz, mass, inertia (9, column-major), centre of mass xyz (the mesh's getMassInformation, +0x68), n, n vertices
@@ -74,7 +78,7 @@ namespace Rsf.Tap
                     for (int i = 0; i < 9; i++) w.Add((uint)Marshal.ReadInt32(Buf, 16 + 4 * i));
                     for (int i = 0; i < 3; i++) w.Add((uint)Marshal.ReadInt32(Buf, 64 + 4 * i));
                     var nv = (uint)PxIds.U(mesh + 0x44) >> 16 & 0xff;
-                    var verts = PxIds.P(mesh + 0x48);
+                    var verts = HullVertices(mesh);
                     w.Add(nv);
                     for (int i = 0; i < 3 * nv; i++) w.Add((uint)PxIds.U(verts + 4 * i));
                     break;
