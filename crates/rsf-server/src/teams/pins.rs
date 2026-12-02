@@ -13,9 +13,16 @@ pub struct TeamPins {
     /// `CLIENT_ReceiveTeamInfo`, pins' clock seconds (`update::next_periodic`).
     #[serde(default)]
     team_updates_by_user: HashMap<String, Vec<f64>>,
+    /// Per team id, its first `CLIENT_ReceiveTeamInfo` in the window: `[pins' clock, teamLifetime]`.
+    #[serde(default)]
+    team_first_lifetimes: HashMap<String, [f64; 2]>,
 }
 
 impl TeamPins {
+    pub fn first_lifetime(&self, team: u64) -> Option<[f64; 2]> {
+        self.team_first_lifetimes.get(&team.to_string()).copied()
+    }
+
     pub fn updates_of(&self, userid: u64) -> &[f64] {
         self.team_updates_by_user.get(&userid.to_string()).map_or(&[], Vec::as_slice)
     }

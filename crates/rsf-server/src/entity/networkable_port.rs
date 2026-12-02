@@ -179,7 +179,7 @@ pub(crate) fn base_entity_reset_state(world: &mut World, e: Entity) {
 /// port: BaseNetworkable.GetNetworkTime() — `Time.time`.
 #[crate::probe::hit]
 pub fn get_network_time(world: &World, _e: Entity) -> f32 {
-    world.resource::<crate::sim::SimTime>().seconds()
+    crate::determinism::start::time(world)
 }
 
 /// port: BaseNetworkable.OnNetworkGroupEnter — occlusion bookkeeping for an occluding entity.
