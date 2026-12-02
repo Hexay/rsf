@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
-# usage: [AB_J=7] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
+# usage: [AB_J=7] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] [--trial-truth STAGED_DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 #        tools/ab-bytes.sh --seed <replay> <regress-log>…   (in the checkout the logged runs ran in; no gate lock)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
@@ -19,6 +19,7 @@ while [ $# -gt 0 ]; do
     --keep-runs) export AB_KEEP_RUNS=1; shift ;;
     --out) AB_OUT=$(realpath -m "$2") && export AB_OUT; shift 2 ;;
     --seed) seed=$(realpath "$2") || exit 2; shift 2 ;;
+    --trial-truth) AB_TRIAL_TRUTH=$(realpath "$2") && export AB_TRIAL_TRUTH || exit 2; shift 2 ;;
     *) break ;;
   esac
 done
@@ -62,6 +63,11 @@ fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
+# an lto=off rsf_server (tools/rustc-wrap.sh) replays ~1.3x slower: a full compare would stretch the gate queue
+if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
+  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B rebuild it with RSF_LTO=thin, or use tools/replay-at.sh <pushed sha>" >&2
+  exit 2
+fi
 . "$(dirname "$self")/rm-out.sh"
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
@@ -99,6 +105,13 @@ teepid=$!
 export RSF_REGRESS_LEASE=$$
 release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
 trap 'release; rm -rf "$log"' EXIT
+# --trial-truth: B replays on installed truth + the staged files, overlaid only now, inside the hold (tools/truth-trial.sh)
+if [ -n "${AB_TRIAL_TRUTH:-}" ]; then
+  t=$(tools/truth-trial.sh "$AB_TRIAL_TRUTH" "$log/trial") || exit 2
+  printf '#!/bin/sh\nRSF_REGRESS_TRUTH=%q exec %q "$@"\n' "$t" "$b" >"$log/b-trial" && chmod +x "$log/b-trial" || exit 2
+  echo "trial truth: B on $(ls "$AB_TRIAL_TRUTH" | tr '\n' ' ')over $(realpath "${TRUTH_DIR:-out/truth/26139947}")"
+  b=$log/b-trial
+fi
 declare -A dir_a dir_b key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 run() {

@@ -59,6 +59,7 @@ gc() { (. "$q/tools/lock-class.sh" && gate_class "$@"); }
 check "gate class: det-twice entries read off the command" 0 test "$(gc nice -n 10 /x/tools/det-twice.sh /b out -j 3 e1 e2 e3)" = "small 3"
 check "gate class: a whole-set det-twice is full" 0 test "$(gc /x/tools/det-twice.sh /b out -j 3)" = full
 check "gate class: ab-bytes entries read off the command" 0 test "$(gc nice -n 10 /x/tools/ab-bytes.sh --out d /a /b e1 e2)" = "small 2"
+check "gate class: ab-bytes --trial-truth's dir isn't an entry" 0 test "$(gc /x/tools/ab-bytes.sh --trial-truth s /a /b e1)" = "small 1"
 check "gate class: a named regress run is small" 0 test "$(gc env A=1 target/sim/replay regress run -j 3 --accept 'why' e1 e2 e3)" = "small 3"
 check "gate class: a whole-set regress run is full" 0 test "$(gc target/sim/replay regress run -j 3 --update)" = full
 check "gate class: 13 named entries are full" 0 test "$(gc target/sim/replay regress run $(seq -f e%g 13))" = full

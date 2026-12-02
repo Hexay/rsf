@@ -55,6 +55,9 @@ pub struct WorldPin {
     /// Its Spawnable.Population (FilenameStringId), from the tap's `spawn` record (tools/replay world.rs).
     #[serde(default)]
     pub population: Option<u32>,
+    /// No record has its pose: placed at its SpawnGroup's free point (`spawn_group::pinned`).
+    #[serde(default)]
+    pub group_spawn: bool,
 }
 
 /// A world pin's recorded descendant: its first snapshot (local pose) under `parent`.

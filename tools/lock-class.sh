@@ -59,7 +59,7 @@ command_entries() {
     */ab-bytes.sh | ab-bytes.sh)
       for x in "${c[@]:1}"; do
         if [ -n "$skip" ]; then skip=; continue; fi
-        case $x in --seed) return ;; --out) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
+        case $x in --seed) return ;; --out | --trial-truth) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
       done
       [ "$n" -gt 2 ] && echo $((n - 2)) ;;
     *replay*)

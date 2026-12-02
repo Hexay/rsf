@@ -10,7 +10,7 @@
 # beside); this tracked file is its source: change it here, then `cp tools/merge-batch.sh out/coord/`.
 g=${MB_ROOT:-/srv/agents/work/rustframework}  # MB_ROOT: a scratch clone for dry runs
 # merge gates stay local (warm build dir; remote cold builds took 931 s, batch 81)
-export LOCK_PRIO=1 REMOTE_SLOTS=0
+export LOCK_PRIO=1 REMOTE_SLOTS=0 RSF_LTO=thin
 host= ; wait= ; nowait= ; installs=() ; pins=()
 args=("$@")
 while [ $# -gt 0 ]; do

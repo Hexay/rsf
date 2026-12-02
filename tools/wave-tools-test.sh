@@ -103,11 +103,12 @@ check "ab-needed: no tags skips" 0 test "$(ab '')" = "skip: the diff reaches no 
 check "ab-needed: skip exits 3" 3 env STUB=A.New PORTTAGS="$d/pt" bash -c "cd '$d' && tools/ab-needed.sh $cb HEAD"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
-cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$d/tools/"
+cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
 cat >"$d/tools/locked.sh" <<'EOF'
 #!/usr/bin/env bash
-echo "start $(date +%s.%N) $PWD" >>"$STAMPS"; sleep 3; mkdir -p target/sim; echo bin >target/sim/replay; chmod +x target/sim/replay
-echo so >target/sim/libsteam_api.so
+echo "start $(date +%s.%N) $PWD" >>"$STAMPS"; [ -n "${RA_FAIL:-}" ] && exit 1
+sleep "${RA_SLEEP:-3}"; mkdir -p target/sim; echo bin >target/sim/replay; chmod +x target/sim/replay
+[ -n "${RA_SO:-}" ] && echo so >target/sim/libsteam_api.so
 echo "end $(date +%s.%N)" >>"$STAMPS"
 EOF
 chmod +x "$d/tools/locked.sh"
@@ -124,6 +125,18 @@ check "replay-at: every caller gets the archive" 0 test "$(cat "$d/ra1" "$d/ra2"
 check "replay-at: overlap (2nd start before 1st end)" 0 awk '$1 == "start" { s[++n] = $2 } $1 == "end" && !e { e = $2 } END { exit !(s[2] < e) }' "$STAMPS"
 : >"$STAMPS"; ra "$r2" >/dev/null
 check "replay-at: archived sha builds nothing" 0 test ! -s "$STAMPS"
+rax() { env "$@" bash -c "$(declare -f ra); d=\$1; ra \$2 >/dev/null" _ "$d" "$r"; }
+echo 'pub fn j() {}' >>"$d/crates/a/src/lib.rs"; r=$(commit r3)
+check "replay-at: a failed build fails" 1 rax RA_FAIL=1
+check "replay-at: ... and leaves no out/bin/<sha> dir" 0 test ! -e "$d/out/bin/$r"
+check "replay-at: a binary that doesn't link libsteam archives without the lib" 0 rax RA_SLEEP=0
+check "replay-at: ... no lib copied" 0 test -x "$d/out/bin/$r/replay" -a ! -e "$d/out/bin/$r/libsteam_api.so"
+fr=$d-readelf; mkdir -p "$fr"; printf '#!/bin/sh\necho " 0x1 (NEEDED) Shared library: [libsteam_api.so]"\n' >"$fr/readelf"; chmod +x "$fr/readelf"
+echo 'pub fn k() {}' >>"$d/crates/a/src/lib.rs"; r=$(commit r4)
+check "replay-at: links libsteam but the build has none: fails" 1 rax PATH="$fr:$PATH" RA_SLEEP=0
+check "replay-at: ... and leaves no out/bin/<sha> dir" 0 test ! -e "$d/out/bin/$r"
+check "replay-at: links libsteam: the lib is archived beside it" 0 rax PATH="$fr:$PATH" RA_SLEEP=0 RA_SO=1
+check "replay-at: ... lib present" 0 test -e "$d/out/bin/$r/libsteam_api.so"
 
 # ab-bytes run-dir policy: stub replays; entry s same, x DIFF (B's ours differs), e ERROR on B
 cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -244,6 +257,24 @@ check "locked.sh: no reporter sleep outlives its call (an orphan keeps the cwd)"
 held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
+# thin: 2 slots (rsf_server thin rustcs, tools/rustc-wrap.sh); a third waits, and thin under heavy is refused
+th() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh thin "$@"); }
+th sleep 3 & th sleep 3 & sleep 0.5
+check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
+wait
+check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
+# heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
+cp "$wt/tools/rustc-wrap.sh" "$m/tools/"
+tw() { (cd "$m" && RSF_RUSTC_SLOT=thin LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server); }
+hv() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh heavy "$@"); }
+check "rustc-wrap thin: heavy 3 is held while it runs" 1 tw 'flock -n out/.heavy3.lock true'
+check "rustc-wrap thin: its rustc runs in heavy 1 or 2" 0 tw 'flock -n out/.heavy.lock true && flock -n out/.heavy2.lock true && exit 1; exit 0'
+tw 'sleep 3' & hv sleep 3 & sleep 0.5
+check "locked.sh heavy: a thin rustc + 1 holder: a third waits (124)" 124 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
+wait
+hv sleep 3 & hv sleep 3 & sleep 0.5
+check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
+wait
 
 # remote routing: a cargo command goes to buildbox (stub remote-build.sh) unless it brings its own --message-format
 printf '#!/usr/bin/env bash\n[ "$1" = --probe ] && exit 0\necho REMOTE\n' >"$m/tools/remote-build.sh"
