@@ -175,7 +175,7 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
     }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {
         sel.entries.insert(e.to_owned());
-    } else if path.starts_with(SERVER_SRC) && path.ends_with(".rs") {
+    } else if graph::SRCS.iter().any(|s| path.starts_with(&format!("{s}/"))) && path.ends_with(".rs") {
         return map_hunks(sel, path, rev, ranges, whole);
     } else if path.starts_with(io::DEVICE) && path.ends_with(".rs") {
         match io::tags(path, rev, ranges, whole) {

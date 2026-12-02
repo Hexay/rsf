@@ -1,4 +1,4 @@
-//! Name-level call graph of rsf-server's fns: the instrumented port fns a changed non-port fn or
+//! Name-level call graph of rsf-server's fns (and [`SRCS`]'): the instrumented port fns a changed non-port fn or
 //! item reaches. Names only, no types: a `module::name` path resolves exactly (module = file
 //! stem); a bare name only when few fns define it (`MAX_DEFS`) or few name it (`MAX_USERS`), else
 //! within its own file. `UP` bounds the climb through non-port callers.
@@ -30,16 +30,29 @@ pub fn module(path: &str) -> &str {
     }
 }
 
-/// Every rsf-server source file at `rev` (the working tree with `None`), test files and test items left out.
+/// Sources the graph spans: rsf-server, and the crates whose fns it calls into and that call back
+/// through its trait impls (no port tags of their own: their changes reach rsf-server's port fns).
+pub const SRCS: &[&str] = &[crate::lint::SRC, "crates/rsf-ai/src", "crates/rsf-deploy/src", "crates/rsf-vehicle/src"];
+
+/// `crates/rsf-ai/src/x.rs` → `crates/rsf-ai`.
+fn crate_of(path: &str) -> &str {
+    path.match_indices('/').nth(1).map_or(path, |(i, _)| &path[..i])
+}
+
+/// Every [`SRCS`] file at `rev` (the working tree with `None`), test files and test items left out.
 pub fn build(rev: Option<&str>) -> Result<Graph, String> {
-    let files: Vec<String> = match rev {
-        Some(r) => diff::git(&["ls-tree", "-r", "--name-only", r, "--", crate::lint::SRC])?.lines().map(str::to_owned).collect(),
-        None => {
-            let mut v = Vec::new();
-            crate::lint::rs_files(Path::new(crate::lint::SRC), &mut v)?;
-            v.into_iter().map(|p| p.to_string_lossy().into_owned()).collect()
+    let mut files: Vec<String> = Vec::new();
+    for src in SRCS {
+        match rev {
+            Some(r) => files.extend(diff::git(&["ls-tree", "-r", "--name-only", r, "--", src])?.lines().map(str::to_owned)),
+            None if Path::new(src).is_dir() => {
+                let mut v = Vec::new();
+                crate::lint::rs_files(Path::new(src), &mut v)?;
+                files.extend(v.into_iter().map(|p| p.to_string_lossy().into_owned()));
+            }
+            None => {}
         }
-    };
+    }
     let mut g = Graph { nodes: Vec::new(), file: Vec::new(), by_name: HashMap::new(), users: HashMap::new() };
     for f in files.iter().filter(|f| f.ends_with(".rs") && !crate::select::is_test(f)) {
         let Some(ff) = diff::content(rev, f).and_then(|s| fns::parse(&s).ok()) else { continue };
@@ -63,7 +76,11 @@ impl Graph {
     /// Fns `name` (bare or `module::name`) resolves to, from a body in `file`.
     fn defs(&self, name: &str, file: &str) -> Vec<usize> {
         let d = self.by_name.get(name).map_or(&[][..], Vec::as_slice);
-        if name.contains("::") || d.len() <= MAX_DEFS { d.to_vec() } else { d.iter().copied().filter(|i| self.file[*i] == file).collect() }
+        if name.contains("::") || d.len() <= MAX_DEFS {
+            return d.to_vec();
+        }
+        let krate: Vec<usize> = d.iter().copied().filter(|i| crate_of(&self.file[*i]) == crate_of(file)).collect();
+        if krate.len() <= MAX_DEFS { krate } else { d.iter().copied().filter(|i| self.file[*i] == file).collect() }
     }
 
     /// Fns naming `name` defined in `file`: `module::name` users, and bare-name users when few
@@ -72,7 +89,13 @@ impl Graph {
         let get = |k: &str| self.users.get(k).map_or(&[][..], Vec::as_slice);
         let mut v = get(&format!("{}::{name}", module(file))).to_vec();
         let bare = get(name);
-        v.extend(bare.iter().copied().filter(|i| bare.len() <= MAX_USERS || self.file[*i] == file));
+        let krate: Vec<usize> = bare.iter().copied().filter(|i| crate_of(&self.file[*i]) == crate_of(file)).collect();
+        match () {
+            _ if bare.len() <= MAX_USERS => v.extend(bare),
+            // the cap counts one crate's users, as before the graph spanned several
+            _ if krate.len() <= MAX_USERS => v.extend(krate),
+            _ => v.extend(bare.iter().copied().filter(|i| self.file[*i] == file)),
+        }
         v
     }
 
