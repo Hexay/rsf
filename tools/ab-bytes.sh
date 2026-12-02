@@ -31,12 +31,12 @@ sums() {
   for f in $(outputs "$1"); do echo "$f $(sha256sum <"$1/$f" | cut -c1-64)"; done
   if [ -f "$1/randlog.jsonl" ]; then echo "randlog.jsonl@ $(at_file "$1/randlog.jsonl" | sha256sum | cut -c1-64)"; fi
 }
-# store <entry> <key> <run dir>: newest 12 per entry
+# store <entry> <key> <run dir>: newest 200 per entry; 12 lasted ~2 h, evicting merge bases' wave seeds (research/speed/gate-throughput.md)
 store() {
   [ -n "$2" ] && [ -n "$3" ] || return 0
   local dir=$cache/$1
   mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
-  ls -t "${dir:?}"/*.sums | tail -n +13 | xargs -r tools/rm-out.sh
+  ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
 }
 # keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then)
 keys() {
