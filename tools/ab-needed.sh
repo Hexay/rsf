@@ -9,9 +9,8 @@ set -uo pipefail
 [ $# = 2 ] || { sed -n '3p' "$0" >&2; exit 2; }
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
-pt=${PORTTAGS:-target/sim/porttags}
-[ -x "$pt" ] || pt=/srv/agents/work/rustframework/target/sim/porttags
-[ -x "$pt" ] || { echo "ab-needed: no porttags binary (cargo build --profile sim -p porttags)" >&2; exit 2; }
+pt=${PORTTAGS:-$(tools/porttags-build.sh)} || exit 2
+[ -x "$pt" ] || { echo "ab-needed: no porttags binary at $pt" >&2; exit 2; }
 err=$(mktemp)
 trap 'rm -f "$err"' EXIT
 out=$("$pt" select -v --base "$1" --head "$2" 2>"$err") || { tail -n 3 "$err" >&2; exit 2; }
