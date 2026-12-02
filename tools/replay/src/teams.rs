@@ -2,6 +2,8 @@
 //! (its id counter lives in relationship.289.db, not the save) and when each player heard
 //! `CLIENT_ReceiveTeamInfo` (the `TeamUpdate` invoke's period is randomized per run).
 
+use std::collections::BTreeMap;
+
 use capdiff::names::Names;
 use rsf_net::{Direction, NetReader, Packet};
 use rsf_proto::Limits;
@@ -29,6 +31,23 @@ pub fn team_ids(plan: &Plan, names: &Names) -> Vec<u64> {
     ids.sort_unstable();
     ids.dedup();
     ids
+}
+
+/// Per team id, its first `CLIENT_ReceiveTeamInfo` in the window: `[pins' clock, teamLifetime]`
+/// (`teamStartTime` isn't saved; the server anchors a loaded team on it).
+pub fn first_lifetimes(plan: &Plan, span: &Life, names: &Names) -> BTreeMap<String, [f64; 2]> {
+    let mut out = BTreeMap::new();
+    for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t >= span.finish_loading && p.t < span.end) {
+        let Some(Packet::RpcMessage(r)) = p.packet() else { continue };
+        if names.get(r.name_id) != "client_receiveteaminfo" {
+            continue;
+        }
+        let Ok(team) = NetReader::new(&r.args).proto::<PlayerTeam>(Limits::rpc()) else { continue };
+        if team.team_id != 0 {
+            out.entry(team.team_id.to_string()).or_insert([p.t - span.finish_loading, f64::from(team.team_lifetime)]);
+        }
+    }
+    out
 }
 
 /// `CLIENT_PendingInvite(string leaderName, ulong leaderID, ulong teamID)`'s team.

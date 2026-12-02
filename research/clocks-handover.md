@@ -51,9 +51,10 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
 
 ## Left (size)
 
-- `SaveInfo.time` on the wire / in `persist::clocks` (`baseEntity.time`, `mortarCooldown` of a
-  never-set cooldown, train/crane/bike times, `LoadedAt`): ~35 `info.time` reads; needs a
-  lockstep-entry byte A/B. entity/save.rs:54 `real_time(world, info.time)` likewise.
+- No lockstep (`StartFrame`) run is checkable on devbox2: regress replays run a free clock
+  (`start::time == SimTime`; `game_time == info.time`) and the vector bench sets SimTime to
+  vanilla's `Time.time`, so `Time.time`-vs-`SimTime` fixes are byte-neutral on both. The det /
+  world-check vanilla runs (out/vectors/*, det.jsonl) stayed on the old box.
 - Antihack: `TriggeredNoclip`/`TriggeredMovementAntiHack` (TODO(exact) in place) and the
   violation stamps fed from `SimTime` (entity/antihack.rs) — rsf-antihack owns the clock.
 - `BasePlayer.lastWoundedStartTime` (realtime) and `secondsSinceWoundedStarted` (`TimeSince`)
@@ -64,7 +65,22 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   NPC-only); judge each with a lockstep entry, not by sweep.
 - Recorded loot countdowns (`start_recorded`, `resume_recorded`) compare vanilla's recorded
   `Time.time` with `SimTime` (pins' clock).
-- `teamStartTime` of a team made before a replay window is unpinned (ours 0).
+- `teamLifetime` after the anchor drifts by vanilla's per-frame realtime (unpinned: our realtime is
+  `Time.time` + a constant skew; rand.jsonl `frames` `rt`/`drts` hold vanilla's).
+
+## Round 2
+
+- `teamStartTime` of a save-loaded team: not saved (RelationshipManager.Save), so pinned —
+  `team_first_lifetimes` (tools/replay teams.rs) = vanilla's first `teamLifetime` per team in the
+  window; `teams::update::start_time` anchors on it at our first send. abteam A/B (A = 1b63df3ff):
+  only `CLIENT_ReceiveTeamInfo` (102 entries) + pins.json moved; per-entry max lifetime gap to
+  vanilla 90–590 s → ≤ 4 s (the 4 s ones are sends vanilla didn't make), 39/120 within 10 ms;
+  world-paint first send 1394.8535 vs vanilla 1394.8545.
+- `SaveInfo.time` reads that are vanilla's `cachedTime.Time` / `GetNetworkTime` (baseEntity, train,
+  crane, windmill, mortarCooldown, bike/ram fixedTime, balloon) → `info.game_time`; engineTime →
+  `info.real_time`; `get_network_time` → `start::time`. save_clock/pins keys (`tod`, life story,
+  player_disk, contacts, `LoadedAt` deltas) stay on `info.time`.
+- tools/ab-classify.py: an ab-bytes result's ours.jsonl DIFFs by message type / one key's bytes.
 
 ## Proof
 

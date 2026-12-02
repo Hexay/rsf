@@ -1,5 +1,9 @@
 //! The physics world and heightmap as the spawn populations see them (`spawn::SpawnWorld`).
 
+use bevy_ecs::prelude::*;
+
+use crate::entity::Transform;
+use crate::entity::spawn::Spawnable;
 use crate::math::Vec3;
 use crate::physics::Physics;
 use crate::spawn::SpawnWorld;
@@ -8,9 +12,29 @@ use crate::world::layers::TerrainLayers;
 pub struct Env<'a> {
     pub phys: &'a Physics,
     pub layers: &'a TerrainLayers,
+    /// The live world's [`brains_in_sphere`] (`None`: no brains).
+    pub brains: Option<&'a dyn Fn(Vec3, f32) -> Vec<Option<u32>>>,
+}
+
+/// `GetBrainsInSphere<BaseNPC2>`: every `BaseNPC2` whose position is within `radius` of `pos`,
+/// with its `Spawnable.Population` (the brain grid's order doesn't matter to its callers).
+pub fn brains_in_sphere(world: &mut World, pos: Vec3, radius: f32) -> Vec<Option<u32>> {
+    let mut q = world.query::<(Entity, &Transform, Option<&Spawnable>)>();
+    let w = &*world;
+    q.iter(w)
+        .filter(|(e, t, _)| {
+            let (dx, dy, dz) = (t.position.x - pos.x, t.position.y - pos.y, t.position.z - pos.z);
+            dx * dx + dy * dy + dz * dz <= radius * radius && crate::deployable::ctx::is(w, *e, "BaseNPC2")
+        })
+        .map(|(_, _, s)| s.map(|s| s.population))
+        .collect()
 }
 
 impl SpawnWorld for Env<'_> {
+    fn brains_in_sphere(&self, pos: Vec3, radius: f32) -> Vec<Option<u32>> {
+        self.brains.map_or_else(Vec::new, |f| f(pos, radius))
+    }
+
     fn layers(&self) -> &TerrainLayers {
         self.layers
     }

@@ -164,3 +164,15 @@ pub fn load(text: &str) -> HashMap<String, Arc<LsPrefab>> {
     }
     out
 }
+
+/// Each prefab's RustNavMeshAgent gait speeds (sneak … fullSprint) from truth gen2.json: a lamb
+/// or calf shares its class record (`Sheep`, `Cow`) but has its own (half the adult's).
+pub fn gait_speeds(gen2_json: &str) -> HashMap<u32, [f32; 6]> {
+    let Ok(j) = serde_json::from_str::<Value>(gen2_json) else { return HashMap::new() };
+    let speeds = |a: &Value| {
+        let f = |k: &str| a.get(k).and_then(Value::as_f64).map(|v| v as f32);
+        Some([f("sneakSpeed")?, f("walkSpeed")?, f("jogSpeed")?, f("runSpeed")?, f("sprintSpeed")?, f("fullSprintSpeed")?])
+    };
+    let prefabs = j.get("prefabs").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
+    prefabs.iter().filter_map(|p| Some((u32::try_from(p.get("prefabID")?.as_u64()?).ok()?, speeds(p.get("agent")?)?))).collect()
+}

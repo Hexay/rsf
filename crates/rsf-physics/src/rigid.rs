@@ -109,6 +109,7 @@ fn length(d: Vec3) -> f32 {
     ((d.x * d.x + d.y * d.y) + d.z * d.z).sqrt()
 }
 
+pub mod attach;
 pub mod body;
 pub mod bounds;
 pub mod closest;
@@ -116,6 +117,7 @@ pub mod mass;
 pub mod mass_aabb;
 pub mod record;
 pub mod shape_pose;
+pub mod unity_mass;
 
 #[cfg(test)]
 mod tests;

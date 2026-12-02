@@ -39,11 +39,11 @@ max_differ = 31
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 119
+max_state_diffs = 116
 absent = [
-    "rpc requestanimalstats missing update @ lamb: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "rpc server_togglebroadcasting missing update @ megaphone.weapon: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
@@ -61,7 +61,7 @@ causes = [
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: player hurt: #.# type # health # [player #]",
-    "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
+    "rpc requestanimalstats missing update @ lamb: -",
     "rpc requestparachutedeploy missing destroy @ -: -",
     "rpc rpc_equip extra destroy player @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_lootplayer missing spawn survey_crater @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
@@ -74,3 +74,4 @@ causes = [
     "rpc serversetfireworkdesign missing update @ mortarpattern: BasePlayer.PlayerRequestedTutorialStart: CallsPerSecond(#)",
     "rpc startdurationplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
 ]
+accepted = ["lamb 34445 at lamb gait speeds (Lamb.prefab, AgeGaitPenalty -1): ours now answers RequestAnimalStats with OnReceivedAnimalStats as vanilla does (#32), leaving only vanilla's later lamb update, a subscription gap — let through: cause back: rpc requestanimalstats missing update @ lamb: -"]

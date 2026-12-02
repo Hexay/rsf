@@ -106,6 +106,8 @@ pub struct Ai {
     pub nav: Option<Excl<NavMesh>>,
     /// Each Gen2 prefab's `SenseComponent.team` name by prefab id (rsf-ai `prefab::teams`).
     pub teams: HashMap<u32, String>,
+    /// Each corpse prefab's `HeadDispenser.SourceEntity` team by prefab id (rsf-ai `prefab::corpse_source_teams`).
+    pub corpse_teams: HashMap<u32, String>,
     /// The NPC food / fire / noise managers (hazards.rs).
     pub hazards: hazards::Managers,
 }
@@ -224,7 +226,8 @@ pub fn init(world: &mut World) {
         _ => None,
     };
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());
-    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams: rsf_ai::prefab::teams(&text), hazards: Default::default() });
+    let (teams, corpse_teams) = (rsf_ai::prefab::teams(&text), rsf_ai::prefab::corpse_source_teams(&text));
+    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams, corpse_teams, hazards: Default::default() });
     food::seed(world);
     fire::seed(world);
     trace::install(world);
@@ -261,12 +264,12 @@ fn live_class(world: &World, p: &Prefab) -> bool {
     brained(world, p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
-/// Whether class `p` gets ours' brain: every non-predator; Wolf2 under `rsf.wolf.live`, the
+/// Whether class `p` gets ours' brain: every non-predator; Wolf2 unless `rsf.wolf.live 0`, the
 /// crocodile under `rsf.croc.live`.
 /// TODO(exact): the sea predators' (Jellyfish, SeaTurtle) bodies on the host
 fn brained(world: &World, p: &Prefab) -> bool {
     let ai = &world.resource::<crate::config::ServerConfig>().ai;
-    !predator::is_predator(p) || (p.wolf.is_some() && ai.wolf_live) || (p.croc.is_some() && ai.croc_live)
+    !predator::is_predator(p) || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.

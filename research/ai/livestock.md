@@ -470,8 +470,10 @@ like every familiarity stamp.
 - Kick classification (pre-existing, not livestock): gather8-mutate-s10 user 76561190000000001 (ours
   conn 12) is kicked "Invalid Packet: Client Ready" where vanilla says "Packet Flooding: Client
   Ready" (s10's and -live's max_kicked 1).
-- Subscribers (navwire's): gather8-mutate-live cow 12664 sends at vanilla's 827 times but to 25
-  conns vs 13 (1698 deliveries vs 827); lamb 34445 to 8 vs 2.
+- Subscribers: not a divergence (fix-subs, research/subs-handover.md). sendcounts cut vanilla's tap
+  at the warped window end on wall stamps; per conn, cow 12664 (gather8-mutate-live) and cow 24893
+  (livestock-firstsnap-r1) get the same counts on both sides. Lamb 34445's extra conns 10/11 are its
+  walk-on (§ Follow below), not subscriptions.
 - Lamb 34445 (§ Follow). Fixed: restore.rs left the SenseComponent clock at its default, so the
   first sense tick ran at the mark (dt 0) and every later one ~0.11 s early: one extra 0.2 s credit
   to user …000 at 1016.06 put TrustOf over trustToFollow a tick early (GetUp 1027.668 vs 1027.847),
@@ -479,19 +481,22 @@ like every familiarity stamp.
   LastTickTime]. With it and `frame_grid` (needed: off-grid frames drift the 0.2 s refresh by a
   frame) every state entry matches through Graze 1047.834; 1031.197's extra exit is gone.
   The …001 "35 credits" were downstream: vanilla's lamb stayed near that player after 1049.1.
-- Open, lamb 34445: at 1049.1 vanilla enters CuriousFollow, ours RaiseHead (head already down: its
-  first Graze ended at (721.46, −667.83) vs (721.49, −667.19)). Poses part at CuriousFollow's start
-  (1030.854): vanilla speeds up and turns faster (68.5° vs 70.2° by +0.39 s). No other brain is within
-  10 m, so CountWalkingAbreast (0, 0) is right; the inputs left are the player's pose and
-  `estimatedSpeed2D` (KeepUpWith's gait and autoBraking) and the agent's ramp. Next: probe
-  `BasePlayer.estimatedSpeed2D` for 34228 at 1030.85 (not in this capture).
-- Not an AI bug: "animals vanilla keeps still" (quarry-run boar 26139, livestock-firstsnap-r1 cow
-  24893) came from `replay sendcounts` (tools/replay/src/sendcounts.rs:197). It counts vanilla's raw
-  tap.jsonl wall stamps over report.json's `window`, which is on the warped clock (warp.rs). Where
-  Time.time fell behind before the mark (quarry-run 25.4 s, firstsnap 13.4 s, gather8 10.7 s), the
-  vanilla window ends before the action. Boar 26139: vanilla's 224 EntityPosition bytes equal ours.
-  Cow 24893: same walk; vanilla sends to conn 1 78×, conns 2/3 22×/13× from +49 s, ours 78/100/113
-  (a subscription gap, not the FSM). Fixing the window rebases data/replay-sendcount-known.toml.
+- Fixed, lamb 34445's locomotion: the host gave a lamb its class record's agent (`Sheep`, walk
+  0.77) and gaitPenalty 0. Vanilla's Lamb.prefab walks at half the adult's speeds (gen2.json; Calf
+  likewise vs Cow) and InitFrailty sets AgeGaitPenalty −1 for an infant, so Walk runs at jog 1.01
+  m/s (what vanilla's sends show). restore.rs now takes the prefab's speeds (prefab.rs
+  `gait_speeds`) and the penalty. Every state entry of 34445 now matches vanilla's (16 of 16), it
+  ends at vanilla's (722.42, −666.37) with vanilla's acquaintance …000, and its overgrazed area
+  sits where vanilla's does; state≠ 119 → 116. Accepted: RequestAnimalStats #32 now answers like
+  vanilla. Not a subscription gap: vanilla's later lamb `update`s (Time.time 1099.31, wall
+  +0.25 s ×3) go to both subscribed conns at once: NPCNetworking's FLAG_IS_ALERT (Reserved6) on and
+  LookDirection at a target, i.e. vanilla's lamb Senses found a target while resting; ours' never
+  does. Next: dump the lamb's SenseComponent.Target at 1099.3 (candidates: TickTargeting,
+  OnHeardNoise, OnGrabbed). TODO(exact): the needs queue's later TickFrailty (age is per prefab, so
+  only an adult's AgeFraction moves it: old-age gait penalty and roam home radius).
+- Not an AI bug (fixed, fix-subs): "animals vanilla keeps still" (quarry-run boar 26139, livestock-firstsnap-r1
+  cow 24893) came from `replay sendcounts` counting vanilla's raw tap.jsonl wall stamps over report.json's
+  warped `window` (warp.rs); now warped first. Per conn both sides' counts match (cow 24893: 78/100/113).
 - Late puppet step (§ Round 9): waits on the capture agent's gather-clock recapture
   (update_frames_by_user) of sja3-npcshots-s25 (calf 35349, conn 663) and combat4-hurtparent-s16
   (cow 34384, conn 344); then re-score both, no code change expected in puppet.rs.

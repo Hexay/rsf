@@ -183,7 +183,7 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
         h.parts.bodies.set_home(r, bits(home));
     }
     let entered = f64::from(f32::from_bits(tt));
-    let saved = seed(h, e, entered, pos);
+    let saved = seed(h, e, pos);
     let now = std::mem::replace(&mut h.now, entered);
     h.forced = Some(Forced::restore(s0));
     fsm.set_state(h, id, (), None);
@@ -222,7 +222,7 @@ pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut s
         p.bodies.set_roam_home(bits(home));
     }
     let entered = f64::from(f32::from_bits(tt));
-    let saved = seed(&mut p.host, e, entered, pos);
+    let saved = seed(&mut p.host, e, pos);
     let now = std::mem::replace(&mut p.host.now, entered);
     p.host.forced = Some(Forced::restore(s0));
     fsm.set_state(p, id, Default::default(), None);
@@ -258,15 +258,20 @@ fn step_clip(h: &mut Host, e: &Entry) {
     h.dt = dt;
 }
 
-/// The host side of an entry at `entered`: the pinned navmesh exit, the senses' target and tick
-/// phase, the agent warped to the entry's pose; the pose it had.
-fn seed(h: &mut Host, e: &Entry, entered: f64, pos: [u32; 3]) -> Option<rsf_ai::math::V3> {
+/// The entry's senses target (`other`) on `senses`, set before the tick's target facts are read
+/// (tick.rs), so the restored state's `FindTarget` sees it.
+pub(super) fn seed_target(senses: &mut rsf_ai::senses::Senses, e: &Entry) {
+    if let (Some(t), Some(tt)) = (e.rec.other, e.rec.tt) {
+        senses.target = Some(t);
+        senses.last_target_time = Some(f64::from(f32::from_bits(tt)));
+    }
+}
+
+/// The host side of an entry at `entered`: the pinned navmesh exit, the senses' tick phase, the
+/// agent warped to the entry's pose; the pose it had.
+fn seed(h: &mut Host, e: &Entry, pos: [u32; 3]) -> Option<rsf_ai::math::V3> {
     let rec = &e.rec;
     h.parts.nav_ready_at = e.nav_ready;
-    if let Some(t) = rec.other {
-        h.parts.senses.target = Some(t);
-        h.parts.senses.last_target_time = Some(entered);
-    }
     if let Some([next, last]) = rec.sense {
         h.parts.sight.next_refresh = f64::from_bits(next);
         h.parts.sight.last_tick = Some(f64::from_bits(last));
