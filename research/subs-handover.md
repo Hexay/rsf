@@ -81,6 +81,12 @@
   no longer fires because uids now match vanilla (world-paint 39446 lock.code, life-seconds-s2 24904,
   corpse-gather/hurt2-helikill 29099); state≠ up from more pairs (fewer missing/extra); ballista-r10 aim sends
   0.2054 s off vanilla in sum vs master 0.2425.
+- Proof A/B (out/subs/ab11) caught a reissue: a rebased pin spawned after a later uid gave its contents ids already
+  issued (dropmove-holster-s3 crate_food_1 31569's contents reused spear 31574; hang-spread-s29 took 37937 twice,
+  shell 37953 → 37952). NetIds::take skips issued ids while rebased and debug-asserts no reissue
+  (entity/net_ids_tests.rs). Final proof out/subs/ab14; old-vs-new scorer split in scratch subs/score4.txt.
+- statediff same-uid pairing (combat3-metabolism-s2 keycards 23014/23035 pinned at vanilla's uids, identical, unpaired:
+  the idmap names wire-seen ids only) moved to fix-pairscore: it raises most entries' state≠ (re-baseline).
 
 ## Open: MoveItem planner swap (combat-bites-s4 = vehicles-gunpairing capture), for an inventory line
 - Vanilla probe.jsonl at 70.741 (player 22934, MoveItem RPC 3041092525): Item.MoveToContainer iTargetPos 11
