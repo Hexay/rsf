@@ -242,7 +242,7 @@ The respawn's ids match vanilla's only with the det start's sorted `GetSpawnGrou
   vanilla's recorded frames up to the save (without frames: jumps to the current pose and
   re-paths, `Agent::relocate`). The FSM's next refresh follows vanilla's ticks over those frames
   (a forced tick the frame after the entry, then every 0.5 s), else every restored brain shares
-  ours' restore phase. A restored `Roam` from a capture without `home` (before fix-ai6) keeps
+  ours' restore phase. A restored `Roam` (basic or predator) from a capture without `home` (before fix-ai6) keeps
   vanilla's recorded `target` (`Agent::retarget`): without home, ours' scoring picks elsewhere.
   An animal first recorded after the save (its state then is unknown)
   waits until that entry and enters it from its own pose.

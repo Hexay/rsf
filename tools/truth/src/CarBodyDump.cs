@@ -5,7 +5,8 @@ using UnityEngine;
 namespace Rsf.Truth
 {
     /// <summary>
-    /// carbodies.json: per entity prefab under assets/content/vehicles/modularcar/ (and the modularcar seats), every Collider of the prefab in
+    /// carbodies.json: per entity prefab under assets/content/vehicles/modularcar/ (and the modularcar seats and camper
+    /// deployables), every Collider of the prefab in
     /// `GetComponentsInChildren&lt;Collider&gt;(true)` order, the order Unity attaches a hierarchy's shapes to a car's
     /// Rigidbody (research/vehicles/car-sim.md § d2). Per collider: path, type, `enabled`, `active` (every GameObject
     /// from the collider's up to, not including, the root active: the stored prefab root is inactive), isTrigger, layer,
@@ -28,7 +29,9 @@ namespace Rsf.Truth
             foreach (var kv in Game.Entities())
             {
                 var path = kv.Key.ToLowerInvariant();
-                if (!path.StartsWith(Root, StringComparison.Ordinal) && !path.StartsWith(Seats, StringComparison.Ordinal)) continue;
+                // a camper's deployables (bbq.campermodule) parent into the car and attach their colliders too
+                var camper = path.EndsWith(".campermodule.prefab", StringComparison.Ordinal);
+                if (!path.StartsWith(Root, StringComparison.Ordinal) && !path.StartsWith(Seats, StringComparison.Ordinal) && !camper) continue;
                 var go = Game.Prefab(kv.Key);
                 if (go == null) continue;
                 var cols = new List<object>();

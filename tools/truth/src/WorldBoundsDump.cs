@@ -7,16 +7,18 @@ namespace Rsf.Truth
     /// validbounds.&lt;size&gt;.&lt;seed&gt;.json: the scene's <c>ValidBounds.worldBounds</c> and
     /// <c>TutorialIsland.TutorialBoundsSize</c>, floats as bits.
     /// monumenttags.&lt;size&gt;.&lt;seed&gt;.json: <c>TerrainMeta.Path.Monuments</c> (list order, each
-    /// MonumentInfo's transform.position, which FindClosest measures) and
+    /// MonumentInfo's transform.position, which FindClosest measures, and displayPhrase) and
     /// <c>PreventBuildingMonumentTag.All</c> in list order: position, autoFindMonument, the
     /// AttachedMonument field now (boot's GetAttachedMonument calls may already have filled it) and
     /// <c>FindClosest(Monuments, position)</c>, both as indexes into the monument list.
     /// </summary>
     internal static class WorldBoundsDump
     {
-        private static string Bits(float v) => ((uint)System.BitConverter.SingleToInt32Bits(v)).ToString("x8");
+        internal static string Bits(float v) => ((uint)System.BitConverter.SingleToInt32Bits(v)).ToString("x8");
 
-        private static List<object> V(Vector3 v) => new List<object> { Bits(v.x), Bits(v.y), Bits(v.z) };
+        internal static List<object> V(Vector3 v) => new List<object> { Bits(v.x), Bits(v.y), Bits(v.z) };
+
+        internal static List<object> Q(Quaternion q) => new List<object> { Bits(q.x), Bits(q.y), Bits(q.z), Bits(q.w) };
 
         public static void ValidBoundsDump(Out o)
         {
@@ -49,6 +51,8 @@ namespace Rsf.Truth
                     d["$root"] = m.transform.root.name;
                     d["$path"] = VehicleDump.Path(m.transform, null);
                     d["position"] = V(m.transform.position);
+                    d["displayToken"] = m.displayPhrase?.token;
+                    d["displayEnglish"] = m.displayPhrase?.english;
                 }
                 mons.Add(d);
             }

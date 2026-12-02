@@ -12,6 +12,7 @@ jobs=4
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 [ -z "${DET_HELD:-}" ] && DET_HELD=1 exec tools/locked.sh gate nice -n 10 "$self" "$bin" "$out" -j "$jobs" "$@"
+[ "$jobs" -gt "${LOCK_GATE_JMAX:-$jobs}" ] && jobs=$LOCK_GATE_JMAX
 mkdir -p "$out"
 # other runs' prunes keep this side's dirs until they are moved (tools/replay/src/regress/lease.rs)
 export RSF_REGRESS_LEASE=$$

@@ -354,8 +354,14 @@ vanilla-only, common order prefix, and one mass round in our order (full matches
   truth], run out/car-sim/carbody-live2): flags all equal (box 2475, sphere 326, capsule 1769); pose 15/2460 box,
   0 sphere/capsule; geom box 207/2268, sphere 84/242, capsule 511/1258; meshes (140) no truth. The diffs are ulps:
   a vector's shapes were attached at the car's spawn pose, ours are computed at the vector's (settled) pose, so
-  vectors can't settle pose or lossyScale geometry. TODO(exact): oracle against the history capture's init/parent
-  lines with the car transform at that moment (CarShapesTap logs only the actor gpose).
+  vectors can't settle pose or lossyScale geometry; the attach-time oracle below does.
+- Attach-time oracle (tests/car_attach.rs over out/car-sim/hist5, CarShapesTap ` tf`/` owner`/` oi`/` ochain`):
+  live's own truth collider (owner prefab, index `oi`) at the dump's car pose is bit-exact on every first attach:
+  box 363+1017, sphere 38+106, capsule 130+372 (crude+load). Misses: PlayerHurtRearTrigger's re-attach (2; a toggle,
+  dumped later than it attached). Search stats: where several truth colliders fit, all build live's words.
+  - Capsule rotation: the collider's world rotation × the axis turn (Y (0,0,−H,H), Z (0,H,0,H)), then the relative
+    matrix (shape_pose::capsule_local_rotation); quaternion products after the matrix were 33/127.
+  - Geometry: engine lossyScale (math::lossy) at the attach-time pose.
 
 ### (d) attach history (CarShapesTap `RSF_TAP_CAR_SHAPES_HISTORY=1`, out/car-sim/hist/{hurt-crude,hurt-load})
 
