@@ -54,6 +54,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     let saved: HashSet<u64> = save.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect();
     let loaded = idmap::loaded_ids(&save.entities);
     let start_clocks = save_gap::clocks(&save.entities);
+    let red_signals = crate::signal_pins::red(&save.entities, cx.names);
     drop(save);
     let mut window = marks::window(marks_, sel.from, sel.to)?;
     let conns = group::conns(&recs, sel.which)?;
@@ -117,6 +118,8 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         if let Some((end, _)) = sel.save_end {
             multi_pins::spare_survivors(&mut pins, end);
         }
+        let end_at = end_save.as_ref().and_then(|e| e.at);
+        crate::signal_pins::pin(&mut pins, red_signals, sel.save_end.map(|(p, _)| (p, end_at)), g.origin(), cx.names);
         pins["standing"] = crate::standing::pins(&g, cx.names);
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
@@ -140,6 +143,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         }
         if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
             crate::tap_spawns::merge(world, cx.spawns, &all_clocks, g.origin(), base, cx.names);
+            crate::group_spawns::merge(world, cx.spawns, g.origin(), base, cx.names);
             multi_pins::bound_by_later_uids(world);
         }        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
         let probed = recs.as_ref().filter(|r| crate::probe_bites::probed(r)).map(|r| crate::probe_bites::bites(r, g.origin()));

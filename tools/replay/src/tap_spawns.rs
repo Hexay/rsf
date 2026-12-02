@@ -55,6 +55,7 @@ pub fn pins(world: &[Value], spawns: &[Spawn], clocks: &[Rec], origin: f64, uid_
             snapshot: String::new(),
             children: Vec::new(),
             population: s.pop,
+            group_spawn: false,
         });
     }
     out

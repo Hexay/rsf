@@ -123,6 +123,7 @@ fn spawns(recs: &[Rec], origin: f64, uid_base: u64, names: &Names) -> Vec<WorldP
             snapshot: String::new(),
             children: Vec::new(),
             population: None,
+            group_spawn: false,
         });
     }
     out

@@ -61,6 +61,11 @@ fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
+# an lto=off rsf_server (tools/rustc-wrap.sh) replays ~1.3x slower: a full compare would stretch the gate queue
+if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
+  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B rebuild it with RSF_LTO=thin, or use tools/replay-at.sh <pushed sha>" >&2
+  exit 2
+fi
 . "$(dirname "$self")/rm-out.sh"
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2

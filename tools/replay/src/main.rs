@@ -25,7 +25,7 @@
 //! `replay sendcounts <run dir>…`: per paired entity, message counts one side sends ≥3× the other (`sendcounts.rs`).
 //! `replay actions <report.json | dir>`: both sides' messages per action, with times (`actions.rs`).
 //! The default subcommand's flow: `run.rs`.
-//! `replay --build-info`: `{commit, dirty, profile}` as built (botfarm's binary archive).
+//! `replay --build-info`: `{commit, dirty, profile, lto}` as built (botfarm's binary archive).
 
 mod actions;
 mod aicmp;
@@ -57,6 +57,7 @@ mod joins;
 mod frames;
 mod group;
 mod group_invokes;
+mod group_spawns;
 mod hack_ticks;
 mod plant_ticks;
 mod idmap;
@@ -118,6 +119,7 @@ mod save_gap;
 mod spawndiff;
 mod saved;
 mod server;
+mod signal_pins;
 mod standing;
 mod statediff;
 mod sync_sends;
@@ -168,7 +170,7 @@ fn main() -> ExitCode {
         Some("sav") => return sav::main(&args[1..]),
         Some("--build-info") => {
             let dirty = env!("RSF_GIT_DIRTY") == "true";
-            println!("{}", serde_json::json!({ "commit": env!("RSF_GIT_COMMIT"), "dirty": dirty, "profile": env!("RSF_BUILD_PROFILE") }));
+            println!("{}", serde_json::json!({ "commit": env!("RSF_GIT_COMMIT"), "dirty": dirty, "profile": env!("RSF_BUILD_PROFILE"), "lto": env!("RSF_BUILD_LTO") }));
             return ExitCode::SUCCESS;
         }
         _ => {}
