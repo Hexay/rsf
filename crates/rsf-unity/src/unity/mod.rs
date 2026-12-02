@@ -13,6 +13,7 @@ pub mod structs;
 pub mod transform;
 pub mod vec;
 pub mod vector2;
+pub mod wheel;
 
 pub use structs::{Bounds, Matrix4x4, Ray, Vec2};
 

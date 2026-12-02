@@ -1,9 +1,8 @@
 # Car integration (research/vehicles/car-sim.md § d3): bare chassis dropped from 40 m (free flight: gravity, damping,
-# no contacts until it lands), a 2-socket car with cockpit+engine dropped from 25 m beside it, then both settle on
-# their wheels. Capture with the shape history (velocities, damping, sleep, fixed time per VehicleFixedUpdate):
+# no contacts until it lands), a 2-socket chassis (cockpit+engine from its spawn settings) from 25 m beside it, then
+# both land. Capture with the shape history (velocities, damping, sleep, fixed time per VehicleFixedUpdate):
 #   RSF_TAP_CAR_SHAPES=1 RSF_TAP_CAR_SHAPES_HISTORY=1 RSF_TAP_CAR_PX_INIT=1 (tools/tap CarShapesTap.cs).
 1 ai.think false
 32 rsf.spawn c1 assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab -50 -40 0 40
 32 rsf.spawn c2 assets/content/vehicles/modularcar/car_chassis_2module.entity.prefab -40 -40 90 25
-33 rsf.give c2 vehicle.1mod.cockpit.with.engine 1 0
 320 rsf.end

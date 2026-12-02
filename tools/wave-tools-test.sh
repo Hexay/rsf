@@ -148,9 +148,12 @@ case "$1 $2" in
       r=out/regress/$e/last-t-$$; mkdir -p "$r"; echo log >"$r.log"
       if [ "$SIDE$e" = be ]; then echo "ERROR   $e   panicked (see $r.log)"; rm -rf "$r"; continue; fi
       v=o; [ "$SIDE$e" = bx ] && v=o2; echo "$v" >"$r/ours.jsonl"
+      case $SIDE$e in al | am) echo '{"site":"f.rs:1"}' ;; bl) echo '{"site":"f.rs:2"}' ;; bm) echo '{"site":"f.rs:9"}' ;; *) false ;; esac >"$r/det-spawns.jsonl" || rm "$r/det-spawns.jsonl"
+      [ "$e" = c ] && echo "{\"hits\":[\"A\"$([ "$SIDE" = b ] && echo ',"B"')]}" >"$r/coverage.json"
       l=PASS; [ "$SIDE$e" = bf ] && l=FAIL; echo "$l    $e   0/1 differ [1.0s] $r"
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
+  --build-info*) echo "{\"commit\":\"c0$SIDE\",\"dirty\":false}" ;;
   "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e"; done ;;
 esac
 EOF
@@ -164,6 +167,15 @@ check "ab-bytes: DIFF/ERROR kept, same not" 0 test -d "$k/a/x" -a -d "$k/b/x" -a
 check "ab-bytes: report.txt holds the output" 0 grep -q '^ab-bytes: 1 DIFF, 1 ERROR of 3' "$k/report.txt"
 check "ab-bytes: same entry's run dirs deleted" 0 test -z "$(ls -d "$d"/out/regress/s/last-* 2>/dev/null)"
 check "ab-bytes: exit 1 on DIFF" 1 abr --out "$d/ab2" "$d/repA" "$d/repB" x
+# det-spawns sites through a stub `porttags fn-at` (lines 1 and 2 in fn g, 9 in fn h); coverage.json is no DIFF
+printf '#!/bin/sh\n[ "$1" = fn-at ] || exit 2\nwhile read -r s; do case $s in *:9) echo "$s f.rs::h" ;; *) echo "$s f.rs::g" ;; esac; done\n' >"$d/pt"
+chmod +x "$d/pt"
+PORTTAGS=$d/pt abr --out "$d/ab8" "$d/repA" "$d/repB" l m c
+check "ab-bytes: a det-spawns line shift in the same fn is same" 0 grep -qx 'same l' "$d/ab8/summary.txt"
+check "ab-bytes: a det-spawns site moving to another fn is DIFF" 0 grep -qx 'DIFF m' "$d/ab8/summary.txt"
+check "ab-bytes: a coverage-only change is same, with its delta" 0 test "$(grep -x 'same c' "$d/ab8/summary.txt")$(grep -c '^  coverage +1 -0 fns' "$d/ab8/report.txt")" = "same c1"
+PORTTAGS=/nonexistent abr --out "$d/ab9" "$d/repA" "$d/repB" l
+check "ab-bytes: no porttags: a det-spawns line shift stays DIFF" 0 grep -qx 'DIFF l' "$d/ab9/summary.txt"
 abr --keep-runs --out "$d/ab3" "$d/repA" "$d/repB" s
 check "ab-bytes: --keep-runs keeps a same entry" 0 test -d "$d/ab3/a/s" -a -d "$d/ab3/b/s"
 # ab-bytes --seed: a wave's regress log seeds repA's cached A outputs (the stub keys k<side><entry>)
