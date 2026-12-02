@@ -17,8 +17,8 @@ pub fn find_closest(list: &[Option<Vec3>], pos: Vec3) -> Option<usize> {
     for (i, item) in list.iter().enumerate() {
         let Some(p) = item else { continue };
         let d = distance_2d(*p, pos);
-        // gotcha: vanilla's `!(d >= best)` — a NaN distance wins
-        if !(d >= best) {
+        // gotcha: vanilla's `!(d >= best)` — a NaN on either side takes the entry
+        if d < best || d.is_nan() || best.is_nan() {
             result = Some(i);
             best = d;
         }
