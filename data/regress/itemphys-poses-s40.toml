@@ -24,7 +24,7 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 51
+max_differ = 45
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -163,6 +163,10 @@ absent = [
     "rpc startfiring missing rpc directionaldamage @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_lead missing update @ lamb: -",
     "rpc startfiring missing rpc updateditemcontainer @ watergun.entity: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish extra rpc updateditemcontainer @ command.block.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -170,9 +174,6 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -185,7 +186,6 @@ causes = [
     "rpc dodemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodrink extra rpc client_stopfillingsounds @ waterjug.entity: -",
     "rpc dodrop extra destroy cupboard.tool.deployed @ cassetterecorder.weapon: AntiHack EyeHack: NoClip (cutoff) (cassetterecorder.weapon on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc doimmediatedemolish extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc itemcmd missing destroy cupboard.tool.deployed @ -: -",
     "rpc moveitem extra destroy cupboard.tool.deployed @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

@@ -22,7 +22,7 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 49
+max_differ = 46
 max_unmapped = 3
 max_kicked = 3
 max_unequal_probes = 0
@@ -153,6 +153,8 @@ absent = [
     "rpc server_requestdata extra destroy stag @ sign.hanging: -",
     "rpc server_requesttrees extra destroy chicken @ tree_manager: -",
     "rpc requestanimalstats extra update @ calfmale: bite # → #: target not spawned",
+    "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
+    "rpc playerrequestedtutorialstart extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -178,13 +180,11 @@ causes = [
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc itemcmd missing rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc moveitem extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "rpc moveitem missing rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc pickup missing rpc updateditemcontainer @ generic_world: -",
     "rpc pickup missing spawn instant_camera.entity @ generic_world: -",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc playerattack missing destroy player @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerrequestedtutorialstart extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc requestjoingesture missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_tryopenwithkeycode missing rpc signalfromserverex @ 1module_taxi: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: MoveItem: no item #",

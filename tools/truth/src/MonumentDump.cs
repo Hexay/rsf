@@ -52,7 +52,9 @@ namespace Rsf.Truth
             }
             var tree = Out.Obj();
             tree["monuments"] = list;
+            // monuments.json: world::monuments' by-root lookup (any world); the per-world file keeps list order
             o.Write("monuments.json", tree, list.Count);
+            o.Write($"monuments.{World.Size}.{World.Seed}.json", tree, list.Count);
         }
     }
 }
