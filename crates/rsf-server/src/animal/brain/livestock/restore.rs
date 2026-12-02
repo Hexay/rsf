@@ -202,14 +202,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f3
     };
     ls.h.now = start.last.get("tt").and_then(Value::as_u64).map_or(now, |b| f64::from(f32::from_bits(b as u32)));
     ls.begin(world);
-    // LivestockAnimal.InitFrailty's TickFrailty: AgeGaitPenalty (an infant walks a gait up)
-    // TODO(exact): the needs queue's later TickFrailty calls (clocks/mod.rs)
-    let cv = ls.cv();
-    let (o, mut oe) = ls.owner();
-    let penalty = o.age_gait_penalty(&mut oe, &cv);
-    if let Some(a) = ls.h.parts.agent.as_mut() {
-        a.gait_penalty = penalty;
-    }
+    ls.tick_frailty();
     ls.h.nav = nav.take();
     fsm.set_state(&mut ls, sid, (), None);
     *nav = ls.h.nav.take();
