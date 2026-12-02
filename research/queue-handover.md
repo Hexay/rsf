@@ -103,6 +103,20 @@ by subscribe history: `push_unique` / List remove, vanilla's `Group.subscribers`
 of that group; find which (trace `Groups::subscribe`/`unsubscribe` around the respawn) and check it
 against vanilla's order. The tap's `conns` list for that packet is sorted, so it can't arbitrate.
 
+## Push 6 (branch fix-queue6)
+
+- Tunnel workcarts: tools/replay `group_spawns.rs` pins unseen in-window `assets/content/vehicles/trains/`
+  root spawns from tap `spawn` records (`WorldPin.group_spawn`); `spawn_group::pinned::spawn` places each as
+  the first live group's (handler order, has room, lists the prefab) next spawn with vanilla's uid, through
+  `spawn::spawn_one` (SpawnGroup.Spawn's body, split out). GroupTick stays lockstep-only.
+- Window-start occupants (unrecoverable): `signal_pins.rs` pins the Red signals of the start/end saves;
+  `vehicle::engine::train_phantom::occupied` holds their sections, the end set from a derived bound (4 light
+  refreshes before the end save). data/pins.toml [none] "signals".
+- Stale TODOs: deep_sea `wipe_weather_lerp` (entities.json curve); UpdateMoveSpeedFromClothing (`truth::wear`).
+  Pending fix-truthdata2: ClothingMovements (`Wear::movement` keys it verbatim) and the batch-2 items
+  (TrainEngine engineLocalOffset, MicrophoneStand sub-entity y, ConstructableEntity trigger, HBHFSensor r,
+  WaterPump location). Tiger `_Name`s went to fix-gen2fsm.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
