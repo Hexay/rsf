@@ -42,4 +42,6 @@ pub struct WorldInfo {
     pub prefabs: Vec<PrefabData>,
     pub paths: Vec<PathData>,
     pub height: HeightMap,
+    /// validbounds.<size>.<seed>.json (`runtime::load_world`); None = no file, `worldBounds` unchecked.
+    pub valid_bounds: Option<crate::truth::world_bounds::ValidBoundsData>,
 }

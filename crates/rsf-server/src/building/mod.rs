@@ -26,6 +26,7 @@ pub mod load;
 mod load_bake;
 pub mod los;
 pub mod manager;
+pub mod monument_tag;
 pub mod pay;
 pub mod placement;
 pub mod planner;

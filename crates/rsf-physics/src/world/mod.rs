@@ -80,6 +80,8 @@ pub struct PhysicsWorld {
     triggers: triggers::Triggers,
     dynamic: RwLock<DynamicSet>,
     ocean: Option<crate::water::Ocean>,
+    /// `GamePhysics::outer_bounds` for every `GamePhysics::new` on this world.
+    pub outer_bounds: Option<Aabb>,
     queries: std::sync::atomic::AtomicU64,
     /// Unique per world in the process (`OwnersCache` keys).
     id: u64,
@@ -111,6 +113,7 @@ impl PhysicsWorld {
             triggers: Default::default(),
             dynamic: RwLock::default(),
             ocean: None,
+            outer_bounds: None,
             queries: Default::default(),
             id: dynamic::next_stamp(),
         }

@@ -51,6 +51,14 @@ impl ValidBoundsData {
     }
 }
 
+/// `dir`'s validbounds file for the world; `None` when absent (older dumps, unextracted seeds).
+pub fn load_valid_bounds(dir: &std::path::Path, size: u32, seed: u32) -> Result<Option<ValidBoundsData>, Error> {
+    match std::fs::read_to_string(dir.join(valid_bounds_file(size, seed))) {
+        Ok(text) => ValidBoundsData::from_json(&text).map(Some),
+        Err(_) => Ok(None),
+    }
+}
+
 /// One `PreventBuildingMonumentTag`; monument fields index [`MonumentTags::monuments`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct MonumentTag {
