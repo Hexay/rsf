@@ -4,8 +4,9 @@
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
 # heavy (HEAVY_SLOTS, default 3: rsf_server peaks 7.7 GiB on an lto=off edit, 11.8 cold, 12.1 cold thin; a thin
-# rustc (RSF_LTO=thin: waves, archives, full-A/B B, mostly cold) first takes one of 2 `thin` slots, so 2 thin cold +
-# 1 edit + both gate slots ≈ 47 GB against MemoryHigh 46; research/speed/build-memory.md § lto) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
+# rustc (RSF_LTO=thin: waves, archives, full-A/B B, mostly cold) first takes one of 2 `thin` slots, then heavy 1–2
+# only, holding heavy 3+ shared (rustc-wrap.sh): with a thin rustc in, 2 × 12.1 + both gate slots 12.5 ≈ 37 GB;
+# without, 3 edits ≈ 36, 3 lto=off colds ≈ 48 (MemoryHigh 46); research/speed/build-memory.md § lto) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
 # Lock order is build → thin → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
