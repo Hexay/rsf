@@ -81,6 +81,9 @@ pub struct ClockPins {
     pub herd_state: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub herd_flag: HashMap<String, VecDeque<Tick>>,
+    /// The pinned livestock attacks scheduled by `herd_state` entries (`livestock::kick`).
+    #[serde(skip)]
+    pub kicks: crate::livestock::kick::Kicks,
     /// Gen2 animals' FSM state entries, `s0` = the Random state before each
     /// (`animal::brain::restore`; later ones are vanilla's for `replay aicmp` only).
     #[serde(default)]

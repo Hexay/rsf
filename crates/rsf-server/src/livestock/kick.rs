@@ -33,13 +33,14 @@ pub enum Reach {
     Tracking { radius: f32 },
 }
 
-#[derive(Resource, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Kicks {
     /// By (prefab id, state `_Name`); `None` until the first entry reads gen2.json.
     blows: Option<HashMap<(u32, String), Blow>>,
     due: Vec<Pending>,
 }
 
+#[derive(Debug, Clone)]
 struct Pending {
     at: f32,
     owner: u64,
@@ -77,10 +78,9 @@ fn blow(s: &Value) -> Option<(String, Blow)> {
 }
 
 /// A pinned `herd_state` entry of animal `id`: cancels its pending blow, schedules the new state's.
-pub fn on_state(world: &mut World, id: u64, tick: &Tick, at: f32) {
+pub fn on_state(world: &World, k: &mut Kicks, id: u64, tick: &Tick, at: f32) {
     let prefab = crate::entity::id_pins::pinned_entity(world, id).and_then(|e| world.get::<crate::entity::Networkable>(e)).map(|n| n.prefab_id);
     let truth = world.resource::<crate::config::ServerConfig>().truth.join(rsf_ai::motion_curves::FILE);
-    let mut k = world.get_resource_or_insert_with(Kicks::default);
     k.due.retain(|p| p.owner != id);
     let blows = k.blows.get_or_insert_with(|| std::fs::read_to_string(&truth).map_or_else(|_| HashMap::new(), |t| blows(&t)));
     let (Some(prefab), Some(state)) = (prefab, tick.state.as_deref()) else { return };
@@ -90,8 +90,7 @@ pub fn on_state(world: &mut World, id: u64, tick: &Tick, at: f32) {
 }
 
 /// The blows due by game time `now`, in schedule order.
-pub fn land_due(world: &mut World, now: f32) {
-    let Some(mut k) = world.get_resource_mut::<Kicks>() else { return };
+pub fn land_due(world: &mut World, k: &mut Kicks, now: f32) {
     if k.due.is_empty() {
         return;
     }
@@ -130,4 +129,22 @@ pub fn do_damage(world: &mut World, owner: Entity, t: Entity, b: &Blow) {
     let p = |x: crate::math::Vec3| rsf_physics::v3(x.x, x.y, x.z);
     let mut info = HitInfo::new_damage(Some(owner), t, b.damage_type, b.damage, p(at), p(me));
     crate::melee::on_attacked(world, t, &mut info);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gen2_json_gives_shoves_and_tracking_blows_by_state_name() {
+        let j = r#"{"prefabs":[{"prefabID":7,"fsm":{
+            "kickBehind":{"_Name":"KickBehind","Damage":15.0,"DamageType":"Blunt","Delay":0.5,"hitRange":3.5,"hitAngle":180.0},
+            "headbutt":{"_Name":"Headbutt","damage":35.0,"DamageType":"Blunt","damageDelay":0.7,"radius":2.5},
+            "narrow":{"_Name":"Narrow","Damage":1.0,"DamageType":"Blunt","Delay":0.5,"hitRange":2.0,"hitAngle":60.0},
+            "graze":{"_Name":"Graze"}}}]}"#;
+        let b = blows(j);
+        assert_eq!(b.len(), 2);
+        assert_eq!(b.get(&(7, "KickBehind".into())), Some(&Blow { damage: 15.0, damage_type: 11, delay: 0.5, reach: Reach::Shove { hit_range: 3.5 } }));
+        assert_eq!(b.get(&(7, "Headbutt".into())), Some(&Blow { damage: 35.0, damage_type: 11, delay: 0.7, reach: Reach::Tracking { radius: 2.5 } }));
+    }
 }
