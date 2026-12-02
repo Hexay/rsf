@@ -26,7 +26,8 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
   susp-limit steps ≤ 512 ulp with bit-equal constraint data (research/vehicles/wheelcollider.md § Full step).
 
 ## Open
-- 1D spring constraint solve gap (disassemble Unity's Dy 1D prep/solve vs our core).
+- Known residual: active vehicle-constraint steps ≤ 512 ulp (wheelcollider.md § Open). Check 1D batch formation,
+  island constraint order, joint vs contact path before disassembling the 1D prep/solve.
 - Wire into the server behind `physx` (one full A/B).
 - Integration with forces and contacts: accumulated forces in the step, WheelCollider suspension (PhysX vehicle
   SDK), chassis contacts, sleeping; then wiring (Car::body pose) and IsGrounded in GetCOMMultiplier.

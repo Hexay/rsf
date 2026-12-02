@@ -80,7 +80,22 @@ CarPhysics' forces + vehicle update + simulate against the next dump, with Unity
   constraint data (dirs, offsets, targets, flags) is bit-equal to Unity's, so the gap is in the solver's 1D
   spring-constraint path.
 
+## Wiring (`+rsf.physx 1`, feature `physx`)
+
+- A live modular car (`Car::body` built, unparented) joins the PhysX scene as a dynamic actor from `Car::body`
+  (simulated shapes on their colliders' layers, mass frame, raw b2w/b2a) with a PxVehicleNoDrive over its four
+  WheelColliders (item_physics/physx/cars.rs, car_shapes.rs). Shape changes rebuild it, velocities kept.
+- Per fixed step: ModularCar's `carPhysics.FixedUpdate` (rsf-vehicle car_physics*, car_tyres; server env
+  vehicle/car_px*.rs) sets wheel torques, damping, sleep and AddForceAtPosition on the actor; then the scene's
+  vehicle updates, simulate, and the pose back into the Transform and `Car::body`. GetSpeed reads the actor.
+- WheelCollider settings come from carbodies.json's wheel entries (truthdata4 dump; the hist17 `wp` values until
+  it installs; the prefab's friction stiffness 1 is zeroed by CarPhysics' constructor). Not ported:
+  WaterFactor, TriggerVehicleDrag, dragMod (0), a parented car (left static), the vehicle.disable_wheels_when_sleeping
+  convar (its default, true), the statics' layer row (the dropped-item one).
+
 ## Open
 
-- The 1D spring constraint solve (disassembly against our core build).
-- Wiring: the car as an rsf-physx actor with physxvehicle behind the server's `physx` feature.
+- Known residual (2026-12-02, wired anyway: breadth then exact): steps with an active sticky-tyre or susp-limit
+  constraint differ by ≤ 512 ulp (≤ 2e-7 m/s) with bit-equal constraint data. Check first: 1D-constraint 4-wide
+  batch formation, constraint order in the island, joint vs contact path; then the 1D prep/solve arithmetic.
+- Wired breadth-first (§ Wiring); not yet compared against a captured driven session.

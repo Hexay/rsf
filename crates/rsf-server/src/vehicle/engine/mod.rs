@@ -291,6 +291,10 @@ fn fixed_step(world: &mut World, dt: f32) {
             for i in (0..v.car.modules.len()).rev() {
                 rsf_vehicle::car::module_fixed_update(env, v, i);
             }
+            #[cfg(feature = "physx")]
+            if v.kind == Kind::ModularCar {
+                crate::vehicle::car_px::fixed_update(env, v);
+            }
             rsf_vehicle::engine::check_engine_state(env, v);
             rsf_vehicle::terrain::fixed_update(env, v);
         });
