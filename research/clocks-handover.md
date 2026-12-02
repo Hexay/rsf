@@ -103,6 +103,21 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
 - Left: decay/privilege invoke stamps (`IsCacheValid`, `StartBeingDemolishable`,
   `DecayEntity.ServerInit`): same-domain compares, no lockstep entry builds.
 
+## Round 4
+
+- The ~7 s "offset" in round 3 was the tap's pre-window rows; there is none. The late first ram
+  update (clocks3-loot-w7) was tools/replay `vehicle_tracks`: runs before the entity's first
+  snapshot were dropped from the pins. Fixed for heard runs of saved vehicles (`Early`).
+- Lagging `Time.time` without ClockTap `tt` (44 of 233 entries; 17 have window.end.sav): **not
+  wired**. Scored offline against ClockTap truth on the 25 entries that lag > 0.15 s
+  (scratch lageval.py: the save-to-save loss spread over tap gaps > `maximumDeltaTime` 0.125 s,
+  saves placed at the median mark offsets −0.565 / +0.242 s): 14 better in mean and max error than
+  no warp, 11 worse in one (itemphys-poses-s40 0.54 → 0.78 s mean, livestock-herd-navtiles
+  0.09 → 0.60 s mean). Discriminators: the start save sits 0–4.6 s before the mark (save
+  timing varies); the tap's send gaps only bound frame lengths (a gap holds several frames). Probe
+  rets give `Time.time` only up to desync/deltaTime (CalculateCooldownTime). Needs per-frame
+  records: re-capture with ClockTap.
+
 ## Proof
 
 ab-needed ALL (clans `Now` rename): full A/B vs c5fbeddb0 (= merge base 24524a967's binary),
