@@ -10,13 +10,14 @@ use crate::entity::bounds::{position, rotation_of};
 use crate::truth::Prefabs;
 use crate::truth::triggers::{Shape, TriggerRecord};
 
-pub(super) const TYPES: [&str; 2] = ["TriggerHurtEx", "TriggerMovement"];
+pub(super) const TYPES: [&str; 3] = ["TriggerHurtEx", "TriggerMovement", "TriggerMount"];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Kind {
     HurtEx { repeat_rate: f32 },
     /// `movementModify.drag` (`GetMovementScale` stays 1: nothing ours calls `SetMovementScale`).
     Movement { drag: f32 },
+    Mount,
 }
 
 /// One `damageOn*` / `effectOn*` / `hurtTypeOn*` triple.
@@ -51,10 +52,10 @@ fn f(raw: &Value, k: &str, default: f32) -> f32 {
 }
 
 pub(super) fn kind(r: &TriggerRecord) -> Kind {
-    if r.ty == TYPES[0] {
-        Kind::HurtEx { repeat_rate: f(&r.raw, "repeatRate", 0.1) }
-    } else {
-        Kind::Movement { drag: r.raw.get("movementModify").map_or(0.0, |m| f(m, "drag", 0.0)) }
+    match r.ty.as_str() {
+        "TriggerHurtEx" => Kind::HurtEx { repeat_rate: f(&r.raw, "repeatRate", 0.1) },
+        "TriggerMount" => Kind::Mount,
+        _ => Kind::Movement { drag: r.raw.get("movementModify").map_or(0.0, |m| f(m, "drag", 0.0)) },
     }
 }
 

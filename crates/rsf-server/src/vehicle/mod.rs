@@ -37,6 +37,7 @@ pub mod hurt_contents;
 pub mod hurt_ex;
 mod hurt_ex_fields;
 pub mod hurt_ex_tick;
+pub mod trigger_mount;
 mod hurt_pins;
 mod hurt_volume;
 pub mod keycode;
