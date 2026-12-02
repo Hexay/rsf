@@ -131,6 +131,7 @@ mod truth_tree_fields;
 mod truth_usernames;
 mod truth_world_bounds;
 mod truth_world_data;
+mod truth_prefab_fields;
 mod users;
 mod vector_path_nodes;
 mod vector_statics;
