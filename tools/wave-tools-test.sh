@@ -244,6 +244,12 @@ check "locked.sh: no reporter sleep outlives its call (an orphan keeps the cwd)"
 held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
+# thin: 2 slots (rsf_server thin rustcs, tools/rustc-wrap.sh); a third waits, and thin under heavy is refused
+th() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh thin "$@"); }
+th sleep 3 & th sleep 3 & sleep 0.5
+check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
+wait
+check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
 
 # remote routing: a cargo command goes to buildbox (stub remote-build.sh) unless it brings its own --message-format
 printf '#!/usr/bin/env bash\n[ "$1" = --probe ] && exit 0\necho REMOTE\n' >"$m/tools/remote-build.sh"

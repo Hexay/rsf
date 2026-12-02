@@ -18,7 +18,10 @@ case " $* " in
     held)
         # a check (metadata only) peaks at 3.4 GB vs 12–14 GB (2026-12-01): slot yes, heavy no
         case " $* " in *" --emit=dep-info,metadata "*) RSF_RUSTC_SLOT=heavy exec "$0" "$rustc" "$@" ;; esac
+        # thin rustcs take a `thin` slot first, so at most 2 of the 3 heavy slots run one (tools/locked.sh header)
+        [ "${RSF_LTO:-}" = thin ] && RSF_RUSTC_SLOT=thin LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" thin "$0" "$rustc" "$@"
         RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;;
+    thin) RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;;
     remote)
         l=${RSF_REMOTE_HEAVY:-$HOME/rsf-build/heavy.lock}
         # `<epoch> wait|got|done <tree>` lines: how long a heavy rustc queued (RSF_REMOTE_HEAVY_LOG)
