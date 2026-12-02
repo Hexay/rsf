@@ -82,8 +82,8 @@ fn descends(world: &World, mut e: Entity, root: Entity) -> bool {
     false
 }
 
-/// port: BasePlayer.SendEntitySnapshots.FilterPairsForThreads — one chain: ordered when any of it
-/// needs serialization for `viewer`.
+/// [`classify`]'s FilterPairsForThreads rule for one chain: ordered when any of it needs
+/// serialization for `viewer`.
 pub fn chain_ordered(world: &World, viewer: Entity, chain: &[Entity]) -> bool {
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return true;
