@@ -2,7 +2,7 @@
 //! a CarShapesTap history capture replayed the way car_body_detach does it: the leaving shapes swap_removed in
 //! (owner, `oi`) order, the returning ones appended, then one mass round at the dump's mass and centre of mass; the
 //! resulting order, mass-space inertia (` it`) and mass frame (` cmass`) against the later dump. Report only:
-//! `RSF_CAR_HIST=<carshapes.txt> cargo test --profile sim -p rsf-server --test car_detach -- --ignored --nocapture`.
+//! `RSF_CAR_HIST=<carshapes.txt> [RSF_CONVEXHULLS_JSON=<convexhulls.json>] cargo test --profile sim -p rsf-server --test car_detach -- --ignored --nocapture`.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::{BTreeMap, HashMap};
@@ -42,36 +42,46 @@ fn words<const N: usize>(t: &[&str], key: &str) -> [u32; N] {
 }
 
 /// The shape's PhysX words: [type, flags, q, p, geometry]; `None` for a mesh (not ported).
-fn shape(t: &[&str]) -> Shape {
+/// `hull`: the fuel tank's cooked hull words (truth convexhulls.json, the only convex mesh on a car).
+fn shape(t: &[&str], hull: Option<&[u32]>) -> Shape {
     let col = after(t, "col", 2).unwrap();
     let owner = after(t, "owner", 2).unwrap();
     let ty = match col[0] {
         "SphereCollider" => Some(0),
         "CapsuleCollider" => Some(2),
         "BoxCollider" => Some(3),
+        "MeshCollider" if hull.is_some() => Some(4),
         _ => None,
     };
     let trigger = after(t, "trig", 1).unwrap()[0] == "1";
-    // ` geom <type> <words…>`: then trailing words past the geometry
+    // ` geom <type> <words…>`, then trailing words past the geometry; a convex mesh's: scale, scale rotation, mesh
+    // pointer, flags
     let words = ty.map(|ty: u32| {
-        let n = [1, 0, 2, 3][ty as usize];
         assert_eq!(hex(after(t, "geom", 1).unwrap()[0]), ty);
         let mut w = vec![ty, if trigger { 0x0e } else { 0x0b }];
         w.extend(after(t, "pose", 7).unwrap().iter().map(|x| hex(x)));
-        w.extend(after(t, "geom", 1 + n).unwrap()[1..].iter().map(|x| hex(x)));
+        if ty == 4 {
+            let g: Vec<u32> = after(t, "geom", 11).unwrap()[1..].iter().map(|x| hex(x)).collect();
+            w.push(g[9]);
+            w.extend(&g[..7]);
+            w.extend(hull.unwrap());
+        } else {
+            let n = [1, 0, 2, 3][ty as usize];
+            w.extend(after(t, "geom", 1 + n).unwrap()[1..].iter().map(|x| hex(x)));
+        }
         w
     });
     Shape { addr: t[2].to_owned(), owner: owner[1].parse().unwrap(), oi: after(t, "oi", 1).unwrap()[0].parse().unwrap(), path: col[1].to_owned(), words }
 }
 
-fn dumps(hist: &str) -> Vec<Dump> {
+fn dumps(hist: &str, hull: Option<&[u32]>) -> Vec<Dump> {
     let mut out: Vec<Dump> = Vec::new();
     let mut open = false;
     for line in hist.lines() {
         let t: Vec<&str> = line.split_whitespace().collect();
         if line.starts_with("  s ") {
             if open {
-                out.last_mut().unwrap().shapes.push(shape(&t));
+                out.last_mut().unwrap().shapes.push(shape(&t, hull));
             }
             continue;
         }
@@ -110,12 +120,22 @@ fn replay(before: &Dump, after: &Dump) -> Result<(Vec<String>, Body), String> {
 #[ignore]
 fn car_detach_oracle() {
     let hist = std::fs::read_to_string(std::env::var("RSF_CAR_HIST").unwrap()).unwrap();
-    let all = dumps(&hist);
+    let hull = std::env::var("RSF_CONVEXHULLS_JSON").ok().map(|p| {
+        let h = rsf_server::truth::convex_hulls::ConvexHulls::from_json(&std::fs::read_to_string(p).unwrap()).unwrap();
+        h.get("Module_FuelTank_COL").unwrap().record_tail()
+    });
+    let all = dumps(&hist, hull.as_deref());
     let mut last: HashMap<&str, &Dump> = HashMap::new();
     let mut counts: BTreeMap<String, [u32; 2]> = BTreeMap::new();
     let mut bump = |k: &str, ok: bool| counts.entry(k.to_owned()).or_default()[usize::from(!ok)] += 1;
     for d in &all {
-        // the dump's own list, one round: whether the round itself reproduces this state
+        // a fuel-tank car's own list, one round: the cooked hull's mass in the round
+        if d.shapes.iter().any(|s| s.words.as_ref().is_some_and(|w| w[0] == 4))
+            && let Ok((_, b)) = replay(d, d)
+        {
+            let it = b.inertia();
+            bump("convex car: own list's round", [it.x, it.y, it.z].map(f32::to_bits) == d.it);
+        }
         let Some(prev) = last.insert(&d.car, d) else { continue };
         let moved = prev.shapes.iter().filter(|s| d.shapes.iter().any(|o| o.addr == s.addr && o.words != s.words)).count();
         if moved > 0 {

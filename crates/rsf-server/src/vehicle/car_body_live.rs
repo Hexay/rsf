@@ -23,8 +23,8 @@ pub fn shape_words(c: &BodyCollider, collider: &[Trs], body: &[Trs]) -> Result<V
         BodyShape::Box { size, .. } => Primitive::Box { size },
         BodyShape::Sphere { radius, .. } => Primitive::Sphere { radius },
         BodyShape::Capsule { radius, height, direction, .. } => Primitive::Capsule { radius, height, direction },
-        // TODO(exact): a convex MeshCollider's cooked hull (2module_fuel_tank) is in no truth
-        BodyShape::Mesh { .. } => return Err(format!("{}: MeshCollider shape not ported", c.path)),
+        BodyShape::Mesh { convex: true, hull: Some(ref tail), .. } => return rsf_physics::rigid::attach::convex_shape_words(c.trigger, collider, tail, body),
+        BodyShape::Mesh { .. } => return Err(format!("{}: MeshCollider without a cooked convex hull", c.path)),
         BodyShape::Wheel => return Err(format!("{}: a WheelCollider has no shape", c.path)),
     };
     primitive_words(prim, c.trigger, collider, c.shape.center(), body)

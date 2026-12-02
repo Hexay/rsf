@@ -158,8 +158,8 @@ server-side approximation (no rotation, no contacts). Reusable: `math::unity::ro
   4 → `cp` type 5: 100k, 0 differ; `--lines <file>` replays a recorded body's cp line). Recorded shapes: crude car 51
   (4 sphere, 19 capsule, 26 box, 2 tight scaled convex), camper car 79 (no convex).
   - Gotcha (2026-12-02): PxShapes.Record read the convex "vertices" at mesh+0x48 (ConvexHullData.mPolygons), so the
-    crude car's convex words are hull polygons: its Hurt vectors' 0 fail doesn't vouch for scaled-convex bounds.
-    Re-run after fix-truth-extract's tap fix.
+    crude car's convex words were hull polygons. Fixed (fix-convexcook); hurt-crude's four Hurt vector files
+    recaptured with the real vertices (out/car-sim/vec2): RSF_VECTORS=Hurt 0 fail, Storage.Hurt #48/#97 now pass.
   - Found by the wiring: `BaseCombatEntity.Hurt(float, …)` (combat/hurt_call.rs, AcceptPropagatedDamage's) put the
     HitInfo at the module's local Transform; vanilla `transform.position` is world. Fixed (`world_frame`).
   - Probe: `*VehicleModule*.Hurt state rigidBody.*` (state keys record on every node: the car's), ProbePx syncs
@@ -380,8 +380,8 @@ vanilla-only, common order prefix, and one mass round in our order (full matches
 - Truth: tools/truth CarBodyDump → carbodies.json (installed out/truth/26139947, f9138f332).
 - Live: rsf-server vehicle/car_body_live.rs — `create` at engine::server_init (mass, car's + parented colliders,
   InitShared AddMass), `attach` on children::parenting::set_parent and attached_modules::added (+ AddMass).
-  TODO(exact) list at its head: integration (pose), heat-source toggles, convex mesh (2module_fuel_tank), IsGrounded
-  (WheelCollider) in the COM multiplier, child order (net id vs parenting order).
+  TODO(exact) list at its head: integration (pose), heat-source toggles, IsGrounded (WheelCollider) in the COM
+  multiplier, child order (net id vs parenting order).
 
 ### (e) detaches (data/scenarios/car-detach.txt; out/car-sim/hist7, `RSF_TAP_CAR_PX_INIT=1` px calls from creation)
 
@@ -400,6 +400,10 @@ vanilla-only, common order prefix, and one mass round in our order (full matches
 - Found: a loaded camper's bbq hood shape is re-posed between dumps with no detach (one per capture): a moved
   child's setLocalPose, not ported on the live body. TODO(exact).
 - Not ported on removal: RefreshModulesExcept, UpdateMountFlags.
+- Convex: carbodies `mesh` name → truth convexhulls.json hull (body_data::attach_hulls at load);
+  attach::convex_shape_words (box pose at a zero centre, eTIGHT_BOUNDS, lossyScale as the mesh scale, the hull's
+  Record words). car_attach: the fuel tank's 2 shapes pose/geometry equal; car_detach: the fuel-tank car's own-list
+  round 239/239, its detaches equal.
 
 ## Files read
 
@@ -418,6 +422,6 @@ rust-builds/26139947-car-sim, port 29560, TAP_BIN out/car-sim/tap-bin); hurt-loa
 out/car-sim/veh26r6 (tap-run copies both). Regenerate tomls with `probes-gen --fns` in the HEAD toml's fn order.
 - Claim ModularCar.ModuleHurt / BaseVehicleModule.Hurt once car_body_live's TODO(exact)s close (§ d2 (d)): a live
   body exists now, but its pose is the transform's (no integration), convex hulls and trigger toggles are missing.
-- Step d2 rest: car integration (CarPhysics FixedUpdate → body2world), then WheelCollider (IsGrounded); cooked
-  convex hull for 2module_fuel_tank (after fix-truth-extract's tap fix); moved-child shape re-pose (§ d2 (e)).
+- Step d2 rest: car integration (CarPhysics FixedUpdate → body2world), then WheelCollider (IsGrounded); moved-child
+  shape re-pose (§ d2 (e)).
 - Gotcha: never overwrite shared out/regress/<entry> or truth inputs in place before your push lands.

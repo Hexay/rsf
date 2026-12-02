@@ -9,12 +9,11 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
 - Attach-time geometry bit-exact (§ d2 (c)): tests/car_attach.rs over out/car-sim/hist5.
 - Detaches (§ d2 (e)): vehicle/car_body_detach.rs — killed hierarchy (RemoveMass, then oi order, a mass round each)
   and hurt-trigger toggles; tests/car_detach.rs over out/car-sim/hist7 exact on every non-mesh change.
-- carbodies.json installed (f9138f332).
+- carbodies.json installed (f9138f332); convex fuel tank from truth convexhulls.json (§ d2 (e)): fuel-tank cars get a
+  live body. hurt-crude Hurt vectors recaptured with the fixed tap (out/car-sim/vec2).
 
 ## Open
 - Integration (CarPhysics FixedUpdate → pose), IsGrounded (WheelCollider) in GetCOMMultiplier.
-- Convex hull (2module_fuel_tank): wait for fix-truth-extract's tap fix; crude-car Hurt vectors' convex words are
-  hull polygons, not vertices.
 - Moved-child shape re-pose (a loaded camper's bbq hood), RefreshModulesExcept/UpdateMountFlags on removal.
 - ModularCar.ModuleHurt / BaseVehicleModule.Hurt: not claimed until integration.
 

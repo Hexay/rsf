@@ -14,7 +14,9 @@ pub enum BodyShape {
     Sphere { center: Vec3, radius: f32 },
     /// `direction` 0/1/2 = X/Y/Z.
     Capsule { center: Vec3, radius: f32, height: f32, direction: u8 },
-    Mesh { convex: bool },
+    /// `mesh`: `sharedMesh.name`; `hull`: its cooked hull's PxShapes.Record words from word 17 (truth convexhulls.json,
+    /// [`attach_hulls`]), `None` before or without one.
+    Mesh { convex: bool, mesh: Option<String>, hull: Option<Vec<u32>> },
     /// A WheelCollider: no shape on the actor (CarShapesTap, research/vehicles/car-sim.md § Push 3), but it counts in a
     /// conditional's collider order.
     Wheel,
@@ -81,7 +83,11 @@ fn collider(c: &Value) -> Option<BodyCollider> {
             height: f("height")?,
             direction: c.get("direction")?.as_u64()? as u8,
         },
-        "MeshCollider" => BodyShape::Mesh { convex: c.get("convex").and_then(Value::as_bool).unwrap_or(false) },
+        "MeshCollider" => BodyShape::Mesh {
+            convex: c.get("convex").and_then(Value::as_bool).unwrap_or(false),
+            mesh: c.get("mesh").and_then(Value::as_str).map(str::to_owned),
+            hull: None,
+        },
         "WheelCollider" => BodyShape::Wheel,
         _ => return None,
     };
@@ -128,4 +134,15 @@ pub fn from_json(j: &Value, id_of: impl Fn(&str) -> Option<u32>) -> HashMap<u32,
         });
     }
     out
+}
+
+/// Each convex MeshCollider's cooked hull by its mesh name.
+pub fn attach_hulls<'a>(bodies: impl IntoIterator<Item = &'a mut BodyPrefab>, hulls: &crate::truth::convex_hulls::ConvexHulls) {
+    for b in bodies {
+        for c in &mut b.colliders {
+            if let BodyShape::Mesh { convex: true, mesh: Some(m), hull } = &mut c.shape {
+                *hull = hulls.get(m).map(|h| h.record_tail());
+            }
+        }
+    }
 }
