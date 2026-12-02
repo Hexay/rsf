@@ -572,7 +572,7 @@ fn regroup(world: &mut World, e: Entity, group: u32) {
     crate::npc::follow(world, e);
 }
 
-/// port: HeldEntity.UpdateVisiblity_Holster/_Hand's `limitNetworking = false` for a pinned child;
+/// A pinned child's stand-in for HeldEntity.UpdateVisiblity_Holster/_Hand's `limitNetworking = false`;
 /// with its parent hidden it shows with the parent instead (`npc::follow`).
 fn show_child(world: &mut World, e: Entity) {
     let parent = world.get::<crate::children::SpawnedBy>(e).map(|p| p.0);
