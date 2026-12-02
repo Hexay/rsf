@@ -12,7 +12,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use rsf_physics::Vec3;
 use rsf_physics::library::Trs;
 use rsf_server::vehicle::car_body_live::shape_words;
-use rsf_server::vehicle::conditionals::body_data::{BodyCollider, BodyPrefab, from_json};
+use rsf_server::truth::convex_hulls::ConvexHulls;
+use rsf_server::vehicle::conditionals::body_data::{BodyCollider, BodyPrefab, attach_hulls, from_json};
 
 fn f(w: &str) -> f32 {
     f32::from_bits(u32::from_str_radix(w, 16).unwrap())
@@ -54,7 +55,10 @@ fn car_attach_oracle() {
     let json: serde_json::Value = serde_json::from_slice(&std::fs::read(std::env::var("RSF_CARBODIES_JSON").unwrap()).unwrap()).unwrap();
     let keys: Vec<String> = json.as_object().unwrap().keys().cloned().collect();
     let by_id = from_json(&json, |p| keys.iter().position(|k| k == p).map(|i| i as u32));
-    let bodies: HashMap<String, BodyPrefab> = by_id.into_iter().map(|(i, b)| (keys[i as usize].clone(), b)).collect();
+    let mut bodies: HashMap<String, BodyPrefab> = by_id.into_iter().map(|(i, b)| (keys[i as usize].clone(), b)).collect();
+    if let Ok(p) = std::env::var("RSF_CONVEXHULLS_JSON") {
+        attach_hulls(bodies.values_mut(), &ConvexHulls::from_json(&std::fs::read_to_string(p).unwrap()).unwrap());
+    }
     let (mut tf, mut seen, mut car_id, mut car_prefab) = (None::<Trs>, HashSet::new(), String::new(), String::new());
     let mut counts: BTreeMap<String, [u32; 2]> = BTreeMap::new();
     let mut rank: HashMap<String, usize> = HashMap::new();
@@ -106,14 +110,20 @@ fn car_attach_oracle() {
             shape_words(c, &chain, &[tf]).ok()
         };
         let rec: Vec<u32> = after(&t, "pose", 7).unwrap().iter().map(|w| hex(w)).collect();
-        let geom_of = |n: usize| -> Vec<u32> { after(&t, "geom", 1 + n).unwrap()[1..].iter().map(|w| hex(w)).collect() };
-        let exact = |w: &Vec<u32>| w[2..9] == rec[..] && w[9..] == geom_of(w.len() - 9)[..];
+        // a convex mesh records scale, scale rotation, mesh pointer, flags: ours [flags, scale, rotation, hull…]
+        let geom_of = |n: usize| -> Vec<u32> {
+            let g: Vec<u32> = after(&t, "geom", if kind == 4 { 11 } else { 1 + n }).unwrap()[1..].iter().map(|w| hex(w)).collect();
+            if kind == 4 { [&g[9..10], &g[..7]].concat() } else { g }
+        };
+        let ours_geom = |w: &Vec<u32>| if kind == 4 { w[9..17].to_vec() } else { w[9..].to_vec() };
+        let exact = |w: &Vec<u32>| w[2..9] == rec[..] && ours_geom(w) == geom_of(w.len() - 9);
         let Some(ours) = build(live) else {
+            println!("unported {} k{kind}", col[1]);
             bump(format!("{kind}/unported"), false);
             continue;
         };
         let geom = geom_of(ours.len() - 9);
-        let (pose_ok, geom_ok) = (ours[2..9] == rec[..], ours[9..] == geom[..]);
+        let (pose_ok, geom_ok) = (ours[2..9] == rec[..], ours_geom(&ours) == geom);
         bump(format!("{kind}/live pose"), pose_ok);
         bump(format!("{kind}/live geom"), geom_ok);
         let found = search(&bodies, col[1], kind, &car_prefab);

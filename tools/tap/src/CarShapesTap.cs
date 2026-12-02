@@ -52,12 +52,14 @@ namespace Rsf.Tap
                     postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(RemovedPostfix)));
                 harmony.Patch(AccessTools.Method(typeof(BaseModularVehicle), nameof(BaseModularVehicle.PostServerLoad)),
                     postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(LoadPostfix)));
+                harmony.Patch(AccessTools.Method(typeof(ModularCar), "VehicleFixedUpdate"),
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(FixedPostfix)));
             }
             Debug.Log("[rsf-tap] car shapes: ModularCar.ModuleHurt, BaseVehicle.DoExplosionForce, BaseVehicleModule.RefreshConditionals patched");
         }
 
         /// RSF_TAP_CAR_SHAPES_HISTORY=1: the shape list (printed when changed) after each step that can attach or detach a
-        /// car's shapes: ServerInit, a SetParent onto a car, ModuleEntityAdded/Removed, PostServerLoad, each refresh.
+        /// car's shapes: ServerInit, a SetParent onto a car, ModuleEntityAdded/Removed, PostServerLoad, each refresh, each ModularCar.VehicleFixedUpdate (hurt-trigger toggles).
         private static void History(BaseEntity car, string tag)
         {
             try
@@ -69,7 +71,19 @@ namespace Rsf.Tap
 
         private static string Id(BaseEntity e) => (e?.net?.ID.Value ?? 0).ToString(CultureInfo.InvariantCulture) + " " + (e == null ? "-" : e.ShortPrefabName);
 
-        private static void InitPostfix(BaseModularVehicle __instance) => History(__instance, "init");
+        private static void InitPostfix(BaseModularVehicle __instance)
+        {
+            // RSF_TAP_CAR_PX_INIT=1: the px calls (mass rounds) from creation on, not from the first hurt
+            if (Environment.GetEnvironmentVariable("RSF_TAP_CAR_PX_INIT") == "1" && __instance is ModularCar)
+            {
+                var rb = __instance.GetComponent<Rigidbody>();
+                var actor = rb == null ? 0 : PxIds.Actor(rb);
+                if (actor != 0) CarPxHook.Hook(actor, _out.WriteLine);
+            }
+            History(__instance, "init");
+        }
+
+        private static void FixedPostfix(ModularCar __instance) => History(__instance, "fixed");
 
         private static void LoadPostfix(BaseModularVehicle __instance) => History(__instance, "load");
 
