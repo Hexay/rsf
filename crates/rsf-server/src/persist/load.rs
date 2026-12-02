@@ -38,6 +38,27 @@ pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity, info: &crate
     }
 }
 
+/// port: BaseEntity.Load(LoadInfo) — fromDisk on the server: `Transferring` cleared, a NaN/∞
+/// position zeroed (in the record, as vanilla edits `info.msg`). The rest rides in the restored
+/// record (`entity::saved`: flags, skin, slots, parent, owner, sync vars) and each type's own Load.
+#[crate::probe::hit]
+pub fn base_entity_load(disk: &ProtoEntity) -> std::borrow::Cow<'_, ProtoEntity> {
+    let Some(b) = disk.base_entity.as_deref() else { return std::borrow::Cow::Borrowed(disk) };
+    let bad_pos = !(b.pos.x.is_finite() && b.pos.y.is_finite() && b.pos.z.is_finite());
+    if !bad_pos && b.flags & crate::base::flags::TRANSFERRING == 0 {
+        return std::borrow::Cow::Borrowed(disk);
+    }
+    let mut e = disk.clone();
+    if let Some(b) = e.base_entity.as_deref_mut() {
+        b.flags &= !crate::base::flags::TRANSFERRING;
+        if bad_pos {
+            tracing::warn!("load: {:?} has broken position {:?}", e.base_networkable.as_deref().map(|n| n.uid.0), b.pos);
+            b.pos = Default::default();
+        }
+    }
+    std::borrow::Cow::Owned(e)
+}
+
 /// The item containers a record carries (storage, a player's inventory, a corpse's).
 pub fn containers(e: &ProtoEntity) -> Vec<&ProtoContainer> {
     let mut out: Vec<&ProtoContainer> = Vec::new();

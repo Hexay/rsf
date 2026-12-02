@@ -244,10 +244,15 @@ impl Livestock {
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.TickFrailty
     pub fn tick_frailty(&mut self, env: &mut impl LifeEnv, cv: &Convars) {
-        let p = self.age_gait_penalty(env, cv);
+        let (p, s) = self.frailty(env, cv);
         env.set_gait_penalty(p);
-        let s = math::lerp(1.0, self.params.old_age_range_factor, self.age_fraction(env, cv));
         env.set_roam_home_radius_scale(s);
+    }
+
+    /// `TickFrailty`'s (gaitPenalty, roam home radius scale), for a host without a [`LifeEnv`].
+    pub fn frailty(&self, env: &mut impl LivestockEnv, cv: &Convars) -> (i32, f32) {
+        let p = self.age_gait_penalty(env, cv);
+        (p, math::lerp(1.0, self.params.old_age_range_factor, self.age_fraction(env, cv)))
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.InitFamiliarity

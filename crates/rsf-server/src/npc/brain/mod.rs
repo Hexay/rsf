@@ -194,7 +194,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             }
             sleep::register(kind, h);
         });
-        world.entity_mut(e).insert((brain, crate::entity::attack::LockstepAttackClock));
+        world.entity_mut(e).insert(brain);
         crate::entity::invoke_handler::invoke_randomized(world, e, TICK_MOVEMENT, delay, 0.1, 0.010_000_001);
     }
 }

@@ -70,6 +70,18 @@ det-spawns `site`, and ours.jsonl in drops-backpack-s9 and vehicles4-helispawn-s
 GetPreventBuildingMonumentTag, BroadcastOnParentSpawning, AttributeCollection.Find, BaseNPC2.get_displayName.
 None dropped.
 
+## Push 4 (branch fix-queue4)
+
+- BaseEntity.Load(LoadInfo): persist/load.rs `base_entity_load`, applied in `entity::saved::spawn_record`
+  (clears `Transferring`, zeroes a NaN/∞ position in the record). The rest of Load stays in the restored
+  record and the types' Loads (ours has no per-field Load).
+- GetTranslatedNameFromEntity, HumanNPC: ScientistNPC / TunnelDweller / UnderwaterDweller phrases, else the
+  Player name.
+
+Proof: A/B e580c0a2e vs c43daccbc, all 232 (out/queue/ab4): only coverage.json differs (gained
+BaseEntity.Load in every entry). The 23 regress FAILs are the same on A and B: both binaries predate
+master ff6c954f2's ratchet.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
@@ -85,7 +97,6 @@ None dropped.
 - SeismicSensor.FilterOutSensors: rsf-io (ALL A/B); inline filter in sensors.rs `notify`.
 - EnvironmentManager.Check: no EnvironmentVolumes in the physics world.
 - SprayCanColorChangeEntityComponent.Server_UpdateColor: needs EntityColorSwapLookup's datasets (not dumped).
-- HumanNPC display name in GetTranslatedNameFromEntity (BasePlayer.displayName): still None.
 - BaseEntity.ForceUpdateTriggersAction: the exit-only pass a frame after ForceUpdateTriggers needs an invoke.
 - FindBone/BuildBoneDictionary/BoneDictionary.FindBone: ours keys bones by hash (truth bones.json).
 - Gen2 nav save gate / AnyRegistered / AddSingleBuiltTileOnMainThread / MeshCache.TryGet: nav save not modelled.
