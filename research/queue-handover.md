@@ -82,6 +82,20 @@ Proof: A/B e580c0a2e vs c43daccbc, all 232 (out/queue/ab4): only coverage.json d
 BaseEntity.Load in every entry). The 23 regress FAILs are the same on A and B: both binaries predate
 master ff6c954f2's ratchet.
 
+## Push 5 (branch fix-queue5)
+
+- BaseEntity.ForceUpdateTriggers/ForceUpdateTriggersAction: entity/force_triggers.rs. Teleport runs both
+  passes and queues `Invoke::ForceUpdateTriggers` at `time - fixedTime + 1.5·fixedDelta` (exit-only rerun).
+- SeismicSensor.FilterOutSensors split out of `notify` (rsf-io, byte-neutral).
+- Restore path: `broadcast_on_parent_spawning` after each restored ServerInit (`lifecycle::init_restored`,
+  `persist::load::spawn_records`), SaveRestore.Load's `Spawn()`. The corpus saves hold no HittableByTrains.
+
+Train signals with trains.2000.2026.json (held, not installed): vanilla's 2341/2258 Red (0x80) and
+1195/2106 Yellow come from live, unsaved tunnel workcarts (workcart.entity.prefab 2059952138 spawns in
+20 regress taps, none in any window.sav). Vanilla refreshes on restore (ServerInit → SetUpSignal →
+RefreshLightState, server lightState starts None), so this isn't stale flags. The fix is porting the
+tunnel-workcart spawn once fix-truth-extract stages its path and data.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
@@ -94,9 +108,7 @@ master ff6c954f2's ratchet.
 - PoolableEx.AwakeFromInstantiate: engine (Poolable behaviour enable), no ours equivalent.
 - DeepSeaManager.IsInsidePortal: portals not modelled in rsf-io Climate.
 - BaseCorpse.get_IsSleeping: animal food detection (livestock/gen2 area).
-- SeismicSensor.FilterOutSensors: rsf-io (ALL A/B); inline filter in sensors.rs `notify`.
 - EnvironmentManager.Check: no EnvironmentVolumes in the physics world.
 - SprayCanColorChangeEntityComponent.Server_UpdateColor: needs EntityColorSwapLookup's datasets (not dumped).
-- BaseEntity.ForceUpdateTriggersAction: the exit-only pass a frame after ForceUpdateTriggers needs an invoke.
 - FindBone/BuildBoneDictionary/BoneDictionary.FindBone: ours keys bones by hash (truth bones.json).
 - Gen2 nav save gate / AnyRegistered / AddSingleBuiltTileOnMainThread / MeshCache.TryGet: nav save not modelled.

@@ -15,10 +15,9 @@ regress_names() {
   echo "$n"
 }
 
-# command_entries <cmd…>: the entries a gate command replays, from ab-bytes.sh and `replay regress run|pin`
-# command lines (after nice/env prefixes); empty when unknown.
-command_entries() {
-  local c=("$@") x n=0 skip=
+# bare <cmd…>: the command without its nice/env prefixes, in array `c`
+bare() {
+  c=("$@")
   while :; do
     case ${c[0]:-} in
       nice) c=("${c[@]:1}"); [ "${c[0]:-}" = -n ] && c=("${c[@]:2}") ;;
@@ -26,7 +25,29 @@ command_entries() {
       *) break ;;
     esac
   done
+}
+
+# small_lane <cmd…>: true for the commands the small gate slot may run (ab-bytes.sh, det-twice.sh); they cap
+# their -j at LOCK_GATE_JMAX there.
+small_lane() {
+  local c
+  bare "$@"
+  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh | */det-twice.sh | det-twice.sh) return 0 ;; esac
+  return 1
+}
+
+# command_entries <cmd…>: the entries a gate command replays, from ab-bytes.sh, det-twice.sh and
+# `replay regress run|pin` command lines (after nice/env prefixes); empty when unknown.
+command_entries() {
+  local c x n=0 skip=
+  bare "$@"
   case ${c[0]:-} in
+    */det-twice.sh | det-twice.sh)
+      for x in "${c[@]:1}"; do
+        if [ -n "$skip" ]; then skip=; continue; fi
+        case $x in -j) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
+      done
+      [ "$n" -gt 2 ] && echo $((n - 2)) ;;
     */ab-bytes.sh | ab-bytes.sh)
       for x in "${c[@]:1}"; do
         if [ -n "$skip" ]; then skip=; continue; fi

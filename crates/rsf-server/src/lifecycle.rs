@@ -76,6 +76,8 @@ pub fn init_restored(world: &mut World) {
     for &(_, e) in &es {
         server_init(world, e);
         crate::npc::spawn::restored_start_health(world, e);
+        // SaveRestore.Load's `Spawn()`: after ServerInit
+        crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     }
     crate::persist::load::post_load(world);
     // SaveRestore.Load's per-record UpdateNetworkGroup (before each PostServerLoad); a live snapshot keeps its saved groups.

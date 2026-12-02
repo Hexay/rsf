@@ -138,6 +138,7 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity], before_init: &m
     world.insert_resource(crate::stability::LoadingSave);
     for &e in &out {
         crate::lifecycle::server_init(world, e);
+        crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     }
     post_load(world);
     if !loading {

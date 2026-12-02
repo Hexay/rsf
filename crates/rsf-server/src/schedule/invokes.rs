@@ -55,6 +55,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::TrainSignalRefresh => crate::vehicle::engine::train_signal::refresh_timer(world, e),
             Invoke::CheckInvalidBoat => crate::vehicle::boat_load::check_invalid_boat(world, e),
             Invoke::BoatActualDeath => crate::vehicle::boat_load::actual_death(world, e),
+            Invoke::ForceUpdateTriggers => crate::entity::force_triggers::action(world, e),
             Invoke::DismountAllPlayers => crate::vehicle::boat_load::dismount_all_players(world, e),
             Invoke::BalloonScheduleOff => crate::vehicle::engine::boat::balloon_schedule_off(world, e),
             Invoke::SiegeExplode => crate::vehicle::siege_explosive::actually_explode(world, e),

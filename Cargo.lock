@@ -5073,6 +5073,7 @@ dependencies = [
  "cc",
  "rsf-map",
  "rsf-physics",
+ "serde_json",
 ]
 
 [[package]]

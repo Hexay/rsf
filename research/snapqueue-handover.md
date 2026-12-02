@@ -43,6 +43,22 @@
   The remaining gap is the invalidation timing net-handover.md § Held children names (gather8-auto-s1
   29180's 3-frame ordered sends): dump vanilla's InvalidateNetworkCache on the held entity first.
 
+## Round 9c (fix-heldchild, fix-chain4)
+- No invalidator: gather8-auto-s1's own probes (probe.jsonl, `replay probes --ent 29180`) show NPC
+  29007 → gun 29012 → flashlight 29180 Save()d at sf 72450 only; at 72453/72475 only the NPC Save()s
+  and the children go ordered from cache in its chain (FilterPairsForThreads). The NPC serializes per
+  conn because the bots are moderators: BasePlayer.CanUseNetworkCache (BasePlayer.cs:10035-10053) is
+  false for authLevel != 0.
+- fix-heldchild: ours applied that override only to `Player` entities, not NPC players (prefab chain
+  `BasePlayer`). Wide A/B vs e3f6a1f37: 181 moved (ours.jsonl only), L1 30878 → 4128 (171 better,
+  1 worse: herd2-puppetpose 13 → 19, its NPCs' held children now ride the NPC chain in ours' flush,
+  vanilla's went unordered in another batch), orderdist flat.
+- fix-chain4 (open): a pinned NPC step with its descendants in the viewer's update queue sends them as
+  its chain, root first (`puppet::deliver_chain`). With the SnapshotQueue included it went order
+  237064 → 160413 but L1 38 → 49: subscription batches send children without their root
+  (gather8-reach-w1 sf 74323). Narrowed to the update queue; measuring. Deciding vanilla data if it
+  stays mixed: a QueueUpdate/SendNetworkUpdate probe (stack 4) on the NPC and its held items.
+
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above.
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: the phase-path update frame; needs a gather-tap

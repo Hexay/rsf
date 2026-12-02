@@ -188,3 +188,13 @@ pub fn box_local_pose(collider: &[Trs], center: Vec3, body: &[Trs]) -> (Vec3, Qu
     let p = v3(a.1 + a.0, b.1 + b.0, cz.1 + cz.0);
     (p, to_quat(&[apply(&t, c[0]), apply(&t, c[1]), apply(&t, c[2])]))
 }
+
+/// A capsule's shape rotation: [`box_local_pose`]'s, the collider's world rotation first turned by `turn` (PhysX's
+/// capsule axis is X). Bit-exact on 499 recorded capsules at attach (car-sim.md § d2 (d)); a PxQuat product in place
+/// of Unity's gives the same bits on all of them. TODO(exact): the native capsule setter isn't read.
+pub fn capsule_local_rotation(collider: &[Trs], body: &[Trs], turn: Quat) -> Quat {
+    let c = columns(mul_hierarchy(rotation(collider), turn));
+    let r = columns(rotation(body));
+    let t = [v3(r[0].x, r[1].x, r[2].x), v3(r[0].y, r[1].y, r[2].y), v3(r[0].z, r[1].z, r[2].z)];
+    to_quat(&[apply(&t, c[0]), apply(&t, c[1]), apply(&t, c[2])])
+}
