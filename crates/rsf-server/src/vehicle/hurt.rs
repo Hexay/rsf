@@ -101,6 +101,11 @@ pub fn frame(world: &mut World) {
     for (_, host) in hosts(world) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         let list = triggers(world, host);
+        for suffix in ["FrontTrigger", "RearTrigger"] {
+            if let Some((_, on)) = list.iter().find(|(t, _)| t.path.ends_with(suffix) && speed_gated(world, host, t)) {
+                super::car_body_detach::hurt_trigger(world, host, suffix == "FrontTrigger", *on);
+            }
+        }
         state.resize(list.len(), TriggerState::default());
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
             let first = if st.stepped { now } else { f32::NEG_INFINITY };

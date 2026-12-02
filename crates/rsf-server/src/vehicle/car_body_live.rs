@@ -3,9 +3,8 @@
 //! hierarchy parented under it appended, every collider in `GetComponentsInChildren<Collider>(true)` order, each attach
 //! one mass round; AddMass/RemoveMass through Unity's mass and centre-of-mass setters.
 //! TODO(exact): the actor pose is the car transform's, not PhysX integration's (no car simulation, step d2).
-//! TODO(exact): trigger toggles vanilla runs on the actor are missing: VehicleFixedUpdate's hurt triggers (rsf_vehicle
-//! car_tick, unwired), a camper's heat/comfort sources at load; and a hierarchy leaving the car keeps its shapes
-//! (ModuleEntityRemoved is unported; its detach order uncaptured).
+//! Detaches (destroyed hierarchies, hurt-trigger toggles): car_body_detach.
+//! TODO(exact): a camper's heat/comfort source toggles at load are missing.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::Trs;
@@ -33,7 +32,7 @@ pub fn shape_words(c: &BodyCollider, collider: &[Trs], body: &[Trs]) -> Result<V
 
 /// Each conditional of `def` holding collider `i` of `cols` (its GameObject at or above the collider's) with the
 /// collider's index in that GameObject's `GetComponentsInChildren<Collider>(true)`: tools/tap PxShapes.Conditionals.
-fn conditionals(def: Option<&ModuleDef>, cols: &[BodyCollider], i: usize) -> Vec<(u32, u32)> {
+pub(super) fn collider_conditionals(def: Option<&ModuleDef>, cols: &[BodyCollider], i: usize) -> Vec<(u32, u32)> {
     let Some(def) = def else { return Vec::new() };
     let under = |path: &str, go: &str| path == go || path.strip_prefix(go).is_some_and(|r| r.starts_with('/'));
     let mut out = Vec::new();
@@ -47,7 +46,7 @@ fn conditionals(def: Option<&ModuleDef>, cols: &[BodyCollider], i: usize) -> Vec
     out
 }
 
-fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<ModuleDef>)> {
+pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<ModuleDef>)> {
     let n = world.get::<Networkable>(e)?;
     let d = world.get_resource::<ModuleData>()?;
     Some((n.id.0, d.bodies.get(&n.prefab_id)?.clone(), d.modules.get(&n.prefab_id).cloned()))
@@ -67,7 +66,7 @@ fn append_owner(world: &World, body: &mut Body, body_chain: &[Trs], e: Entity) -
         let mut chain = owner_chain.clone();
         chain.extend(c.levels.iter().copied());
         body.shapes.push(shape_words(c, &chain, body_chain)?);
-        body.owners.push(owner_words(id, c.shape.kind(), c.shape.center(), &c.levels, &conditionals(def.as_ref(), &prefab.colliders, i)));
+        body.owners.push(owner_words(id, c.shape.kind(), c.shape.center(), &c.levels, &collider_conditionals(def.as_ref(), &prefab.colliders, i)));
         body.update_mass_distribution_com(body.unity_com)?;
     }
     Ok(())
@@ -93,7 +92,7 @@ fn store(world: &mut World, car: Entity, body: Body) {
     }
 }
 
-fn car_body(world: &World, car: Entity) -> Option<Body> {
+pub(super) fn car_body(world: &World, car: Entity) -> Option<Body> {
     world.get::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).map(|en| en.0.car.body.clone())
 }
 
