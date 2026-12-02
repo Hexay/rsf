@@ -95,7 +95,7 @@ fn loot_move_refused(h: &mut Harness, p: Entity) {
     let (uid, to) = (c.items[0].uid, w.get::<PlayerInventory>(p).unwrap().containers.0[MAIN].uid);
     let at = *w.get::<Transform>(p).unwrap();
     let src = w.spawn((at, LootInventory(c.clone()))).id();
-    w.entity_mut(p).insert(Looting { source: Some(src), send_at: None });
+    w.entity_mut(p).insert(Looting { source: Some(src), send_at: None, containers: vec![rsf_server::loot::player_loot::LootRef::Inventory(src)] });
     let mut args = uid.to_le_bytes().to_vec();
     args.extend(to.to_le_bytes());
     args.push(2);

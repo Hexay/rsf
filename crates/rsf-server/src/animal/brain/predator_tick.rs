@@ -13,7 +13,6 @@ use rsf_ai::vision::SightWorld;
 use super::host::Host;
 use super::predator::{AllyWrite, Graph, InvokeOp, Payload, Predator, apply_ally};
 use super::predator_env::{Effect, Known};
-use super::predator_hunt::FoodWrite;
 use super::sight::ServerSight;
 use super::{Ai, Brain};
 use crate::combat::hit::HitInfo;
@@ -34,7 +33,6 @@ pub(super) struct Writes {
     invokes: Vec<InvokeOp>,
     effects: Vec<Effect>,
     ally_writes: Vec<AllyWrite>,
-    food_writes: Vec<FoodWrite>,
 }
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
@@ -56,7 +54,6 @@ pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, mut host: H
         known,
         effects: Vec::new(),
         ally_writes: Vec::new(),
-        food_writes: Vec::new(),
         blackboard: std::mem::take(&mut g.blackboard),
         bodies: std::mem::take(&mut g.bodies),
         gone_allies,
@@ -76,7 +73,7 @@ pub(super) fn give_back(p: Predator, g: &mut Graph) -> (Host, Writes) {
     g.blackboard = p.blackboard;
     g.bodies = p.bodies;
     g.state_pause = p.host.state_pause;
-    let w = Writes { now: p.host.now, invokes: p.invokes, effects: p.effects, ally_writes: p.ally_writes, food_writes: p.food_writes };
+    let w = Writes { now: p.host.now, invokes: p.invokes, effects: p.effects, ally_writes: p.ally_writes };
     (p.host, w)
 }
 
@@ -150,6 +147,15 @@ fn has_target(world: &World, ai: &Ai, e: Entity, now: f64) -> bool {
     super::sight::target_facts_read(world, e, ai, &p.0.senses, now).is_some()
 }
 
+/// Gen2 brain `id`'s `Senses.FindTarget` now, its untargetable target cleared and forgotten.
+pub(super) fn ally_find_target(world: &mut World, ai: &Ai, id: u64, now: f64) -> bool {
+    let Some(a) = entity(world, id) else { return false };
+    let Some(target) = world.get::<Brain>(a).and_then(|b| b.parts.as_ref()).map(|p| p.0.senses.target) else { return false };
+    let facts = target.and_then(|t| ServerSight { me: Some(a), ..ServerSight::new(world, ai) }.facts(t));
+    let Some(mut b) = world.get_mut::<Brain>(a) else { return false };
+    b.parts.as_mut().is_some_and(|p| super::host::find_target(p.get_mut(), facts.as_ref(), now))
+}
+
 /// What a frame brings a predator's FSM tick: whether its senses + FSM run (`queued`), whether
 /// the sense tick fired `onFireMelee`, a replay's mid-life entry to restore.
 pub(super) struct Ticking<'a> {
@@ -211,15 +217,12 @@ fn move_back(world: &mut World, w: World) {
     STAND_IN.with_borrow_mut(|s| *s = Some(stand_in));
 }
 
-/// `w` on the world, brain `e` back (after the tick's own sends): its invokes, then the allies',
-/// food and world writes (a tick's `OnAttacked` already ran inline: predator_inline.rs).
+/// `w` on the world, brain `e` back (after the tick's own sends): its invokes, then the allies'
+/// and world writes (a tick's `OnAttacked` already ran inline: predator_inline.rs).
 pub(super) fn land(world: &mut World, e: Entity, w: Writes) {
     super::predator_invoke::flush(world, e, w.now, w.invokes);
     for a in &w.ally_writes {
         land_ally(world, w.now, a);
-    }
-    for f in w.food_writes {
-        land_food(world, f);
     }
     for x in w.effects {
         land_effect(world, e, x);
@@ -234,18 +237,6 @@ pub(super) fn land_ally(world: &mut World, now: f64, w: &AllyWrite) {
     // TODO(exact): an ally with no predator graph (vanilla's GetComponent finds no BlackboardComponent / Wolf2FSM)
     if let super::Graph::Predator(g) = &mut b.fsm {
         apply_ally(g, now, w);
-    }
-}
-
-fn land_food(world: &mut World, f: FoodWrite) {
-    match f {
-        FoodWrite::CorpseHurt { id, amount } => {
-            if let Some(t) = entity(world, id) {
-                crate::combat::hurt_call::hurt_amount(world, t, amount.abs(), crate::combat::damage::GENERIC, None, true);
-            }
-        }
-        // TODO(exact): DroppedItem's item.amount, MarkDirty and DestroyItem + Kill have no world-item port here
-        FoodWrite::ItemAmount { .. } | FoodWrite::ItemDirty { .. } | FoodWrite::DestroyItem { .. } => {}
     }
 }
 

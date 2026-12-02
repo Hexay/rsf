@@ -89,15 +89,15 @@ impl GuardEnv for Predator {
         GuardEnv::owner_in_safe_zone(&self.host)
     }
 
-    /// `NpcNoiseManager.HasPlayerSpokenNear(owner, player)` over the tick's world (an invoke's body
-    /// has none: TODO(exact), nobody spoke).
+    /// `NpcNoiseManager.HasPlayerSpokenNear(owner, player)` over the tick's world. An invoke's body
+    /// has none, and reads no guard (rsf-ai dispatch.rs `invoked`).
     fn has_player_spoken_near(&self, player: u64) -> bool {
         let Some(world) = self.world.as_ref() else { return false };
         let Some(me) = world.get::<crate::entity::Networkable>(self.me).map(|n| n.id.0) else { return false };
         super::hazards::with_read(world, |m| m.noise.has_player_spoken_near(&mut super::hazards::WorldHazards(world), me, player, 16.0)).unwrap_or(false)
     }
 
-    /// `Senses.FindFire` over the tick's world (an invoke's body has none: TODO(exact), no fire).
+    /// `Senses.FindFire` over the tick's world (see `has_player_spoken_near`).
     fn find_fire(&mut self) -> Option<u64> {
         let (Some(world), Some(ai)) = (self.world.as_ref(), self.ai.as_ref()) else { return None };
         let sight = super::sight::ServerSight { me: Some(self.me), ..super::sight::ServerSight::new(world, ai) };
@@ -148,9 +148,11 @@ impl GuardEnv for Predator {
         self.initial_allies_now()
     }
 
-    // TODO(exact): the ally's FindTarget also clears its untargetable target (a write into its senses)
+    /// The ally's `Senses.FindTarget(out _)` over the tick's world, inline: an untargetable target
+    /// is cleared and forgotten in the ally's senses (host.rs `find_target`).
     fn ally_has_target(&mut self, ally: u64) -> bool {
-        self.known(ally).is_some_and(|k| k.has_target)
+        let (Some(world), Some(ai)) = (self.world.as_mut(), self.ai.as_ref()) else { return self.known(ally).is_some_and(|k| k.has_target) };
+        super::predator_tick::ally_find_target(world, ai, ally, self.host.now)
     }
 
     fn agent_has_straight_path_to(&mut self, p: V3) -> bool {

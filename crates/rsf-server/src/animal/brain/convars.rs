@@ -51,9 +51,9 @@ pub struct AiConvars {
     /// `rsf.livestock.live 1`: the restored herd's FSMs drive it (pose, flags, sends) and its
     /// `herd_state`/`herd_flag` pins are dropped (`brain::livestock`).
     pub livestock_live: bool,
-    /// `rsf.wolf.live 1`: Wolf2 brains run ours' predator graph (with `rsf.ai.live`, their pins
-    /// dropped). Off: wolves stay pinned. Open inputs: research/ai/gen2fsm.md § Live switch.
-    pub wolf_live: bool,
+    /// `rsf.wolf.live 0`: Wolf2 brains get no predator graph and stay pinned. On (the default) they
+    /// run it (with `rsf.ai.live`, their pins dropped). Open inputs: research/ai/gen2fsm.md § Live switch.
+    pub wolf_off: bool,
     /// `rsf.croc.live 1`: crocodile brains run ours' CrocodileFSM graph, as `rsf.wolf.live` does
     /// wolves. Off: crocodiles stay pinned. Open inputs: research/ai/gen2fsm.md § Croc.
     pub croc_live: bool,
@@ -109,7 +109,7 @@ impl AiConvars {
             "rsf.livestock.navtiles" => self.livestock_navtiles = path,
             "rsf.livestock.ai" => self.livestock_ai = path,
             "rsf.livestock.live" => self.livestock_live = matches!(value, "1" | "true"),
-            "rsf.wolf.live" => self.wolf_live = matches!(value, "1" | "true"),
+            "rsf.wolf.live" => self.wolf_off = !matches!(value, "1" | "true"),
             "rsf.croc.live" => self.croc_live = matches!(value, "1" | "true"),
             _ => return Err(format!("not an AI convar: {name}")),
         }

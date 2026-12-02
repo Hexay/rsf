@@ -84,6 +84,9 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     if queued {
         super::encounter::tick(world, e, ai, &mut brain, &mut parts, now);
     }
+    if let Some(r) = &restore {
+        super::restore::seed_target(&mut parts.senses, r);
+    }
     let target = super::sight::target_facts(world, e, ai, &parts.senses);
     let is_critter = parts.critter.is_some();
     let mut h = Host::lend(world, e, ai, layers, parts, pose, target);
