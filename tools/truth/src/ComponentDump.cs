@@ -7,7 +7,8 @@ namespace Rsf.Truth
     /// <summary>
     /// components.json: the gameplay components an entity prefab carries besides its BaseEntity —
     /// ResourceDispenser (gather contents), Spawnable (spawn population membership), NPCNetworking and the
-    /// DecorComponent PrefabAttributes (spawn-time scale/rotation/offset), RandomItemDispenser.
+    /// DecorComponent PrefabAttributes (spawn-time scale/rotation/offset), RandomItemDispenser, every TriggerBase
+    /// (ParentDump, VehicleDump, TriggerDump). An allowlist: other component types are not written.
     /// </summary>
     internal static class ComponentDump
     {
@@ -67,6 +68,7 @@ namespace Rsf.Truth
                     });
                 VehicleDump.Add(ser, go, ent, comps);
                 ParentDump.Add(ser, go, comps);
+                TriggerDump.Add(ser, go, comps);
                 var rec = Out.Obj();
                 rec["path"] = e.Key;
                 rec["prefabID"] = e.Value;
