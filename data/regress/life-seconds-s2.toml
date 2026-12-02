@@ -24,7 +24,7 @@ console = false
 "window.sav" = "37e0cdfae78816d142bdb13f8b1cf85d888f3883b1254e15837341071d30b854"
 
 [expect]
-max_differ = 34
+max_differ = 33
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -64,6 +64,7 @@ absent = [
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
     'ConsoleCommand extra rpc updateitem @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc dodeploy extra rpc updateitem @ generic_deploy: -",
+    "rpc dodemolish extra rpc updateditemcontainer @ rfreceiver: DoDemolish rejected: CanDemolish",
 ]
 causes = [
     "ConsoleCommand extra destroy woodenshield.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
@@ -74,7 +75,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc dodemolish extra rpc updateditemcontainer @ rfreceiver: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
     "rpc dodrop extra destroy cassetterecorder.weapon @ cassetterecorder.weapon: -",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",

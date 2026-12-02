@@ -23,7 +23,7 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 52
+max_differ = 50
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 8
@@ -145,6 +145,8 @@ absent = [
     "ConsoleCommand extra spawn bandage.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc droprpc extra spawn bandage.entity @ community: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ ballistagun.static.entity: Planner.StartDurationPlace: IsActiveItem",
+    "rpc startdurationplace extra rpc updateditemcontainer @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -174,7 +176,6 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "VoiceData missing destroy junkpile_j @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
-    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ ballistagun.static.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc doplace missing destroy junkpile_g @ building_planner.entity: -",
     "rpc itemcmd missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy junkpile_a @ -: MoveItem: no item #",
@@ -195,7 +196,6 @@ causes = [
     "rpc server_clearmapmarkers extra spawn pistol_revolver.entity @ -: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
     "rpc server_reloadstart missing destroy junkpile_b @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc serversetfireworkdesign missing destroy junkpile_j @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
-    "rpc startdurationplace extra rpc updateditemcontainer @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
 ]
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1706→1714 (+guitar/bow/waterbottle, -hatchet held entities) — let through: state≠ 1714>1706",
