@@ -27,7 +27,7 @@ pub struct SuspensionFrame {
     pub max_droop: f32,
 }
 
-/// port: WheelCollider (native 0x1735c70) — `wheel`/`body` are the wheel's and the rigidbody's transform chains (root
+/// Unity's native wheel setup (UnityPlayer.so 0x1735c70), no managed entry — `wheel`/`body` are the wheel's and the rigidbody's transform chains (root
 /// first), `com` the rigidbody's local centre of mass. The wheel goes out to world space through its full transform
 /// and back through the body's unscaled frame, so the result carries the world pose's rounding: compute it at the
 /// pose Unity did (when the wheel is set up or the body's mass changes).

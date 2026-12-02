@@ -81,7 +81,7 @@ pub fn rotation_columns(q: Quat) -> [Vec3; 3] {
     ]
 }
 
-/// port: Transform::GetLocalToWorldMatrixNoScale (native 0xd1bb60) — (rotation columns, translation) of the chain's
+/// Unity's native GetLocalToWorldMatrixNoScale (UnityPlayer.so 0xd1bb60), no managed entry — (rotation columns, translation) of the chain's
 /// last node; GetWorldToLocalMatrixNoScale (0xd1b870) is the same columns transposed.
 pub fn local_to_world_no_scale(chain: &[Local]) -> ([Vec3; 3], Vec3) {
     (rotation_columns(world_rotation(chain)), world_position(chain))
