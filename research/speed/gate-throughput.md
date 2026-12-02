@@ -1,0 +1,71 @@
+# Gate throughput (21 h to 2026-12-02 13:30Z, devbox2)
+
+Question: agents wait hours for A/Bs while the box looks half idle. Is the gate CPU-bound or latency-bound?
+Sources: out/.locks.log (gate asked/got/done), every A/B's `{a,b}.regress.txt` (per-entry `[s]`), a 5 s box
+sampler (out/speedgate/box.tsv), a -j sandwich (out/speedgate/jscale/), strace of regress children.
+
+## Where gate time goes
+
+| class | n | wait h | hold h | hold p50 s |
+|---|---:|---:|---:|---:|
+| ab-bytes (full and small) | 56 | 43.8 | 15.7 | 1244 |
+| wave regress (`--update`) | 19 | 2.9 | 3.0 | 530 |
+| other `regress run` | 5 | 3.1 | 0.8 | 542 |
+| det-twice | 3 | 3.2 | 0.0 | 54 |
+
+- The main slot was busy 19.6 h. It sat idle with a waiter queued for 0.26 h: there is no dead time to cut.
+- `rc=1` on 47 of 56 ab-bytes holds is the DIFF verdict (`exit 1 if any output differs`), not a wasted hold.
+- 42 full A/Bs (all entries) for about 22 landed branches. gen2fsm, clocks and snapqueue ran 7 each. Only 7 of
+  the 42 repeated an already A/B'd HEAD (reflog at hold time). The rest came after a fresh (WIP) commit.
+
+## CPU-bound, not latency-bound
+
+- devbox2 is a Ryzen 7 5800X: 8 cores, SMT, 16 threads. A load of 8–10 means the physical cores are full.
+- Box busy (16 threads) with one gate at -j 7: 52% with no rsf_server rustc, 80% with one, 89% with two.
+- Entry-seconds / wall per A/B side is 6.9 at -j 7 and 4.0 at -j 4. Each entry is one single-threaded child, so the
+  scheduler keeps every slot busy; there is no latency gap inside a hold.
+- Same A binary (a46e449), close in time: -j 4 0.30 entries/s, -j 7 0.41–0.45 entries/s (1.4–1.5× for 1.75× the slots).
+- Box sampler, 40 min at 5 s, busy % of 16 threads: idle 19%; gate at -j 7 with no rustc 53%, with 1–2 rsf_server
+  rustcs 70–72%; 1–4 replays with 2 rustcs 71%.
+- The -j sandwich (12 entries at -j 4/8/12/16 under one small hold) is still queued: out/speedgate/jscale/summary.txt.
+
+## lto=off and the gate
+
+fix-ltooff's own full A/B (out/ltooff/ab-full, same -j, back to back): B (rsf_server `-C lto=off`) ran its entries
+p50 1.31× A's (p10 1.04, p90 1.62); side wall 565 s vs 431 s. Applied to wave/archive binaries, every A side, B side
+and wave regress costs that much more on a gate that is already ~94% busy. Main routed the fix to fix-ltooff:
+thin-local LTO for waves, replay-at, archives and full-A/B B binaries; lto=off for iteration builds only.
+
+## A-side cache (out/ab-cache)
+
+- Hits: 0 in about 34 full A/Bs. Until 09:08 the archives were rf-bisect rebuilds that never matched a wave's seed (fix-steamlib).
+- Of 22 A/Bs against a master archive, 11 had a truth install between the base's wave and the A/B. The key hashes
+  every bake file's path, size and mtime, so any install invalidates every seed.
+- Content-hashing bakes would rescue none of those 11: 13 of 14 installs in the window added new files (merge-batch
+  installs new files only); the 14th (monumenttags) changed content. Only a per-binary read set would help, and nothing
+  records one.
+- data/: 3 of 42 full A/Bs ran on branches whose only non-regress data/ change was in a path no replay opens
+  (data/repro). Their A sides couldn't hit, and porttags select said ALL. Fixed: `data/replay-unread.txt`.
+
+- Eviction: ab-bytes keeps the newest 12 sums per entry. With waves, A sides and B sides all storing, 12 cover
+  only ~2.2 h (mortar-r12 at 15:17), so the seed for any base older than that is already gone.
+- Small lane: dead from its landing until fix-gatelane (research/gatelane-handover.md).
+
+## Unread data
+
+strace (`-f`, openat/stat/clone/execve) of 8 regress children opened only data/probes.toml,
+data/replay-allow.toml, data/statediff-allow.toml, data/schema/26139947/schema.json and
+data/ai/prefabs-26139947.jsonl. No source file in the replay's crate closure names a listed path in code. The
+guard is porttags `tests::replay_unread_data_unnamed`; scripts are in out/speedgate/.
+
+## Buildbox lane: not pursued
+
+Buildbox is a Xeon E-2136 (6 cores / 12 threads, slower per core) shared with other users. It was at load 24
+from their jobs while one of ours ran. Cross-CPU byte equality (libm, ifunc paths) is unproven, it needs 14 GB of
+regress inputs plus a resync on every truth install, and its free CPU can't be planned on.
+
+## Rejected or not worth changing
+
+- Second full gate slot or higher fixed -j: see the sandwich. It takes CPU from rsf_server builds, which also queue.
+- Longest-first entry order: the longest entry is ≤ 34 s of a ≥ 430 s side (< 3%).
+- Content-hashed bake keys: above.

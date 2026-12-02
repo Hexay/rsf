@@ -98,6 +98,8 @@ pub struct BaseFields {
     pub hackable_no_decay: bool,
     /// `HeldEntity.canBeUsedWithShield`.
     pub held_shield: Option<bool>,
+    /// `DeepSeaManager.EndWipeProgressToWeatherLerp` (AnimationCurve keys).
+    pub deep_sea_weather_lerp: Option<Vec<[f32; 4]>>,
 }
 
 /// `DroppedItemContainer`: `ItemBasedDespawn`, `lootPanelName`, `onlyOwnerLoot`.
@@ -273,6 +275,7 @@ impl BaseFields {
             hopper_barrel_mount: is("BoxStorage") && s(v, "HopperMountType").as_deref() == Some("Barrel"),
             hackable_no_decay: is("HackableLockedCrate") && !b(v, "shouldDecay", true),
             held_shield: is("HeldEntity").then(|| b(v, "canBeUsedWithShield", false)),
+            deep_sea_weather_lerp: is("DeepSeaManager").then(|| super::weapon::curve(v, "EndWipeProgressToWeatherLerp")),
         }
     }
 }

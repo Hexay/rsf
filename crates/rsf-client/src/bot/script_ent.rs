@@ -91,11 +91,17 @@ pub async fn front(bot: &mut Bot, short: &str, dist: f32) -> Result<()> {
 
 /// `place <itemid> <prefab> [ahead]`: Planner DoPlace of the item's deployable on the ground
 /// `ahead` m (default 4) from us; waits for it to spawn.
-pub async fn place(bot: &mut Bot, item: i32, short: &str, ahead: f32) -> Result<()> {
+pub async fn place(bot: &mut Bot, item: i32, short: &str, ahead: f32, at: Option<(f32, f32)>) -> Result<()> {
     let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "place", short) };
     let Some(h) = bot.wield(item, 1).await? else { return missing(bot, "place", "item") };
     let before = bot.view();
-    let at = bot.ground_ahead(ahead);
+    let at = match at {
+        Some((x, z)) => match bot.sh.ground(x, z) {
+            Some(y) => Vector3 { x, y: y + 0.02, z },
+            None => return missing(bot, "place", "map"),
+        },
+        None => bot.ground_ahead(ahead),
+    };
     let o = bot.place_on_ground(h.entity, prefab, &at).await?;
     for _ in 0..8 {
         if bot.new_entity(&before, prefab, ahead + 8.0).is_some() || !o.toasts.is_empty() {

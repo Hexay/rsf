@@ -264,9 +264,14 @@ fn step_clip(h: &mut Host, e: &Entry) {
     h.dt = dt;
 }
 
-/// The entry's senses target (`other`) on `senses`, set before the tick's target facts are read
-/// (tick.rs), so the restored state's `FindTarget` sees it.
+/// The senses target at the mark (`mark_target`), else the entry's (`other`), on `senses`, set
+/// before the tick's target facts are read (tick.rs), so the restored state's `FindTarget` sees it.
 pub(super) fn seed_target(senses: &mut rsf_ai::senses::Senses, e: &Entry) {
+    if let Some([t, at]) = e.rec.mark_target {
+        senses.target = (t != 0).then_some(t);
+        senses.last_target_time = (t != 0).then(|| f64::from_bits(at));
+        return;
+    }
     if let (Some(t), Some(tt)) = (e.rec.other, e.rec.tt) {
         senses.target = Some(t);
         senses.last_target_time = Some(f64::from(f32::from_bits(tt)));

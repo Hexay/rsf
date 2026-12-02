@@ -39,7 +39,7 @@ pub enum Step {
     Console(String),
     PlaceBox,
     Open,
-    Place(i32, String, f32),
+    Place(i32, String, f32, Option<(f32, f32)>),
     Socket(i32, String, String, String),
     Deploy(i32, String),
     /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
@@ -131,7 +131,15 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "console" if !rest.trim().is_empty() => Step::Console(rest.trim().to_owned()),
             "box" => Step::PlaceBox,
             "open" => Step::Open,
-            "place" => Step::Place(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(4.0), |s| num(Some(s), line))?),
+            "place" => {
+                let (item, prefab) = (num(w.next(), line)?, word(w.next(), line)?);
+                let ahead = w.next().map_or(Ok(4.0), |s| num(Some(s), line))?;
+                let at = match w.next() {
+                    Some(x) => Some((num(Some(x), line)?, num(w.next(), line)?)),
+                    None => None,
+                };
+                Step::Place(item, prefab, ahead, at)
+            }
             "deploy" => Step::Deploy(num(w.next(), line)?, word(w.next(), line)?),
             "socket" => Step::Socket(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
             "spawn" => {
@@ -211,7 +219,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         }
         Step::PlaceBox => bot.place_box().await.map(drop),
         Step::Open => super::script_loot::open_nearest(bot).await,
-        Step::Place(item, prefab, ahead) => script_ent::place(bot, *item, prefab, *ahead).await,
+        Step::Place(item, prefab, ahead, at) => script_ent::place(bot, *item, prefab, *ahead, *at).await,
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
         Step::Deploy(item, target) => super::script_deploy::deploy(bot, *item, target).await,
         Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,

@@ -30,6 +30,8 @@ pub struct Caches {
     generation: u64,
     values: FxHashMap<TypeId, Boxed>,
     queries: FxHashMap<TypeId, Boxed>,
+    /// Entities inside `kill::destroy` (`kill::kill_mode`'s IsDestroyed guard); here, not a resource (gotcha above).
+    pub(super) dying: Vec<Entity>,
 }
 
 impl fmt::Debug for Caches {

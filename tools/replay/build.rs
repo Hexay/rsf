@@ -30,6 +30,10 @@ fn main() {
         .and_then(|d| PathBuf::from(d).ancestors().nth(3).and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()))
         .unwrap_or_default();
     println!("cargo:rustc-env=RSF_BUILD_PROFILE={profile}");
+    // rsf_server's LTO mode (tools/rustc-wrap.sh), for ab-bytes' full-A/B check
+    println!("cargo:rerun-if-env-changed=RSF_LTO");
+    let lto = if std::env::var("RSF_LTO").is_ok_and(|v| v == "thin") { "thin" } else { "off" };
+    println!("cargo:rustc-env=RSF_BUILD_LTO={lto}");
     let paths = |a: &[&str]| git(a).map(PathBuf::from);
     if let (Some(dir), Some(common)) = (paths(&["rev-parse", "--absolute-git-dir"]), paths(&["rev-parse", "--path-format=absolute", "--git-common-dir"])) {
         let branch = git(&["symbolic-ref", "-q", "HEAD"]).map(|r| common.join(r));

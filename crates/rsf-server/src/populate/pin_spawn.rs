@@ -26,6 +26,10 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
     let mut placed = 0;
     for p in pins {
         let taken = world.resource::<NetIndex>().0.contains_key(&NetId(p.uid));
+        if p.group_spawn {
+            placed += usize::from(!taken && crate::spawn_group::pinned::spawn(world, p.prefab, p.uid));
+            continue;
+        }
         let Some((pop, pickup)) = placeable(world, &s, p) else {
             if !taken && super::pin_live::is_root(world, p) && super::pin_live::place_root(world, p) {
                 super::pin_live::place_children(world, p);

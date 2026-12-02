@@ -3,7 +3,7 @@
 //! A `--fast` window replay is deterministic in its inputs, so the key hashes all of them: this
 //! binary's bytes, the entry's `[replay]` section and pinned file checksums, the bakes it reads
 //! (`BAKES`, by path + size + mtime like fixgate's stamp), every `data/` file outside
-//! `data/regress/` and `sendcount::KNOWN` (allow-lists, probes, schema: by content) and the env overrides in `ENV`.
+//! `data/regress/`, `sendcount::KNOWN` and `UNREAD` (allow-lists, probes, schema: by content) and the env overrides in `ENV`.
 //! Ceilings are judged fresh on every run; only the replay is skipped.
 
 use std::path::{Path, PathBuf};
@@ -16,6 +16,8 @@ const BAKES: [&str; 8] = ["out/truth", "out/physics", "out/building", "out/comba
 const ENV: [&str; 10] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "RSF_REGRESS_COLLIDERS", "STATEDIFF_EXAMPLES", "RSF_REGRESS_LIVE_ANIMALS", "RSF_RUSTNATIVE", "RSF_REGRESS_FRAME_GRID", "RSF_WATCH"];
 /// `RSF_*` vars left out of the key: prune count; set per child by `run.rs`; the prune lease (a pid); the gate hold.
 const NEUTRAL: [&str; 4] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::ENV, super::slot::GATE_ENV];
+/// data/ paths no replay opens, left out of the key (its header has the proof).
+const UNREAD: &str = "data/replay-unread.txt";
 /// Cached outcomes kept per entry (newest first): one per recent binary.
 const KEEP: usize = 6;
 
@@ -66,12 +68,24 @@ fn inputs(root: &Path, exe: &Path, env: &str) -> Result<String, String> {
     let entries = root.join(super::ENTRIES);
     // a ceiling, judged fresh like each entry's [expect], not a replay input
     let known = root.join(super::sendcount::KNOWN);
-    files(&root.join("data"), &|p| p.starts_with(&entries) || p == known, &mut data);
+    let unread = unread(root)?;
+    files(&root.join("data"), &|p| p.starts_with(&entries) || p == known || unread.iter().any(|u| p.starts_with(u)), &mut data);
     for p in data {
         h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
     }
     h.update(env.as_bytes());
     Ok(h.finalize().to_hex().to_string())
+}
+
+/// The paths listed in [`UNREAD`] (none when it's absent), under `root`.
+fn unread(root: &Path) -> Result<Vec<PathBuf>, String> {
+    let p = root.join(UNREAD);
+    let text = match std::fs::read_to_string(&p) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(format!("{}: {e}", p.display())),
+    };
+    Ok(text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(|l| root.join(l)).collect())
 }
 
 /// `ENV`, then every other `RSF_*` var set (trial switches such as `RSF_LIVE_CRITTERS`), sorted;
@@ -186,6 +200,12 @@ mod tests {
         let last = key("")?;
         w("data/regress/e.toml", "e2")?;
         assert_eq!(last, key("")?, "an entry toml is keyed per entry, not globally");
+        w(super::UNREAD, "# why\ndata/repro/\n")?;
+        let last = key("")?;
+        w("data/repro/x.txt", "r")?;
+        assert_eq!(last, key("")?, "an UNREAD path is not keyed");
+        w("data/reprox.txt", "r")?;
+        changed("a path merely prefixed by an UNREAD one", key("")?);
         _ = std::fs::remove_dir_all(&root);
         Ok(())
     }

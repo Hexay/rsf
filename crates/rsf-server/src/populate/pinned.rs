@@ -41,7 +41,7 @@ pub fn init(world: &mut World) {
         world.resource_mut::<NetIds>().register(NetId(max));
     }
     if let Some(s) = world.remove_resource::<Spawner>() {
-        let placed = |w: &World, p: &WorldPin| placeable(w, &s, p).is_some() || super::pin_live::is_root(w, p);
+        let placed = |w: &World, p: &WorldPin| p.group_spawn || placeable(w, &s, p).is_some() || super::pin_live::is_root(w, p);
         crate::entity::id_pins::reserve(world, &pinned, placed, &s.skipped_prefabs);
         world.insert_resource(s);
     }
