@@ -117,6 +117,18 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   (TrainEngine engineLocalOffset, MicrophoneStand sub-entity y, ConstructableEntity trigger, HBHFSensor r,
   WaterPump location). Tiger `_Name`s went to fix-gen2fsm.
 
+## Push 7 (branch fix-queue7)
+
+- fieldposes.json → `Prefabs::field_poses`, clothingmovement.json → `ItemDefinitions::clothing_movement`
+  (truth/optional_tables.rs; fix-truthdata2 shipped the readers unloaded).
+- TrainEngine.Hurt: hits within √2 m of the `engineWorldCol` box centre feed EngineDamageOverTime
+  (vehicle/engine/train_damage.rs; list on `vehicle::Vehicle::engine_damage`); past `engineDamageToSlow`
+  (200) in `engineDamageTimeframe` (10 s): Reserved10 + `Invoke::ResetEngineToNormal` after `engineSlowedTime` (8).
+- MicrophoneStand.SpawnChildEntity at `IOSubEntitySpawnPos`; UpdateMoveSpeedFromClothing adds movementProperties.
+- ConstructableEntity.CanRepair (combat/construct_block.rs): the trigger box's overlap at the hit stands in
+  for `entityContents`; box + `interestLayers` from components.json `triggers` (staged with fix-truthdata3b:
+  until installed, no trigger → always repairable, byte-neutral).
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes

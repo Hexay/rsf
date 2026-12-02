@@ -103,12 +103,15 @@ fn prefab(world: &World, e: Entity, field: &str) -> String {
     super::super::raw_field(world, e, field).and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default()
 }
 
-/// port: MicrophoneStand.SpawnChildEntity — the IO sub-entity at `IOSubEntitySpawnPos` (local),
-/// `enableSaving` copied, parented, spawned; `ioEntity` set; SendNetworkUpdate.
+/// port: MicrophoneStand.SpawnChildEntity — the IO sub-entity at `IOSubEntitySpawnPos` (its local
+/// pose, fieldposes.json: a direct child of the root), `enableSaving` copied, parented, spawned;
+/// `ioEntity` set; SendNetworkUpdate.
 #[crate::probe::hit]
-pub fn microphone_spawn_child_entity(world: &mut World, stand: Entity, local: (PVec3, Quat)) -> Option<Entity> {
+pub fn microphone_spawn_child_entity(world: &mut World, stand: Entity) -> Option<Entity> {
     let path = prefab(world, stand, "IOSubEntity");
     let id = world.resource::<crate::truth::Prefabs>().id_of(&path)?;
+    let stand_prefab = world.get::<Networkable>(stand)?.prefab_id;
+    let local = world.resource::<crate::truth::Prefabs>().field_poses.get(stand_prefab, "IOSubEntitySpawnPos").map_or((PVec3::ZERO, Quat::IDENTITY), |p| (p.position, p.rotation));
     let pos = crate::math::Vec3::new(local.0.x, local.0.y, local.0.z);
     // TODO(exact): enableSaving copied from the stand; SetParent before Spawn
     let child = crate::entity::spawn::create_entity_rotated(world, id, pos, local.1)?;
@@ -132,8 +135,7 @@ pub fn spawn_sub_entities(world: &mut World, e: Entity, points: &SubEntityPoints
     let mic_path = prefab(world, e, "microphonePrefab");
     if let Some(stand) = create(world, &mic_path, points.microphone, e) {
         // TODO(exact): microphoneStand.enableSaving = false
-        // TODO(exact): IOSubEntitySpawnPos local pose from truth
-        let mut io = microphone_spawn_child_entity(world, stand, (PVec3::ZERO, Quat::IDENTITY));
+        let mut io = microphone_spawn_child_entity(world, stand);
         let speaker = prefab(world, e, "speakerPrefab");
         for &p in &points.speakers {
             let s = create(world, &speaker, p, e);

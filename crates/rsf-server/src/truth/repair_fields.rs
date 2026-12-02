@@ -42,6 +42,9 @@ pub struct Construct {
     pub spawn_effect: Option<String>,
     /// `states.Length`: the build stages UpdateState switches between.
     pub states: usize,
+    /// `onlyRunTriggerCheckOnLastHit` / `onlyBlockWhenStanding` (CanRepair).
+    pub only_run_trigger_check_on_last_hit: bool,
+    pub only_block_when_standing: bool,
 }
 
 fn construct(v: &Value) -> Option<Construct> {
@@ -52,5 +55,14 @@ fn construct(v: &Value) -> Option<Construct> {
         Some((item, i.get("amount")?.as_f64()? as f32))
     });
     let states = v.get("states").and_then(Value::as_array).map_or(0, Vec::len);
-    Some(Construct { ingredients: ingredients.collect(), hits_to_complete: hits, entity_to_spawn: s("entityToSpawn"), spawn_effect: s("spawnEffect"), states })
+    let b = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(false);
+    Some(Construct {
+        ingredients: ingredients.collect(),
+        hits_to_complete: hits,
+        entity_to_spawn: s("entityToSpawn"),
+        spawn_effect: s("spawnEffect"),
+        states,
+        only_run_trigger_check_on_last_hit: b("onlyRunTriggerCheckOnLastHit"),
+        only_block_when_standing: b("onlyBlockWhenStanding"),
+    })
 }

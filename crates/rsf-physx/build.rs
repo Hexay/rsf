@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 const MODULES: &[&str] = &[
     "foundation", "common", "geomutils", "lowlevel", "lowlevelaabb", "lowleveldynamics",
     "simulationcontroller", "scenequery", "physx", "physxcooking", "physxextensions", "task", "pvd",
-    "fastxml", "filebuf", "physxmetadata",
+    "fastxml", "filebuf", "physxmetadata", "physxvehicle",
 ];
 const SKIP_DIRS: &[&str] = &["windows", "gpu", "device", "neon"];
 
@@ -120,7 +120,7 @@ fn main() {
     // PhysX itself (~4 min) only when OUT_DIR has no copy built from this source path; the shim
     // links first so its references resolve against it.
     let stamp = out.join("physx-core.stamp");
-    let key = format!("{}\n{extra}\n{BP_DECL}{BP_PATCH:?}\n{core_own_text}", src.display());
+    let key = format!("{}\n{MODULES:?}\n{extra}\n{BP_DECL}{BP_PATCH:?}\n{core_own_text}", src.display());
     if std::fs::read_to_string(&stamp).ok().as_deref() != Some(key.as_str()) || !out.join("librsfphysx_core.a").is_file() {
         build().files(&cpp).compile("rsfphysx_core");
         std::fs::write(&stamp, key).unwrap();

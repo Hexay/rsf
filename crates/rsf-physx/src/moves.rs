@@ -11,6 +11,8 @@ unsafe extern "C" {
     fn rsfpx_kinematic_target(w: *mut c_void, id: u32, pose: *const f32);
     fn rsfpx_set_kinematic(w: *mut c_void, id: u32, on: u32);
     fn rsfpx_add_velocity_change(w: *mut c_void, id: u32, dv: *const f32);
+    fn rsfpx_set_velocity(w: *mut c_void, id: u32, v: *const f32, av: *const f32);
+    fn rsfpx_add_force_torque(w: *mut c_void, id: u32, f: *const f32, t: *const f32, mode: u32);
     fn rsfpx_sleep(w: *mut c_void, id: u32);
     fn rsfpx_wake(w: *mut c_void, id: u32);
 }
@@ -33,6 +35,16 @@ impl World {
 
     pub fn set_kinematic(&mut self, id: u32, on: bool) {
         unsafe { rsfpx_set_kinematic(self.0, id, u32::from(on)) }
+    }
+
+    /// `addForce(f, mode)` then `addTorque(t, mode)` (PxForceMode: 0 force, 1 impulse, 2 velocity change, 3 acceleration).
+    pub fn add_force_torque(&mut self, id: u32, f: [f32; 3], t: [f32; 3], mode: u32) {
+        unsafe { rsfpx_add_force_torque(self.0, id, f.as_ptr(), t.as_ptr(), mode) }
+    }
+
+    /// `setLinearVelocity` + `setAngularVelocity`, no wake.
+    pub fn set_velocity(&mut self, id: u32, v: [f32; 3], av: [f32; 3]) {
+        unsafe { rsfpx_set_velocity(self.0, id, v.as_ptr(), av.as_ptr()) }
     }
 
     /// `PxRigidBody::addForce(dv, eVELOCITY_CHANGE)` (`Rigidbody.AddForce(dv, ForceMode.VelocityChange)`).
