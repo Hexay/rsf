@@ -60,6 +60,8 @@ pub mod map_spawn;
 pub mod msg_pool;
 pub mod net_cache;
 pub mod net_queue;
+#[cfg(test)]
+mod net_ids_tests;
 pub mod net_cached;
 pub mod network;
 pub mod networkable_port;
@@ -164,12 +166,14 @@ impl NetIds {
     #[track_caller]
     pub fn take(&mut self) -> NetId {
         self.last += 1;
-        while self.known.contains(&self.last) {
+        // Rebased below ids already given out (a pin spawned after a later uid): never reissue one.
+        while self.known.contains(&self.last) || (self.outer.is_some() && self.issued.contains(&self.last)) {
             self.last += 1;
         }
         if self.outer.is_some() {
             self.known.insert(self.last);
         }
+        debug_assert!(!self.issued.contains(&self.last), "NetIds::take reissued uid {}", self.last);
         self.issue(self.last);
         crate::determinism::spawnlog::took(self.last, std::panic::Location::caller());
         NetId(self.last)
@@ -212,7 +216,7 @@ impl NetIds {
     }
 
     /// Takes continue after `base` (an entity vanilla spawned back then) until `restore`, passing
-    /// over every known id.
+    /// over every known or issued id.
     pub fn rebase(&mut self, base: u64) {
         self.outer.get_or_insert(self.last);
         self.last = base;

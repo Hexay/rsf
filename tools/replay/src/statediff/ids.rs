@@ -111,9 +111,11 @@ pub struct Pairs {
 }
 
 /// Mapped records first, so an identity guess never takes an id the map gave away; an identity
-/// pair needs the same prefab (two windows' fresh ids can coincide).
+/// pair needs the same prefab (two windows' fresh ids can coincide). A fresh id neither side's map
+/// names pairs with ours' same id too: a pin spawned under vanilla's uid that the wire never showed.
 pub fn pair(van: &[Record], ours: &[Record], ids: &IdMap) -> Pairs {
     let by_uid: HashMap<u64, usize> = ours.iter().enumerate().map(|(j, r)| (r.uid, j)).collect();
+    let mapped: HashSet<u64> = ids.net.values().copied().collect();
     let mut taken = HashSet::new();
     let mut out = Pairs::default();
     let mut rest = Vec::new();
@@ -126,7 +128,8 @@ pub fn pair(van: &[Record], ours: &[Record], ids: &IdMap) -> Pairs {
     }
     for i in rest {
         let v = &van[i];
-        let j = ids.get(IdKind::Net, v.uid).and_then(|o| by_uid.get(&o)).copied();
+        let o = ids.get(IdKind::Net, v.uid).or_else(|| (!mapped.contains(&v.uid)).then_some(v.uid));
+        let j = o.and_then(|o| by_uid.get(&o)).copied();
         match j.filter(|&j| ours[j].prefab == v.prefab) {
             Some(j) if taken.insert(j) => out.pairs.push((i, j)),
             _ => out.missing.push(i),
