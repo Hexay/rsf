@@ -22,12 +22,13 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
     let Some(&e) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return Ok(());
     };
-    let now = world.resource::<SimTime>().seconds();
+    // `now` stays on antihack's clock (rsf-antihack); `lastTickTime` is `Time.time`.
+    let (now, tick_time) = (world.resource::<SimTime>().seconds(), super::attack::attack_time(world));
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return Ok(());
     };
     let tick = p.ticks.decode(packet)?;
-    p.last_tick_time = Some(now);
+    p.last_tick_time = Some(tick_time);
     on_receive_tick(world, e, &tick, now);
     Ok(())
 }

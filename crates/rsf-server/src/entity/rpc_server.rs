@@ -125,7 +125,7 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
         // TryDisableTransferProtectionOnLoaded: no Nexus transfers, never protected.
         ids::CLIENT_LOADING_COMPLETE => {}
         ids::CLIENT_KEEP_CONNECTION_ALIVE => {
-            let now = world.resource::<SimTime>().seconds();
+            let now = super::attack::attack_time(world);
             if let Some(mut p) = world.get_mut::<Player>(e) {
                 p.last_tick_time = Some(now);
             }

@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "96ef05bcca7df9589b884d77e4eb4eb95ad049c77a13e87d7486f5155cf292e7"
 
 [expect]
-max_differ = 30
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 28
+max_state_diffs = 27
 absent = [
     "rpc onprojectileattack missing destroy bear @ -: -",
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range",
@@ -38,8 +38,6 @@ absent = [
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
     "rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
     "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
-]
-causes = [
     "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic1 @ -: -",
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
@@ -50,3 +48,4 @@ causes = [
     "rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -",
     "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
 ]
+causes = ["rpc onprojectileattack extra destroy chicken @ -: -"]

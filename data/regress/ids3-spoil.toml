@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 42
+max_differ = 39
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 59
+max_state_diffs = 57
 absent = [
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra position generic_world @ -: DoDemolish rejected: CanDemolish",
@@ -67,9 +67,10 @@ absent = [
     "rpc unlockwithcode missing update @ lock.code: -",
     "ConsoleCommand extra destroy jellyfish @ -: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "ConsoleCommand missing destroy chair.deployed @ -: -",
+    "rpc moveitem missing destroy chair.deployed @ -: CarvablePumpkin.UpdateSign: frame out of range",
 ]
 causes = [
-    "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: RPC_WantsPush: refused",
     "ConsoleCommand missing rpc destroyentity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -83,7 +84,6 @@ causes = [
     "rpc clentitythrow missing rpc rpc_triggeralarm @ chainsaw.entity: -",
     "rpc doimmediatedemolish missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
     "rpc moveitem extra rpc updateloot @ -: -",
-    "rpc moveitem missing destroy chair.deployed @ -: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc rpc_assist missing rpc rpc_triggeralarm @ player: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
