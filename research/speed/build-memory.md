@@ -46,11 +46,38 @@ No vanilla RustDedicated was running during the session, so none was sampled.
 
 - Landed: `debug = false` for rsf-server in `profile.sim`. Peaks drop about 2 GB cold and 0.5–1 GB on edits,
   and edit CPU drops 25–40%. Replay speed is unchanged. Backtraces keep rsf-server fn names but lose file:line.
-- Proposed, not landed: `-C lto=off` for rsf_server only. Edits rebuild about 70% faster at 7.6 GiB, but
-  replays take +11–21% CPU. The profile-wide `lto = "off"` (+45% replay) was rejected on 2026-11-21.
+- Landed (fix-ltooff): `-C lto=off` for rsf_server only, in agent iteration builds. See § lto.
 - Rejected: codegen-units 64 or 256 (no memory gain, more CPU), incremental off (+30% edit CPU, same peak),
   `-j 2` (−1.5 GB cold but slower). Not measured: split-debuginfo (moot with debug = false), opt-level 1.
 - Heavy slots in 50 GB, worst case: gate `-j 7` at p90 is ~8.5 GB, other anon ~3 GB, and page cache needs a few GB.
   - base, 2 slots: 2 × 14.1 + 11.5 = 39.7 GB. Safe; 3 slots would need 53.8.
   - debug=false, 3 slots: about 3 × 12.5 + 11.5 = 49 GB. No room for page cache, so keep 2.
   - lto=off, 3 slots: 3 × 8 (edits) + 11.5 = 35.5 GB, or 47 if all three are cold builds.
+
+## lto
+
+tools/rustc-wrap.sh adds `-C lto=off` to the rsf_server rustc unless `RSF_LTO=thin`. A profile can't set lto per
+package. Thin builds:
+- waves: merge-wave, merge-verify and merge-batch export it;
+- replay-at archive builds; remote-build.sh forwards the variable;
+- B binaries for a full A/B: ab-bytes refuses an lto=off B above 12 entries, read from `replay --build-info` `lto`.
+
+rsf-server's build.rs declares `rerun-if-env-changed=RSF_LTO`, so cargo rebuilds the crate when the mode flips.
+Each flip costs one cold rsf_server compile.
+
+Why scoped: lto=off replays each entry about 1.31× slower (p50). A full A/B with an lto=off B took 565 s for B
+against 431 s for A, and the gate is CPU-bound.
+
+Proof:
+- Full byte A/B lto=off vs thin (merge base 1867b5fd9): 0 DIFF of 233, so floats don't move.
+- det-twice on vehicles-gunpairing, gather8-animals-r1, siege-explosive-r2.
+
+Final config (debug = false; meas.tsv labels `final`, `final-thin`):
+
+| rsf_server build | peak GiB | wall s | CPU s |
+|---|---:|---:|---:|
+| lto=off, edit (2 runs) | 7.73 / 7.58 | 98 / 94 | 244 / 213 |
+| lto=off, cold | 11.8 | 421 | 1090 |
+| thin, cold | 12.1 | 542 | 1473 |
+
+So HEAVY_SLOTS defaults to 3: 3 × 12 + 8.5 + 3 ≈ 48 of 50 GB worst case, and ≈ 35 with edits.
