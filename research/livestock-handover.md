@@ -25,6 +25,9 @@ State and open items: research/ai/livestock.md § Open. This file: runs and paid
   /srv/agents/work/rust-builds/26139947-livestock (remove when done).
 - Lamb 34445 updates at 1099.31: NPCNetworking alert + LookDirection (decode: Entities raw,
   baseEntity flags varint, field 198 LookDirection); vanilla's lamb had a sense target, ours none.
+  Traced to an off-grid replay frame at 1082.264 (livestock.md § Open): sense ticks vs vanilla's
+  frame record simulated in a few lines of python over rand.jsonl `frames` (tt + cumulative dts).
+- livestock-firstsnap-r3 (fix-livestock3): the fsm_order entry; seed tests tests/server/unit/animal_brain_queue.rs.
 
 ## Run dirs and tools
 - out/livestock/lamb/<tag>/ (run.log, trace/ = shadow state trace); tags base, base2, dbg, sense,
