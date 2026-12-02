@@ -352,6 +352,16 @@ sweeps random spheres at World-layer meshes of the 26139947 map through PhysX 4.
 indices are post-cook, not compared).
 `tests/golden_sweep.rs` pins one case per contact kind plus a vanilla anchor cast (s12).
 
+**Convex cooking: oracle, bit-exact** (2026-12-02). Vanilla's cooked hulls are truth `convexhulls.json`
+(TRUTH-EXTRACTOR.md); `rsf-physx convex-cook --hulls <it> [--search]` cooks each source mesh through PhysX
+4.1.2 with PhysX's default convex setup (no PxConvexFlags beyond eCOMPUTE_CONVEX; UnityPlayer.so links the
+same 4.1.2 source as "PhysX-Custom") and compares every hull word (AABB, COM, edges, internal, vertices,
+polygons, vertexData8, getMassInformation): Module_FuelTank_COL equal; `--search` rules out eQUANTIZE_INPUT,
+eFAST_INERTIA_COMPUTATION and eSHIFT_VERTICES. It then runs `rigid::body` setMassAndUpdateInertia over three
+vanilla cars' shapes with the cooked hull in place: inverse mass/inertia, mass frame and the Rigidbody reads
+equal. Before 2026-12-02 tools/tap `PxShapes.Record` wrote the hull's first HullPolygonData words as its
+vertices (data/vectors/server/hurt-crude); its getMassInformation words were right.
+
 **Static capsules: ported, bit-exact** (2026-11-13; `narrow::sphere_capsule`, `sweepCapsuleCapsule`
 with the sphere as a zero-length capsule). Read off the live PxShapes (`PxShapes.cs`, the
 oracle's `.caps` ` nx` words): a static collider's PxShape has the identity local pose and its
