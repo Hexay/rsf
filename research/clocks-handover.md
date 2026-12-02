@@ -118,6 +118,19 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   rets give `Time.time` only up to desync/deltaTime (CalculateCooldownTime). Needs per-frame
   records: re-capture with ClockTap.
 
+## Round 5 (ClockTap re-captures)
+
+- All 44 no-tt entries are botfarm windows. Re-captured as new `-tt` entries (staged in
+  out/regress-stage/clocks5, pinned on 13a3322df; install is main's): mutate-r1..r6-tt,
+  ballista-r2/r5/r10-tt, mortar-r1/r3/r6/r11/r12-tt (data/repro scripts, same seeds; siege-spawn-r7 has
+  no script), and clocks5-hunt-s1..s4-tt (botfarm `--max-scenarios 5` run aimed at hunt-1's lagging
+  entries; new windows, not twins). Entries lagging < 0.31 s got no new window.
+- A warm repro/botfarm vanilla doesn't lag (new windows: tt loss 0.001–0.07 s). **warp.rs's lag path
+  stays tested only by the existing lagging tt entries; keep those.**
+- Retirement rule: twin's coverage.json ⊇ old's (or the loss is hit by another entry) and replays
+  at least as close. Twins mostly lose world-state fns (turrets, mounts) other entries hit; mutate-r2/r3/r5
+  windows came out 3–4× shorter. Scratch covcmp.py prints both per pair.
+
 ## Proof
 
 ab-needed ALL (clans `Now` rename): full A/B vs c5fbeddb0 (= merge base 24524a967's binary),

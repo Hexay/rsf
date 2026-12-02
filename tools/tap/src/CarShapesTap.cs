@@ -253,15 +253,23 @@ namespace Rsf.Tap
                 .Append(' ').Append(B(rb.inertiaTensor.y)).Append(' ').Append(B(rb.inertiaTensor.z)).Append(" tf");
             V(head, car.transform.position);
             Q(head, car.transform.rotation);
-            head.Append(" gpose");
+            head.Append(" actor ").Append(actor.ToString("x")).Append(" gpose");
             Sret(head, actor, 0x98, 7);
             head.Append(" cmass");
             Sret(head, actor, 0xe0, 7);
+            head.Append(" lv");
+            V(head, rb.velocity);
+            head.Append(" av");
+            V(head, rb.angularVelocity);
+            head.Append(" damp ").Append(B(rb.drag)).Append(' ').Append(B(rb.angularDrag)).Append(" sleep ").Append(rb.IsSleeping() ? 1 : 0)
+                .Append(" fdt ").Append(B(Time.fixedDeltaTime)).Append(" t ").Append(B(Time.fixedTime));
             var text = body.ToString();
             var same = Last.TryGetValue(id, out var prev) && prev == text;
             Last[id] = text;
             _out.WriteLine(head.Append(same ? " same" : "").ToString());
             if (!same) _out.Write(text);
+            if (CarWheelTap.On && (tag == "init" || tag == "fixed")) CarWheelTap.Write(_out, car, tag == "init");
+            if (CarWheelTap.On && tag == "fixed") CarWheelTap.Memory(_out, car);
         }
     }
 }
