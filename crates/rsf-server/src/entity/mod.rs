@@ -148,11 +148,13 @@ pub struct NetIds {
     outer: Option<u64>,
     /// Ids taken or registered within `ISSUED_SPAN` of `last` (`take_next_as`).
     issued: std::collections::BTreeSet<u64>,
+    /// Highest `last` a `rewind` set back from: ids up to it may be given again, as vanilla's would.
+    rewound: u64,
 }
 
 impl Default for NetIds {
     fn default() -> Self {
-        Self { last: 1024, known: FxHashSet::default(), outer: None, issued: Default::default() }
+        Self { last: 1024, known: FxHashSet::default(), outer: None, issued: Default::default(), rewound: 0 }
     }
 }
 
@@ -171,7 +173,7 @@ impl NetIds {
         if self.outer.is_some() {
             self.known.insert(self.last);
         }
-        debug_assert!(!self.issued.contains(&self.last), "NetIds::take reissued uid {}", self.last);
+        debug_assert!(self.last <= self.rewound || !self.issued.contains(&self.last), "NetIds::take reissued uid {}", self.last);
         self.issue(self.last);
         crate::determinism::spawnlog::took(self.last, std::panic::Location::caller());
         NetId(self.last)
@@ -233,6 +235,7 @@ impl NetIds {
 
     /// Takes continue after `last` again; ids registered past it stay known (taken over).
     pub fn rewind(&mut self, last: u64) {
+        self.rewound = self.rewound.max(self.last);
         self.last = self.last.min(last);
     }
 

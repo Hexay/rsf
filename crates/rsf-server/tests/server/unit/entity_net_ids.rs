@@ -30,12 +30,11 @@ fn rebased_takes_fill_ids_nobody_took() {
     assert_eq!(ids.take().0, 2006);
 }
 
+/// A vector setting vanilla's counter back (`Network.Net.sv.lastValueGiven`) gets its ids again.
 #[test]
-#[cfg(debug_assertions)]
-#[should_panic(expected = "reissued uid 2001")]
-fn a_reissue_panics() {
+fn a_rewind_gives_ids_again() {
     let mut ids = ids_after(2000);
     ids.take();
     ids.rewind(2000);
-    ids.take();
+    assert_eq!(ids.take().0, 2001);
 }
