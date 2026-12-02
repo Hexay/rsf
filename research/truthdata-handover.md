@@ -20,8 +20,9 @@ Data only; fix-queue ports and wires.
 ## Held: trains.2000.2026.json
 Staged at out/truth-stage/truthdata/trains.2000.2026.json.held (369 splines). Installing it turns 2–4
 train_signal_lights_b from Red (vanilla) to Yellow on 202 entries (A/B: out/truth-stage/truthdata/ab-data-trains):
-vanilla SaveRestore.Load → BaseEntity.Spawn → BroadcastOnParentSpawning registers restored HittableByTrains
-(TrainBarricade…) as track users; ours never broadcasts on restore. Install after that port, with a re-A/B.
+vanilla's signals are occupied by underground workcarts spawned at boot and never saved (fix-queue); ours
+spawns none. Install with that spawn path, after a re-A/B.
+A/B of everything else staged (trial out/truth-stage/truthdata/26139947, no trains file): 232/232 same.
 
 ## Still data-blocked or approximated (not extracted; candidates for a next batch)
 - deep_sea_sync.rs: the prefab AnimationCurve. cargo sub_entities_port.rs: IOSubEntitySpawnPos local pose.
