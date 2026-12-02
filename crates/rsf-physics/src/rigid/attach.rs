@@ -41,6 +41,30 @@ fn direction_rotation(direction: u8) -> Quat {
     }
 }
 
+/// The collider's engine lossyScale: geometry scales by it, a few ulps off one under a rotated car (vector hurt-crude
+/// spheres, the fuel tank's mesh scale).
+fn lossy(collider: &[Trs]) -> Vec3 {
+    let world_q = collider.iter().rev().fold(Quat::IDENTITY, |q, l| crate::math::unity::mul_hierarchy(l.rotation, q));
+    crate::math::lossy::lossy_scale(collider.iter().map(|l| (l.rotation, l.scale)), world_q).abs()
+}
+
+/// A convex MeshCollider's shape words (PxConvexMeshGeometry): the box pose at a zero centre, eTIGHT_BOUNDS, the
+/// lossyScale as PxMeshScale with an identity rotation, then `hull` (the cooked mesh's Record words from word 17).
+/// [inferred: tight flag and identity scale rotation as the two recorded fuel-tank shapes carry them]
+pub fn convex_shape_words(trigger: bool, collider: &[Trs], hull: &[u32], body: &[Trs]) -> Result<Vec<u32>, String> {
+    if collider.iter().chain(body).any(|l| l.scale != Vec3::ONE) {
+        return Err("collider shape: non-unit transform scale not ported".into());
+    }
+    let (p, q) = box_local_pose(collider, Vec3::ZERO, body);
+    let (q, s) = (normalized(q), lossy(collider));
+    let mut w = vec![4, if trigger { FLAGS_TRIGGER } else { FLAGS_SOLID }];
+    w.extend([q.x, q.y, q.z, q.w, p.x, p.y, p.z].map(f32::to_bits));
+    w.push(1);
+    w.extend([s.x, s.y, s.z, 0.0, 0.0, 0.0, 1.0].map(f32::to_bits));
+    w.extend_from_slice(hull);
+    Ok(w)
+}
+
 /// Shape words for `prim` centred at `center` in the collider's frame (`collider`: its transform chain, root first)
 /// on the body whose transform chain is `body`. Unit scale only: `Err` on any other level scale.
 pub fn shape_words(prim: Primitive, trigger: bool, collider: &[Trs], center: Vec3, body: &[Trs]) -> Result<Vec<u32>, String> {
@@ -48,9 +72,7 @@ pub fn shape_words(prim: Primitive, trigger: bool, collider: &[Trs], center: Vec
         return Err("collider shape: non-unit transform scale not ported".into());
     }
     let (p, q) = box_local_pose(collider, center, body);
-    // geometry scales by the engine lossyScale: a few ulps off one under a rotated car (vector hurt-crude spheres)
-    let world_q = collider.iter().rev().fold(Quat::IDENTITY, |q, l| crate::math::unity::mul_hierarchy(l.rotation, q));
-    let s = crate::math::lossy::lossy_scale(collider.iter().map(|l| (l.rotation, l.scale)), world_q).abs();
+    let s = lossy(collider);
     let (ty, geom) = match prim {
         Primitive::Box { size } => (3, vec![size.x * s.x * 0.5, size.y * s.y * 0.5, size.z * s.z * 0.5]),
         Primitive::Sphere { radius } => (0, vec![radius * s.x.max(s.y).max(s.z)]),

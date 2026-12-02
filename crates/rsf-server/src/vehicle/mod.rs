@@ -7,6 +7,7 @@ pub mod balloon_equip;
 pub mod balloon_ground;
 pub mod base_vehicle;
 pub mod boat_load;
+pub mod car_body_detach;
 pub mod car_body_live;
 mod car_body_vector;
 pub mod car_live;
