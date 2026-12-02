@@ -125,14 +125,14 @@ fn a_god_players_hit_in_an_explosions_frame_is_no_bite() {
 
 #[test]
 fn a_god_players_bite_skips_a_far_montage_for_a_wolf_in_reach() {
-    let tick = rsf_net::TickStream::default()
-        .encode(&rsf_proto::generated::global::PlayerTick {
-            position: Vector3 { x: 101.0, y: 0.0, z: 0.0 },
-            input_state: Some(Default::default()),
-            model_state: Some(Default::default()),
-            ..Default::default()
-        })
-        .unwrap();
+    let Ok(tick) = rsf_net::TickStream::default().encode(&rsf_proto::generated::global::PlayerTick {
+        position: Vector3 { x: 101.0, y: 0.0, z: 0.0 },
+        input_state: Some(Default::default()),
+        model_state: Some(Default::default()),
+        ..Default::default()
+    }) else {
+        unreachable!()
+    };
     let mut own_tick = pkt(6.0, Packet::Tick(tick[1..].to_vec()));
     own_tick.dir = Direction::ClientToServer;
     let packets = vec![
