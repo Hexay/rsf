@@ -154,6 +154,7 @@ pub fn build(
         ("draw_tag_times", json!(draws::tag_times(rand, plan, span, draws_from, g.origin()))),
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
+        ("team_first_lifetimes", json!(teams::first_lifetimes(plan, span, names))),
         ("inventory_periods_by_user", json!(periods)),
         ("mission_sends_by_user", json!(mission_sends)),
         ("mission_at_once_by_user", json!(mission_at_once)),

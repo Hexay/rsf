@@ -139,15 +139,17 @@ fn classify(world: &World, viewer: Entity, targets: &[Entity], parents: &HashSet
     }
 }
 
-/// `GetParentEntity`: a held entity's player, else a child's parent.
+/// `GetParentEntity`: a held entity's player, a parented player's platform, else a child's parent.
 fn parent(world: &World, e: Entity) -> Option<Entity> {
-    super::held::owner_player(world, e).or_else(|| crate::children::parent_of(world, e))
+    super::held::owner_player(world, e).or_else(|| super::hierarchy_port::get_parent_entity(world, e))
 }
 
 /// `ChildCount != 0`: every entity some entity's [`parent`] names.
 fn parents(world: &mut World) -> HashSet<Entity> {
     let mut set = crate::children::parents(world);
     let owners: Vec<NetId> = world.query::<&super::held::Held>().iter(world).filter_map(|h| h.owner).collect();
+    let platforms: Vec<Entity> = world.query::<&Player>().iter(world).filter_map(|p| p.parent.map(|p| p.entity)).collect();
+    set.extend(platforms);
     let index = &world.resource::<NetIndex>().0;
     set.extend(owners.iter().filter_map(|id| index.get(id).copied()));
     set

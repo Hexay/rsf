@@ -177,4 +177,5 @@ def main():
             print(f"{side:7} conn {c}: ordered {per[c][0]} unordered {per[c][1]}")
 
 
-main()
+if __name__ == "__main__":
+    main()
