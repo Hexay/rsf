@@ -15,7 +15,13 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
 - Free-flight integration (§ d3): rigid/integrate.rs, bit-exact on car-fall (tests/car_fall.rs, out/car-sim/hist8);
   pure, unwired.
 
+- PxVehicle spike (research/vehicles/wheelcollider.md): rsf-physx builds physxvehicle; cpp/vehicle.cpp +
+  bin car-spike. Unity's live sim data dumped (CarWheelTap actor scan, out/car-sim/hist14): stock layout, mapping
+  confirmed. In-air exact; with Unity's inputs first contact is ~1 ulp of world-space jounce off. Unresolved.
+
 ## Open
+- Spike: find the ~1-ulp jounce source (Unity's suspension raycast path / line start / PhysX-Custom diff), then
+  `car-spike --full` (forces + vehicle + simulate). Port Unity's centre-offset derivation (ours 432 ulp in y).
 - Integration with forces and contacts: accumulated forces in the step, WheelCollider suspension (PhysX vehicle
   SDK), chassis contacts, sleeping; then wiring (Car::body pose) and IsGrounded in GetCOMMultiplier.
 - Moved-child shape re-pose (a loaded camper's bbq hood), RefreshModulesExcept/UpdateMountFlags on removal.
@@ -24,4 +30,7 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
 ## Runs
 - Capture: scratchpad car-sim/history.sh <dir> under `tools/locked.sh vanilla` (SYSTEMS=..., PX_INIT=1; clone
   rust-builds/26139947-car-sim, port 29560).
+- Spike capture: `PX_VEL=1 PX_INIT=1 SYSTEMS=car-land` history.sh (RSF_TAP_CAR_PX_VEL: velocity/force hooks,
+  wheel lines, vmem dumps). Run: `crates/rsf-physx/target/release/car-spike <carshapes.txt> <car> <actor>
+  [--unity-inputs] [--verbose] [--full]` from the worktree root (build: cargo --manifest-path crates/rsf-physx).
 - Oracles: scratchpad car-sim/attach.sh <tag> <hist>, detach.sh <tag> <hist> [systems] (REMOTE_SLOTS=0).

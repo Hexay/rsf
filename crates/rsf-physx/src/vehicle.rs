@@ -1,0 +1,95 @@
+//! PxVehicleNoDrive over one body (`cpp/vehicle.cpp`): the WheelCollider spike
+//! (research/vehicles/car-sim.md § d3). Wheel vectors are in the actor frame, offsets from the centre of mass.
+
+use std::ffi::c_void;
+
+use crate::World;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Wheel {
+    pub radius: f32,
+    pub width: f32,
+    pub mass: f32,
+    pub moi: f32,
+    pub damping: f32,
+    pub spring: f32,
+    pub damper: f32,
+    pub max_compression: f32,
+    pub max_droop: f32,
+    pub sprung_mass: f32,
+    pub centre: [f32; 3],
+    pub susp_dir: [f32; 3],
+    pub susp_app: [f32; 3],
+    pub tire_app: [f32; 3],
+    pub layer_mask: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WheelOut {
+    pub jounce: f32,
+    pub spring_force: f32,
+    pub tire_friction: f32,
+    pub in_air: u32,
+    pub point: [f32; 3],
+    pub normal: [f32; 3],
+    pub start: [f32; 3],
+    pub dir: [f32; 3],
+    pub length: f32,
+}
+
+/// The update's result for the actor: in velocity-change mode the new velocities.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct VehicleOut {
+    pub lin_vel: [f32; 3],
+    pub ang_vel: [f32; 3],
+    pub stay_sleeping: u32,
+    pub wakeup: u32,
+}
+
+unsafe extern "C" {
+    fn rsfpx_vehicle_sdk(w: *mut c_void, mode: u32) -> bool;
+    fn rsfpx_vehicle_new(w: *mut c_void, body: u32, wheels: *const Wheel, n: u32, flags: u32) -> *mut c_void;
+    fn rsfpx_vehicle_rest(v: *mut c_void);
+    fn rsfpx_vehicle_step(w: *mut c_void, v: *mut c_void, dt: f32, gravity: *const f32, out: *mut WheelOut, vo: *mut VehicleOut);
+    fn rsfpx_vehicle_free(v: *mut c_void);
+}
+
+/// Borrows its world for every call; drop it before the world.
+pub struct Vehicle {
+    raw: *mut c_void,
+    n: usize,
+}
+
+impl World {
+    /// `mode` 0: velocity change, 1: acceleration (process-wide, PxVehicleSetUpdateMode).
+    pub fn vehicle(&mut self, body: u32, wheels: &[Wheel], sim_flags: u32, mode: u32) -> Option<Vehicle> {
+        if !unsafe { rsfpx_vehicle_sdk(self.0, mode) } {
+            return None;
+        }
+        let raw = unsafe { rsfpx_vehicle_new(self.0, body, wheels.as_ptr(), wheels.len() as u32, sim_flags) };
+        (!raw.is_null()).then_some(Vehicle { raw, n: wheels.len() })
+    }
+
+    /// Suspension raycasts + PxVehicleUpdates + PxVehiclePostUpdates.
+    pub fn vehicle_step(&mut self, v: &mut Vehicle, dt: f32, gravity: [f32; 3]) -> (VehicleOut, Vec<WheelOut>) {
+        let mut out = vec![WheelOut::default(); v.n];
+        let mut vo = VehicleOut::default();
+        unsafe { rsfpx_vehicle_step(self.0, v.raw, dt, gravity.as_ptr(), out.as_mut_ptr(), &mut vo) };
+        (vo, out)
+    }
+}
+
+impl Vehicle {
+    pub fn rest(&mut self) {
+        unsafe { rsfpx_vehicle_rest(self.raw) }
+    }
+}
+
+impl Drop for Vehicle {
+    fn drop(&mut self) {
+        unsafe { rsfpx_vehicle_free(self.raw) }
+    }
+}

@@ -48,3 +48,7 @@ path = "src/bin/mesh_sweep_check.rs"
 [[bin]]
 name = "scene-diff"
 path = "src/bin/scene_diff.rs"
+
+[[bin]]
+name = "car-spike"
+path = "src/bin/car_spike.rs"
