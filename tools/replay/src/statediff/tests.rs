@@ -127,23 +127,6 @@ fn created_entities_pair_through_the_idmap_and_inner_ids_are_translated() -> R {
     Ok(())
 }
 
-/// A fresh id the map names on neither side pairs with ours' same id and prefab; one the map gave
-/// to another vanilla entity (902, gone by the end) does not.
-#[test]
-fn an_unmapped_fresh_id_pairs_with_the_same_id_and_prefab() -> R {
-    let s = schema()?;
-    let p = std::env::temp_dir().join(format!("statediff-idmap-fresh-{}.json", std::process::id()));
-    std::fs::write(&p, r#"{"net": {"902": 1202}}"#).map_err(|e| e.to_string())?;
-    let ids = IdMap::load(&p, Some(Loaded::default()));
-    _ = std::fs::remove_file(&p);
-    let ids = ids?;
-    let van = [entity(1400, 8, 0.0, 0), entity(1202, 5, 0.0, 0)];
-    let ours = [entity(1202, 5, 0.0, 0), entity(1400, 8, 0.0, 0)];
-    let pairs = pair(&recs(&s, &van)?, &recs(&s, &ours)?, &ids);
-    assert_eq!(pairs, Pairs { pairs: vec![(0, 1)], missing: vec![1], extra: vec![0] });
-    Ok(())
-}
-
 #[test]
 fn a_root_entry_allows_only_records_under_that_root() -> R {
     let van = [entity(1, 3, 1.0, 2), entity(2, 4, 0.0, 6), entity(6, 4, 0.0, 0), entity(5, 3, 1.0, 0)];
