@@ -66,6 +66,16 @@ top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 # one gate hold for the whole compare, small class up to 12 entries (tools/locked.sh header)
 if [ -z "${AB_HELD:-}" ]; then
+  # one full A/B per pushed HEAD (FIX-AGENT-BRIEF.md § Before pushing); controls (A = B) are exempt
+  if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b"; then
+    br=$(git symbolic-ref --short -q HEAD || echo detached) sha=$(git rev-parse HEAD)
+    export AB_FULL_REC=out/ab-full/${br//\//_}@$sha
+    if [ -s "$AB_FULL_REC" ]; then
+      echo "ab-bytes: $br@${sha:0:9} already has a full A/B ($(cut -d' ' -f2- "$AB_FULL_REC")); one per push: commit, merge origin/master, or FULL_AGAIN=1" >&2
+      [ "${FULL_AGAIN:-}" = 1 ] || exit 2
+      echo "full-again $(date +%s) $(basename "$top") $br $sha prev=$(cut -d' ' -f2- "$AB_FULL_REC")" >>out/.locks.log
+    fi
+  fi
   AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
 fi
 log=$(mktemp -d)
@@ -232,6 +242,7 @@ if [ -n "$np" ]; then
   echo "ab-bytes: regress non-PASS $n: $(head -n 20 <<<"$np" | paste -sd, | sed 's/,/, /g')$([ "$n" -gt 20 ] && echo ", ...") (all: $keep/{a,b}.regress.txt)"
 fi
 echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
+if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi
 # report.txt and the caller's log complete before we exit
 exec >&-
 wait "$teepid" 2>/dev/null
