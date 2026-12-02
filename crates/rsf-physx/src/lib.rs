@@ -4,6 +4,7 @@ pub mod batch;
 pub mod bv4;
 pub mod check;
 pub mod contacts;
+pub mod convex;
 pub mod core_probe;
 pub mod dropped;
 pub mod ids;

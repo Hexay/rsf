@@ -24,8 +24,18 @@ vanilla's signals are occupied by underground workcarts spawned at boot and neve
 spawns none. Install with that spawn path, after a re-A/B.
 A/B of everything else staged (trial out/truth-stage/truthdata/26139947, no trains file): 232/232 same.
 
-## Still data-blocked or approximated (not extracted; candidates for a next batch)
-- deep_sea_sync.rs: the prefab AnimationCurve. cargo sub_entities_port.rs: IOSubEntitySpawnPos local pose.
-- vehicle_hurt.rs: engineLocalOffset (engineWorldCol BoxCollider pose). car_body_live.rs: convex hull cooking.
-- io/queues.rs: WaterResourceLocation child offset. init_flags.rs: card reader scene `accessLevel`.
-- rsf-ai predator: tiger/jellyfish/turtle state `_Name`s.
+## Batch 2 (fix-truthdata2)
+- `basefields.json` → `truth::prefab_base::PrefabBaseFields`: BaseEntity/BaseNetworkable fields per prefab
+  (`syncPosition`; `enableSaving` = unsaved.json on all 334). workcart.entity.prefab: enableSaving false, syncPosition true.
+- `fieldposes.json` → `truth::field_poses::FieldPoses`: Component-typed fields' root-relative poses + collider shapes.
+  Covers vehicle_hurt.rs `engineWorldCol` (engineLocalOffset), cargo `IOSubEntitySpawnPos` (local y 0.02),
+  ConstructableEntity `trigger` (a box; repair_construct.rs), HBHFSensor `myTrigger` (sphere r 13 = detector.rs's
+  constant). io/queues.rs: `WaterResourceLocation` is the pump root itself (offset 0; the TODO is moot).
+- `clothingmovement.json` → `truth::clothing_movement::ClothingMovements` (fix-queue's UpdateMoveSpeedFromClothing):
+  DivingFins 0.35/1.5, HeavyArmor Chest 0.2, Head 0.1, Legs 0.1 (speedReduction/waterSpeedBonus).
+- More stale TODOs: deep_sea_sync.rs `EndWipeProgressToWeatherLerp` (entities.json), predator tiger/jellyfish/
+  turtle `_Name`s (gen2.json), player_clothing.rs ItemModWearable / ItemModContainerArmorSlot (items.json).
+
+## Still data-blocked (not extracted)
+- car_body_live.rs: a convex MeshCollider's cooked hull (needs a PhysX cooking oracle).
+- init_flags.rs card reader `accessLevel`: served by mapspawn.json flags already.

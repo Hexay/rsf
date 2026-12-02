@@ -36,6 +36,8 @@ lane() { : >"$q/lane"; gk sleep 3 & sleep 0.5; timeout 2 env "$@" bash -c "$(dec
 check "gate lane2: a small ab-bytes runs beside a full hold, -j capped at 3" 0 test "$(lane LOCK_X=1)" = "jmax=3"
 check "gate lane2: a wave's small ab-bytes waits for the main slot (124)" 124 lane LOCK_PRIO=1
 check "gate lane2: a declared-full ab-bytes waits (124)" 124 lane LOCK_CLASS=full
+lane_behind() { : >"$q/lane"; gk sleep 3 & sleep 0.5; LOCK_ENTRIES=3 gk true & sleep 0.5; timeout 2 bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"; local rc=$?; wait; cat "$q/lane"; return $rc; }
+check "gate lane2: an older small that can't use it doesn't hold it" 0 test "$(lane_behind)" = "jmax=3"
 check "gate lane2: logged [lane2]" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[lane2\] \[small 2\] ' "$q/out/.locks.log"
 gc() { (. "$q/tools/lock-class.sh" && gate_class "$@"); }
 check "gate class: det-twice entries read off the command" 0 test "$(gc nice -n 10 /x/tools/det-twice.sh /b out -j 3 e1 e2 e3)" = "small 3"
