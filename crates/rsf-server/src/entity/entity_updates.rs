@@ -48,23 +48,22 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
     }
 }
 
-/// `root`'s descendants queued for `viewer` (snapshot queue, then update queue, each in queue
-/// order), taken out of both queues and kept if they still `ShouldNetworkTo` it: the rest of a
-/// chain whose root a pinned step sends (`puppet::deliver_held`).
+/// `root`'s descendants in `viewer`'s update queue (queue order), taken out of it and kept if they
+/// still `ShouldNetworkTo` it: the rest of a chain whose root a pinned step sends
+/// (`puppet::deliver_held`). Gotcha: not the SnapshotQueue; a subscription batch sends children
+/// without their root (gather8-reach-w1 sf 74323, from cache).
 pub fn take_queued_descendants(world: &mut World, viewer: Entity, root: Entity) -> Vec<Entity> {
     let Some(sub) = world.get::<Subscriber>(viewer) else {
         return Vec::new();
     };
     let index = &world.resource::<NetIndex>().0;
-    let mut kids: Vec<(NetId, Entity)> = Vec::new();
-    for id in sub.snapshot_queue.iter().chain(sub.update_queue.iter()) {
-        if let Some(&e) = index.get(&id).filter(|&&e| descends(world, e, root) && !kids.iter().any(|k| k.0 == id)) {
-            kids.push((id, e));
-        }
-    }
+    let kids: Vec<(NetId, Entity)> = sub
+        .update_queue
+        .iter()
+        .filter_map(|id| index.get(&id).filter(|&&e| descends(world, e, root)).map(|&e| (id, e)))
+        .collect();
     if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
         for &(id, _) in &kids {
-            sub.snapshot_queue.remove(id);
             sub.update_queue.remove(id);
         }
     }
