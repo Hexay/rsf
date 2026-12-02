@@ -166,11 +166,12 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
     if is_test(path) || outside_replay(path) {
         return Ok(());
     }
-    if path.ends_with(".rs") && closure.iter().any(|d| path.starts_with(d.as_str())) {
-        if let Some(f) = sel.gated_off(closure, path)? {
-            sel.why.push(format!("{path}: feature {f} is off in the replay build"));
-            return Ok(());
-        }
+    if path.ends_with(".rs")
+        && closure.iter().any(|d| path.starts_with(d.as_str()))
+        && let Some(f) = sel.gated_off(closure, path)?
+    {
+        sel.why.push(format!("{path}: feature {f} is off in the replay build"));
+        return Ok(());
     }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {
         sel.entries.insert(e.to_owned());
@@ -310,7 +311,7 @@ mod tests {
     fn a_changed_use_line_selects_the_files_tags_or_all() -> Result<(), String> {
         let s = sel_of("use a::b;\n\n/// port: A.B\n#[crate::probe::hit]\nfn ab() {}\n")?;
         assert!(s.all.is_empty() && s.tags.contains("A.B"), "a use line maps to its file's tags");
-        assert!(sel_of("use a::b;\n")?.all.first().is_some(), "no fn or item in the file: everything");
+        assert!(!sel_of("use a::b;\n")?.all.is_empty(), "no fn or item in the file: everything");
         Ok(())
     }
 
@@ -323,8 +324,8 @@ mod tests {
         let known = classify("data/vectors/server/passive-gather/known.txt")?;
         assert!(known.all.is_empty() && known.tags.is_empty() && known.entries.is_empty(), "known.txt: bench-only");
         assert!(classify("data/vectors/server/known.txt")?.all.is_empty(), "the shared known.txt too");
-        assert!(classify("data/vectors/server/passive-gather/HeldEntity.Save.jsonl")?.all.first().is_some(), "a vector file: everything");
-        assert!(classify("data/vectors/server/known.txt.bak")?.all.first().is_some(), "only known.txt itself");
+        assert!(!classify("data/vectors/server/passive-gather/HeldEntity.Save.jsonl")?.all.is_empty(), "a vector file: everything");
+        assert!(!classify("data/vectors/server/known.txt.bak")?.all.is_empty(), "only known.txt itself");
         Ok(())
     }
 }
