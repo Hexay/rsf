@@ -228,7 +228,7 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             } else if let Some(f) = ff.enclosing(line, |_| true) {
                 helpers.insert(f.lines, f.clone());
             } else if let Some(i) = ff.item(line) {
-                items.insert(i.to_owned());
+                items.insert((i.to_owned(), ff.items_at(line).into_iter().map(str::to_owned).collect::<Vec<_>>()));
             } else {
                 outside = true;
             }
@@ -244,8 +244,9 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             }
         })?;
     }
-    for i in &items {
-        sel.reach(path, i, |g| g.up(i, path))?;
+    for (i, chain) in &items {
+        // a field whose name is too common to resolve (`first`) moves what its struct reaches
+        sel.reach(path, i, |g| chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default())?;
     }
     if outside {
         let tags: Vec<String> = ff.hit_tags().map(str::to_owned).collect();
