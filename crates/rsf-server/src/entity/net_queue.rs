@@ -56,7 +56,8 @@ impl NetworkQueue {
         self.slots.iter().flatten().copied()
     }
 
-    fn remove(&mut self, id: NetId) {
+    /// `queueInternal.Remove`.
+    pub fn remove(&mut self, id: NetId) {
         let Some(i) = self.index.remove(&id) else { return };
         self.slots[i] = None;
         if self.index.is_empty() {
