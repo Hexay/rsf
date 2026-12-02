@@ -24,7 +24,7 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 54
+max_differ = 53
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -217,6 +217,7 @@ absent = [
     "rpc rpc_wantsmount extra destroy bear @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra effect generic1 @ -: player hurt: # type # health # [player #]",
     "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
+    "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -247,7 +248,6 @@ causes = [
     "rpc doplace missing effect attack @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing spawn biofuel_generator.stirmount @ building_planner.entity: -",
     "rpc playerattack extra destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc rpc_pickupstart extra update @ ridablehorse: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsmount missing destroy player @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",

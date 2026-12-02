@@ -26,19 +26,21 @@ console = false
 "window.sav" = "664e05e47162eec02e25d1511d494048739529ca596f914b72b5c64b8b374d01"
 
 [expect]
-max_differ = 34
+max_differ = 31
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 238
-absent = []
+max_state_diffs = 236
+absent = [
+    "ConsoleCommand missing destroy chickencoop.deployed @ -: -",
+    "ConsoleCommand missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
+    "rpc rpc_startclimb missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
+]
 causes = [
     "ConsoleCommand extra destroy metalshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
-    "ConsoleCommand missing destroy chickencoop.deployed @ -: -",
-    "ConsoleCommand missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand missing destroy dartboard.mountable @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
@@ -54,7 +56,6 @@ causes = [
     "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",
     "rpc reqlighttoggleentity missing rpc updateditemcontainer @ -: -",
     "rpc rpc_openloot extra destroy mobileinventory.entity @ wall.frame.shopfront.metal: -",
-    "rpc rpc_startclimb missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc server_setenginestatus missing rpc updateditemcontainer @ jackhammer.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
