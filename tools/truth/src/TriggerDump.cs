@@ -23,6 +23,10 @@ namespace Rsf.Truth
                 d["$inactiveSelf"] = VehicleDump.InactiveSelf(t.transform, go.transform);
                 d["$enabled"] = t.enabled;
                 d["$interestLayers"] = t.InterestLayers.value;
+                d["$layer"] = t.gameObject.layer;
+                d["$position"] = ser.Value(go.transform.InverseTransformPoint(t.transform.position));
+                d["$rotation"] = ser.Value(Quaternion.Inverse(go.transform.rotation) * t.transform.rotation);
+                d["$lossyScale"] = ser.Value(t.transform.lossyScale);
                 var cols = new List<object>();
                 foreach (var c in t.GetComponents<Collider>()) cols.Add(VehicleDump.Collider(ser, go.transform, c));
                 d["$colliders"] = cols;
