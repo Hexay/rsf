@@ -139,6 +139,7 @@ mod vector_statics;
 mod vehicle_balloon_equip_panels;
 mod vehicle_conditionals;
 mod vehicle_engine_train_car;
+mod vehicle_engine_train_damage;
 mod vehicle_engine_train_track;
 mod vehicle_hurt_contents;
 mod watch_pinned;
