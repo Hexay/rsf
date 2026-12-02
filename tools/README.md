@@ -13,6 +13,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | `ab-classify.py <dir> [<entry> <key> [n]]` | an `ab-bytes.sh` result's ours.jsonl DIFFs by message type/RPC id, or one key's first differing bytes |
 | `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build (2 at once, `REPLAY_AT_SLOTS`) |
 | `vector-drops.py` | vector pass drops over all master waves still present today (research/vector-drops.md) |
+| `samply-top.py <profile.json> [--grep S] [--top N]` | flat inclusive/self % per fn of a `samply record -s --unstable-presymbolicate` run |
 
 ### `ab-needed.sh`
 

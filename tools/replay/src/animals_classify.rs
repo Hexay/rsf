@@ -1,5 +1,13 @@
 /// `State_AnimalBite.DoDamage` lands ~0.53 s after its `CL_PlayMontage*` (clip fraction + delay).
 pub const BITE_MONTAGE_WINDOW: f64 = 1.0;
+/// A god player's montage-less biter stands this near the player's last tick (snapshot poses lag;
+/// ai8-hunt's wolves bite from ≤ 3 m while a bear 120 m off plays its montage).
+pub const IMMORTAL_BITE_REACH: f32 = 6.0;
+
+/// Wolf2's `State_Attack` bites with a root-motion clip and sends no `CL_PlayMontage*`.
+pub fn bites_without_montage(prefab: &str) -> bool {
+    prefab.ends_with("/wolf2.prefab")
+}
 
 /// `State_AnimalBite.Damage` (FSM data, not in the truth dump) as vanilla's `HitInfo.Init` probes
 /// recorded it on animal targets (botfarm hunt-1, 26139947).
