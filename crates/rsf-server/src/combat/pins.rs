@@ -75,11 +75,11 @@ pub fn take_start_metabolism(world: &mut World, userid: u64) -> Option<[f32; 2]>
     pins(world)?.start_metabolism.get_mut(&userid.to_string())?.pop_front().flatten()
 }
 
-/// The pinned wound start of `userid` before the recording, on the sim clock.
+/// The pinned wound start of `userid` before the recording, on `realtimeSinceStartup`.
 pub fn wounded_before(world: &World, userid: u64) -> Option<f32> {
     let at = *world.get_resource::<SpawnPins>()?.combat.wounded_before.get(&userid.to_string())?;
     let clock = crate::populate::pinned::clock(world).unwrap_or(0.0);
-    Some(world.resource::<crate::sim::SimTime>().seconds() - (clock - at) as f32)
+    Some(crate::sim::realtime(world) - (clock - at) as f32)
 }
 
 /// The pinned pre-recording `unHostileTimestamp` of `userid`, on the sim clock.
@@ -96,6 +96,7 @@ pub fn resume_saved_wounds(world: &mut World) {
         return;
     };
     let now = world.resource::<crate::sim::SimTime>().seconds();
+    let real = crate::sim::realtime(world);
     let mut q = world.query::<(Entity, &crate::entity::player::Player)>();
     let wounded: Vec<(Entity, u64)> = q
         .iter(world)
@@ -104,12 +105,12 @@ pub fn resume_saved_wounds(world: &mut World) {
         .collect();
     for (e, userid) in wounded {
         let Some(&end) = ends.get(&userid.to_string()) else { continue };
-        let end = now + end as f32;
-        let started = (end - 1.0).min(now);
+        let end = end as f32;
+        let started = (end - 1.0).min(0.0);
         let mut s = super::state::state(world, e);
-        s.wounding.started = Some(started);
+        s.wounding.started = Some(real + started);
         s.wounding.duration = end - started - 0.5;
-        s.wounding.next_tick = Some(end);
+        s.wounding.next_tick = Some(now + end);
     }
 }
 
