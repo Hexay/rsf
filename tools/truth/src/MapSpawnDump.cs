@@ -31,6 +31,7 @@ namespace Rsf.Truth
         {
             try
             {
+                SpawnPointDump.Snapshot();
                 _first = Network.Net.sv?.GetLastUIDGiven() ?? 0;
                 for (int i = 0; i < entities.Count; i++)
                 {

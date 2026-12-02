@@ -18,7 +18,7 @@ pub struct Stall {
 }
 
 fn time(world: &World) -> f32 {
-    world.resource::<crate::sim::SimTime>().seconds()
+    super::attack::attack_time(world)
 }
 
 fn stall(world: &World, player: Entity) -> Stall {

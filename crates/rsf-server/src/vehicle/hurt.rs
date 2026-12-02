@@ -152,7 +152,7 @@ pub fn frame(world: &mut World) {
 /// the player left drop it, newly overlapped ones take it at once (a teleport onto a heli whose kill
 /// triggers are on dies in that frame's `OnTick`).
 #[crate::probe::hit]
-pub fn force_update(world: &mut World, player: Entity) {
+pub fn force_update(world: &mut World, player: Entity, enter: bool, exit: bool) {
     if !collider_on(world, player) {
         return;
     }
@@ -164,9 +164,9 @@ pub fn force_update(world: &mut World, player: Entity) {
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
             let inside = *on && occupants(world, host, t).contains(&player);
             let was = st.entered.contains(player);
-            if was && !inside {
+            if was && !inside && exit {
                 st.entered.retain(|p| p != player);
-            } else if inside && !was && !st.refused.contains(&player) {
+            } else if enter && inside && !was && !st.refused.contains(&player) {
                 let contents: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
                 let mut refused = Vec::new();
                 let kind = crate::plugins::trigger_hooks::TriggerKind::HurtNotChild;

@@ -242,11 +242,11 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
         crate::livestock::condition::tick(world, e, &mut c.conditions, c.livestock_cond.get(&id).copied(), id, needs, dt);
         queues::tick_needs(needs, &f, &tick, dt);
-        // LivestockNeedsQueue.RunJob: TickFrailty is not ported.
         if !crate::livestock::milk::animal_dead(world, e) {
             if familiar {
                 crate::livestock::familiarity::tick(world, e, at, dt);
             }
+            crate::animal::brain::livestock_tick_frailty(world, id, at);
             crate::livestock::lead::tick_lead(world, e);
         }
     }

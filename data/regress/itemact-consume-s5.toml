@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 28
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 599
-max_state_diffs = 153
+max_state_diffs = 145
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
@@ -105,11 +105,12 @@ absent = [
     "rpc requestanimalstats extra update @ calf: -",
     "rpc rpc_lead extra update @ calf: -",
     "rpc rpc_wantspush missing update @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_getwoundedinformation @ -: player hurt: # type # health #.# [player #]",
+    "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand extra rpc client_getwoundedinformation @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra spawn attackhelidriver @ -: -",
     "ConsoleCommand extra spawn doorcontroller.deployed @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
@@ -125,7 +126,7 @@ causes = [
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: -",
     "rpc doimmediatedemolish missing destroy modular_car_v8_engine_storage @ modular_car_v8_engine_storage: player hurt: # type # health #.# [player #]",
     "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
-    "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
+    "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: DoDemolish rejected: CanDemolish",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",

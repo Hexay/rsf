@@ -16,6 +16,16 @@ State and open items: research/ai/livestock.md § Open. This file: runs and paid
   A/B vs 071540982: out/livestock/ab-gait (only gather8 moves; the lamb's end pose, acquaintance
   and overgrazed area now equal vanilla's).
 
+## Push 3
+- Needs-queue TickFrailty on the live brain (env_owner.rs `Ls::tick_frailty`, livestock/mod.rs
+  `tick_frailty`); A/B 7656d00e2 vs head: 0 DIFF / 232 (out/livestock/ab-frail).
+- fsm_order: tools/tap FsmQueueTap.cs (Save prefix), replay clock_ticks.rs, clocks/pins.rs `FsmOrder`,
+  queue.rs `seed`. Tap det A/B master vs mine: out/livestock/tapab/{a,b} (only boot-frame count,
+  app.serverid GUID and wall stamps differ). Recapture: scratchpad recap.sh, own clone
+  /srv/agents/work/rust-builds/26139947-livestock (remove when done).
+- Lamb 34445 updates at 1099.31: NPCNetworking alert + LookDirection (decode: Entities raw,
+  baseEntity flags varint, field 198 LookDirection); vanilla's lamb had a sense target, ours none.
+
 ## Run dirs and tools
 - out/livestock/lamb/<tag>/ (run.log, trace/ = shadow state trace); tags base, base2, dbg, sense,
   sense-grid, base-grid. Binaries out/livestock/binV/replay-{base,sense}.

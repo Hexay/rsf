@@ -39,6 +39,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
+    crate::deployable::boat_station::on_killed(world, e);
     crate::vehicle::loot::drop_storage_unit(world, e);
     crate::vehicle::loot::module_storage_do_server_destroy(world, e);
     if crate::vehicle::mount::is_mountable(world, e) {

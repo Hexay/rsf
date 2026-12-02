@@ -1,6 +1,7 @@
 //! Unit tests of one lib module each, named after its path (`a/b.rs` → `a_b`).
 
 mod animal_brain_env;
+mod animal_brain_queue;
 mod building_monument_tag;
 mod clans_score;
 mod clock_domains;
@@ -129,6 +130,7 @@ mod truth_recoil;
 mod truth_tree_fields;
 mod truth_usernames;
 mod truth_world_bounds;
+mod truth_world_data;
 mod users;
 mod vector_path_nodes;
 mod vector_statics;

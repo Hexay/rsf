@@ -40,7 +40,7 @@ git -C $g fetch -q && git -C $g reset -q --hard origin/master || exit 1
 # each pin's tip as this wave saw it: an agent's push mid-wave moves origin/$p past what landed
 declare -A sha0
 for p in "${pins[@]}"; do sha0[$p]=$(git -C $g rev-parse "origin/$p"); done
-lint=/srv/agents/work/rustframework/target/sim/porttags
+lint=$(cd $g && tools/porttags-build.sh) || { for p in "${pins[@]}"; do echo "NOT LANDED $p: porttags build failed on origin/master"; done; exit 1; }
 pp=$g/tools/prepush.sh; [ -x "$pp" ] || pp=/srv/agents/work/rf-prepush/tools/prepush.sh
 pre=$(mktemp -d); bad=
 for p in "${pins[@]}"; do
