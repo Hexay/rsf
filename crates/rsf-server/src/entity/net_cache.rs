@@ -9,23 +9,36 @@ use std::sync::Arc;
 use bevy_ecs::prelude::*;
 
 use super::player::{Player, flags};
+use crate::math::Vec3;
 use crate::net::ConnId;
 
 /// `_NetworkCache`: the serialized `Save`, `time`, `createdThisFrame` and an OnEntitySaved edit
-/// included (BaseNetworkable.ToStreamForNetwork), and the change tick it was filled after
-/// (`net_cache_items`).
+/// included (BaseNetworkable.ToStreamForNetwork), and the pose it was filled at.
 #[derive(Component, Debug, Clone)]
-pub struct NetCache(pub Arc<[u8]>, pub bevy_ecs::change_detection::Tick);
+pub struct NetCache(pub Arc<[u8]>, pub Option<(Vec3, Vec3)>);
 
-/// The cache of `e`, unless a container dirty mark since dropped it (`net_cache_items`).
+/// The cache of `e`, unless a move or a queued update since the fill dropped it.
 pub fn live(world: &World, e: Entity) -> Option<&NetCache> {
-    world.get::<NetCache>(e).filter(|c| !super::net_cache_items::items_changed(world, e, c.1))
+    world.get::<NetCache>(e).filter(|c| !moved_or_dirty(world, e, c.1))
 }
 
-/// Fills `e`'s cache with `bytes`; later container dirty marks drop it.
+fn pose(world: &World, e: Entity) -> Option<(Vec3, Vec3)> {
+    world.get::<super::Transform>(e).map(|t| (t.position, t.rotation))
+}
+
+/// port: BaseNetworkable.SendNetworkUpdate — `InvalidateNetworkCache` at the call (ours queues
+/// the update, `NetworkDirty`, until the frame's end).
+/// port: BaseEntity.TransformChanged — a pose change, also by ours' moves that bypass
+/// `transform_changed`; a rewrite of the same pose is no change.
+#[crate::probe::hit]
+fn moved_or_dirty(world: &World, e: Entity, at: Option<(Vec3, Vec3)>) -> bool {
+    world.get::<super::NetworkDirty>(e).is_some() || pose(world, e) != at
+}
+
+/// Fills `e`'s cache with `bytes` ([`live`]).
 pub fn fill(world: &mut World, e: Entity, bytes: Arc<[u8]>) {
-    let since = world.increment_change_tick();
-    world.entity_mut(e).insert(NetCache(bytes, since));
+    let at = pose(world, e);
+    world.entity_mut(e).insert(NetCache(bytes, at));
 }
 
 /// Types whose `CanUseNetworkCache` is always false (overrides, or `ShouldNetworkOwnerInfo`).

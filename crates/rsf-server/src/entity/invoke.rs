@@ -62,6 +62,8 @@ pub enum Invoke {
     Livestock(crate::livestock::Timer),
     /// `BaseEntity.SendPackedSyncVarQueue` (`super::sync_vars`)
     SendSyncVars,
+    /// `EnvSync.UpdateNetwork`, repeating (`metabolism::env_sync`)
+    EnvSyncUpdateNetwork,
     /// `SpinUpWeapon.SetFullySpun` / `StopMainTrigger` / `UpdateConditionLoss` (repeating every
     /// second while held) (`autoturret::spin`)
     SetFullySpun,

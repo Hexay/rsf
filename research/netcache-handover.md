@@ -3,20 +3,21 @@
 ## Done
 
 - `NetCache` holds the serialized `ProtoBuf.Entity` (`BaseNetworkable.ToStreamForNetwork`); `send_asked_snapshot` resends it as is (`rsf_net::CachedEntities`) to every viewer that `CanUseNetworkCache` until `InvalidateNetworkCache`.
-- Container-side invalidations: `entity/net_cache_items.rs`. Ours' containers are plain data dirtied at ~40 sites without the world, so a cache filled before the entity's container-holding component (PlayerInventory, LootInventory, CustomerInventory, MailboxInput, HorseInventories, DroppedItemContainer, ModularInventory, WorldItem, Magazine, ItemCrafter) last changed counts as stale. It covers ItemContainer.MarkDirty, StorageContainer/ContainerIOEntity.OnInventoryDirty, PlayerInventory.OnContentsDirty/OnItemRemoved/UpdateContainer, WorldItem.OnItemDirty, BaseProjectile.SetAmmoCount and ItemCrafter.ServerUpdate/CancelTask.
-- Explicit sites: DroppedItem.SettleOnGround/SendSettledPosition (`world_item::settle_on_ground`), PuzzleReset.RespawnGroups, ConVar.Server.save (`net_cache::invalidate_saved`).
+- `net_cache::live`: a pending `NetworkDirty` (SendNetworkUpdate invalidates at the call; ours queues it to the frame's end) or a pose other than the one the cache was filled at (BaseEntity.TransformChanged; ours rewrites unchanged poses every tick, which must not count) drops it.
+- Explicit sites: PlayerInventory.UpdateContainer (`inventory::server_update_by`), BaseProjectile.SetAmmoCount, ItemCrafter.ServerUpdate/CancelTask, WorldItem.OnItemDirty on a stack merge (`item_physics::merge`), DroppedItem.SettleOnGround/SendSettledPosition, PuzzleReset.RespawnGroups, ConVar.Server.save (`net_cache::invalidate_saved`).
+- EnvSync.UpdateNetwork ported (`metabolism::env_sync`, InvokeRepeating 5 s → SendNetworkUpdate): vanilla's 5 s environment updates were missing from ours, and its cache never expired.
+- Metric: `tools/entdiff.py` over an ab-bytes dir (moved Entities sends closer/farther from vanilla's, by prefab).
 
-## Not ported (no host code in ours)
+## Not ported
 
-- MapEntity.ImageUpdate: no ImageUpdate RPC (held.rs MapEntity.Save note).
-- TerritoryZoneController.MarkChanged: no TerritoryZoneController.
-- TrainEngine.OnChildAdded: train storage children are not spawned.
-- `item::graph` `Effect::InvalidateNetworkCache`: the graph's effects are never drained live (it's a port model); the live path is `net_cache_items`.
+- ItemContainer.MarkDirty → entityOwner/playerOwner InvalidateNetworkCache, and StorageContainer/ContainerIOEntity.OnInventoryDirty: ours marks containers dirty as plain data at ~118 sites (`.dirty = true`) with no world. Needs an `ItemContainer::mark_dirty` that the cache can read (per-container mark count). A change-tick heuristic over the container components was tried and rejected: it fired on ours' ordering (a foodbox's LootInventory re-inserted after its first send) and moved 16k sends farther from vanilla. StorageContainer's network Save carries no contents, so only the cache's freshness is at stake.
+- MapEntity.ImageUpdate, TerritoryZoneController.MarkChanged, TrainEngine.OnChildAdded: no host code in ours.
+- `item::graph` `Effect::InvalidateNetworkCache`: the graph's effects are never drained live.
 
-## Gotchas
+## Known farther sends (upstream ordering, not cache rules)
 
-- `NetCache.1` is the tick before the fill (`increment_change_tick`'s old value): a component mutated in the same step before the fill doesn't drop it.
-- A `&mut` deref without a real change drops the cache early. That only costs a re-serialization (the pre-cache behaviour), never stale bytes.
+- Deployables with child entities (twitchrivals2023_desk, computerstation, 2module_camper, module seats): ours' first snapshot goes out before the children/child fields are set, so the cache holds them without; vanilla's first serialization comes after ServerInit spawned them.
+- Dropped items (generic_world): `time` only, a frame later than vanilla's.
 
 ## Next
 

@@ -127,8 +127,8 @@
 "clock_ticks.save_body" = ["SaveRestore.Save"]
 "clock_ticks.launch" = ["Item.Drop", "ItemContainer.Drop", "BasePlayer.CreateCorpse"]
 # TOD_Time lives in Assembly-CSharp-firstpass (not decompiled)
-"clock_ticks.tod" = ["TOD_Time.Update", "EnvSync.UpdateNetwork"]
-"clock_ticks.tod_t" = ["TOD_Time.Update", "EnvSync.UpdateNetwork"]
+"clock_ticks.tod" = ["TOD_Time.Update"]
+"clock_ticks.tod_t" = ["TOD_Time.Update"]
 "clock_ticks.tod_frac" = ["EnvSync.Save", "TOD_Time.Update"]
 
 [none]
