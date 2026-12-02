@@ -39,6 +39,17 @@ check "gate lane2: a declared-full ab-bytes waits (124)" 124 lane LOCK_CLASS=ful
 lane_behind() { : >"$q/lane"; gk sleep 3 & sleep 0.5; LOCK_ENTRIES=3 gk true & sleep 0.5; timeout 2 bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"; local rc=$?; wait; cat "$q/lane"; return $rc; }
 check "gate lane2: an older small that can't use it doesn't hold it" 0 test "$(lane_behind)" = "jmax=3"
 check "gate lane2: logged [lane2]" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[lane2\] \[small 2\] ' "$q/out/.locks.log"
+# a small `replay regress run|pin` uses lane2 too, its -j capped at 3; a stub replay records its args
+printf '#!/bin/sh\necho "$*" >>"%s/lane"\n' "$q" >"$q/replay"
+chmod +x "$q/replay"
+lanecmd() { : >"$q/lane"; gk sleep 3 & sleep 0.5; timeout 2 bash -c "$(declare -f gk); q=$q; gk $*"; local rc=$?; wait; cat "$q/lane"; return $rc; }
+check "gate lane2: a 2-entry regress run, -j 6 capped at 3" 0 test "$(lanecmd "$q/replay" regress run -j 6 e1 e2)" = "regress run -j 3 e1 e2"
+check "gate lane2: a regress run without -j gets -j 3" 0 test "$(lanecmd "$q/replay" regress run e1)" = "regress run -j 3 e1"
+check "gate lane2: a regress pin runs beside a full hold" 0 test "$(lanecmd "$q/replay" regress pin out/botfarm/x e1)" = "regress pin out/botfarm/x e1"
+check "gate lane2: a 13-entry regress run waits (124)" 124 lanecmd "$q/replay" regress run $(seq -f e%g 13)
+l2c() { (. "$q/tools/lock-class.sh" && lane2_cmd 3 "$@" && echo "${l2[*]}"); }
+check "lane2_cmd: -j 2 kept" 0 test "$(l2c nice -n 10 x/replay regress run -j 2 e1)" = "nice -n 10 x/replay regress run -j 2 e1"
+check "lane2_cmd: ab-bytes untouched" 0 test "$(l2c x/tools/ab-bytes.sh A B e1)" = "x/tools/ab-bytes.sh A B e1"
 gc() { (. "$q/tools/lock-class.sh" && gate_class "$@"); }
 check "gate class: det-twice entries read off the command" 0 test "$(gc nice -n 10 /x/tools/det-twice.sh /b out -j 3 e1 e2 e3)" = "small 3"
 check "gate class: a whole-set det-twice is full" 0 test "$(gc /x/tools/det-twice.sh /b out -j 3)" = full

@@ -39,8 +39,9 @@
 # over LOCK_AGE_S (default 3600) ranks with the smalls by request time, so later smalls can't pass it (60 min
 # kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full delay stayed
 # +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
-# Small lane: gate has a second slot, out/regress/.gate-small.lock, for small ab-bytes.sh/det-twice.sh holds only
-# (not waves, full holds or other small commands), at most 3 replays (LOCK_GATE_JMAX=3; logged `[lane2]`). Small
+# Small lane: gate has a second slot, out/regress/.gate-small.lock, for small ab-bytes.sh/det-twice.sh/`replay regress
+# run|pin` holds only (not waves, full holds or other small commands), at most 3 replays (LOCK_GATE_JMAX=3, a
+# regress run's -j capped: tools/lock-class.sh lane2_cmd; logged `[lane2]`). Small
 # holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md).
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -303,7 +304,7 @@ while [ -z "$got" ]; do
     case $l in */.rbuild*) remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= ;; esac
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
     rt=; case $l in */.rbuild*) rt='[remote] ' ;; esac
-    [ "$l" = "$lane2" ] && cmd=(env LOCK_GATE_JMAX=3 "${cmd[@]}") rt='[lane2] '
+    [ "$l" = "$lane2" ] && lane2_cmd 3 "${cmd[@]}" && cmd=(env LOCK_GATE_JMAX=3 "${l2[@]}") rt='[lane2] '
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
       printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3" "${3%/*}.lane2/${3##*/}"; shift 6; exec "$@"' \
       "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$ctag$(echo "$*" | cut -c1-120)" "${cmd[@]}"
