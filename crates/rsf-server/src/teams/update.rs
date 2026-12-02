@@ -94,11 +94,12 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
         return;
     };
     let now = crate::sim::realtime(world);
+    let start = start_time(world, &team, now);
     let mut msg = PlayerTeam {
         team_id,
         team_leader: team.leader,
         team_name: team.name.clone(),
-        team_lifetime: now - team.start,
+        team_lifetime: now - start,
         ..Default::default()
     };
     for &m in &team.members {
@@ -228,6 +229,30 @@ fn next_periodic(world: &mut World, e: Entity, at: f32, now: f32) -> f32 {
         Some(pinned) => pinned.unwrap_or(nominal),
         None => nominal + crate::rand::range(world, "BasePlayer.TeamUpdate.invoke", -PERIOD_RANDOM, PERIOD_RANDOM),
     }
+}
+
+/// `teamStartTime`. A team loaded from a replay's save (start 0: vanilla's isn't saved) is anchored
+/// once on vanilla's first `teamLifetime` in the window (`TeamPins::first_lifetime`), shifted by
+/// how far this send is from that one.
+fn start_time(world: &mut World, team: &super::Team, now: f32) -> f32 {
+    if team.start != 0.0 {
+        return team.start;
+    }
+    let Some(clock) = crate::populate::pinned::clock(world) else { return 0.0 };
+    let Some([at, lifetime]) = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| p.teams.first_lifetime(team.id)) else {
+        return 0.0;
+    };
+    let start = anchored_start(now, clock, at, lifetime);
+    if let Some(t) = super::teams(world).find_mut(team.id) {
+        t.start = start;
+    }
+    start
+}
+
+/// The `teamStartTime` that makes a send at `now` (pins' `clock`) report vanilla's `lifetime`
+/// recorded at pins' `at`, plus the time between the two.
+pub fn anchored_start(now: f32, clock: f64, at: f64, lifetime: f64) -> f32 {
+    now - (lifetime + (clock - (at - f64::from(SEND_LAG)))) as f32
 }
 
 /// In a replay (`None` otherwise): the recorded `CLIENT_ReceiveTeamInfo` nearest `nominal`
