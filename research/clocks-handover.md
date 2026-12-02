@@ -51,9 +51,10 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
 
 ## Left (size)
 
-- `SaveInfo.time` on the wire / in `persist::clocks` (`baseEntity.time`, `mortarCooldown` of a
-  never-set cooldown, train/crane/bike times, `LoadedAt`): ~35 `info.time` reads; needs a
-  lockstep-entry byte A/B. entity/save.rs:54 `real_time(world, info.time)` likewise.
+- No lockstep (`StartFrame`) run is checkable on devbox2: regress replays run a free clock
+  (`start::time == SimTime`; `game_time == info.time`) and the vector bench sets SimTime to
+  vanilla's `Time.time`, so `Time.time`-vs-`SimTime` fixes are byte-neutral on both. The det /
+  world-check vanilla runs (out/vectors/*, det.jsonl) stayed on the old box.
 - Antihack: `TriggeredNoclip`/`TriggeredMovementAntiHack` (TODO(exact) in place) and the
   violation stamps fed from `SimTime` (entity/antihack.rs) — rsf-antihack owns the clock.
 - `BasePlayer.lastWoundedStartTime` (realtime) and `secondsSinceWoundedStarted` (`TimeSince`)
@@ -64,7 +65,43 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   NPC-only); judge each with a lockstep entry, not by sweep.
 - Recorded loot countdowns (`start_recorded`, `resume_recorded`) compare vanilla's recorded
   `Time.time` with `SimTime` (pins' clock).
-- `teamStartTime` of a team made before a replay window is unpinned (ours 0).
+- `teamLifetime` after the anchor drifts by vanilla's per-frame realtime (unpinned: our realtime is
+  `Time.time` + a constant skew; rand.jsonl `frames` `rt`/`drts` hold vanilla's).
+
+## Round 2
+
+- `teamStartTime` of a save-loaded team: not saved (RelationshipManager.Save), so pinned —
+  `team_first_lifetimes` (tools/replay teams.rs) = vanilla's first `teamLifetime` per team in the
+  window; `teams::update::start_time` anchors on it at our first send. abteam A/B (A = 1b63df3ff):
+  only `CLIENT_ReceiveTeamInfo` (102 entries) + pins.json moved; per-entry max lifetime gap to
+  vanilla 90–590 s → ≤ 4 s (the 4 s ones are sends vanilla didn't make), 39/120 within 10 ms;
+  world-paint first send 1394.8535 vs vanilla 1394.8545.
+- `SaveInfo.time` reads that are vanilla's `cachedTime.Time` / `GetNetworkTime` (baseEntity, train,
+  crane, windmill, mortarCooldown, bike/ram fixedTime, balloon) → `info.game_time`; engineTime →
+  `info.real_time`; `get_network_time` → `start::time`. save_clock/pins keys (`tod`, life story,
+  player_disk, contacts, `LoadedAt` deltas) stay on `info.time`.
+- tools/ab-classify.py: an ab-bytes result's ours.jsonl DIFFs by message type / one key's bytes.
+
+## Round 3 (lockstep entries re-captured)
+
+- Oracle install `/srv/agents/work/rust-builds/26139947-oracle` (docs/truth/LINUX-INSTALL.md §
+  Oracle install); `out/vectors/npcw1` and `out/vectors/vehicles` re-captured from it.
+  Baselines at dfc24d2c3: npc:world `npcs 335 state 295 container 295 pos_1m 188 health 313
+  target 310`; vehicles:world 15711/25208 lines.
+- Neither check reads wire bytes, so item 2's save clocks stay unverified against vanilla there.
+- Sweep rows that were not clock bugs: `ServerFall`'s `now` is unused; `UpdateUnparentTime`,
+  movement-violation times and the tick's antihack `now` are rsf-antihack's clock (left).
+- `BaseVehicle.GetNetworkTime` = `Time.fixedTime` (`clocks::fixed::fixed_time`), was SimTime:
+  abveh (A dfc24d2c3) 45 DIFF, only the vehicle update RPCs' time arg, now on vanilla's 1/16 s
+  grid (clocks3-loot-w7: vanilla 607.75, 607.875 …; A 615.056 …; B 615.0, 615.125 …; the
+  ~7 s offset is the pre-existing clock origin). vehicles:world unchanged.
+- TimedExplosive fuse / dud kill on `Time.time` (NextDue shifts back to sim seconds): npc:world
+  unchanged.
+- Attack clock: `nextAttackTime`, `lastTickTime`, desync, stall on `Time.time` for every owner;
+  `LockstepAttackClock` removed. npc:world unchanged (its players never tick); abtick + det-twice:
+  see the report.
+- Left: decay/privilege invoke stamps (`IsCacheValid`, `StartBeingDemolishable`,
+  `DecayEntity.ServerInit`): same-domain compares, no lockstep entry builds.
 
 ## Proof
 

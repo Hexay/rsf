@@ -9,8 +9,9 @@ store; `math::unity`).
 
 - truth `heli.json` (tools/truth `HeliDump.cs`): the AI's, both door guns' and the animation's
   serialized fields (floats as hex), the muzzle / rocket tube / rotor pose chains, the server gib
-  pieces (`gibs`) and `PatrolHelicopter`'s fields (`heli`). truth `monuments.json` (+ type, tier,
-  safe zone, `allowPatrolHeliCrash`, position bits): destinations and crash sites.
+  pieces (`gibs`) and `PatrolHelicopter`'s fields (`heli`). truth `monuments.<size>.<seed>.json` of the
+  loaded world (vanilla's list order; type, tier, safe zone, `allowPatrolHeliCrash`, position bits):
+  destinations and crash sites, also CH47's path.
 - `heli.*` convars (`[Factory("heli")]`): `heli::Convars` (`convars.rs`).
 
 ## Ported

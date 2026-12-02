@@ -105,3 +105,5 @@ one-line `reason`. Unused entries are reported.
 
 Snapshot order per (connection, entity) in a replay, ordered vs cached: `python3 -I tools/snapcount.py
 --cmp out/regress/<entry> <base run> <head run> [N]` (L1 distance to vanilla; other modes in its docstring).
+In-frame order of ordered sends (discordant pairs per vanilla send frame; reorders that counts miss):
+`python3 -I tools/orderdist.py out/regress/<entry> <run>…`, or `--ab <ab-bytes --keep-runs dir>` for A vs B totals.

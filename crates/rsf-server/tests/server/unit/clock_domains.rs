@@ -5,9 +5,12 @@ use rsf_proto::generated::protobuf::BasePlayer;
 use rsf_server::combat::state::CombatState;
 use rsf_server::determinism::start::{self, StartFrame};
 use rsf_server::entity::player_lookup::{can_suicide, mark_suicide};
+use rsf_server::entity::attack::{AttackCooldown, calculate_cooldown_time, has_attack_cooldown, start_attack_cooldown};
+use rsf_server::entity::networkable_port::get_network_time;
 use rsf_server::entity::save::SaveInfo;
 use rsf_server::persist::player_disk::LoadedTimers;
 use rsf_server::sim::{self, RealTimeSkew, SimTime};
+use rsf_server::teams::update::anchored_start;
 use rsf_server::vehicle::catapult::since_last_fire;
 
 const DT: f64 = 0.03125;
@@ -62,4 +65,36 @@ fn loaded_timers_count_down_on_vanilla_clocks() {
     timers.save(&w, (1, 2), SaveInfo::disk(t.seconds(), t.frame), &mut out);
     assert_eq!(out.mortar_cooldown, (t0 + 30.3) - t1);
     assert_eq!(out.loading_timeout, (r0 + 200.7) - r1);
+}
+
+/// `GetNetworkTime` (snapshot `baseEntity.time`, train/crane times) is `Time.time`.
+#[test]
+fn network_time_is_time_time() {
+    let mut w = lockstep();
+    let e = w.spawn_empty().id();
+    assert_eq!(get_network_time(&w, e), (40.0 * DT) as f32);
+}
+
+/// `nextAttackTime` runs on `Time.time` for every owner (was the sim clock off NPC brains).
+#[test]
+fn attack_cooldown_is_time_time() {
+    let mut w = lockstep();
+    let weapon = w.spawn_empty().id();
+    start_attack_cooldown(&mut w, weapon, None, 1.0);
+    let now = (40.0 * DT) as f32;
+    let want = calculate_cooldown_time(f32::NEG_INFINITY, 1.0, now, 0.1, DT as f32);
+    assert_eq!(w.get::<AttackCooldown>(weapon).unwrap().next_attack_time, want);
+    assert!(has_attack_cooldown(&w, weapon));
+}
+
+/// A save-loaded team (`teamStartTime` unsaved) reports vanilla's first `teamLifetime` on the send
+/// pinned to it, and counts on from there (regress world-paint's numbers).
+#[test]
+fn loaded_team_lifetime_anchors_on_vanilla_first_send() {
+    let ulp = 1.0 / 8192.0;
+    let (now, lifetime) = (1812.1013_f32, 1394.8545_f64);
+    let start = anchored_start(now, 10.0, 10.002, lifetime);
+    assert!(((now - start) as f64 - lifetime).abs() <= ulp);
+    let start = anchored_start(now + 4.0, 14.0, 10.002, lifetime);
+    assert!(((now + 4.0 - start) as f64 - (lifetime + 4.0)).abs() <= ulp);
 }

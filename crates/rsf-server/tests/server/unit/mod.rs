@@ -1,6 +1,8 @@
 //! Unit tests of one lib module each, named after its path (`a/b.rs` → `a_b`).
 
 mod animal_brain_env;
+mod animal_brain_queue;
+mod building_monument_tag;
 mod clans_score;
 mod clock_domains;
 mod clocks_queues;

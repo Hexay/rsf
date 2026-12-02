@@ -134,6 +134,7 @@
 [none]
 "draws" = "seeding, not a stand-in: vanilla's Random.State per call of RandTap.cs's sites; the methods run as ours"
 "gone" = "pre-window kills (the save predates them), applied at startup"
+"clock_ticks.fsm_order" = "seeding, not a stand-in: the window save's FSM work queue order (workList, currentIndex), which no save holds; Add/Remove/RunList run as ours"
 "at_rest" = "seeding, not a stand-in: a body's ticksSinceStopped past the stop tail at the start mark, which no save holds; NetworkPositionTick runs as ours"
 "rest_unproven" = "validate only: quiet bodies no connection watched from the start mark (item_physics::rest_pins)"
 "clock_ticks.livestock_cond" = "seeding, not a stand-in: LivestockAnimal.conditionUnsentHealth at the start mark, which no save holds; TickCondition runs as ours"
@@ -152,6 +153,7 @@
 "item_tracks" = "PhysX rigid-body poses of dropped items: engine physics"
 "standing" = "unsaved pre-window bonus-game state (hotspots, X markers, node timers) of a checkpoint window"
 "team_ids" = "lastTeamIndex from relationship.289.db, not in the save; ported CreateTeam continues from it"
+"team_first_lifetimes" = "pre-window state: teamStartTime, not saved"
 "modifiers_unsent_users" = "pre-window state: vanilla had already sent a sleeper's modifiers"
 "enter_games_by_user" = "read by `replay joins` diagnostics only since the join rephase was reverted"
 "start_health" = "seeding: vanilla's Random draw in ported BasePlayer.StartHealth"

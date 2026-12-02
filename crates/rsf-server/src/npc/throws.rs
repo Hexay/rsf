@@ -9,7 +9,6 @@ use super::pins::ThrowPin;
 use crate::entity::groups::switch_group;
 use crate::entity::{NetId, NetIds, NetIndex, network, spawn};
 use crate::math::Vec3;
-use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::weapons::explosive::{self, Explosive};
 use crate::weapons::flight::Body;
@@ -40,7 +39,7 @@ pub fn throw(world: &mut World, thrower: Entity, p: &ThrowPin) {
     world.entity_mut(e).insert(body);
     if timed {
         explosive::server_init(world, e);
-        let now = world.resource::<SimTime>().seconds();
+        let now = crate::determinism::start::time(world);
         if let (Some(boom), Some(mut x)) = (p.boom, world.get_mut::<Explosive>(e)) {
             x.explode_at = Some(now + (boom - p.t).max(0.0) as f32);
         }

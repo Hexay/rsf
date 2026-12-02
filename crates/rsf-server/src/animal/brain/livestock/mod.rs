@@ -143,11 +143,13 @@ fn restore_all(world: &World) -> Option<Vec<u64>> {
     let nav_ready = |id: u64| recs.entries.get(&id).and_then(|q| q.first()).map_or(f64::INFINITY, |e| f64::from(e.tt));
     let mut ents: Vec<(u64, Entity)> = world.resource::<crate::entity::NetIndex>().0.iter().map(|(n, e)| (n.0, *e)).collect();
     ents.sort_unstable();
+    let speeds = std::fs::read_to_string(cfg.truth.join(rsf_ai::motion_curves::FILE)).map_or_else(|_| HashMap::new(), |t| prefab::gait_speeds(&t));
     let mut animals = Vec::new();
     for (id, e) in ents {
         let (Some(p), Some(start)) = (class_of(world, &prefabs, e), recs.start.get(&id)) else { continue };
         let calls = recs.calls.get(&id).map_or(&[][..], Vec::as_slice);
-        if let Some((fsm, ls)) = restore::build(world, e, p, start, calls, &mut nav, nav_ready(id)) {
+        let speeds = world.get::<Networkable>(e).and_then(|n| speeds.get(&n.prefab_id)).copied();
+        if let Some((fsm, ls)) = restore::build(world, e, p, speeds, start, calls, &mut nav, nav_ready(id)) {
             let skips = recs.skips.get(&id).cloned().unwrap_or_default();
             animals.push(Animal { fsm, ls, traced: 0, from: f64::from(start.at), skips });
         }
@@ -247,6 +249,21 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
         sh.animals = animals;
         Some(ran.unwrap_or(true))
     })
+}
+
+/// The needs queue's `TickFrailty` (clocks) on brain `id` at `Time.time` `at`: its agent's
+/// gait penalty and roam radius follow its age (restore.rs ran InitFrailty's).
+pub fn tick_frailty(world: &World, id: u64, at: f32) {
+    SHADOW.with_borrow_mut(|s| {
+        let Some((_, sh)) = s.as_mut().filter(|(wid, _)| *wid == world.id()) else { return };
+        let Some(a) = sh.animals.iter_mut().find(|a| a.ls.id == id) else { return };
+        let now = a.ls.h.now;
+        a.ls.h.now = f64::from(at);
+        a.ls.begin(world);
+        a.ls.tick_frailty();
+        a.ls.end();
+        a.ls.h.now = now;
+    });
 }
 
 /// The live herd's pass done (`brain::frame`, after the work queues).

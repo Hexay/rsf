@@ -122,8 +122,12 @@ pub struct Animals {
 const AGENTS: &str = "assets/rust.ai/agents/";
 /// `DamageType.Bite`.
 pub const BITE: usize = 14;
-/// `DamageType.Suicide`: `kill` (PointStart = the player itself), whatever animal stands near.
-const SUICIDE: usize = 8;
+/// `DamageType.Blunt`: livestock's headbutt.
+const BLUNT: usize = 11;
+/// What an animal's attack deals (`State_AnimalBite.DamageType`, out/truth gen2.json: Bite, Blunt).
+/// Any other DirectionalDamage near an animal is someone else's (a player's spear Stab, a
+/// flamethrower's Heat, `kill`'s Suicide), already replayed: pinning it as a bite lands it twice.
+const ANIMAL_DAMAGE: [usize; 2] = [BITE, BLUNT];
 /// `PointStart` is the attacker's position; ours is its last pose seen, which may lag.
 const ATTACKER_RANGE: f32 = 3.0;
 /// How long after a life's end the replay still collects responses (`fast.rs` / `drive.rs`).
@@ -313,7 +317,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                 } else if (name == "directionaldamage" || name == "updatemetabolism") && Some(r.entity) == own {
                     last_explained = p.t;
                     let Some((at, kind, amount)) = directional(&r.args).filter(|_| name == "directionaldamage") else { continue };
-                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).filter(|_| kind != SUICIDE) else { continue };
+                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).filter(|_| ANIMAL_DAMAGE.contains(&kind)) else { continue };
                     player_bites.push((p.t, attacker, amount as f32, kind));
                 } else if name == "client_setjustattacked"
                     && bite_in_life(p.t)

@@ -194,7 +194,8 @@ pub fn load_world(
     thread::scope(|s| {
         // Logs nothing either (see `preload`).
         let pins = s.spawn(|| cfg.pins.as_deref().map(crate::gather::pins::SpawnPins::load).transpose());
-        let map = joined(started.map.join())?;
+        let mut map = joined(started.map.join())?;
+        map.valid_bounds = crate::truth::world_bounds::load_valid_bounds(&cfg.truth, map.size, map.seed)?;
         tracing::info!(
             "map {}: size {} seed {} checksum {} ({} prefabs, {} paths)",
             cfg.map.display(),
@@ -219,6 +220,7 @@ pub fn load_world(
             (physics, joined(building.join()))
         });
         let mut physics = physics?;
+        crate::entity::valid_bounds::install_outer(&mut physics, map.valid_bounds.as_ref());
         let tree = cfg.colliders.as_deref().and_then(|c| crate::physics::tree_path(c, &cfg.map));
         crate::physics::attach_tree(&mut physics, tree.as_deref());
         let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();

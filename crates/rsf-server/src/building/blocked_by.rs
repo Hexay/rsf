@@ -22,10 +22,10 @@ const DROPPED_ITEM_NAME: &str = "Dropped item";
 // TODO: ColliderInfo_Pipe ("Blocked by industrial piping"): pipe colliders are not baked.
 #[crate::probe::hit]
 pub fn blocked_by_error(cx: &Cx, hit: &DeployHit) -> Option<String> {
+    if let Some(m) = prevent_building_monument_tag(hit) {
+        return Some(errors::TOO_CLOSE_TO_MONUMENT.1.replace("{0}", m));
+    }
     match hit {
-        DeployHit::PreventBuilding(m) | DeployHit::EntityPrevent(_, m) if !m.is_empty() => {
-            Some(errors::TOO_CLOSE_TO_MONUMENT.1.replace("{0}", m))
-        }
         DeployHit::EntityPrevent(e, _) => blocked_by_entity(cx, *e),
         DeployHit::Collider(h) => match vis::entity_of(cx.world, h.owner) {
             Some(e) => blocked_by_entity(cx, e),
@@ -38,6 +38,27 @@ pub fn blocked_by_error(cx: &Cx, hit: &DeployHit) -> Option<String> {
     }
 }
 
+/// port: ConstructionErrors.GetPreventBuildingMonumentTag(Collider) — the tag's attached monument
+/// (`GetAttachedMonument().displayPhrase`) as baked with the volume; `None` when it has none.
+#[crate::probe::hit]
+fn prevent_building_monument_tag(hit: &DeployHit) -> Option<&str> {
+    match hit {
+        DeployHit::PreventBuilding(m) | DeployHit::EntityPrevent(_, m) if !m.is_empty() => Some(m.as_str()),
+        _ => None,
+    }
+}
+
+/// `HumanNPC.displayName`: the overriding types' static phrases (english), else
+/// `BasePlayer.displayName` (a bot's is its userID string, set at ServerInit).
+fn human_npc_display_name(w: &World, e: Entity, p: &crate::truth::PrefabInfo) -> Option<String> {
+    for (class, name) in [("ScientistNPC", "Scientist"), ("TunnelDweller", "Tunnel Dweller"), ("UnderwaterDweller", "Underwater Dweller")] {
+        if p.is(class) {
+            return Some(name.to_owned());
+        }
+    }
+    w.get::<Player>(e).map(|pl| pl.name.clone())
+}
+
 /// port: ConstructionErrors.GetBlockedByErrorFromEntity
 #[crate::probe::hit]
 fn blocked_by_entity(cx: &Cx, e: Entity) -> Option<String> {
@@ -46,8 +67,8 @@ fn blocked_by_entity(cx: &Cx, e: Entity) -> Option<String> {
         .map(|n| BLOCKED_BY.replace("{0}", &n))
 }
 
-/// port: ConstructionErrors.GetTranslatedNameFromEntity — English names. TODO: `BaseNPC2` and
-/// `HumanNPC` display names (not in the truth dump), a seat's horse parent, a held entity's item.
+/// port: ConstructionErrors.GetTranslatedNameFromEntity — English names. TODO: a seat's horse
+/// parent, a held entity's item.
 #[crate::probe::hit]
 fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
     let w = cx.world;
@@ -57,8 +78,11 @@ fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
     if p.is("ModularCar") || p.is("BaseVehicleModule") {
         return named(MODULAR_CAR_NAME);
     }
-    if p.is("BaseNPC2") || p.is("HumanNPC") {
-        return None;
+    if p.is("BaseNPC2") {
+        return Some(crate::animal::display_name(w, prefab));
+    }
+    if p.is("HumanNPC") {
+        return human_npc_display_name(w, e, p);
     }
     if p.is("RidableHorse") || p.is("HorseSaddle") {
         return named(HORSE_NAME);

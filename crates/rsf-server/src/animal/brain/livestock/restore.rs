@@ -95,15 +95,22 @@ pub fn lent_draws(world: &World, id: u64, start: &Start, calls: &[(f64, String, 
     Lent(w)
 }
 
-/// `e`'s host and FSM from `start`; `nav_ready_at`: the navmesh-ready pin.
-pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, calls: &[(f64, String, [u32; 8])], nav: &mut Option<NavMesh>, nav_ready_at: f64) -> Option<(Fsm<Ls>, Ls)> {
+/// `e`'s host and FSM from `start`; `speeds`: its own prefab's gait speeds (prefab.rs
+/// `gait_speeds`) over its class record's; `nav_ready_at`: the navmesh-ready pin.
+#[allow(clippy::too_many_arguments)]
+pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f32; 6]>, start: &Start, calls: &[(f64, String, [u32; 8])], nav: &mut Option<NavMesh>, nav_ready_at: f64) -> Option<(Fsm<Ls>, Ls)> {
     let (n, tf) = (world.get::<Networkable>(e)?, world.get::<Transform>(e)?);
     let (id, prefab_id) = (n.id.0, n.prefab_id);
     let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
     let pose = ([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
     let gen2 = prefab.gen2.clone();
     let agent = match (nav.as_mut(), gen2.agent.clone()) {
-        (Some(nav), Some(p)) => Some(Agent::new(nav, p, pose.0, pose.1)),
+        (Some(nav), Some(mut p)) => {
+            if let Some(s) = speeds {
+                p.speeds = s;
+            }
+            Some(Agent::new(nav, p, pose.0, pose.1))
+        }
         _ => None,
     };
     if agent.as_ref().is_some_and(|g| g.current_poly() == 0) {
@@ -195,6 +202,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
     };
     ls.h.now = start.last.get("tt").and_then(Value::as_u64).map_or(now, |b| f64::from(f32::from_bits(b as u32)));
     ls.begin(world);
+    ls.tick_frailty();
     ls.h.nav = nav.take();
     fsm.set_state(&mut ls, sid, (), None);
     *nav = ls.h.nav.take();
