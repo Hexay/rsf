@@ -1,0 +1,45 @@
+note = "repro hunt.txt(god), tap with sense + mark_target; recapture of ai8-hunt"
+source = "out/botfarm/gen2fsm/r7"
+
+[replay]
+from_mark = "start-4"
+to_mark = "end-4"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+server = ["+rsf.wolf.live 0"]
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "08eb4b12cecb6a0bebe294c4ce212fb54affec392d6c6b3ae45309d6cf6301c0"
+"tap.jsonl" = "ad7fdc79410f8123005e360b680e1c4a8f83f248f2e1769ee90925cfcc508bc7"
+"vanilla.log" = "57300129a56eeec0481217f506be9d48a9ac4961a031389fd481a505219debe1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "cf82813c231c889e9c6069a7a799f98dc8d0b7b71b8d004f396fb373569a012b"
+"window.end.sav" = "7d0dbe346a03583cbbc328c3b34b2b9619cf1478afa14225b8627d658d1aa3e3"
+"window.navmesh" = "c4316a798ba43e1d3f2b13228eec6117064e5a01d168a142617477c3ae45c5fa"
+"window.sav" = "5efc700fb2ab9adf10b55b67936650cb200a4582c7a04b21c77905af96a71c70"
+
+[expect]
+max_differ = 25
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 33
+absent = ["ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]"]
+causes = [
+    "ConsoleCommand missing destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "rpc clproject missing rpc cl_playadditivemontage @ pistol_revolver.entity: -",
+    "rpc clproject missing rpc client_setjustattacked @ pistol_revolver.entity: -",
+    "rpc moveitem missing effect pistolbullet @ -: -",
+    "rpc onprojectileattack extra destroy cow @ -: AntiHack ProjectileHack: Line of sight projectile_los (pistolbullet on stag) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
+    "rpc onprojectileattack missing effect generic1 @ -: -",
+    "rpc onprojectileattack missing effect generic3 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
+    "rpc startreload extra destroy polarbear @ pistol_revolver.entity: -",
+]
+accepted = ["frame_grid + wolf.live 0, as the entries they recapture — let through: state≠ 33>31"]
