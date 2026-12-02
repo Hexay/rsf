@@ -29,6 +29,22 @@ State and open items: research/ai/livestock.md § Open. This file: runs and paid
   frame record simulated in a few lines of python over rand.jsonl `frames` (tt + cumulative dts).
 - livestock-firstsnap-r3 (fix-livestock3): the fsm_order entry; seed tests tests/server/unit/animal_brain_queue.rs.
 
+## Push 4 (fix-frames)
+- sim/mod.rs `Sim::split_step`: a grid split step (`clocks::grid::split`, a joiner's handshake)
+  runs only schedule `Handshake` (on_network_message, auth_poll), SimTime untouched. Setting
+  SimTime.now there lost the split's interval from the next non-grid step's dt (ai8-roam2: an
+  extra boar corpse); a split-step `validate` log line split triage causes (now target clocks::grid).
+- Proof A/B cfa91cf64 vs candidate: out/livestock/frames/ab-proof — 55 DIFF = exactly the 55
+  frame_grid entries; 53 score-equal, vehicles5-carshove state≠ 80→77, gather8-mutate-live 116→117
+  (`--accept`ed: lamb end pose 9 mm). Det-twice: out/livestock/frames/det2, 0 DIFF/55 (its FAILs are
+  13a3322df's trains truth on a pre-13a binary, both sides).
+- framediff --all (proof B runs): 304 split steps in 55/55 entries, 0 on a vanilla frame; before,
+  each of those 304 ran a whole extra frame.
+- Lamb credits vs vanilla (scratchpad credits.py: rand.jsonl herd_familiar vs trace.jsonl
+  CreditFamiliarity): mismatched times 78 → 13. Left: 1026.017 dt, 1030.275 dt, 1039.14–1040.36
+  ours-only credits, 1064.664 vs .665, 1084.097, 1092.399.
+- Tried, no effect (reverted): deferring non-joiners' events at a split to the next frame (multi_drive).
+
 ## Run dirs and tools
 - out/livestock/lamb/<tag>/ (run.log, trace/ = shadow state trace); tags base, base2, dbg, sense,
   sense-grid, base-grid. Binaries out/livestock/binV/replay-{base,sense}.
