@@ -81,6 +81,7 @@ pub fn get_deployed_entities(world: &World, e: Entity, padding: f32) -> Vec<Enti
 
 /// port: BoatBuildingStation.GetBuildAreaOBB — `OBB(position, lossyScale + 2·padding, rotation)` of
 /// the station's `BuildArea` child.
+#[crate::probe::hit]
 fn build_area_obb(world: &World, e: Entity, padding: f32) -> Option<Obb> {
     let root = world.get::<Transform>(e)?.position.into();
     let chain = [local(root, transform_rotation(world, e)), Local { position: BUILD_AREA_POS, rotation: Quat::IDENTITY, scale: BUILD_AREA_SCALE }];
