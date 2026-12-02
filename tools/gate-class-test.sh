@@ -30,8 +30,12 @@ wait
 check "gate class: ... logs left with its wait and class" 0 grep -qE '^left gate [0-9]+ [0-9]+ waited=[12] [^ ]+ \[small 2\] true$' "$q/out/.locks.log"
 check "gate class: a served hold logs no left" 0 test "$(grep -c '^left ' "$q/out/.locks.log")" = 1
 # small lane: a stub ab-bytes.sh records LOCK_GATE_JMAX; under a 3 s full holder a small one runs at once
-printf '#!/bin/sh\necho "jmax=${LOCK_GATE_JMAX:-none}" >>"%s/lane"\n' "$q" >"$q/tools/ab-bytes.sh"
+# (its --preflight, run by locked.sh before queueing, exits $AB_PRE_RC)
+printf '#!/bin/sh\n[ "$1" = --preflight ] && exit ${AB_PRE_RC:-0}\necho "jmax=${LOCK_GATE_JMAX:-none}" >>"%s/lane"\n' "$q" >"$q/tools/ab-bytes.sh"
 chmod +x "$q/tools/ab-bytes.sh"
+gk sleep 3 & sleep 0.5
+check "gate: a refused ab-bytes preflight exits before queueing (2)" 2 timeout 1 env AB_PRE_RC=2 LOCK_CLASS=full bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1"
+wait
 lane() { : >"$q/lane"; gk sleep 3 & sleep 0.5; timeout 2 env "$@" bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"; local rc=$?; wait; cat "$q/lane"; return $rc; }
 check "gate lane2: a small ab-bytes runs beside a full hold, -j capped at 3" 0 test "$(lane LOCK_X=1)" = "jmax=3"
 check "gate lane2: a wave's small ab-bytes waits for the main slot (124)" 124 lane LOCK_PRIO=1
