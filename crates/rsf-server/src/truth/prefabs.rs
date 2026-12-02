@@ -59,6 +59,8 @@ pub struct PrefabInfo {
     pub io: Option<std::sync::Arc<serde_json::Map<String, serde_json::Value>>>,
     /// Components besides the entity (components.json).
     pub components: super::components::Components,
+    /// Its trigger reference fields, resolved against `components` (`truth::trigger_refs`).
+    pub trigger_refs: super::trigger_refs::TriggerRefs,
 }
 
 /// `HeldEntity.HolsterInfo.HolsterSlot`.
@@ -207,6 +209,7 @@ impl Prefabs {
                     .map(|m| std::sync::Arc::new(m.clone())),
                 flags: r.flags,
                 components: Default::default(),
+                trigger_refs: super::trigger_refs::TriggerRefs::parse(&r.fields),
                 type_name: r.type_name,
                 chain: r.chain,
                 start_health: fields.start_health.as_ref().and_then(float),
@@ -252,6 +255,10 @@ impl Prefabs {
 
     pub fn iter(&self) -> impl Iterator<Item = &PrefabInfo> {
         self.by_id.values()
+    }
+
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut PrefabInfo> {
+        self.by_id.values_mut()
     }
 
     pub fn id_of(&self, path: &str) -> Option<u32> {
