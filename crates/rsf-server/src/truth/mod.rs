@@ -73,6 +73,7 @@ pub mod vehicle_engine;
 pub mod vehicle_spawners;
 pub mod vehicle_parts;
 pub mod weapon;
+pub mod wear;
 pub mod world_bounds;
 
 use std::collections::HashMap;

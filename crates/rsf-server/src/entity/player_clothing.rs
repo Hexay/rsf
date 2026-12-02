@@ -17,16 +17,24 @@ pub struct ClothingState {
 /// port: BasePlayer.UpdateMoveSpeedFromClothing — each wearable's movement, aim and weight terms.
 #[crate::probe::hit]
 pub fn update_move_speed_from_clothing(world: &mut World, player: Entity) {
-    // TODO(exact): needs ItemModWearable (blocksAiming, blocksEquipping, accuracyBonus, eggVision,
-    // weight, movementProperties) and ItemModContainerArmorSlot.TotalSpeedReduction; truth has none.
+    let worn = world.get::<super::inventory::PlayerInventory>(player).map(|i| i.containers.0[crate::item::moves::WEAR].items.clone()).unwrap_or_default();
+    let defs = world.resource::<crate::truth::ItemDefinitions>();
+    // TODO(exact): `Wear::movement`'s speedReduction / waterSpeedBonus into `num7` / `num3` from
+    // truth::clothing_movement::ClothingMovements once fix-truthdata2 lands.
     let (mut num, mut num2, num3) = (0.0f32, 0.0f32, 0.0f32);
-    let worn = world.get::<super::inventory::PlayerInventory>(player).map_or(0, |i| i.containers.0[crate::item::moves::WEAR].items.len());
-    for _ in 0..worn {
-        let num7 = 0.0f32;
+    let mut state = ClothingState::default();
+    for item in &worn {
+        let Some(w) = defs.get(item.itemid).and_then(|d| d.wear.as_ref()) else { continue };
+        state.clothing_blocks_aiming |= w.blocks_aiming;
+        state.equipping_blocked |= w.blocks_equipping;
+        state.clothing_accuracy_bonus += w.accuracy_bonus;
+        state.egg_vision += w.egg_vision;
+        state.weight += w.weight;
+        // ItemModContainerArmorSlot.TotalSpeedReduction: the inserts' SpeedReduction
+        let num7: f32 = item.contents.as_ref().filter(|_| w.armor_slot).map_or(0.0, |c| c.items.iter().filter_map(|i| defs.get(i.itemid)?.insert_speed).sum());
         num = num.max(num7);
         num2 += num7;
     }
-    let state = ClothingState::default();
     let mut scales = world.get::<MoveScales>(player).copied().unwrap_or_default();
     scales.clothing_move_speed_reduction = num2.max(num);
     scales.clothing_water_speed_bonus = num3;
@@ -34,6 +42,7 @@ pub fn update_move_speed_from_clothing(world: &mut World, player: Entity) {
     if state.equipping_blocked {
         super::inventory::update_active_item(world, player, 0);
     }
+    // TODO: RidableHorse.OnMountedPlayerWeightChanged (IsPlayerTooHeavy → EnsureDismounted) when mounted.
 }
 
 /// port: BasePlayer.SV_ClothingChanged
