@@ -86,7 +86,12 @@
   shell 37953 → 37952). NetIds::take skips issued ids while rebased and debug-asserts no reissue
   (tests/server/unit/entity_net_ids.rs). Final proof out/subs/ab14; old-vs-new scorer split in scratch subs/score4.txt.
 - statediff same-uid pairing (combat3-metabolism-s2 keycards 23014/23035 pinned at vanilla's uids, identical, unpaired:
-  the idmap names wire-seen ids only) moved to fix-pairscore: it raises most entries' state≠ (re-baseline).
+  the idmap names wire-seen ids only) moved to fix-pairscore, gated on same parent and ≤ 1 m (ungated it paired
+  ckpt-hunt-r2's shopkeepers 49214 360 m apart); every changed entry's state≠ drops (out/subs/rescore2.txt).
+- fix-subs5 missed the wave on combat3-metabolism-s2 908 > 904: ab12/ab13's "904" was scored by a binary built after
+  the pairing edit (build lock queue), and ab14's B carried it too. Engine cause, since the probe base (ab11): oilrig
+  crates 23158/23711 spawn at vanilla's ServerInit 4.117 s, not boot, so their loot rolls at another RNG position
+  (wrong both sides); keycards 23014/23035 +2 are the scorer gap above. fix-subs6 accepts it.
 
 ## Open: MoveItem planner swap (combat-bites-s4 = vehicles-gunpairing capture), for an inventory line
 - Vanilla probe.jsonl at 70.741 (player 22934, MoveItem RPC 3041092525): Item.MoveToContainer iTargetPos 11
