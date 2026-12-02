@@ -134,7 +134,9 @@
 [none]
 "draws" = "seeding, not a stand-in: vanilla's Random.State per call of RandTap.cs's sites; the methods run as ours"
 "gone" = "pre-window kills (the save predates them), applied at startup"
-"signals" = "unseen tunnel track users (unsaved workcarts / barricades alive before the window, in no save and seen by no client), known only by the signals Red in the start and end saves; the end set takes over at a bound (the latest change the end save can show: 4 light refreshes), not an observed time; RefreshLightState runs as ours (vehicle::engine::train_phantom)"
+"signals.red_start" = "unseen tunnel track users (unsaved workcarts / barricades alive before the window, in no save and seen by no client), known only by the signals Red in the start save; RefreshLightState runs as ours (vehicle::engine::train_phantom)"
+"signals.red_end" = "the same users at the end save: its Red signals"
+"signals.end_at" = "the end save's time; the end set takes over at a bound before it (the latest change the end save can show: 4 light refreshes), not an observed time"
 "clock_ticks.fsm_order" = "seeding, not a stand-in: the window save's FSM work queue order (workList, currentIndex), which no save holds; Add/Remove/RunList run as ours"
 "at_rest" = "seeding, not a stand-in: a body's ticksSinceStopped past the stop tail at the start mark, which no save holds; NetworkPositionTick runs as ours"
 "rest_unproven" = "validate only: quiet bodies no connection watched from the start mark (item_physics::rest_pins)"
