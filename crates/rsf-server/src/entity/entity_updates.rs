@@ -48,6 +48,50 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
     }
 }
 
+/// `root`'s descendants queued for `viewer` (snapshot queue, then update queue, each in queue
+/// order), taken out of both queues and kept if they still `ShouldNetworkTo` it: the rest of a
+/// chain whose root a pinned step sends (`puppet::deliver_held`).
+pub fn take_queued_descendants(world: &mut World, viewer: Entity, root: Entity) -> Vec<Entity> {
+    let Some(sub) = world.get::<Subscriber>(viewer) else {
+        return Vec::new();
+    };
+    let index = &world.resource::<NetIndex>().0;
+    let mut kids: Vec<(NetId, Entity)> = Vec::new();
+    for id in sub.snapshot_queue.iter().chain(sub.update_queue.iter()) {
+        if let Some(&e) = index.get(&id).filter(|&&e| descends(world, e, root) && !kids.iter().any(|k| k.0 == id)) {
+            kids.push((id, e));
+        }
+    }
+    if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
+        for &(id, _) in &kids {
+            sub.snapshot_queue.remove(id);
+            sub.update_queue.remove(id);
+        }
+    }
+    kids.into_iter().map(|(_, e)| e).filter(|&e| network_to(world, e, viewer)).collect()
+}
+
+fn descends(world: &World, mut e: Entity, root: Entity) -> bool {
+    // gotcha: bounded, so a parent cycle can't hang the flush
+    for _ in 0..16 {
+        match parent(world, e) {
+            Some(p) if p == root => return true,
+            Some(p) => e = p,
+            None => return false,
+        }
+    }
+    false
+}
+
+/// port: BasePlayer.SendEntitySnapshots.FilterPairsForThreads — one chain: ordered when any of it
+/// needs serialization for `viewer`.
+pub fn chain_ordered(world: &World, viewer: Entity, chain: &[Entity]) -> bool {
+    let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
+        return true;
+    };
+    chain.iter().any(|&t| !super::net_cache::cached_for(world, t, viewer, conn))
+}
+
 fn snapshot_queue(s: &mut Subscriber) -> &mut NetworkQueue {
     &mut s.snapshot_queue
 }

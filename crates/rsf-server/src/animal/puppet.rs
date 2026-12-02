@@ -442,10 +442,16 @@ struct AfterFlush(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
 /// viewer queues hold is that update's SendEntityUpdates copy (BasePlayer.cs:15774-15775
 /// UpdateSubscriptions, then 10938 ConnectedPlayersUpdate): pose only, the cache dropped if vanilla
 /// serialized it. Else it was the frame's direct send, after the flush ([`deliver_after_flush`]).
+/// A step whose descendants ours queued for that viewer roots their chain in that flush (vanilla
+/// sends it first, the chain ordered when any of it serializes: gather8-auto-s1 29007 → 29012 →
+/// 29180 at sf 72453, the children from cache): sent now, as that chain.
 pub fn deliver_held(world: &mut World) {
     let Some(HeldSteps(held)) = world.remove_resource::<HeldSteps>() else { return };
     let mut after = Vec::new();
     for (e, v, conn, cached) in held {
+        if deliver_chain(world, e, v, cached) {
+            continue;
+        }
         let id = world.get::<Networkable>(e).map(|n| n.id);
         let queued = world
             .get::<crate::entity::groups::Subscriber>(v)
@@ -461,6 +467,28 @@ pub fn deliver_held(world: &mut World) {
         count(world, |c| c.queued += 1);
     }
     world.insert_resource(AfterFlush(after));
+}
+
+/// `deliver_held`'s chain case: false (nothing sent) when no descendant of `e` is queued for `v`.
+fn deliver_chain(world: &mut World, e: Entity, v: Entity, cached: bool) -> bool {
+    let kids = crate::entity::entity_updates::take_queued_descendants(world, v, e);
+    if kids.is_empty() {
+        return false;
+    }
+    if let (Some(id), Some(mut sub)) = (world.get::<Networkable>(e).map(|n| n.id), world.get_mut::<crate::entity::groups::Subscriber>(v)) {
+        sub.snapshot_queue.remove(id);
+        sub.update_queue.remove(id);
+    }
+    if !cached {
+        crate::entity::net_cache::invalidate(world, e);
+    }
+    let chain: Vec<Entity> = std::iter::once(e).chain(kids).collect();
+    let ordered = crate::entity::entity_updates::chain_ordered(world, v, &chain);
+    for t in chain {
+        crate::entity::save::send_as_snapshot(world, v, t, ordered);
+    }
+    count(world, |c| if ordered { c.ordered += 1 } else { c.cached += 1 });
+    true
 }
 
 /// The held steps no queue held, sent once the flush went out: vanilla's direct sends in an update
