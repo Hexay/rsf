@@ -202,6 +202,12 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read(livestock_species::FILE) {
         truth.prefabs.livestock_species = livestock_species::from_json(&text)?;
     }
+    if let Ok(text) = read(prefab_comps::FILE) {
+        truth.prefabs.comps = prefab_comps::PrefabCompTable::from_json(&text)?.into();
+    }
+    if let Ok(text) = read(prefab_attributes::FILE) {
+        truth.prefabs.attributes = prefab_attributes::PrefabAttributes::from_json(&text)?.into();
+    }
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;
     }

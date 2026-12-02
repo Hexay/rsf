@@ -4,19 +4,20 @@ using UnityEngine;
 
 namespace RsfHost;
 
-/// `TerrainMeta.Path` with its monuments (Monuments, Landmarks) from truth monuments.json: one
-/// MonumentInfo proxy each, on a GameObject named by the prefab path and posed as in the world, so
-/// `FindObjectsOfType<MonumentInfo>()` finds them too. The truth's world, not necessarily the
-/// server's map. TODO: dungeon cells/links, roads and rails (lists stay empty).
+/// `TerrainMeta.Path` with its monuments (Monuments, Landmarks) from the server map's truth
+/// `monuments.<size>.<seed>.json`, in vanilla's list order: one MonumentInfo proxy each, on a
+/// GameObject named by the prefab path and posed as in the world, so `FindObjectsOfType<MonumentInfo>()`
+/// finds them too. No world or no file: none. TODO: dungeon cells/links, roads and rails (lists stay empty).
 static class Monuments
 {
-    public static void Load(string truthDir)
+    public static void Load(string truthDir, string? world)
     {
         var path = (TerrainPath)Proxy.Create(typeof(TerrainPath));
         TerrainMeta.Path = path;
         RsfWorld.Created.Add(path);
-        var file = Path.Combine(truthDir, "monuments.json");
-        if (!File.Exists(file)) return;
+        if (world == null) return;
+        var file = Path.Combine(truthDir, $"monuments.{world}.json");
+        if (!File.Exists(file)) { Host.Warn($"no {file}: TerrainMeta.Path.Monuments stays empty"); return; }
         using var doc = JsonDocument.Parse(File.ReadAllBytes(file));
         foreach (var m in doc.RootElement.GetProperty("monuments").EnumerateArray())
         {

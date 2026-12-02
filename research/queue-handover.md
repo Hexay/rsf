@@ -52,6 +52,24 @@ corpse's or horse's change waits for the next open); `Clear` still keys on the s
 customer inventory (ShopFront.PlayerOpenLoot not wired at all), Mailbox visitor's InputContainer (move
 support needed), Workbench recycle bin (no upgrades), OnDied's re-loot of the new corpse.
 
+## Push 3 — truth-extract tables wired
+
+| vanilla | ours | wired into |
+|---|---|---|
+| ValidBounds.IsInsideInnerBounds (`worldBounds`), IsInsideOuterBounds | entity/valid_bounds.rs over `WorldInfo.valid_bounds` (validbounds.<size>.<seed>.json, `runtime::load_world`) | Test (tutorial groups → outer), kill_invalid_positions; physics `PhysicsWorld.outer_bounds` → GamePhysics.TestOuterBounds |
+| TerrainPath.FindClosest, PreventBuildingMonumentTag.GetAttachedMonument | building/monument_tag.rs | unreached: autoFind tags are underwater-lab modules' (not placed); unit test matches vanilla's `closest` on every tag of both dumped worlds |
+| ConstructionErrors.GetPreventBuildingMonumentTag | building/blocked_by.rs (split) | GetBlockedByErrorFromCollider |
+| BaseEntity.get_Components | entity/components_port.rs (prefabcomps.json in `Prefabs.comps`) | SprayCan.Server_SetEntityColour (finds the colour component; UpdateColor TODO) |
+| OnParentSpawningEx.BroadcastOnParentSpawning, HittableByTrains.OnParentSpawning | entity/components_port.rs (nested entities stay children.json's) | spawn groups, deployer, planner spawns; a HittableByTrains root within 5 m of a track gets `TrackUser` |
+| PrefabAttribute.Library.Find(UInt32,Boolean), AttributeCollection.Find | truth/prefab_attributes.rs (`Prefabs.attributes`, Arc) | BaseNPC2.get_displayName (animal/mod.rs) → GetTranslatedNameFromEntity |
+
+Proof: A/B master a46e44939 vs cf0c398a6 over all 232 (out/queue/ab3): equal except coverage.json,
+det-spawns `site`, and ours.jsonl in drops-backpack-s9 and vehicles4-helispawn-s27, where the deploy toast
+"Not enough space" became "Blocked by Cow" / "Blocked by Wolf": vanilla's probe returns those exact strings
+(GetBlockedByErrorFromEntity). Regress 232/232 PASS on both sides. Coverage gained: get_Components,
+GetPreventBuildingMonumentTag, BroadcastOnParentSpawning, AttributeCollection.Find, BaseNPC2.get_displayName.
+None dropped.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
@@ -61,14 +79,13 @@ support needed), Workbench recycle bin (no upgrades), OnDied's re-loot of the ne
 - Vectors for push-1's unreached ports: none cheap. CH47 states need the bench's heli lending plus new
   probes and a vanilla recapture of ch47.txt; GetPlayerOrSleeper takes a ConsoleSystem.Arg (no bench
   builder); GetEntity callers / seat clipping / door bounds are inside spawn/physics paths no scenario reaches.
-- BaseEntity.get_Components, OnParentSpawningEx.BroadcastOnParentSpawning, PrefabAttribute.Library.Find:
-  no per-prefab component/attribute list in truth (components.json has selected ones). Needs an extractor field.
 - PoolableEx.AwakeFromInstantiate: engine (Poolable behaviour enable), no ours equivalent.
-- ValidBounds.IsInsideOuterBounds: `worldBounds` not extracted.
 - DeepSeaManager.IsInsidePortal: portals not modelled in rsf-io Climate.
 - BaseCorpse.get_IsSleeping: animal food detection (livestock/gen2 area).
 - SeismicSensor.FilterOutSensors: rsf-io (ALL A/B); inline filter in sensors.rs `notify`.
 - EnvironmentManager.Check: no EnvironmentVolumes in the physics world.
-- PreventBuildingMonumentTag.GetAttachedMonument: autoFindMonument needs TerrainMeta.Path.FindClosest.
+- SprayCanColorChangeEntityComponent.Server_UpdateColor: needs EntityColorSwapLookup's datasets (not dumped).
+- HumanNPC display name in GetTranslatedNameFromEntity (BasePlayer.displayName): still None.
+- BaseEntity.ForceUpdateTriggersAction: the exit-only pass a frame after ForceUpdateTriggers needs an invoke.
 - FindBone/BuildBoneDictionary/BoneDictionary.FindBone: ours keys bones by hash (truth bones.json).
 - Gen2 nav save gate / AnyRegistered / AddSingleBuiltTileOnMainThread / MeshCache.TryGet: nav save not modelled.

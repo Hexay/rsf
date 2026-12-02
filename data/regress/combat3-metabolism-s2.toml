@@ -21,7 +21,7 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 17
+max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 343
@@ -203,10 +203,10 @@ absent = [
     "rpc svswitch extra rpc client_recievelocalrelationships @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
     "rpc rpc_lead extra update @ calf: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing effect barricade_spawn @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
 ]
 causes = [
     'ConsoleCommand extra rpc client_batteringramupdate @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

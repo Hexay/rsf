@@ -28,7 +28,7 @@ impl<'w> GamePhysics<'w> {
     pub fn new(world: &'w PhysicsWorld) -> GamePhysics<'w> {
         GamePhysics {
             world,
-            outer_bounds: None,
+            outer_bounds: world.outer_bounds,
             terrain_ignore: None,
         }
     }

@@ -168,6 +168,9 @@ fn start(world: &mut World, mut s: Settings) -> Vec<Effects> {
     if let Some(id) = net::community(world) {
         s.info.push(("rsf.community".into(), id.to_string()));
     }
+    if let Some(w) = world.get_resource::<crate::world::WorldInfo>() {
+        s.info.push(("rsf.world".into(), format!("{}.{}", w.size, w.seed)));
+    }
     match rsf_plugins::with_view(&mut view::View(world), || PluginHost::start(&s)) {
         Ok((host, fx)) => {
             world.resource_mut::<Plugins>().host = Some(host);

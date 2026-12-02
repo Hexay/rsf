@@ -36,7 +36,7 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
             .and_then(|s| s.0.get(&info.for_connection))
             .and_then(|&v| world.get::<Player>(v))
             .is_some_and(|v| v.has(flags::IS_ADMIN));
-    save_base_player(p, world.get::<PlayerInventory>(e), info, viewer_admin, msg);
+    save_base_player(p, world.get::<PlayerInventory>(e), (info, info.game_time(world)), viewer_admin, msg);
     let unredacted = info.for_disk || viewer_admin || p.owner == Some(info.for_connection);
     if let Some(bp) = msg.base_player.as_deref_mut() {
         bp.current_team = crate::teams::saved_current_team(world, p.userid, unredacted);
@@ -72,7 +72,7 @@ fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
 fn save_base_player(
     p: &Player,
     inv: Option<&PlayerInventory>,
-    info: SaveInfo,
+    (info, time): (SaveInfo, f32),
     viewer_admin: bool,
     msg: &mut ProtoEntity,
 ) {
@@ -89,7 +89,7 @@ fn save_base_player(
         inventory: inv.map(|i| Box::new(i.save(owner, info.for_disk))),
         held_entity: ItemId(inv.map_or(0, |i| i.active_item)),
         // `mortarCooldown.LeftFrom(time)` of a never-set cooldown: minus the snapshot time.
-        mortar_cooldown: -info.time,
+        mortar_cooldown: -time,
         // Gotcha: set only for disk, but pooled protos reset strings to "" (ResetToPool), so the
         // wire always carries an empty respawnId (out/tap/25675327, every player snapshot).
         respawn_id: Some(String::new()),

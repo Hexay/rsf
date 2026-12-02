@@ -29,15 +29,24 @@
   (conn, frame) and ours already does too (ou.py), so no change there.
 - Scripts (scratchpad, not tracked): chainorder.py, orderdist.py, ou.py — in this section's terms.
 
-## Open (unchanged, from research/net-handover.md)
-- Held children of a pinned NPC: needs each child's first vanilla send in the pins (child pin v2,
-  530354c5c..4461f4657, reverted). Its worse entries (ours serves later conns from cache, vanilla
-  ordered) may partly be chain order: with this push a child chained under a re-serialized parent goes
-  ordered with it. Re-measure child pin v2 on top of 49e0719ea before re-deriving it.
+## Round 9b (fix-snapqueue2)
+- Platform parenting (72e208613): entity_updates `parent` = held owner, else
+  `hierarchy_port::get_parent_entity` (adds a TriggerParent'd player's platform), and `parents` counts
+  platforms as having children. Wide A/B vs d12da3449 (232): 3 moved, ours.jsonl only, verdicts equal;
+  count L1 combat6-fire-s28 13 → 7, items2-uids-s8 4 → 0, inv4-partialname-s28 4 → 4 (2 pairs each way).
+- tools/orderdist.py: the in-frame order metric, tracked (`--ab <ab-bytes --keep-runs dir>` for totals;
+  docs/net/CAPDIFF.md). snapcount.py is now importable (main guard).
+- Child pin v2 re-measured on top of chain order (417fdf39a, reverted 47f7a537f): still worse.
+  Wide A/B vs 72e208613: 25 moved (21 with randlog/det-spawns), verdicts equal; count L1 98 → 122
+  (6 better, 8 worse: herdjoin3-r4 9 → 18, gather8-animals-r1 20 → 26, gather8-auto-s1 4 → 12,
+  gather-herd3-r3 10 → 10); order 230137 → 230048 (13 better, 3 worse). Chain order was not the cause.
+  The remaining gap is the invalidation timing net-handover.md § Held children names (gather8-auto-s1
+  29180's 3-frame ordered sends): dump vanilla's InvalidateNetworkCache on the held entity first.
+
+## Open (from research/net-handover.md)
+- Held children of a pinned NPC: above.
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: the phase-path update frame; needs a gather-tap
   recapture (net-handover.md § Update-frame gap).
-- GetParentEntity for a TriggerParent'd player (`crate::parent::of`) is not in entity_updates `parent`,
-  so a vehicle carrying a player is not counted as having children. TODO if a vehicle entry shows it.
 
 Files read: BasePlayer.cs:71-131, 4845-5100, 5121-5350; BaseNetworkable.cs:312, 430-475, 640-830, 900-966,
 1395-1405; System.Core HashSet`1 (above).
