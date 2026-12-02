@@ -1,0 +1,24 @@
+# botfarm repro script (docs/net/REPRO.md): siege-spawn-r7's steps, recovered from its tap. The siege
+# kit, then console entity.spawn of a ballista, a land cannon and a mortar 2 s apart, ballistagun.reload, no mount.
+give -180129657 3
+give 1159991980 2
+give -1252059217 1
+give 200773292 1
+give 1540934679 1
+give -151838493 1000
+give -2099697608 300
+give -858312878 40
+give -2072273936 3
+give 1079279582 2
+give 649912614 1
+give 785728077 30
+teleport -256 440
+wait 1000
+console entity.spawn ballistagun.static.entity -252,3.7,443 0,0,1
+wait 2000
+console entity.spawn cannon.land.static -256,3.7,445 0,0,1
+wait 2000
+console entity.spawn mortar.entity -260,3.7,443 0,0,1
+wait 2000
+console ballistagun.reload 1
+wait 3500

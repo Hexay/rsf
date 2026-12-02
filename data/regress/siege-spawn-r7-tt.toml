@@ -1,0 +1,31 @@
+note = "repro data/repro/siege-spawn.txt: console entity.spawn of a ballista, a land cannon and a mortar, ballistagun.reload, no mount; ClockTap re-capture of siege-spawn-r7"
+source = "/srv/agents/work/rustframework/out/botfarm/clocks5/r15"
+area = "siege"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "8d4d6e788872fc1b8fb229b3d6ef4a920a2561f43b8cea9cff1771b04c7097ee"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "593a76959340af86b0fcf4d43a53b07d3de8dff0fc93a0a7c779f6b4f4fa2950"
+"tap.jsonl" = "05f37cc04c66f09b36a43b3d501de5446a6559a45cac1f88fbfdd3c84251feac"
+"vanilla.log" = "62f26a445b262b47732db0a67dbafd25d9fe0e19d4ec1442cf50e7c35615cd43"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1a83c18825be91e7e787fde51dc91cb4fd8e523a631abefd9c80eda433ace52b"
+"window.end.sav" = "b626cc2dfc444b9f82884b8807e727844258136c04f4c3d5914f2bef1153985b"
+"window.navmesh" = "ba3ee6e9c0aa7609ac8f3ff22cb50cc2b26b7a40e5bea12a9b346c74532b2ec3"
+"window.sav" = "7739de07cfd4fd6bfd65e34745c34a8c353a11b6657b0bb7c44008e2f6e9eba3"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 34
+absent = []
+causes = []

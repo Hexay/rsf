@@ -1,0 +1,31 @@
+note = "repro template siege seed 10: ballista deploy, mount, aim, ammo switch, reload, fire, dismount; ClockTap re-capture of ballista-r10"
+source = "/srv/agents/work/rustframework/out/botfarm/clocks5/r10"
+area = "siege"
+
+[replay]
+from_mark = "start-7"
+to_mark = "end-7"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "4ed0ddf4e0e59e6542ce886619201aa7ae4a6ad552e137ea78dae130453194a3"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "dda617f41b7c52f7ea799d3f1186ce8969acc6f67cd93eb8a5eccec2e163a5fe"
+"tap.jsonl" = "19fdaf5bd86bd71b5043ae04dbc2a0cfaded37a518d81230cf4cef9e6bf549d6"
+"vanilla.log" = "34301de60772e96125714941125004298c6dbff0739ed3a8c72cf0b9de5fe542"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "070fe3101220d8d13d7887ba15c7dfaf902570cdeb3828c8efba54063f184587"
+"window.end.sav" = "ecedb744e419193943638646d838b30d3dcda2a4f4e2097aecb6fa5079de7009"
+"window.navmesh" = "3725ab92716177ecfbaced6931849678d9a1380c404688ddbb1593a92d7e32fc"
+"window.sav" = "5c64cf2eac0ccdc068b299bc2ede4eb0fda23930cc8d5a191ae62751779abf00"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 20
+absent = []
+causes = []

@@ -39,6 +39,8 @@ pub struct ItemDefinitions {
     order: Vec<i32>,
     /// Keyed by item, so kept with them (`truth::parse` fills it from components.json).
     pub hotspot_bypass: super::gather_items::HotspotBypass,
+    /// clothingmovement.json (`ItemModWearable.movementProperties`); empty = no file.
+    pub clothing_movement: super::clothing_movement::ClothingMovements,
 }
 
 #[derive(Deserialize)]

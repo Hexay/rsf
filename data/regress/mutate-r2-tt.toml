@@ -1,0 +1,30 @@
+note = "mutate-scenario window, seed 22 (RPC error parity); ClockTap re-capture of mutate-r2"
+source = "/srv/agents/work/rustframework/out/botfarm/clocks5/r4"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "6d3cbb8c4e3faa446d0e6688662753ea6fb00376386fc7b010a97abadb814806"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "863d721bc60e8e81ab32233bcc86f4084432daa977f2308ba3d93369a911d494"
+"tap.jsonl" = "91acc3e49eb61aede25925f573a7f766075a0ab3cb2e0fd00f8930e32b88c121"
+"vanilla.log" = "6698bf6fbc95bd7d771c40739a36fab506656faf9c446cbd721256151fa19f86"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "070fe3101220d8d13d7887ba15c7dfaf902570cdeb3828c8efba54063f184587"
+"window.end.sav" = "0fa0cccf4326c7c840f89cc6e2711102988c67536019888b73ce4144ac145080"
+"window.navmesh" = "c23a511307afb51fcffec6a166fbee33f112ba31d5d3b35090e696cc4994a800"
+"window.sav" = "aa033e4a9b1ba9324199be216cf12a560543fbf7c67732e4e0531115d0a48122"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 11
+absent = []
+causes = []
