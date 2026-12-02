@@ -1,9 +1,10 @@
 //! Per-world truth (tools/truth WorldBoundsDump; dump with the world's `SEED`/`SIZE`), floats as hex bits:
 //! `validbounds.<size>.<seed>.json` — the scene's `ValidBounds.worldBounds` and
 //! `TutorialIsland.TutorialBoundsSize`; `monumenttags.<size>.<seed>.json` — `TerrainMeta.Path.Monuments`
-//! in list order (each MonumentInfo's `transform.position`) and `PreventBuildingMonumentTag.All`.
+//! in list order (each MonumentInfo's `transform.position`, `displayPhrase`) and `PreventBuildingMonumentTag.All`.
+//! The hex-bit helpers here serve the other per-world readers (spawn_points, env_volumes).
 
-use rsf_physics::{Vec3, v3};
+use rsf_physics::{Quat, Vec3, quat, v3};
 use serde_json::Value;
 
 use crate::Error;
@@ -16,13 +17,18 @@ pub fn monument_tags_file(size: u32, seed: u32) -> String {
     format!("monumenttags.{size}.{seed}.json")
 }
 
-fn bits(v: &Value) -> Option<f32> {
+pub(crate) fn bits(v: &Value) -> Option<f32> {
     v.as_str().and_then(|s| u32::from_str_radix(s, 16).ok()).map(f32::from_bits)
 }
 
-fn vec(v: &Value) -> Option<Vec3> {
+pub(crate) fn vec(v: &Value) -> Option<Vec3> {
     let a = v.as_array()?;
     Some(v3(bits(a.first()?)?, bits(a.get(1)?)?, bits(a.get(2)?)?))
+}
+
+pub(crate) fn rot(v: &Value) -> Option<Quat> {
+    let a = v.as_array()?;
+    Some(quat(bits(a.first()?)?, bits(a.get(1)?)?, bits(a.get(2)?)?, bits(a.get(3)?)?))
 }
 
 /// `ValidBounds.worldBounds` (center, extents); `None` when the scene had no ValidBounds.
@@ -63,6 +69,8 @@ pub struct MonumentTags {
     pub monuments: Vec<Option<Vec3>>,
     /// Monument root (prefab path) per entry, parallel to `monuments`.
     pub roots: Vec<String>,
+    /// `displayPhrase` (token, english) per entry, parallel to `monuments`; `None` = a null entry or an older dump.
+    pub display: Vec<Option<(String, String)>>,
     pub tags: Vec<MonumentTag>,
 }
 
@@ -75,6 +83,8 @@ impl MonumentTags {
             let alive = m["alive"].as_bool().unwrap_or(false);
             out.monuments.push(if alive { Some(vec(&m["position"]).ok_or_else(|| bad("monument position"))?) } else { None });
             out.roots.push(m["$root"].as_str().unwrap_or_default().to_owned());
+            let phrase = |k: &str| m[k].as_str().map(str::to_owned);
+            out.display.push(phrase("displayToken").zip(phrase("displayEnglish")));
         }
         let index = |x: &Value| x.as_u64().map(|i| i as usize);
         for t in v["tags"].as_array().ok_or_else(|| bad("no tags"))? {

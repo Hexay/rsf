@@ -74,6 +74,9 @@ pub mod vehicle_spawners;
 pub mod vehicle_parts;
 pub mod weapon;
 pub mod world_bounds;
+pub mod color_swap;
+pub mod env_volumes;
+pub mod spawn_points;
 
 use std::collections::HashMap;
 use std::path::Path;
