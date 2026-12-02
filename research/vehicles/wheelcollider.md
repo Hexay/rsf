@@ -48,16 +48,20 @@ spring 20500, damper 2500, targetPosition 0.25, center 0, forceAppPointDistance 
 Each step puts a shapeless body at vanilla's actor pose, mass frame and velocities, runs suspension raycasts +
 PxVehicleUpdates against the map's statics, and compares the velocities written with Unity's.
 
-- In-air steps: exact. Ray hit points: within 0–2 ulp of Unity's WheelHit.point.
-- Our derived inputs vs Unity's: travel limits and sprung masses exact; centre offsets 1–47 ulp in x/z and
-  432 ulp in y (our arithmetic order; port Unity's derivation, or read it from the recompute at 0x1735830).
-- With Unity's own inputs (`--unity-inputs`), first contact still differs: spring force ≈ 0.04–0.12 N off
-  (≈ 2e-6 m of jounce, about 1 ulp of a world-space y near 17.6), chassis velocity 100–700 ulp.
+- **Bit-exact**: with Unity's sim data (`--unity-inputs`) and Unity's body frames at the update (`--b2w --b2a`),
+  our raycasts and our own wheel state reproduce every vehicle update: 154/154 on the flat 0.5 m drop
+  (out/car-sim/hist16, car 4665; data/scenarios/car-land.txt), with spring force and velocities bit-equal.
+- The chassis frame is the gotcha: the vehicle reads PxsBodyCore body2World (+0x140) and body2Actor (+0xb0).
+  Rebuilding them via setGlobalPose(getGlobalPose) + setCMassLocalPose rounds through each other: ~1 ulp of
+  world-space y in the suspension line, 50–250 ulp of spring force. Carry the body as PhysX's internal frames.
+- Ruled out on the way: PhysX version (UnityPlayer passes PX_PHYSICS_VERSION 0x04010200: 4.1.2), the query (Unity's
+  own hit points injected changed nothing), wheel state (Unity's PxVehicleWheels4DynData seeded: prevJounce −maxDroop
+  in air, as stock), codegen (scalar SSE, no FMA), the suspension-force block (same operation order as stock).
+- Not yet ours: the centre offsets we derive are 1–47 ulp (x/z) and 432 ulp (y) off Unity's; sprung masses
+  match here but come from ResetSprungMasses' recompute (0x1735830). Port that derivation.
 
 ## Open
 
-- Where the ~1 ulp of world-space jounce comes from: the suspension line start (chassis transform × centre
-  offset), the hit distance (batched raycast vs Unity's query), or a PhysX-Custom change in the suspension path.
-  Next check: Unity's raycast filter (sqFilterData word3 = 6) and its query path, then disassemble the
-  suspension force computation against stock.
 - Full step (`car-spike --full`: CarPhysics forces + vehicle + simulate against the next dump).
+- Unity's centre-offset and sprung-mass derivation (0x1735830).
+- Path: link physxvehicle into the server's `physx` feature, or port the stock suspension path into rsf-physics.

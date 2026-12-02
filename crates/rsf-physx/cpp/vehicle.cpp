@@ -113,10 +113,39 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
 
 void rsfpx_vehicle_rest(RsfVehicle* v) { v->veh->setToRestState(); }
 
+// Writes body `id`'s body2World (q xyzw, p xyz) straight into its PxsBodyCore at NpRigidDynamic+0x140 (Unity's
+// build has it there too: CarPxHook's b2w): setGlobalPose would round through body2Actor.
+// `b2a` (null = keep): body2Actor at +0xb0 the same way (CarPxHook's cm).
+void rsfpx_set_body2world(RsfWorld* w, uint32_t id, const float* qp, const float* b2a) {
+    if (id >= w->bodies.size() || !w->bodies[id]) return;
+    float* b2w = reinterpret_cast<float*>(reinterpret_cast<char*>(w->bodies[id]) + 0x140);
+    for (int i = 0; i < 7; i++) b2w[i] = qp[i];
+    float* ba = reinterpret_cast<float*>(reinterpret_cast<char*>(w->bodies[id]) + 0xb0);
+    for (int i = 0; b2a && i < 7; i++) ba[i] = b2a[i];
+}
+
+// Overwrites the first `n` words of the first PxVehicleWheels4DynData (wheel speeds, corrected speeds, rotation
+// angles, low-speed timers, jounces: 24 floats) with a dump of Unity's; the stock layout has
+// mWheels4DynData as PxVehicleWheelsDynData's first member.
+void rsfpx_vehicle_seed_dyn(RsfVehicle* v, const uint32_t* words, uint32_t n) {
+    uint32_t* dyn = *reinterpret_cast<uint32_t**>(&v->veh->mWheelsDynData);
+    for (uint32_t i = 0; i < n && i < 24; i++) dyn[i] = words[i];
+}
+
 // One raycast + PxVehicleUpdates; the actor's velocities change as PhysX's update mode says.
-void rsfpx_vehicle_step(RsfWorld*, RsfVehicle* v, float dt, const float* gravity, RsfWheelOut* out, RsfVehicleOut* vo) {
+// `inject` (n × 7: flag, point xyz, normal xyz; null = none): replaces a wheel's blocking hit point/normal
+// after the raycasts (the update builds its hit plane from these two only).
+void rsfpx_vehicle_step(RsfWorld*, RsfVehicle* v, float dt, const float* gravity, RsfWheelOut* out, RsfVehicleOut* vo,
+                        const float* inject) {
     PxVehicleWheels* vs[1] = {v->veh};
     PxVehicleSuspensionRaycasts(v->bq, 1, vs, v->n, v->results.data());
+    for (uint32_t i = 0; inject && i < v->n; i++) {
+        const float* x = inject + 7 * i;
+        if (x[0] != 0 && v->results[i].hasBlock) {
+            v->results[i].block.position = v3(x + 1);
+            v->results[i].block.normal = v3(x + 4);
+        }
+    }
     PxVehicleWheelQueryResult q[1] = {{v->wheels.data(), v->n}};
     PxVehicleUpdates(dt, v3(gravity), *v->pairs, 1, vs, q);
     // The update's velocity writes (setLinearVelocity/setAngularVelocity in velocity-change mode) read back.

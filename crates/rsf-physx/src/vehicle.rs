@@ -53,8 +53,10 @@ unsafe extern "C" {
     fn rsfpx_vehicle_sdk(w: *mut c_void, mode: u32) -> bool;
     fn rsfpx_vehicle_new(w: *mut c_void, body: u32, wheels: *const Wheel, n: u32, flags: u32) -> *mut c_void;
     fn rsfpx_vehicle_rest(v: *mut c_void);
-    fn rsfpx_vehicle_step(w: *mut c_void, v: *mut c_void, dt: f32, gravity: *const f32, out: *mut WheelOut, vo: *mut VehicleOut);
+    fn rsfpx_vehicle_step(w: *mut c_void, v: *mut c_void, dt: f32, gravity: *const f32, out: *mut WheelOut, vo: *mut VehicleOut, inject: *const f32);
     fn rsfpx_vehicle_free(v: *mut c_void);
+    fn rsfpx_vehicle_seed_dyn(v: *mut c_void, words: *const u32, n: u32);
+    fn rsfpx_set_body2world(w: *mut c_void, id: u32, qp: *const f32, b2a: *const f32);
 }
 
 /// Borrows its world for every call; drop it before the world.
@@ -73,11 +75,25 @@ impl World {
         (!raw.is_null()).then_some(Vehicle { raw, n: wheels.len() })
     }
 
-    /// Suspension raycasts + PxVehicleUpdates + PxVehiclePostUpdates.
-    pub fn vehicle_step(&mut self, v: &mut Vehicle, dt: f32, gravity: [f32; 3]) -> (VehicleOut, Vec<WheelOut>) {
+    /// Body `id`'s body2World (q xyzw, p xyz), and body2Actor if given, written into its core: setGlobalPose and
+    /// setCMassLocalPose would round through each other.
+    pub fn set_body2world(&mut self, id: u32, qp: [f32; 7], b2a: Option<[f32; 7]>) {
+        let ba = b2a.as_ref().map_or(std::ptr::null(), |b| b.as_ptr());
+        unsafe { rsfpx_set_body2world(self.0, id, qp.as_ptr(), ba) }
+    }
+
+    /// Suspension raycasts + PxVehicleUpdates. `inject[i]`: replace wheel i's blocking hit (point, normal).
+    pub fn vehicle_step(&mut self, v: &mut Vehicle, dt: f32, gravity: [f32; 3], inject: Option<&[Option<([f32; 3], [f32; 3])>]>) -> (VehicleOut, Vec<WheelOut>) {
         let mut out = vec![WheelOut::default(); v.n];
         let mut vo = VehicleOut::default();
-        unsafe { rsfpx_vehicle_step(self.0, v.raw, dt, gravity.as_ptr(), out.as_mut_ptr(), &mut vo) };
+        let flat: Option<Vec<f32>> = inject.map(|h| {
+            (0..v.n).flat_map(|i| match h.get(i).copied().flatten() {
+                Some((p, n)) => [1.0, p[0], p[1], p[2], n[0], n[1], n[2]],
+                None => [0.0; 7],
+            }).collect()
+        });
+        let ip = flat.as_ref().map_or(std::ptr::null(), |f| f.as_ptr());
+        unsafe { rsfpx_vehicle_step(self.0, v.raw, dt, gravity.as_ptr(), out.as_mut_ptr(), &mut vo, ip) };
         (vo, out)
     }
 }
@@ -85,6 +101,11 @@ impl World {
 impl Vehicle {
     pub fn rest(&mut self) {
         unsafe { rsfpx_vehicle_rest(self.raw) }
+    }
+
+    /// The first block's wheel state (speeds, angles, timers, jounces; ≤ 24 words, stock PxVehicleWheels4DynData order).
+    pub fn seed_dyn(&mut self, words: &[u32]) {
+        unsafe { rsfpx_vehicle_seed_dyn(self.raw, words.as_ptr(), words.len() as u32) }
     }
 }
 

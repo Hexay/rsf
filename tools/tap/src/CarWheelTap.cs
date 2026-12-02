@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -9,7 +10,8 @@ namespace Rsf.Tap
     /// CarShapesTap's WheelCollider lines (RSF_TAP_CAR_PX_VEL=1), after a car's history line: at init `  wp <i> <path>`
     /// with the setup a PxVehicle wheel is built from, each step `  w <i> en g sm <sprungMass> rpm hit <point> <normal>
     /// <force> <forwardSlip> <sidewaysSlip> col <name> wpos <GetWorldPose position> <rotation>` (the last simulate's
-    /// results; research/vehicles/car-sim.md § d3).
+    /// results), and Unity's live PxVehicleNoDrive (research/vehicles/wheelcollider.md): `  vsim <addr> <words>` once
+    /// (PxVehicleWheels4SimData), `  vdyn <addr> <words>` each step (PxVehicleWheels4DynData, before this step's update).
     /// </summary>
     internal static class CarWheelTap
     {
@@ -47,45 +49,29 @@ namespace Rsf.Tap
             }
         }
 
-        private static readonly System.Collections.Generic.Dictionary<int, int> Dumped = new System.Collections.Generic.Dictionary<int, int>();
+        private static readonly Dictionary<long, long> Vehicles = new Dictionary<long, long>();
 
-        /// The first two fixed steps of each car: raw memory around wheel 0's native WheelCollider, to find Unity's live
-        /// PxVehicleWheelsSimData. `  vmem <label> <addr> <words…>`: `wc` the native object, `x` its +0x60, `a`/`b` x's +0x50/+0x58,
-        /// then `p<i>` every pointer in a/b near them (heap neighbours), 0x600 bytes each.
+        /// Each fixed step: finds the car's PxVehicleNoDrive once (`Find`), then dumps its dyn data (first block of 4 wheels).
         internal static void Memory(TextWriter o, Component car)
         {
-            var key = car.GetInstanceID();
-            Dumped.TryGetValue(key, out var n);
-            if (n >= 2) return;
-            Dumped[key] = n + 1;
-            var wheels = car.GetComponentsInChildren<WheelCollider>(true);
-            if (wheels.Length == 0) return;
             var rb = car.GetComponent<Rigidbody>();
-            if (n == 1 && rb != null) Scan(o, Rsf.Truth.PxIds.Actor(rb));
-            var wc = Rsf.Truth.PxIds.Native(wheels[0]);
-            Mem(o, "wc", wc, 0x100);
-            var x = Rsf.Truth.PxIds.P(wc + 0x60);
-            Mem(o, "x", x, 0x100);
-            var seen = new System.Collections.Generic.HashSet<long>();
-            int k = 0;
-            foreach (var (label, at) in new[] { ("a", x + 0x50), ("b", x + 0x58) })
+            if (rb == null || car.GetComponentsInChildren<WheelCollider>(true).Length == 0) return;
+            var actor = Rsf.Truth.PxIds.Actor(rb);
+            if (actor == 0) return;
+            if (!Vehicles.TryGetValue(actor, out var v))
             {
-                var p = Rsf.Truth.PxIds.P(at);
-                if (!Mem(o, label, p, 0x600)) continue;
-                for (int i = 0; i < 0x600; i += 8)
-                {
-                    var q = Rsf.Truth.PxIds.P(p + i);
-                    if (q == 0 || (q & 3) != 0 || System.Math.Abs(q - p) > (1L << 30) || !seen.Add(q) || k >= 32) continue;
-                    Mem(o, "p" + k++ + "@" + label + "+" + i.ToString("x"), q, 0x600);
-                }
+                v = Find(actor);
+                Vehicles[actor] = v;
+                o.WriteLine("  vveh " + actor.ToString("x") + " " + v.ToString("x"));
+                if (v != 0) Mem(o, "vsim", Rsf.Truth.PxIds.P(v + 0x30), 944);
             }
+            if (v != 0) Mem(o, "vdyn", Rsf.Truth.PxIds.P(v + 0x70), 0x300);
         }
 
-        /// Every 8-aligned word in the process's writable mappings equal to `actor` (PxVehicleWheels::mActor among them;
-        /// the vehicle, its sim data and its constraint shader are one allocation): `  vmem s<i> <hit−0x100> <0x900 bytes>`.
-        internal static void Scan(TextWriter o, long actor)
+        /// The PxVehicleNoDrive whose `mActor` (+0xa0) is `actor`: its mWheels4SimData (+0x30) points right after the
+        /// object (+0x110), as PxVehicleNoDrive::allocate lays it out. Scans the writable anonymous mappings once.
+        private static long Find(long actor)
         {
-            int hits = 0;
             foreach (var line in File.ReadAllLines("/proc/self/maps"))
             {
                 var t = line.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
@@ -93,24 +79,27 @@ namespace Rsf.Tap
                 var r = t[0].Split('-');
                 long lo = System.Convert.ToInt64(r[0], 16), hi = System.Convert.ToInt64(r[1], 16);
                 if (hi - lo > (1L << 31)) continue;
-                for (long at = lo; at < hi && hits < 24; at += 1 << 20)
+                for (long at = lo; at < hi; at += 1 << 20)
                 {
                     var n = (int)System.Math.Min(1 << 20, hi - at);
                     var b = Rsf.Truth.PxIds.Bytes(at, n);
                     if (b == null) continue;
-                    for (int i = 0; i + 8 <= n && hits < 24; i += 8)
-                        if (System.BitConverter.ToInt64(b, i) == actor)
-                            Mem(o, "s" + hits++, at + i - 0x100, 0x900);
+                    for (int i = 0; i + 8 <= n; i += 8)
+                    {
+                        if (System.BitConverter.ToInt64(b, i) != actor) continue;
+                        var v = at + i - 0xa0;
+                        if (Rsf.Truth.PxIds.P(v + 0x30) == v + 0x110) return v;
+                    }
                 }
             }
-            o.WriteLine("  vmem scan " + actor.ToString("x") + " hits " + hits);
+            return 0;
         }
 
         private static bool Mem(TextWriter o, string label, long at, int n)
         {
             var b = Rsf.Truth.PxIds.Bytes(at, n);
-            if (b == null) { o.WriteLine("  vmem " + label + " " + at.ToString("x") + " -"); return false; }
-            var sb = new StringBuilder(n * 3).Append("  vmem ").Append(label).Append(' ').Append(at.ToString("x"));
+            if (b == null) { o.WriteLine("  " + label + " " + at.ToString("x") + " -"); return false; }
+            var sb = new StringBuilder(n * 3).Append("  ").Append(label).Append(' ').Append(at.ToString("x"));
             for (int i = 0; i < n; i += 4) sb.Append(' ').Append(System.BitConverter.ToUInt32(b, i).ToString("x8"));
             o.WriteLine(sb.ToString());
             return true;

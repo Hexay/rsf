@@ -17,11 +17,12 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
 
 - PxVehicle spike (research/vehicles/wheelcollider.md): rsf-physx builds physxvehicle; cpp/vehicle.cpp +
   bin car-spike. Unity's live sim data dumped (CarWheelTap actor scan, out/car-sim/hist14): stock layout, mapping
-  confirmed. In-air exact; with Unity's inputs first contact is ~1 ulp of world-space jounce off. Unresolved.
+  confirmed. Spike answer YES: with Unity's sim data and body2World/body2Actor at the update, stock PxVehicle is
+  bit-exact (154/154, out/car-sim/hist16: `car-spike … --unity-inputs --b2w --b2a`).
 
 ## Open
-- Spike: find the ~1-ulp jounce source (Unity's suspension raycast path / line start / PhysX-Custom diff), then
-  `car-spike --full` (forces + vehicle + simulate). Port Unity's centre-offset derivation (ours 432 ulp in y).
+- Spike follow-up: `car-spike --full` (forces + vehicle + simulate); port Unity's centre-offset/sprung-mass
+  derivation (0x1735830; ours 432 ulp in y); path decision (physxvehicle in the server vs a port into rsf-physics).
 - Integration with forces and contacts: accumulated forces in the step, WheelCollider suspension (PhysX vehicle
   SDK), chassis contacts, sleeping; then wiring (Car::body pose) and IsGrounded in GetCOMMultiplier.
 - Moved-child shape re-pose (a loaded camper's bbq hood), RefreshModulesExcept/UpdateMountFlags on removal.

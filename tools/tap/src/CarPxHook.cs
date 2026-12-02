@@ -87,6 +87,10 @@ namespace Rsf.Tap
                     .Append(" ret ").Append((Marshal.ReadInt64(ret) - _base).ToString("x"));
                 Words(sb, " arg", v.ToInt64(), 3);
                 sb.Append(hasMode ? " mode " + m + " wake " + w : " wake " + (m & 0xff));
+                Words(sb, " b2w", s.ToInt64() + 0x140, 7);
+                Words(sb, " cm", s.ToInt64() + 0xb0, 7);
+                sb.Append(" gpose");
+                foreach (var x in PxShapes.Sret(s.ToInt64(), 0x98, 7)) sb.Append(' ').Append(x.ToString("x8"));
                 _log(sb.ToString());
                 orig(s, v, m, w);
             };

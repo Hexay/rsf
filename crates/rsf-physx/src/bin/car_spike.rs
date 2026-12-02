@@ -11,7 +11,6 @@ use rsf_physx::{Body, SceneCfg, World};
 
 #[derive(Default, Clone)]
 struct UWheel {
-    g: bool,
     sm: f32,
     hit: Option<[f32; 7]>,
 }
@@ -28,6 +27,10 @@ struct Step {
     set: Option<([f32; 3], [f32; 3])>,
     /// CarPhysics' AddForceAtPosition calls in this VehicleFixedUpdate: (force, torque), eFORCE.
     forces: Vec<([f32; 3], [f32; 3])>,
+    /// Unity's PxVehicleWheels4DynData before this step's update (`vdyn`).
+    dyn_words: Vec<u32>,
+    /// body2World (q xyzw, p xyz) when Unity's vehicle update wrote the velocities (CarPxHook `b2w`).
+    b2w_at_update: Option<([f32; 7], [f32; 7])>,
 }
 
 fn h(s: &str) -> f32 {
@@ -90,6 +93,9 @@ fn parse(path: &str, car: &str, actor: &str) -> (Vec<WheelSetup>, Vec<Step>) {
             if t[0] == "px" && t.get(2) == Some(&actor) && (t[1] == "setLinearVelocity" || t[1] == "setAngularVelocity") {
                 let v = after::<3>(&t, "arg");
                 if let Some(s) = steps.last_mut() {
+                    if t.contains(&"b2w") {
+                        s.b2w_at_update = Some((after::<7>(&t, "b2w"), after::<7>(&t, "cm")));
+                    }
                     let set = s.set.get_or_insert(([0.0; 3], [0.0; 3]));
                     if t[1] == "setLinearVelocity" { set.0 = v } else { set.1 = v }
                 }
@@ -107,9 +113,11 @@ fn parse(path: &str, car: &str, actor: &str) -> (Vec<WheelSetup>, Vec<Step>) {
                 damp: after::<1>(&t, "wdamp")[0],
                 sprung: after::<1>(&t, "sst")[0],
             });
+        } else if t[0] == "vdyn" && t.len() > 26 && let Some(i) = cur {
+            steps[i].dyn_words = t[2..26].iter().map(|x| u32::from_str_radix(x, 16).unwrap_or(0)).collect();
         } else if t[0] == "w" && let Some(i) = cur {
             let hit = t.iter().position(|x| *x == "hit").map(|_| after::<7>(&t, "hit"));
-            steps[i].wheels.push(UWheel { g: t[5] == "1", sm: after::<1>(&t, "sm")[0], hit });
+            steps[i].wheels.push(UWheel { sm: after::<1>(&t, "sm")[0], hit });
         }
     }
     (setup, steps)
@@ -127,14 +135,17 @@ fn unity_inputs(path: &str, car: &str, actor: &str) -> Option<Vec<Wheel>> {
             cur = t.first() == Some(&"fixed") && t.get(1) == Some(&car);
             continue;
         }
-        if !cur || t.len() < 4 || t[0] != "vmem" || !t[1].starts_with('s') || t.len() < 3 + 92 + 236 {
+        let b: Vec<u32> = if cur && t[0] == "vsim" && t.len() >= 2 + 236 {
+            t[2..].iter().map(|x| u32::from_str_radix(x, 16).unwrap_or(0)).collect()
+        } else if cur && t.len() >= 3 + 92 + 236 && t[0] == "vmem" && t[1].starts_with('s') {
+            let w: Vec<u32> = t[3..].iter().map(|x| u32::from_str_radix(x, 16).unwrap_or(0)).collect();
+            if u64::from(w[64]) | (u64::from(w[65]) << 32) != a {
+                continue;
+            }
+            w[92..].to_vec()
+        } else {
             continue;
-        }
-        let w: Vec<u32> = t[3..].iter().map(|x| u32::from_str_radix(x, 16).unwrap_or(0)).collect();
-        if u64::from(w[64]) | (u64::from(w[65]) << 32) != a {
-            continue;
-        }
-        let b = &w[92..];
+        };
         // every hit holds the actor at word 64; the vehicle's is the one followed by sim data (wheel 0 travels −y)
         if b[161] != 0xbf80_0000 || b[48] == 0 {
             continue;
@@ -153,18 +164,10 @@ fn unity_inputs(path: &str, car: &str, actor: &str) -> Option<Vec<Wheel>> {
 
 /// Unity's WheelCollider → PxVehicle (the guess under test): `center` is the wheel at full compression,
 /// travel `dist` down the wheel's −up, rest at `targetPosition` (0 = full extension).
-fn wheel(w: &WheelSetup, com: [f32; 3], variant: u32) -> Wheel {
+fn wheel(w: &WheelSetup, com: [f32; 3]) -> Wheel {
     let t = w.spring[2];
-    let off = match variant {
-        // (wheel − com) first, then the rest drop
-        1 => [w.local[0] - com[0], (w.local[1] - com[1]) - w.dist * (1.0 - t), w.local[2] - com[2]],
-        // drop as dist − dist·t
-        2 => [w.local[0] - com[0], (w.local[1] - (w.dist - w.dist * t)) - com[1], w.local[2] - com[2]],
-        // top of travel (full compression) as the centre
-        3 => [w.local[0] - com[0], w.local[1] - com[1], w.local[2] - com[2]],
-        _ => [w.local[0] - com[0], (w.local[1] - w.dist * (1.0 - t)) - com[1], w.local[2] - com[2]],
-    };
-    let (max_compression, max_droop) = if variant == 3 { (0.0, w.dist) } else { (w.dist * (1.0 - t), w.dist * t) };
+    let off = [w.local[0] - com[0], (w.local[1] - w.dist * (1.0 - t)) - com[1], w.local[2] - com[2]];
+    let (max_compression, max_droop) = (w.dist * (1.0 - t), w.dist * t);
     let base = [off[0], off[1] - w.radius, off[2]];
     Wheel {
         radius: w.radius,
@@ -196,7 +199,6 @@ fn main() {
     let (path, car, actor) = (&args[1], &args[2], &args[3]);
     let limit: usize = opt("--steps").map_or(usize::MAX, |s| s.parse().unwrap());
     let mode: u32 = opt("--mode").map_or(0, |s| s.parse().unwrap());
-    let variant: u32 = opt("--variant").map_or(0, |s| s.parse().unwrap());
     let (setup, steps) = parse(path, car, actor);
     eprintln!("{} wheels, {} steps, {} with a vehicle update", setup.len(), steps.len(), steps.iter().filter(|s| s.set.is_some()).count());
     let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
@@ -229,7 +231,7 @@ fn main() {
         ..Body::kinematic()
     };
     let id = world.add_dynamic(s0.gpose, &[], &body).expect("body");
-    let mut wheels: Vec<Wheel> = setup.iter().map(|w| wheel(w, [s0.cmass[0], s0.cmass[1], s0.cmass[2]], variant)).collect();
+    let mut wheels: Vec<Wheel> = setup.iter().map(|w| wheel(w, [s0.cmass[0], s0.cmass[1], s0.cmass[2]])).collect();
     if let Some(u) = unity_inputs(path, car, actor) {
         for (k, (o, u)) in wheels.iter().zip(&u).enumerate() {
             let d = |a: f32, b: f32| ulps(a, b);
@@ -246,15 +248,31 @@ fn main() {
     let (mut exact, mut n) = (0, 0);
     let full = args.iter().any(|a| a == "--full");
     let verbose = args.iter().any(|a| a == "--verbose");
+    let unity_hits = args.iter().any(|a| a == "--unity-hits");
+    let seed_dyn = args.iter().any(|a| a == "--seed-dyn");
+    let b2w = args.iter().any(|a| a == "--b2w");
+    let b2a = args.iter().any(|a| a == "--b2a");
     for (k, s) in steps.iter().enumerate().take(limit) {
         world.set_body_pose(id, s.gpose, false);
         world.set_velocity(id, s.lv, s.av);
+        // --b2w: Unity's body2World/body2Actor at the update; --b2a also the latter
+        if b2w && let Some((b, a)) = s.b2w_at_update {
+            world.set_body2world(id, b, b2a.then_some(a));
+        }
+        // --seed-dyn: Unity's wheel state (jounces = this update's prevJounces) instead of ours
+        if seed_dyn && !s.dyn_words.is_empty() {
+            veh.seed_dyn(&s.dyn_words);
+        }
         if full {
             for (f, t) in &s.forces {
                 world.add_force_torque(id, *f, *t, 0);
             }
         }
-        let (vo, out) = world.vehicle_step(&mut veh, dt, [0.0, -9.81, 0.0]);
+        // --unity-hits: the next dump's GetGroundHit (this update's query) in place of our raycast's point/normal
+        let hits: Option<Vec<Option<([f32; 3], [f32; 3])>>> = unity_hits.then(|| {
+            steps.get(k + 1).map_or(Vec::new(), |x| x.wheels.iter().map(|w| w.hit.map(|h| ([h[0], h[1], h[2]], [h[3], h[4], h[5]]))).collect())
+        });
+        let (vo, out) = world.vehicle_step(&mut veh, dt, [0.0, -9.81, 0.0], hits.as_deref());
         if full && let Some(next) = steps.get(k + 1) {
             world.step(dt);
             let st = world.state(id);
