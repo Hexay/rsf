@@ -55,7 +55,9 @@ across action windows).
   immortal (`global.god`) player's `Hurt` returns before `DirectionalDamage`, but `OnAttacked`
   still sends `TakeDamageHit` and a flinch: a lone `TakeDamageHit` (no `UpdateMetabolism` in
   its frame either: cold damage sends both, hunt-13 s31) ≤ 1 s after an animal's
-  `CL_PlayMontage*` is that animal's bite (damage: the species' bite seen elsewhere, else
+  `CL_PlayMontage*` is that animal's bite, unless a wolf stands within 6 m of the player's last
+  tick (Wolf2's `State_Attack` plays no montage: `animals::immortal_biter`)
+  (damage: the species' bite seen elsewhere, else
   `State_AnimalBite.Damage`'s default 20 — immaterial to an immortal target); on
   another animal a `Client_SetJustAttacked` no client attack on it explains (≤ 1 s), attacker = the
   nearest other animal (≤ 4 m), damage = the species' `State_AnimalBite.Damage` (bear 35, wolf2

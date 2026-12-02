@@ -16,7 +16,7 @@ use crate::regroups::{self, Regroup};
 
 #[path = "animals_classify.rs"]
 mod classify;
-use classify::{BITE_MONTAGE_WINDOW, IMMORTAL_BITE_REACH, is_explosion, is_trigger_impact};
+use classify::{BITE_MONTAGE_WINDOW, IMMORTAL_BITE_REACH, bites_without_montage, is_explosion, is_trigger_impact};
 pub use classify::species_bite;
 
 #[cfg(test)]
@@ -182,15 +182,17 @@ fn nearest(seen: &HashMap<u64, Seen>, p: [f32; 3], not: u64, range: f32) -> Opti
         .map(|(&u, _)| u)
 }
 
-/// A god player's bite: the last montage's animal when it stands within reach of the player
-/// (or the player's position is unknown), else the nearest animal in reach. Gen2 attacks
-/// (Wolf2's `State_Attack`) play no montage, so a far animal's montage is not theirs.
-fn immortal_biter(seen: &HashMap<u64, Seen>, montage: Option<(f64, u64)>, own: Option<[f32; 3]>) -> Option<u64> {
-    let Some(own) = own else { return montage.map(|m| m.1) };
-    montage
-        .map(|m| m.1)
-        .filter(|u| seen.get(u).is_some_and(|s| dist(s.pos, own) <= IMMORTAL_BITE_REACH))
-        .or_else(|| nearest(seen, own, 0, IMMORTAL_BITE_REACH))
+/// A god player's bite: the nearest montage-less biter (wolf) within reach of the player's last
+/// tick, else the last montage's animal. Other animals in reach are no biters (social-relationships-s2:
+/// a calf), and a far montage still stands alone (deaths-npchits-s14 51.2 s: a real bite).
+fn immortal_biter(seen: &HashMap<u64, Seen>, names: &Names, montage: Option<(f64, u64)>, own: Option<[f32; 3]>) -> Option<u64> {
+    let wolf = own.and_then(|own| {
+        seen.iter()
+            .filter(|(_, s)| s.observed && bites_without_montage(&names.get(s.prefab)) && dist(s.pos, own) <= IMMORTAL_BITE_REACH)
+            .min_by(|a, b| dist(a.1.pos, own).total_cmp(&dist(b.1.pos, own)).then(a.0.cmp(b.0)))
+            .map(|(&u, _)| u)
+    });
+    wolf.or(montage.map(|m| m.1))
 }
 
 pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
@@ -303,7 +305,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     && Some(r.entity) == own
                     && p.t - last_explained > SAME_FRAME
                     && bite_in_life(p.t)
-                    && let Some(attacker) = immortal_biter(&seen, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos)
+                    && let Some(attacker) = immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos)
                 {
                     // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
                     // still sends TakeDamageHit, right after the biter's montage.

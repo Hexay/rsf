@@ -10,6 +10,7 @@ use crate::plan::{Life, Plan};
 
 const BEAR: u32 = 1;
 const SQUIRREL: u32 = 2;
+const WOLF: u32 = 3;
 const OWN: u64 = 500;
 
 fn pkt(t: f64, packet: Packet) -> Pkt {
@@ -122,7 +123,7 @@ fn a_god_players_hit_in_an_explosions_frame_is_no_bite() {
 }
 
 #[test]
-fn a_god_players_bite_skips_a_far_montage_for_the_animal_in_reach() {
+fn a_god_players_bite_skips_a_far_montage_for_a_wolf_in_reach() {
     let tick = rsf_net::TickStream::default()
         .encode(&rsf_proto::generated::global::PlayerTick {
             position: Vector3 { x: 101.0, y: 0.0, z: 0.0 },
@@ -133,7 +134,14 @@ fn a_god_players_bite_skips_a_far_montage_for_the_animal_in_reach() {
         .unwrap();
     let mut own_tick = pkt(6.0, Packet::Tick(tick[1..].to_vec()));
     own_tick.dir = Direction::ClientToServer;
-    let packets = vec![ent(1.0, 10, BEAR, 0.0), ent(1.0, 11, BEAR, 100.0), own_tick, rpc(7.0, 10, 100, Vec::new()), rpc(7.5, OWN, 103, Vec::new())];
+    let packets = vec![
+        ent(1.0, 10, BEAR, 0.0),
+        ent(1.0, 11, WOLF, 100.0),
+        ent(1.0, 12, SQUIRREL, 101.0),
+        own_tick,
+        rpc(7.0, 10, 100, Vec::new()),
+        rpc(7.5, OWN, 103, Vec::new()),
+    ];
     let plan = Plan {
         session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
         ready: 0.0,
@@ -143,6 +151,8 @@ fn a_god_players_bite_skips_a_far_montage_for_the_animal_in_reach() {
     let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
     let names = Names::from_pairs([
         (BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()),
+        (WOLF, "assets/rust.ai/agents/wolf/wolf2.prefab".to_owned()),
+        (SQUIRREL, "assets/rust.ai/agents/squirrel/squirrel.prefab".to_owned()),
         (100, "cl_playmontagedelayed".to_owned()),
         (103, "takedamagehit".to_owned()),
     ]);
