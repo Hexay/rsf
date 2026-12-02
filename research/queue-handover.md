@@ -129,6 +129,18 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   for `entityContents`; box + `interestLayers` from components.json `triggers` (staged with fix-truthdata3b:
   until installed, no trigger → always repairable, byte-neutral).
 
+## Push 8 (branch fix-queue8)
+
+- truth/triggers.rs: components.json TriggerDump records typed once (`Components::trigger_records`,
+  `of_type`); fix-truth-extract owns it from here (trigger_refs, truthdata4 transforms). CanRepair reads it.
+- TriggerHurtEx + TriggerMovement on networked hosts (vehicle/hurt_ex.rs, hurt_ex_fields.rs): enters/leaves at
+  hurt::frame's physics step, ProcessQueues/OnTick invokes after hurt::ticks; state in the host's `HurtState.1`
+  (inserted only once occupied). `entityContents` / `entityInfo` keep .NET slot order (`Contents<T>`).
+  Open: trigger position = first collider centre until truthdata4's `$position`; fires' `enabled/` gate
+  hardcodes Flags.On until its EntityFlag_Toggle dump; plugin OnEntityEnter hooks not wired for these.
+- Same-step enter order: net id (hurt_volume::occupants), untested — vanilla's OnEntityEnter probes lack
+  the trigger; the carhurt/carshove/heli/siegehurt probe sets record name + position for the next capture.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
