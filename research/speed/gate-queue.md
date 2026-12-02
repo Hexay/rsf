@@ -51,9 +51,9 @@ A replay child's RSS is p50 1.29 GB, p90 1.46 GB, and it is single-threaded.
 ## Proposals (not implemented: lock and A/B policy belong to main)
 
 1. **Land fix-steamlib.** Above; no semantic change.
-2. **A small lane:** a second gate slot only for small holds (≤12 entries, det-twice), capped at `-j 3`.
-   It costs at most +4.4 GB and 3 cores and targets the 5.7 h/12 h small waits. Bytes can't move: each
-   entry replays in its own child.
+2. **A small lane (done, fix-gatequeue, tools/locked.sh header):** a second gate slot only for small
+   ab-bytes/det-twice holds (≤12 entries), capped at `-j 3`. It costs at most +4.4 GB and 3 cores and
+   targets the 5.7 h/12 h small waits. Bytes can't move: each entry replays in its own child.
 3. **No second full slot, no lower -j:** with one gate and two heavy rustcs the CPU is already 87–97% busy. A
    second full A/B would only slow both, and it adds about 9 GB beside 2 × 12 GB of rustc.
 4. **Filtered A/B by default: no.** ab-needed returns ALL for 49 of 59 merges (agent-time.md). Its narrowing
