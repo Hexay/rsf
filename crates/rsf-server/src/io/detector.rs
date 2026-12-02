@@ -15,8 +15,8 @@ use crate::entity::player::{Player, flags};
 use crate::entity::{Networkable, Transform};
 use crate::physics::Physics;
 
-/// The trigger's SphereCollider radius (hbhfsensor.deployed.prefab `DetectionTrigger`, client
-/// bundles of 26139947).
+/// The trigger's SphereCollider radius (hbhfsensor.deployed.prefab `DetectionTrigger`;
+/// fieldposes.json `myTrigger`).
 const TRIGGER_RADIUS: f32 = 13.0;
 pub const MY_TRIGGER: &str = "myTrigger";
 

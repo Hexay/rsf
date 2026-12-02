@@ -50,6 +50,7 @@ pub mod medical;
 pub mod quarry;
 pub mod missions;
 pub mod npc_fields;
+mod optional_tables;
 pub mod modular_car;
 pub mod parent_triggers;
 pub mod prefab_attributes;
@@ -206,18 +207,7 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read("missions.json") {
         truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;
     }
-    if let Ok(text) = read(livestock_specials::FILE) {
-        truth.prefabs.livestock_specials = livestock_specials::from_json(&text)?;
-    }
-    if let Ok(text) = read(livestock_species::FILE) {
-        truth.prefabs.livestock_species = livestock_species::from_json(&text)?;
-    }
-    if let Ok(text) = read(prefab_comps::FILE) {
-        truth.prefabs.comps = prefab_comps::PrefabCompTable::from_json(&text)?.into();
-    }
-    if let Ok(text) = read(prefab_attributes::FILE) {
-        truth.prefabs.attributes = prefab_attributes::PrefabAttributes::from_json(&text)?.into();
-    }
+    optional_tables::load(&mut truth, |name| read(name).ok())?;
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;
     }
