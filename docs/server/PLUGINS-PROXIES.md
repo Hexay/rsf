@@ -17,9 +17,10 @@ Part of `docs/server/PLUGINS.md`: what the stand-in serves plugins from the serv
   (`TruthObjects.cs`); `GameManifest.Current` lists the prefabs.
 - `GameObject`/`Transform`: world position, rotation, scale, `TransformPoint`; a component's
   `name` is its GameObject's.
-- `TerrainMeta.Path.Monuments`/`Landmarks` are MonumentInfo proxies from truth `monuments.json`
-  (`RsfHost/Monuments.cs`: name = prefab path, pose, type, tier, bounds, safe zone), also found by
-  `FindObjectsOfType<MonumentInfo>`. They are the truth's world, not necessarily the server's map.
+- `TerrainMeta.Path.Monuments`/`Landmarks` are MonumentInfo proxies from truth
+  `monuments.<size>.<seed>.json` of the server's map (`rsf.world`; `RsfHost/Monuments.cs`: name =
+  prefab path, pose, type, tier, bounds, safe zone), also found by `FindObjectsOfType<MonumentInfo>`.
+  A world without its file has none.
   Dungeon cells/links, roads and rails stay empty. `displayPhrase` comes from truth's
   `displayToken`/`displayEnglish` (empty until truth is re-extracted with them).
 - `TerrainMeta.HeightMap`/`WaterMap`/`TopologyMap` sample the server's maps through

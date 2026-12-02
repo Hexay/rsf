@@ -198,6 +198,7 @@ fn spawn_child(
     world.entity_mut(e).remove::<NetworkDirty>();
     network::send_network_update_immediate(world, e);
     crate::children::spawn_for(world, e);
+    crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     Some(e)
 }
 
