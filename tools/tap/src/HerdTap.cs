@@ -60,6 +60,10 @@ namespace Rsf.Tap
             var sb = ClockTap.Begin("herd_state", "ent", a.net.ID.Value).Vec("pos", t.position).Vec("rot", t.rotation.eulerAngles);
             var agent = a.GetComponent<RustNavMeshAgent>();
             if (agent != null && agent.hasPath) sb.Vec("target", agent.destinationWS);
+            // "other": the senses' target then (who a pinned Kick/Headbutt's DoDamage hits)
+            var senses = a.GetComponent<SenseComponent>();
+            if (senses != null && SenseTarget(senses) is BaseEntity tgt && tgt.net != null)
+                sb.Append(",\"other\":").Append(tgt.net.ID.Value.ToString(CultureInfo.InvariantCulture));
             var line = sb.Append(",\"s0\":").Append(RandTap.Ints(__state))
                 .Append(",\"state\":\"").Append(__instance.CurrentState.Name).Append("\"}").ToString();
             HerdLast[a.net.ID.Value] = line;
