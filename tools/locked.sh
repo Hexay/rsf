@@ -195,6 +195,9 @@ cls=full ctag=
 if [ "$name" = gate ]; then
   . "$root/tools/lock-class.sh" && cls=$(gate_class "$@") || exit 2
   [ "${cls%% *}" = small ] && ctag="[$cls] "
+  # a wrapped ab-bytes.sh refuses its binaries now, not after the queue (2026-12-02: an lto=off B waited 1 h first)
+  bare "$@"
+  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh) "${c[0]}" --preflight "${c[@]:1}" || exit ;; esac
 fi
 unset LOCK_CLASS LOCK_ENTRIES
 prio=2
