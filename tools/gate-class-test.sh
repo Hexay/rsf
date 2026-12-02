@@ -41,7 +41,7 @@ check "gate lane2: an older small that can't use it doesn't hold it" 0 test "$(l
 check "gate lane2: logged [lane2]" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[lane2\] \[small 2\] ' "$q/out/.locks.log"
 # remote lane: a stub probe (exit $q/probe-rc) and ab-bytes.sh (records AB_REMOTE; exit $q/ab-rc when remote)
 printf '#!/bin/sh\nexit $(cat "%s/probe-rc")\n' "$q" >"$q/tools/remote-gate.sh"
-printf '#!/bin/sh\necho "remote=${AB_REMOTE:-no}" >>"%s/lane"\n[ -n "$AB_REMOTE" ] && exit $(cat "%s/ab-rc")\nexit 0\n' "$q" "$q" >"$q/tools/ab-bytes.sh"
+printf '#!/bin/sh\n[ "$1" = --preflight ] && exit 0\necho "remote=${AB_REMOTE:-no}" >>"%s/lane"\n[ -n "$AB_REMOTE" ] && exit $(cat "%s/ab-rc")\nexit 0\n' "$q" "$q" >"$q/tools/ab-bytes.sh"
 chmod +x "$q/tools/remote-gate.sh"
 # remote <probe rc> <remote ab-bytes rc> <env…>: a full ab-bytes under a 3 s main holder; prints what ran where
 remote() {
@@ -55,6 +55,7 @@ check "gate remote: logged [remote]" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0
 check "gate remote: probe down, it waits for the main slot" 0 test "$(remote 74 0)" = "remote=no "
 check "gate remote: 74 from the remote run requeues it locally" 0 test "$(remote 0 74)" = "remote=1 remote=no "
 check "gate remote: GATE_REMOTE=0 waits for the main slot" 0 test "$(remote 0 0 GATE_REMOTE=0)" = "remote=no "
+check "gate remote: a --trial-truth A/B stays local" 1 bash -c ". '$q/tools/lock-class.sh' && remote_lane nice -n 10 x/ab-bytes.sh --trial-truth d A B e1"
 gc() { (. "$q/tools/lock-class.sh" && gate_class "$@"); }
 check "gate class: det-twice entries read off the command" 0 test "$(gc nice -n 10 /x/tools/det-twice.sh /b out -j 3 e1 e2 e3)" = "small 3"
 check "gate class: a whole-set det-twice is full" 0 test "$(gc /x/tools/det-twice.sh /b out -j 3)" = full
