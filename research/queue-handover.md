@@ -125,7 +125,9 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   (vehicle/engine/train_damage.rs; list on `vehicle::Vehicle::engine_damage`); past `engineDamageToSlow`
   (200) in `engineDamageTimeframe` (10 s): Reserved10 + `Invoke::ResetEngineToNormal` after `engineSlowedTime` (8).
 - MicrophoneStand.SpawnChildEntity at `IOSubEntitySpawnPos`; UpdateMoveSpeedFromClothing adds movementProperties.
-- Open: ConstructableEntity.CanRepair needs the trigger's `interestLayers` (fix-truthdata3).
+- ConstructableEntity.CanRepair (combat/construct_block.rs): the trigger box's overlap at the hit stands in
+  for `entityContents`; box + `interestLayers` from components.json `triggers` (staged with fix-truthdata3b:
+  until installed, no trigger → always repairable, byte-neutral).
 
 ## Skipped (with reason)
 
