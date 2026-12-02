@@ -7,7 +7,8 @@
 
 mod parse;
 
-use parse::{Step, WheelSetup, parse, unity_inputs};
+use parse::{Step, WheelSetup, layers, parse, shapes, unity_inputs};
+use rsf_physx::dropped;
 use rsf_physics::{Quat, v3};
 use rsf_physx::statics::{self, TerrainOpts, WorldSrc};
 use rsf_physx::vehicle::{Wheel, sprung_masses};
@@ -123,7 +124,14 @@ fn main() {
     let src = WorldSrc::load(statics::MAP, statics::LIBRARY, statics::STRINGPOOL).expect("world");
     let st = statics::region(&src, lo, hi, u32::MAX, TerrainOpts::default()).expect("statics");
     eprintln!("{} statics", st.len());
-    let mut world = World::new(&SceneCfg::default()).expect("world");
+    // --shapes: the car's own colliders and vanilla's scene (layer matrix from --layers, default truth's)
+    let with_shapes = flag("--shapes");
+    let cfg = if with_shapes {
+        dropped::scene_cfg(layers(&opt("--layers").unwrap_or_else(|| "out/truth/26139947/layers.json".into())))
+    } else {
+        SceneCfg::default()
+    };
+    let mut world = World::new(&cfg).expect("world");
     for a in &st {
         world.add_static(a.pose, &[a.shape()]).expect("static");
     }
@@ -135,15 +143,17 @@ fn main() {
         linear_damping: 0.25,
         angular_damping: 1.5,
         sleep_threshold: 0.005,
-        stabilization_threshold: 0.01 * 10.0 * 10.0,
-        pos_iters: 6,
-        vel_iters: 1,
+        stabilization_threshold: opt("--stab").map_or(0.01, |s| s.parse().unwrap()),
+        pos_iters: opt("--pos-iters").map_or(3, |s| s.parse().unwrap()),
+        vel_iters: opt("--vel-iters").map_or(1, |s| s.parse().unwrap()),
         body_flags: 0,
         lin_vel: s0.lv,
         ang_vel: s0.av,
         ..Body::kinematic()
     };
-    let id = world.add_dynamic(s0.gpose, &[], &body).expect("body");
+    let own = if with_shapes { shapes(path, car) } else { Vec::new() };
+    eprintln!("{} car shapes", own.len());
+    let id = world.add_dynamic(s0.gpose, &own, &body).expect("body");
     let mut veh = world.vehicle(id, &wheels, 0, mode).expect("vehicle");
     let dt = 0.0625;
     let (mut exact, mut n) = (0, 0);
@@ -158,7 +168,10 @@ fn main() {
         }
         // --seed-dyn: Unity's wheel state (jounces = this update's prevJounces) instead of ours
         if seed_dyn && !s.dyn_words.is_empty() {
-            veh.seed_dyn(&s.dyn_words);
+            veh.seed_dyn(&s.dyn_words[..24]);
+        }
+        if s.wheels.len() == setup.len() {
+            veh.controls(&s.wheels.iter().map(|w| (w.torque[0], w.torque[1], w.torque[2].to_radians())).collect::<Vec<_>>());
         }
         if full {
             for (f, t) in &s.forces {
@@ -177,6 +190,19 @@ fn main() {
             let dp: u64 = (0..7).map(|a| ulps(ours[a], next.gpose[a])).max().unwrap();
             let dv: u64 = (0..3).map(|a| ulps(st.v[a], next.lv[a]).max(ulps(st.w[a], next.av[a]))).max().unwrap();
             println!("step {k} -> {} pose {dp} vel {dv} ulp  forces {}  y {} / {}", k + 1, s.forces.len(), st.p[1], next.gpose[1]);
+            if verbose {
+                let pts: usize = world.contacts().iter().map(|p| p.points.len()).sum();
+                println!("  v {:?} / {:?}  w {:?} / {:?}  contact points {pts}", st.v, next.lv, st.w, next.av);
+                let hex = |w: &[u32]| w.iter().map(|x| format!("{x:08x}")).collect::<Vec<_>>().join(" ");
+                let ours = veh.dyn_words();
+                println!("  dyn ours  {}\n  dyn unity {}", hex(&ours[..24]), hex(&next.dyn_words[..24.min(next.dyn_words.len())]));
+                // past the dyn data: every word that differs (pointers included)
+                let diff: Vec<String> = (24..ours.len().min(next.dyn_words.len())).filter(|&i| ours[i] != next.dyn_words[i])
+                    .map(|i| format!("{i}:{:08x}/{:08x}", ours[i], next.dyn_words[i])).collect();
+                println!("  dyn tail diff {}", diff.join(" "));
+                // stock VehicleConstraintData at word 158: suspension-limit, sticky-forward, sticky-side active flags
+                println!("  constraint flags {:08x} {:08x} {:08x}", ours[186], ours[215], ours[244]);
+            }
         }
         let Some((ulv, uav)) = s.set else { continue };
         n += 1;

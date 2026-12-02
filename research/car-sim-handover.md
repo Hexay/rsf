@@ -20,9 +20,14 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
   confirmed. Spike answer YES: with Unity's sim data and body2World/body2Actor at the update, stock PxVehicle is
   bit-exact (154/154, out/car-sim/hist16: `car-spike … --unity-inputs --b2w --b2a`).
 
+- Suspension frame port exact (rsf-unity unity::wheel, tests/wheel.rs); sprung masses = stock compute (car-spike
+  `--inputs-only`). Main's decision: link physxvehicle, car becomes an rsf-physx actor (rigid/integrate.rs = oracle).
+- `car-spike --full` (hist17): exact without active vehicle constraints (85/172, landing included); sticky-tyre /
+  susp-limit steps ≤ 512 ulp with bit-equal constraint data (research/vehicles/wheelcollider.md § Full step).
+
 ## Open
-- Spike follow-up: `car-spike --full` (forces + vehicle + simulate); port Unity's centre-offset/sprung-mass
-  derivation (0x1735830; ours 432 ulp in y); path decision (physxvehicle in the server vs a port into rsf-physics).
+- 1D spring constraint solve gap (disassemble Unity's Dy 1D prep/solve vs our core).
+- Wire into the server behind `physx` (one full A/B).
 - Integration with forces and contacts: accumulated forces in the step, WheelCollider suspension (PhysX vehicle
   SDK), chassis contacts, sleeping; then wiring (Car::body pose) and IsGrounded in GetCOMMultiplier.
 - Moved-child shape re-pose (a loaded camper's bbq hood), RefreshModulesExcept/UpdateMountFlags on removal.

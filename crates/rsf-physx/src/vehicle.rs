@@ -57,6 +57,8 @@ unsafe extern "C" {
     fn rsfpx_vehicle_free(v: *mut c_void);
     fn rsfpx_vehicle_seed_dyn(v: *mut c_void, words: *const u32, n: u32);
     fn rsfpx_set_body2world(w: *mut c_void, id: u32, qp: *const f32, b2a: *const f32);
+    fn rsfpx_vehicle_read_dyn(v: *mut c_void, words: *mut u32, n: u32);
+    fn rsfpx_vehicle_controls(v: *mut c_void, drive: *const f32, brake: *const f32, steer: *const f32);
     fn rsfpx_sprung_masses(n: u32, offsets: *const f32, com: *const f32, mass: f32, gravity_dir: u32, out: *mut f32) -> bool;
 }
 
@@ -109,6 +111,22 @@ impl World {
 impl Vehicle {
     pub fn rest(&mut self) {
         unsafe { rsfpx_vehicle_rest(self.raw) }
+    }
+
+    /// Its first 256 words: the dyn data, then (stock layout) the block's constraint shader data.
+    pub fn dyn_words(&mut self) -> [u32; 256] {
+        let mut w = [0u32; 256];
+        unsafe { rsfpx_vehicle_read_dyn(self.raw, w.as_mut_ptr(), 256) };
+        w
+    }
+
+    /// Per wheel (motorTorque, brakeTorque, steerAngle in radians). A nonzero drive torque anywhere is PhysX's
+    /// "intention to accelerate", which keeps sticky tyre constraints off (CarPhysics' 1e-5 motorTorque).
+    pub fn controls(&mut self, wheels: &[(f32, f32, f32)]) {
+        assert_eq!(wheels.len(), self.n, "one control per wheel");
+        let col = |f: fn(&(f32, f32, f32)) -> f32| wheels.iter().map(f).collect::<Vec<f32>>();
+        let (d, b, s) = (col(|w| w.0), col(|w| w.1), col(|w| w.2));
+        unsafe { rsfpx_vehicle_controls(self.raw, d.as_ptr(), b.as_ptr(), s.as_ptr()) }
     }
 
     /// The first block's wheel state (speeds, angles, timers, jounces; ≤ 24 words, stock PxVehicleWheels4DynData order).

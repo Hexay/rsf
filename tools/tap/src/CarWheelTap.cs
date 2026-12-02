@@ -65,7 +65,8 @@ namespace Rsf.Tap
                 o.WriteLine("  vveh " + actor.ToString("x") + " " + v.ToString("x"));
                 if (v != 0) Mem(o, "vsim", Rsf.Truth.PxIds.P(v + 0x30), 944);
             }
-            if (v != 0) Mem(o, "vdyn", Rsf.Truth.PxIds.P(v + 0x70), 0x300);
+            // 0x400: the dyn data, then the block's constraint shader (sticky-tyre and suspension-limit rows)
+            if (v != 0) Mem(o, "vdyn", Rsf.Truth.PxIds.P(v + 0x70), 0x400);
         }
 
         /// The PxVehicleNoDrive whose `mActor` (+0xa0) is `actor`: its mWheels4SimData (+0x30) points right after the

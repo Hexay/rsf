@@ -1,11 +1,14 @@
 //! CarShapesTap history lines (RSF_TAP_CAR_PX_VEL=1) for one car: its fixed steps, WheelCollider setup and
 //! Unity's live PxVehicle sim data.
 
+use rsf_physx::Shape;
 use rsf_physx::vehicle::Wheel;
 
 #[derive(Default, Clone)]
 pub struct UWheel {
     pub sm: f32,
+    /// motorTorque, brakeTorque, steerAngle (degrees) as CarPhysics left them for this simulate.
+    pub torque: [f32; 3],
     pub hit: Option<[f32; 7]>,
 }
 
@@ -120,13 +123,55 @@ pub fn parse(path: &str, car: &str, actor: &str) -> (Vec<WheelSetup>, Vec<Step>)
                 damp: after::<1>(&t, "wdamp")[0],
             });
         } else if t[0] == "vdyn" && t.len() > 26 && let Some(i) = cur {
-            steps[i].dyn_words = t[2..26].iter().map(|x| u32::from_str_radix(x, 16).unwrap_or(0)).collect();
+            steps[i].dyn_words = t[2..].iter().map(|x| u32::from_str_radix(x, 16).unwrap_or(0)).collect();
         } else if t[0] == "w" && let Some(i) = cur {
             let hit = t.iter().position(|x| *x == "hit").map(|_| after::<7>(&t, "hit"));
-            steps[i].wheels.push(UWheel { sm: after::<1>(&t, "sm")[0], hit });
+            steps[i].wheels.push(UWheel { sm: after::<1>(&t, "sm")[0], torque: after::<3>(&t, "torque"), hit });
         }
     }
     (setup, steps)
+}
+
+/// The car's solid, enabled box/sphere/capsule shapes at its first fixed step, in the actor frame as PhysX holds them
+/// (`s` lines: pose q xyzw p xyz, geom PxGeometryType + params). Materials aren't dumped: Unity's default.
+pub fn shapes(path: &str, car: &str) -> Vec<Shape> {
+    let text = std::fs::read_to_string(path).expect("history");
+    let mut cur = false;
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let t: Vec<&str> = line.split_whitespace().collect();
+        if !line.starts_with(' ') {
+            if cur {
+                break;
+            }
+            cur = t.first() == Some(&"fixed") && t.get(1) == Some(&car);
+            continue;
+        }
+        let field = |k: &str| t.iter().position(|x| *x == k).map(|i| t[i + 1]);
+        if !cur || t[0] != "s" || field("trig") != Some("0") || field("en") != Some("1") {
+            continue;
+        }
+        let g = after::<4>(&t, "geom");
+        let kind = match g[0].to_bits() {
+            0 => Shape::SPHERE,
+            2 => Shape::CAPSULE,
+            3 => Shape::BOX,
+            other => panic!("geometry type {other} not handled"),
+        };
+        let mut s = Shape::new(kind, g[1], g[2], g[3]);
+        s.pose = pq(after::<7>(&t, "pose"));
+        s.layer = field("layer").and_then(|l| l.parse().ok()).expect("layer");
+        out.push(s);
+    }
+    out
+}
+
+/// Unity's layer collision matrix (truth `layers.json`).
+pub fn layers(path: &str) -> [u32; 32] {
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let v: serde_json::Value = serde_json::from_str(&text).expect("layers json");
+    let rows: Vec<u32> = v["collides"].as_array().expect("collides").iter().map(|r| r.as_u64().expect("row") as u32).collect();
+    rows.try_into().expect("32 rows")
 }
 
 /// Unity's live PxVehicleWheels4SimData (the first block of 4 wheels) from CarWheelTap's actor scan (`vsim`, or the

@@ -60,8 +60,27 @@ PxVehicleUpdates against the map's statics, and compares the velocities written 
 - Not yet ours: the centre offsets we derive are 1–47 ulp (x/z) and 432 ulp (y) off Unity's; sprung masses
   match here but come from ResetSprungMasses' recompute (0x1735830). Port that derivation.
 
+- Suspension frame (rsf-unity `unity::wheel::suspension_frame`, native 0x1735c70): the wheel's world point
+  (`TransformPoint(center)`) minus the rigidbody's world centre of mass (unscaled localToWorld), back through the
+  transposed unscaled rotation, then `−up·dist·(1−target)`; distances scaled by the wheel's |lossyScale.y|. Computed at
+  the pose and mass of the call, so it carries that pose's rounding. Exact on 5 cars × 2 captures (tests/wheel.rs).
+- Sprung masses: ResetSprungMasses (0x1735830) collects every wheel's frame and hands the centres to stock
+  PxVehicleComputeSprungMasses (centre of mass 0, gravity y) with the body's mass at that moment; shapes added or
+  removed afterwards can leave the live mass 1 ulp away from it.
+
+## Full step (`car-spike --full`, out/car-sim/hist17)
+
+CarPhysics' forces + vehicle update + simulate against the next dump, with Unity's frames written each step:
+- Exact through the 0.5 m landing (steps 0–16) and on every step without an active vehicle constraint (85/172).
+- Needed for that: Unity's solver iteration defaults (3 position, 1 velocity); a nonzero tyre-friction pair with a
+  zero tyre-force shader (Unity's stiffness-0 friction curves: no tyre force, but PhysX's sticky-tyre timers and
+  constraints run, which a zero pair friction skips); each step's motorTorque/brakeTorque/steerAngle (CarPhysics'
+  1e-5 motor torque and 10000 handbrake decide "intention to accelerate"). Wheel state then matches word for word.
+- Off by 1–512 ulp (≤ 2e-7) only on steps with an active sticky-tyre or suspension-limit constraint; the
+  constraint data (dirs, offsets, targets, flags) is bit-equal to Unity's, so the gap is in the solver's 1D
+  spring-constraint path.
+
 ## Open
 
-- Full step (`car-spike --full`: CarPhysics forces + vehicle + simulate against the next dump).
-- Unity's centre-offset and sprung-mass derivation (0x1735830).
-- Path: link physxvehicle into the server's `physx` feature, or port the stock suspension path into rsf-physics.
+- The 1D spring constraint solve (disassembly against our core build).
+- Wiring: the car as an rsf-physx actor with physxvehicle behind the server's `physx` feature.
