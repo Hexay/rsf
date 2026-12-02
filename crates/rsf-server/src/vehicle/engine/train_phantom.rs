@@ -8,9 +8,12 @@ use serde::Deserialize;
 use crate::entity::Networkable;
 use crate::gather::pins::SpawnPins;
 
-/// The end save's set takes over this long before it: a refresh every 1 ± 0.1 s, green only on
-/// the second, and a yellow behind a red one refresh later.
-const END_LEAD: f64 = 5.0;
+/// The latest occupancy change the end save can show, before it (a bound, not an observed time):
+/// SetUpSignal's `InvokeRandomized(RefreshLightState, 1, 1, 0.1)` (TrainSignal.cs), and a cleared
+/// signal's chain settles on the 4th refresh: its own green on the 2nd (`prevTargetLightState`),
+/// the yellow behind it green 2 refreshes later.
+const END_REFRESHES: f64 = 4.0;
+const END_LEAD: f64 = END_REFRESHES * (super::train_signal::REFRESH_REPEAT + super::train_signal::REFRESH_RANDOM) as f64;
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct SignalPins {

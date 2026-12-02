@@ -15,8 +15,8 @@ use crate::truth::trains::TrainTracks;
 
 pub const REFRESH: &str = "TrainSignal.RefreshLightState";
 const REFRESH_INITIAL: f32 = 1.0;
-const REFRESH_REPEAT: f32 = 1.0;
-const REFRESH_RANDOM: f32 = 0.1;
+pub(super) const REFRESH_REPEAT: f32 = 1.0;
+pub(super) const REFRESH_RANDOM: f32 = 0.1;
 /// `SetUpSignal`'s walk.
 const LOOKAHEAD: f32 = 500.0;
 /// `ProcessSplineSection`: a signal nearer the walk's start than this is not the next one.
