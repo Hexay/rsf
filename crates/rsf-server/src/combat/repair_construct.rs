@@ -1,7 +1,8 @@
 //! ConstructableEntity's DoRepair (siege weapon build progress): each hammer hit adds up to
 //! `ceil(amount / hitsToComplete)` of each ingredient from the player; fully built, the
 //! constructable is replaced by `entityToSpawn`. Not modelled: CanRepair's PlayerDetectionTrigger
-//! (players or vehicles in the way; truth lacks the trigger volume); ContainerCorpse and
+//! (players or vehicles in the way; the box is in fieldposes.json `trigger`, its `interestLayers`
+//! in no truth: components.json lists no components for the constructables); ContainerCorpse and
 //! RepairableVehiclePad (their own overrides) are not built here.
 
 use bevy_ecs::prelude::*;
