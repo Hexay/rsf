@@ -60,6 +60,12 @@ impl Warp {
         if self.pts.is_empty() { self.at(f.start) } else { f64::from(f.time) + self.anchor }
     }
 
+    /// `new` over the clock records next to vanilla's `tap` (the run's default warp): puts the raw tap's
+    /// stamps on report.json's window clock.
+    pub fn of_capture(tap: &std::path::Path) -> Result<Self, String> {
+        Ok(Self::new(&crate::clock_ticks::load(&tap.display().to_string())?))
+    }
+
     /// `new`, logged, when `on` (`--warp false`: the identity).
     pub fn for_capture(recs: &[Rec], on: bool) -> Self {
         let w = if on { Self::new(recs) } else { Self::default() };

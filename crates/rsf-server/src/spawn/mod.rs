@@ -58,6 +58,11 @@ pub trait SpawnWorld {
     fn placement_cast(&self, origin: Vec3, dist: f32, radius: f32, mask: u32) -> Option<(f32, u8)>;
     /// `Physics.CheckSphere`.
     fn check_sphere(&self, pos: Vec3, radius: f32, mask: u32) -> bool;
+    /// `BaseEntity.Query.Server.GetBrainsInSphere<BaseNPC2>` (by centre): each one's
+    /// `Spawnable.Population`.
+    fn brains_in_sphere(&self, _pos: Vec3, _radius: f32) -> Vec<Option<u32>> {
+        Vec::new()
+    }
 }
 
 /// `ConVar.Spawn` values the populations read, plus `server.maxplayers`. Defaults are vanilla's

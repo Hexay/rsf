@@ -7,6 +7,7 @@ pub mod balloon_equip;
 pub mod balloon_ground;
 pub mod base_vehicle;
 pub mod boat_load;
+pub mod car_body_live;
 mod car_body_vector;
 pub mod car_live;
 pub mod car_sync;
@@ -193,8 +194,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         shore_drift::server_init(world, e);
     }
     if rowboat {
-        // port: MotorRowboat.ServerInit's InvokeRandomized(BoatDecay, Random.Range(30, 60), …): the draw
-        crate::rand::unpinned_range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
+        engine::boat_decay::server_init(world);
     }
     ballista::server_init(world, e);
     balloon_ground::server_init(world, e);

@@ -64,12 +64,13 @@ impl MountEnv for WorldEnv<'_> {
             unimplemented!("Rigidbody.AddExplosionForce off a modular car")
         }
         if let Err(why) = crate::vehicle::car_sync::sync(self.world, e) {
-            unimplemented!("{why}")
+            return crate::vehicle::car_sync::failed(self.world, e, &why);
         }
         let Some(mut en) = self.world.get_mut::<super::Engine>(e) else { return };
         let at = rsf_physics::v3(pos[0], pos[1], pos[2]);
-        if let Err(why) = en.0.car.body.add_explosion_force(force, at, radius, upwards) {
-            unimplemented!("{why}")
+        let pushed = en.0.car.body.add_explosion_force(force, at, radius, upwards);
+        if let Err(why) = pushed {
+            crate::vehicle::car_sync::failed(self.world, e, &why);
         }
     }
 

@@ -25,9 +25,11 @@ pub fn print(dir: &Path, tap: &Path, top: usize) -> Result<(), String> {
         }
     }
     let pinned = read_json(&dir.join("pins.json")).ok().and_then(|p| p.get("subscription_passes_by_user").cloned());
-    let tap_passes = passes(tap, origin, Some(end))?;
-    let ours = passes(&dir.join("ours.jsonl"), ours_origin, None)?;
-    let clock = crate::clock_ticks::load(&tap.display().to_string())?;
+    let mut clock = crate::clock_ticks::load(&tap.display().to_string())?;
+    let warp = crate::warp::Warp::new(&clock);
+    clock.iter_mut().for_each(|r| r.t = warp.at(r.t));
+    let tap_passes = passes(tap, origin, Some(end), &|t| warp.at(t))?;
+    let ours = passes(&dir.join("ours.jsonl"), ours_origin, None, &|t| t)?;
     let subs = crate::clock_ticks::realtime::subscription_passes(&clock, origin);
     let source = if pinned.is_some() { "pins.json" } else { "tap" };
     println!("passes: vanilla {source} vs {} (pins' clock, match ±{TOL} s)", dir.display());
@@ -53,19 +55,20 @@ pub fn print(dir: &Path, tap: &Path, top: usize) -> Result<(), String> {
     Ok(())
 }
 
-/// Pass frames per connection, `t − origin`, sends up to `end` (unix) only.
-fn passes(path: &Path, origin: f64, end: Option<f64>) -> Result<BTreeMap<u64, Vec<f64>>, String> {
+/// Pass frames per connection, `clock(t) − origin`, sends up to `end` (unix) only.
+fn passes(path: &Path, origin: f64, end: Option<f64>, clock: &dyn Fn(f64) -> f64) -> Result<BTreeMap<u64, Vec<f64>>, String> {
     let recs = session::load(&path.display().to_string())?;
     let mut out: BTreeMap<u64, Vec<f64>> = BTreeMap::new();
     for r in recs.iter().filter(|r| r.dir == "out" && matches!(r.ty.as_str(), "GroupEnter" | "GroupLeave")) {
-        if r.t < origin || end.is_some_and(|e| r.t > e) {
+        let t = clock(r.t);
+        if t < origin || end.is_some_and(|e| t > e) {
             continue;
         }
         let conns = if r.conns.is_empty() { std::slice::from_ref(&r.conn) } else { r.conns.as_slice() };
         for &c in conns {
             let v = out.entry(c).or_default();
-            if v.last().is_none_or(|&l| r.t - origin - l > FRAME) {
-                v.push(r.t - origin);
+            if v.last().is_none_or(|&l| t - origin - l > FRAME) {
+                v.push(t - origin);
             }
         }
     }

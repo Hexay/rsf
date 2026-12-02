@@ -32,6 +32,8 @@ pub struct PopulationDef {
     pub resource_list: Vec<String>,
     pub max_distance_from_water: f32,
     pub npc_radius_check_distance: f32,
+    /// `NpcRadiusCheckPopulations` as `FilenameStringId`s (empty: any brain blocks).
+    pub npc_radius_check_populations: Vec<u32>,
     pub filter_out_tutorial_islands: bool,
     pub filter_out_monuments: Vec<String>,
     /// `ConvarControlledSpawnPopulation.PopulationConvar`.
@@ -65,6 +67,7 @@ impl Default for PopulationDef {
             resource_list: Vec::new(),
             max_distance_from_water: 0.0,
             npc_radius_check_distance: 0.0,
+            npc_radius_check_populations: Vec::new(),
             filter_out_tutorial_islands: false,
             filter_out_monuments: Vec::new(),
             population_convar: None,
@@ -84,6 +87,17 @@ impl PopulationDef {
                 | "ConvarControlledSpawnPointPopulation"
                 | "ConvarControlledSpawnPopulationRail"
         )
+    }
+
+    /// port: DensitySpawnPopulation.AnyBlockingNpcInRadius — a `BaseNPC2` brain within
+    /// `NpcRadiusCheckDistance`, of a listed population when any are listed.
+    #[crate::probe::hit]
+    pub fn any_blocking_npc_in_radius(&self, world: &dyn super::SpawnWorld, pos: crate::math::Vec3) -> bool {
+        let brains = world.brains_in_sphere(pos, self.npc_radius_check_distance);
+        if self.npc_radius_check_populations.is_empty() {
+            return !brains.is_empty();
+        }
+        brains.iter().flatten().any(|p| self.npc_radius_check_populations.contains(p))
     }
 
     /// port: DensitySpawnPopulation.GetSpawnPosOverride — the base's `true` is `!rejecting_override()`.

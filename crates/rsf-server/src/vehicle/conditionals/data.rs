@@ -36,6 +36,8 @@ pub struct Conditional {
     pub sockets: Vec<SocketSettings>,
     pub colliders: Vec<Vec3>,
     pub seat_config: Option<SeatConfig>,
+    /// The conditional GameObject's path below the module.
+    pub path: Option<String>,
 }
 
 /// `CamperSeatConfig` on a conditional's GameObject: each target's local pose chain below the
@@ -80,6 +82,8 @@ pub struct ModuleData {
     /// Per spawned-car prefab, `spawnSettings.configurationOptions`: each preset's module prefab per
     /// socket (`socketItemDefs[i]`'s `entityPrefab`; None = empty).
     pub presets: HashMap<u32, Vec<Vec<Option<u32>>>>,
+    /// Truth carbodies.json: per car-hierarchy prefab its colliders in attach order (`body_data`).
+    pub bodies: HashMap<u32, super::body_data::BodyPrefab>,
 }
 
 fn bits(v: &Value) -> Option<f32> {
@@ -113,6 +117,7 @@ fn conditional(c: &Value) -> Option<Conditional> {
         sockets: sockets.collect(),
         colliders: colliders.filter_map(|k| vec3(k.get("center")?)).collect(),
         seat_config: c.get("seatConfig").map(seat_config),
+        path: c.get("path").and_then(Value::as_str).map(str::to_owned),
     })
 }
 
@@ -157,9 +162,27 @@ pub fn load(world: &mut World) {
     let Some(prefabs) = world.get_resource::<crate::truth::Prefabs>() else { return };
     match serde_json::from_str::<Value>(&text) {
         Ok(j) => {
-            let d = ModuleData::from_json(&j, |p| prefabs.id_of(p));
+            let mut d = ModuleData::from_json(&j, |p| prefabs.id_of(p));
+            d.bodies = load_bodies(world, &|p| prefabs.id_of(p));
             world.insert_resource(d);
         }
         Err(e) => tracing::warn!("{}: {e}", path.display()),
+    }
+}
+
+/// `<truth>/carbodies.json` (`RSF_CARBODIES_JSON` overrides: a staged dump); none: cars keep no live body.
+fn load_bodies(world: &World, id_of: &dyn Fn(&str) -> Option<u32>) -> HashMap<u32, super::body_data::BodyPrefab> {
+    let path = std::env::var_os("RSF_CARBODIES_JSON")
+        .map_or_else(|| world.resource::<crate::config::ServerConfig>().truth.join("carbodies.json"), Into::into);
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        tracing::debug!("car bodies: no {}", path.display());
+        return HashMap::new();
+    };
+    match serde_json::from_str::<Value>(&text) {
+        Ok(j) => super::body_data::from_json(&j, id_of),
+        Err(e) => {
+            tracing::warn!("{}: {e}", path.display());
+            HashMap::new()
+        }
     }
 }

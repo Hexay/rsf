@@ -84,6 +84,8 @@ re-checked first: a live install that has updated since the snapshot is refused,
 - `rpcs`: guards are the method's `RPC_Server.Conditional` attributes with their arguments. The wire
   id is `StringPool.Get(name)` = `StringEx.ManifestHash` (Rust.Global): MD5 of the lowercased UTF-8
   name, first 4 bytes LE. `!not-dispatched` marks a hash missing from the type's `OnRpcMessage`.
+- `tools/port-callers.sh [--build B] Type::Method …`: `callers`, each with ours' `/// port:` site
+  (`file:line`, blank = unported) — the waiting callers to wire after porting a callee.
 
 ## surface
 

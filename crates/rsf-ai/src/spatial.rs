@@ -8,6 +8,8 @@ pub struct Grid<T> {
     cell_count: i32,
     center_x: f32,
     center_y: f32,
+    /// Empty until the first add (a fresh grid is a `Default` stand-in on every brain pass:
+    /// allocating its 64k nodes up front cost half a live-wolf replay).
     nodes: Vec<Option<Dict<T, ()>>>,
     /// `Lookup`: the object's node index.
     lookup: Dict<T, usize>,
@@ -17,15 +19,7 @@ impl<T: PartialEq + Clone> Grid<T> {
     /// `Grid(CellSize = 32, WorldSize = 8096)`.
     pub fn new(cell_size: i32, world_size: f32) -> Self {
         let cell_count = (f64::from(world_size) / f64::from(cell_size as f32) + 0.5) as f32 as i32;
-        let n = (cell_count.max(0) as usize).pow(2);
-        Self {
-            cell_size,
-            cell_count,
-            center_x: world_size * 0.5,
-            center_y: world_size * 0.5,
-            nodes: (0..n).map(|_| None).collect(),
-            lookup: Dict::default(),
-        }
+        Self { cell_size, cell_count, center_x: world_size * 0.5, center_y: world_size * 0.5, nodes: Vec::new(), lookup: Dict::default() }
     }
 
     fn clamp(&self, input: f32) -> i32 {
@@ -49,6 +43,9 @@ impl<T: PartialEq + Clone> Grid<T> {
     }
 
     fn node_add(&mut self, k: usize, obj: T) {
+        if self.nodes.is_empty() {
+            self.nodes.resize_with((self.cell_count.max(0) as usize).pow(2), || None);
+        }
         self.nodes[k].get_or_insert_with(Dict::default).try_add(obj, ());
     }
 
@@ -92,7 +89,7 @@ impl<T: PartialEq + Clone> Grid<T> {
         let (y0, y1) = (self.cell(y, self.center_y, -radius), self.cell(y, self.center_y, radius));
         for i in x0..=x1 {
             for j in y0..=y1 {
-                if let Some(n) = &self.nodes[self.index(i, j)] {
+                if let Some(Some(n)) = self.nodes.get(self.index(i, j)) {
                     result.extend(n.iter().map(|(t, _)| t.clone()));
                 }
             }

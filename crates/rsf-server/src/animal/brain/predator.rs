@@ -90,8 +90,6 @@ pub(crate) struct Predator {
     pub effects: Vec<super::predator_env::Effect>,
     /// Writes into allies' brains, in order ([`AllyWrite`]).
     pub ally_writes: Vec<AllyWrite>,
-    /// Writes into food entities, in order (predator_hunt.rs `FoodWrite`).
-    pub food_writes: Vec<super::predator_hunt::FoodWrite>,
     /// [`Graph::blackboard`], taken out for the tick.
     pub blackboard: rsf_ai::blackboard::Blackboard,
     /// [`Graph::bodies`], taken out for the tick.
@@ -259,6 +257,26 @@ impl BodyEnv for Predator {
 
     fn blackboard_increment(&mut self, key: &'static str) {
         self.blackboard.increment(self.host.now as f32, key, rsf_ai::blackboard::FACT_DURATION);
+    }
+}
+
+/// The owner's health over the tick's world (`State_Roam` enters only in a tick).
+impl rsf_ai::fsm::states::generic::HealEnv for Predator {
+    fn combat_health(&mut self) -> Option<(f32, f32)> {
+        let w = self.world.as_ref()?;
+        Some((crate::combat::health_port::health_fraction(w, self.me), crate::combat::hurt::seconds_since_attacked(w, self.me)))
+    }
+
+    fn max_health(&mut self) -> f32 {
+        self.max_health
+    }
+
+    /// `BaseCombatEntity.SetHealth` inline; the tick's own health snapshot follows it.
+    fn set_health(&mut self, v: f32) {
+        let Some(w) = self.world.as_mut() else { return };
+        crate::combat::health_port::set_health_and_send(w, self.me, v);
+        self.health = crate::combat::state::health(w, self.me);
+        self.host.health = crate::combat::health_port::health_fraction(w, self.me);
     }
 }
 

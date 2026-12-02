@@ -52,6 +52,8 @@ pub mod missions;
 pub mod npc_fields;
 pub mod modular_car;
 pub mod parent_triggers;
+pub mod prefab_attributes;
+pub mod prefab_comps;
 pub mod prefabs;
 pub mod projectile;
 pub mod recoil;
@@ -71,6 +73,7 @@ pub mod vehicle_engine;
 pub mod vehicle_spawners;
 pub mod vehicle_parts;
 pub mod weapon;
+pub mod world_bounds;
 
 use std::collections::HashMap;
 use std::path::Path;

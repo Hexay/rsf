@@ -28,7 +28,7 @@ pub fn load(root: &Path, world: &mut World) {
     let mesh = root.join("out/m2-26139947/proceduralmap.1000.12345.289.sav.navmesh");
     let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
     let nav = rsf_nav::NavMesh::load(Path::new(&lib), &mesh, 1).map_err(|e| tracing::warn!("vector bench: no navmesh ({e}): Gen2 brains get no agent")).ok();
-    world.insert_resource(BenchAi(Ai { prefabs, nav: nav.map(Excl::new), teams: rsf_ai::prefab::teams(&text), ..Default::default() }));
+    world.insert_resource(BenchAi(Ai { prefabs, nav: nav.map(Excl::new), teams: rsf_ai::prefab::teams(&text), corpse_teams: rsf_ai::prefab::corpse_source_teams(&text), ..Default::default() }));
 }
 
 fn wants_brains(v: &Vector) -> bool {

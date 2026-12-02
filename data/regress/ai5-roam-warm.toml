@@ -9,6 +9,7 @@ moderators = [76561190000000000]
 console = false
 live_animals = true
 frame_grid = true
+server = ["+rsf.wolf.live 0"]
 
 [files]
 "probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"

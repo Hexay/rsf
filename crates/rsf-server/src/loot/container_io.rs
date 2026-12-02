@@ -96,6 +96,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     super::fridge::on_start_being_looted(world, target, player);
     panel::start_looting(world, player, target);
     panel::set_open(world, target, true);
+    super::player_loot::add_container(world, player, super::player_loot::LootRef::Inventory(target));
     panel::send_update(world, player);
     panel::open_panel(world, player, &f.loot_panel_name);
     true
