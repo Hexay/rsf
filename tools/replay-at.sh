@@ -52,7 +52,7 @@ git -C "$wt" checkout -q --detach "$sha" || exit 1
 log=out/bin/$sha.build.txt
 # buildbox first, else a free local slot: since the local heavy lock (f488f3ad0) a local build can no
 # longer starve a merge build the way it did wave 97 (~7 to 68 min)
-(cd "$wt" && RBUILD_PREFER=remote nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay) >"$log" 2>&1 ||
+(cd "$wt" && RSF_LTO=thin RBUILD_PREFER=remote nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay) >"$log" 2>&1 ||
   { echo "replay-at: build of ${sha:0:10} failed in $wt ($log)" >&2; exit 1; }
 # a waiter's lock may outlive a failed builder's dir removal
 mkdir -p "out/bin/$sha" || exit 1

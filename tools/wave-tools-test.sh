@@ -257,6 +257,24 @@ check "locked.sh: no reporter sleep outlives its call (an orphan keeps the cwd)"
 held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
+# thin: 2 slots (rsf_server thin rustcs, tools/rustc-wrap.sh); a third waits, and thin under heavy is refused
+th() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh thin "$@"); }
+th sleep 3 & th sleep 3 & sleep 0.5
+check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
+wait
+check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
+# heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
+cp "$wt/tools/rustc-wrap.sh" "$m/tools/"
+tw() { (cd "$m" && RSF_RUSTC_SLOT=thin LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server); }
+hv() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh heavy "$@"); }
+check "rustc-wrap thin: heavy 3 is held while it runs" 1 tw 'flock -n out/.heavy3.lock true'
+check "rustc-wrap thin: its rustc runs in heavy 1 or 2" 0 tw 'flock -n out/.heavy.lock true && flock -n out/.heavy2.lock true && exit 1; exit 0'
+tw 'sleep 3' & hv sleep 3 & sleep 0.5
+check "locked.sh heavy: a thin rustc + 1 holder: a third waits (124)" 124 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
+wait
+hv sleep 3 & hv sleep 3 & sleep 0.5
+check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
+wait
 
 # remote routing: a cargo command goes to buildbox (stub remote-build.sh) unless it brings its own --message-format
 printf '#!/usr/bin/env bash\n[ "$1" = --probe ] && exit 0\necho REMOTE\n' >"$m/tools/remote-build.sh"

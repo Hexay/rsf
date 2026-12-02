@@ -18,7 +18,16 @@ case " $* " in
     held)
         # a check (metadata only) peaks at 3.4 GB vs 12–14 GB (2026-12-01): slot yes, heavy no
         case " $* " in *" --emit=dep-info,metadata "*) RSF_RUSTC_SLOT=heavy exec "$0" "$rustc" "$@" ;; esac
+        # thin rustcs take a `thin` slot first, so at most 2 of the 3 heavy slots run one (tools/locked.sh header)
+        [ "${RSF_LTO:-}" = thin ] && RSF_RUSTC_SLOT=thin LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" thin "$0" "$rustc" "$@"
         RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;;
+    thin)
+        # with a thin rustc in heavy, heavy admits 2: it takes slots 1–2 only and holds slots 3+ shared, so no
+        # other rustc can take them (2 thin cold + 1 + both gate slots was ≈ 47 GB vs MemoryHigh 46)
+        n=${HEAVY_SLOTS:-3}
+        set -- env HEAVY_SLOTS=$((n < 2 ? n : 2)) RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@"
+        while [ "$n" -gt 2 ]; do set -- flock -s "$(dirname "$0")/../out/.heavy$n.lock" "$@"; n=$((n - 1)); done
+        exec "$@" ;;
     remote)
         l=${RSF_REMOTE_HEAVY:-$HOME/rsf-build/heavy.lock}
         # `<epoch> wait|got|done <tree>` lines: how long a heavy rustc queued (RSF_REMOTE_HEAVY_LOG)
@@ -32,6 +41,8 @@ esac
 case " $* " in
 */.cargo/registry/* | */.cargo/git/*) exec sccache "$rustc" "$@" ;;
 esac
+# Gotcha: rsf_server skips thin-local LTO unless RSF_LTO=thin (wave, archive, full-A/B builds): research/speed/build-memory.md § lto
+[ "${RSF_LTO:-}" = thin ] || case " $* " in *" --crate-name rsf_server "*) set -- "$@" -C lto=off ;; esac
 out=
 prev=
 inc=
