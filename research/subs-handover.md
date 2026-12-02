@@ -58,6 +58,40 @@
   held items destroyed: the "doimmediatedemolish … destroy pistol_revolver" cause) and the post-death
   `updateditemcontainer(target)` row #181→#186.
 
+## Push 4–5 (fix-subs5): junkpile NoClip → pin timing
+- Not a collider difference: vanilla's NoClip at junkpile_i 25081 (repro data/repro/junkpile-noclip.txt,
+  `rsf.noclipat`) also returns True; ours placed the pile at boot. Window markers without a `uid` (44 entries)
+  gave no uid_base, so in-window spawns first seen in a group burst got `at`=null. multi.rs: uid_base falls back
+  to the live save's newest uid (bca8f5e75).
+- With every in-window pin at first sight, network groups ran short until then (collectables 24321-26487 first
+  seen 73.66 s, later uids at 61 s) and UpdateSubscriptions' member-count budgets shifted batches (conn 5 entered
+  19 groups at 63.6 vs 18; conn 3 left fb443f10 1 s late → GroupChange instead of 14 destroys, row #104).
+  multi_pins::bound_by_later_uids: `at` ≤ any later uid's `at` (uids are spawn-ordered). Sources in
+  social-relationships-s2: 300 pins from probe InitEntityLinks (probe_spawns), 512 lowered by the bound, 352 first
+  sight; tap/rand have no spawn records.
+- Remaining #172 (conn …9689) extra spear hit, byte-identical on master: vanilla rejects 90.282
+  (VerifyClientAttack false, HasAttackCooldown true; nextAttackTime 104.367 both sides); ours' Time.time is ahead,
+  vanilla's lags wall ~0.25 s over 81.6–84.4 (CalculateCooldownTime rets) and the capture has no ClockTap `tt` to
+  warp. Regress-Accept; handed to fix-clocks. Alive-at-start junkpile NoClips elsewhere: vanilla logs them too.
+- uid_base fallback also takes the newest uid a vanilla probe record names before the origin (probe_spawns::
+  last_uid_before; social-relationships-s2 21468 → 22696). In-window pins now rebase NetIds onto their uid like
+  boot pins (populate/pin_spawn.rs): their contents took live-counter ids (84 at frame 598 in combat-bites-s4),
+  shifting every later uid (DoPlace 31601 → 31707). Fixed spawns-unsaved-s4, items-woundsave-s40.
+- Pushed as fix-subs5 with Regress-Accepts (out/subs/ab8–ab10): relabels where the "body N: quiet in vanilla" line
+  no longer fires because uids now match vanilla (world-paint 39446 lock.code, life-seconds-s2 24904,
+  corpse-gather/hurt2-helikill 29099); state≠ up from more pairs (fewer missing/extra); ballista-r10 aim sends
+  0.2054 s off vanilla in sum vs master 0.2425.
+
+## Open: MoveItem planner swap (combat-bites-s4 = vehicles-gunpairing capture), for an inventory line
+- Vanilla probe.jsonl at 70.741 (player 22934, MoveItem RPC 3041092525): Item.MoveToContainer iTargetPos 11
+  (seq 350702) swaps two building planners: ItemModEntity.OnParentChanged kills held 31627 (seq 350689) and
+  31836 (seq 350698), then CreateEntity building_planner.entity → InitEntityLinks 32394 (seq 350715) and
+  32395 (target slot 5). Held entities sent to conn …2132 at 70.838: 32394, 32395.
+- Ours (master and fix-subs5) kills only 31627 and creates one (fix-subs5 32393, master 32661): 31836's item is
+  not in the swapped slot in ours' inventory for 22934 (rpc_inventory.rs move: `changed` sees one re-parent).
+  Effect: held-entity uids one behind vanilla afterwards (32398/32399 vs 32399/32400); 101.6 s destroy of
+  23971's entities to conn …8323 sends 14 vs vanilla 15 (no 32399). Find where 31836's item's slot diverges.
+
 ## Runs
 - Full run: out/subs/full1.log (binary out/subs/bin/replay-fix, run tag last-rf-subs-2388393; 4 entries
   timed out under memory pressure, re-run in out/subs/err4.log, tag last-rf-subs-2558525).
