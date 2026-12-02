@@ -481,12 +481,19 @@ like every familiarity stamp.
   LastTickTime]. With it and `frame_grid` (needed: off-grid frames drift the 0.2 s refresh by a
   frame) every state entry matches through Graze 1047.834; 1031.197's extra exit is gone.
   The …001 "35 credits" were downstream: vanilla's lamb stayed near that player after 1049.1.
-- Open, lamb 34445: at 1049.1 vanilla enters CuriousFollow, ours RaiseHead (head already down: its
-  first Graze ended at (721.46, −667.83) vs (721.49, −667.19)). Poses part at CuriousFollow's start
-  (1030.854): vanilla speeds up and turns faster (68.5° vs 70.2° by +0.39 s). No other brain is within
-  10 m, so CountWalkingAbreast (0, 0) is right; the inputs left are the player's pose and
-  `estimatedSpeed2D` (KeepUpWith's gait and autoBraking) and the agent's ramp. Next: probe
-  `BasePlayer.estimatedSpeed2D` for 34228 at 1030.85 (not in this capture).
+- Fixed, lamb 34445's locomotion: the host gave a lamb its class record's agent (`Sheep`, walk
+  0.77) and gaitPenalty 0. Vanilla's Lamb.prefab walks at half the adult's speeds (gen2.json; Calf
+  likewise vs Cow) and InitFrailty sets AgeGaitPenalty −1 for an infant, so Walk runs at jog 1.01
+  m/s (what vanilla's sends show). restore.rs now takes the prefab's speeds (prefab.rs
+  `gait_speeds`) and the penalty. Every state entry of 34445 now matches vanilla's (16 of 16), it
+  ends at vanilla's (722.42, −666.37) with vanilla's acquaintance …000, and its overgrazed area
+  sits where vanilla's does; state≠ 119 → 116. Accepted: RequestAnimalStats #32 now answers like
+  vanilla. Not a subscription gap: vanilla's later lamb `update`s (Time.time 1099.31, wall
+  +0.25 s ×3) go to both subscribed conns at once: NPCNetworking's FLAG_IS_ALERT (Reserved6) on and
+  LookDirection at a target, i.e. vanilla's lamb Senses found a target while resting; ours' never
+  does. Next: dump the lamb's SenseComponent.Target at 1099.3 (candidates: TickTargeting,
+  OnHeardNoise, OnGrabbed). TODO(exact): the needs queue's later TickFrailty (age is per prefab, so
+  only an adult's AgeFraction moves it: old-age gait penalty and roam home radius).
 - Not an AI bug (fixed, fix-subs): "animals vanilla keeps still" (quarry-run boar 26139, livestock-firstsnap-r1
   cow 24893) came from `replay sendcounts` counting vanilla's raw tap.jsonl wall stamps over report.json's
   warped `window` (warp.rs); now warped first. Per conn both sides' counts match (cow 24893: 78/100/113).
