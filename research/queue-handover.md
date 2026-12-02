@@ -96,6 +96,13 @@ Train signals with trains.2000.2026.json (held, not installed): vanilla's 2341/2
 RefreshLightState, server lightState starts None), so this isn't stale flags. The fix is porting the
 tunnel-workcart spawn once fix-truth-extract stages its path and data.
 
+Open: sja2-firespread-s35's respawn Effect goes to conns 2,3,1 with push 5 (3,2,1 before), deterministic
+per binary. Path: `combat::effects::send_unrouted` → `Groups::subscribers(g)` (entity/groups.rs, ordered
+by subscribe history: `push_unique` / List remove, vanilla's `Group.subscribers`) → `Outbox::broadcast`
+(keeps order). So the queued ForceUpdateTriggersAction invoke shifts some conn's subscribe/unsubscribe
+of that group; find which (trace `Groups::subscribe`/`unsubscribe` around the respawn) and check it
+against vanilla's order. The tap's `conns` list for that packet is sorted, so it can't arbitrate.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
