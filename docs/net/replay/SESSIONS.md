@@ -114,7 +114,10 @@ the rest keep the free clock), the sim steps only on vanilla's frames
   (`grid::due_in_frame`), as do member disconnects (their stamp is vanilla's last send, inside
   the frame that dropped them: `multi_drive` snaps them back to it);
 - a joining member's handshake replies (ours' client, not vanilla's) step on arrival, else each
-  round trip waits a frame (0.125 s at the save hitch); a split frame takes `now − prev` as dt;
+  round trip waits a frame (0.125 s at the save hitch). Such a split step is no vanilla frame:
+  it runs only the handshake (`Sim::split_step`), and the next frame keeps its recorded dt.
+  `tools/framediff.py` lists each run's split steps (`grid: split step` log lines) and checks none
+  lands on a vanilla frame;
 - the end save keeps its exact step, on vanilla's save frame + `frame_lag` (STATEDIFF.md § Clocks, end gap).
 Why it is the goal: the free clock's frames are packet-driven, so frame-count rules land on ours'
 4.17 ms frames, not vanilla's (deaths-npchits-s14: `NetworkPositionTick`'s six-send tail after a

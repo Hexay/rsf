@@ -214,6 +214,9 @@ impl Sim {
     /// One loop: Inbound always, then Network and Housekeeping if due. Returns the commands.
     pub fn step(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
         self.report_overdue();
+        if crate::clocks::grid::split(&self.world, now) {
+            return self.split_step(now, events);
+        }
         let grid_dt = crate::clocks::grid::dt_at(&self.world, now);
         let mut time = self.world.resource_mut::<SimTime>();
         time.delta = grid_dt.unwrap_or_else(|| now.saturating_sub(time.now).as_secs_f32());
@@ -235,6 +238,22 @@ impl Sim {
         crate::probe::trace::flush(&self.world);
         crate::watch::frame(&self.world);
         crate::determinism::spawnlog::flush(&self.world);
+        self.world.resource_mut::<Outbox>().take()
+    }
+
+    /// A split step on the frame grid (`clocks::grid::split`: a joining member's handshake reply,
+    /// stepped on arrival). Gotcha: vanilla ran no frame here, so only the handshake's messages
+    /// and auth run, on the last frame's clock (`SimTime` untouched); the frame schedules (brains,
+    /// invokes, physics, Network's sends) wait for the next frame, which keeps its whole
+    /// `deltaTime` and frame count. Running them re-phased every later timer (gather8-mutate-live
+    /// lamb 34445: a sense refresh at 1082.264).
+    fn split_step(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
+        let t = crate::clocks::vanilla::time(&self.world) + (now - self.world.resource::<SimTime>().now).as_secs_f64();
+        tracing::debug!(target: "rsf_server::clocks::grid", "grid: split step at Time.time {t:.6} (no vanilla frame)");
+        let _probes = crate::probe::scope(&self.world);
+        self.world.resource_mut::<Inbox>().0.extend(events);
+        self.world.run_schedule(crate::schedule::Handshake);
+        crate::probe::trace::flush(&self.world);
         self.world.resource_mut::<Outbox>().take()
     }
 
