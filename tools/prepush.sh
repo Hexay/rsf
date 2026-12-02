@@ -14,23 +14,37 @@ check_trailers() {
   local range=$1 bad=0 n
   n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
   [ "$n" = 0 ] || { echo "trailers FAIL: $n Claude-Session/Co-Authored-By line(s)"; bad=1; }
-  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Vector-Skip|Pin-Add):')
+  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add):')
   local method='[A-Za-z0-9_`<>,.+]+\.[A-Za-z0-9_`<>+]+' hint='(\([^:()]*\))?'
+  local retire='^Regress-Retire: ([^:[:space:]]+): replaced by ([^:[:space:]]+)( .*)?$'
   while IFS= read -r l; do
     [ -n "$l" ] || continue
     case $l in
       Regress-Accept:*) [[ $l =~ ^Regress-Accept:\ [^:[:space:]]+:\ .+ ]] ;;
+      Regress-Retire:*) [[ $l =~ $retire ]] ;;
       Vector-Skip:*) [[ $l =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
       Pin-Add:*) [[ $l =~ ^Pin-Add:\ $method:\ .+ ]] ;;
       *) true ;;
     esac && continue
     # A pushed commit can't be reworded: a malformed line is only a warning once a well-formed one for the same key follows.
-    local key=${l%%:*} name; name=${l#*: }; name=${name%%[ :]*}
-    if grep -qE "^$key: ${name//./\\.}: .+" <<<"$lines"; then
+    local key=${l%%:*} name want; name=${l#*: }; name=${name%%[ :]*}
+    want=": .+"; [ "$key" = Regress-Retire ] && want=": replaced by [^:[:space:]]+( .*)?$"
+    if grep -qE "^$key: ${name//./\\.}$want" <<<"$lines"; then
       echo "trailers warning (superseded): ${l:0:120}"
     else
-      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'): ${l:0:120}"; bad=1
+      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'): ${l:0:120}"; bad=1
     fi
+  done <<<"$lines"
+  # Regress-Retire: the branch deletes the entry's toml and its twin's toml exists at the tip.
+  local base=${range%%..*} tip=${range##*..} mb t=data/regress
+  mb=$(git -C "$root" merge-base "$base" "$tip")
+  while IFS= read -r l; do
+    [[ $l =~ $retire ]] || continue
+    local old=${BASH_REMATCH[1]} twin=${BASH_REMATCH[2]}
+    if ! git -C "$root" cat-file -e "$mb:$t/$old.toml" 2>/dev/null || git -C "$root" cat-file -e "$tip:$t/$old.toml" 2>/dev/null; then
+      echo "trailers FAIL: Regress-Retire $old: the branch doesn't delete $t/$old.toml"; bad=1
+    fi
+    git -C "$root" cat-file -e "$tip:$t/$twin.toml" 2>/dev/null || { echo "trailers FAIL: Regress-Retire $old: twin $t/$twin.toml missing"; bad=1; }
   done <<<"$lines"
   [ $bad = 0 ] && echo "trailers ok"
   return $bad
