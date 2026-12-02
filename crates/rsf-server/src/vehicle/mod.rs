@@ -34,6 +34,8 @@ pub mod heli_damage;
 pub mod horse_inventory;
 pub mod hurt;
 pub mod hurt_contents;
+pub mod hurt_ex;
+mod hurt_ex_fields;
 mod hurt_pins;
 mod hurt_volume;
 pub mod keycode;

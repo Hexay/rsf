@@ -109,12 +109,9 @@ pub fn set_is_force_updating_triggers(world: &mut World, e: Entity, on: bool) {
 }
 
 /// port: BaseEntity.GetMovementModify — the strongest `TriggerMovement` drag among its triggers.
-/// TODO(exact): ours has no `TriggerMovement` (`movementModify.drag`, `GetMovementScale`): 0.
 #[crate::probe::hit]
 pub fn get_movement_modify(world: &World, e: Entity) -> f32 {
-    let Some(list) = world.get::<super::trigger_port::EntityTriggers>(e) else { return 0.0 };
-    let movement_drag = |_t: Entity| -> Option<f32> { None };
-    list.0.iter().filter_map(|&t| movement_drag(t)).fold(0.0, f32::max)
+    crate::vehicle::hurt_ex::movement_drag(world, e)
 }
 
 /// port: BaseEntity.HasParentBoat — the first PlayerBoat or Tugboat up the parents.
