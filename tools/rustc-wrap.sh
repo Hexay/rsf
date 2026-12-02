@@ -32,6 +32,8 @@ esac
 case " $* " in
 */.cargo/registry/* | */.cargo/git/*) exec sccache "$rustc" "$@" ;;
 esac
+# Gotcha: rsf_server alone skips thin-local LTO (a profile can't set lto per package): see research/speed/build-memory.md
+case " $* " in *" --crate-name rsf_server "*) set -- "$@" -C lto=off ;; esac
 out=
 prev=
 inc=
