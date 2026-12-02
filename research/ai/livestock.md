@@ -492,8 +492,15 @@ like every familiarity stamp.
   vanilla. Not a subscription gap: vanilla's later lamb `update`s (Time.time 1099.31, wall
   +0.25 s ×3) go to both subscribed conns at once: NPCNetworking's FLAG_IS_ALERT (Reserved6) on and
   LookDirection at a target, i.e. vanilla's lamb Senses found a target while resting; ours' never
-  does. Next: dump the lamb's SenseComponent.Target at 1099.3 (candidates: TickTargeting,
-  OnHeardNoise, OnGrabbed). Done: the needs queue's TickFrailty reaches the live brain
+  does. Cause (traced): player 35381 teleports beside the resting lamb before 1098.67; vanilla's
+  sense ticks (1098.671/.875/1099.077/.281) see it 4× and clarity passes 1 at 1099.281 (TickTargeting);
+  ours' run 0.023 s earlier (1098.648 misses it), 3 sightings, clarity 0.94, then it leaves.
+  The phase split was a replay frame: a joiner's handshake step at 1082.264, inside vanilla's
+  1082.2524 → 1082.2659 frame (rand.jsonl `frames`), ran the whole frame, so the 0.2 s refresh due
+  at 1082.2603 landed there. Fixed (fix-frames): a split step runs only the handshake
+  (`Sim::split_step`); lamb credit times off vanilla's 78 → 13, alert flag and acquaintance match.
+  Open: its end pose drifts 9 mm (pose sends never matched bit-exactly; base stopped on vanilla's
+  spot by chance) and the credits before 1064 (1039.14–1040.36 extra, 1026.017 dt). Fsm skips match vanilla's (checked 1070–1100). Done: the needs queue's TickFrailty reaches the live brain
   (clocks → `brain::livestock_tick_frailty`; age is per prefab, so only an adult's AgeFraction moves
   it: old-age gait penalty, roam home radius). Byte-neutral on all 232 entries.
 - Not an AI bug (fixed, fix-subs): "animals vanilla keeps still" (quarry-run boar 26139, livestock-firstsnap-r1
