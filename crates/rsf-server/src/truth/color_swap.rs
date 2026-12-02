@@ -24,12 +24,14 @@ pub struct ColorSwapLookup {
 impl ColorSwapLookup {
     /// port: EntityColorSwapLookup.TryGetEntityColorDataset — keyed by prefabID; rows whose
     /// ref/entity/dataset didn't resolve are absent, as in `entityColorDataLookup`.
+    #[crate::probe::hit]
     pub fn dataset_of(&self, prefab_id: u32) -> Option<&ColorDataset> {
         self.by_prefab.get(&prefab_id).map(|&i| &self.datasets[i])
     }
 
     /// port: EntityColorSwapLookup.TryGetColorDataset — the first dataset with `identifier`
     /// (vanilla's TryAdd keeps the first of a duplicate).
+    #[crate::probe::hit]
     pub fn dataset(&self, identifier: &str) -> Option<&ColorDataset> {
         self.datasets.iter().find(|d| d.identifier == identifier)
     }

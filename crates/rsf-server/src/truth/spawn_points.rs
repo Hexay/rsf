@@ -55,6 +55,7 @@ pub struct SpawnPointRegistry {
 
 impl SpawnPointRegistry {
     /// port: ConvarControlledSpawnPointPopulation.TryGetSpawnPoints — the boot list of `kind`.
+    #[crate::probe::hit]
     pub fn points(&self, kind: &str) -> Option<&[Option<SpawnPoint>]> {
         self.boot.iter().find(|l| l.kind == kind).map(|l| l.points.as_slice())
     }
