@@ -1,6 +1,9 @@
 //! The wolf/tiger/croc hunt leaves: rsf-ai's `AnimalEnv` (the animal host's, as is: animal_env_to.rs) and
-//! [`HuntEnv`] on [`Predator`]. Food writes queue as [`FoodWrite`]s.
+//! [`HuntEnv`] on [`Predator`]. `State_EatFood`'s writes into its food run inline at vanilla's call
+//! point (predator_inline.rs); only a tick finds food (`find_food` needs its world), so they never
+//! run world-less.
 
+use bevy_ecs::prelude::*;
 use rsf_ai::agent::DestParams;
 use rsf_ai::animal::env::Gait;
 use rsf_ai::fsm::guards;
@@ -11,24 +14,7 @@ use rsf_ai::math::V3;
 use rsf_ai::sense::lock::LockHandle;
 
 use super::predator::Predator;
-
-/// A write `State_EatFood.OnStateUpdate` makes into a food entity. Vanilla makes them inline; the
-/// tick queues them and lands them with the [`super::predator::AllyWrite`]s (same reasoning). Its
-/// read-backs: the `item.amount <= 0` check right after the assignment reads the [`super::predator_env::Known`]
-/// snapshot the assignment also updates; `IsDead()` after `Hurt` is a TODO(exact) (`corpse_hurt`).
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) enum FoodWrite {
-    /// `baseCorpse.Hurt(amount)` (`Hurt(Mathf.Abs(amount), DamageType.Generic)`).
-    CorpseHurt { id: u64, amount: f32 },
-    /// `droppedItem.item.amount = n`.
-    ItemAmount { id: u64, n: i32 },
-    /// `droppedItem.item.MarkDirty()`.
-    ItemDirty { id: u64 },
-    /// `droppedItem.DestroyItem(); droppedItem.Kill()`.
-    /// TODO(exact): vanilla's Kill runs its hooks (OnEntityKill, children) before the state's own
-    /// `ClearTarget`; landing after the tick shows them the brain's post-tick target.
-    DestroyItem { id: u64 },
-}
+use crate::entity::world_item::WorldItem;
 
 super::animal_env_to::animal_env_to_host!(Predator, host);
 
@@ -37,8 +23,13 @@ impl Predator {
         self.host.parts.agent.as_mut()
     }
 
-    fn known_mut(&mut self, id: u64) -> Option<&mut super::predator_env::Known> {
-        self.known.iter_mut().find(|k| k.facts.id == id)
+    /// `f` on food `id`'s entity, inline in the tick.
+    fn on_food(&mut self, id: u64, f: impl FnOnce(&mut World, Entity)) {
+        self.inline(id, |w, _| {
+            if let Some(t) = w.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied() {
+                f(w, t);
+            }
+        });
     }
 }
 
@@ -47,7 +38,7 @@ impl HuntEnv for Predator {
         StateEnv::try_set_target(self, id)
     }
 
-    /// `Senses.FindFood` over the tick's world (an invoke's body has none: TODO(exact), no food).
+    /// `Senses.FindFood` over the tick's world (an invoke's body has none and reads no food).
     fn find_food(&mut self) -> Option<u64> {
         let (Some(world), Some(ai)) = (self.world.as_ref(), self.ai.as_ref()) else { return None };
         let sight = super::sight::ServerSight { me: Some(self.me), ..super::sight::ServerSight::new(world, ai) };
@@ -130,29 +121,37 @@ impl HuntEnv for Predator {
         self.known(id).and_then(|k| k.food).unwrap_or(FoodKind::Other)
     }
 
-    // TODO(exact): `IsDead()` reads the hurt back inline: it needs Hurt's whole pipeline (protection, OnAttacked) in the tick
+    /// `baseCorpse.Hurt(amount)` (`Hurt(Mathf.Abs(amount), DamageType.Generic)`), then `IsDead()`.
     fn corpse_hurt(&mut self, id: u64, amount: f32) -> bool {
-        self.food_writes.push(FoodWrite::CorpseHurt { id, amount });
-        false
+        let mut dead = false;
+        self.on_food(id, |w, t| {
+            crate::combat::hurt_call::hurt_amount(w, t, amount.abs(), crate::combat::damage::GENERIC, None, true);
+            dead = crate::combat::health_port::is_dead(w, t);
+        });
+        dead
     }
 
     fn item_amount(&mut self, id: u64) -> i32 {
         self.known(id).map_or(0, |k| k.item_amount)
     }
 
+    /// `droppedItem.item.amount = n` (the tick's [`super::predator_env::Known`] of it refreshed after).
     fn set_item_amount(&mut self, id: u64, n: i32) {
-        if let Some(k) = self.known_mut(id) {
-            k.item_amount = n;
-        }
-        self.food_writes.push(FoodWrite::ItemAmount { id, n });
+        self.on_food(id, |w, t| {
+            if let Some(mut i) = w.get_mut::<WorldItem>(t) {
+                i.0.amount = n;
+            }
+        });
     }
 
+    /// `droppedItem.DestroyItem(); droppedItem.Kill()` = `DroppedItem.IdleDestroy`'s body.
     fn destroy_dropped_item(&mut self, id: u64) {
-        self.food_writes.push(FoodWrite::DestroyItem { id });
+        self.on_food(id, crate::entity::world_item::idle_destroy);
     }
 
+    /// `droppedItem.item.MarkDirty()` → `WorldItem.OnItemDirty` → `DoItemNetworking`.
     fn mark_item_dirty(&mut self, id: u64) {
-        self.food_writes.push(FoodWrite::ItemDirty { id });
+        self.on_food(id, crate::entity::invoke_lockstep::send_item_update);
     }
 
     fn right(&mut self) -> V3 {

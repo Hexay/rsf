@@ -31,4 +31,4 @@ State and open items: research/ai/livestock.md § Open. This file: runs and paid
   redirects it to GetUp while off its feet, 4166–4177 to RaiseHead while head down.
 - LivestockAnimalFSM.cs 86–136: LanePosition/KeepUpWith (gait from player estimatedSpeed2D, autoBraking).
 - LivestockAnimal.cs 3218–3255: CountWalkingAbreast queries brains within 10 m of the player.
-- sendcounts.rs:197 vs warp.rs: vanilla window in warped time, records in wall time (see livestock.md § Open).
+- sendcounts.rs:197 vs warp.rs: the warped-window bug behind "animals vanilla keeps still"; fixed on fix-subs.

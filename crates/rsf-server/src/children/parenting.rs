@@ -80,6 +80,9 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     }
     send_update(world, e, send_immediate);
     send_children_network_update(world, e, group, send_immediate);
+    if let Some(car) = parent.and_then(|p| crate::vehicle::car_body_live::car_above(world, p)) {
+        crate::vehicle::car_body_live::attach(world, car, e);
+    }
 }
 
 fn send_update(world: &mut World, e: Entity, immediate: bool) {

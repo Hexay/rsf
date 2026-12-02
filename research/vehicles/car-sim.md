@@ -350,6 +350,29 @@ vanilla-only, common order prefix, and one mass round in our order (full matches
 - Baseline (pre-re-bake library, 2026-11-26): 86 cars in 86 vectors; 4,323 of 4,758 recorded shapes matched bit for bit
   (ours 8,672: the library keeps colliders under inactive conditionals and on owners vanilla leaves off, and has no
   triggers); 0 order-equal, so no mass round yet.
+- Pose check (car_live `pose_check`, staged carbodies.json via `RSF_CARBODIES_JSON`; per kind [equal, differ, no
+  truth], run out/car-sim/carbody-live2): flags all equal (box 2475, sphere 326, capsule 1769); pose 15/2460 box,
+  0 sphere/capsule; geom box 207/2268, sphere 84/242, capsule 511/1258; meshes (140) no truth. The diffs are ulps:
+  a vector's shapes were attached at the car's spawn pose, ours are computed at the vector's (settled) pose, so
+  vectors can't settle pose or lossyScale geometry. TODO(exact): oracle against the history capture's init/parent
+  lines with the car transform at that moment (CarShapesTap logs only the actor gpose).
+
+### (d) attach history (CarShapesTap `RSF_TAP_CAR_SHAPES_HISTORY=1`, out/car-sim/hist/{hurt-crude,hurt-load})
+
+- Instantiate: the car prefab's enabled colliders on active GameObjects, `GetComponentsInChildren<Collider>(true)`
+  order (tap ` gc <i>`), triggers included, WheelColliders never on the actor. SetParent into the car appends the
+  child hierarchy's colliders in its gc order; a conditional going inactive detaches by `replaceWithLast`; active appends.
+- A load parents children before the car's ServerInit, in file order; PostServerLoad drops a camper's
+  heatSource/comfortSource triggers.
+- AddMass (BaseModularVehicle.cs:417): `local = InverseTransformPoint(module.position)`, `n = T+m`,
+  `real = real*(T/n) + (local+com)*(m/n)` per lane in f32; then SetMass, then SetCOM `Scale(real, GetCOMMultiplier())`.
+  Init (chassis 440d4000) reproduces bit for bit; cockpit/tank differ by ulps in y/z because `local` is the module's
+  world position read back through the car's (tilted) transform, not the socket offset.
+- Truth: tools/truth CarBodyDump → carbodies.json (66 prefabs; staged out/truth-stage/fix-car-sim/, needs install).
+- Live: rsf-server vehicle/car_body_live.rs — `create` at engine::server_init (mass, car's + parented colliders,
+  InitShared AddMass), `attach` on children::parenting::set_parent and attached_modules::added (+ AddMass).
+  TODO(exact) list at its head: integration (pose), hurt/heat trigger toggles, detach/RemoveMass, convex mesh
+  (2module_fuel_tank), IsGrounded (WheelCollider) in the COM multiplier, child order (net id vs parenting order).
 
 ## Files read
 
@@ -366,6 +389,8 @@ vanilla-only, common order prefix, and one mass round in our order (full matches
 Steps 1–3c done (pushes 2–5). Capture: scratchpad car-sim/capture.sh under `locked.sh vanilla` (clone
 rust-builds/26139947-car-sim, port 29560, TAP_BIN out/car-sim/tap-bin); hurt-load needs the private save + .map in
 out/car-sim/veh26r6 (tap-run copies both). Regenerate tomls with `probes-gen --fns` in the HEAD toml's fn order.
-- Claim ModularCar.ModuleHurt / BaseVehicleModule.Hurt after step d2 (a live `Car::body`).
-- Step d2: integration, then WheelCollider. Live servers: `Car::body` is set only by vectors (TODO(exact)).
+- Claim ModularCar.ModuleHurt / BaseVehicleModule.Hurt once car_body_live's TODO(exact)s close (§ d2 (d)): a live
+  body exists now, but its pose is the transform's (no integration), convex hulls and trigger toggles are missing.
+- Step d2 rest: install carbodies.json; car integration (CarPhysics FixedUpdate → body2world), then WheelCollider
+  (IsGrounded); detach/RemoveMass with a captured detach order; cooked convex hull for 2module_fuel_tank.
 - Gotcha: never overwrite shared out/regress/<entry> or truth inputs in place before your push lands.

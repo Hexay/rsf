@@ -194,8 +194,10 @@ pub fn rows(dir: &Path, ratio: f64, min: usize, names: &Names) -> Result<Vec<Row
     let entry = dir.parent().ok_or("run dir has no entry dir")?;
     let pairs = Pairs::load(&dir.join("idmap.json"), &entry.join("window.sav"))?;
     let mut prefab = HashMap::new();
-    let van = counts(&entry.join("tap.jsonl"), (start, end), &van_conns, &|id| pairs.ours(id).map(|_| id), names, &mut prefab)?;
-    let ours = counts(&dir.join("ours.jsonl"), (oo, oo + (end - start)), &ours_conns, &|id| pairs.vanilla(id), names, &mut HashMap::new())?;
+    let tap = entry.join("tap.jsonl");
+    let warp = crate::warp::Warp::of_capture(&tap)?;
+    let van = counts(&tap, (start, end), &|t| warp.at(t), &van_conns, &|id| pairs.ours(id).map(|_| id), names, &mut prefab)?;
+    let ours = counts(&dir.join("ours.jsonl"), (oo, oo + (end - start)), &|t| t, &ours_conns, &|id| pairs.vanilla(id), names, &mut HashMap::new())?;
     let keys: HashSet<&(u64, String)> = van.keys().chain(ours.keys()).collect();
     let mut out: Vec<Row> = keys
         .into_iter()
@@ -214,10 +216,12 @@ pub fn rows(dir: &Path, ratio: f64, min: usize, names: &Names) -> Result<Vec<Row
     Ok(out)
 }
 
-/// Deliveries per (vanilla id, message key) with `t` in `span`, to `conns` only; `id` maps a side's net id to vanilla's.
+/// Deliveries per (vanilla id, message key) with `clock(t)` in `span`, to `conns` only; `id` maps a side's net id
+/// to vanilla's. Vanilla's `clock` is its warp: report.json's window is on warped time, the tap's stamps on wall.
 fn counts(
     path: &Path,
     (from, to): (f64, f64),
+    clock: &dyn Fn(f64) -> f64,
     conns: &HashSet<u64>,
     id: &dyn Fn(u64) -> Option<u64>,
     names: &Names,
@@ -232,7 +236,8 @@ fn counts(
         let Ok(p) = Packet::decode(Direction::ServerToClient, &r.raw) else { continue };
         let Some((raw_id, key)) = subject(&p, names, prefab) else { continue };
         let n = if r.conns.is_empty() { usize::from(conns.contains(&r.conn)) } else { r.conns.iter().filter(|c| conns.contains(c)).count() };
-        if n == 0 || r.t < from || r.t > to {
+        let t = clock(r.t);
+        if n == 0 || t < from || t > to {
             continue;
         }
         if let Some(v) = id(raw_id) {

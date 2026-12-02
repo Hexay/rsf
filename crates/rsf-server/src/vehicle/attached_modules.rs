@@ -24,9 +24,13 @@ pub fn added(world: &mut World, car: Entity, module: Entity) {
         return;
     }
     let Some(mut inv) = world.get_mut::<ModularInventory>(car) else { return };
-    if !inv.attached.contains(&module) {
-        inv.attached.push(module);
+    if inv.attached.contains(&module) {
+        return;
     }
+    inv.attached.push(module);
+    // a load's modules were restored parented: their shapes join here if the car's creation didn't see them
+    super::car_body_live::attach(world, car, module);
+    super::car_body_live::change_mass(world, car, module, true);
 }
 
 /// `AttachedModuleEntities`: the added modules still parented to `car`.

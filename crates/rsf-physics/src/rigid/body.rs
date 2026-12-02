@@ -30,6 +30,8 @@ pub struct Body {
     pub owners: Vec<Vec<u32>>,
     /// Shapes a deactivated conditional took off the actor, `(shape words, owner words)` (`attach_conditional_shapes`).
     pub detached: Vec<(Vec<u32>, Vec<u32>)>,
+    /// Unity's stored `centerOfMass` (native Rigidbody +0x88) once assigned; `None` while automatic (+0xba).
+    pub unity_com: Option<Vec3>,
 }
 
 const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
@@ -37,7 +39,7 @@ const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
 impl Default for Body {
     fn default() -> Self {
         let z = Vec3::ZERO;
-        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, owners: Vec::new(), detached: Vec::new() }
+        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, owners: Vec::new(), detached: Vec::new(), unity_com: None }
     }
 }
 
@@ -107,11 +109,16 @@ impl Body {
     /// (getMass(), &com, false)` over the shapes (mass.rs), else (no non-trigger shape) tensor (1,1,1) in an
     /// identity frame.
     pub fn update_mass_distribution(&mut self) -> Result<(), String> {
+        self.update_mass_distribution_com(Some(self.cmass.p))
+    }
+
+    /// 0x15c2aa0 with Unity's explicit centre of mass, `None` while it is automatic (PhysX's from the shapes; with no
+    /// computing shape the origin).
+    pub fn update_mass_distribution_com(&mut self, com: Option<Vec3>) -> Result<(), String> {
         let shapes = shape_list(&self.shapes).map_err(|t| format!("setMassAndUpdateInertia: geometry type {t} not ported"))?;
-        let com = self.cmass.p;
         if !super::mass::computes(&shapes) {
             self.set_mass_space_inertia_tensor(Vec3::ONE);
-            self.set_cmass_local_pose(Pose { q: Quat::IDENTITY, p: com });
+            self.set_cmass_local_pose(Pose { q: Quat::IDENTITY, p: com.unwrap_or(Vec3::ZERO) });
             return Ok(());
         }
         let g = self.global_pose();
@@ -120,7 +127,7 @@ impl Body {
             let bounds = super::bounds::actor_world_bounds(g.q, g.p, local, 1.01).ok_or("getWorldBounds: a shape has no bounds")?;
             Ok(super::mass_aabb::Actor { bounds, q: g.q, p: g.p })
         };
-        let (m, diag, q, p) = super::mass::set_mass_and_update_inertia(&shapes, self.physx_mass(), Some(com), actor)?;
+        let (m, diag, q, p) = super::mass::set_mass_and_update_inertia(&shapes, self.physx_mass(), com, actor)?;
         self.set_mass(m);
         self.set_mass_space_inertia_tensor(diag);
         self.set_cmass_local_pose(Pose { q, p });
