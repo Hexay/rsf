@@ -167,13 +167,18 @@ namespace Rsf.Tap
             return parts.Count == 0 ? "." : string.Join("/", parts);
         }
 
+        private static void V(StringBuilder sb, Vector3 v) => sb.Append(' ').Append(B(v.x)).Append(' ').Append(B(v.y)).Append(' ').Append(B(v.z));
+
+        private static void Q(StringBuilder sb, Quaternion q) =>
+            sb.Append(' ').Append(B(q.x)).Append(' ').Append(B(q.y)).Append(' ').Append(B(q.z)).Append(' ').Append(B(q.w));
+
         private static void Dump(ModularCar car, string tag)
         {
             var rb = car.GetComponent<Rigidbody>();
             var actor = rb == null ? 0 : PxIds.Actor(rb);
             var id = car.net?.ID.Value ?? 0;
             var head = new StringBuilder(256).Append(tag).Append(' ').Append(id.ToString(CultureInfo.InvariantCulture))
-                .Append(" frame ").Append(Time.frameCount);
+                .Append(" frame ").Append(Time.frameCount).Append(" prefab ").Append(car.PrefabName);
             if (actor == 0) { _out.WriteLine(head.Append(" actor -")); return; }
             var cols = new Dictionary<long, Collider>();
             var order = new Dictionary<long, int>();
@@ -195,6 +200,32 @@ namespace Rsf.Tap
                         .Append(" layer ").Append(c.gameObject.layer).Append(" rb ").Append(c.attachedRigidbody == rb ? 1 : 0)
                         .Append(" gc ").Append(order[PxIds.P(s + 16)]);
                 else body.Append(" col ? ").Append(PxIds.P(s + 16).ToString("x"));
+                if (c != null)
+                {
+                    var owner = c.GetComponentInParent<BaseEntity>();
+                    var ot = owner != null ? owner.transform : c.transform;
+                    body.Append(" owner ").Append(owner != null ? owner.PrefabName : "-").Append(' ')
+                        .Append((owner?.net?.ID.Value ?? 0).ToString(CultureInfo.InvariantCulture));
+                    // the collider's index among its owner's own colliders: truth carbodies.json's order
+                    var mine = owner == null ? new Collider[0] : System.Array.FindAll(owner.GetComponentsInChildren<Collider>(true),
+                        x => x.GetComponentInParent<BaseEntity>() == owner);
+                    body.Append(" oi ").Append(System.Array.IndexOf(mine, c));
+                    body.Append(" lossy");
+                    V(body, c.transform.lossyScale);
+                    body.Append(" olocal");
+                    V(body, ot.localPosition);
+                    Q(body, ot.localRotation);
+                    // every transform from below the car down to the owner, root first: a nested owner's frame
+                    var up = new List<Transform>();
+                    for (var x = ot; x != null && x != car.transform; x = x.parent) up.Add(x);
+                    up.Reverse();
+                    body.Append(" ochain ").Append(up.Count);
+                    foreach (var x in up)
+                    {
+                        V(body, x.localPosition);
+                        Q(body, x.localRotation);
+                    }
+                }
                 body.Append(" pose");
                 Sret(body, s, 0xa0, 7);
                 body.Append(" geom");
@@ -205,7 +236,10 @@ namespace Rsf.Tap
             }
             head.Append(" nb ").Append(nb).Append(" mass ").Append(B(rb.mass)).Append(" com ").Append(B(rb.centerOfMass.x)).Append(' ')
                 .Append(B(rb.centerOfMass.y)).Append(' ').Append(B(rb.centerOfMass.z)).Append(" it ").Append(B(rb.inertiaTensor.x))
-                .Append(' ').Append(B(rb.inertiaTensor.y)).Append(' ').Append(B(rb.inertiaTensor.z)).Append(" gpose");
+                .Append(' ').Append(B(rb.inertiaTensor.y)).Append(' ').Append(B(rb.inertiaTensor.z)).Append(" tf");
+            V(head, car.transform.position);
+            Q(head, car.transform.rotation);
+            head.Append(" gpose");
             Sret(head, actor, 0x98, 7);
             head.Append(" cmass");
             Sret(head, actor, 0xe0, 7);

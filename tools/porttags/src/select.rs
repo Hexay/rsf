@@ -3,7 +3,7 @@
 //! whose `out/regress/<e>/coverage.json` reached that tag; one in another fn selects by the port
 //! fns it reaches (`graph.rs`); one outside fns by all of the file's tags. Anything else the replay
 //! binary is built from (other crates it links, tools/replay, data/, Cargo.lock) selects
-//! everything, except tooling-only data (`TOOLS_ONLY`, a vector dir's `known.txt`). Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
+//! everything, except tooling-only data (`TOOLS_ONLY`, `REPLAY_UNREAD`, a vector dir's `known.txt`). Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
 //! With `--vectors <status>`: `VECTORS` (no regress) when every changed tag passes its vectors
 //! (`vectors.rs`) and no entry toml changed.
 
@@ -17,6 +17,8 @@ const STORE: &str = "out/regress";
 const SERVER_SRC: &str = "crates/rsf-server/src/";
 const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
 const TOOLS_ONLY: &[&str] = &[crate::pins::MAP, "data/systems.toml", crate::census::UNOBSERVABLE];
+/// data/ paths no replay opens (its header has the proof); also left out of the regress cache key.
+pub const REPLAY_UNREAD: &str = "data/replay-unread.txt";
 /// Library code of linked crates that regress replays never run (guard: tests::bot_driver_unreached).
 pub const UNREACHED: &[&str] = &["crates/rsf-client/src/bot/"];
 
@@ -126,7 +128,7 @@ pub fn is_test(path: &str) -> bool {
 }
 
 /// Other crates' binaries, examples and benches: built beside the replay, never linked into it.
-fn outside_replay(path: &str) -> bool {
+pub fn outside_replay(path: &str) -> bool {
     let target = ["/src/bin/", "/examples/", "/benches/"].iter().any(|d| path.contains(d)) || path.ends_with("/src/main.rs");
     (target && !path.starts_with("tools/replay/")) || UNREACHED.iter().any(|p| path.starts_with(p))
 }
@@ -135,6 +137,15 @@ fn outside_replay(path: &str) -> bool {
 /// `data/vectors` files still select everything (no proof the replay never reads them).
 fn bench_known(path: &str) -> bool {
     path.starts_with("data/vectors/") && path.ends_with("/known.txt")
+}
+
+/// The data/ paths `REPLAY_UNREAD` lists (none when it's absent).
+pub fn replay_unread() -> Result<Vec<String>, String> {
+    match std::fs::read_to_string(REPLAY_UNREAD) {
+        Ok(t) => Ok(t.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_owned).collect()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(format!("{REPLAY_UNREAD}: {e}")),
+    }
 }
 
 fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
@@ -154,7 +165,7 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
             }
             Err(r) => sel.all(r),
         }
-    } else if TOOLS_ONLY.contains(&path) || bench_known(path) {
+    } else if TOOLS_ONLY.contains(&path) || bench_known(path) || replay_unread()?.iter().any(|u| path.starts_with(u.as_str())) {
         sel.why.push(format!("{path}: tooling data, no replay reads it"));
     } else if path.starts_with("data/") || ROOT_ALL.contains(&path) || path.starts_with(".cargo/") {
         sel.all(format!("{path} changed"));

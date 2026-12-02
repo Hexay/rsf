@@ -103,10 +103,11 @@ check "ab-needed: no tags skips" 0 test "$(ab '')" = "skip: the diff reaches no 
 check "ab-needed: skip exits 3" 3 env STUB=A.New PORTTAGS="$d/pt" bash -c "cd '$d' && tools/ab-needed.sh $cb HEAD"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
-cp "$wt/tools/replay-at.sh" "$d/tools/"
+cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$d/tools/"
 cat >"$d/tools/locked.sh" <<'EOF'
 #!/usr/bin/env bash
 echo "start $(date +%s.%N) $PWD" >>"$STAMPS"; sleep 3; mkdir -p target/sim; echo bin >target/sim/replay; chmod +x target/sim/replay
+echo so >target/sim/libsteam_api.so
 echo "end $(date +%s.%N)" >>"$STAMPS"
 EOF
 chmod +x "$d/tools/locked.sh"
@@ -297,4 +298,5 @@ check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/lock-order-test.sh"
 . "$wt/tools/gate-class-test.sh"
+check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
 exit $bad

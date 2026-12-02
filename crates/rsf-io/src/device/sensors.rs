@@ -104,7 +104,7 @@ pub fn notify(io: &mut Io, pos: [f32; 3], value: i32) {
     let hits: Vec<u64> = io
         .nodes
         .values()
-        .filter(|n| !n.destroyed && n.has(RESERVED8))
+        .filter(|n| filter_out_sensors(n))
         .filter_map(|n| match &n.kind {
             Kind::Device(Device::Seismic(s)) => {
                 let d2: f32 = (0..3).map(|k| (pos[k] - n.pos[k]) * (pos[k] - n.pos[k])).sum();
@@ -117,6 +117,12 @@ pub fn notify(io: &mut Io, pos: [f32; 3], value: i32) {
     for id in hits {
         set_vibration_level(io, id, value);
     }
+}
+
+/// port: SeismicSensor.FilterOutSensors — a live sensor with `Reserved8` (powered); the kind
+/// check is `notify`'s match.
+fn filter_out_sensors(n: &crate::node::Node) -> bool {
+    !n.destroyed && n.has(RESERVED8)
 }
 
 /// port: SeismicSensor.UpdateHasPower

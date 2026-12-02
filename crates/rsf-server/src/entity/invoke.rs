@@ -97,6 +97,8 @@ pub enum Invoke {
     ForceUpdateOutputs,
     /// `TrainSignal.RefreshLightState` off lockstep (`vehicle::engine::train_signal`)
     TrainSignalRefresh,
+    /// `BaseEntity.ForceUpdateTriggersAction` (`entity::force_triggers`)
+    ForceUpdateTriggers,
 }
 
 impl Invoke {

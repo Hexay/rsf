@@ -16,12 +16,12 @@ namespace Rsf.Truth
     /// </summary>
     internal static class TrainDump
     {
-        private static string Bits(float v) => ((uint)BitConverter.SingleToInt32Bits(v)).ToString("x8");
+        internal static string Bits(float v) => ((uint)BitConverter.SingleToInt32Bits(v)).ToString("x8");
 
-        private static List<object> V(Vector3 v) => new List<object> { Bits(v.x), Bits(v.y), Bits(v.z) };
+        internal static List<object> V(Vector3 v) => new List<object> { Bits(v.x), Bits(v.y), Bits(v.z) };
 
         /// <summary>Local poses root first: <c>[px, py, pz, qx, qy, qz, qw, sx, sy, sz]</c>.</summary>
-        private static List<object> Chain(Transform t)
+        internal static List<object> Chain(Transform t)
         {
             var l = new List<object>();
             for (; t != null; t = t.parent)
@@ -85,7 +85,7 @@ namespace Rsf.Truth
             o.Write($"trains.{World.Size}.{World.Seed}.json", root, list.Count);
         }
 
-        private static SortedDictionary<string, object> Data(WorldSplineData d)
+        internal static SortedDictionary<string, object> Data(WorldSplineData d)
         {
             var rec = Out.Obj();
             rec["length"] = Bits(d.Length);

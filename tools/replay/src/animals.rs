@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use capdiff::names::Names;
 use capdiff::session::Pkt;
-use rsf_net::{Direction, NetReader, Packet};
+use rsf_net::{Direction, NetReader, Packet, TickStream};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::{PlayerAttack, PlayerProjectileAttack};
 use serde::Serialize;
@@ -16,7 +16,7 @@ use crate::regroups::{self, Regroup};
 
 #[path = "animals_classify.rs"]
 mod classify;
-use classify::{BITE_MONTAGE_WINDOW, is_explosion, is_trigger_impact};
+use classify::{BITE_MONTAGE_WINDOW, IMMORTAL_BITE_REACH, bites_without_montage, is_explosion, is_trigger_impact};
 pub use classify::species_bite;
 
 #[cfg(test)]
@@ -186,6 +186,19 @@ fn nearest(seen: &HashMap<u64, Seen>, p: [f32; 3], not: u64, range: f32) -> Opti
         .map(|(&u, _)| u)
 }
 
+/// A god player's bite: the nearest montage-less biter (wolf) within reach of the player's last
+/// tick, else the last montage's animal. Other animals in reach are no biters (social-relationships-s2:
+/// a calf), and a far montage still stands alone (deaths-npchits-s14 51.2 s: a real bite).
+fn immortal_biter(seen: &HashMap<u64, Seen>, names: &Names, montage: Option<(f64, u64)>, own: Option<[f32; 3]>) -> Option<u64> {
+    let wolf = own.and_then(|own| {
+        seen.iter()
+            .filter(|(_, s)| s.observed && bites_without_montage(&names.get(s.prefab)) && dist(s.pos, own) <= IMMORTAL_BITE_REACH)
+            .min_by(|a, b| dist(a.1.pos, own).total_cmp(&dist(b.1.pos, own)).then(a.0.cmp(b.0)))
+            .map(|(&u, _)| u)
+    });
+    wolf.or(montage.map(|m| m.1))
+}
+
 pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let own = plan.session.own_id;
     let t0 = life.finish_loading;
@@ -206,10 +219,18 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let mut immortal_bites = Vec::new();
     let mut trigger_hits: Vec<f64> = Vec::new();
     let users = capdiff::session::users(&plan.session.packets);
+    let mut ticks = TickStream::default();
+    let mut own_pos: Option<[f32; 3]> = None;
     for p in &plan.session.packets {
         let Some(packet) = p.packet()else { continue };
         if p.dir == Direction::ClientToServer {
-            if let Packet::RpcMessage(r) = packet
+            if let Packet::Tick(body) = packet {
+                let mut raw = vec![rsf_net::MessageType::Tick.wire()];
+                raw.extend_from_slice(body);
+                if let Ok(t) = ticks.decode(&raw) {
+                    own_pos = Some([t.position.x, t.position.y, t.position.z]);
+                }
+            } else if let Packet::RpcMessage(r) = packet
                 && let Some(hit) = hit_id(&names.get(r.name_id), &r.args)
             {
                 client_attacked.insert(hit, p.t);
@@ -288,7 +309,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     && Some(r.entity) == own
                     && p.t - last_explained > SAME_FRAME
                     && bite_in_life(p.t)
-                    && let Some((_, attacker)) = last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW)
+                    && let Some(attacker) = immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos)
                 {
                     // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
                     // still sends TakeDamageHit, right after the biter's montage.

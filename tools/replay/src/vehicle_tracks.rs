@@ -46,6 +46,14 @@ pub struct Track {
     pub stationary: Vec<(f64, bool)>,
 }
 
+/// A not yet tracked entity's [`Track::updates`] and [`Track::impacts`]: vanilla's invoke runs
+/// from ServerInit and a conn can hear it before its snapshot arrives (clocks3-loot-w7's ram at
+/// 0.36 s, snapshot at 0.46 s). Only heard sends: an unheard one is no wire byte, and ours' group
+/// subscription a frame apart from vanilla's turned one into an extra (vehicles2-ramleave). Saved
+/// entities only: a fresh spawn's track starts at its first sighting, after these
+/// (turret-flap-s12's ram, 58.47-59.08 s before 59.15 s).
+type Early = (Vec<f64>, Vec<(f64, String)>);
+
 /// `BaseEntity.Flags.Reserved7`.
 const RESERVED7: i32 = 0x8000;
 
@@ -164,6 +172,8 @@ pub fn tracks(
     let mut parent_of: HashMap<u64, u64> = HashMap::new();
     let mut index: HashMap<u64, usize> = HashMap::new();
     let mut out: Vec<Track> = Vec::new();
+    // A saved entity's heard sends before its first snapshot (clocks3-loot-w7's ram); see `Early`.
+    let mut early: HashMap<u64, Early> = HashMap::new();
     let fl = life.finish_loading;
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
     for p in server {
@@ -198,7 +208,8 @@ pub fn tracks(
                     let at = (fresh && !saved.contains(&uid) && p.t >= fl).then_some(p.t - fl);
                     slot.insert(out.len());
                     let stationary = if pins_stationary(&names.get(n.prefab_id)) { vec![((p.t - fl).max(0.0), still)] } else { Vec::new() };
-                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new(), impacts: Vec::new(), stationary });
+                    let (updates, impacts) = early.remove(&uid).filter(|_| at.is_none()).unwrap_or_default();
+                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates, gun_ticks: Vec::new(), impacts, stationary });
                     continue;
                 }
                 // A child whose spawn snapshot predates its SetParent: its poses are local.
@@ -215,16 +226,25 @@ pub fn tracks(
                 let (pos, rot) = ([e.position.x, e.position.y, e.position.z], [e.rotation.x, e.rotation.y, e.rotation.z]);
                 (e.id, Step { t: p.t - fl, pos, rot, group: None })
             }
-            Some(Packet::RpcMessage(r)) if index.contains_key(&r.entity) && UPDATE_RPCS.iter().any(|n| names.get(r.name_id) == *n) => {
+            Some(Packet::RpcMessage(r)) if UPDATE_RPCS.iter().any(|n| names.get(r.name_id) == *n) => {
                 // Two runs a frame apart are vanilla's invoke catching up after a hitch.
                 if p.t >= fl {
-                    out[index[&r.entity]].updates.push(p.t - fl);
+                    match index.get(&r.entity) {
+                        Some(&i) => out[i].updates.push(p.t - fl),
+                        None if !p.unheard => early.entry(r.entity).or_default().0.push(p.t - fl),
+                        None => {}
+                    }
                 }
                 continue;
             }
-            Some(Packet::RpcMessage(r)) if p.t >= fl && index.contains_key(&r.entity) && names.get(r.name_id) == "signalfromserverex" => {
+            Some(Packet::RpcMessage(r)) if p.t >= fl && names.get(r.name_id) == "signalfromserverex" => {
                 if let Some((PHYS_IMPACT, arg)) = signal_args(&r.args) {
-                    out[index[&r.entity]].impacts.push((p.t - fl, arg.to_owned()));
+                    let impact = (p.t - fl, arg.to_owned());
+                    match index.get(&r.entity) {
+                        Some(&i) => out[i].impacts.push(impact),
+                        None if !p.unheard => early.entry(r.entity).or_default().1.push(impact),
+                        None => {}
+                    }
                 }
                 continue;
             }

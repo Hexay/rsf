@@ -24,6 +24,7 @@ pub mod close_connections;
 pub mod networkable_groups_port;
 pub mod colliders;
 pub mod components_port;
+pub mod force_triggers;
 pub mod entity_tree_port;
 pub mod entity_updates;
 pub mod estimated;

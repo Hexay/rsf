@@ -92,6 +92,42 @@ fn bot_driver_unreached() {
 }
 
 #[test]
+fn replay_unread_data_unnamed() -> Result<(), String> {
+    fn rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                rs_files(&p, out);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                out.push(p);
+            }
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let list = std::fs::read_to_string(root.join(crate::select::REPLAY_UNREAD)).map_err(|e| e.to_string())?;
+    let unread: Vec<&str> = list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+    assert!(!unread.is_empty());
+    let mut files = Vec::new();
+    for dir in crate::deps::replay_closure()? {
+        rs_files(&root.join(dir).join("src"), &mut files);
+    }
+    for f in files {
+        let rel = f.strip_prefix(&root).unwrap_or(&f).to_string_lossy().into_owned();
+        if crate::select::is_test(&rel) || crate::select::outside_replay(&rel) {
+            continue;
+        }
+        let src = std::fs::read_to_string(&f).unwrap_or_default();
+        for (i, l) in src.lines().enumerate().take_while(|(_, l)| l.trim() != "#[cfg(test)]") {
+            let code = l.split("//").next().unwrap_or("");
+            // a dir entry names its path without the trailing slash too
+            let hit = unread.iter().find(|u| code.contains(&format!("\"{}", u.trim_end_matches('/'))));
+            assert!(hit.is_none(), "{rel}:{}: names {} ({}): drop it from the list", i + 1, hit.unwrap_or(&""), crate::select::REPLAY_UNREAD);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn hunks_parse_per_side() {
     let d = "diff --git a/x.rs b/x.rs\n--- a/x.rs\n+++ b/x.rs\n@@ -3,0 +4,2 @@ fn\n+a\n+b\n@@ -10 +12,0 @@\n-c\n\
              diff --git a/old.rs b/new.rs\nsimilarity index 100%\n";

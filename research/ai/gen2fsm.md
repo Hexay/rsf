@@ -252,6 +252,53 @@ Reached and open:
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
 
+## Push 37: vanilla wolf-sense dumps; the senses target at the mark (2026-12-02)
+
+- data/probes-wolfsense.toml (TickTargeting with its memory, UpdateEntityVisibility, IsInAnyRange,
+  TrySetTarget(newTarget), SenseComponent.Hurt, CircleDynamic.OnStateUpdate; wolf2 only) on
+  data/repro/animals.txt. Runs: out/botfarm/gen2fsm/r1-r3; scratch live pins zz-wolfsense-r1..r3
+  (local only, untracked).
+- r1: wolves 28761-63 match vanilla's states within ±0.2 s through 75 s, and their TickTargeting
+  rows hold the same target. 28760's Approach→Charge (Trans_TargetInRange 12 m) is 0.8 s late:
+  ours' CircleDynamic path parts by about 1 m after +15.5 s, so this is pose, not sense. Vanilla's
+  later 12675→12676 switch comes from SenseComponent:743 (focus aggressor on a sheep's hit), not
+  TickTargeting.
+- r2: the window opens on a sense tick that ran after the wolf's Roam entry. 28759 entered Roam at
+  321.006 (ClearTarget), and its 321.048 sense tick set Target 12676 before the mark. The restore
+  seeded the entry's `other` (none), so ours' 28759 acquired one tick (1 s) late. 28760 howled first,
+  and the two wolves swapped Howl/Approach roles. Fix: HerdTap writes `mark_target` [id, lastTargetTime]
+  in each mark rewrite, and `restore::seed_target` prefers it. Takes effect only for new captures;
+  existing entries have no field, so their bytes don't change. r3 (new tap): 4 of 416 rewrites carry a
+  target other than `other` (critter 12666, sheep 12631); aicmp unchanged there.
+- Frame phase: no off-by-one-refresh case seen. r2's 1 s gap is the missing target, not phase.
+- Not done: ai8-roam2's late switch (no capture shows it; its window predates mark_target), a
+  CircleDynamic pose compare (r2's pose rows: 6, too few).
+
+## Push 36: wolf roam restore, god-player wolf bites (2026-12-02)
+
+- ai8-hunt 26289-26291's 8 s-late acquisition was no sight gap. Their restored Roam re-picked a
+  destination (the capture has no `home`) and walked NW while vanilla's went E to its recorded
+  `target`, so they missed the bot's teleport spot. 51188a5e3: `restore::pin_roam_destination`
+  also runs for predators. Live: 26289/26290/26291 now Approach/Charge/Attack within 0.1 s of
+  vanilla through 12 s; aicmp 100 → 152/209 state entries matched.
+- Wolves live then doubled the god player's hits. `replay::animals` gave each lone `TakeDamageHit`
+  to the last `CL_PlayMontage*` animal; Wolf2's `State_Attack` sends none, so the wolves' bites
+  were pinned on a bear 120 m off and stayed when `rsf.ai.live` dropped the wolves' pins.
+  b033626b4 attributes the bite to a wolf within 6 m of the player's last tick, else the montage
+  animal (`immortal_biter`). An any-animal rule took calf hits (social-relationships-s2); dropping
+  far-montage bites lost a real one (deaths-npchits-s14). A/B vs a46e44939: 3 DIFF of 232, all PASS.
+- Still opted out (live, bin b033626b4): ai8-hunt 11 differ / 33 state≠ (gate 9/29).
+  26288's Bark is 3.5 s early (26128 class), and its earlier Attack on 12713 adds two
+  `client_setjustattacked`. ai8-roam2 42 (gate 22): 26290/26291 Approach 12639 on time, then Charge
+  the bot 7.5 s late (vanilla switches its target 12639 → 31210 at 83.9 s). ai5-roam-warm 23 (21) and
+  ai10-critters 60 (57) are unchanged. All of these are target switches, the vanilla SenseComponent
+  dump's job (§ 26128 rows).
+- fix-subs' single-conn rows (vanilla destroys or stops the animal, ours moves it on): ai12-hunt
+  bear 28866 and boar 28891, ai9-bears bear 26111, ai8-hunt bear 26204, ai8-herd boar 26222.
+  Bears and boars run pinned. In ai8-hunt, ours' AntiHack rejects the bot's shots on the bear
+  ("pistolbullet on bear 2.64 m > 2 m"), so vanilla kills it and ours does not: a pinned pose
+  versus projectile check, not targeting. Not traced further.
+
 ## Push 35: Wolf2's reached bodies closed; wolves live by default (2026-12-01)
 
 - `rsf.wolf.live` defaults on (convars.rs `wolf_off`; `+rsf.wolf.live 0` pins wolves).
