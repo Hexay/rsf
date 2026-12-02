@@ -11,7 +11,7 @@ refs=("$@"); [ ${#refs[@]} -gt 0 ] || refs=(master ballista)
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 # merges jump the build/gate queues and stay local: the warm local target beats a remote slot (tools/locked.sh)
-export LOCK_PRIO=1 REMOTE_SLOTS=0
+export LOCK_PRIO=1 REMOTE_SLOTS=0 RSF_LTO=thin
 # fixgate builds and regresses in one call, so builds yield for the whole merge
 mkdir -p out/regress && : >"out/regress/.merge-pending.$$" && : >"out/regress/.merge-building.$$" &&
   trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
