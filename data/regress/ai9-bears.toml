@@ -28,23 +28,25 @@ max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 32
+max_state_diffs = 28
 absent = [
     "rpc onprojectileattack missing destroy bear @ -: -",
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range",
-]
-causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc clproject extra rpc client_setjustattacked @ pistol_revolver.entity: -",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
+    "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
+]
+causes = [
     "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic1 @ -: -",
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic2 @ -: -",
-    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic3 @ -: -",
     "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic4 @ -: -",
-    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
-    "rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
-    "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
+    "rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
 ]

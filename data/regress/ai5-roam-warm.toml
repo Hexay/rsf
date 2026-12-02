@@ -9,7 +9,6 @@ moderators = [76561190000000000]
 console = false
 live_animals = true
 frame_grid = true
-# wolves pinned: live, state≠ 21 → 23 (research/ai/gen2fsm.md § Push 35)
 server = ["+rsf.wolf.live 0"]
 
 [files]
