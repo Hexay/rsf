@@ -60,6 +60,13 @@ impl FileFns {
         self.items.iter().filter(|i| i.1.0 <= line && line <= i.1.1).min_by_key(|i| i.1.1 - i.1.0).map(|i| i.0.as_str())
     }
 
+    /// Every named item or field holding `line`, innermost first (a field, then its struct).
+    pub fn items_at(&self, line: usize) -> Vec<&str> {
+        let mut v: Vec<_> = self.items.iter().filter(|i| i.1.0 <= line && line <= i.1.1).collect();
+        v.sort_by_key(|i| i.1.1 - i.1.0);
+        v.into_iter().map(|i| i.0.as_str()).collect()
+    }
+
     pub fn hit_tags(&self) -> impl Iterator<Item = &str> {
         self.fns.iter().filter_map(FnItem::hit_tag)
     }

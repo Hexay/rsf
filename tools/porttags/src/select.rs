@@ -175,7 +175,7 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
     }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {
         sel.entries.insert(e.to_owned());
-    } else if path.starts_with(SERVER_SRC) && path.ends_with(".rs") {
+    } else if graph::SRCS.iter().any(|s| path.starts_with(&format!("{s}/"))) && path.ends_with(".rs") {
         return map_hunks(sel, path, rev, ranges, whole);
     } else if path.starts_with(io::DEVICE) && path.ends_with(".rs") {
         match io::tags(path, rev, ranges, whole) {
@@ -194,6 +194,12 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
         sel.all(format!("{path}: the replay binary links it, no port coverage"));
     }
     Ok(())
+}
+
+/// What a method's impl self type `o` reaches: through `path`'s own type, else every fn naming any `o`.
+fn owner_reach(g: &graph::Graph, o: &str, path: &str) -> BTreeSet<String> {
+    let t = g.up(o, path);
+    if t.is_empty() { g.up_any(o) } else { t }
 }
 
 fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
@@ -222,7 +228,7 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             } else if let Some(f) = ff.enclosing(line, |_| true) {
                 helpers.insert(f.lines, f.clone());
             } else if let Some(i) = ff.item(line) {
-                items.insert(i.to_owned());
+                items.insert((i.to_owned(), ff.items_at(line).into_iter().map(str::to_owned).collect::<Vec<_>>()));
             } else {
                 outside = true;
             }
@@ -233,13 +239,14 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
         sel.reach(path, &format!("fn {}", f.ident), |g| {
             let t = g.reach(f, path);
             match &f.owner {
-                Some(o) if t.is_empty() => g.up(o, path),
+                Some(o) if t.is_empty() => owner_reach(g, o, path),
                 _ => t,
             }
         })?;
     }
-    for i in &items {
-        sel.reach(path, i, |g| g.up(i, path))?;
+    for (i, chain) in &items {
+        // a field whose name is too common to resolve (`first`) moves what its struct reaches
+        sel.reach(path, i, |g| chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default())?;
     }
     if outside {
         let tags: Vec<String> = ff.hit_tags().map(str::to_owned).collect();
@@ -247,12 +254,15 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             // a use line, impl header or attribute moves only the file's own fns and items
             for f in ff.fns.iter().filter(|f| !ff.inert(f.sig_line)) {
                 sel.reach(path, &format!("outside fns, so fn {}", f.ident), |g| match &f.owner {
-                    Some(o) => g.reach(f, path).into_iter().chain(g.up(o, path)).collect(),
+                    Some(o) => g.reach(f, path).into_iter().chain(owner_reach(g, o, path)).collect(),
                     None => g.reach(f, path),
                 })?;
             }
-            for (i, _) in &ff.items {
-                sel.reach(path, &format!("outside fns, so {i}"), |g| g.up(i, path))?;
+            for (i, (a, _)) in &ff.items {
+                let chain = ff.items_at(*a);
+                sel.reach(path, &format!("outside fns, so {i}"), |g| {
+                    chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default()
+                })?;
             }
             if ff.fns.is_empty() && ff.items.is_empty() {
                 sel.all(format!("{path}: an item outside fns changed, no fns or items in the file"));
