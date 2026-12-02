@@ -277,8 +277,7 @@ pub fn teleport_unrouted(world: &mut World, e: Entity, to: crate::math::Vec3) {
     }
     move_to(world, e, to.into(), now);
     super::player_grid::move_player(world, e);
-    crate::parent::trigger::force_update(world, e);
-    crate::vehicle::hurt::force_update(world, e);
+    super::force_triggers::force_update_triggers(world, e, true, true, true);
     force(world, e, ForceRpc::PositionTo, to.into());
 }
 

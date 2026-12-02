@@ -47,6 +47,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::AttachWeapons => Some(crate::vehicle::mounted_weapon::ATTACH),
         Invoke::MountedWeaponUpdateClient => Some(crate::vehicle::mounted_weapon::UPDATE_CLIENT),
         Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),
+        Invoke::ForceUpdateTriggers => Some(super::force_triggers::ACTION),
         _ => None,
     }
 }
