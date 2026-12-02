@@ -149,6 +149,7 @@ impl Ls {
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.TickFrailty — InitFrailty's (restore.rs) and the needs
     /// queue's (mod.rs `tick_frailty`), on the brain's agent and roam.
+    #[crate::probe::hit]
     pub fn tick_frailty(&mut self) {
         let cv = self.cv();
         let (o, mut env) = self.owner();
