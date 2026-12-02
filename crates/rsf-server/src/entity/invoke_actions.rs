@@ -55,6 +55,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         m if super::invoke_lockstep::is_kill(m) => super::kill::kill(world, e),
         super::invoke_lockstep::IDLE_DESTROY => super::world_item::idle_destroy(world, e),
         super::invoke_lockstep::REMOVE_CORPSE => crate::combat::corpse::remove_corpse(world, e),
+        super::force_triggers::ACTION => super::force_triggers::action(world, e),
         super::invoke_lockstep::DROP_REMOVE_ME => crate::combat::drop_loot::remove_me(world, e),
         super::invoke_lockstep::STOP_BONUS_GAME => crate::gather::tree::stop_bonus_game(world, e),
         super::invoke_lockstep::RESPAWN_BONUS => crate::gather::ore::respawn_bonus(world, e),

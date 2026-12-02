@@ -76,6 +76,7 @@ pub fn from_bytes(bytes: &[u8], seed: u32) -> Result<WorldInfo, Error> {
         prefabs,
         paths,
         height,
+        valid_bounds: None,
     })
 }
 

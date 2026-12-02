@@ -5,6 +5,7 @@ use rsf_proto::generated::protobuf::BasePlayer;
 use rsf_server::combat::state::CombatState;
 use rsf_server::determinism::start::{self, StartFrame};
 use rsf_server::entity::player_lookup::{can_suicide, mark_suicide};
+use rsf_server::entity::attack::{AttackCooldown, calculate_cooldown_time, has_attack_cooldown, start_attack_cooldown};
 use rsf_server::entity::networkable_port::get_network_time;
 use rsf_server::entity::save::SaveInfo;
 use rsf_server::persist::player_disk::LoadedTimers;
@@ -72,6 +73,18 @@ fn network_time_is_time_time() {
     let mut w = lockstep();
     let e = w.spawn_empty().id();
     assert_eq!(get_network_time(&w, e), (40.0 * DT) as f32);
+}
+
+/// `nextAttackTime` runs on `Time.time` for every owner (was the sim clock off NPC brains).
+#[test]
+fn attack_cooldown_is_time_time() {
+    let mut w = lockstep();
+    let weapon = w.spawn_empty().id();
+    start_attack_cooldown(&mut w, weapon, None, 1.0);
+    let now = (40.0 * DT) as f32;
+    let want = calculate_cooldown_time(f32::NEG_INFINITY, 1.0, now, 0.1, DT as f32);
+    assert_eq!(w.get::<AttackCooldown>(weapon).unwrap().next_attack_time, want);
+    assert!(has_attack_cooldown(&w, weapon));
 }
 
 /// A save-loaded team (`teamStartTime` unsaved) reports vanilla's first `teamLifetime` on the send

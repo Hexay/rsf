@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
 
 [expect]
-max_differ = 23
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -111,6 +111,8 @@ absent = [
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra update @ player: player hurt: # type # health # [player #]",
     "rpc milkcow extra rpc signalfromserverex @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc milkcow extra rpc signalfromserverex @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy sheep @ -: -",
@@ -122,9 +124,7 @@ causes = [
     "rpc dodemolish missing rpc client_resetline @ woodbox_deployed: DoDemolish rejected: CanDemolish",
     'rpc doplace extra effect experiment-start @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
-    "rpc milkcow extra rpc signalfromserverex @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
-    "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc rpc_cancelpendingwire missing update @ pipetool.entity: -",
     "rpc rpc_pickupstart missing rpc client_resetline @ woodbox_deployed: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",

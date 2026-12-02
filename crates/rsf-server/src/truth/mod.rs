@@ -67,13 +67,22 @@ pub mod talking_fields;
 pub mod terrain;
 pub mod trains;
 pub mod usernames;
+pub mod world_splines;
 pub mod vehicle;
 pub mod attack_heli;
 pub mod vehicle_engine;
 pub mod vehicle_spawners;
 pub mod vehicle_parts;
 pub mod weapon;
+pub mod wear;
 pub mod world_bounds;
+pub mod color_swap;
+pub mod convex_hulls;
+pub mod env_volumes;
+pub mod spawn_points;
+pub mod field_poses;
+pub mod clothing_movement;
+pub mod prefab_base;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -202,6 +211,12 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read(livestock_species::FILE) {
         truth.prefabs.livestock_species = livestock_species::from_json(&text)?;
     }
+    if let Ok(text) = read(prefab_comps::FILE) {
+        truth.prefabs.comps = prefab_comps::PrefabCompTable::from_json(&text)?.into();
+    }
+    if let Ok(text) = read(prefab_attributes::FILE) {
+        truth.prefabs.attributes = prefab_attributes::PrefabAttributes::from_json(&text)?.into();
+    }
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;
     }
@@ -213,6 +228,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     if let Ok(text) = read(vehicle_spawners::FILE) {
         truth.vehicle_spawners = vehicle_spawners::VehicleSpawners::from_json(&text, &truth.prefabs)?;
+    }
+    if let Ok(text) = read(world_splines::FILE) {
+        world_splines::apply(&text, &mut truth.prefabs)?;
     }
     Ok(truth)
 }

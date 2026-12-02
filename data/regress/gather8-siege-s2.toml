@@ -26,16 +26,17 @@ console = false
 "window.sav" = "7d3fe1a82ff0e7f4de1c1c92a5183d9420bf3fc6d8ac7c19c7f8cbe614b42013"
 
 [expect]
-max_differ = 25
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1531
 max_state_diffs = 63
-absent = []
-causes = [
-    "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
+absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy frog @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

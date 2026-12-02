@@ -67,6 +67,18 @@ pub struct Components {
     pub npc_networking: bool,
     /// Its index in `BaseEntity.Components` (`$componentIndex`, dumps since 2026-11-23).
     pub npc_networking_index: Option<u32>,
+    /// The `WorldSpline`s under the prefab (worldsplines.json: a pool table's walking spline).
+    pub world_splines: Vec<super::world_splines::PrefabSpline>,
+    /// Every other `TriggerBase` (tools/truth TriggerDump; dumps since 2026-12-02), as dumped: fields plus `$path`,
+    /// `$inactiveSelf`, `$enabled`, `$interestLayers`, `$colliders` in prefab space.
+    pub triggers: Vec<Value>,
+}
+
+impl Components {
+    /// The first TriggerDump record of type `ty` (e.g. a constructable's `PlayerDetectionTrigger`).
+    pub fn trigger(&self, ty: &str) -> Option<&Value> {
+        self.triggers.iter().find(|t| t.get("$type").and_then(Value::as_str) == Some(ty))
+    }
 }
 
 /// `RandomItemDispenser`: `Chances` in order, `OnlyAwardOne`.
@@ -213,7 +225,7 @@ fn parse_components(list: &[Value]) -> Components {
             }
             "Rigidbody" => out.rigidbodies.extend(c.get("$path").and_then(Value::as_str).map(str::to_owned)),
             "TreeMarkerData" => out.tree_markers = Some(c.clone()),
-            "TriggerWorkbench" => out.workbench_trigger = trigger_box(c),
+            "TriggerWorkbench" if c.get("$colliders").is_none() => out.workbench_trigger = trigger_box(c),
             "RandomItemDispenser" => out.random_items = Some(random_items(c)),
             "MountPoints" => out.mount = Some(super::vehicle_parts::mount_parts(c)),
             "Waterlogged" => out.waterlogged = super::vehicle_parts::vec3(c.get("position")),
@@ -226,8 +238,11 @@ fn parse_components(list: &[Value]) -> Components {
                 out.npc_networking_index = c.get("$componentIndex").and_then(Value::as_u64).map(|i| i as u32);
             }
             t if t.starts_with("AttackHeli") || t == "TurretMuzzle" || t.ends_with("Nodes") => out.named_poses.extend(super::vehicle_parts::named_poses(c)),
-            t if t.starts_with("TriggerParent") => out.parent_triggers.extend(super::parent_triggers::parse(c)),
+            "TriggerParent" | "TriggerParentEnclosed" | "TriggerParentDelayedExit" | "TriggerParentElevator" => {
+                out.parent_triggers.extend(super::parent_triggers::parse(c))
+            }
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
+            _ if c.get("$interestLayers").is_some() => out.triggers.push(c.clone()),
             _ => {}
         }
     }

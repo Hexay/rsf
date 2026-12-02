@@ -3,10 +3,13 @@
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
-# heavy (HEAVY_SLOTS, default 2: devbox2's 50 GB scope fits two 12–14 GB rsf_server rustcs) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
+# heavy (HEAVY_SLOTS, default 3: rsf_server peaks 7.7 GiB on an lto=off edit, 11.8 cold, 12.1 cold thin; a thin
+# rustc (RSF_LTO=thin: waves, archives, full-A/B B, mostly cold) first takes one of 2 `thin` slots, then heavy 1–2
+# only, holding heavy 3+ shared (rustc-wrap.sh): with a thin rustc in, 2 × 12.1 + both gate slots 12.5 ≈ 37 GB;
+# without, 3 edits ≈ 36, 3 lto=off colds ≈ 48 (MemoryHigh 46); research/speed/build-memory.md § lto) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
-# Lock order is build → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
+# Lock order is build → thin → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
 # gate request under a held heavy exits 78 unless an ancestor already holds it (re-entry). Heavy-then-build
 # deadlocked the box ~1.5 h (2026-11-28: `locked.sh heavy tools/prepush.sh` waited for build while the
 # build holders' rustcs waited for heavy).
@@ -36,6 +39,9 @@
 # over LOCK_AGE_S (default 3600) ranks with the smalls by request time, so later smalls can't pass it (60 min
 # kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full delay stayed
 # +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
+# Small lane: gate has a second slot, out/regress/.gate-small.lock, for small ab-bytes.sh/det-twice.sh holds only
+# (not waves, full holds or other small commands), at most 3 replays (LOCK_GATE_JMAX=3; logged `[lane2]`). Small
+# holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md).
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
 # Locks, queue and log live in the main checkout's out/, which every worktree's out symlinks to: a private
@@ -46,10 +52,13 @@ if [ -e "$root/out" ] && [ "$(realpath "$root/out")" != "$(realpath -m "$base/ou
   echo "locked.sh: $root/out is not the shared $base/out; its locks would be private. Replace it with a symlink: ln -s $base/out $root/out" >&2
   exit 2
 fi
+xrels=()
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-4}; i++)); do rels+=("out/.build$i.lock"); done ;;
-  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-2}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
-  gate) rels=(out/regress/.gate.lock) ;;
+  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-3}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
+  thin) rels=(out/.thin.lock out/.thin2.lock) ;;
+  # .gate-small.lock: the small lane, only for small ab-bytes/det-twice holds (rule: header)
+  gate) rels=(out/regress/.gate.lock) xrels=(out/regress/.gate-small.lock) ;;
   pending) rels=() ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;
@@ -76,9 +85,9 @@ if [ -z "${LOCK_PRIO:-}" ]; then
   case $name in build) yield=building ;; gate) yield=pending ;; esac
 fi
 [ $# -gt 0 ] || { sed -n '3p' "$0" >&2; exit 2; }
-locks=()
-for r in "${rels[@]}"; do
-  locks+=("$base/$r")
+locks=() xlocks=()
+for r in "${rels[@]}" "${xrels[@]}"; do
+  case " ${xrels[*]} " in *" $r "*) xlocks+=("$base/$r") ;; *) locks+=("$base/$r") ;; esac
   mkdir -p "$(dirname "$base/$r")" && touch "$base/$r" || exit 2
   # a killed holder leaves its <lock>.<pid>.got stamp behind
   for f in "$base/$r".*.got; do
@@ -149,7 +158,7 @@ same_tree() {
   done
   return 1
 }
-for l in "${locks[@]}"; do
+for l in "${locks[@]}" "${xlocks[@]}"; do
   for h in $(holders "$l"); do
     is_ancestor "$h" && exec "$@"
   done
@@ -165,7 +174,7 @@ for l in "${rall[@]}"; do
   done
 done
 case $name/" ${RSF_HELD_LOCKS:-} " in
-  build/*" heavy "* | gate/*" heavy "*)
+  build/*" heavy "* | gate/*" heavy "* | thin/*" heavy "*)
     echo "locked.sh: refused: $name requested while this process holds heavy; order is build → heavy (tools/locked.sh header). Take $name outside the heavy hold." >&2
     exit 78 ;;
 esac
@@ -190,12 +199,19 @@ unset LOCK_CLASS LOCK_ENTRIES
 prio=2
 [ -n "$ctag" ] && prio=1
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=
+lane2=
+[ $prio = 1 ] && small_lane "$@" && lane2=${xlocks[0]:-}
 queue=$base/out/.locks.queue/$name
 mkdir -p "$queue" || exit 2
 ticket=$queue/$prio.$(date +%s%N).$$
 : >"$ticket" || exit 2
+# Gotcha: the small lane queues only its own takers (<queue>.lane2/<ticket name>): a small head that can't use it
+# (another command, or an older locked.sh) kept lane2 idle all of 2026-12-02 (research/speed/gate-throughput.md)
+l2q=$queue.lane2
+if [ -n "$lane2" ]; then mkdir -p "$l2q" && : >"$l2q/${ticket##*/}" || exit 2; fi
 # the command drops the ticket once it holds a slot: a ticket still here at exit was never served
 left() {
+  rm -f "$l2q/${ticket##*/}"
   [ -e "$ticket" ] || return 0
   rm -f "$ticket"
   kill "${reporter:-}" 2>/dev/null
@@ -218,6 +234,16 @@ lane_head() {
     if [ -z "$best" ] || [[ $k < $bk ]]; then best=$f bk=$k; fi
   done
   echo "$best"
+}
+# the oldest live lane2 taker's ticket: the small lane's head
+small_head() {
+  local f LC_ALL=C
+  for f in "$l2q"/1.*; do
+    [ -e "$f" ] || continue
+    kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
+    echo "$queue/${f##*/}"
+    return
+  done
 }
 
 (
@@ -261,6 +287,8 @@ while [ -z "$got" ]; do
     slots=("${locks[@]}")
     [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
   fi
+  # the small lane first, leaving the main slot to the full holds behind
+  [ -n "$lane2" ] && [ -z "$yielding" ] && [ "$(small_head)" = "$ticket" ] && slots=("$lane2" "${slots[@]}")
   # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
   if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; }; then
     case ${RBUILD_PREFER:-local} in
@@ -275,8 +303,9 @@ while [ -z "$got" ]; do
     case $l in */.rbuild*) remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= ;; esac
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
     rt=; case $l in */.rbuild*) rt='[remote] ' ;; esac
+    [ "$l" = "$lane2" ] && cmd=(env LOCK_GATE_JMAX=3 "${cmd[@]}") rt='[lane2] '
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
-      printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3"; shift 6; exec "$@"' \
+      printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3" "${3%/*}.lane2/${3##*/}"; shift 6; exec "$@"' \
       "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$ctag$(echo "$*" | cut -c1-120)" "${cmd[@]}"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }
@@ -293,6 +322,6 @@ while [ -z "$got" ]; do
 done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
-  "$tree" "$(case $got in */.rbuild*) printf '[remote] ' ;; esac; printf '%s' "$ctag"; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+  "$tree" "$(case $got in */.rbuild*) printf '[remote] ' ;; */.gate-small.lock) printf '[lane2] ' ;; esac; printf '%s' "$ctag"; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
 rm -f "$got.$$.got"
 exit $rc

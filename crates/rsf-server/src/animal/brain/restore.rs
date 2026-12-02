@@ -189,13 +189,7 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
     fsm.set_state(h, id, (), None);
     h.forced = None;
     h.parts.entry_pins = e.later.clone();
-    // captures before HerdTap's `home` lose the roam's away-from-home scoring: vanilla's pick stands
-    if let (None, Some(t), "Roam", Some(a), Some(nav)) = (rec.home, rec.target, name, &mut h.parts.agent, &h.nav)
-        && a.following
-        && !rsf_ai::math::approx_eq(a.destination(), bits(t))
-    {
-        a.retarget(nav, bits(t), entered as f32);
-    }
+    pin_roam_destination(h, rec, name, entered);
     h.now = now;
     if let Some((hist, ticks)) = clock(fsm, e, entered) {
         super::restore_ticks::restore_checks(fsm, &hist, &ticks);
@@ -228,11 +222,23 @@ pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut s
     fsm.set_state(p, id, Default::default(), None);
     p.host.forced = None;
     p.host.parts.entry_pins = e.later.clone();
+    pin_roam_destination(&mut p.host, rec, name, entered);
     p.host.now = now;
     step_clip(&mut p.host, e);
     clock(fsm, e, entered);
     super::restore_ticks::apply_mark_clock(fsm, rec);
     walk(&mut p.host, e, saved);
+}
+
+/// A Roam entry recorded without `home` (captures before HerdTap's) re-paths to vanilla's
+/// recorded destination: ours' pick lacks the away-from-home scoring.
+fn pin_roam_destination(h: &mut Host, rec: &Tick,name: &str, entered: f64) {
+    if let (None, Some(t), "Roam", Some(a), Some(nav)) = (rec.home, rec.target, name, &mut h.parts.agent, &h.nav)
+        && a.following
+        && !rsf_ai::math::approx_eq(a.destination(), bits(t))
+    {
+        a.retarget(nav, bits(t), entered as f32);
+    }
 }
 
 /// The entry's clip through vanilla's `PlayServerTick`s up to the save: one per recorded frame
@@ -258,9 +264,14 @@ fn step_clip(h: &mut Host, e: &Entry) {
     h.dt = dt;
 }
 
-/// The entry's senses target (`other`) on `senses`, set before the tick's target facts are read
-/// (tick.rs), so the restored state's `FindTarget` sees it.
+/// The senses target at the mark (`mark_target`), else the entry's (`other`), on `senses`, set
+/// before the tick's target facts are read (tick.rs), so the restored state's `FindTarget` sees it.
 pub(super) fn seed_target(senses: &mut rsf_ai::senses::Senses, e: &Entry) {
+    if let Some([t, at]) = e.rec.mark_target {
+        senses.target = (t != 0).then_some(t);
+        senses.last_target_time = (t != 0).then(|| f64::from_bits(at));
+        return;
+    }
     if let (Some(t), Some(tt)) = (e.rec.other, e.rec.tt) {
         senses.target = Some(t);
         senses.last_target_time = Some(f64::from(f32::from_bits(tt)));

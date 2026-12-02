@@ -26,7 +26,7 @@ console = false
 "window.sav" = "f0f11792abe14310812c31c5c789204031abae197d0e430ed5f0500bf763e463"
 
 [expect]
-max_differ = 34
+max_differ = 33
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -35,6 +35,8 @@ absent = [
     "ConsoleCommand extra spawn woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc endhosting @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot extra rpc updateditemcontainer @ cardgameplayerstorage: -",
+    "rpc serverfractionalreloadinsert extra rpc updateditemcontainer @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
@@ -51,7 +53,7 @@ causes = [
     "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_hack extra rpc updateditemcontainer @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
-    "rpc rpc_openloot extra rpc updateditemcontainer @ cardgameplayerstorage: -",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ cardgameplayerstorage: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
@@ -59,7 +61,6 @@ causes = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc serverfractionalreloadinsert extra rpc updateditemcontainer @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc startfiring extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc sv_requestfile missing destroy @ lock.code: -",

@@ -48,7 +48,8 @@ Rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   `AB-Skip: <reason>`; else byte A/B its entries (+1) vs the merge-base binary (replay-at), never a stale
   base, newest out/bin, dirty tree or private -base worktree.
 - Iterating on a behaviour fix: run only its target entries (filtered regress, or ab-bytes on ≤10). Once,
-  before the push: one full A/B (ab-needed's entries) with its control vs the merge base.
+  before the push: one full A/B (ab-needed's entries) with its control vs the merge base; a repeat on the
+  same HEAD needs `FULL_AGAIN=1` and is logged (tools/README.md § ab-needed.sh).
 - ab-bytes compares outputs, not cause lists: `replay regress run` every changed entry before pushing.
   It keeps DIFF/ERROR run dirs only; don't copy them out.
 - After your last `git merge origin/master`: `tools/prepush.sh` once, backgrounded (the gate's cargo stage

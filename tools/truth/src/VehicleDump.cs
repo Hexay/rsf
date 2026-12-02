@@ -81,7 +81,7 @@ namespace Rsf.Truth
         }
 
         /// Names of the nodes from `t` up to (not including) `root` whose own `activeSelf` is off.
-        private static List<object> InactiveSelf(Transform t, Transform root)
+        internal static List<object> InactiveSelf(Transform t, Transform root)
         {
             var off = new List<object>();
             for (var x = t; x != null && x != root; x = x.parent)

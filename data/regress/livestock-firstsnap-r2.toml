@@ -26,10 +26,10 @@ console = false
 "window.sav" = "60079e34068ef49555b20146a22791666d8435c735b8028b1027b2b76ec92e99"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 63
-absent = []
-causes = ["ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned"]
+absent = ["ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned"]
+causes = []

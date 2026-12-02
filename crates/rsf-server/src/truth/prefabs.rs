@@ -108,6 +108,10 @@ pub struct Prefabs {
     pub livestock_specials: Option<rsf_ai::livestock::specials::SpecialTable>,
     /// livestockspecies.json; empty = no file (an infant then never grows).
     pub livestock_species: HashMap<rsf_ai::livestock::Species, super::livestock_species::LivestockSpecies>,
+    /// prefabcomps.json; empty = no file (no entity components, no `IOnParentSpawning` but children.json's).
+    pub comps: std::sync::Arc<super::prefab_comps::PrefabCompTable>,
+    /// prefabattributes.json (`PrefabAttribute.server`); empty = no file.
+    pub attributes: std::sync::Arc<super::prefab_attributes::PrefabAttributes>,
 }
 
 /// The base class of every animal (`Rust.Ai.Gen2.BaseNPC2`).

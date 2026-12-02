@@ -65,6 +65,29 @@ const VIEWER_LEAVE: f64 = 0.05;
 const OURS: [&str; 1] = ["client_setjustattacked"];
 /// `Signal.Flinch_Head` ..= `Flinch_RearTorso`: `BasePlayer.OnAttacked`'s, ours too.
 const FLINCHES: std::ops::RangeInclusive<i32> = 5..=9;
+/// Records of one per-subscriber loop lie µs apart; a frame is ≥ 1 ms.
+const SAME_LOOP: f64 = 0.001;
+
+/// The last single-recipient RPC pinned per NPC: (t, name, args, recipients so far).
+type Echoes = HashMap<u64, (f64, u32, Vec<u8>, HashSet<u64>)>;
+
+/// Whether a single-recipient RPC record repeats the previous one to another subscriber.
+/// Vanilla's per-subscriber sends (`PlayerInventory.SendUpdatedInventoryInternal`'s
+/// EveryoneButLocal: one `RpcTarget.Player` per group subscriber) are logged once per recipient,
+/// while the puppet re-sends each pinned RPC to the whole group (`rpc_to_group`), so only the
+/// loop's first record is pinned.
+fn echo(last: &mut Echoes, entity: u64, t: f64, conn: u64, name: u32, args: &[u8]) -> bool {
+    if let Some(l) = last.get_mut(&entity)
+        && t - l.0 < SAME_LOOP
+        && l.1 == name
+        && l.2 == args
+        && l.3.insert(conn)
+    {
+        return true;
+    }
+    last.insert(entity, (t, name, args.to_vec(), HashSet::from([conn])));
+    false
+}
 
 fn is_flinch(name: &str, args: &[u8]) -> bool {
     name == "signalfromserverex" && args.get(..4).is_some_and(|b| FLINCHES.contains(&i32::from_le_bytes([b[0], b[1], b[2], b[3]])))
@@ -107,6 +130,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
     let mut heard: HashMap<u64, Vec<f64>> = HashMap::new();
     // Each one's first send on any connection: (time, send frame `Time.time`).
     let mut first_sent: HashMap<u64, (f64, Option<f32>)> = HashMap::new();
+    let mut echoes = Echoes::new();
     let users = capdiff::session::users(&plan.session.packets);
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         if p.t > life.end + RESPONSE_TAIL {
@@ -172,6 +196,9 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                 if let Some(a) = out.get_mut(&r.entity) {
                     if a.parent == 0 {
                         heard.entry(r.entity).or_default().push(p.t);
+                    }
+                    if !p.shared && echo(&mut echoes, r.entity, p.t, p.conn, r.name_id, &r.args) {
+                        continue;
                     }
                     a.rpcs.push(Rpc { t: p.t - t0, name: r.name_id, args: hex(&r.args) });
                 }

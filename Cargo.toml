@@ -60,6 +60,8 @@ overflow-checks = false
 opt-level = 2
 # 32, not incremental's 256: rebuild −21%, same bytes and speed (research/iteration-speed-2026-11-21/README.md § Builds)
 codegen-units = 32
+# Its rustc peaks 2 GB lower cold, edits rebuild ~30% faster; backtraces keep fn names, lose file:line (research/speed/build-memory.md)
+debug = false
 
 [profile.sim.package.rsf-physics]
 opt-level = 2

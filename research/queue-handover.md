@@ -52,6 +52,71 @@ corpse's or horse's change waits for the next open); `Clear` still keys on the s
 customer inventory (ShopFront.PlayerOpenLoot not wired at all), Mailbox visitor's InputContainer (move
 support needed), Workbench recycle bin (no upgrades), OnDied's re-loot of the new corpse.
 
+## Push 3 — truth-extract tables wired
+
+| vanilla | ours | wired into |
+|---|---|---|
+| ValidBounds.IsInsideInnerBounds (`worldBounds`), IsInsideOuterBounds | entity/valid_bounds.rs over `WorldInfo.valid_bounds` (validbounds.<size>.<seed>.json, `runtime::load_world`) | Test (tutorial groups → outer), kill_invalid_positions; physics `PhysicsWorld.outer_bounds` → GamePhysics.TestOuterBounds |
+| TerrainPath.FindClosest, PreventBuildingMonumentTag.GetAttachedMonument | building/monument_tag.rs | unreached: autoFind tags are underwater-lab modules' (not placed); unit test matches vanilla's `closest` on every tag of both dumped worlds |
+| ConstructionErrors.GetPreventBuildingMonumentTag | building/blocked_by.rs (split) | GetBlockedByErrorFromCollider |
+| BaseEntity.get_Components | entity/components_port.rs (prefabcomps.json in `Prefabs.comps`) | SprayCan.Server_SetEntityColour (finds the colour component; UpdateColor TODO) |
+| OnParentSpawningEx.BroadcastOnParentSpawning, HittableByTrains.OnParentSpawning | entity/components_port.rs (nested entities stay children.json's) | spawn groups, deployer, planner spawns; a HittableByTrains root within 5 m of a track gets `TrackUser` |
+| PrefabAttribute.Library.Find(UInt32,Boolean), AttributeCollection.Find | truth/prefab_attributes.rs (`Prefabs.attributes`, Arc) | BaseNPC2.get_displayName (animal/mod.rs) → GetTranslatedNameFromEntity |
+
+Proof: A/B master a46e44939 vs cf0c398a6 over all 232 (out/queue/ab3): equal except coverage.json,
+det-spawns `site`, and ours.jsonl in drops-backpack-s9 and vehicles4-helispawn-s27, where the deploy toast
+"Not enough space" became "Blocked by Cow" / "Blocked by Wolf": vanilla's probe returns those exact strings
+(GetBlockedByErrorFromEntity). Regress 232/232 PASS on both sides. Coverage gained: get_Components,
+GetPreventBuildingMonumentTag, BroadcastOnParentSpawning, AttributeCollection.Find, BaseNPC2.get_displayName.
+None dropped.
+
+## Push 4 (branch fix-queue4)
+
+- BaseEntity.Load(LoadInfo): persist/load.rs `base_entity_load`, applied in `entity::saved::spawn_record`
+  (clears `Transferring`, zeroes a NaN/∞ position in the record). The rest of Load stays in the restored
+  record and the types' Loads (ours has no per-field Load).
+- GetTranslatedNameFromEntity, HumanNPC: ScientistNPC / TunnelDweller / UnderwaterDweller phrases, else the
+  Player name.
+
+Proof: A/B e580c0a2e vs c43daccbc, all 232 (out/queue/ab4): only coverage.json differs (gained
+BaseEntity.Load in every entry). The 23 regress FAILs are the same on A and B: both binaries predate
+master ff6c954f2's ratchet.
+
+## Push 5 (branch fix-queue5)
+
+- BaseEntity.ForceUpdateTriggers/ForceUpdateTriggersAction: entity/force_triggers.rs. Teleport runs both
+  passes and queues `Invoke::ForceUpdateTriggers` at `time - fixedTime + 1.5·fixedDelta` (exit-only rerun).
+- SeismicSensor.FilterOutSensors split out of `notify` (rsf-io, byte-neutral).
+- Restore path: `broadcast_on_parent_spawning` after each restored ServerInit (`lifecycle::init_restored`,
+  `persist::load::spawn_records`), SaveRestore.Load's `Spawn()`. The corpus saves hold no HittableByTrains.
+
+Train signals with trains.2000.2026.json (held, not installed): vanilla's 2341/2258 Red (0x80) and
+1195/2106 Yellow come from live, unsaved tunnel workcarts (workcart.entity.prefab 2059952138 spawns in
+20 regress taps, none in any window.sav). Vanilla refreshes on restore (ServerInit → SetUpSignal →
+RefreshLightState, server lightState starts None), so this isn't stale flags. The fix is porting the
+tunnel-workcart spawn once fix-truth-extract stages its path and data.
+
+Open: sja2-firespread-s35's respawn Effect goes to conns 2,3,1 with push 5 (3,2,1 before), deterministic
+per binary. Path: `combat::effects::send_unrouted` → `Groups::subscribers(g)` (entity/groups.rs, ordered
+by subscribe history: `push_unique` / List remove, vanilla's `Group.subscribers`) → `Outbox::broadcast`
+(keeps order). So the queued ForceUpdateTriggersAction invoke shifts some conn's subscribe/unsubscribe
+of that group; find which (trace `Groups::subscribe`/`unsubscribe` around the respawn) and check it
+against vanilla's order. The tap's `conns` list for that packet is sorted, so it can't arbitrate.
+
+## Push 6 (branch fix-queue6)
+
+- Tunnel workcarts: tools/replay `group_spawns.rs` pins unseen in-window `assets/content/vehicles/trains/`
+  root spawns from tap `spawn` records (`WorldPin.group_spawn`); `spawn_group::pinned::spawn` places each as
+  the first live group's (handler order, has room, lists the prefab) next spawn with vanilla's uid, through
+  `spawn::spawn_one` (SpawnGroup.Spawn's body, split out). GroupTick stays lockstep-only.
+- Window-start occupants (unrecoverable): `signal_pins.rs` pins the Red signals of the start/end saves;
+  `vehicle::engine::train_phantom::occupied` holds their sections, the end set from a derived bound (4 light
+  refreshes before the end save). data/pins.toml [none] "signals".
+- Stale TODOs: deep_sea `wipe_weather_lerp` (entities.json curve); UpdateMoveSpeedFromClothing (`truth::wear`).
+  Pending fix-truthdata2: ClothingMovements (`Wear::movement` keys it verbatim) and the batch-2 items
+  (TrainEngine engineLocalOffset, MicrophoneStand sub-entity y, ConstructableEntity trigger, HBHFSensor r,
+  WaterPump location). Tiger `_Name`s went to fix-gen2fsm.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
@@ -61,14 +126,10 @@ support needed), Workbench recycle bin (no upgrades), OnDied's re-loot of the ne
 - Vectors for push-1's unreached ports: none cheap. CH47 states need the bench's heli lending plus new
   probes and a vanilla recapture of ch47.txt; GetPlayerOrSleeper takes a ConsoleSystem.Arg (no bench
   builder); GetEntity callers / seat clipping / door bounds are inside spawn/physics paths no scenario reaches.
-- BaseEntity.get_Components, OnParentSpawningEx.BroadcastOnParentSpawning, PrefabAttribute.Library.Find:
-  no per-prefab component/attribute list in truth (components.json has selected ones). Needs an extractor field.
 - PoolableEx.AwakeFromInstantiate: engine (Poolable behaviour enable), no ours equivalent.
-- ValidBounds.IsInsideOuterBounds: `worldBounds` not extracted.
 - DeepSeaManager.IsInsidePortal: portals not modelled in rsf-io Climate.
 - BaseCorpse.get_IsSleeping: animal food detection (livestock/gen2 area).
-- SeismicSensor.FilterOutSensors: rsf-io (ALL A/B); inline filter in sensors.rs `notify`.
 - EnvironmentManager.Check: no EnvironmentVolumes in the physics world.
-- PreventBuildingMonumentTag.GetAttachedMonument: autoFindMonument needs TerrainMeta.Path.FindClosest.
+- SprayCanColorChangeEntityComponent.Server_UpdateColor: needs EntityColorSwapLookup's datasets (not dumped).
 - FindBone/BuildBoneDictionary/BoneDictionary.FindBone: ours keys bones by hash (truth bones.json).
 - Gen2 nav save gate / AnyRegistered / AddSingleBuiltTileOnMainThread / MeshCache.TryGet: nav save not modelled.

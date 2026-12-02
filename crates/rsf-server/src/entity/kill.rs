@@ -24,11 +24,21 @@ pub fn kill(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 #[track_caller]
 pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
+    // IsDestroyed is set before DestroyShared, so a Kill from inside destroy (pool mountable's dismount) is a no-op
+    if world.get_resource::<NetIndex>().is_some_and(|i| i.1.dying.contains(&e)) {
+        return;
+    }
     if crate::plugins::hooks::entity_kill(world, e) {
         return;
     }
     let prev = crate::determinism::spawnlog::kill_site(Some(std::panic::Location::caller()));
+    if let Some(mut i) = world.get_resource_mut::<NetIndex>() {
+        i.1.dying.push(e);
+    }
     destroy(world, e, mode);
+    if let Some(mut i) = world.get_resource_mut::<NetIndex>() {
+        i.1.dying.retain(|&d| d != e);
+    }
     crate::determinism::spawnlog::kill_site(prev);
 }
 
@@ -39,6 +49,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
+    crate::deployable::boat_station::on_killed(world, e);
     crate::vehicle::loot::drop_storage_unit(world, e);
     crate::vehicle::loot::module_storage_do_server_destroy(world, e);
     if crate::vehicle::mount::is_mountable(world, e) {

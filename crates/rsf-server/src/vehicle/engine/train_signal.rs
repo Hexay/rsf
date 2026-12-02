@@ -15,8 +15,8 @@ use crate::truth::trains::TrainTracks;
 
 pub const REFRESH: &str = "TrainSignal.RefreshLightState";
 const REFRESH_INITIAL: f32 = 1.0;
-const REFRESH_REPEAT: f32 = 1.0;
-const REFRESH_RANDOM: f32 = 0.1;
+pub(super) const REFRESH_REPEAT: f32 = 1.0;
+pub(super) const REFRESH_RANDOM: f32 = 0.1;
 /// `SetUpSignal`'s walk.
 const LOOKAHEAD: f32 = 500.0;
 /// `ProcessSplineSection`: a signal nearer the walk's start than this is not the next one.
@@ -200,6 +200,9 @@ pub fn refresh_light_state(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 fn has_occupant(world: &mut World, e: Entity) -> bool {
     let Some(s) = world.get::<Signal>(e).cloned() else { return false };
+    if super::train_phantom::occupied(world, e) {
+        return true;
+    }
     let mut q = world.query::<&TrackUser>();
     let users: Vec<TrackUser> = q.iter(world).copied().collect();
     s.sections.iter().any(|&(spline, a, b)| users.iter().any(|u| u.spline == spline && u.dist >= a && u.dist <= b))

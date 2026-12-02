@@ -21,6 +21,13 @@ pub struct Turret {
     pub last_sent: Vec3,
 }
 
+/// A `PersistentObjectWorkQueue`'s `workList` (net ids, 0 = none) and `currentIndex`.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct FsmOrder {
+    pub at: usize,
+    pub ids: Vec<u64>,
+}
+
 /// `TickableNeed` (needValue, NextTick) per need.
 pub type Needs = Vec<(f32, f32)>;
 
@@ -81,6 +88,9 @@ pub struct ClockPins {
     /// Gen2 FSMs vanilla's work queue budget left unrun in a frame (`animal::brain::queue`).
     #[serde(default)]
     pub fsm_skip: HashMap<String, VecDeque<Tick>>,
+    /// The window save's work queues by name (`default`, `critter`) (`animal::brain::queue::seed`).
+    #[serde(default)]
+    pub fsm_order: HashMap<String, FsmOrder>,
     /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
     #[serde(default)]
     pub herd_pose: HashMap<String, VecDeque<Tick>>,
