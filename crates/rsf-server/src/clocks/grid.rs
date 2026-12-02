@@ -113,7 +113,7 @@ impl FrameGrid {
     }
 
     /// The `deltaTime` of the frame `now` is on (within [`REACH`] after it), when the step before
-    /// (`prev`) was the frame before it: a step between (a join's handshake) splits the frame.
+    /// (`prev`) was the frame before it (a split step leaves the clock there: `Sim::split_step`).
     pub fn dt_at(&self, prev: Duration, now: Duration) -> Option<f32> {
         let k = self.at.partition_point(|&a| a <= now).checked_sub(1)?;
         let whole = k.checked_sub(1).is_some_and(|j| prev.abs_diff(self.at[j]) <= REACH);
@@ -161,6 +161,13 @@ pub fn reached(world: &World, time: f32) -> Option<bool> {
     let g = world.get_resource::<FrameGrid>()?;
     let now = world.resource::<crate::sim::SimTime>().now;
     Some((now + REACH).as_secs_f64() >= g.shift + f64::from(time))
+}
+
+/// Whether a step at `now` is a split inside the stepping grid (a joining member's handshake,
+/// replay `multi_drive::next_step`): no vanilla frame (`Sim::step` runs only the handshake).
+pub fn split(world: &World, now: Duration) -> bool {
+    let Some(g) = stepping(world) else { return false };
+    g.at.first().is_some_and(|&a| now > a + REACH) && g.next_after(now).is_some() && g.time_of(now).is_none()
 }
 
 /// The `deltaTime` of a step at `now` (`Sim::step`): its frame's, when it is one whole.
