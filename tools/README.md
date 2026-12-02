@@ -9,7 +9,8 @@ Each script's header holds its usage; this lists the push → wave path.
 |---|---|
 | `prepush.sh` | once before pushing, backgrounded (its header) |
 | `ab-needed.sh <base> <head>` | whether the change needs a byte A/B, before any `ab-bytes.sh` |
-| `ab-bytes.sh <A> <B> <entry>…` | byte A/B of two replay binaries (docs/net/replay/REGRESS.md § Perf-only changes) |
+| `ab-bytes.sh <A> <B> <entry>…` | byte A/B of two replay binaries (docs/net/replay/REGRESS.md § Perf-only changes); `--trial-truth` for staged truth |
+| `truth-trial.sh <staged> <out>` | installed truth + staged files as a symlink overlay (docs/truth/TRUTH-EXTRACTOR.md § Trial truth) |
 | `ab-classify.py <dir> [<entry> <key> [n]]` | an `ab-bytes.sh` result's ours.jsonl DIFFs by message type/RPC id, or one key's first differing bytes |
 | `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build (2 at once, `REPLAY_AT_SLOTS`) |
 | `vector-drops.py` | vector pass drops over all master waves still present today (research/vector-drops.md) |

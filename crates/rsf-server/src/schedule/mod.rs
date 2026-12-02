@@ -23,6 +23,10 @@ pub struct Inbound;
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Network;
 
+/// A split step's only work (`Sim::step`): a joining member's handshake messages and auth.
+#[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Handshake;
+
 /// Timeouts and status, at 1 Hz.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Housekeeping;
@@ -221,7 +225,11 @@ pub fn add_schedules(world: &mut World) {
             .chain(),
     );
 
+    let mut handshake = Schedule::new(Handshake);
+    handshake.add_systems((dispatch::on_network_message, auth::auth_poll).chain());
+
     let mut schedules = world.get_resource_or_init::<Schedules>();
+    schedules.insert(handshake);
     schedules.insert(inbound);
     schedules.insert(net);
     schedules.insert(hk);
