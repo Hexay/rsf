@@ -25,6 +25,7 @@ pub mod junk;
 mod loadout;
 mod members;
 mod npc;
+pub mod pinned;
 mod puzzle;
 mod puzzle_io;
 pub mod puzzle_port;

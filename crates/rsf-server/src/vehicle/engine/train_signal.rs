@@ -200,6 +200,9 @@ pub fn refresh_light_state(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 fn has_occupant(world: &mut World, e: Entity) -> bool {
     let Some(s) = world.get::<Signal>(e).cloned() else { return false };
+    if super::train_phantom::occupied(world, e) {
+        return true;
+    }
     let mut q = world.query::<&TrackUser>();
     let users: Vec<TrackUser> = q.iter(world).copied().collect();
     s.sections.iter().any(|&(spline, a, b)| users.iter().any(|u| u.spline == spline && u.dist >= a && u.dist <= b))
