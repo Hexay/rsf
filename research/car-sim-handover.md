@@ -1,4 +1,4 @@
-# car-sim handover (fix-car-sim3)
+# car-sim handover (fix-car-sim4)
 
 Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state for the next agent.
 
@@ -12,8 +12,12 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
 - carbodies.json installed (f9138f332); convex fuel tank from truth convexhulls.json (§ d2 (e)): fuel-tank cars get a
   live body. hurt-crude Hurt vectors recaptured with the fixed tap (out/car-sim/vec2).
 
+- Free-flight integration (§ d3): rigid/integrate.rs, bit-exact on car-fall (tests/car_fall.rs, out/car-sim/hist8);
+  pure, unwired.
+
 ## Open
-- Integration (CarPhysics FixedUpdate → pose), IsGrounded (WheelCollider) in GetCOMMultiplier.
+- Integration with forces and contacts: accumulated forces in the step, WheelCollider suspension (PhysX vehicle
+  SDK), chassis contacts, sleeping; then wiring (Car::body pose) and IsGrounded in GetCOMMultiplier.
 - Moved-child shape re-pose (a loaded camper's bbq hood), RefreshModulesExcept/UpdateMountFlags on removal.
 - ModularCar.ModuleHurt / BaseVehicleModule.Hurt: not claimed until integration.
 
