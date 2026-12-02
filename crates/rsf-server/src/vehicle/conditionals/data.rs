@@ -178,11 +178,18 @@ fn load_bodies(world: &World, id_of: &dyn Fn(&str) -> Option<u32>) -> HashMap<u3
         tracing::debug!("car bodies: no {}", path.display());
         return HashMap::new();
     };
-    match serde_json::from_str::<Value>(&text) {
+    let mut bodies = match serde_json::from_str::<Value>(&text) {
         Ok(j) => super::body_data::from_json(&j, id_of),
         Err(e) => {
             tracing::warn!("{}: {e}", path.display());
-            HashMap::new()
+            return HashMap::new();
         }
+    };
+    // `<truth>/convexhulls.json`: without it a convex collider's car keeps no live body
+    let hulls = world.resource::<crate::config::ServerConfig>().truth.join("convexhulls.json");
+    match std::fs::read_to_string(&hulls).map_err(|e| e.to_string()).and_then(|t| crate::truth::convex_hulls::ConvexHulls::from_json(&t).map_err(|e| e.to_string())) {
+        Ok(h) => super::body_data::attach_hulls(bodies.values_mut(), &h),
+        Err(e) => tracing::debug!("convex hulls: {}: {e}", hulls.display()),
     }
+    bodies
 }
