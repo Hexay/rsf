@@ -26,6 +26,9 @@ pub struct Body {
     pub ang_acc: Vec3,
     pub lin_dv: Vec3,
     pub ang_dv: Vec3,
+    /// Sc::BodyCore linear and angular velocity (world, the centre of mass's): `integrate`.
+    pub lin_vel: Vec3,
+    pub ang_vel: Vec3,
     /// Each shape's collider as tools/tap PxShapes.Owners words, parallel to `shapes` (`shape_pose::owner`).
     pub owners: Vec<Vec<u32>>,
     /// Shapes a deactivated conditional took off the actor, `(shape words, owner words)` (`attach_conditional_shapes`).
@@ -39,7 +42,7 @@ const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
 impl Default for Body {
     fn default() -> Self {
         let z = Vec3::ZERO;
-        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, owners: Vec::new(), detached: Vec::new(), unity_com: None }
+        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, lin_vel: z, ang_vel: z, owners: Vec::new(), detached: Vec::new(), unity_com: None }
     }
 }
 

@@ -405,6 +405,18 @@ vanilla-only, common order prefix, and one mass round in our order (full matches
   Record words). car_attach: the fuel tank's 2 shapes pose/geometry equal; car_detach: the fuel-tank car's own-list
   round 239/239, its detaches equal.
 
+## d3 (integration)
+
+- Capture: data/scenarios/car-fall.txt (a bare 3-socket chassis from 40 m, a 2-socket one from 25 m) with
+  CarShapesTap's VehicleFixedUpdate dumps, which now carry ` lv`/` av` (Rigidbody velocities), ` damp` (drag,
+  angularDrag: 0.25, 1.5), ` sleep`, ` fdt` (0.0625), ` t`; out/car-sim/hist8.
+- rsf-physics rigid/integrate.rs `Body::integrate` (DyBodyCoreIntegrator.h: unconstrained velocity, then
+  integrateCore with no solver deltas) on Body's new `lin_vel`/`ang_vel`, from body2World (the actor pose derives
+  from it; integrating the actor pose was 1 ulp off at one step of 39). Oracle tests/car_fall.rs: every free-flight
+  step bit-exact in velocity and actor pose (51 and 40 steps) until the wheels/chassis touch the ground.
+- Not yet: accumulated forces (CarPhysics' tyre forces, explosion forces) into the step, WheelCollider suspension
+  (PhysX vehicle SDK), chassis contacts (solver), sleeping; unwired on the server.
+
 ## Files read
 
 - CarPhysics.cs:149–557 (ctor zero friction, FixedUpdate, steer, suspension, local frame); BaseVehicle.cs:835 DoExplosionForce.
