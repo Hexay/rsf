@@ -1,0 +1,37 @@
+# Wolf2 target switches (research/ai/gen2fsm.md § Push 36): each sense tick's targeting state
+# and each entity's visibility update, wolves only. Repro: data/repro/animals.txt on bigmap.
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.TickTargeting"
+args = ["deltaTime"]
+watch = ["Target", "lastTargetTime", "lastTimeSwitchedTargetToFocusAggressor", "_lastTickTime", "nextRefreshTime", "entitiesWeAreAwareOf", "recentAttackers", "baseEntity.transform.position", "baseEntity.transform.rotation"]
+when = { prefab = "wolf2" }
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.UpdateEntityVisibility"
+args = ["entity", "deltaTime"]
+watch = ["entity.transform.position"]
+when = { prefab = "wolf2" }
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.TrySetTarget"
+args = ["newTarget", "bypassCooldown"]
+watch = ["Target", "lastTargetTime"]
+ret = true
+when = { prefab = "wolf2" }
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.Hurt"
+watch = ["Target", "lastTimeSwitchedTargetToFocusAggressor", "hitInfo.Initiator"]
+when = { prefab = "wolf2" }
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_CircleDynamic.OnStateUpdate"
+args = ["deltaTime"]
+watch = ["Owner.transform.position", "Owner.transform.rotation", "clockWise", "burstSpeedIndexOffset", "randomAngle", "Agent.desiredSpeed", "Agent.currentSpeed"]
+when = { prefab = "wolf2" }
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.IsInAnyRange"
+args = ["entity"]
+ret = true
+when = { prefab = "wolf2" }

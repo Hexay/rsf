@@ -252,6 +252,28 @@ Reached and open:
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
 
+## Push 37: vanilla wolf-sense dumps; the senses target at the mark (2026-12-02)
+
+- data/probes-wolfsense.toml (TickTargeting with its memory, UpdateEntityVisibility, IsInAnyRange,
+  TrySetTarget(newTarget), SenseComponent.Hurt, CircleDynamic.OnStateUpdate; wolf2 only) on
+  data/repro/animals.txt. Runs: out/botfarm/gen2fsm/r1-r3; scratch live pins zz-wolfsense-r1..r3
+  (local only, untracked).
+- r1: wolves 28761-63 match vanilla's states within ±0.2 s through 75 s, and their TickTargeting
+  rows hold the same target. 28760's Approach→Charge (Trans_TargetInRange 12 m) is 0.8 s late:
+  ours' CircleDynamic path parts by about 1 m after +15.5 s, so this is pose, not sense. Vanilla's
+  later 12675→12676 switch comes from SenseComponent:743 (focus aggressor on a sheep's hit), not
+  TickTargeting.
+- r2: the window opens on a sense tick that ran after the wolf's Roam entry. 28759 entered Roam at
+  321.006 (ClearTarget), and its 321.048 sense tick set Target 12676 before the mark. The restore
+  seeded the entry's `other` (none), so ours' 28759 acquired one tick (1 s) late. 28760 howled first,
+  and the two wolves swapped Howl/Approach roles. Fix: HerdTap writes `mark_target` [id, lastTargetTime]
+  in each mark rewrite, and `restore::seed_target` prefers it. Takes effect only for new captures;
+  existing entries have no field, so their bytes don't change. r3 (new tap): 4 of 416 rewrites carry a
+  target other than `other` (critter 12666, sheep 12631); aicmp unchanged there.
+- Frame phase: no off-by-one-refresh case seen. r2's 1 s gap is the missing target, not phase.
+- Not done: ai8-roam2's late switch (no capture shows it; its window predates mark_target), a
+  CircleDynamic pose compare (r2's pose rows: 6, too few).
+
 ## Push 36: wolf roam restore, god-player wolf bites (2026-12-02)
 
 - ai8-hunt 26289-26291's 8 s-late acquisition was no sight gap. Their restored Roam re-picked a
