@@ -39,6 +39,9 @@ pub struct NpcPin {
     /// A child's first vanilla send, when later than its parent's: limited till then.
     #[serde(default)]
     pub first: Option<f64>,
+    /// That send's frame (`Time.time`).
+    #[serde(default)]
+    pub first_tt: Option<f32>,
 }
 
 /// A grenade an NPC's AI threw (`ThrownWeapon.ServerThrow`): spawned at vanilla's pose with

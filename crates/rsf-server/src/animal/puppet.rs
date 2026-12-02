@@ -34,8 +34,9 @@ enum Event {
     Snap(String, bool),
     /// An NPC's grenade throw (`npc::throws`).
     Throw(Box<crate::npc::pins::ThrowPin>),
-    /// A held child's first vanilla send: its limitNetworking ends (`UpdatedVisibleHolsteredItems`).
-    Show,
+    /// A held child's first vanilla send: its limitNetworking ends (`UpdatedVisibleHolsteredItems`),
+    /// in that send's frame (`tt`) once the grid is up.
+    Show(Option<f32>),
 }
 
 struct Puppet {
@@ -178,7 +179,7 @@ pub fn init(world: &mut World) {
         let mut extra: Vec<(f64, Event)> =
             p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot, !delivered.contains(&s.t)))).collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
-        extra.extend(p.first.map(|t| (t, Event::Show)));
+        extra.extend(p.first.map(|t| (t, Event::Show(p.first_tt))));
         let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
         list.push(puppet(a, extra));
     }
@@ -278,7 +279,7 @@ fn pin_to_frames(world: &mut World, start: Duration) {
         let Some(p) = world.get_resource::<Puppets>().filter(|p| !p.framed) else { return };
         let Some(grid) = world.get_resource::<crate::clocks::grid::FrameGrid>() else { return };
         let on_grid = |ev: &Event| match ev {
-            Event::Step(Step { tt: Some(tt), .. }) => grid.at_time(*tt).map(|f| f.saturating_sub(start).as_secs_f64()),
+            Event::Step(Step { tt: Some(tt), .. }) | Event::Show(Some(tt)) => grid.at_time(*tt).map(|f| f.saturating_sub(start).as_secs_f64()),
             _ => None,
         };
         p.list.iter().map(|a| a.events.iter().map(|(_, ev)| on_grid(ev)).collect()).collect()
@@ -340,7 +341,7 @@ pub fn frame(world: &mut World) {
             Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
             Event::Snap(s, dirty) => crate::npc::apply_snapshot(world, e, &s, dirty),
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
-            Event::Show => show_child(world, e),
+            Event::Show(_) => show_child(world, e),
         }
     }
     let (eats, late): (Vec<BitePin>, Vec<BitePin>) = bites.into_iter().partition(|b| b.attacker == 0);

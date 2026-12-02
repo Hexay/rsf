@@ -48,6 +48,9 @@ pub struct Npc {
     /// TODO(exact): a tap without sf/stt (each child's and parent's first-send frame) keeps it shown with its parent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first: Option<f64>,
+    /// That send's frame (`Time.time`): the show lands before that frame's flushes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub first_tt: Option<f32>,
 }
 
 pub const ROOTS: [&str; 2] = ["assets/prefabs/npc/", "assets/rust.ai/agents/npcplayer/"];
@@ -201,6 +204,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
         let later = matches!((tt, ptt), (Some(f), Some(pf)) if f > pf);
         if later && in_life(t) {
             a.first = Some(t - t0);
+            a.first_tt = tt;
         }
     }
     let parents: HashMap<u64, u64> = npcs.iter().map(|a| (a.uid, a.parent)).collect();
