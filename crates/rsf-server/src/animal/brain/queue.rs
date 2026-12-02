@@ -59,7 +59,7 @@ impl Queues {
 
 /// port: FSMComponent.SetFsmActive — `true`: brain `e` joins its queue (live livestock: `livestock::install`).
 #[crate::probe::hit]
-pub(super) fn activate(world: &mut World, e: Entity, critter: bool) {
+pub fn activate(world: &mut World, e: Entity, critter: bool) {
     super::pass_mut(world).queues.of(critter).add(e);
 }
 
@@ -84,7 +84,7 @@ fn destroy_shared(q: &mut WorkQueue, i: usize) {
 /// run's starting count; a slot a kill emptied is skipped. `job` returns whether the FSM's
 /// `RunJob` ran ([`runs`]); the first that didn't is where vanilla's budget stopped, the next start.
 #[crate::probe::hit]
-pub(super) fn run_list(world: &mut World, critter: bool, mut job: impl FnMut(&mut World, Entity) -> bool) {
+pub fn run_list(world: &mut World, critter: bool, mut job: impl FnMut(&mut World, Entity) -> bool) {
     seed(world, critter);
     let (count, start) = {
         let mut p = super::pass_mut(world);
@@ -141,43 +141,4 @@ pub(super) fn runs(world: &mut World, uid: u64, now: f64) -> bool {
         q.pop_front();
     }
     q.front().and_then(at).is_none_or(|t| t > now + reach)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::clocks::pins::FsmOrder;
-    use crate::entity::NetId;
-
-    /// Brains activated in `ids` order, optionally with a recorded `fsm_order`; one RunList's visits.
-    fn visits(ids: &[u64], order: Option<FsmOrder>) -> Vec<u64> {
-        let mut world = World::new();
-        let mut pins = SpawnPins::default();
-        if let Some(o) = order {
-            pins.clocks.fsm_order.insert("default".into(), o);
-        }
-        world.insert_resource(pins);
-        for &id in ids {
-            let e = world.spawn(Networkable { id: NetId(id), prefab_id: 0, group: None, creation_frame: 0 }).id();
-            activate(&mut world, e, false);
-        }
-        let mut seen = Vec::new();
-        run_list(&mut world, false, |w, e| {
-            seen.extend(w.get::<Networkable>(e).map(|n| n.id.0));
-            true
-        });
-        seen
-    }
-
-    #[test]
-    fn seed_takes_the_recorded_order_and_start() {
-        // 99 is unrecorded (after the recorded ones); 13 is vanilla's only
-        assert_eq!(visits(&[12, 99, 10, 11], Some(FsmOrder { at: 2, ids: vec![10, 11, 12, 13] })), [12, 99, 10, 11]);
-        assert_eq!(visits(&[12, 10, 11], Some(FsmOrder { at: 1, ids: vec![10, 11, 12] })), [11, 12, 10]);
-    }
-
-    #[test]
-    fn no_record_keeps_activation_order() {
-        assert_eq!(visits(&[12, 10, 11], None), [12, 10, 11]);
-    }
 }
