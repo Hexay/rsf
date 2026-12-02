@@ -257,6 +257,12 @@ namespace Rsf.Tap
             Sret(head, actor, 0x98, 7);
             head.Append(" cmass");
             Sret(head, actor, 0xe0, 7);
+            head.Append(" lv");
+            V(head, rb.velocity);
+            head.Append(" av");
+            V(head, rb.angularVelocity);
+            head.Append(" damp ").Append(B(rb.drag)).Append(' ').Append(B(rb.angularDrag)).Append(" sleep ").Append(rb.IsSleeping() ? 1 : 0)
+                .Append(" fdt ").Append(B(Time.fixedDeltaTime)).Append(" t ").Append(B(Time.fixedTime));
             var text = body.ToString();
             var same = Last.TryGetValue(id, out var prev) && prev == text;
             Last[id] = text;
