@@ -9,13 +9,7 @@ set -uo pipefail
 [ $# = 2 ] || { sed -n '3p' "$0" >&2; exit 2; }
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
-# Never another checkout's porttags: a stale one gave false ALLs (and can give a false skip). Light crate, no lock.
-pt=${PORTTAGS:-}
-if [ -z "$pt" ]; then
-  nice -n 10 cargo build -q -j 4 --profile sim -p porttags >&2 ||
-    { echo "ab-needed: building this checkout's porttags failed; refusing (PORTTAGS=<bin> overrides)" >&2; exit 2; }
-  pt=target/sim/porttags
-fi
+pt=${PORTTAGS:-$(tools/porttags-build.sh)} || exit 2
 [ -x "$pt" ] || { echo "ab-needed: no porttags binary at $pt" >&2; exit 2; }
 err=$(mktemp)
 trap 'rm -f "$err"' EXIT
