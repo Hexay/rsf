@@ -14,13 +14,15 @@
 # --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
 # keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
 set -u
-seed=
+seed= preflight=
 while [ $# -gt 0 ]; do
   case $1 in
     --keep-runs) export AB_KEEP_RUNS=1; shift ;;
     --out) AB_OUT=$(realpath -m "$2") && export AB_OUT; shift 2 ;;
     --seed) seed=$(realpath "$2") || exit 2; shift 2 ;;
     --trial-truth) AB_TRIAL_TRUTH=$(realpath "$2") && export AB_TRIAL_TRUTH || exit 2; shift 2 ;;
+    # tools/locked.sh runs this before queueing a wrapped ab-bytes: the binary refusals below, nothing else
+    --preflight) preflight=1; shift ;;
     *) break ;;
   esac
 done
@@ -75,6 +77,7 @@ keys() {
   while read -r e k; do into[$e]=$k; done < <("$2" regress key "${@:3}" 2>/dev/null)
 }
 if [ -n "$seed" ]; then
+  [ -n "$preflight" ] && exit 0
   [ -x "$seed" ] && [ $# -ge 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
   declare -A sdir skey
   # `<verdict> <entry> … <run dir>` lines, the last log's winning (tools/wave-hashes.sh run_dirs)
@@ -93,7 +96,7 @@ for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" 
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
 # an lto=off rsf_server (tools/rustc-wrap.sh) replays ~1.3x slower: a full compare would stretch the gate queue
 if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
-  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B rebuild it with RSF_LTO=thin, or use tools/replay-at.sh <pushed sha>" >&2
+  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B take B from \`tools/replay-at.sh HEAD\` (commit first; it builds RSF_LTO=thin)" >&2
   exit 2
 fi
 . "$(dirname "$self")/rm-out.sh"
@@ -108,11 +111,13 @@ if [ -z "${AB_HELD:-}" ]; then
     if [ -s "$AB_FULL_REC" ]; then
       echo "ab-bytes: $br@${sha:0:9} already has a full A/B ($(cut -d' ' -f2- "$AB_FULL_REC")); one per push: commit, merge origin/master, or FULL_AGAIN=1" >&2
       [ "${FULL_AGAIN:-}" = 1 ] || exit 2
-      echo "full-again $(date +%s) $(basename "$top") $br $sha prev=$(cut -d' ' -f2- "$AB_FULL_REC")" >>out/.locks.log
+      [ -n "$preflight" ] || echo "full-again $(date +%s) $(basename "$top") $br $sha prev=$(cut -d' ' -f2- "$AB_FULL_REC")" >>out/.locks.log
     fi
   fi
+  [ -n "$preflight" ] && exit 0
   AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
 fi
+[ -n "$preflight" ] && exit 0
 log=$(mktemp -d)
 cache=out/ab-cache
 keep=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
