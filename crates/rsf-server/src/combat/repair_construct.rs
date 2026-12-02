@@ -1,8 +1,6 @@
 //! ConstructableEntity's DoRepair (siege weapon build progress): each hammer hit adds up to
 //! `ceil(amount / hitsToComplete)` of each ingredient from the player; fully built, the
-//! constructable is replaced by `entityToSpawn`. Not modelled: CanRepair's PlayerDetectionTrigger
-//! (players or vehicles in the way; the box is in fieldposes.json `trigger`, its `interestLayers`
-//! in no truth: components.json lists no components for the constructables); ContainerCorpse and
+//! constructable is replaced by `entityToSpawn`; CanRepair is `construct_block`. ContainerCorpse and
 //! RepairableVehiclePad (their own overrides) are not built here.
 
 use bevy_ecs::prelude::*;
@@ -24,6 +22,9 @@ pub struct Construction(pub Vec<i32>);
 pub fn do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair) {
     let Some(c) = r.construct.as_ref() else { return };
     let mut current = materials(world, e, c);
+    if !super::construct_block::can_repair(world, player, e, c, &current) {
+        return;
+    }
     let hits = c.hits_to_complete.max(1);
     let total = c.ingredients.iter().map(|(_, a)| a).sum::<f32>();
     let max = crate::combat::health_port::max_health(world, e);
