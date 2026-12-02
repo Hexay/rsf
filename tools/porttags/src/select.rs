@@ -258,8 +258,11 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
                     None => g.reach(f, path),
                 })?;
             }
-            for (i, _) in &ff.items {
-                sel.reach(path, &format!("outside fns, so {i}"), |g| g.up(i, path))?;
+            for (i, (a, _)) in &ff.items {
+                let chain = ff.items_at(*a);
+                sel.reach(path, &format!("outside fns, so {i}"), |g| {
+                    chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default()
+                })?;
             }
             if ff.fns.is_empty() && ff.items.is_empty() {
                 sel.all(format!("{path}: an item outside fns changed, no fns or items in the file"));
