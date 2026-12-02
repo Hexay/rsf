@@ -228,7 +228,14 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
         }
     }
     for f in helpers.values() {
-        sel.reach(path, &format!("fn {}", f.ident), |g| g.reach(f, path))?;
+        // a method only other crates call (a trait impl handed to rsf-ai, rsf-deploy…) runs where its self type is built
+        sel.reach(path, &format!("fn {}", f.ident), |g| {
+            let t = g.reach(f, path);
+            match &f.owner {
+                Some(o) if t.is_empty() => g.up(o, path),
+                _ => t,
+            }
+        })?;
     }
     for i in &items {
         sel.reach(path, i, |g| g.up(i, path))?;
@@ -236,7 +243,19 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
     if outside {
         let tags: Vec<String> = ff.hit_tags().map(str::to_owned).collect();
         if tags.is_empty() {
-            sel.all(format!("{path}: an item outside fns changed, no port fns in the file"));
+            // a use line, impl header or attribute moves only the file's own fns and items
+            for f in ff.fns.iter().filter(|f| !ff.inert(f.sig_line)) {
+                sel.reach(path, &format!("outside fns, so fn {}", f.ident), |g| match &f.owner {
+                    Some(o) => g.reach(f, path).into_iter().chain(g.up(o, path)).collect(),
+                    None => g.reach(f, path),
+                })?;
+            }
+            for (i, _) in &ff.items {
+                sel.reach(path, &format!("outside fns, so {i}"), |g| g.up(i, path))?;
+            }
+            if ff.fns.is_empty() && ff.items.is_empty() {
+                sel.all(format!("{path}: an item outside fns changed, no fns or items in the file"));
+            }
         } else {
             sel.why.push(format!("{path}: an item outside fns changed → its {} tags", tags.len()));
             sel.tags.extend(tags);
@@ -285,7 +304,7 @@ mod tests {
     fn a_changed_use_line_selects_the_files_tags_or_all() -> Result<(), String> {
         let s = sel_of("use a::b;\n\n/// port: A.B\n#[crate::probe::hit]\nfn ab() {}\n")?;
         assert!(s.all.is_empty() && s.tags.contains("A.B"), "a use line maps to its file's tags");
-        assert!(sel_of("use a::b;\n\nfn helper() {}\n")?.all.first().is_some(), "no port fn in the file: everything");
+        assert!(sel_of("use a::b;\n")?.all.first().is_some(), "no fn or item in the file: everything");
         Ok(())
     }
 
