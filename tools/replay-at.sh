@@ -25,6 +25,8 @@ archived() { # the archive for $1, or for an ancestor whose binary inputs are id
 
 archived "$sha" && exit 0
 mkdir -p "out/bin/$sha"
+# no half archive: a call that ends without out/bin/<sha>/replay removes the dir (lock file included)
+trap '[ -x "out/bin/$sha/replay" ] || "$top/tools/rm-out.sh" "out/bin/$sha" >/dev/null' EXIT
 # one build per sha: a second caller waits here, then finds the archive
 exec 9>"out/bin/$sha/.replay-at.lock"
 flock 9
@@ -41,6 +43,7 @@ while [ -z "$slot" ]; do
   done
   [ -n "$slot" ] || sleep 5
 done
+archived "$sha" && exit 0
 wt=$(dirname "$top")/rf-bisect$([ "$slot" = 1 ] || echo "$slot")
 if [ ! -d "$wt" ]; then
   git worktree add -q --detach "$wt" "$sha" && ln -s "$(readlink -f out)" "$wt/out" || exit 1
@@ -51,8 +54,14 @@ log=out/bin/$sha.build.txt
 # longer starve a merge build the way it did wave 97 (~7 to 68 min)
 (cd "$wt" && RBUILD_PREFER=remote nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay) >"$log" 2>&1 ||
   { echo "replay-at: build of ${sha:0:10} failed in $wt ($log)" >&2; exit 1; }
-so=$(cd "$wt" && "$top/tools/steam-lib.sh" target/sim) || { echo "replay-at: ${sha:0:10} built without libsteam_api.so ($wt)" >&2; exit 1; }
-cp "$wt/$so" "out/bin/$sha/" || exit 1
+# a waiter's lock may outlive a failed builder's dir removal
+mkdir -p "out/bin/$sha" || exit 1
+# `-p replay` alone builds without the steam feature; copy the lib only when the binary links it
+if readelf -d "$wt/target/sim/replay" 2>/dev/null | grep -q 'NEEDED.*libsteam_api'; then
+  so=$(cd "$wt" && "$top/tools/steam-lib.sh" target/sim) ||
+    { echo "replay-at: ${sha:0:10}'s replay links libsteam_api.so but the build has none ($wt)" >&2; exit 1; }
+  cp "$wt/$so" "out/bin/$sha/" || exit 1
+fi
 cp "$wt/target/sim/replay" "out/bin/$sha/replay.tmp" && mv "out/bin/$sha/replay.tmp" "out/bin/$sha/replay" || exit 1
 printf '{"commit":"%s","profile":"sim","archived":%s,"from":"%s"}' "$sha" "$(date +%s)" "$wt/target/sim/replay" >"out/bin/$sha/build.json"
 echo "out/bin/$sha/replay"
