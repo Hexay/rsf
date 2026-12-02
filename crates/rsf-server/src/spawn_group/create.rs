@@ -58,6 +58,7 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
         world.entity_mut(e).insert(npc::DwellingGroups(groups));
     }
     crate::children::spawn_for_group(world, e);
+    crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     if unsaved {
         crate::persist::save_list::disable_saving(world, e);
         if let Some(items) = world.get::<crate::loot::LootInventory>(e).map(|l| l.0.items.clone()) {
