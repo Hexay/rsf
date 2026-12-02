@@ -1,4 +1,4 @@
-use super::{NetId, NetIds};
+use crate::entity::{NetId, NetIds};
 
 fn ids_after(last: u64) -> NetIds {
     let mut ids = NetIds::default();

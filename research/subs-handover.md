@@ -84,7 +84,7 @@
 - Proof A/B (out/subs/ab11) caught a reissue: a rebased pin spawned after a later uid gave its contents ids already
   issued (dropmove-holster-s3 crate_food_1 31569's contents reused spear 31574; hang-spread-s29 took 37937 twice,
   shell 37953 → 37952). NetIds::take skips issued ids while rebased and debug-asserts no reissue
-  (entity/net_ids_tests.rs). Final proof out/subs/ab14; old-vs-new scorer split in scratch subs/score4.txt.
+  (tests/server/unit/entity_net_ids.rs). Final proof out/subs/ab14; old-vs-new scorer split in scratch subs/score4.txt.
 - statediff same-uid pairing (combat3-metabolism-s2 keycards 23014/23035 pinned at vanilla's uids, identical, unpaired:
   the idmap names wire-seen ids only) moved to fix-pairscore: it raises most entries' state≠ (re-baseline).
 
