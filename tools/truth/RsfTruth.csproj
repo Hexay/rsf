@@ -15,4 +15,8 @@
     <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\tap\src\PxShapes.cs" Link="PxShapes.cs" />
+  </ItemGroup>
+
 </Project>
