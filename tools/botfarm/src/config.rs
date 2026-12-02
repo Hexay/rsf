@@ -92,40 +92,18 @@ impl Config {
             .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
     }
 
-    /// Copies libsteam_api.so beside rsf-client/replay when missing: ELF has no delay-load and
-    /// steamworks-sys leaves it in its build dir (docs/client/HEADLESS-CLIENT.md). No-op elsewhere.
+    /// Puts libsteam_api.so beside rsf-client/replay (tools/steam-lib.sh). No-op off Linux.
     pub fn stage_steam_lib(&self) -> Result<(), String> {
-        const LIB: &str = "libsteam_api.so";
-        if !cfg!(target_os = "linux") || self.bin_dir.join(LIB).exists() {
+        if !cfg!(target_os = "linux") {
             return Ok(());
         }
-        let roots: Vec<PathBuf> = std::iter::once(self.bin_dir.join("build")).chain(cargo_build_dir(&self.bin_dir)).collect();
-        let found = roots
-            .iter()
-            .filter_map(|r| std::fs::read_dir(r).ok())
-            .flatten()
-            .filter_map(Result::ok)
-            .filter(|d| d.file_name().to_string_lossy().starts_with("steamworks-sys-"))
-            .map(|d| d.path().join("out").join(LIB))
-            .find(|p| p.exists())
-            .ok_or_else(|| {
-                let roots: Vec<String> = roots.iter().map(|r| r.display().to_string()).collect();
-                format!("no {LIB} under {{{}}}/steamworks-sys-*/out", roots.join(","))
-            })?;
-        std::fs::copy(&found, self.bin_dir.join(LIB)).map(drop).map_err(|e| format!("{}: {e}", found.display()))
+        let out = std::process::Command::new("tools/steam-lib.sh")
+            .arg(&self.bin_dir)
+            .stderr(std::process::Stdio::inherit())
+            .output()
+            .map_err(|e| format!("tools/steam-lib.sh: {e}"))?;
+        if out.status.success() { Ok(()) } else { Err(format!("tools/steam-lib.sh {} failed", self.bin_dir.display())) }
     }
-}
-
-/// `<build-dir>/<profile>/build` when cargo's build dir is split from the target dir
-/// (`CARGO_BUILD_BUILD_DIR`, devbox2): build-script outputs live there, not under `bin_dir`.
-fn cargo_build_dir(bin_dir: &std::path::Path) -> Option<PathBuf> {
-    let out = std::process::Command::new("cargo")
-        .args(["metadata", "--format-version", "1", "--no-deps"])
-        .stderr(std::process::Stdio::null())
-        .output()
-        .ok()?;
-    let meta: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
-    Some(PathBuf::from(meta.get("build_directory")?.as_str()?).join(bin_dir.file_name()?).join("build"))
 }
 
 fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {

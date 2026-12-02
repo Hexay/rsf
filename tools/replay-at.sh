@@ -51,7 +51,8 @@ log=out/bin/$sha.build.txt
 # longer starve a merge build the way it did wave 97 (~7 to 68 min)
 (cd "$wt" && RBUILD_PREFER=remote nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay) >"$log" 2>&1 ||
   { echo "replay-at: build of ${sha:0:10} failed in $wt ($log)" >&2; exit 1; }
-cp "$wt/target/sim/libsteam_api.so" "out/bin/$sha/" 2>/dev/null
+so=$(cd "$wt" && "$top/tools/steam-lib.sh" target/sim) || { echo "replay-at: ${sha:0:10} built without libsteam_api.so ($wt)" >&2; exit 1; }
+cp "$wt/$so" "out/bin/$sha/" || exit 1
 cp "$wt/target/sim/replay" "out/bin/$sha/replay.tmp" && mv "out/bin/$sha/replay.tmp" "out/bin/$sha/replay" || exit 1
 printf '{"commit":"%s","profile":"sim","archived":%s,"from":"%s"}' "$sha" "$(date +%s)" "$wt/target/sim/replay" >"out/bin/$sha/build.json"
 echo "out/bin/$sha/replay"
