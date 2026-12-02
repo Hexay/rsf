@@ -122,6 +122,36 @@ fn a_god_players_hit_in_an_explosions_frame_is_no_bite() {
 }
 
 #[test]
+fn a_god_players_bite_skips_a_far_montage_for_the_animal_in_reach() {
+    let tick = rsf_net::TickStream::default()
+        .encode(&rsf_proto::generated::global::PlayerTick {
+            position: Vector3 { x: 101.0, y: 0.0, z: 0.0 },
+            input_state: Some(Default::default()),
+            model_state: Some(Default::default()),
+            ..Default::default()
+        })
+        .unwrap();
+    let mut own_tick = pkt(6.0, Packet::Tick(tick[1..].to_vec()));
+    own_tick.dir = Direction::ClientToServer;
+    let packets = vec![ent(1.0, 10, BEAR, 0.0), ent(1.0, 11, BEAR, 100.0), own_tick, rpc(7.0, 10, 100, Vec::new()), rpc(7.5, OWN, 103, Vec::new())];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([
+        (BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()),
+        (100, "cl_playmontagedelayed".to_owned()),
+        (103, "takedamagehit".to_owned()),
+    ]);
+    let a = animals(&plan, &life, &names);
+    let bites: Vec<(f64, u64)> = a.bites.iter().map(|b| (b.t, b.attacker)).collect();
+    assert_eq!(bites, vec![(2.5, 11)]);
+}
+
+#[test]
 fn a_snapshot_step_names_its_viewer_and_whether_it_was_cached() {
     let users = std::collections::HashMap::from([(7, 765)]);
     let mut p = ent(1.0, 10, BEAR, 0.0);
