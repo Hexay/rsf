@@ -195,6 +195,12 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
     Ok(())
 }
 
+/// What a method's impl self type `o` reaches: through `path`'s own type, else every fn naming any `o`.
+fn owner_reach(g: &graph::Graph, o: &str, path: &str) -> BTreeSet<String> {
+    let t = g.up(o, path);
+    if t.is_empty() { g.up_any(o) } else { t }
+}
+
 fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
     let Some(src) = diff::content(rev, path) else {
         sel.all(format!("{path}: unreadable at {rev:?}"));
@@ -232,7 +238,7 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
         sel.reach(path, &format!("fn {}", f.ident), |g| {
             let t = g.reach(f, path);
             match &f.owner {
-                Some(o) if t.is_empty() => g.up(o, path),
+                Some(o) if t.is_empty() => owner_reach(g, o, path),
                 _ => t,
             }
         })?;
@@ -246,7 +252,7 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             // a use line, impl header or attribute moves only the file's own fns and items
             for f in ff.fns.iter().filter(|f| !ff.inert(f.sig_line)) {
                 sel.reach(path, &format!("outside fns, so fn {}", f.ident), |g| match &f.owner {
-                    Some(o) => g.reach(f, path).into_iter().chain(g.up(o, path)).collect(),
+                    Some(o) => g.reach(f, path).into_iter().chain(owner_reach(g, o, path)).collect(),
                     None => g.reach(f, path),
                 })?;
             }

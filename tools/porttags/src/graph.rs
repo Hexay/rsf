@@ -115,4 +115,20 @@ impl Graph {
         }
         tags
     }
+
+    /// [`Self::up`] from every fn naming `name` anywhere, however many: for a type several files define
+    /// (each `WorldEnv`), where a name graph can't tell which one a user means.
+    pub fn up_any(&self, name: &str) -> BTreeSet<String> {
+        let mut tags = BTreeSet::new();
+        for &i in self.users.get(name).map_or(&[][..], Vec::as_slice) {
+            match self.tag(i) {
+                Some(t) => _ = tags.insert(t),
+                None => {
+                    tags.extend(self.down(&self.nodes[i], &self.file[i]));
+                    tags.extend(self.up(&self.nodes[i].ident, &self.file[i]));
+                }
+            }
+        }
+        tags
+    }
 }
