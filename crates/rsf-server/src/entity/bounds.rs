@@ -235,15 +235,48 @@ pub fn antihack_padding(world: &World, e: Entity) -> f32 {
     }
 }
 
-/// port: BaseEntity.AntiHackVelocity (`GetMaxSpeed`: running,
-/// no clothing or modifiers; 0 asleep). Static entities: 0.
-/// port: BasePlayer.AntiHackVelocity
+/// port: BaseEntity.AntiHackVelocity and its constant overrides; BaseMountable's is its parent's.
+/// port: BasePlayer.AntiHackVelocity (`GetMaxSpeed`: running, no clothing or modifiers; 0 asleep)
 #[crate::probe::hit]
 pub fn antihack_velocity(world: &World, e: Entity) -> f32 {
     match world.get::<Player>(e) {
-        Some(p) if p.has(super::player::flags::SLEEPING) => 0.0,
-        Some(_) => 5.5,
-        None => 0.0,
+        Some(p) if p.has(super::player::flags::SLEEPING) => return 0.0,
+        // TODO(exact): mounted → GetMounted().AntiHackVelocity()
+        Some(_) => return 5.5,
+        None => {}
+    }
+    let is = |t: &str| {
+        world
+            .get::<Networkable>(e)
+            .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+            .is_some_and(|p| p.is(t))
+    };
+    // TODO(exact): the speed-derived overrides (BaseNpc Stats.Speed, GetMaxForwardSpeed vehicles,
+    // PlayerBoat, RidableHorse, Drone) fall through to 0.
+    if is("BaseNPC2") {
+        10.0
+    } else if is("PatrolHelicopter") {
+        100.0
+    } else if is("BaseHelicopter") || is("BasicCar") {
+        50.0
+    } else if is("PlayerBoat") || is("Drone") {
+        0.0
+    } else if is("BaseBoat") {
+        25.0
+    } else if is("Parachute") {
+        13.5
+    } else if is("BaseSubmarine") {
+        10.0
+    } else if is("CargoShip") {
+        8.0
+    } else if is("CargoShipContainer") {
+        1.0
+    } else if is("BaseModularVehicle") || is("Bike") || is("BatteringRam") || is("MagnetCrane") || is("RidableHorse") {
+        0.0
+    } else if is("BaseMountable") {
+        super::networkable_port::get_parent_entity(world, e).map_or(0.0, |p| antihack_velocity(world, p))
+    } else {
+        0.0
     }
 }
 

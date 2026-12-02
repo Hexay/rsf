@@ -41,6 +41,23 @@
 - AI rows (ai12-hunt bear 28866, ai9-bears 26111, ai8-hunt 26204, ai8-herd boar 26222, ai12-hunt boar
   28891): vanilla destroys/stops the animal, ours moves it; one conn each. For fix-gen2fsm.
 
+## Push 3 (fix-subs3): gather8-auto-s6 combat
+- Not loading/asleep: vanilla also kills 24035 (conn1 #73, capdiff health). Ours' extra hit lands 1.7 ms
+  after a real melee hit; `+rsf.trace` (out/subs/trace-hits3.toml) names `State_AnimalBite.DoDamage`: a
+  replay bite pin. tools/replay/src/animals.rs inferred bites from any DirectionalDamage near an animal
+  (< 3 m), so a player's Stab/Slash/Heat beside one was replayed twice. Fix: pin only Bite/Blunt
+  (`State_AnimalBite.DamageType`, gen2.json). Same bogus pins: sja2-flamepin-s10 (Heat), rotport-canrotate-s36,
+  sja3-npcshots-s25 (Slash), social-relationships-s2, vehicles4-helispawn-s27 (Stab). Bites with attacker 0
+  (life-climate, life5-tod, livestock-firstsnap-r2, metab-respawn) are another path; untouched.
+- social-relationships-s2 differ 231→232 (Regress-Accept; out/subs/ab3/{a,b}/social-relationships-s2):
+  vanilla's player 4 (ours 24030) takes one DirectionalDamage per Stab (22.99, 24.40 → hp 6.8, 25.91 →
+  wounded hp 8) and later dies to the single Stab at 84.437. The base binary hurts 24030 twice
+  per life 21 ms apart (real Stab + bite pin, e.g. 84.416 and 84.437 from the animal at −580.14, 2.75,
+  529.9); the fix once, as vanilla. Ours still lands a 4th Stab on the wounded player each life (vanilla
+  none) and kills it — pre-existing, open lead. So each ours death moves one Stab later: #61→#63 (24030's
+  held items destroyed: the "doimmediatedemolish … destroy pistol_revolver" cause) and the post-death
+  `updateditemcontainer(target)` row #181→#186.
+
 ## Runs
 - Full run: out/subs/full1.log (binary out/subs/bin/replay-fix, run tag last-rf-subs-2388393; 4 entries
   timed out under memory pressure, re-run in out/subs/err4.log, tag last-rf-subs-2558525).

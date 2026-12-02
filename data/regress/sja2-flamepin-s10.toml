@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 85
+max_differ = 83
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
@@ -122,6 +122,10 @@ absent = [
     "ConsoleCommand missing destroy cassetterecorder.deployed @ -: bite # → #: target not spawned",
     "rpc dothrow missing destroy cassetterecorder.deployed @ cassetterecorder.weapon: -",
     "rpc server_requesttrees missing destroy cassetterecorder.deployed @ tree_manager: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc doreload missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
+    "rpc setfiring missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -130,7 +134,6 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc directionaldamage @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
-    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -162,7 +165,7 @@ causes = [
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc directionaldamage @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing effect generic1 @ mace.entity: -",
-    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc changewallpaper missing destroy building_planner.entity @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
@@ -171,7 +174,6 @@ causes = [
     "rpc consume extra rpc directionaldamage @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
-    "rpc doreload missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
     "rpc itemcmd extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc itemcmd missing destroy woodenshield.entity @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
@@ -188,7 +190,7 @@ causes = [
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serverfractionalreloadinsert missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc serversetfireworkdesign missing rpc updateditemcontainer @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
-    "rpc setfiring missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc setfiring missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc startreload extra rpc client_setjustattacked @ minigun.entity: player hurt: # type # health #.# [player #]",
     "rpc startreload missing destroy @ lr300.entity: -",
     "rpc startreload missing spawn woodenshield.entity @ paintballgun.entity: -",
