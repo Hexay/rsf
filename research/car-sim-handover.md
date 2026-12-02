@@ -1,27 +1,23 @@
-# car-sim handover (fix-car-sim)
+# car-sim handover (fix-car-sim2)
 
 Doc: research/vehicles/car-sim.md (§ d2 (b)–(d), § Next). This file: state for the next agent.
 
-## Done (this push)
-- Live `Car::body`: crates/rsf-server/src/vehicle/car_body_live.rs. `create` at engine::server_init (ModularCar),
-  `attach` from children/parenting.rs set_parent and vehicle/attached_modules.rs added, `change_mass` = AddMass.
-  `Car::live_body` marks it; car_sync::failed drops a live body on an unported path (vectors still panic).
-- Truth: tools/truth/src/CarBodyDump.cs → carbodies.json, staged out/truth-stage/fix-car-sim/carbodies.json
-  (66 prefabs). NOT installed: until main installs it into out/truth/26139947/, `ModuleData::bodies` is empty and
-  live bodies are never built (the change is inert).
-- rsf-physics: rigid/attach.rs (shape/owner words, lossyScale geometry), rigid/unity_mass.rs (Unity mass and
-  centerOfMass setters), body.rs `update_mass_distribution_com`, `unity_com`.
-- rsf-vehicle vehicle_base.rs add_mass/remove_mass (pure); car.rs `total_mass`, `real_local_com`, `live_body`.
-- Tap: tools/tap/src/CarShapesTap.cs `RSF_TAP_CAR_SHAPES_HISTORY=1` (init/parent/added/removed/load/refresh + gc).
-  Captures: out/car-sim/hist/{hurt-crude,hurt-load}/carshapes.txt.
+## Done
+- Live `Car::body` (vehicle/car_body_live.rs): create at engine::server_init, attach on set_parent and
+  attached_modules::added, AddMass; `live_body` + car_sync::failed (drop, not panic, on unported paths).
+  Conditional off/on already reach it through conditionals::set_actives → car_sync.
+- Attach-time geometry bit-exact (car-sim.md § d2 (c)): tests/car_attach.rs over out/car-sim/hist5 (CarShapesTap
+  history with tf/owner/oi/ochain). Capsule rotation: shape_pose::capsule_local_rotation.
+- Truth: tools/truth CarBodyDump (modularcar + seats + *.campermodule). Regenerated
+  out/truth-stage/fix-car-sim/run2/carbodies.json (2481073 bytes); NOT installed.
 
-## Results
-- Oracle (`cargo test --profile sim -p rsf-server --test car_body -- --ignored --nocapture`, RSF_CARBODIES_JSON):
-  out/car-sim/carbody-live2.{log,jsonl}: flags all equal; pose/geom ulp diffs from attach-time vs vector-time pose.
-- AddMass: chassis init com 3ea33334/bc03126f bit-exact vs capture; module steps need the live InverseTransformPoint.
+## Open
+- VehicleFixedUpdate unwired (hurt-trigger toggles, carPhysics integration, IsGrounded): rsf_vehicle car_tick.
+- Module removal: ModuleEntityRemoved / RemoveMass and detach order uncaptured (no removal in hurt scenarios).
+- Convex mesh hull (2module_fuel_tank), child order (net id vs parenting order).
+- ModularCar.ModuleHurt / BaseVehicleModule.Hurt: not claimed until the above.
 
-## Open (TODO(exact) at car_body_live.rs head)
-- Oracle at attach time: add the car transform to CarShapesTap init/parent lines, re-capture, compare.
-- Integration (body2world), WheelCollider/IsGrounded, hurt/heat trigger toggles, detach + RemoveMass,
-  convex hull for 2module_fuel_tank, child order (net id vs parenting order).
-- ModularCar.ModuleHurt / BaseVehicleModule.Hurt: not claimable until the above.
+## Runs
+- Capture: scratchpad car-sim/history.sh <dir> under `tools/locked.sh vanilla` (clone
+  rust-builds/26139947-car-sim, port 29560; one job per clone at a time: VANILLA_SLOTS=2).
+- Oracle: scratchpad car-sim/attach.sh <tag> <hist dir> (REMOTE_SLOTS=0, RSF_CARBODIES_JSON staged).

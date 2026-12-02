@@ -137,6 +137,9 @@ namespace Rsf.Truth
             o.Run("envvolumes", EnvVolumeDump.Scene);
             o.Run("envvolumeprefabs", EnvVolumeDump.Prefabs);
             o.Run("colorswap", ColorSwapDump.ColorSwap);
+            o.Run("basefields", BaseFieldDump.BaseFields);
+            o.Run("fieldposes", BaseFieldDump.FieldPoses);
+            o.Run("clothingmovement", ClothingMovementDump.ClothingMovement);
             o.Run("prefabcomps", PrefabCompDump.PrefabComps);
             o.Run("prefabattributes", PrefabCompDump.PrefabAttributes);
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
@@ -158,10 +161,12 @@ namespace Rsf.Truth
             o.Run("ch47", Ch47Dump.Ch47);
             o.Run("vehiclemodules", VehicleModuleDump.Modules);
             o.Run("carbodies", CarBodyDump.Bodies);
+            o.Run("convexhulls", ConvexHullDump.Hulls);
             o.Run("horse", HorseDump.Horse);
             o.Run("layers", LayerDump.Layers);
             o.Run("legs", LegsDump.Legs);
             o.Run("trains", TrainDump.Trains);
+            o.Run("worldsplines", PrefabSplineDump.Splines);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
             o.Run("gen2", Gen2Dump.Gen2);

@@ -1,6 +1,5 @@
 //! Arcade machines, card tables, darts boards, spinner wheels, Rustige eggs, Frankenstein tables.
-//! Pool tables are not ported: their RPCs need the ball physics, the table spline and its
-//! spawned mountable.
+//! Pool tables: `pool`.
 
 pub mod card_controller_port;
 pub mod card_data_port;
@@ -9,13 +8,17 @@ pub mod card_table_port;
 pub mod card_texas_port;
 mod darts;
 pub mod darts_port;
+mod pool;
 pub mod pool_data_port;
 pub mod pool_game_port;
 pub mod pool_game_state_port;
+mod pool_host;
 pub mod pool_layout_port;
 pub mod pool_physics_port;
 pub mod pool_rules_port;
 pub mod pool_shot_port;
+pub mod pool_params;
+pub mod pool_spline_port;
 pub mod pool_table_port;
 pub mod pool_table_rpc_port;
 pub mod pool_tick_port;
@@ -54,6 +57,13 @@ pub fn handler(key: &str) -> Option<Handler> {
         "FrankensteinTable.CreateFrankenstein" => tables::frank_create,
         "FrankensteinTable.RequestWakeFrankenstein" => tables::frank_wake,
         "FrankensteinTable.RequestSleepFrankenstein" => tables::frank_sleep,
+        "Pooltable.RPC_StartSinglePlayerGame" => pool::start_single,
+        "Pooltable.RPC_StartMultiplayerGame" => pool::start_multi,
+        "Pooltable.RPC_JoinGame" => pool::join_game,
+        "Pooltable.RPC_RequestMount" => pool::request_mount,
+        "Pooltable.RPC_RequestShoot" => pool::request_shoot,
+        "Pooltable.RPC_RequestResetGame" => pool::request_reset,
+        "Pooltable.RPC_RequestCancelGame" => pool::request_cancel,
         _ => return None,
     })
 }
@@ -64,6 +74,14 @@ pub enum Timer {
     SpinTick,
     /// `RustigeEgg.CloseEgg`
     CloseEgg,
+    /// `Pooltable.UpdateIdleResettable`
+    PoolIdle,
+    /// `Pooltable.PhysicsTick`
+    PoolPhysics,
+    /// `Pooltable.DismountAllSeatedPlayers`
+    PoolDismountAll,
+    /// `Pooltable.SendNetworkUpdateImmediate`
+    PoolUpdateNow,
 }
 
 fn timer(t: Timer) -> super::Timer {
@@ -74,9 +92,19 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::SpinTick => spinner::spin_tick(world, e),
         Timer::CloseEgg => spinner::close_egg(world, e),
+        Timer::PoolIdle => pool::update_idle_resettable(world, e),
+        Timer::PoolPhysics => pool::physics_tick(world, e),
+        Timer::PoolDismountAll => pool::dismount_all_timer(world, e),
+        Timer::PoolUpdateNow => pool::update_now_timer(world, e),
     }
 }
 
-pub fn server_init(_world: &mut World, _e: Entity) {}
+pub fn server_init(world: &mut World, e: Entity) {
+    pool::server_init(world, e);
+}
 
-pub fn save(_world: &World, _e: Entity, _info: SaveInfo, _msg: &mut ProtoEntity) {}
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    pool::save(world, e, info, msg);
+}
+
+pub use pool::on_player_dismounted as pool_player_dismounted;

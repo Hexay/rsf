@@ -35,7 +35,7 @@ impl Primitive {
 fn direction_rotation(direction: u8) -> Quat {
     const H: f32 = std::f32::consts::FRAC_1_SQRT_2;
     match direction {
-        1 => quat(0.0, 0.0, H, H),
+        1 => quat(0.0, 0.0, -H, H),
         2 => quat(0.0, H, 0.0, H),
         _ => Quat::IDENTITY,
     }
@@ -65,7 +65,7 @@ pub fn shape_words(prim: Primitive, trigger: bool, collider: &[Trs], center: Vec
         }
     };
     let q = match prim {
-        Primitive::Capsule { direction, .. } => crate::math::physx::quat_mul(q, direction_rotation(direction)),
+        Primitive::Capsule { direction, .. } if direction != 0 => super::shape_pose::capsule_local_rotation(collider, body, direction_rotation(direction)),
         _ => q,
     };
     let q = normalized(q);

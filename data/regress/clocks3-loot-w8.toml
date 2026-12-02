@@ -25,7 +25,7 @@ console = false
 "window.sav" = "4b6ec634330682d5f54c4981763e494e698246cf57aa428eee2a5dd2f25bac8c"
 
 [expect]
-max_differ = 70
+max_differ = 69
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -37,6 +37,7 @@ absent = [
     "ConsoleCommand missing destroy confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy confetticannon.deployed @ -: player hurt: # type # health # [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -54,7 +55,6 @@ causes = [
     "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect handcuffs-break @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_clearteam @ -: -",
     "ConsoleCommand missing rpc client_getwoundedinformation @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",

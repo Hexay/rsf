@@ -84,7 +84,8 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         d.points.count = s.nverts;
         d.points.stride = sizeof(float) * 3;
         d.points.data = s.verts;
-        d.flags = PxConvexFlags(PxU16(s.cook_flags)) | PxConvexFlag::eCOMPUTE_CONVEX;
+        // cook_flags are Unity's MeshColliderCookingOptions, not PxConvexFlags: vanilla's hulls cook with none (convex-cook)
+        d.flags = PxConvexFlag::eCOMPUTE_CONVEX;
         // PhysX 4.1.2 writes the result unchecked on a zero-area hull: a null pointer segfaults.
         PxConvexMeshCookingResult::Enum result;
         PxConvexMesh* cm = w->cooking->createConvexMesh(d, w->physics->getPhysicsInsertionCallback(), &result);

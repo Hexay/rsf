@@ -88,7 +88,9 @@ declare -A dir_a dir_b key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 run() {
   local side=$1 bin=$2 d e; shift 2
-  "$bin" regress run --fresh -j "${AB_J:-7}" --keep 200 "$@" >>"$log/$side" 2>&1
+  local j=${AB_J:-7}
+  [ "$j" -gt "${LOCK_GATE_JMAX:-$j}" ] && j=$LOCK_GATE_JMAX
+  "$bin" regress run --fresh -j "$j" --keep 200 "$@" >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
   cp "$log/$side" "$keep/$side.regress.txt"
   # an ERROR line names its run's log, not a dir
