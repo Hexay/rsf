@@ -215,6 +215,7 @@ fn player_open_loot(world: &mut World, vm: Entity, player: Entity, panel_to_open
     panel::clear(world, player);
     panel::start_looting(world, player, vm);
     ctx::set_local(world, vm, OPEN, true);
+    crate::loot::player_loot::add_container(world, player, crate::loot::player_loot::LootRef::Inventory(vm));
     panel::send_update(world, player);
     panel::open_panel(world, player, panel_to_open);
     ctx::update(world, vm);

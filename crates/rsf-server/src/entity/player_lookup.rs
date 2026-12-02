@@ -75,10 +75,9 @@ pub fn console_message(world: &mut World, player: Entity, msg: &str) {
     super::rpc::send_console_command(world, player, &format!("echo {msg}"), &[]);
 }
 
-// TODO(exact): vanilla's nextSuicideTime/nextRespawnTime are realtimeSinceStartup; CombatState's
-// (combat::commands::kill, base::respawn) are sim seconds.
+/// `nextSuicideTime`/`nextRespawnTime`'s clock.
 fn now(world: &World) -> f32 {
-    world.resource::<crate::sim::SimTime>().seconds()
+    crate::sim::realtime(world)
 }
 
 fn combat(world: &World, player: Entity) -> Option<&crate::combat::state::CombatState> {

@@ -233,10 +233,10 @@ fn get_invitations(world: &mut World, call: &mut Call) -> Res {
 fn get_leaderboard(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let t = now(world);
-    let stale = world.resource::<Clans>().leaderboard.as_ref().is_none_or(|(_, at)| t.sim - at > LEADERBOARD_CACHE);
+    let stale = world.resource::<Clans>().leaderboard.as_ref().is_none_or(|(_, at)| t.real - at > LEADERBOARD_CACHE);
     if stale {
         let read = world.resource::<Clans>().backend.leaderboard().map_err(db_err)?;
-        world.resource_mut::<Clans>().leaderboard = Some((read, t.sim));
+        world.resource_mut::<Clans>().leaderboard = Some((read, t.real));
     }
     let entries: Vec<ClanLeaderboardEntry> = world.resource::<Clans>().leaderboard.as_ref().map_or_else(Vec::new, |(l, _)| {
         l.iter().map(|e| ClanLeaderboardEntry { clan_id: e.clan_id, name: e.name.clone(), score: e.score }).collect()

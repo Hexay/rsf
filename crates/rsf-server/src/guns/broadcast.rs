@@ -225,6 +225,7 @@ pub fn send_flags(world: &mut World, e: Entity, flags: i32) {
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;
     };
+    crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdate_Flags".into());
     let Some(g) = net.group else { return };
     let index = world.resource::<SubscriberIndex>().0.clone();
     let subs = world.resource::<Groups>().subscribers(g).to_vec();

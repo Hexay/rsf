@@ -38,7 +38,7 @@ fn v(p: &rsf_proto::generated::unityengine::Vector3) -> PVec3 {
 /// The `(serverLifetime, desync)` pair both reports compute: the projectile's server age
 /// (ulp-padded, clamped to 8 s) and its gap to the client's `travelTime`.
 pub fn lifetime(world: &World, fired_time: f32, travel: f32) -> (f32, f32) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let server = (increment(now) - decrement(fired_time)).clamp(0.0, fired::LIFETIME);
     (server, (server - travel).abs())
 }

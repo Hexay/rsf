@@ -3,15 +3,14 @@
 //! MoveItem, and `PlayerStoppedLooting` closes it and restarts its despawn clock.
 
 use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::ItemContainer as ProtoContainer;
 
 use super::corpse::PlayerCorpse;
 use crate::entity::player::Player;
 use crate::entity::rpc::client_rpc;
 use crate::entity::{NetworkDirty, Networkable};
-use crate::item::save::save_container;
 use crate::loot::component_take::{settle_in, take_out};
 use crate::loot::panel::{clear, send_update};
+use crate::loot::player_loot::{LootRef, add_container};
 use crate::loot::pickup::can_interact;
 use crate::net::Outbox;
 use crate::sim::SimTime;
@@ -55,12 +54,6 @@ fn lootable(world: &World, corpse: Entity) -> Vec<usize> {
     (0..3).filter(|&i| can_loot_container(world, corpse, i)).collect()
 }
 
-/// The containers `RPC_LootCorpse` adds, in its order.
-pub fn containers(world: &World, corpse: Entity) -> Vec<ProtoContainer> {
-    let Some(c) = world.get::<PlayerCorpse>(corpse) else { return Vec::new() };
-    lootable(world, corpse).into_iter().map(|i| save_container(&c.containers[i])).collect()
-}
-
 /// port: LootableCorpse.RPC_LootCorpse (guard IsVisible(3)) — interactable looter, `CanLoot`,
 /// `StartLootingEntity`, Open, the containers, `SendImmediate`, `RPC_ClientLootCorpse` to the
 /// looter, `SendNetworkUpdate`. `false`: not a corpse.
@@ -79,6 +72,9 @@ pub fn rpc_loot_corpse(world: &mut World, looter: Entity, corpse: Entity) -> boo
     clear(world, looter);
     crate::loot::panel::start_looting(world, looter, corpse);
     crate::base::flags::set(world, corpse, OPEN, true);
+    for i in lootable(world, corpse) {
+        add_container(world, looter, LootRef::Corpse(corpse, i));
+    }
     send_update(world, looter);
     let (Some(conn), Some(id)) = (
         world.get::<Player>(looter).and_then(|p| p.owner),

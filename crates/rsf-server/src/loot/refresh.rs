@@ -92,7 +92,7 @@ fn start(world: &mut World, e: Entity, t: &LootTable, length: Option<f32>) {
         // Unity's Range lerps the bounds: equal ones (a hackable crate's ∞) come back as they are.
         if t.min_refresh == t.max_refresh { t.min_refresh } else { r }
     });
-    let started = world.resource::<crate::sim::SimTime>().seconds();
+    let started = crate::determinism::start::time(world);
     invoke_countdown(world, e, Countdown { started, length, action: SPAWN_LOOT },length);
 }
 
@@ -222,8 +222,7 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
 /// port: LootContainer.GetLootCountdownTimeRemaining — −1 when no countdown runs.
 #[crate::probe::hit]
 fn countdown_remaining(world: &World, e: Entity) -> f32 {
-    let now = world.resource::<crate::sim::SimTime>().seconds();
-    running(world, e).map_or(-1.0, |c| c.left(now).max(0.0))
+    running(world, e).map_or(-1.0, |c| c.left(crate::determinism::start::time(world)).max(0.0))
 }
 
 /// StringPool id of `Client_ReceiveLootCountdowns`.
@@ -273,7 +272,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
     msg.loot_container = running(world, e).map(|c| {
         Box::new(ProtoLootContainer {
-            countdown_time_remaining: c.left(info.time),
+            countdown_time_remaining: c.left(info.game_time(world)),
             ..Default::default()
         })
     });

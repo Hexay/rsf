@@ -30,6 +30,8 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     if parent.is_some_and(|p| p == e || has_ancestor(world, p, e)) {
         return;
     }
+    let parent_id = parent.and_then(|p| world.get::<crate::entity::Networkable>(p)).map_or(0, |n| n.id.0);
+    crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Hierarchy, 2, &|| format!("SetParent {parent_id} {bone}"));
     let Some((pos, rot)) = pose(world, e) else { return };
     let old = world.get::<Parented>(e).copied();
     let old_parent = old.map(|o| o.parent).filter(|&o| Some(o) != parent);
@@ -78,6 +80,9 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     }
     send_update(world, e, send_immediate);
     send_children_network_update(world, e, group, send_immediate);
+    if let Some(car) = parent.and_then(|p| crate::vehicle::car_body_live::car_above(world, p)) {
+        crate::vehicle::car_body_live::attach(world, car, e);
+    }
 }
 
 fn send_update(world: &mut World, e: Entity, immediate: bool) {
