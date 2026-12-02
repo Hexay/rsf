@@ -24,7 +24,7 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 68
+max_differ = 65
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
@@ -230,12 +230,15 @@ absent = [
     "ConsoleCommand missing effect pistolbullet @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: player hurt: # type # health # [player #]",
     "rpc server_requestlootcountdowns missing effect battering-ram-door-open-end @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc directionaldamage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc clentitythrow extra rpc signalfromserverex @ rock.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
+    "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc directionaldamage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -257,17 +260,17 @@ causes = [
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn player @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "World extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
-    "rpc clentitythrow extra rpc signalfromserverex @ rock.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
+    "rpc clentitythrow missing rpc signalfromserverex @ rock.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "rpc issuepetcommand missing effect attack @ player: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc itemcmd missing destroy @ -: RPC_StartClimb: not mounted",
     "rpc onprojectilericochet missing effect attack @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing effect attack @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing destroy @ player: PlayerAttack: IsActiveItem failed",
     "rpc requestparachutedeploy missing destroy @ -: player hurt: # type # health #.# [player #]",
     "rpc rpc_destroylock missing rpc directionaldamage @ 1module_taxi: player hurt: #.# type # health #.# [player #]",
@@ -278,7 +281,6 @@ causes = [
     "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
     "rpc rpc_takecloneall missing destroy @ corn.entity: GrowableEntity.RPC_TakeCloneAll: IsVisible(#.#)",
     "rpc rpc_wantsdismount missing destroy @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc selectedrpsoption extra spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",

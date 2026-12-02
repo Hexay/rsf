@@ -1,0 +1,10 @@
+# botfarm repro script (docs/net/REPRO.md): a BoatBuildingStation's BuildArea transform (KillAllBoatBuildingEntities'
+# OBB) and which deployables its kill takes (clocks3-loot-w7: woodbox 34342 dies with station 34408).
+# `[rsf-tap] node` lines land in the vanilla log (rsf.dumpnodes, ScenarioPhys.cs).
+wait 3000
+console entity.spawn BoatBuildingStation.deployed
+wait 2000
+console rsf.tag bbs BoatBuildingStation
+console rsf.dumpnodes bbs
+console rsf.dumpcolliders bbs
+wait 1000

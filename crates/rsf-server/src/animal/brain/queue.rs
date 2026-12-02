@@ -59,7 +59,7 @@ impl Queues {
 
 /// port: FSMComponent.SetFsmActive — `true`: brain `e` joins its queue (live livestock: `livestock::install`).
 #[crate::probe::hit]
-pub(super) fn activate(world: &mut World, e: Entity, critter: bool) {
+pub fn activate(world: &mut World, e: Entity, critter: bool) {
     super::pass_mut(world).queues.of(critter).add(e);
 }
 
@@ -84,7 +84,7 @@ fn destroy_shared(q: &mut WorkQueue, i: usize) {
 /// run's starting count; a slot a kill emptied is skipped. `job` returns whether the FSM's
 /// `RunJob` ran ([`runs`]); the first that didn't is where vanilla's budget stopped, the next start.
 #[crate::probe::hit]
-pub(super) fn run_list(world: &mut World, critter: bool, mut job: impl FnMut(&mut World, Entity) -> bool) {
+pub fn run_list(world: &mut World, critter: bool, mut job: impl FnMut(&mut World, Entity) -> bool) {
     seed(world, critter);
     let (count, start) = {
         let mut p = super::pass_mut(world);
