@@ -1,0 +1,34 @@
+note = "repro animals.txt on a warm vanilla (2nd run), mark_target recapture of ai5-roam-warm"
+source = "out/botfarm/gen2fsm/r5"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+server = ["+rsf.wolf.live 0"]
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "efcd67dc5f1c57d4786beb71134f8e0e930580cd50e5c299f13bee9386a422cd"
+"tap.jsonl" = "6ba6f430cf475d4bd596d4f6ef56a240529c55d058be0cbfcad84791249092d3"
+"vanilla.log" = "e0480de7b60b96f5f2bd23c62afd8f13be666777b3e77f0ef2b2f31590d5284d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "cf82813c231c889e9c6069a7a799f98dc8d0b7b71b8d004f396fb373569a012b"
+"window.end.sav" = "27fd1c65a26c269d3a9b55ad26dc0f990fe67db446f7e85ee28cb78832483b49"
+"window.navmesh" = "428052cd22459c78344f67dfcb59c9543cdb79d17b3f3be333f0645f203723b7"
+"window.sav" = "115a14d056c25dcd44869afb35bf0ebd6b56fd6fa4ed1d39f81cf9b7f361b678"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 26
+absent = []
+causes = []
+accepted = ["frame_grid + wolf.live 0, as the entries they recapture — let through: state≠ 28>26"]

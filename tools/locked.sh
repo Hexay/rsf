@@ -3,10 +3,13 @@
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
-# heavy (HEAVY_SLOTS, default 2: devbox2's 50 GB scope fits two 12–14 GB rsf_server rustcs) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
+# heavy (HEAVY_SLOTS, default 3: rsf_server peaks 7.7 GiB on an lto=off edit, 11.8 cold, 12.1 cold thin; a thin
+# rustc (RSF_LTO=thin: waves, archives, full-A/B B, mostly cold) first takes one of 2 `thin` slots, then heavy 1–2
+# only, holding heavy 3+ shared (rustc-wrap.sh): with a thin rustc in, 2 × 12.1 + both gate slots 12.5 ≈ 37 GB;
+# without, 3 edits ≈ 36, 3 lto=off colds ≈ 48 (MemoryHigh 46); research/speed/build-memory.md § lto) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
-# Lock order is build → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
+# Lock order is build → thin → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
 # gate request under a held heavy exits 78 unless an ancestor already holds it (re-entry). Heavy-then-build
 # deadlocked the box ~1.5 h (2026-11-28: `locked.sh heavy tools/prepush.sh` waited for build while the
 # build holders' rustcs waited for heavy).
@@ -53,7 +56,8 @@ fi
 xrels=()
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-4}; i++)); do rels+=("out/.build$i.lock"); done ;;
-  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-2}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
+  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-3}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
+  thin) rels=(out/.thin.lock out/.thin2.lock) ;;
   # .gate-small.lock: the small lane, only for small ab-bytes/det-twice holds (rule: header)
   gate) rels=(out/regress/.gate.lock) xrels=(out/regress/.gate-small.lock) ;;
   pending) rels=() ;;
@@ -171,7 +175,7 @@ for l in "${rall[@]}"; do
   done
 done
 case $name/" ${RSF_HELD_LOCKS:-} " in
-  build/*" heavy "* | gate/*" heavy "*)
+  build/*" heavy "* | gate/*" heavy "* | thin/*" heavy "*)
     echo "locked.sh: refused: $name requested while this process holds heavy; order is build → heavy (tools/locked.sh header). Take $name outside the heavy hold." >&2
     exit 78 ;;
 esac

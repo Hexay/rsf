@@ -87,6 +87,8 @@ pub struct VehiclePins {
     /// Per rider, the `UpdateManualAim` calls so far (`ballista::tick_pins`).
     #[serde(skip)]
     pub ballista_inputs: HashMap<u64, u32>,
+    #[serde(default)]
+    pub signals: super::engine::train_phantom::SignalPins,
 }
 
 /// A vehicle of ours near the effect, as one of vanilla's played it (they rest where spawned).

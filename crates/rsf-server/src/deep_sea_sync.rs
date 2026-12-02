@@ -132,10 +132,12 @@ pub fn wipe_end_progress(world: &World, e: Entity) -> f32 {
 }
 
 /// port: DeepSeaManager.GetWipeWeatherLerp — `EndWipeProgressToWeatherLerp.Evaluate(progress)`.
-// TODO(exact): the prefab's AnimationCurve is not in truth; `curve` stands in for it.
 #[crate::probe::hit]
-pub fn wipe_weather_lerp(world: &World, e: Entity, curve: impl Fn(f32) -> f32) -> f32 {
-    curve(wipe_end_progress(world, e))
+pub fn wipe_weather_lerp(world: &World, e: Entity) -> f32 {
+    let prefab = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let keys = prefab.and_then(|p| prefabs.get(p)).and_then(|i| i.fields.base.deep_sea_weather_lerp.as_deref()).unwrap_or_default();
+    crate::math::curve::evaluate(keys, wipe_end_progress(world, e))
 }
 
 /// port: DeepSeaManager.GetEntrancePortalDirection — `CardinalDirection.None` (0) without a manager.
