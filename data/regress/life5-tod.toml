@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 46
+max_differ = 43
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -155,14 +155,15 @@ absent = [
     "rpc sv_requestfile missing rpc client_setjustattacked @ wallpaper.tool.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing update @ compound_bow.entity: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
 ]
 causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: -",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra spawn woodenshield.entity @ -: player hurt: # type # health #.# [player #]",
@@ -182,7 +183,6 @@ causes = [
     "rpc bowreload extra destroy woodenshield.entity @ compound_bow.entity: -",
     "rpc broadcastsignalfromclient missing destroy chainsaw.entity @ detonator.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
-    "rpc itemcmd extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing destroy grenade.beancan.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing effect metal1 @ -: -",

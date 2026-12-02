@@ -33,9 +33,16 @@ pub struct Attr {
 pub struct PrefabAttributes(HashMap<u32, BTreeMap<String, Vec<Attr>>>);
 
 impl PrefabAttributes {
+    /// port: PrefabAttribute.Library.Find(UInt32,Boolean) — the prefab's collection (`None`: an
+    /// empty one; the dump is the preprocessed library, so `warmup` has nothing to do).
+    #[crate::probe::hit]
+    pub fn collection(&self, prefab_id: u32) -> Option<&BTreeMap<String, Vec<Attr>>> {
+        self.0.get(&prefab_id)
+    }
+
     /// `Library.Find(prefabID).Find<T>()` with `T` = `indexed_type`: empty when the prefab has none.
     pub fn find(&self, prefab_id: u32, indexed_type: &str) -> &[Attr] {
-        self.0.get(&prefab_id).and_then(|m| m.get(indexed_type)).map_or(&[], Vec::as_slice)
+        self.collection(prefab_id).map_or(&[], |c| collection_find(c, indexed_type))
     }
 
     /// `Library.Find<T>(prefabID)`: the first, or `None`.
@@ -63,6 +70,12 @@ impl PrefabAttributes {
         }
         Ok(PrefabAttributes(out))
     }
+}
+
+/// port: PrefabAttribute.AttributeCollection.Find(Type) — by the attribute's indexed type name.
+#[crate::probe::hit]
+pub fn collection_find<'a>(c: &'a BTreeMap<String, Vec<Attr>>, indexed_type: &str) -> &'a [Attr] {
+    c.get(indexed_type).map_or(&[], Vec::as_slice)
 }
 
 fn f(v: &Value, k: &str) -> f32 {
