@@ -46,7 +46,8 @@ impl PoolOwner for Owner {
 }
 
 fn params() -> PooltableParams {
-    PooltableParams { ball_radius: 0.028, ..Default::default() }
+    // a small synthetic table, not pooltable.deployed's: the assertions below are its geometry
+    PooltableParams { ball_radius: 0.028, table_width: 1.2, table_height: 0.6, pocket_radius: 0.045, mouth_width: 0.08, cue_ball_start_x: -0.545, ..Default::default() }
 }
 
 fn racked_engine() -> Engine {
@@ -222,4 +223,13 @@ fn spinner_slows_and_stops() {
     assert!(t.enable_child_colliders && t.send_network_update);
     assert_eq!(s.velocity, 0.0);
     assert_eq!(update(&mut s, 720.0, 1.0), Default::default());
+}
+
+#[test]
+fn pooltable_params_read_prefab_fields() {
+    let j = serde_json::json!({"ballRadius": 0.03, "tableWidth": 2.0, "runWalkClippingChecks": false,
+        "walkAreaCheck": {"center": {"x": 0.0, "y": 0.1, "z": 0.24}, "extents": {"x": 0.3, "y": 0.65, "z": 0.22}}});
+    let p = PooltableParams::from_fields(j.as_object().unwrap());
+    assert_eq!((p.ball_radius, p.table_width, p.table_height, p.run_walk_clipping_checks), (0.03, 2.0, 1.1, false));
+    assert_eq!((p.walk_center.y, p.walk_extents.x, p.walk_extents.z), (0.1, 0.3, 0.22));
 }

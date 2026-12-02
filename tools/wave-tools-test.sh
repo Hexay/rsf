@@ -298,4 +298,5 @@ check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/lock-order-test.sh"
 . "$wt/tools/gate-class-test.sh"
+check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
 exit $bad
