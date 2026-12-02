@@ -57,6 +57,7 @@ fn animals_pin_start_track_leaves_montages_and_bites() {
         ent(6.0, 10, BEAR, 0.5),
         rpc(7.0, 10, 100, vec![0xab]),
         rpc(8.0, OWN, 101, directional(0.5, 14, 35)),
+        rpc(8.5, OWN, 101, directional(0.5, 15, 25)),
         rpc(9.0, 11, 102, Vec::new()),
         pkt(10.0, Packet::EntityDestroy(Box::new(EntityDestroy { id: 10, mode: DestroyMode::NONE }))),
         pkt(11.0, Packet::EntityDestroy(Box::new(EntityDestroy { id: 11, mode: DestroyMode::GIB }))),
@@ -85,7 +86,7 @@ fn animals_pin_start_track_leaves_montages_and_bites() {
     assert!(a.pins[1].leaves.is_empty(), "a gib is a kill");
     assert!(a.pins[2].start.is_none(), "destroyed before the life");
     let bites: Vec<(f64, u64, u64, f32)> = a.bites.iter().map(|b| (b.t, b.attacker, b.target, b.damage)).collect();
-    assert_eq!(bites, vec![(3.0, 10, 0, 35.0), (4.0, 10, 11, 35.0)]);
+    assert_eq!(bites, vec![(3.0, 10, 0, 35.0), (4.0, 10, 11, 35.0)], "the bear's bite, not a player's Stab beside it");
 }
 
 fn effect(t: f64, name_id: u32) -> Pkt {

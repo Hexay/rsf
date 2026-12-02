@@ -24,11 +24,11 @@ console = false
 "window.sav" = "6f5ee610757b0430d405cf16d7c081fe2e251daabef5468a42e9c0b931bfa3bb"
 
 [expect]
-max_differ = 45
+max_differ = 26
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 165
+max_state_diffs = 91
 absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",
@@ -110,29 +110,16 @@ absent = [
     "rpc requestanimalstats extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-]
-causes = [
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy waterstorage @ -: -",
-    "ConsoleCommand extra destroy waterstorage @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy fishing_rod.entity @ -: BaseFishingRod.Server_RequestCast: IsActiveItem",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
-    "ConsoleCommand missing effect water-enter-exit @ -: -",
-    "ConsoleCommand missing effect water-enter-exit @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc client_resetline @ -: BaseFishingRod.Server_Cancel: IsActiveItem",
-    "ConsoleCommand missing rpc client_resetline @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — RHIB.prefab: (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc createfrankenstein missing rpc client_setjustattacked @ frankensteintable.deployed: player hurt: # type # health #.# [player #]",
     "rpc dodemolish missing rpc signalfromserverex @ frankensteintable.deployed: DoDemolish rejected: CanDemolish",
-    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc imagerequested missing destroy fishing_rod.entity @ photo.entity: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd extra rpc client_getwoundedinformation @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd missing destroy fishing_rod.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -141,19 +128,36 @@ causes = [
     "rpc moveitem missing rpc client_setjustattacked @ -: PlayerAttack: IsActiveItem failed",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing spawn fishing_rod.entity @ wolf2: PlayerAttack: IsActiveItem failed",
-    "rpc requestsleepfrankenstein extra destroy waterstorage @ frankensteintable.deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
-    "rpc rpc_openloot missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_pickupstart extra rpc client_setjustattacked @ rfbroadcaster: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: Chainsaw: IsActiveItem failed",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: BaseFishingRod.Server_Cancel: IsActiveItem",
-    "rpc server_getinvitations missing effect attack @ clan_manager: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: BaseFishingRod.Server_RequestCast: IsActiveItem",
     "rpc sv_requestfile extra rpc directionaldamage @ megaphone.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing position generic_world @ frankensteintable.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc signalfromserverex @ photo.entity: DoDemolish rejected: CanDemolish",
+]
+causes = [
+    "ConsoleCommand extra destroy waterstorage @ -: -",
+    "ConsoleCommand extra destroy waterstorage @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect water-enter-exit @ -: -",
+    "ConsoleCommand missing effect water-enter-exit @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing rpc client_resetline @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — RHIB.prefab: (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok",
+    "ConsoleCommand missing rpc client_resetline @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
+    "rpc requestsleepfrankenstein extra destroy waterstorage @ frankensteintable.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
+    "rpc rpc_openloot missing update @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: Chainsaw: IsActiveItem failed",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc server_getinvitations missing effect attack @ clan_manager: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
 ]
 accepted = [
     "probes slot_of tie-break: same-ours_t actions pair IsSeatClipping probes to the later vanilla action — let through: probes≠ 4>0",
