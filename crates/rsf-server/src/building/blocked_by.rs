@@ -48,6 +48,17 @@ fn prevent_building_monument_tag(hit: &DeployHit) -> Option<&str> {
     }
 }
 
+/// `HumanNPC.displayName`: the overriding types' static phrases (english), else
+/// `BasePlayer.displayName` (a bot's is its userID string, set at ServerInit).
+fn human_npc_display_name(w: &World, e: Entity, p: &crate::truth::PrefabInfo) -> Option<String> {
+    for (class, name) in [("ScientistNPC", "Scientist"), ("TunnelDweller", "Tunnel Dweller"), ("UnderwaterDweller", "Underwater Dweller")] {
+        if p.is(class) {
+            return Some(name.to_owned());
+        }
+    }
+    w.get::<Player>(e).map(|pl| pl.name.clone())
+}
+
 /// port: ConstructionErrors.GetBlockedByErrorFromEntity
 #[crate::probe::hit]
 fn blocked_by_entity(cx: &Cx, e: Entity) -> Option<String> {
@@ -56,8 +67,8 @@ fn blocked_by_entity(cx: &Cx, e: Entity) -> Option<String> {
         .map(|n| BLOCKED_BY.replace("{0}", &n))
 }
 
-/// port: ConstructionErrors.GetTranslatedNameFromEntity — English names. TODO: `HumanNPC`'s
-/// display name (BasePlayer.displayName), a seat's horse parent, a held entity's item.
+/// port: ConstructionErrors.GetTranslatedNameFromEntity — English names. TODO: a seat's horse
+/// parent, a held entity's item.
 #[crate::probe::hit]
 fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
     let w = cx.world;
@@ -71,7 +82,7 @@ fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
         return Some(crate::animal::display_name(w, prefab));
     }
     if p.is("HumanNPC") {
-        return None;
+        return human_npc_display_name(w, e, p);
     }
     if p.is("RidableHorse") || p.is("HorseSaddle") {
         return named(HORSE_NAME);

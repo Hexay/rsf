@@ -8,7 +8,6 @@ use crate::entity::held::{Held, owner_player};
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, flags, life};
 use crate::entity::{Networkable, attack::AttackCooldown};
-use crate::sim::SimTime;
 use crate::truth::Prefabs;
 
 /// `BasePlayer.PlayerFlags.Wounded` (W3 sets it).
@@ -94,7 +93,7 @@ pub fn verify_client_attack(world: &World, player: Entity, weapon: Entity) -> bo
         return false;
     }
     if has_attack_cooldown(world, weapon) {
-        let now = world.resource::<SimTime>().seconds();
+        let now = crate::entity::attack::attack_time(world);
         let left = world
             .get::<AttackCooldown>(weapon)
             .map_or(0.0, |c| (c.next_attack_time - now).max(0.0));

@@ -137,7 +137,7 @@ fn random_timer_time(world: &mut World, f: &ExplosiveFields) -> f32 {
 /// port: DudTimedExplosive.SetFuse
 #[crate::probe::hit]
 pub fn set_fuse(world: &mut World, e: Entity, fuse: f32) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let real = crate::sim::realtime(world);
     let dud = fields(world, e).is_some_and(|f| f.dud.is_some());
     if let Some(mut x) = world.get_mut::<Explosive>(e) {
@@ -153,16 +153,18 @@ pub fn set_fuse(world: &mut World, e: Entity, fuse: f32) {
     }
 }
 
-/// The next fuse or dud kill timer.
+/// The next fuse or dud kill timer, in sim seconds (the timers run on `Time.time`).
 pub fn next_due(world: &mut World) -> Option<f32> {
+    let shift = world.resource::<SimTime>().seconds() - crate::determinism::start::time(world);
     with_query::<&Explosive, (), _>(world, |q, world| {
         q.iter(world).flat_map(|x| [x.explode_at, x.kill_at]).flatten().min_by(f32::total_cmp)
     })
+    .map(|t| t + shift)
 }
 
 /// The fuses and dud kill timers due now (the frame's `Invoke` pass).
 pub fn tick(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let mut due: Vec<(u64, Entity, bool)> = with_query::<(Entity, &Networkable, &Explosive), (), _>(world, |q, world| {
         q.iter(world)
             .filter_map(|(e, n, x)| {

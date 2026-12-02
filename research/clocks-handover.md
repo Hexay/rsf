@@ -82,6 +82,27 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   player_disk, contacts, `LoadedAt` deltas) stay on `info.time`.
 - tools/ab-classify.py: an ab-bytes result's ours.jsonl DIFFs by message type / one key's bytes.
 
+## Round 3 (lockstep entries re-captured)
+
+- Oracle install `/srv/agents/work/rust-builds/26139947-oracle` (docs/truth/LINUX-INSTALL.md §
+  Oracle install); `out/vectors/npcw1` and `out/vectors/vehicles` re-captured from it.
+  Baselines at dfc24d2c3: npc:world `npcs 335 state 295 container 295 pos_1m 188 health 313
+  target 310`; vehicles:world 15711/25208 lines.
+- Neither check reads wire bytes, so item 2's save clocks stay unverified against vanilla there.
+- Sweep rows that were not clock bugs: `ServerFall`'s `now` is unused; `UpdateUnparentTime`,
+  movement-violation times and the tick's antihack `now` are rsf-antihack's clock (left).
+- `BaseVehicle.GetNetworkTime` = `Time.fixedTime` (`clocks::fixed::fixed_time`), was SimTime:
+  abveh (A dfc24d2c3) 45 DIFF, only the vehicle update RPCs' time arg, now on vanilla's 1/16 s
+  grid (clocks3-loot-w7: vanilla 607.75, 607.875 …; A 615.056 …; B 615.0, 615.125 …; the
+  ~7 s offset is the pre-existing clock origin). vehicles:world unchanged.
+- TimedExplosive fuse / dud kill on `Time.time` (NextDue shifts back to sim seconds): npc:world
+  unchanged.
+- Attack clock: `nextAttackTime`, `lastTickTime`, desync, stall on `Time.time` for every owner;
+  `LockstepAttackClock` removed. npc:world unchanged (its players never tick); abtick + det-twice:
+  see the report.
+- Left: decay/privilege invoke stamps (`IsCacheValid`, `StartBeingDemolishable`,
+  `DecayEntity.ServerInit`): same-domain compares, no lockstep entry builds.
+
 ## Proof
 
 ab-needed ALL (clans `Now` rename): full A/B vs c5fbeddb0 (= merge base 24524a967's binary),

@@ -29,14 +29,18 @@ max_state_diffs = 41
 absent = [
     "rpc clproject extra destroy stag @ pistol_revolver.entity: -",
     "rpc startreload extra destroy bear @ pistol_revolver.entity: -",
-]
-causes = [
-    "ConsoleCommand extra destroy bear @ -: -",
-    "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
     "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
+]
+causes = [
+    "ConsoleCommand extra destroy bear @ -: -",
+    "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
+    "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
     "rpc startreload extra destroy stag @ pistol_revolver.entity: -",
 ]
 accepted = ["state≠ 42>41: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3338 #96 48.270s ConsoleCommand | missing: -  extra: destroy bear(other) [fix-gatherfarm34-pin] — let through: state≠ 42>41"]

@@ -11,7 +11,6 @@ use crate::entity::invoke_handler;
 use crate::entity::net_cached::with_query;
 use crate::entity::rpc::rpc_to_group;
 use crate::loot::LootInventory;
-use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 
 /// `(throttle + 1) * 7 + (brake * 15) << 4` at rest.
@@ -68,7 +67,7 @@ fn fuel_fraction(world: &mut World, vehicle: Entity) -> f32 {
 
 /// `BaseVehicle.GetNetworkTime` (`Time.fixedTime`).
 fn network_time(world: &World) -> f32 {
-    world.resource::<SimTime>().seconds()
+    crate::clocks::fixed::fixed_time(world)
 }
 
 pub const HELI_UPDATE: &str = "PlayerHelicopter.UpdateNetwork";

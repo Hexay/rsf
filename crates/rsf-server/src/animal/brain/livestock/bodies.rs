@@ -55,6 +55,8 @@ pub struct Bodies {
     pub react: Reactions,
     /// The playing `State_PlayAnimation`'s montage (GetUp, foodSearch).
     pub anim: Option<MontageId>,
+    /// `roam.authoredHomeRadius` (-1 until TickFrailty's first SetHomeRadiusScale).
+    pub roam_authored: f32,
 }
 
 impl Bodies {
@@ -103,6 +105,7 @@ impl Bodies {
             canter_turn: ["TurnLeft", "TurnRight", "TurnAbout"].iter().any(|t| p.fields.contains_key(&format!("turnCantering.{t}.name"))),
             react: Reactions::new(p),
             anim: None,
+            roam_authored: -1.0,
         }
     }
 

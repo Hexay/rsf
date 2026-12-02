@@ -44,3 +44,19 @@ rsre (botfarm's class hierarchy): `task rsre:build`, then
   on PORT+1); botfarm's client is `tools/botfarm/src/rcon.rs`.
 - Binaries run outside `cargo run` need `libsteam_api.so` beside them (RUNPATH `$ORIGIN`); botfarm
   copies it from `target/<profile>/build/steamworks-sys-*/out/` at startup.
+
+## Oracle install and lockstep runs (world checks, vectors)
+
+The deterministic vanilla runs (`out/vectors/<run>`: det.jsonl, det-end.sav, server.log) run from
+`$B/26139947-oracle`, a reflink clone, never the base install:
+`cp -a --reflink=always $B/26139947 $B/26139947-oracle` (6 GB apparent, ~0 on btrfs; what
+tools/vectors-run.sh does when it is absent). Nothing else is installed into it: `tools/tap-run.sh`
+builds tools/tap (`dotnet build`, .NET SDK 10) against its Managed dir, deploys `RsfTap.dll` into
+its HarmonyMods for the run and removes it after. Rebuild = delete the dir and clone again.
+
+A world check's vanilla run, without writing data/vectors (vectors-run.sh would, and `cargo run`s
+`vectors` outside the build lock): `tools/determinism-run.sh` with the scenario header's env, e.g.
+`OUT=out/vectors/npcw1 FRAMES=4800 RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-4800
+RSF_SCENARIO=$PWD/data/scenarios/npc-combat.txt TAP_BIN=out/tap-bin/<you>
+SERVER_DIR=$B/26139947-oracle PORT=<29100+20k> tools/locked.sh vanilla sh tools/determinism-run.sh`
+(~3 min; add `PROBES=data/vector-probes/<system>.toml` where the check reads probe.jsonl).

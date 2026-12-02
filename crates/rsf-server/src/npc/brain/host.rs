@@ -40,7 +40,7 @@ pub(super) fn pv(p: rsf_physics::Vec3) -> V3 {
 }
 
 impl Live<'_> {
-    /// `Time.time`: lockstep's clock, as the think and movement invokes (see `LockstepAttackClock`).
+    /// `Time.time`: lockstep's clock, as the think and movement invokes and `attack::attack_time`.
     pub fn now(&self) -> f32 {
         crate::determinism::start::time(self.w)
     }

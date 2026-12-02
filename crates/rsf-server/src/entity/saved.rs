@@ -170,6 +170,7 @@ fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)]) -> HashSet<u64> {
 /// comes later (`lifecycle::init_restored`, or `persist::load::spawn_records`). `npc_held`: its
 /// parent is a restored NPC.
 pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_held: bool) -> Entity {
+    let e = &*crate::persist::load::base_entity_load(e);
     let ent = if crate::persist::sleeper::is_sleeper_record(e, info) {
         crate::persist::sleeper::spawn(world, e)
     } else {

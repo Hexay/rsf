@@ -462,9 +462,10 @@ like every familiarity stamp.
   `Pass`, default then critter; give_brain appends (attach sorts a pass's new brains by net id), the
   `Networkable` remove hook swap-removes, the first fsm_skip brain is the next RunList start.
   Order now matters for content, not only line order: a Chase reads its prey's pose mid-frame
-  (ai9-wolves roam dests 178 → 181/199). Open: a live save's queue is vanilla's history (needs a
-  tap dumping `workList` at the window save; FsmQueueTap would record it, ~30 lines C# plus a
-  recapture); a booted save adds in file order. Live livestock FSMs run as defaultWorkQueue jobs
+  (ai9-wolves roam dests 178 → 181/199). A live save's queue is vanilla's history: FsmQueueTap
+  writes `fsm_order` (workList, currentIndex) at each SaveRestore.Save, replay pins the last before
+  the start, queue.rs `seed` applies it at the first RunList (tap det A/B vs master: frames, draws,
+  invokes, end save equal). No entry carries it yet: recapture pending; a booted save adds in file order. Live livestock FSMs run as defaultWorkQueue jobs
   (fix-livestock-b, `livestock::run_job`), joined at install in net id order ahead of the Gen2
   brains attach adds; only shadow mode still ticks in `livestock::frame`.
 - Kick classification (pre-existing, not livestock): gather8-mutate-s10 user 76561190000000001 (ours
@@ -492,8 +493,9 @@ like every familiarity stamp.
   +0.25 s ×3) go to both subscribed conns at once: NPCNetworking's FLAG_IS_ALERT (Reserved6) on and
   LookDirection at a target, i.e. vanilla's lamb Senses found a target while resting; ours' never
   does. Next: dump the lamb's SenseComponent.Target at 1099.3 (candidates: TickTargeting,
-  OnHeardNoise, OnGrabbed). TODO(exact): the needs queue's later TickFrailty (age is per prefab, so
-  only an adult's AgeFraction moves it: old-age gait penalty and roam home radius).
+  OnHeardNoise, OnGrabbed). Done: the needs queue's TickFrailty reaches the live brain
+  (clocks → `brain::livestock_tick_frailty`; age is per prefab, so only an adult's AgeFraction moves
+  it: old-age gait penalty, roam home radius). Byte-neutral on all 232 entries.
 - Not an AI bug (fixed, fix-subs): "animals vanilla keeps still" (quarry-run boar 26139, livestock-firstsnap-r1
   cow 24893) came from `replay sendcounts` counting vanilla's raw tap.jsonl wall stamps over report.json's
   warped `window` (warp.rs); now warped first. Per conn both sides' counts match (cow 24893: 78/100/113).

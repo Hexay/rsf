@@ -125,9 +125,10 @@ pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: 
     }
     let now = world.resource::<crate::sim::SimTime>().seconds();
     if f.explode_on_contact {
+        let fuse_now = crate::determinism::start::time(world);
         if let Some(mut x) = world.get_mut::<Explosive>(e) {
             x.hit_normal = Some(h.normal);
-            x.explode_at = Some(now + 0.015);
+            x.explode_at = Some(fuse_now + 0.015);
         }
         return;
     }
