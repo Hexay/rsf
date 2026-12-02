@@ -43,10 +43,10 @@ fn gated_mods(text: &str) -> Vec<(String, String)> {
             path_attr |= line.starts_with("#[path");
         } else {
             let decl = line.strip_prefix("pub ").or(line.strip_prefix("pub(crate) ")).unwrap_or(line);
-            if let (Some(f), Some(name)) = (feat.take(), decl.strip_prefix("mod ").and_then(|r| r.strip_suffix(';'))) {
-                if !path_attr {
-                    out.push((name.trim().to_owned(), f));
-                }
+            if let (Some(f), Some(name)) = (feat.take(), decl.strip_prefix("mod ").and_then(|r| r.strip_suffix(';')))
+                && !path_attr
+            {
+                out.push((name.trim().to_owned(), f));
             }
             path_attr = false;
         }
