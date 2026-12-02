@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 120
+max_differ = 117
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -330,6 +330,9 @@ absent = [
     "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot extra rpc updateditemcontainer @ snowmachine: -",
     "rpc rpc_wantsmount extra rpc updateditemcontainer @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy door.hinged.industrial_a_c @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc doimmediatedemolish missing destroy door.hinged.industrial_a_c @ boatbuildingstation.deployed: DoDemolish rejected: CanDemolish",
+    "rpc rpc_wantsmount missing destroy door.hinged.industrial_a_c @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy siegetower.drawbridge_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -352,7 +355,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack ReloadHack: Request skipped (compound_bow.entity)",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy door.hinged.industrial_a_c @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy spray.decal @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy vendingmachine.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy weaponrack_single1.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -381,7 +383,6 @@ causes = [
     "rpc doimmediatedemolish extra destroy spray.decal @ spray.decal: -",
     "rpc doimmediatedemolish extra destroy weaponrack_single1.deployed @ weaponrack_single1.deployed: -",
     "rpc doimmediatedemolish extra update @ fluidswitch: -",
-    "rpc doimmediatedemolish missing destroy door.hinged.industrial_a_c @ boatbuildingstation.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy sickle.entity @ sail.deployed: -",
     "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ spookyspeaker: -",
     "rpc doimmediatedemolish missing effect fleshbloodimpact @ gearbox: -",
@@ -409,7 +410,6 @@ causes = [
     "rpc rpc_wantsdismount missing rpc client_receiveteaminfo @ pooltable.mountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing rpc client_receiveteaminfo @ pooltable.mountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing destroy door.hinged.industrial_a_c @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ 1module_cockpit_with_engine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sendfilling missing destroy submarineduo.entity @ waterbucket.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_SetRocketAmmoType: attribute guard",

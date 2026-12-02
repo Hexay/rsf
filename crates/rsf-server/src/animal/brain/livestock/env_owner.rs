@@ -147,6 +147,21 @@ impl Ls {
         (o, &mut self.h.parts)
     }
 
+    /// port: Rust.Ai.Gen2.LivestockAnimal.TickFrailty — InitFrailty's (restore.rs) and the needs
+    /// queue's (mod.rs `tick_frailty`), on the brain's agent and roam.
+    #[crate::probe::hit]
+    pub fn tick_frailty(&mut self) {
+        let cv = self.cv();
+        let (o, mut env) = self.owner();
+        let (penalty, scale) = o.frailty(&mut env, &cv);
+        if let Some(a) = self.h.parts.agent.as_mut() {
+            a.gait_penalty = penalty;
+        }
+        if let Some(b) = self.b.as_mut() {
+            b.roam.set_home_radius_scale(&mut b.roam_authored, scale);
+        }
+    }
+
     pub fn cv(&self) -> Convars {
         Convars::default()
     }

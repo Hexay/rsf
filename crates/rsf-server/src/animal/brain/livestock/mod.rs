@@ -251,6 +251,21 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
     })
 }
 
+/// The needs queue's `TickFrailty` (clocks) on brain `id` at `Time.time` `at`: its agent's
+/// gait penalty and roam radius follow its age (restore.rs ran InitFrailty's).
+pub fn tick_frailty(world: &World, id: u64, at: f32) {
+    SHADOW.with_borrow_mut(|s| {
+        let Some((_, sh)) = s.as_mut().filter(|(wid, _)| *wid == world.id()) else { return };
+        let Some(a) = sh.animals.iter_mut().find(|a| a.ls.id == id) else { return };
+        let now = a.ls.h.now;
+        a.ls.h.now = f64::from(at);
+        a.ls.begin(world);
+        a.ls.tick_frailty();
+        a.ls.end();
+        a.ls.h.now = now;
+    });
+}
+
 /// The live herd's pass done (`brain::frame`, after the work queues).
 pub(super) fn ran_queue(world: &World, now: f64) {
     SHADOW.with_borrow_mut(|s| {

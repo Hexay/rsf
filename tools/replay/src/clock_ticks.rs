@@ -136,6 +136,11 @@ pub struct Rec {
     pub count: Option<i32>,
     #[serde(default)]
     pub last: Option<u32>,
+    /// fsm_order: the work queue (`default`, `critter`) and its `currentIndex`, `ids` its workList.
+    #[serde(default)]
+    pub queue: Option<String>,
+    #[serde(default)]
+    pub at: Option<u32>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -174,7 +179,15 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     let mut frames: Vec<u32> = Vec::new();
     let mut runs: Vec<[u32; 2]> = Vec::new();
     let mut tod_frac: Vec<(u32, i64)> = Vec::new();
+    let mut fsm_order = serde_json::Map::new();
     for r in &recs {
+        if r.clock == "fsm_order" {
+            // the window save's, the last before the start (rsf_server animal::brain::queue `seed`)
+            if let (true, Some(q)) = (r.t <= origin, &r.queue) {
+                fsm_order.insert(q.clone(), json!({ "at": r.at.unwrap_or(0), "ids": r.ids }));
+            }
+            continue;
+        }
         if r.clock == "tod_frac" {
             tod_frac.extend(r.frac.zip(r.date));
             continue;
@@ -252,6 +265,9 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     }
     // An older capture's anchored vehicle decays alone are not the clock hooks.
     v.set("recorded", json!(recs.iter().any(|r| r.clock != crate::decay_ticks::UNTIMED)));
+    if !fsm_order.is_empty() {
+        v.set("fsm_order", Value::Object(fsm_order));
+    }
     if !tod_frac.is_empty() {
         v.set("tod_frac", json!(tod_frac));
     }
