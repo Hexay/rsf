@@ -169,6 +169,27 @@ fn near(g: &Geom, lo: [f32; 3], hi: [f32; 3]) -> bool {
     b.min.x <= hi[0] && b.max.x >= lo[0] && b.min.y <= hi[1] && b.max.y >= lo[1] && b.min.z <= hi[2] && b.max.z >= lo[2]
 }
 
+fn keep_part(pp: &PlacedPart, mask: u32, lo: [f32; 3], hi: [f32; 3]) -> bool {
+    let layer = u32::from(pp.part.layer);
+    layer != 23 && mask & (1 << layer) != 0 && near(&pp.geom, lo, hi)
+}
+
+/// The terrain, then every map placement and world-generation mesh overlapping `[lo, hi]` on a layer in `mask`.
+pub fn region(src: &WorldSrc, lo: [f32; 3], hi: [f32; 3], mask: u32, opts: TerrainOpts) -> Result<Vec<StaticActor>, String> {
+    let mut out = vec![terrain(&src.map, opts)?];
+    for (i, id, pp) in src.map_parts() {
+        if keep_part(&pp, mask, lo, hi) {
+            out.push(actor(&pp, format!("placement {i} ({id}) layer {}", pp.part.layer)));
+        }
+    }
+    for (pp, w) in src.world_parts() {
+        if keep_part(&pp, mask, lo, hi) {
+            out.push(actor(&pp, format!("{} layer {}", w.name, pp.part.layer)));
+        }
+    }
+    Ok(out)
+}
+
 /// A `world@` case's statics: the terrain, then every map placement, world-generation mesh and
 /// dumped entity collider within 2 m of vanilla's path of the body, on a layer in `mask` (`!0`:
 /// every layer, for a scene whose filter keeps ignored-layer pairs: `Setup::collides`).
@@ -180,25 +201,11 @@ pub fn for_case(case: &Case, src: &WorldSrc, mask: u32, opts: TerrainOpts) -> Re
             (lo[a], hi[a]) = (lo[a].min(s[a] - 2.0), hi[a].max(s[a] + 2.0));
         }
     }
-    let mut out = vec![terrain(&src.map, opts)?];
-    let terrain_layer = 23;
+    let mut out = region(src, lo, hi, mask, opts)?;
     let same = |a: &StaticActor, b: &StaticActor| {
         a.pose == b.pose && a.shape.kind == b.shape.kind && a.shape.pose == b.shape.pose
     };
-    let keep = |pp: &PlacedPart| {
-        let layer = u32::from(pp.part.layer);
-        layer != terrain_layer && mask & (1 << layer) != 0 && near(&pp.geom, lo, hi)
-    };
-    for (i, id, pp) in src.map_parts() {
-        if keep(&pp) {
-            out.push(actor(&pp, format!("placement {i} ({id}) layer {}", pp.part.layer)));
-        }
-    }
-    for (pp, w) in src.world_parts() {
-        if keep(&pp) {
-            out.push(actor(&pp, format!("{} layer {}", w.name, pp.part.layer)));
-        }
-    }
+    let keep = |pp: &PlacedPart| keep_part(pp, mask, lo, hi);
     // Entities nested in monuments are map placement parts too (scene-diff): add those once.
     for a in entity_actors(case, src, &keep) {
         if !out.iter().any(|b| same(&a, b)) {
