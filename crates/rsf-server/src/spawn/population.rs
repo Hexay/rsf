@@ -287,8 +287,7 @@ impl Population {
             0.0,
             filter,
         )?;
-        // TODO: FilterOutTutorialIslands, NpcRadiusCheckDistance, MaxDistanceFromWater and
-        // FilterOutMonuments need tutorial bounds, NPC queries, shore distance and monument bounds.
+        // TODO: FilterOutTutorialIslands, MaxDistanceFromWater, FilterOutMonuments (bounds, shore).
         if def.filter_radius > 0.0 {
             let layers = ctx.world.layers();
             let r = def.filter_radius;
@@ -298,6 +297,9 @@ impl Population {
             if !ok {
                 return None;
             }
+        }
+        if def.npc_radius_check_distance > 0.0 && def.any_blocking_npc_in_radius(ctx.world, pos) {
+            return None;
         }
         Some((pos, rot))
     }

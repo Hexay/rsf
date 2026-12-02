@@ -164,6 +164,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         ..Default::default()
     };
     world.entity_mut(e).insert(Engine(v));
+    if kind == Kind::ModularCar {
+        crate::vehicle::car_body_live::create(world, e);
+    }
 }
 
 /// Runs `f` on `e`'s model with live flags, tank and (a car's) modules, then keeps the model.
