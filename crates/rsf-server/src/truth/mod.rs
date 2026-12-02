@@ -67,6 +67,7 @@ pub mod spawns;
 pub mod talking_fields;
 pub mod terrain;
 pub mod trains;
+pub mod triggers;
 pub mod usernames;
 pub mod world_splines;
 pub mod vehicle;

@@ -72,6 +72,8 @@ pub struct Components {
     /// Every other `TriggerBase` (tools/truth TriggerDump; dumps since 2026-12-02), as dumped: fields plus `$path`,
     /// `$inactiveSelf`, `$enabled`, `$interestLayers`, `$colliders` in prefab space.
     pub triggers: Vec<Value>,
+    /// `triggers` typed (`truth::triggers`).
+    pub trigger_records: Vec<super::triggers::TriggerRecord>,
 }
 
 impl Components {
@@ -246,6 +248,7 @@ fn parse_components(list: &[Value]) -> Components {
             _ => {}
         }
     }
+    out.trigger_records = super::triggers::parse(&out.triggers);
     out
 }
 
