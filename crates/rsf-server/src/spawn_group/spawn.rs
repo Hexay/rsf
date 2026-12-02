@@ -5,7 +5,6 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{QueryFilter, v3};
 
 use super::data::{Group, Point, PointKind};
-use super::create::create;
 use super::SpawnGroups;
 use crate::math::Vec3;
 use crate::rand;
@@ -92,9 +91,9 @@ fn spawn(world: &mut World, i: usize, n: i32) {
 /// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`.
 /// port: JunkpileNPCSpawner.Spawn — the dispatcher's `ai.npc_junkpilespawn_chance` draw, then here.
 fn group_spawn(world: &mut World, i: usize, g: &Group, n: i32) {
-    let (alive, anchor, attach) = {
+    let (alive, anchor) = {
         let l = &world.resource::<SpawnGroups>().live[i];
-        (l.spawned.len() as i32, l.anchor, l.attach)
+        (l.spawned.len() as i32, l.anchor)
     };
     if let Some(a) = anchor {
         super::anchored::place_colliders(world, a);
@@ -105,26 +104,37 @@ fn group_spawn(world: &mut World, i: usize, g: &Group, n: i32) {
         if world.resource::<Prefabs>().get(prefab).is_none() {
             continue;
         }
-        let Some((p, pos, rot)) = get_spawn_point(world, i, prefab) else { continue };
-        let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
-        let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
-        if let Some(a) = anchor {
-            super::anchored::parent(world, a, e, pos, rot);
-        }
-        // NPCSpawner / JunkPileWaterSpawner.PostSpawnProcess: SetParent(attachToParent, worldPositionStays)
-        if let Some(p) = attach.filter(|&p| world.get_entity(p).is_ok()) {
-            crate::children::parenting::set_parent(world, e, Some(p), 0, true, false);
-        }
-        world.entity_mut(e).insert(super::members::Instance { group: i, point: p });        let mut s = world.resource_mut::<SpawnGroups>();
-        let l = &mut s.live[i];
-        l.spawned.push((e, prefab));
-        if l.def.points[p].kind != PointKind::Radial {
-            l.free[p] = false;
-        }
-        if let Some(fx) = g.points[p].effect.clone() {
-            object_spawned_effect(world, e, &fx);
-        }
+        spawn_one(world, i, g, prefab, None);
     }
+}
+
+/// One spawn of `group_spawn`'s loop from the point roll on; `id`: vanilla's recorded uid.
+pub(super) fn spawn_one(world: &mut World, i: usize, g: &Group, prefab: u32, id: Option<crate::entity::NetId>) -> Option<Entity> {
+    let (anchor, attach) = {
+        let l = &world.resource::<SpawnGroups>().live[i];
+        (l.anchor, l.attach)
+    };
+    let (p, pos, rot) = get_spawn_point(world, i, prefab)?;
+    let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
+    let e = super::create::create_in_as(world, id, prefab, pos, rot, unsaved, None)?;
+    if let Some(a) = anchor {
+        super::anchored::parent(world, a, e, pos, rot);
+    }
+    // NPCSpawner / JunkPileWaterSpawner.PostSpawnProcess: SetParent(attachToParent, worldPositionStays)
+    if let Some(p) = attach.filter(|&p| world.get_entity(p).is_ok()) {
+        crate::children::parenting::set_parent(world, e, Some(p), 0, true, false);
+    }
+    world.entity_mut(e).insert(super::members::Instance { group: i, point: p });
+    let mut s = world.resource_mut::<SpawnGroups>();
+    let l = &mut s.live[i];
+    l.spawned.push((e, prefab));
+    if l.def.points[p].kind != PointKind::Radial {
+        l.free[p] = false;
+    }
+    if let Some(fx) = g.points[p].effect.clone() {
+        object_spawned_effect(world, e, &fx);
+    }
+    Some(e)
 }
 
 #[crate::probe::hit]

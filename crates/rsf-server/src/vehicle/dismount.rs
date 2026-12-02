@@ -258,7 +258,8 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     super::mount::rider_pose::send_unparented(world, player);
     let Some(res) = dismount_point(world, player, seat, pinned) else {
         invalid_dismount(world, player, seat);
-        return crate::plugins::action_hooks::dismounted(world, seat, player);
+        crate::plugins::action_hooks::dismounted(world, seat, player);
+        return crate::deployable::games::pool_player_dismounted(world, seat, player);
     };
     pause_antihack(world, player, res);
     leave_seat(world, player, seat);
@@ -279,4 +280,6 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     update_mount_flags(world, seat);
     world.entity_mut(seat).insert(NetworkDirty);
     crate::plugins::action_hooks::dismounted(world, seat, player);
+    // vanilla's OnPlayerDismounted runs after ForcePositionTo; this override kills the seat
+    crate::deployable::games::pool_player_dismounted(world, seat, player);
 }

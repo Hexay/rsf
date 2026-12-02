@@ -53,6 +53,16 @@ so that entry goes unhashed. A branch that skipped its own A/B as byte-neutral (
 and shows up here with changed entries gets bounced to its author; read the run dirs with `statediff --ab`.
 Runs are leased (`RSF_REGRESS_LEASE`) until the wave exits.
 
+### Truth installs (`tools/truth-install.sh`)
+
+Staged truth goes into `out/truth/26139947/` only inside a wave: `merge-batch.sh --install PIN=STAGE_REL`
+(new files) or `--install-changed` (also replaces one, keeping `<f>.bak-<stamp>`) passes it to `merge-wave.sh`.
+The wave installs it in its own gate hold just before its regress. The `ab-bytes.sh --seed` that follows therefore
+keys the wave binary's outputs on the installed state, and A/Bs against that master skip their A side. Installing
+after the wave changed every bake key at once (the key hashes bake paths, sizes and mtimes) and left the new master
+with no seed. A dropped branch's files come back out under the gate before the retry, and everything comes out if
+the wave doesn't land: a reverted replacement gets its old file and mtime back. Never cp into `out/truth` by hand.
+
 ## Bisect (`tools/regress-bisect.sh`)
 
 ```

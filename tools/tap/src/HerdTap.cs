@@ -144,13 +144,20 @@ namespace Rsf.Tap
 
         // "sense": the senses' tick phase at the mark (nextRefreshTime, LastTickTime as f64 bits):
         // a restored brain's first sense tick lands where vanilla's next one did.
+        // "mark_target": [Target's net id (0 = none), lastTargetTime f64 bits] at the mark: a sense
+        // tick after the state's entry may have set or cleared it ("other" is the entry's).
         private static string WithSense(string line, SenseComponent s)
         {
             if (s == null) return line;
             double? last = SenseLast(s);
             string Bits(double d) => ((ulong)BitConverter.DoubleToInt64Bits(d)).ToString(CultureInfo.InvariantCulture);
-            return line.Substring(0, line.Length - 1) + ",\"sense\":[" + Bits(SenseNext(s)) + "," + Bits(last ?? SenseNext(s)) + "]}";
+            var tgt = SenseTarget(s);
+            var id = tgt != null && tgt.net != null ? tgt.net.ID.Value : 0UL;
+            return line.Substring(0, line.Length - 1) + ",\"sense\":[" + Bits(SenseNext(s)) + "," + Bits(last ?? SenseNext(s)) + "]"
+                + ",\"mark_target\":[" + id.ToString(CultureInfo.InvariantCulture) + "," + Bits(SenseTargetTime(s) ?? 0) + "]}";
         }
+
+        private static readonly AccessTools.FieldRef<SenseComponent, double?> SenseTargetTime = AccessTools.FieldRefAccess<SenseComponent, double?>("lastTargetTime");
 
         private static readonly AccessTools.FieldRef<SenseComponent, double> SenseNext = AccessTools.FieldRefAccess<SenseComponent, double>("nextRefreshTime");
         private static readonly AccessTools.FieldRef<SenseComponent, double?> SenseLast = AccessTools.FieldRefAccess<SenseComponent, double?>("_lastTickTime");

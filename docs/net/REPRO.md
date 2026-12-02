@@ -58,7 +58,7 @@ One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 vanilla's subscription changes by cell crossing, not Teleport's reload; dry ground only, the bot does not swim) ·
 `give <itemid> <amount>` · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
-file name (`script_ent.rs`): `place <itemid> <prefab> [ahead]` (DoPlace on the ground),
+file name (`script_ent.rs`): `place <itemid> <prefab> [ahead] [x z]` (DoPlace on the ground, at (x, z) when given),
 `socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
 socket), `spawn <prefab> [ahead] [x z]` (`entity.spawn`, at (x, z) on the terrain when given), `wet <prefab> <x> <z> <radius> [dry]`
 (teleport onto dry ground `dry` m (6) from the sea floor point nearest (x, z), spawn the prefab on that floor: a water pump;

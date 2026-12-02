@@ -29,6 +29,11 @@ toml changed: tests, tooling, unwired breadth ports, and comment/doc-only edits 
 (same tokens, `porttags/src/comments.rs`; rsf-server's `#[hit]` reads its doc tags). A tag in no coverage that already existed at
 `<base>` (newly instrumented, 800088ffc) forces ALL. Put the line in the commit as `AB-Skip: <reason>`;
 the wave's byte ratchet (docs/net/replay/MERGING.md § Byte ratchet) shows any entry it moved after all.
+`data/` paths no replay opens (`data/replay-unread.txt`: repro scripts, botfarm scenarios) select nothing and
+stay out of the regress cache key.
+
+One full A/B per pushed HEAD: a full (every-entry, A ≠ B) `ab-bytes.sh` writes `out/ab-full/<branch>@<sha>`;
+another on that HEAD exits 2 unless `FULL_AGAIN=1`, which logs a `full-again` line to `out/.locks.log`.
 
 ### A/B run dirs
 

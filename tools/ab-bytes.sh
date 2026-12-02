@@ -31,12 +31,12 @@ sums() {
   for f in $(outputs "$1"); do echo "$f $(sha256sum <"$1/$f" | cut -c1-64)"; done
   if [ -f "$1/randlog.jsonl" ]; then echo "randlog.jsonl@ $(at_file "$1/randlog.jsonl" | sha256sum | cut -c1-64)"; fi
 }
-# store <entry> <key> <run dir>: newest 12 per entry
+# store <entry> <key> <run dir>: newest 200 per entry; 12 lasted ~2 h, evicting merge bases' wave seeds (research/speed/gate-throughput.md)
 store() {
   [ -n "$2" ] && [ -n "$3" ] || return 0
   local dir=$cache/$1
   mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
-  ls -t "${dir:?}"/*.sums | tail -n +13 | xargs -r tools/rm-out.sh
+  ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
 }
 # keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then)
 keys() {
@@ -61,11 +61,26 @@ fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
+# an lto=off rsf_server (tools/rustc-wrap.sh) replays ~1.3x slower: a full compare would stretch the gate queue
+if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
+  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B rebuild it with RSF_LTO=thin, or use tools/replay-at.sh <pushed sha>" >&2
+  exit 2
+fi
 . "$(dirname "$self")/rm-out.sh"
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 # one gate hold for the whole compare, small class up to 12 entries (tools/locked.sh header)
 if [ -z "${AB_HELD:-}" ]; then
+  # one full A/B per pushed HEAD (FIX-AGENT-BRIEF.md § Before pushing); controls (A = B) are exempt
+  if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b"; then
+    br=$(git symbolic-ref --short -q HEAD || echo detached) sha=$(git rev-parse HEAD)
+    export AB_FULL_REC=out/ab-full/${br//\//_}@$sha
+    if [ -s "$AB_FULL_REC" ]; then
+      echo "ab-bytes: $br@${sha:0:9} already has a full A/B ($(cut -d' ' -f2- "$AB_FULL_REC")); one per push: commit, merge origin/master, or FULL_AGAIN=1" >&2
+      [ "${FULL_AGAIN:-}" = 1 ] || exit 2
+      echo "full-again $(date +%s) $(basename "$top") $br $sha prev=$(cut -d' ' -f2- "$AB_FULL_REC")" >>out/.locks.log
+    fi
+  fi
   AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
 fi
 log=$(mktemp -d)
@@ -232,6 +247,7 @@ if [ -n "$np" ]; then
   echo "ab-bytes: regress non-PASS $n: $(head -n 20 <<<"$np" | paste -sd, | sed 's/,/, /g')$([ "$n" -gt 20 ] && echo ", ...") (all: $keep/{a,b}.regress.txt)"
 fi
 echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
+if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi
 # report.txt and the caller's log complete before we exit
 exec >&-
 wait "$teepid" 2>/dev/null

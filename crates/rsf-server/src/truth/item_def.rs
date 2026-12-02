@@ -29,6 +29,10 @@ pub struct ItemDefinition {
     /// `ItemModWearable.protectionProperties` / `armorProperties` asset names.
     pub wear_protection: Option<String>,
     pub wear_armor: Option<String>,
+    /// `truth::wear`: what `UpdateMoveSpeedFromClothing` reads.
+    pub wear: Option<crate::truth::wear::Wear>,
+    /// `ItemModArmorInsert.SpeedReduction`.
+    pub insert_speed: Option<f32>,
     /// `ItemModFoodSpoiling.TotalSpoilTimeHours`.
     pub spoil_hours: Option<f32>,
     /// `ItemModFoodSpoiling.SpoilItem` (shortname).

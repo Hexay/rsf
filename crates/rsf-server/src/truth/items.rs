@@ -182,6 +182,8 @@ impl ItemDefinitions {
                 shield: has("ItemModShield"),
                 wear_protection: wear_ref(&r.components, "protectionProperties"),
                 wear_armor: wear_ref(&r.components, "armorProperties"),
+                wear: super::wear::parse(&r.components),
+                insert_speed: super::wear::insert_speed(&r.components),
                 spoil_hours: r
                     .components
                     .iter()

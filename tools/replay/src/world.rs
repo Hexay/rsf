@@ -44,6 +44,9 @@ pub struct WorldPin {
     /// Its Spawnable.Population (FilenameStringId) from the tap's `spawn` record: no snapshot has it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub population: Option<u32>,
+    /// No record has its pose: ours places it at its SpawnGroup's free point (`group_spawns`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub group_spawn: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -194,6 +197,7 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
                     snapshot: hex(&e.entity),
                     children: Vec::new(),
                     population: None,
+                    group_spawn: false,
                 };
                 let itemless_at = (new_uid && e.entity.world_item.is_none()).then_some(p.t);
                 seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), itemless_at, destroyed_at: None });

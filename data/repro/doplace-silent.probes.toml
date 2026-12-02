@@ -1,0 +1,100 @@
+# Vanilla's placement path for data/repro/doplace-silent.txt (which check refuses the box).
+[[probe]]
+fn = "Planner.DoPlace"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Planner.DoBuild"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Planner.CanAffordToPlace"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Planner.HasLineOfSight"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "AntiHack.TestIsBuildingInsideSomething"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BasePlayer.CanBuild"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BasePlayer.IsBuildingBlocked"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Construction.UpdatePlacement"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Construction.TestPlacingThroughRock"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Construction.TestPlacingThroughWall"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Construction.TestPlacingCloseToRoad"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Construction.CreateConstruction"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "DeployVolume.Check"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BuildingProximity.Check"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Socket_Base.TestTarget"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "Socket_Base.CheckSocketMods"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "Socket_Free.DoPlacement"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "SocketMod.DoCheck"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "SocketMod_AreaCheck.DoCheck"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "SocketMod_SphereCheck.DoCheck"
+ret = true
+cap = 40

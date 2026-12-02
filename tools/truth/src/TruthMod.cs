@@ -166,6 +166,7 @@ namespace Rsf.Truth
             o.Run("layers", LayerDump.Layers);
             o.Run("legs", LegsDump.Legs);
             o.Run("trains", TrainDump.Trains);
+            o.Run("worldsplines", PrefabSplineDump.Splines);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
             o.Run("gen2", Gen2Dump.Gen2);

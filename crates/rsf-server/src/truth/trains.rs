@@ -55,11 +55,11 @@ pub struct TrainTracks {
     pub cars: std::collections::HashMap<u32, CarDef>,
 }
 
-fn bits(v: &Value) -> f32 {
+pub(super) fn bits(v: &Value) -> f32 {
     v.as_str().and_then(|s| u32::from_str_radix(s, 16).ok()).map_or(f32::NAN, f32::from_bits)
 }
 
-fn floats(v: Option<&Value>) -> Vec<f32> {
+pub(super) fn floats(v: Option<&Value>) -> Vec<f32> {
     v.and_then(Value::as_array).map_or_else(Vec::new, |a| a.iter().map(bits).collect())
 }
 
@@ -73,7 +73,7 @@ fn links(v: Option<&Value>) -> Vec<Link> {
     list.filter_map(|l| Some(Link { track: l.get(0)?.as_u64()? as usize, reverse: l.get(1)?.as_i64()? == 1 })).collect()
 }
 
-fn data(d: &Value) -> SplineData {
+pub(super) fn data(d: &Value) -> SplineData {
     let raw = d.get("lut").and_then(Value::as_str).and_then(|s| base64::engine::general_purpose::STANDARD.decode(s).ok()).unwrap_or_default();
     let f: Vec<f32> = raw.as_chunks::<4>().0.iter().map(|c| f32::from_le_bytes(*c)).collect();
     let entries = d.get("lutEntries").and_then(Value::as_u64).unwrap_or(0) as usize;
@@ -95,17 +95,23 @@ fn data(d: &Value) -> SplineData {
     }
 }
 
-fn spline(s: &Value) -> Spline {
-    let chain = s.get("chain").and_then(Value::as_array).into_iter().flatten().map(|n| {
+/// tools/truth `TrainDump.Chain`: local poses, root first.
+pub(super) fn chain(v: Option<&Value>) -> Vec<Local> {
+    let nodes = v.and_then(Value::as_array).into_iter().flatten().map(|n| {
         let f = floats(Some(n));
         Local { position: v3(f[0], f[1], f[2]), rotation: quat(f[3], f[4], f[5], f[6]), scale: v3(f[7], f[8], f[9]) }
     });
+    nodes.collect()
+}
+
+fn spline(s: &Value) -> Spline {
+    let chain = chain(s.get("chain"));
     let r = floats(s.get("rotation"));
     let u = |k: &str| s.get(k).and_then(Value::as_u64).unwrap_or(0) as usize;
     Spline {
         path: s.get("path").and_then(Value::as_str).unwrap_or_default().to_owned(),
         data: u("data"),
-        chain: chain.collect(),
+        chain,
         rotation: if r.len() == 4 { quat(r[0], r[1], r[2], r[3]) } else { Quat::IDENTITY },
         local_scale: vec(s.get("localScale")),
         next: links(s.get("next")),
