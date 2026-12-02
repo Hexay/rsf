@@ -220,7 +220,10 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
         return;
     };
     let usable = super::net_cache::can_use(world, target, viewer, conn);
-    let cached = world.get::<super::net_cache::NetCache>(target).filter(|_| usable).map(|c| c.0.clone());
+    if world.get::<super::net_cache::NetCache>(target).is_some() && super::net_cache::live(world, target).is_none() {
+        super::net_cache::invalidate(world, target);
+    }
+    let cached = super::net_cache::live(world, target).filter(|_| usable).map(|c| c.0.clone());
     let entity = match cached {
         Some(bytes) => bytes,
         None => {
@@ -242,7 +245,7 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
                 }
             };
             if usable {
-                world.entity_mut(target).insert(super::net_cache::NetCache(bytes.clone()));
+                super::net_cache::fill(world, target, bytes.clone());
             }
             bytes
         }

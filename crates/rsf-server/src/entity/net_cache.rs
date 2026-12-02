@@ -12,9 +12,21 @@ use super::player::{Player, flags};
 use crate::net::ConnId;
 
 /// `_NetworkCache`: the serialized `Save`, `time`, `createdThisFrame` and an OnEntitySaved edit
-/// included (BaseNetworkable.ToStreamForNetwork).
+/// included (BaseNetworkable.ToStreamForNetwork), and the change tick it was filled after
+/// (`net_cache_items`).
 #[derive(Component, Debug, Clone)]
-pub struct NetCache(pub Arc<[u8]>);
+pub struct NetCache(pub Arc<[u8]>, pub bevy_ecs::change_detection::Tick);
+
+/// The cache of `e`, unless a container dirty mark since dropped it (`net_cache_items`).
+pub fn live(world: &World, e: Entity) -> Option<&NetCache> {
+    world.get::<NetCache>(e).filter(|c| !super::net_cache_items::items_changed(world, e, c.1))
+}
+
+/// Fills `e`'s cache with `bytes`; later container dirty marks drop it.
+pub fn fill(world: &mut World, e: Entity, bytes: Arc<[u8]>) {
+    let since = world.increment_change_tick();
+    world.entity_mut(e).insert(NetCache(bytes, since));
+}
 
 /// Types whose `CanUseNetworkCache` is always false (overrides, or `ShouldNetworkOwnerInfo`).
 const NEVER_CACHED: &[&str] = &[
@@ -71,7 +83,19 @@ pub fn invalidate(world: &mut World, e: Entity) {
     super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "InvalidateNetworkCache".into());
 }
 
+/// port: ConVar.Server.save — `InvalidateNetworkCache` on every `BaseEntity.saveList` entity.
+#[crate::probe::hit]
+pub fn invalidate_saved(world: &mut World) {
+    let live: Vec<Entity> = world
+        .get_resource::<crate::persist::save_list::SaveList>()
+        .map(|l| l.iter().filter_map(|s| match s { crate::persist::save_list::Slot::Live(e) => Some(*e), _ => None }).collect())
+        .unwrap_or_default();
+    for e in live {
+        invalidate(world, e);
+    }
+}
+
 /// `HasNetworkCache && CanUseNetworkCache(conn)`: a snapshot that needs no serialization.
 pub fn cached_for(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> bool {
-    world.get::<NetCache>(target).is_some() && can_use(world, target, viewer, conn)
+    live(world, target).is_some() && can_use(world, target, viewer, conn)
 }
