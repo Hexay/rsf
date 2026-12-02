@@ -47,7 +47,10 @@ impl Slot {
         matches!(self.kind, Kind::HurtEx { .. }) && self.contents.contains(e)
     }
 
-    /// port: TriggerBase.OnEntityLeave + TriggerHurtEx.OnEntityLeave / OnEmpty
+    /// port: TriggerBase.OnEntityLeave
+    /// port: TriggerHurtEx.OnEntityLeave
+    /// port: TriggerHurtEx.OnEmpty
+    #[crate::probe::hit]
     fn leave(&mut self, e: Entity, now: f32) {
         self.contents.retain(|p| p != e);
         if matches!(self.kind, Kind::HurtEx { .. }) {
@@ -59,7 +62,10 @@ impl Slot {
         }
     }
 
-    /// port: TriggerBase.OnEntityEnter + TriggerHurtEx.OnEntityEnter / OnObjects
+    /// port: TriggerBase.OnEntityEnter
+    /// port: TriggerHurtEx.OnEntityEnter
+    /// port: TriggerHurtEx.OnObjects
+    #[crate::probe::hit]
     fn enter(&mut self, e: Entity, now: f32) {
         let first = self.contents.is_empty();
         self.contents.enter(e, now);
@@ -158,8 +164,9 @@ fn put(world: &mut World, host: Entity, slots: Vec<Slot>) {
     }
 }
 
-/// port: TriggerBase.OnTriggerEnter / OnTriggerExit for HurtEx and Movement, at each physics step
-/// (after `hurt::frame`, which decides the step).
+/// port: TriggerBase.OnTriggerEnter
+/// port: TriggerBase.OnTriggerExit
+/// For HurtEx and Movement, at each physics step (after `hurt::frame`, which decides the step).
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
     if !super::hurt::physics_stepped(world) {
@@ -200,7 +207,7 @@ pub fn remove_from_triggers(world: &mut World, player: Entity) {
     }
 }
 
-/// port: BaseEntity.GetMovementModify's drag — the strongest TriggerMovement holding `e`.
+/// The strongest drag of the TriggerMovements holding `e` (`state_port::get_movement_modify`).
 pub fn movement_drag(world: &World, e: Entity) -> f32 {
     let Some(mut q) = world.try_query::<&HurtState>() else { return 0.0 };
     let drags = q.iter(world).flat_map(|s| s.1.iter()).filter_map(|st| match st.kind {
