@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 93
+max_differ = 91
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 196
@@ -360,6 +360,8 @@ absent = [
     "ConsoleCommand missing destroy woodbox_deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc doimmediatedemolish missing destroy woodbox_deployed @ boatbuildingstation.deployed: -",
     "rpc server_requestdata missing destroy electrical.branch.deployed @ electrical.branch.deployed: -",
+    'rpc doplace missing rpc clientongamestarted @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -403,7 +405,6 @@ causes = [
     "rpc doimmediatedemolish missing rpc signalfromserverex @ torchholder.deployed: -",
     "rpc doplace missing destroy creosote_bush_d @ building_planner.entity: -",
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    'rpc doplace missing rpc clientongamestarted @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack EyeHack: Line of sight (survey_charge on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc locksign missing rpc updateditemcontainer @ goldframe.xxl: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_remotecancelledgesture @ -: StaticInstrument.Server_StopNote: FromMounted",
@@ -424,7 +425,6 @@ causes = [
     "rpc rpc_requestchangecolor missing rpc updateditemcontainer @ hosetool.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
-    "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_takelock missing rpc signalfromserverex @ lock.code: PlayerAttack: IsActiveItem failed",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ piano.deployed: -",
     "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",

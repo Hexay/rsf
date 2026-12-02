@@ -3,6 +3,8 @@
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
+    // tools/rustc-wrap.sh reads it; this makes cargo rebuild the crate when it flips
+    println!("cargo:rerun-if-env-changed=RSF_LTO");
     let target = std::env::var("TARGET").unwrap_or_default();
     if target.contains("windows-msvc") && std::env::var_os("CARGO_FEATURE_STEAM").is_some() {
         println!("cargo:rustc-link-arg=/DELAYLOAD:steam_api64.dll");

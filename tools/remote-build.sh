@@ -86,7 +86,7 @@ rs -a --from0 --files-from="$list" --delete-missing-args --stats "$top/" "$host:
   rs -aR --stats "$inst/./cfg/ai" "$inst/./RustDedicated_Data/Plugins/libRustNative.so" \
     "$host:${dir%/*}/rust-builds/26139947/" >>"$list.up" || unavailable "sync failed"
 t1=$(date +%s.%N)
-r "$host_sh $(printf '%q ' start "$id" "$dir" "$(git -C "$top" rev-parse HEAD)" "$dirty" "${REMOTE_SLOTS:-1}" "$sub" \
+r "${RSF_LTO:+RSF_LTO=$RSF_LTO }$host_sh $(printf '%q ' start "$id" "$dir" "$(git -C "$top" rev-parse HEAD)" "$dirty" "${REMOTE_SLOTS:-1}" "$sub" \
   --message-format=json-render-diagnostics -j "${RBUILD_JOBS:-4}" "${args[@]}")" || unavailable "buildbox would not start the job"
 cancel() { r "$host_sh cancel $id" </dev/null; }
 trap 'cancel; exit 130' INT TERM HUP

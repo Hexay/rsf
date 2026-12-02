@@ -11,23 +11,7 @@ use super::pool_layout_port::{setup_table, standard_pool_ball_setup};
 use super::pool_physics_port::Engine;
 use super::pool_rules_port::{GameState, PoolOwner};
 
-/// `Pooltable`'s serialized table fields (prefab defaults).
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PooltableParams {
-    pub ball_radius: f32,
-    pub table_width: f32,
-    pub table_height: f32,
-    pub pocket_radius: f32,
-    pub mouth_width: f32,
-    pub cue_ball_start_x: f32,
-}
-
-impl Default for PooltableParams {
-    fn default() -> Self {
-        // TODO(exact): ballRadius is prefab data (field default 0)
-        PooltableParams { ball_radius: 0.0, table_width: 1.2, table_height: 0.6, pocket_radius: 0.045, mouth_width: 0.08, cue_ball_start_x: -0.545 }
-    }
-}
+pub use super::pool_params::PooltableParams;
 
 /// `Pooltable` convars.
 #[derive(Debug, Clone, Copy, PartialEq)]
