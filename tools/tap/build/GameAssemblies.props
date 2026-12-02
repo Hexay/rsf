@@ -33,6 +33,8 @@
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(RustManagedDir)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <!-- Rigidbody: BodyTap. -->
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(RustManagedDir)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- WheelCollider: CarWheelTap. -->
+    <Reference Include="UnityEngine.VehiclesModule"><HintPath>$(RustManagedDir)\UnityEngine.VehiclesModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
 </Project>
