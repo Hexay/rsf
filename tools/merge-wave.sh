@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
 # Merge a wave of fix branches, verify once, ratchet (docs/net/replay/MERGING.md § Merging).
-# usage: tools/merge-wave.sh [--push REMOTE-BRANCH] [--test] [-j N] <branch>…
+# usage: tools/merge-wave.sh [--push REMOTE-BRANCH] [--test] [-j N] [--install[-changed] BRANCH=FILE]… <branch>…
 # Run from the checkout that receives the merges (clean tree). Output: out/merge-wave/<stamp>/
 # (coverage.json = union of the wave's regress hits; head = the PASS commit: porttags progress).
 # A failure pinned on some branches drops them and retries the rest in the same wave (MERGING.md § Retries).
+# --install: a merged branch's staged truth goes in before the regress, so the wave's ab-cache seed includes it;
+# a dropped branch's comes back out (tools/truth-install.sh, MERGING.md § Truth installs).
 set -uo pipefail
 
-push= test= jobs=7 branches=()
+push= test= jobs=7 branches=() installs=()
 while [ $# -gt 0 ]; do
   case $1 in
     --push) push=$2; shift 2 ;;
     --test) test=1; shift ;;
     -j) jobs=$2; shift 2 ;;
+    --install) installs+=("${2%%=*}"$'\tnew\t'"${2#*=}"); shift 2 ;;
+    --install-changed) installs+=("${2%%=*}"$'\tchanged\t'"${2#*=}"); shift 2 ;;
     -*) echo "merge-wave: unknown flag $1" >&2; exit 2 ;;
     *) branches+=("$1"); shift ;;
   esac
@@ -32,11 +36,16 @@ export LOCK_PRIO=1 REMOTE_SLOTS=0 RSF_LTO=thin
 export RSF_REGRESS_LEASE=$$
 # .merge-pending (gate requests wait) only from the regress on: while the merge builds, the gate stays usable
 building() { : >"out/regress/.merge-building.$$" && rm -f "out/regress/.merge-pending.$$"; }
-mkdir -p out/regress && building &&
-  trap 'rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"' EXIT
-
 log=out/merge-wave/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$log" out/regress
+man=$log/installs.tsv
+[ ${#installs[@]} -gt 0 ] && printf '%s\n' "${installs[@]}" >"$man"
+# truth <apply|revert> [branch…]: under the gate, so no replay reads out/truth while it changes
+truth() { [ -s "$man" ] || return 0; tools/locked.sh gate tools/truth-install.sh "$1" "$man" "${@:2}" | sed 's/^/  /'; }
+landed=
+# a wave that doesn't land leaves out/truth as it found it
+finish() { [ -z "$landed" ] && [ -s "$man.applied" ] && truth revert; rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"; }
+building && trap finish EXIT
 accepts=$log/accepts.tsv
 t0=$(date +%s)
 stamp() { echo "[$(($(date +%s) - t0))s] $*"; }
@@ -104,6 +113,7 @@ retry_or_fail() {
     try=$((try + 1))
     mkdir -p "$log/try$try" && mv "$log"/{build,regress,regress-retry,accept,accepts-used}.txt "$log"/{accepts-used.tsv,attribution.md} "$log/try$try/" 2>/dev/null
     stamp "$why failed on ${blamed[*]}: dropped; retrying ${keep[*]} (try $try's logs: $log/try$try)"
+    truth revert "${blamed[@]}"
     todo=("${keep[@]}")
     git reset -q --hard "$base"
     building
@@ -116,7 +126,7 @@ retry_or_fail() {
 pass_push() {
   git rev-parse HEAD >"$log/head"
   stamp "PASS; HEAD $(git rev-parse --short HEAD)"
-  [ -n "$push" ] && git push -q origin "HEAD:$push" && stamp "pushed to origin/$push"
+  if [ -z "$push" ]; then landed=1; elif git push -q origin "HEAD:$push"; then landed=1; stamp "pushed to origin/$push"; fi
 }
 # $report: each branch's committed ceilings for the failing entries, and its own worktree binary's numbers (no rebuild)
 attribute() {
@@ -168,6 +178,7 @@ merge_all
 # outcomes and coverage stand; MERGING.md § Docs-only waves
 if nondoc=$(tools/docs-only.sh "$base"); then
   stamp "docs-only diff: build, tests, clippy and regress skipped"
+  truth apply "${merged[@]}" || { stamp "TRUTH INSTALL FAILED"; exit 1; }
   for d in $(ls -d out/merge-wave/*/ 2>/dev/null | sort -r); do
     [ "$(cat "$d/head" 2>/dev/null)" = "$base" ] && [ -f "$d/coverage.json" ] &&
       { cp "$d/coverage.json" "$log/coverage.json"; stamp "coverage carried from $d"; break; }
@@ -191,6 +202,7 @@ else
 fi
 : >"out/regress/.merge-pending.$$" && rm -f "out/regress/.merge-building.$$"
 
+truth apply "${merged[@]}" || { stamp "TRUTH INSTALL FAILED: $(tail -n 1 "$man.applied" 2>/dev/null)"; exit 1; }
 tools/locked.sh gate "$bin" regress run --update -j "$jobs" >"$log/regress.txt" 2>&1
 stamp "$(tail -n 1 "$log/regress.txt")"
 mapfile -t fails < <(failing "$log/regress.txt")
