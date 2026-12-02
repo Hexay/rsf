@@ -231,12 +231,12 @@ fn run_on_tick(world: &mut World, player: Entity, now: f32) {
 /// port: BaseEntity.ForceUpdateTriggers (`MovePosition`'s) for the parenting triggers: the ones
 /// the player no longer overlaps leave, then the newly overlapped ones enter (a teleport onto a lift).
 #[crate::probe::hit]
-pub fn force_update(world: &mut World, player: Entity) {
+pub fn force_update(world: &mut World, player: Entity, enter: bool, exit: bool) {
     let Some(inside) = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()) else { return };
     let hosts = hosts(world);
     let found: Vec<(Entity, usize)> =
         if hosts.is_empty() { Vec::new() } else { overlaps(world, &hosts).into_iter().filter(|f| f.0 == player).map(|f| (f.1, f.2)).collect() };
-    for k in &inside {
+    for k in inside.iter().filter(|_| exit) {
         if !found.contains(&(k.host, k.trigger)) {
             if let Some(mut c) = contacts_mut(world, player) {
                 c.seen.retain(|s| *s != (k.host, k.trigger));
@@ -244,7 +244,7 @@ pub fn force_update(world: &mut World, player: Entity) {
             leave(world, player, k.host, k.trigger);
         }
     }
-    for (host, i) in found {
+    for (host, i) in found.into_iter().filter(|_| enter) {
         if inside.iter().any(|k| (k.host, k.trigger) == (host, i)) {
             continue;
         }
