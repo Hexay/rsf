@@ -57,6 +57,14 @@ unsafe extern "C" {
     fn rsfpx_vehicle_free(v: *mut c_void);
     fn rsfpx_vehicle_seed_dyn(v: *mut c_void, words: *const u32, n: u32);
     fn rsfpx_set_body2world(w: *mut c_void, id: u32, qp: *const f32, b2a: *const f32);
+    fn rsfpx_sprung_masses(n: u32, offsets: *const f32, com: *const f32, mass: f32, gravity_dir: u32, out: *mut f32) -> bool;
+}
+
+/// Stock PxVehicleComputeSprungMasses: `gravity_dir` 0/1/2 = x/y/z. None past PX_MAX_NB_WHEELS (20) wheels.
+pub fn sprung_masses(offsets: &[[f32; 3]], com: [f32; 3], mass: f32, gravity_dir: u32) -> Option<Vec<f32>> {
+    let mut out = vec![0.0f32; offsets.len()];
+    let ok = unsafe { rsfpx_sprung_masses(offsets.len() as u32, offsets.as_ptr().cast(), com.as_ptr(), mass, gravity_dir, out.as_mut_ptr()) };
+    ok.then_some(out)
 }
 
 /// Borrows its world for every call; drop it before the world.

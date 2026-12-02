@@ -173,4 +173,12 @@ void rsfpx_vehicle_free(RsfVehicle* v) {
     delete v;
 }
 
+bool rsfpx_sprung_masses(uint32_t n, const float* offsets, const float* com, float mass, uint32_t gravity_dir, float* out) {
+    if (n == 0 || n > PX_MAX_NB_WHEELS) return false;
+    PxVec3 p[PX_MAX_NB_WHEELS];
+    for (uint32_t i = 0; i < n; i++) p[i] = PxVec3(offsets[3 * i], offsets[3 * i + 1], offsets[3 * i + 2]);
+    PxVehicleComputeSprungMasses(n, p, PxVec3(com[0], com[1], com[2]), mass, gravity_dir, out);
+    return true;
+}
+
 }  // extern "C"

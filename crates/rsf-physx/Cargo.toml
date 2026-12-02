@@ -12,6 +12,7 @@ publish = false
 [dependencies]
 rsf-map = { path = "../rsf-map" }
 rsf-physics = { path = "../rsf-physics" }
+rsf-unity = { path = "../rsf-unity" }
 serde_json = "1"
 
 [build-dependencies]
@@ -51,4 +52,4 @@ path = "src/bin/scene_diff.rs"
 
 [[bin]]
 name = "car-spike"
-path = "src/bin/car_spike.rs"
+path = "src/bin/car_spike/main.rs"
