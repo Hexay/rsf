@@ -128,6 +128,8 @@ def main():
     if not args:
         sys.exit(__doc__)
     d = pathlib.Path(args[0])
+    if not (d / "b").is_dir():
+        sys.exit("%s: no b/ run dirs (ab-bytes.sh produced no DIFF entries, or did not run)" % d)
     if "--show" in args:
         i = args.index("--show")
         return show(d, args[1], int(args[i + 1]))
