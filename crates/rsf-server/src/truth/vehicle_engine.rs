@@ -31,6 +31,10 @@ pub struct EngineFields {
     pub engine_force: f32,
     pub max_speed: f32,
     pub slowed_max_vel: f32,
+    /// `TrainEngine.engineDamageToSlow` / `engineDamageTimeframe` / `engineSlowedTime`.
+    pub damage_to_slow: f32,
+    pub damage_timeframe: f32,
+    pub slowed_time: f32,
     /// `Snowmobile.badTerrainDrag`
     pub bad_terrain_drag: f32,
     /// `BaseHelicopter.liftDotMax`
@@ -99,6 +103,9 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
             engine_force: f(v, "engineForce", 50000.0),
             max_speed: f(v, "maxSpeed", 12.0),
             slowed_max_vel: f(v, "engineSlowedMaxVel", 4.0),
+            damage_to_slow: f(v, "engineDamageToSlow", 150.0),
+            damage_timeframe: f(v, "engineDamageTimeframe", 10.0),
+            slowed_time: f(v, "engineSlowedTime", 10.0),
             ..Default::default()
         });
     }

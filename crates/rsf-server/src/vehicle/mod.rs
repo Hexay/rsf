@@ -7,6 +7,7 @@ pub mod balloon_equip;
 pub mod balloon_ground;
 pub mod base_vehicle;
 pub mod boat_load;
+pub mod car_body_detach;
 pub mod car_body_live;
 mod car_body_vector;
 pub mod car_live;
@@ -151,6 +152,8 @@ pub struct Vehicle {
     pub last_explosion_spawned: f32,
     /// A magnet crane's Fixed-mode Animator steps since spawn (`crane_colliders`), here for the same reason.
     pub animator_steps: u32,
+    /// A train engine's `EngineDamageOverTime.recentDamage` (time, amount), here for the same reason.
+    pub engine_damage: Vec<(f32, f32)>,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -182,7 +185,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let kind = Kind::of(info);
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, last_explosion_spawned: 0.0, animator_steps: 0 });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new() });
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }

@@ -34,6 +34,9 @@ enum Event {
     Snap(String, bool),
     /// An NPC's grenade throw (`npc::throws`).
     Throw(Box<crate::npc::pins::ThrowPin>),
+    /// A held child's first vanilla send: its limitNetworking ends (`UpdatedVisibleHolsteredItems`),
+    /// in that send's frame (`tt`) once the grid is up.
+    Show(Option<f32>),
 }
 
 struct Puppet {
@@ -144,6 +147,12 @@ pub fn init(world: &mut World) {
     if pins.pins.is_empty() && npcs.is_empty() && pins.eggs.is_empty() {
         return;
     }
+    // A held child vanilla first sent after its parent: limited on its own until `Event::Show`.
+    for c in npcs.iter().filter(|c| c.parent != 0 && c.first.is_some()) {
+        if let Some(e) = entity(world, c.uid) {
+            world.entity_mut(e).insert(LimitNetworking);
+        }
+    }
     let mut list = Vec::new();
     let roots = npcs.iter().filter(|n| n.parent == 0).map(|n| AnimalPin {
         uid: n.uid,
@@ -170,6 +179,7 @@ pub fn init(world: &mut World) {
         let mut extra: Vec<(f64, Event)> =
             p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot, !delivered.contains(&s.t)))).collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
+        extra.extend(p.first.map(|t| (t, Event::Show(p.first_tt))));
         let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
         list.push(puppet(a, extra));
     }
@@ -269,7 +279,7 @@ fn pin_to_frames(world: &mut World, start: Duration) {
         let Some(p) = world.get_resource::<Puppets>().filter(|p| !p.framed) else { return };
         let Some(grid) = world.get_resource::<crate::clocks::grid::FrameGrid>() else { return };
         let on_grid = |ev: &Event| match ev {
-            Event::Step(Step { tt: Some(tt), .. }) => grid.at_time(*tt).map(|f| f.saturating_sub(start).as_secs_f64()),
+            Event::Step(Step { tt: Some(tt), .. }) | Event::Show(Some(tt)) => grid.at_time(*tt).map(|f| f.saturating_sub(start).as_secs_f64()),
             _ => None,
         };
         p.list.iter().map(|a| a.events.iter().map(|(_, ev)| on_grid(ev)).collect()).collect()
@@ -331,6 +341,7 @@ pub fn frame(world: &mut World) {
             Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
             Event::Snap(s, dirty) => crate::npc::apply_snapshot(world, e, &s, dirty),
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
+            Event::Show(_) => show_child(world, e),
         }
     }
     let (eats, late): (Vec<BitePin>, Vec<BitePin>) = bites.into_iter().partition(|b| b.attacker == 0);
@@ -442,10 +453,16 @@ struct AfterFlush(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
 /// viewer queues hold is that update's SendEntityUpdates copy (BasePlayer.cs:15774-15775
 /// UpdateSubscriptions, then 10938 ConnectedPlayersUpdate): pose only, the cache dropped if vanilla
 /// serialized it. Else it was the frame's direct send, after the flush ([`deliver_after_flush`]).
+/// A step whose descendants ours queued for that viewer roots their chain in that flush (vanilla
+/// sends it first, the chain ordered when any of it serializes: gather8-auto-s1 29007 → 29012 →
+/// 29180 at sf 72453, the children from cache): sent now, as that chain.
 pub fn deliver_held(world: &mut World) {
     let Some(HeldSteps(held)) = world.remove_resource::<HeldSteps>() else { return };
     let mut after = Vec::new();
     for (e, v, conn, cached) in held {
+        if deliver_chain(world, e, v, cached) {
+            continue;
+        }
         let id = world.get::<Networkable>(e).map(|n| n.id);
         let queued = world
             .get::<crate::entity::groups::Subscriber>(v)
@@ -461,6 +478,28 @@ pub fn deliver_held(world: &mut World) {
         count(world, |c| c.queued += 1);
     }
     world.insert_resource(AfterFlush(after));
+}
+
+/// `deliver_held`'s chain case: false (nothing sent) when no descendant of `e` is queued for `v`.
+fn deliver_chain(world: &mut World, e: Entity, v: Entity, cached: bool) -> bool {
+    let kids = crate::entity::entity_updates::take_queued_descendants(world, v, e);
+    if kids.is_empty() {
+        return false;
+    }
+    if let (Some(id), Some(mut sub)) = (world.get::<Networkable>(e).map(|n| n.id), world.get_mut::<crate::entity::groups::Subscriber>(v)) {
+        sub.snapshot_queue.remove(id);
+        sub.update_queue.remove(id);
+    }
+    if !cached {
+        crate::entity::net_cache::invalidate(world, e);
+    }
+    let chain: Vec<Entity> = std::iter::once(e).chain(kids).collect();
+    let ordered = crate::entity::entity_updates::chain_ordered(world, v, &chain);
+    for t in chain {
+        crate::entity::save::send_as_snapshot(world, v, t, ordered);
+    }
+    count(world, |c| if ordered { c.ordered += 1 } else { c.cached += 1 });
+    true
 }
 
 /// The held steps no queue held, sent once the flush went out: vanilla's direct sends in an update
@@ -531,6 +570,18 @@ fn regroup(world: &mut World, e: Entity, group: u32) {
         send_network_group_change(world, e);
     }
     crate::npc::follow(world, e);
+}
+
+/// A pinned child's stand-in for HeldEntity.UpdateVisiblity_Holster/_Hand's `limitNetworking = false`;
+/// with its parent hidden it shows with the parent instead (`npc::follow`).
+fn show_child(world: &mut World, e: Entity) {
+    let parent = world.get::<crate::children::SpawnedBy>(e).map(|p| p.0);
+    let parent_hidden = parent.is_some_and(|p| world.get::<LimitNetworking>(p).is_some());
+    if parent_hidden {
+        world.entity_mut(e).insert(crate::npc::HiddenWithParent);
+    } else {
+        crate::entity::held::set_limit_networking(world, e, false);
+    }
 }
 
 /// Out of every viewer's sight: the viewers losing it get its `EntityDestroy`.
