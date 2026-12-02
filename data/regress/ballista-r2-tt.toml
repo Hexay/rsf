@@ -1,0 +1,31 @@
+note = "repro template siege seed 2: ballista deploy, mount, aim, ammo switch, reload, fire, dismount; ClockTap re-capture of ballista-r2"
+source = "/srv/agents/work/rustframework/out/botfarm/clocks5/r2"
+area = "siege"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "6b287e5217af0a5e88f981064aa63fe6bfbb115664b3b72a7b08273389314664"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "4da086e6301ddb056e726982b04e1c8a198885c583a4da1e0fb26522d20ae3e0"
+"tap.jsonl" = "0073c119a9945fd94f079c6a9ae8ba81c5d0b2e5cff8d2c7879e25f44805244a"
+"vanilla.log" = "35e2a46369ed3addfee523670e0bea5d6c88e5480d49c7c64581c0a9fffdf9dd"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "b510f3896b0367de887519a4296d2f516eb1024f1a665cb57b3f1d77acaa47cf"
+"window.end.sav" = "b1ec9112a6287f048c35ff384b263cf752a55f0ef62c465f61cca45da08339d4"
+"window.navmesh" = "b98da52627b9eaa4f5b45fedd5494f60f71a12b51521429a2f920dd35f32e4f8"
+"window.sav" = "cf59f614ec5d1520c727950a00e6070e35728e8bc556523fec03d1b947d97196"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 61
+max_state_diffs = 22
+absent = []
+causes = ["ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]"]

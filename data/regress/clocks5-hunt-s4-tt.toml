@@ -1,0 +1,48 @@
+note = "botfarm siege seed 5, 6 bots: ClockTap window for hunt-1 s4's behaviours (vehicles-gunpairing, combat-bites-s4)"
+source = "/srv/agents/work/rustframework/out/botfarm/clocks5-hunt/s4"
+
+[replay]
+from_mark = "start-4"
+to_mark = "end-4"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+    76561190000000004,
+    76561190000000005,
+]
+console = false
+
+[files]
+"probe.jsonl" = "780bd36249f73be80c28306439eb5e22833cdbc9db8e516c1811bca8c909dac4"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "387ba3647bd0932c1f5e5b2499816ec2afa9ea50499c38faaccd9767a19def51"
+"tap.jsonl" = "8f30a51b1c562b55b7caa4da4c2f293b6deb4de23318207f2142bae5a0bf3dd3"
+"vanilla.log" = "b5bd0c43e0896d7bca6b3763ebd7d1638062654344d6c0db71d8085b944f1949"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "ad8ecfad4adf5fdf03f2b626d3cc9eb6954398233bb21e96e2ccc11510cb8487"
+"window.end.sav" = "c170c6c1abc0dcac65908fe22dc13e6c22c2407b0ed6e522567090b2666f41b1"
+"window.navmesh" = "7df6d7e5f7e8a6c217510d871b5946c07f72100278d3f72bf095e146cc8df856"
+"window.sav" = "8942c06e6e1f4f681e1645e9637bb967f8db266a5eb72f7bed384eaff364f875"
+
+[expect]
+max_differ = 11
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 4127
+max_state_diffs = 51
+absent = []
+causes = [
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "rpc moveitem extra spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+]
