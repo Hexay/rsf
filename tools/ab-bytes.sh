@@ -38,11 +38,12 @@ store() {
   mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
   ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
 }
-# keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then)
+# keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then); AB_KEYS=<dir>
+# holds the requester's, as <dir>/<array> (tools/remote-gate.sh: a remote run caches under the requester's inputs)
 keys() {
   local -n into=$1
   local e k
-  while read -r e k; do into[$e]=$k; done < <("$2" regress key "${@:3}" 2>/dev/null)
+  while read -r e k; do into[$e]=$k; done < <(if [ -n "${AB_KEYS:-}" ]; then cat "$AB_KEYS/$1"; else "$2" regress key "${@:3}" 2>/dev/null; fi)
 }
 if [ -n "$seed" ]; then
   [ -x "$seed" ] && [ $# -ge 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
@@ -78,10 +79,19 @@ if [ -z "${AB_HELD:-}" ]; then
   fi
   AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
 fi
-log=$(mktemp -d)
 cache=out/ab-cache
 keep=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
 mkdir -p "$keep" || exit 2
+# full_rec: the record the one-per-HEAD check above reads
+full_rec() { if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi; }
+# locked.sh's remote gate slot: the whole A/B on buildbox; 74 = never started there, locked.sh queues it again
+if [ -n "${AB_REMOTE:-}" ]; then
+  AB_OUT=$keep tools/remote-gate.sh "$a" "$b" "$@"
+  rc=$?
+  [ $rc = 74 ] || full_rec
+  exit $rc
+fi
+log=$(mktemp -d)
 exec > >(tee "$keep/report.txt")
 teepid=$!
 : >"$keep/summary.txt"
@@ -242,7 +252,7 @@ if [ -n "$np" ]; then
   echo "ab-bytes: regress non-PASS $n: $(head -n 20 <<<"$np" | paste -sd, | sed 's/,/, /g')$([ "$n" -gt 20 ] && echo ", ...") (all: $keep/{a,b}.regress.txt)"
 fi
 echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
-if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi
+full_rec
 # report.txt and the caller's log complete before we exit
 exec >&-
 wait "$teepid" 2>/dev/null

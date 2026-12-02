@@ -4,26 +4,16 @@
 #        | cancel <id>
 # Jobs run detached (setsid nohup) so a dropped ssh never kills a build; files in ~/rsf-build/jobs/<id>.*.
 # Orphans: `wait` holds a shared flock on <id>.attach until its stdin hits EOF (remote-build.sh keeps it open
-# while it lives), and a job with no client attached for RBUILD_ORPHAN_S (120: ServerAlive 45 s + 3 reattaches)
-# cancels itself, so a SIGKILLed client, a "job lost" fallback or an unreachable box leaves no build running
-# (2026-11-27: two orphaned replay builds overlapped another build and buildbox stopped answering ssh).
+# while it lives), and a job with no client attached for RBUILD_ORPHAN_S cancels itself, so a SIGKILLed client,
+# a "job lost" fallback or an unreachable box leaves no build running (2026-11-27: two orphaned replay builds
+# overlapped another build and buildbox stopped answering ssh). Bench locks: tools/remote-host-lib.sh.
 # Exit 74 = unusable (bench lock held, toolchain missing, all slots busy, job lost).
 set -uo pipefail
 self=$(realpath "$0")
 R=$HOME/rsf-build
 J=$R/jobs
-# Other projects' benchmarks hold ~/bench*.lock (flock) while they run: start nothing then, and
-# SIGSTOP a running build until the lock is released.
-benched() {
-  local f d k
-  for f in "$HOME"/bench*.lock; do
-    [ -e "$f" ] || continue
-    d=$(stat -c %d "$f")
-    k=$(printf '%02x:%02x:%s' $((d >> 8)) $((d & 255)) "$(stat -c %i "$f")")
-    awk -v k="$k" '$2 != "->" && $6 == k {f = 1} END {exit !f}' /proc/locks && return 0
-  done
-  return 1
-}
+# a probe arrives on stdin with the lib prepended
+declare -F benched >/dev/null || . "${self%/*}/remote-host-lib.sh"
 export PATH=$HOME/.cargo/bin:$PATH RUSTUP_TOOLCHAIN=1.99.0 CARGO_HOME=$R/.cargo SCCACHE_DIR=$R/sccache \
   SCCACHE_SERVER_PORT=4227 SCCACHE_CACHE_SIZE=25G RSF_RUSTC_SLOT=remote \
   RSF_REMOTE_HEAVY=$R/heavy.lock RSF_REMOTE_HEAVY_LOG=$J/heavy.log
@@ -88,15 +78,7 @@ job)
   setsid nice -n 10 cargo "$@" > >(awk -v j="$J/$id.json" '/^\{"reason":/ {print > j; next} {print; fflush()}') 9>&- &
   cpid=$!
   echo "$cpid" >"$J/$id.cpid"
-  ( n=0
-    while sleep 2; do
-      benched && { kill -STOP -- -"$cpid"; while benched; do sleep 2; done; kill -CONT -- -"$cpid"; }
-      if flock -n -x "$J/$id.attach" true; then n=$((n + 2)); else n=0; fi
-      [ "$n" -lt "${RBUILD_ORPHAN_S:-120}" ] && continue
-      echo "remote-build-host: no client attached for $n s: cancelling (orphan)"
-      kill -TERM -- -"$cpid"
-      break
-    done ) 9>&- &
+  orphan_watch "$cpid" "$J/$id.attach" remote-build-host 9>&- &
   watch=$!
   wait "$cpid"
   rc=$?
@@ -112,21 +94,7 @@ job)
   done >"$J/$id.steam"
   echo "$rc" >"$J/$id.rc"
   ;;
-wait)
-  id=$1
-  pid=$(cat "$J/$id.pid") || exit 74
-  exec 6>>"$J/$id.attach" 5<&0
-  flock -s 6
-  tail -n "$([ "${2:-}" = new ] && echo 0 || echo +1)" -f --pid="$pid" "$J/$id.log" 5<&- 6>&- &
-  t=$!
-  # stdin EOF = the client is gone; cat must not hold the session's stdout/stderr open
-  cat <&5 >/dev/null 2>&1 6>&- &
-  c=$!
-  wait -n "$t" "$c"
-  kill "$t" "$c" 2>/dev/null
-  [ -s "$J/$id.rc" ] || exit 74
-  exit "$(cat "$J/$id.rc")"
-  ;;
+wait) attach_wait "$J/$1" "${2:-}" ;;
 cancel)
   kill -TERM -- -"$(cat "$J/$1.cpid")" 2>/dev/null
   ;;

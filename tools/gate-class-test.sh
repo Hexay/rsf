@@ -39,6 +39,22 @@ check "gate lane2: a declared-full ab-bytes waits (124)" 124 lane LOCK_CLASS=ful
 lane_behind() { : >"$q/lane"; gk sleep 3 & sleep 0.5; LOCK_ENTRIES=3 gk true & sleep 0.5; timeout 2 bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"; local rc=$?; wait; cat "$q/lane"; return $rc; }
 check "gate lane2: an older small that can't use it doesn't hold it" 0 test "$(lane_behind)" = "jmax=3"
 check "gate lane2: logged [lane2]" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[lane2\] \[small 2\] ' "$q/out/.locks.log"
+# remote lane: a stub probe (exit $q/probe-rc) and ab-bytes.sh (records AB_REMOTE; exit $q/ab-rc when remote)
+printf '#!/bin/sh\nexit $(cat "%s/probe-rc")\n' "$q" >"$q/tools/remote-gate.sh"
+printf '#!/bin/sh\necho "remote=${AB_REMOTE:-no}" >>"%s/lane"\n[ -n "$AB_REMOTE" ] && exit $(cat "%s/ab-rc")\nexit 0\n' "$q" "$q" >"$q/tools/ab-bytes.sh"
+chmod +x "$q/tools/remote-gate.sh"
+# remote <probe rc> <remote ab-bytes rc> <env…>: a full ab-bytes under a 3 s main holder; prints what ran where
+remote() {
+  echo "$1" >"$q/probe-rc"; echo "$2" >"$q/ab-rc"; rm -f "$q/out/.rgate.state"; : >"$q/lane"; shift 2
+  gk sleep 3 & sleep 0.5
+  timeout 6 env LOCK_CLASS=full "$@" bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"
+  local rc=$?; wait; tr '\n' ' ' <"$q/lane"; return $rc
+}
+check "gate remote: a full ab-bytes overflows to the remote slot" 0 test "$(remote 0 0)" = "remote=1 "
+check "gate remote: logged [remote]" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[remote\] ' "$q/out/.locks.log"
+check "gate remote: probe down, it waits for the main slot" 0 test "$(remote 74 0)" = "remote=no "
+check "gate remote: 74 from the remote run requeues it locally" 0 test "$(remote 0 74)" = "remote=1 remote=no "
+check "gate remote: GATE_REMOTE=0 waits for the main slot" 0 test "$(remote 0 0 GATE_REMOTE=0)" = "remote=no "
 gc() { (. "$q/tools/lock-class.sh" && gate_class "$@"); }
 check "gate class: det-twice entries read off the command" 0 test "$(gc nice -n 10 /x/tools/det-twice.sh /b out -j 3 e1 e2 e3)" = "small 3"
 check "gate class: a whole-set det-twice is full" 0 test "$(gc /x/tools/det-twice.sh /b out -j 3)" = full

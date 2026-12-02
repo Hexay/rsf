@@ -31,7 +31,7 @@ unavailable() {
   log "building locally"
   REMOTE_SLOTS=0 exec "$here/locked.sh" build cargo "${orig[@]}"
 }
-[ "${1:-}" = --probe ] && { r bash -s probe <"$here/remote-build-host.sh" || unavailable "buildbox unavailable"; exit 0; }
+[ "${1:-}" = --probe ] && { cat "$here/remote-host-lib.sh" "$here/remote-build-host.sh" | r bash -s probe || unavailable "buildbox unavailable"; exit 0; }
 
 top=$(git rev-parse --show-toplevel) || exit 2
 wt=$(basename "$top")

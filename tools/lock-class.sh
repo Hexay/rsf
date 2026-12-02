@@ -36,6 +36,14 @@ small_lane() {
   return 1
 }
 
+# remote_lane <cmd…>: true for the commands the remote gate slot may run (ab-bytes.sh, through tools/remote-gate.sh)
+remote_lane() {
+  local c
+  bare "$@"
+  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh) return 0 ;; esac
+  return 1
+}
+
 # command_entries <cmd…>: the entries a gate command replays, from ab-bytes.sh, det-twice.sh and
 # `replay regress run|pin` command lines (after nice/env prefixes); empty when unknown.
 command_entries() {

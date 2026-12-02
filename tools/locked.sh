@@ -39,6 +39,9 @@
 # Small lane: gate has a second slot, out/regress/.gate-small.lock, for small ab-bytes.sh/det-twice.sh holds only
 # (not waves, full holds or other small commands), at most 3 replays (LOCK_GATE_JMAX=3; logged `[lane2]`). Small
 # holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md).
+# Remote lane: gate's out/regress/.gate-remote.lock runs a full ab-bytes.sh hold on buildbox (tools/remote-gate.sh)
+# as overflow when the main slot is busy, like build's remote slots (probe cached in out/.rgate.state; refusals
+# logged `rgate-down`; GATE_REMOTE=0 opts out).
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
 # Locks, queue and log live in the main checkout's out/, which every worktree's out symlinks to: a private
@@ -109,16 +112,21 @@ if [ "$name" = build ]; then
   [ -n "$remote_ok" ] && rlocks=("${rall[@]}")
 fi
 remote_cmd() {
-  if [ ${#cargo_args[@]} -gt 0 ]; then cmd=("$root/tools/remote-build.sh" "${cargo_args[@]}"); else cmd=("$@"); fi
+  if [ "$name" = gate ]; then cmd=(env AB_REMOTE=1 "$@")
+  elif [ ${#cargo_args[@]} -gt 0 ]; then cmd=("$root/tools/remote-build.sh" "${cargo_args[@]}"); else cmd=("$@"); fi
 }
+# the remote slots' probe and its cached verdict
+rstate=$base/out/.rbuild.state rprobe=("$root/tools/remote-build.sh" --probe)
+[ "$name" = gate ] && rstate=$base/out/.rgate.state rprobe=("$root/tools/remote-gate.sh" --probe)
 remote_up() {
-  local st=$base/out/.rbuild.state age
-  age=$(($(date +%s) - $(stat -c %Y "$st" 2>/dev/null || echo 0)))
-  if [ "$age" -gt "$(grep -q '^up' "$st" 2>/dev/null && echo 30 || echo 60)" ]; then
-    timeout 20 "$root/tools/remote-build.sh" --probe 2>/dev/null && echo up >"$st" || echo down probe >"$st"
+  local age
+  age=$(($(date +%s) - $(stat -c %Y "$rstate" 2>/dev/null || echo 0)))
+  if [ "$age" -gt "$(grep -q '^up' "$rstate" 2>/dev/null && echo 30 || echo 60)" ]; then
+    timeout 20 "${rprobe[@]}" 2>/dev/null && echo up >"$rstate" || echo down probe >"$rstate"
   fi
-  grep -q '^up' "$st"
+  grep -q '^up' "$rstate"
 }
+is_remote() { case $1 in */.rbuild* | */.gate-remote.lock) return 0 ;; esac; return 1; }
 
 # Pids holding lock $1: /proc/locks field 6 is major:minor:inode ("->" lines are waiters). Matched on
 # the inode plus an open fd: on btrfs, stat's device (the subvolume's) isn't the one listed there.
@@ -197,6 +205,10 @@ prio=2
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=
 lane2=
 [ $prio = 1 ] && small_lane "$@" && lane2=${xlocks[0]:-}
+if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
+  rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
+  touch "${rall[0]}" || exit 2
+fi
 queue=$base/out/.locks.queue/$name
 mkdir -p "$queue" || exit 2
 ticket=$queue/$prio.$(date +%s%N).$$
@@ -295,10 +307,9 @@ while [ -z "$got" ]; do
   fi
   [ ${#slots[@]} -gt 0 ] || { sleep 1; continue; }
   for l in "${slots[@]}"; do
-    cmd=("$@") y=$yield
-    case $l in */.rbuild*) remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= ;; esac
+    cmd=("$@") y=$yield rt=
+    is_remote "$l" && { remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= rt='[remote] '; }
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
-    rt=; case $l in */.rbuild*) rt='[remote] ' ;; esac
     [ "$l" = "$lane2" ] && cmd=(env LOCK_GATE_JMAX=3 "${cmd[@]}") rt='[lane2] '
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
       printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3" "${3%/*}.lane2/${3##*/}"; shift 6; exec "$@"' \
@@ -306,8 +317,8 @@ while [ -z "$got" ]; do
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }
   done
-  if [ $rc = 74 ] && [[ $got == */.rbuild* ]]; then
-    echo "down rc74 $(date -Is)" >"$base/out/.rbuild.state"
+  if [ $rc = 74 ] && is_remote "$got"; then
+    echo "down rc74 $(date -Is)" >"$rstate"
     echo "locked.sh: buildbox unusable, queueing for a local slot" >&2
     rm -f "$got.$$.got"
     got=
@@ -318,6 +329,6 @@ while [ -z "$got" ]; do
 done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
-  "$tree" "$(case $got in */.rbuild*) printf '[remote] ' ;; */.gate-small.lock) printf '[lane2] ' ;; esac; printf '%s' "$ctag"; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+  "$tree" "$(case $got in */.rbuild* | */.gate-remote.lock) printf '[remote] ' ;; */.gate-small.lock) printf '[lane2] ' ;; esac; printf '%s' "$ctag"; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
 rm -f "$got.$$.got"
 exit $rc
