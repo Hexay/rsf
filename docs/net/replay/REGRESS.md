@@ -45,7 +45,7 @@ without the records since fix-ai9.
 filtered run; part of the cache key like every `RSF_*` var). An entry's own `server = ["+rsf.wolf.live 1"]`
 under `[replay]` goes after it (ai9-wolves gates its wolves this way).
 `RSF_REGRESS_TRUTH=<dir>` replays every entry on a staged truth dump (a truth run's impact before
-it replaces out/truth).
+it replaces out/truth). For a data A/B use `ab-bytes.sh --trial-truth` (docs/truth/TRUTH-EXTRACTOR.md § Trial truth).
 
 ### Outcome cache (`regress/cache.rs`)
 
