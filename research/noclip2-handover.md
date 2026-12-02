@@ -28,9 +28,10 @@
   way. Repro kit: data/repro/doplace-silent.{txt,probes.toml}, bot step `place <item> <prefab> [ahead] [x z]`.
 
 ## Next
-1. siege-wire-s4: what happens to the box after placement. Does vanilla's campervan `entity.spawn` (~13.9 s)
-   destroy or displace 33588 while ours keeps 33606? Compare 33588's later Entities/EntityDestroy in the tap
-   with ours' 33606.
+1. siege-wire-s4 box: neither side destroys or displaces it. The byte diff is ours not replaying the cached
+   network bytes (vanilla's 82-byte sends omit the `ownership` that OnDeployed set after Spawn's
+   serialization), being fixed on fix-netcache. Still open: the hit at 28.863 leaves health at
+   vanilla 140.34 (0x430c56da) vs ours 140.405 (0x430c67ac).
 2. Pool TODO(exact): `pool.show_tooltips` convar and toasts, winEffect position, Time.timeAsDouble,
    PooltableMountable.SplineDistance (RPC_UpdateSplineDistance's walk is unported).
 
