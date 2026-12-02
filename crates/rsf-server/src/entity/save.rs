@@ -2,7 +2,7 @@
 //! Field choices are checked against a vanilla owner snapshot in docs/server/SERVER.md.
 
 use bevy_ecs::prelude::*;
-use rsf_net::Entities;
+use rsf_net::CachedEntities;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, Entity as ProtoEntity};
 
@@ -220,21 +220,33 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
         return;
     };
     let usable = super::net_cache::can_use(world, target, viewer, conn);
-    let cache = world.get::<super::net_cache::NetCache>(target).copied().filter(|_| usable);
-    let (time, frame) = cache.map_or((clock.seconds(), clock.frame), |c| (c.time, c.frame));
-    let info = SaveInfo {
-        for_connection: conn,
-        time,
-        frame,
-        for_disk: false,
+    let cached = world.get::<super::net_cache::NetCache>(target).filter(|_| usable).map(|c| c.0.clone());
+    let entity = match cached {
+        Some(bytes) => bytes,
+        None => {
+            let info = SaveInfo {
+                for_connection: conn,
+                time: clock.seconds(),
+                frame: clock.frame,
+                for_disk: false,
+            };
+            let Some(mut entity) = save(world, target, info) else {
+                return;
+            };
+            crate::plugins::net_hooks::entity_saved(world, target, viewer, &mut entity);
+            let bytes: std::sync::Arc<[u8]> = match rsf_proto::Message::to_bytes(&entity) {
+                Ok(b) => b.into(),
+                Err(e) => {
+                    tracing::warn!("entity {target:?} snapshot did not encode: {e:?}");
+                    return;
+                }
+            };
+            if usable {
+                world.entity_mut(target).insert(super::net_cache::NetCache(bytes.clone()));
+            }
+            bytes
+        }
     };
-    let Some(mut entity) = save(world, target, info) else {
-        return;
-    };
-    super::net_cache::plugin_saved(world, target, viewer, conn, &mut entity);
-    if cache.is_none() && usable {
-        world.entity_mut(target).insert(super::net_cache::NetCache { time, frame });
-    }
     let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {
         return;
     };
@@ -244,7 +256,7 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
     } else {
         rsf_net::UNORDERED
     };
-    let msg = Entities { num, entity };
+    let msg = CachedEntities { num, entity };
     world
         .resource_mut::<Outbox>()
         .send_payload(conn, &msg, SendInfo::RELIABLE);

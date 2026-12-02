@@ -1,21 +1,20 @@
-//! Whether an entity's network cache (`BaseNetworkable._NetworkCache`) is valid: set by a network
-//! serialization the viewer `CanUseNetworkCache`, dropped by `InvalidateNetworkCache` (every
-//! `SendNetworkUpdate` / `SendNetworkUpdateImmediate`). Only the flag is modelled, not the cached
-//! bytes. It decides whether a queued snapshot goes ordered (`admission`).
+//! An entity's network cache (`BaseNetworkable._NetworkCache`): the serialization a viewer that
+//! `CanUseNetworkCache` got, resent as is to every such viewer until `InvalidateNetworkCache`
+//! (every `SendNetworkUpdate` / `SendNetworkUpdateImmediate`, `TransformChanged`, …). A field set
+//! with no update (OnDeployed's ItemOwnership) stays out of the sends until then. Whether it is
+//! valid also decides whether a queued snapshot goes ordered (`admission`).
+
+use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use super::player::{Player, flags};
 use crate::net::ConnId;
 
-/// `_NetworkCache != null`, with the clock it serialized at: a cached send repeats its bytes
-/// (BaseNetworkable.ToStreamForNetwork), `time` and `createdThisFrame` included.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct NetCache {
-    pub time: f32,
-    pub frame: u64,
-}
+/// `_NetworkCache`: the serialized `Save`, `time`, `createdThisFrame` and an OnEntitySaved edit
+/// included (BaseNetworkable.ToStreamForNetwork).
+#[derive(Component, Debug, Clone)]
+pub struct NetCache(pub Arc<[u8]>);
 
 /// Types whose `CanUseNetworkCache` is always false (overrides, or `ShouldNetworkOwnerInfo`).
 const NEVER_CACHED: &[&str] = &[
@@ -75,30 +74,4 @@ pub fn invalidate(world: &mut World, e: Entity) {
 /// `HasNetworkCache && CanUseNetworkCache(conn)`: a snapshot that needs no serialization.
 pub fn cached_for(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> bool {
     world.get::<NetCache>(target).is_some() && can_use(world, target, viewer, conn)
-}
-
-/// A plugin's OnEntitySaved edit of the serialization the cache holds: vanilla's cached sends
-/// repeat its bytes.
-#[derive(Component, Debug, Clone)]
-pub struct PluginSaved(ProtoEntity);
-
-/// OnEntitySaved where `ToStreamForNetwork` serializes (nothing cached for `viewer`); a cached send
-/// takes the cached edit instead.
-pub fn plugin_saved(world: &mut World, target: Entity, viewer: Entity, conn: ConnId, msg: &mut ProtoEntity) {
-    if !rsf_plugins::subscribed(rsf_plugins::Hook::OnEntitySaved) {
-        return;
-    }
-    if cached_for(world, target, viewer, conn) {
-        if let Some(p) = world.get::<PluginSaved>(target) {
-            *msg = p.0.clone();
-        }
-        return;
-    }
-    let edited = crate::plugins::net_hooks::entity_saved(world, target, viewer, msg);
-    if let Ok(mut em) = world.get_entity_mut(target) {
-        match edited && can_use(em.world(), target, viewer, conn) {
-            true => em.insert(PluginSaved(msg.clone())),
-            false => em.remove::<PluginSaved>(),
-        };
-    }
 }
