@@ -1,0 +1,12 @@
+# siege-wire-s4's silent woodbox refusal (10.695 s): placed where that entry's placer did, after the
+# torchholder its 7547 spawned at 10.553. `up --save <siege-wire-s4 window.sav> --probes doplace-silent.probes.toml`.
+wait 2000
+teleport -578.93 533.85
+wait 1500
+give -180129657 2
+console entity.spawn torchholder.deployed -578.68,2.96,527.30 -0.438,0,0.899
+# the first place's DoPlace fails IsActiveItem (the bot wields too late); the second reaches DoBuild
+place -180129657 woodbox_deployed 4 -579.39 531.91
+wait 1500
+place -180129657 woodbox_deployed 4 -579.39 531.91
+wait 1500

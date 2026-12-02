@@ -67,6 +67,7 @@ pub mod talking_fields;
 pub mod terrain;
 pub mod trains;
 pub mod usernames;
+pub mod world_splines;
 pub mod vehicle;
 pub mod attack_heli;
 pub mod vehicle_engine;
@@ -219,6 +220,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     if let Ok(text) = read(vehicle_spawners::FILE) {
         truth.vehicle_spawners = vehicle_spawners::VehicleSpawners::from_json(&text, &truth.prefabs)?;
+    }
+    if let Ok(text) = read(world_splines::FILE) {
+        world_splines::apply(&text, &mut truth.prefabs)?;
     }
     Ok(truth)
 }
