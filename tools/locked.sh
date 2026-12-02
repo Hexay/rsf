@@ -201,8 +201,13 @@ queue=$base/out/.locks.queue/$name
 mkdir -p "$queue" || exit 2
 ticket=$queue/$prio.$(date +%s%N).$$
 : >"$ticket" || exit 2
+# Gotcha: the small lane queues only its own takers (<queue>.lane2/<ticket name>): a small head that can't use it
+# (another command, or an older locked.sh) kept lane2 idle all of 2026-12-02 (research/speed/gate-throughput.md)
+l2q=$queue.lane2
+if [ -n "$lane2" ]; then mkdir -p "$l2q" && : >"$l2q/${ticket##*/}" || exit 2; fi
 # the command drops the ticket once it holds a slot: a ticket still here at exit was never served
 left() {
+  rm -f "$l2q/${ticket##*/}"
   [ -e "$ticket" ] || return 0
   rm -f "$ticket"
   kill "${reporter:-}" 2>/dev/null
@@ -226,12 +231,14 @@ lane_head() {
   done
   echo "$best"
 }
-# the oldest live small (class 1) ticket: the small lane's head
+# the oldest live lane2 taker's ticket: the small lane's head
 small_head() {
   local f LC_ALL=C
-  for f in "$queue"/1.*; do
+  for f in "$l2q"/1.*; do
     [ -e "$f" ] || continue
-    kill -0 "${f##*.}" 2>/dev/null && { echo "$f"; return; }
+    kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
+    echo "$queue/${f##*/}"
+    return
   done
 }
 
@@ -294,7 +301,7 @@ while [ -z "$got" ]; do
     rt=; case $l in */.rbuild*) rt='[remote] ' ;; esac
     [ "$l" = "$lane2" ] && cmd=(env LOCK_GATE_JMAX=3 "${cmd[@]}") rt='[lane2] '
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
-      printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3"; shift 6; exec "$@"' \
+      printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3" "${3%/*}.lane2/${3##*/}"; shift 6; exec "$@"' \
       "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$ctag$(echo "$*" | cut -c1-120)" "${cmd[@]}"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }
