@@ -48,9 +48,10 @@ pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> b
     if NEVER_CACHED.iter().any(|t| is(t)) {
         return false;
     }
-    if let Some(p) = world.get::<Player>(target) {
+    // NPC players (ScarecrowNPC, HumanNPC) carry no `Player` but take BasePlayer's override too.
+    if world.get::<Player>(target).is_some() || is("BasePlayer") {
         let admin = world.get::<Player>(viewer).is_some_and(|v| v.has(flags::IS_ADMIN));
-        return !admin && p.owner != Some(conn);
+        return !admin && world.get::<Player>(target).and_then(|p| p.owner) != Some(conn);
     }
     if is("BaseProjectile") {
         let owner = super::held::owner_player(world, target).and_then(|o| world.get::<Player>(o)?.owner);
