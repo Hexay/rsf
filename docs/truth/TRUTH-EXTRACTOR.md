@@ -103,6 +103,14 @@ game code.
 | `livestockspecies.json` | `LivestockDump.cs`: each `LivestockSpecies` a LivestockAnimal prefab's `Species` names (`AdultFemale`/`AdultMale`/`ChildFemale`/`ChildMale` paths, `SaleValueScale`), keyed by the asset ref entities.json writes. Read by `truth::livestock_species` onto `Prefabs` (optional: without it an infant never grows). `RSF_TRUTH_ONLY=livestockspecies`. | 2 |
 | `manifest.json` | The build id, `Rust.Protocol` read by reflection (these are consts, so compiled values would come from the build the mod was compiled against), `BuildInfo.Current`, Unity version, manifest CRC, worldsize/seed, per-file counts, errors, and UTC timestamps. | — |
 
+## Trial truth (data A/B before an install)
+
+`tools/ab-bytes.sh --trial-truth <staged-dir> <replay> <replay> <entry>…` uses the same binary on both sides. A
+replays on the installed truth. B replays on `tools/truth-trial.sh`'s symlink overlay: installed truth with every
+file in `<staged-dir>` on top. The overlay is built inside the gate hold and removed on exit. Truth installs happen
+only in a wave's own hold, so a wave can't split the sides while the A/B is queued or running. Never compare against
+a trial dir copied at queue time. Test: `tools/truth-trial-test.sh`.
+
 ## Oracle (`src/Oracle*.cs`, `data/oracle/`)
 
 Generic vanilla oracle + differential fuzz for pure, native and live-object fns: one toml per fn,
