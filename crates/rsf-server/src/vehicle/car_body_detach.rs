@@ -31,11 +31,10 @@ fn round(world: &mut World, car: Entity, body: &mut Body) -> bool {
     }
 }
 
-/// port: BaseModularVehicle.ModuleEntityRemoved's `RemoveMass` (an attached module), then the GameObject's colliders
+/// `e` destroyed inside a live car: an attached module's [`module_entity_removed`], then the GameObject's colliders
 /// leaving the car's actor in `GetComponentsInChildren<Collider>(true)` order, one mass round each (car-detach capture:
 /// a module's 15 shapes in their collider order); its conditional-detached shapes are dropped. After its children's
 /// destroys (BaseNetworkable.DoEntityDestroy kills them first).
-/// TODO(exact): ModuleEntityRemoved's RefreshModulesExcept and UpdateMountFlags are not ported here.
 pub fn destroyed(world: &mut World, e: Entity) {
     let Some(car) = crate::entity::bounds::parent_entity(world, e).and_then(|p| car_above(world, p)) else { return };
     if !live(world, car) {
@@ -43,7 +42,7 @@ pub fn destroyed(world: &mut World, e: Entity) {
     }
     let Some((id, prefab, def)) = data(world, e) else { return };
     if super::attached_modules::attached(world, car).contains(&e) {
-        change_mass(world, car, e, false);
+        module_entity_removed(world, car, e);
     }
     let Some(mut body) = car_body(world, car) else { return };
     body.detached.retain(|(_, w)| owner(w).is_none_or(|o| o.entity != id));
@@ -59,12 +58,24 @@ pub fn destroyed(world: &mut World, e: Entity) {
     put(world, car, body);
 }
 
+/// port: BaseModularVehicle.ModuleEntityRemoved's `RemoveMass`.
+/// TODO(exact): its RefreshModulesExcept and UpdateMountFlags are not ported here.
+#[crate::probe::hit]
+fn module_entity_removed(world: &mut World, car: Entity, module: Entity) {
+    change_mass(world, car, module, false);
+}
+
+/// A live car's hurt trigger to `on` ([`vehicle_fixed_update_hurt_trigger`]).
+pub fn hurt_trigger(world: &mut World, car: Entity, front: bool, on: bool) {
+    if live(world, car) {
+        vehicle_fixed_update_hurt_trigger(world, car, front, on);
+    }
+}
+
 /// port: ModularCar.VehicleFixedUpdate's `hurtTriggerFront/Rear.gameObject.SetActive(on)` on the actor: an
 /// inactive trigger's shape waits in `detached`, an activated one is appended back; a change is one mass round.
-pub fn hurt_trigger(world: &mut World, car: Entity, front: bool, on: bool) {
-    if !live(world, car) {
-        return;
-    }
+#[crate::probe::hit]
+fn vehicle_fixed_update_hurt_trigger(world: &mut World, car: Entity, front: bool, on: bool) {
     let Some((id, prefab, def)) = data(world, car) else { return };
     let name = if front { "PlayerHurtFrontTrigger" } else { "PlayerHurtRearTrigger" };
     let Some(i) = prefab.colliders.iter().position(|c| c.attached() && c.path.ends_with(name)) else { return };
