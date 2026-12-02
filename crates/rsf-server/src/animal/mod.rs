@@ -30,6 +30,14 @@ pub fn is(world: &World, e: Entity) -> bool {
     world.get::<Networkable>(e).is_some_and(|n| is_animal(world, n.prefab_id))
 }
 
+/// port: Rust.Ai.Gen2.BaseNPC2.get_displayName — its `PrefabInformation.title.english`, else "NPC".
+#[crate::probe::hit]
+pub fn display_name(world: &World, prefab: u32) -> String {
+    let attrs = &world.resource::<Prefabs>().attributes;
+    let title = attrs.find_first(prefab, "PrefabInformation").and_then(|a| a.fields["title"].as_str());
+    title.unwrap_or("NPC").to_owned()
+}
+
 /// port: BaseCombatEntity.OnDied for a `BaseNPC2` — its `FSMComponent.OnDied` keeps it alive for
 /// `State_Dead.OnStateEnter`: the corpse when its type has one, else `Kill`. A brained animal
 /// dies through its FSM (`brain::on_died`: the death clip, then the corpse); otherwise the clip
