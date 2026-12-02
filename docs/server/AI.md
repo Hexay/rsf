@@ -236,7 +236,8 @@ The respawn's ids match vanilla's only with the det start's sorted `GetSpawnGrou
   order itself is vanilla's work queues (`brain/queue.rs`): it matters where one brain reads
   another's pose mid-frame (a chase).
 - Restore (`brain/restore.rs`): an animal's last entry before the start save is re-entered from
-  its pose with its `s0` (`Host::forced`), roam `home` and senses target (`other`), FSM clock at
+  its pose with its `s0` (`Host::forced`), roam `home` and senses target (`mark_target`: the
+  target at the mark, captures since fix-gen2fsm3; else the entry's `other`), FSM clock at
   the entry, and the senses' tick phase (`sense`: `nextRefreshTime`, `LastTickTime`, written by
   HerdTap's re-write at each `rsf.mark`, captures since fix-ai8); a moving agent then walks
   vanilla's recorded frames up to the save (without frames: jumps to the current pose and

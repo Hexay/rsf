@@ -67,6 +67,8 @@ pub struct Components {
     pub npc_networking: bool,
     /// Its index in `BaseEntity.Components` (`$componentIndex`, dumps since 2026-11-23).
     pub npc_networking_index: Option<u32>,
+    /// The `WorldSpline`s under the prefab (worldsplines.json: a pool table's walking spline).
+    pub world_splines: Vec<super::world_splines::PrefabSpline>,
     /// Every other `TriggerBase` (tools/truth TriggerDump; dumps since 2026-12-02), as dumped: fields plus `$path`,
     /// `$inactiveSelf`, `$enabled`, `$interestLayers`, `$colliders` in prefab space.
     pub triggers: Vec<Value>,
