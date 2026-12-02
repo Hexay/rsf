@@ -95,21 +95,33 @@ pub fn lent_draws(world: &World, id: u64, start: &Start, calls: &[(f64, String, 
     Lent(w)
 }
 
-/// `e`'s host and FSM from `start`; `nav_ready_at`: the navmesh-ready pin.
-pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, calls: &[(f64, String, [u32; 8])], nav: &mut Option<NavMesh>, nav_ready_at: f64) -> Option<(Fsm<Ls>, Ls)> {
+/// `e`'s host and FSM from `start`; `speeds`: its own prefab's gait speeds (prefab.rs
+/// `gait_speeds`) over its class record's; `nav_ready_at`: the navmesh-ready pin.
+#[allow(clippy::too_many_arguments)]
+pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f32; 6]>, start: &Start, calls: &[(f64, String, [u32; 8])], nav: &mut Option<NavMesh>, nav_ready_at: f64) -> Option<(Fsm<Ls>, Ls)> {
     let (n, tf) = (world.get::<Networkable>(e)?, world.get::<Transform>(e)?);
     let (id, prefab_id) = (n.id.0, n.prefab_id);
     let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
     let pose = ([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
     let gen2 = prefab.gen2.clone();
     let agent = match (nav.as_mut(), gen2.agent.clone()) {
-        (Some(nav), Some(p)) => Some(Agent::new(nav, p, pose.0, pose.1)),
+        (Some(nav), Some(mut p)) => {
+            if let Some(s) = speeds {
+                p.speeds = s;
+            }
+            Some(Agent::new(nav, p, pose.0, pose.1))
+        }
         _ => None,
     };
     if agent.as_ref().is_some_and(|g| g.current_poly() == 0) {
         tracing::debug!(target: "rsf_server::validate", "livestock {id}: no navmesh within 10 m of its pose; its agent can't move (the window's navmesh lacks that tile)");
     }
-    let sight = Sight { params: gen2.sight.clone(), ..Sight::default() };
+    let mut sight = Sight { params: gen2.sight.clone(), ..Sight::default() };
+    // the mark's SenseComponent clock (nextRefreshTime, LastTickTime), as brain/restore.rs `seed`
+    if let Some([next, last]) = start.last.get("sense").and_then(Value::as_array).and_then(|s| Some([s.first()?.as_u64()?, s.get(1)?.as_u64()?])) {
+        sight.next_refresh = f64::from_bits(next);
+        sight.last_tick = Some(f64::from_bits(last));
+    }
     let parts = Parts {
         senses: gen2.senses.clone(),
         detect: gen2.detect.clone(),
@@ -190,6 +202,14 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, start: &Start, cal
     };
     ls.h.now = start.last.get("tt").and_then(Value::as_u64).map_or(now, |b| f64::from(f32::from_bits(b as u32)));
     ls.begin(world);
+    // LivestockAnimal.InitFrailty's TickFrailty: AgeGaitPenalty (an infant walks a gait up)
+    // TODO(exact): the needs queue's later TickFrailty calls (clocks/mod.rs)
+    let cv = ls.cv();
+    let (o, mut oe) = ls.owner();
+    let penalty = o.age_gait_penalty(&mut oe, &cv);
+    if let Some(a) = ls.h.parts.agent.as_mut() {
+        a.gait_penalty = penalty;
+    }
     ls.h.nav = nav.take();
     fsm.set_state(&mut ls, sid, (), None);
     *nav = ls.h.nav.take();

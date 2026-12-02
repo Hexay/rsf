@@ -24,7 +24,7 @@ pub fn save(world: &World, e: Entity, id: u64, n: &Node, info: SaveInfo, io: &mu
         Kind::CustomDoor(c) => io.generic_ent_ref1 = NetworkableId(c.target_door.unwrap_or(0)),
         Kind::Counter(c) => power_counter_save(n, c, io),
         Kind::Wheel(w) => water_wheel_save(w, info.for_disk, io),
-        Kind::Windmill(w) => windmill_save(w, info.for_disk, info.time, io),
+        Kind::Windmill(w) => windmill_save(w, info.for_disk, info.game_time(world), io),
         Kind::Hbhf(h) => hbhf_save(h, io),
         Kind::Device(Device::Seismic(s)) => seismic_save(s, io),
         Kind::Liquid(x) => {

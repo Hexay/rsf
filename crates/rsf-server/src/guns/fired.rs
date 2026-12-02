@@ -8,7 +8,6 @@ use rsf_physics::Vec3 as PVec3;
 
 use super::verify::log;
 use crate::entity::tick_history::magnitude;
-use crate::sim::SimTime;
 use crate::truth::projectile::{AmmoDef, WeaponFields};
 
 /// `Projectile.lifeTime`.
@@ -61,6 +60,7 @@ pub struct FiredProjectile {
     /// The weapon's held entity (`weaponSource`).
     pub weapon: Option<Entity>,
     pub modifier: Modifier,
+    /// Realtime (`sim::realtime`).
     pub fired_time: f32,
     pub travel_time: f32,
     pub partial_time: f32,
@@ -102,7 +102,7 @@ pub fn has_fired(world: &World, player: Entity, id: i32) -> bool {
 /// port: BasePlayer.CleanupExpiredProjectiles — those fired over `lifeTime + 1` s ago.
 #[crate::probe::hit]
 pub fn cleanup_expired(world: &mut World, player: Entity) {
-    let cutoff = world.resource::<SimTime>().seconds() - LIFETIME - 1.0;
+    let cutoff = crate::sim::realtime(world) - LIFETIME - 1.0;
     if let Some(mut f) = world.get_mut::<FiredProjectiles>(player) {
         f.0.retain(|_, p| p.fired_time >= cutoff);
     }
@@ -163,7 +163,7 @@ pub fn note_fired(world: &mut World, player: Entity, shot: Shot) {
         ammo: shot.ammo.clone(),
         weapon: shot.weapon,
         modifier,
-        fired_time: world.resource::<SimTime>().seconds(),
+        fired_time: crate::sim::realtime(world),
         travel_time: 0.0,
         partial_time: 0.0,
         integrity: 1.0,
@@ -206,5 +206,5 @@ pub fn put(world: &mut World, player: Entity, id: i32, p: FiredProjectile) {
 
 /// The shared lifetime guard of the three projectile reports: `firedTime < now − 8`.
 pub fn expired(world: &World, p: &FiredProjectile) -> bool {
-    p.fired_time < world.resource::<SimTime>().seconds() - LIFETIME
+    p.fired_time < crate::sim::realtime(world) - LIFETIME
 }

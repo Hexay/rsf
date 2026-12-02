@@ -29,7 +29,7 @@ pub fn console_respawn(world: &mut World, player: Entity) {
         world.entity_mut(player).insert(NetworkDirty);
         return;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     if now
         <= world
             .get::<CombatState>(player)

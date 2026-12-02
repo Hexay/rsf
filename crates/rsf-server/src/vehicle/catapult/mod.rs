@@ -66,7 +66,7 @@ pub fn set_reload_progress(world: &mut World, e: Entity, v: f32) {
 
 /// `timeSinceLastFire`: since the server started (`TimeSince` 0) until the first shot.
 pub fn since_last_fire(world: &World, e: Entity) -> f32 {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     now - world.get::<Catapult>(e).and_then(|c| c.last_fire).unwrap_or(0.0)
 }
 

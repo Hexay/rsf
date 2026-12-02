@@ -152,6 +152,7 @@
 "item_tracks" = "PhysX rigid-body poses of dropped items: engine physics"
 "standing" = "unsaved pre-window bonus-game state (hotspots, X markers, node timers) of a checkpoint window"
 "team_ids" = "lastTeamIndex from relationship.289.db, not in the save; ported CreateTeam continues from it"
+"team_first_lifetimes" = "pre-window state: teamStartTime, not saved"
 "modifiers_unsent_users" = "pre-window state: vanilla had already sent a sleeper's modifiers"
 "enter_games_by_user" = "read by `replay joins` diagnostics only since the join rephase was reverted"
 "start_health" = "seeding: vanilla's Random draw in ported BasePlayer.StartHealth"

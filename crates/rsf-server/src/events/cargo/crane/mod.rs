@@ -162,7 +162,7 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
         has_target: m.has_target,
     };
     msg.harbor_crane = Some(Box::new(HarborCrane {
-        time: info.time,
+        time: info.game_time(world),
         depth: c.grab_local.z,
         height: c.grab_local.y,
         max_move_height: c.max_target_height,

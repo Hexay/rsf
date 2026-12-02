@@ -89,7 +89,7 @@ pub(super) fn live_save(world: &World) -> bool {
 pub(super) fn rearm(world: &mut World, e: Entity) {
     let f = state(world, e);
     cancel_countdown(world, e);
-    let left = f.length - (world.resource::<crate::sim::SimTime>().seconds() - f.started);
+    let left = f.length - (crate::determinism::start::time(world) - f.started);
     super::refresh_clock::invoke_countdown(world, e, Countdown { started: f.started, length: f.length, action: ELAPSED }, left);
 }
 
@@ -179,7 +179,7 @@ pub fn start_countdown(world: &mut World, e: Entity, countdown_length: Option<f3
     }
     let s = state(world, e);
     cancel_countdown(world, e);
-    let started = world.resource::<crate::sim::SimTime>().seconds();
+    let started = crate::determinism::start::time(world);
     let length = countdown_length.unwrap_or_else(|| crate::rand::range(world, "RespawnableLootFridge.StartLootRefreshCountdown", s.min, s.max));
     update(world, e, |f| (f.started, f.length) = (started, length));
     invoke_refresh_loot(world, e, length);

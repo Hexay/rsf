@@ -252,6 +252,49 @@ Reached and open:
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
 
+## Push 35: Wolf2's reached bodies closed; wolves live by default (2026-12-01)
+
+- `rsf.wolf.live` defaults on (convars.rs `wolf_off`; `+rsf.wolf.live 0` pins wolves).
+- Bodies:
+  - State_EatFood writes inline at its call (predator_hunt.rs `on_food`): corpse `Hurt` then
+    `IsDead()`, the DroppedItem's `amount`, `MarkDirty` (send_item_update) and `DestroyItem`+`Kill`
+    (`idle_destroy`). The `FoodWrite` queue is gone.
+  - State_Roam.Reset heals the predator (rsf-ai generic.rs `HealEnv`/`roam_heal`; predator.rs).
+    Gap: the basic-animal host's Roam doesn't heal yet (env.rs `roam_reset`, no world in `Host`).
+  - Trans_InitialAlliesNotFighting: the ally's `FindTarget` clears its untargetable target inline
+    (predator_tick.rs `ally_find_target`).
+  - TickFoodDetection's own-team skip: Gen2Dump.cs dumps `headDispensers` (corpse →
+    `SourceEntity`, its team). ai-gen2-init `--teams` writes `HeadDispenser.SourceEntity` lines;
+    `Ai.corpse_teams` feeds detect.rs `corpse_source_team`. wolf.corpse → wolf2 (NPCTeam_Wolf), so
+    wolves skip wolf corpses. Staged: out/truth-stage/gen2fsm/hd/gen2.json. Install script:
+    out/gen2fsm/install-gen2-headdispensers.sh (checks every other key equal; runtime doesn't read it).
+- Checked unreached by Wolf2 (TODOs left as they are):
+  - Invoke bodies read no guard and no food (dispatch.rs `invoked`).
+  - TargetInRange: offset 0, so no rotation is read.
+  - canSwim is false, so the swimming leaf isn't read.
+  - Every wolf RootMotionData has an inPlaceAnimation.
+  - NPCTeam_Wolf has wolves only, so no non-wolf ally.
+- Still open (not body TODOs): the invoke, montage and agent-move order without lockstep; PhysX
+  corpse sleep (food_immobile, replay-pinned).
+- Restore fix (all brains): tick.rs read the target facts before restore seeded `other`, so a
+  restored Charge/Flee/Chase cleared its target at once. Now `restore::seed_target` runs first.
+  ai8-hunt 26288: Charge → MoveToLastReachable → Roam before, Charge → Approach 2.1 (= vanilla) after.
+- Perf: `Spatial.Grid` allocates its 64k nodes on first add. The stand-in `Default` Ai/Managers of
+  every brain pass built three grids and dropped them: ~50% of a live-wolf replay (samply, ai8-roam:
+  117 s live vs 85 s off before the fix; 20-28 s per AI entry after).
+- Opted out (`server = ["+rsf.wolf.live 0"]`, gate WORSE live): ai5-roam-warm (state≠ 21→23),
+  ai8-hunt (differ 9→10, state≠ 29→33), ai8-roam2 (22→42: the bot's death and respawn), ai10-critters
+  (57→60). Cause: target acquisition and approach timing. ai8-hunt 26289-26291 take the bot ~8 s
+  late (vanilla Approach 4.0, ours 12.6); 26288's Bark is 4 s early; ai10-critters 29033's Combat
+  entry is 3 s early. Same class as the parked 26128 sight gap.
+- Capture gap: ai6-roam predates HerdTap `other`. Wolves 28806/28807 are mid-Charge at the save with
+  no target, so they restore to Roam (0/26 states).
+- Proof: full A/B c5fbeddb0 (merge base 24524a967's archive) vs f18db5260 + the tomls, all 232:
+  8 DIFF, all PASS. Better: ai6-roam, ai7-roam, ai9-bears (-6 causes), ai12-hunt (-1 cause); the
+  others keep their counts. Runs: out/gen2fsm/ab4. aicmp A→B (out/gen2fsm/aicmp4):
+  ai9-bears 216/245 → 266/292, ai8-roam 44/54 → 87/105, ai6-roam 65/120 → 82/209,
+  ai7-roam 158/196 → 167/268. ai9-wolves is byte-identical.
+
 ## Install (2026-11-24): gen2.json with `rootMotionPlayer`
 
 - out/truth/26139947/gen2.json = out/truth-stage/gen2fsm/run/gen2.json (cp .tmp + mv; old one at

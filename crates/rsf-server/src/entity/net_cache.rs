@@ -68,6 +68,7 @@ pub fn invalidate(world: &mut World, e: Entity) {
     if let Ok(mut em) = world.get_entity_mut(e) {
         em.remove::<NetCache>();
     }
+    super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "InvalidateNetworkCache".into());
 }
 
 /// `HasNetworkCache && CanUseNetworkCache(conn)`: a snapshot that needs no serialization.

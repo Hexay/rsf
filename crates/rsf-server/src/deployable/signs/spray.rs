@@ -58,8 +58,8 @@ pub fn clear_busy(world: &mut World, can: Entity) {
 }
 
 /// port: SprayCan.Server_SetEntityColour — `Busy` for 0.1 s, then a building block within 4 m
-/// takes the colour (`SetCustomColour`: immediate update and `RefreshSkin`). Colour-changing
-/// entity components are not ported.
+/// takes the colour (`SetCustomColour`: immediate update and `RefreshSkin`), else the entity's
+/// first `SprayCanColorChangeEntityComponent`.
 #[crate::probe::hit]
 pub fn set_entity_colour(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
@@ -79,6 +79,11 @@ pub fn set_entity_colour(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         world.entity_mut(e).insert(CustomColour(colour));
         ctx::update_now(world, e);
         ctx::rpc_group(world, e, "RefreshSkin", Args::new());
+        return Ok(());
+    }
+    if crate::entity::components_port::components(world, e).iter().any(|c| c.type_name == "SprayCanColorChangeEntityComponent") {
+        // TODO: Server_UpdateColor needs EntityColorSwapLookup's datasets (not dumped)
+        tracing::debug!("spray: colour component on {id} not ported");
     }
     Ok(())
 }

@@ -1,0 +1,52 @@
+# SnapshotQueue / in-frame send order (round 9, fix-snapqueue)
+
+## Queue: already exact (no change)
+- `entity/net_queue.rs::NetworkQueue` (945f74288, round 8) re-checked against the build's own
+  System.Core `HashSet<T>` (decompiled: out/snapqueue/hashset/System.Core.cs). Enumerator walks slots
+  `0.._lastIndex` skipping `hashCode < 0` (:67-86); Remove links the slot onto `_freeList` (LIFO) and
+  resets `_lastIndex`/`_freeList` when `_count` hits 0 (:282-320); AddIfNotPresent takes `_freeList`
+  first, else appends (:833-879); SetCapacity keeps slot indices (:815-831); Clear zeroes all (:241-252).
+  GatherFromQueue (BasePlayer.cs:5018-5060), NetworkQueueList (BasePlayer.cs:71-131) match the port.
+- So docs/server/EXACT-PASS.md's "model the HashSet slot array" item was stale. The 9 gather-* count pairs
+  are held children of pinned NPCs (research/net-handover.md § Held children), not queue order.
+
+## Fixed: send order = BuildSnapshotDependencyChains' chain order (49e0719ea)
+- Vanilla (BasePlayer.cs:5121-5196): per (player, queue) batch, an entity with `ChildCount != 0`, or one
+  whose parent was gathered earlier in the batch, goes into a `Dictionary<rootId, List>` (insertion
+  order); a childless unchained one is a single chain, appended after every dict chain. Sends follow that
+  chain list (FilterPairsForThreads → SendSnapshotsMain, :5222-5347). Ours sent in gather order.
+- `entity_updates.rs::classify` now builds the same chains; `parents` (Held owners + new
+  `children::parents`) stands for ChildCount, computed once per flush only when a batch has ≥2 targets.
+- Evidence the tap shows it: `chainorder.py` counts (conn, frame) runs of ordered sends where a
+  single precedes a dict entry. Vanilla gather-herd3-r3 8/566, ours base 20 → head 8;
+  herdjoin3-r4 vanilla 26, 43 → 22; herd-r1 2, 8 → 1; herdjoin-r2 7, 12 → 4.
+- Proof: wide byte A/B, A = out/bin/6d6da1d97 (merge base), B = 49e0719ea, 232 entries (ab-needed ALL):
+  only ours.jsonl moves in all 232; verdicts and differ counts identical (232 PASS); state, probes,
+  randlog, pins equal. In-frame order metric (`orderdist.py`: per vanilla (conn, sf), pairs of
+  (entity, k-th ordered send) ours sent in the other order): 40 entries with sf taps, 40 better,
+  0 worse, 1,024,941 → 323,817 discordant. Run dirs: out/snapqueue/abwide (deleted after the push).
+- Unordered (cached) chains: vanilla sends them from worker threads; taps show mostly "U then O" per
+  (conn, frame) and ours already does too (ou.py), so no change there.
+- Scripts (scratchpad, not tracked): chainorder.py, orderdist.py, ou.py — in this section's terms.
+
+## Round 9b (fix-snapqueue2)
+- Platform parenting (72e208613): entity_updates `parent` = held owner, else
+  `hierarchy_port::get_parent_entity` (adds a TriggerParent'd player's platform), and `parents` counts
+  platforms as having children. Wide A/B vs d12da3449 (232): 3 moved, ours.jsonl only, verdicts equal;
+  count L1 combat6-fire-s28 13 → 7, items2-uids-s8 4 → 0, inv4-partialname-s28 4 → 4 (2 pairs each way).
+- tools/orderdist.py: the in-frame order metric, tracked (`--ab <ab-bytes --keep-runs dir>` for totals;
+  docs/net/CAPDIFF.md). snapcount.py is now importable (main guard).
+- Child pin v2 re-measured on top of chain order (417fdf39a, reverted 47f7a537f): still worse.
+  Wide A/B vs 72e208613: 25 moved (21 with randlog/det-spawns), verdicts equal; count L1 98 → 122
+  (6 better, 8 worse: herdjoin3-r4 9 → 18, gather8-animals-r1 20 → 26, gather8-auto-s1 4 → 12,
+  gather-herd3-r3 10 → 10); order 230137 → 230048 (13 better, 3 worse). Chain order was not the cause.
+  The remaining gap is the invalidation timing net-handover.md § Held children names (gather8-auto-s1
+  29180's 3-frame ordered sends): dump vanilla's InvalidateNetworkCache on the held entity first.
+
+## Open (from research/net-handover.md)
+- Held children of a pinned NPC: above.
+- ai8-herd 31029 / frames-herd-r9 queued-pose sends: the phase-path update frame; needs a gather-tap
+  recapture (net-handover.md § Update-frame gap).
+
+Files read: BasePlayer.cs:71-131, 4845-5100, 5121-5350; BaseNetworkable.cs:312, 430-475, 640-830, 900-966,
+1395-1405; System.Core HashSet`1 (above).

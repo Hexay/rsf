@@ -28,6 +28,7 @@ pub mod fireball;
 pub mod firework;
 pub mod chainsaw;
 pub mod flamethrower;
+pub mod game_object_ref;
 pub mod gather_items;
 pub mod modifier_defs;
 pub mod item_container;
@@ -51,6 +52,8 @@ pub mod missions;
 pub mod npc_fields;
 pub mod modular_car;
 pub mod parent_triggers;
+pub mod prefab_attributes;
+pub mod prefab_comps;
 pub mod prefabs;
 pub mod projectile;
 pub mod recoil;
@@ -70,6 +73,7 @@ pub mod vehicle_engine;
 pub mod vehicle_spawners;
 pub mod vehicle_parts;
 pub mod weapon;
+pub mod world_bounds;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -197,6 +201,12 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     if let Ok(text) = read(livestock_species::FILE) {
         truth.prefabs.livestock_species = livestock_species::from_json(&text)?;
+    }
+    if let Ok(text) = read(prefab_comps::FILE) {
+        truth.prefabs.comps = prefab_comps::PrefabCompTable::from_json(&text)?.into();
+    }
+    if let Ok(text) = read(prefab_attributes::FILE) {
+        truth.prefabs.attributes = prefab_attributes::PrefabAttributes::from_json(&text)?.into();
     }
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;

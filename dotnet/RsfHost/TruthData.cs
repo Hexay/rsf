@@ -7,14 +7,15 @@ namespace RsfHost;
 /// server's `+rsf.truth`): item definitions (items.json) and the StringPool (stringpool.json).
 static class TruthData
 {
-    public static void Load(string dir)
+    /// `world` = the server's map as `<size>.<seed>` (`rsf.world`): picks its monument list.
+    public static void Load(string dir, string? world)
     {
         if (!Directory.Exists(dir)) { Host.Warn($"no truth dir {dir}: ItemManager and StringPool stay empty"); return; }
         LoadStringPool(Path.Combine(dir, "stringpool.json"));
         TruthObjects.LoadAssets(Path.Combine(dir, "loot.json"));
         Prefabs.Load(dir);
-        try { Monuments.Load(dir); }
-        catch (Exception e) { Host.Warn($"monuments.json: {e.Message}"); }
+        try { Monuments.Load(dir, world); }
+        catch (Exception e) { Host.Warn($"monuments.{world}.json: {e.Message}"); }
         LoadItems(Path.Combine(dir, "items.json"));
         TruthObjects.ResolveItems();
         LoadBlueprints(Path.Combine(dir, "blueprints.json"));

@@ -5,7 +5,7 @@
 //! `.name`/`.length`, `RootMotionData` → `.name` + `.inPlaceAnimation.*` + curve key counts, the
 //! team as `Senses.team.*`, the `RootMotionPlayer`'s fields as `AnimPlayer.*`. Lines of other classes
 //! stay byte-identical; the class's old `"src":"gen2.json"` records are replaced in place (its team
-//! line is `--teams`').
+//! line is `--teams`', as are the corpses' `HeadDispenser.SourceEntity` lines).
 
 use serde_json::{Map, Value, json};
 
@@ -176,11 +176,12 @@ fn records(g: &Gen2, p: &Value, class: &str) -> Result<[String; 3], String> {
     ])
 }
 
-/// `--teams`: one team line per gen2.json prefab with a team (rsf-ai `prefab::TEAM`), replacing
-/// the old ones; other lines stay byte-identical.
+/// `--teams`: one team line per gen2.json prefab with a team (rsf-ai `prefab::TEAM`) and one corpse
+/// line per `headDispensers` entry (`prefab::CORPSE_SOURCE`), replacing the old ones; other lines
+/// stay byte-identical.
 fn write_teams(j: &Value, old: &str, dst: &str) -> Result<(), String> {
-    let is_team = |l: &str| serde_json::from_str::<Value>(l).ok().is_some_and(|r| r.get("fn").and_then(Value::as_str) == Some(rsf_ai::prefab::TEAM));
-    let mut out: Vec<String> = old.lines().filter(|l| !is_team(l)).map(str::to_owned).collect();
+    let owned = |l: &str| serde_json::from_str::<Value>(l).ok().is_some_and(|r| matches!(r.get("fn").and_then(Value::as_str), Some(rsf_ai::prefab::TEAM | rsf_ai::prefab::CORPSE_SOURCE)));
+    let mut out: Vec<String> = old.lines().filter(|l| !owned(l)).map(str::to_owned).collect();
     let mut n = 0;
     for p in j.get("prefabs").and_then(Value::as_array).into_iter().flatten() {
         let Some(team) = p.get("senses").and_then(|s| s.get("team")?.as_str()?.strip_prefix("NPCTeam:")) else { continue };
@@ -188,7 +189,13 @@ fn write_teams(j: &Value, old: &str, dst: &str) -> Result<(), String> {
         out.push(json!({"class": p.get("type"), "fn": rsf_ai::prefab::TEAM, "path": p.get("path"), "prefabID": id, "src": SRC, "team": team}).to_string());
         n += 1;
     }
-    eprintln!("{n} team lines");
+    let mut c = 0;
+    for h in j.get("headDispensers").and_then(Value::as_array).into_iter().flatten() {
+        let id = h.get("prefabID").and_then(Value::as_u64).ok_or("headDispenser without prefabID")?;
+        out.push(json!({"fn": rsf_ai::prefab::CORPSE_SOURCE, "path": h.get("path"), "prefabID": id, "source": h.get("source"), "sourceTeam": h.get("sourceTeam"), "src": SRC}).to_string());
+        c += 1;
+    }
+    eprintln!("{n} team lines, {c} corpse lines");
     std::fs::write(dst, out.join("\n") + "\n").map_err(|e| format!("{dst}: {e}"))
 }
 
