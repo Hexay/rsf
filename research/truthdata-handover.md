@@ -31,6 +31,8 @@ A/B of everything else staged (trial out/truth-stage/truthdata/26139947, no trai
   Covers vehicle_hurt.rs `engineWorldCol` (engineLocalOffset), cargo `IOSubEntitySpawnPos` (local y 0.02),
   ConstructableEntity `trigger` (a box; repair_construct.rs), HBHFSensor `myTrigger` (sphere r 13 = detector.rs's
   constant). io/queues.rs: `WaterResourceLocation` is the pump root itself (offset 0; the TODO is moot).
+- `clothingmovement.json` → `truth::clothing_movement::ClothingMovements` (fix-queue's UpdateMoveSpeedFromClothing):
+  DivingFins 0.35/1.5, HeavyArmor Chest 0.2, Head 0.1, Legs 0.1 (speedReduction/waterSpeedBonus).
 - More stale TODOs: deep_sea_sync.rs `EndWipeProgressToWeatherLerp` (entities.json), predator tiger/jellyfish/
   turtle `_Name`s (gen2.json), player_clothing.rs ItemModWearable / ItemModContainerArmorSlot (items.json).
 

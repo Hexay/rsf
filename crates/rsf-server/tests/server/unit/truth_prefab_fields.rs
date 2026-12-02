@@ -3,6 +3,17 @@ use rsf_server::truth::field_poses::*;
 use rsf_server::truth::prefab_base::PrefabBaseFields;
 
 #[test]
+fn clothing_movements() {
+    use rsf_server::truth::clothing_movement::*;
+    let j = r#"{"assets":{"ClothingMovementProperties:DivingFinsMovement":{"speedReduction":0.0,"waterSpeedBonus":0.25},
+        "ClothingMovementProperties:HeavyArmorMovement_Chest":{"speedReduction":0.05,"waterSpeedBonus":0.0}}}"#;
+    let c = ClothingMovements::from_json(j).unwrap();
+    assert_eq!(c.get("ClothingMovementProperties:DivingFinsMovement"), Some(ClothingMovement { speed_reduction: 0.0, water_speed_bonus: 0.25 }));
+    assert_eq!(c.get("ClothingMovementProperties:HeavyArmorMovement_Chest").unwrap().speed_reduction, 0.05);
+    assert!(c.get("ClothingMovementProperties:Other").is_none());
+}
+
+#[test]
 fn prefab_base_fields() {
     let j = r#"{"prefabs":[{"path":"w.prefab","prefabID":7,"fields":{"enableSaving":false,"syncPosition":true,"parentBone":0}}]}"#;
     let b = PrefabBaseFields::from_json(j).unwrap();
