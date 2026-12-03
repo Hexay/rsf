@@ -11,7 +11,9 @@ use syn::visit::{self, Visit};
 use crate::judged::{JUDGED_DATA, judges};
 
 const SRC: &str = "tools/replay/src/";
-const REGRESS_JUDGES: &[&str] = &["cache", "kicks", "lease", "outcome", "prune", "rmguard", "sendcount", "slot"];
+const REGRESS_JUDGES: &[&str] = &["cache", "kicks", "lease", "outcome", "prune", "rmguard", "run", "sendcount", "slot"];
+/// `regress/mod.rs`'s own items (its other names are flags.rs re-exports).
+const REGRESS_MOD: &[&str] = &["main", "keep_flag"];
 
 /// Every write, rename or delete call in judge files' non-test code: what it touches.
 const WRITES: &[(&str, usize, &str)] = &[
@@ -20,6 +22,7 @@ const WRITES: &[(&str, usize, &str)] = &[
     ("regress/kicks.rs", 3, "out/regress/<e>/vanilla.log"),
     ("regress/lease.rs", 1, "<run dir>/.lease"),
     ("regress/rmguard.rs", 2, "removes a pruned run dir or its log"),
+    ("regress/run.rs", 4, "makes the empty run dir before the child, its sibling .log, the entry's coverage.json copy"),
     ("regress/slot.rs", 1, "the filtered-replay slot lock"),
     ("statediff/rejudge.rs", 1, "`statediff --report`: rewrites a report.json"),
     ("statediff/roundtrip.rs", 3, "`statediff --roundtrip`: out/statediff/roundtrip/"),
@@ -38,22 +41,22 @@ const REFS: &[(&str, &[&str], &str)] = &[
     ("firstdiv.rs", &["randdiff::Rec", "randdiff::ab", "randdiff::det", "randdiff::load", "randdiff::vanilla", "statediff::watch"], SUBCOMMAND),
     ("firstdiv_wire.rs", &["randdiff::load"], SUBCOMMAND),
     ("main.rs", &["randdiff::main", "statediff::main"], SUBCOMMAND),
+    ("main.rs", &["regress::main"], PARENT),
     ("multi.rs", &["report::text"], REPORT),
     ("multi.rs", &["statediff::IDMAP"], NAME),
     ("multi.rs", &["statediff::section"], REPORT),
-    ("regress/canary.rs", &["outcome::Outcome", "outcome::summary", "randdiff::ab", "randdiff::load"], PARENT),
-    ("regress/checkpoint.rs", &["kicks::VANILLA_LOG", "outcome::baseline", "outcome::summary", "randdiff::load", "randdiff::vanilla"], PARENT),
-    ("regress/mod.rs", &["cache::print_keys", "prune::DEFAULT_KEEP", "prune::prune_store"], PARENT),
-    ("regress/pin.rs", &["kicks::VANILLA_LOG", "outcome::baseline", "outcome::from_report", "outcome::summary", "statediff::VANILLA_END"], PARENT),
+    ("regress/canary.rs", &["outcome::Outcome", "outcome::summary", "randdiff::ab", "randdiff::load", "run::Line", "run::Status", "run::line", "run::replay_in"], PARENT),
     (
-        "regress/run.rs",
-        &[
-            "cache::get", "cache::has", "cache::key", "cache::put", "kicks::keep_and_read_vanilla", "lease::take", "outcome::Outcome", "outcome::accept", "outcome::judge",
-            "outcome::load", "outcome::summary", "outcome::tighten", "prune::prune_store", "rmguard::remove", "sendcount::group", "sendcount::judge",
-            "sendcount::note", "sendcount::print_unseen", "sendcount::with_rows", "slot::GATE_ENV", "slot::LOCK", "slot::take", "statediff::VANILLA_END",
-        ],
+        "regress/checkpoint.rs",
+        &["kicks::VANILLA_LOG", "outcome::baseline", "outcome::summary", "randdiff::load", "randdiff::vanilla", "run::replay_in"],
         PARENT,
     ),
+    (
+        "regress/pin.rs",
+        &["kicks::VANILLA_LOG", "outcome::baseline", "outcome::from_report", "outcome::summary", "run::replay", "statediff::VANILLA_END"],
+        PARENT,
+    ),
+    ("regress/spawn.rs", &["statediff::VANILLA_END"], NAME),
     ("run.rs", &["report::census", "report::census_text", "report::text"], SUBCOMMAND),
     ("triage.rs", &["statediff::Group", "statediff::example"], REPORT),
 ];
@@ -113,7 +116,7 @@ pub(crate) fn live(src: &str) -> String {
 fn judges_write_nothing_new() {
     let mut seen = BTreeMap::new();
     for (rel, src) in replay_files().iter().filter(|(r, _)| judges(&format!("{SRC}{r}"))) {
-        let code: String = src.lines().map(|l| l.split("//").next().unwrap_or("")).collect::<String>().split_whitespace().collect();
+        let code = code(src);
         let n: usize = WRITE_CALLS.iter().map(|c| code.matches(c).count()).sum();
         if n > 0 {
             seen.insert(rel.clone(), n);
@@ -139,6 +142,8 @@ impl Refs<'_> {
         let in_regress = self.file.starts_with("regress/");
         let hit = match s {
             [m @ ("statediff" | "randdiff"), i, ..] => Some(format!("{m}::{i}")),
+            ["regress", i] if REGRESS_MOD.contains(i) => Some(format!("regress::{i}")),
+            ["super", i] if in_regress && REGRESS_MOD.contains(i) => Some(format!("regress::{i}")),
             ["regress", m, i, ..] if REGRESS_JUDGES.contains(m) => Some(format!("{m}::{i}")),
             ["super", m, i, ..] if in_regress && REGRESS_JUDGES.contains(m) => Some(format!("{m}::{i}")),
             [m, i, ..] if in_regress && !rooted && REGRESS_JUDGES.contains(m) => Some(format!("{m}::{i}")),
@@ -208,6 +213,64 @@ fn judges_reached_only_where_listed() -> Result<(), String> {
     Ok(())
 }
 
+/// The replay child's whole input from the regress parent: no judge item in them but a file-name const.
+const CHILD_INPUT: &[&str] = &["regress/child.rs", "regress/entry.rs", "regress/flags.rs", "regress/rundir.rs", "regress/spawn.rs"];
+/// What `run.rs` hands the child (whitespace dropped), each once: `one`'s entry as loaded, under its own name.
+const CHILD_CALLS: &[&str] = &[
+    "lete=matchentry::load(name){Ok(e)=>e,",
+    "replay_in(name,&e,\"\",\"\")",
+    "letlast=spawn::last(name,tag);",
+    "letmutcmd=spawn::command(name,e,tag,server,log)?;",
+    "Entry{expect,..e.clone()}",
+];
+/// Bindings that would shadow what CHILD_CALLS pass.
+const CHILD_SHADOWS: &[&str] = &["lete=", "letmute=", "letname=", "lettag=", "letserver=", "letmutcmd="];
+/// A command of its own, or process state a child inherits: none in the regress parent's judges.
+const CHILD_STATE: &[&str] = &["Command::", "CommandExt", "set_current_dir", "set_var(", "remove_var(", ".arg(", ".args(", ".env(", ".envs(", ".stdin(", "umask"];
+
+fn code(src: &str) -> String {
+    src.lines().map(|l| l.split("//").next().unwrap_or("")).collect::<String>().split_whitespace().collect()
+}
+
+#[test]
+fn driver_hands_child_only_its_entry() -> Result<(), String> {
+    let files = replay_files();
+    let mut bad = Vec::new();
+    for (rel, src) in files.iter().filter(|(r, _)| r.starts_with("regress/") && judges(&format!("{SRC}{r}"))) {
+        let c = code(src);
+        bad.extend(CHILD_STATE.iter().filter(|s| c.contains(*s)).map(|s| format!("{rel}: {s}")));
+    }
+    let run = files.iter().find(|(r, _)| r == "regress/run.rs").map(|(_, s)| code(s)).ok_or("no regress/run.rs")?;
+    bad.extend(CHILD_CALLS.iter().filter(|s| run.matches(*s).count() != 1).map(|s| format!("regress/run.rs: not exactly once: {s}")));
+    bad.extend(CHILD_SHADOWS.iter().filter(|s| run.matches(*s).count() > 1).map(|s| format!("regress/run.rs: rebinds {s}")));
+    bad.extend(REFS.iter().filter(|(f, _, when)| CHILD_INPUT.contains(f) && *when != NAME).map(|(f, rs, _)| format!("{f}: child input naming {rs:?}")));
+    let src = files.iter().find(|(r, _)| r == "regress/mod.rs").map(|(_, s)| s).ok_or("no regress/mod.rs")?;
+    for item in syn::parse_file(src).map_err(|e| e.to_string())?.items {
+        let ok = match &item {
+            syn::Item::Mod(_) => true,
+            syn::Item::Fn(f) => REGRESS_MOD.contains(&f.sig.ident.to_string().as_str()),
+            syn::Item::Use(u) => ["std::process::ExitCode", "flags::{flag, parse_flags}"].contains(&quote_tree(&u.tree).as_str()),
+            _ => false,
+        };
+        if !ok {
+            bad.push(format!("regress/mod.rs: an item other than mods, {REGRESS_MOD:?} and the flags.rs re-export"));
+        }
+    }
+    assert!(bad.is_empty(), "the regress parent could change the child's input (judged.rs JUDGES; spawn.rs builds it):\n{}", bad.join("\n"));
+    Ok(())
+}
+
+/// A use tree as `a::b::{c, d}`.
+fn quote_tree(t: &syn::UseTree) -> String {
+    match t {
+        syn::UseTree::Path(p) => format!("{}::{}", p.ident, quote_tree(&p.tree)),
+        syn::UseTree::Name(n) => n.ident.to_string(),
+        syn::UseTree::Rename(r) => format!("{} as {}", r.ident, r.rename),
+        syn::UseTree::Glob(_) => "*".to_owned(),
+        syn::UseTree::Group(g) => format!("{{{}}}", g.items.iter().map(quote_tree).collect::<Vec<_>>().join(", ")),
+    }
+}
+
 #[test]
 fn judged_data_read_only_by_judges() -> Result<(), String> {
     let root = root();
@@ -238,7 +301,8 @@ fn judged_data_read_only_by_judges() -> Result<(), String> {
 fn judge_paths_and_refs_parse() -> Result<(), String> {
     use crate::judged::why;
     assert!(why("tools/replay/src/statediff/ids.rs").is_some() && why("tools/replay/src/regress/cache.rs").is_some());
-    assert!(why("tools/replay/src/statediff/mod.rs").is_none() && why("tools/replay/src/regress/run.rs").is_none());
+    assert!(why("tools/replay/src/statediff/mod.rs").is_none() && why("tools/replay/src/regress/spawn.rs").is_none());
+    assert!(why("tools/replay/src/regress/run.rs").is_some() && why("tools/replay/src/regress/mod.rs").is_some());
     assert!(why("data/replay-sendcount-known.toml").is_some() && why("tools/replay/src/statediff/allow.toml").is_none());
     let src = "use super::{cache, outcome::{self, Outcome}};\n#[cfg(test)]\nmod tests;\nfn f() { cache::key(); println!(\"{}\", crate::statediff::IDMAP); }\n#[cfg(test)]\nmod t { fn g() { slot::take(); } }\n";
     let mut v = Refs { file: "regress/x.rs", out: BTreeSet::new() };

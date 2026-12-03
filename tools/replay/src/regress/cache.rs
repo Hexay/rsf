@@ -67,7 +67,7 @@ fn inputs(root: &Path, exe: &Path, env: &str) -> Result<String, String> {
         h.update(format!("{} {} {:?}\n", p.display(), m.len(), m.modified().ok()).as_bytes());
     }
     let mut data = Vec::new();
-    let entries = root.join(super::ENTRIES);
+    let entries = root.join(super::entry::ENTRIES);
     // a ceiling, judged fresh like each entry's [expect], not a replay input
     let known = root.join(super::sendcount::KNOWN);
     let unread = unread(root)?;
