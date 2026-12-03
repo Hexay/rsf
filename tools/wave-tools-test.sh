@@ -170,6 +170,21 @@ check "replay-at: links libsteam but the build has none: fails" 1 rax PATH="$fr:
 check "replay-at: ... and leaves no out/bin/<sha> dir" 0 test ! -e "$d/out/bin/$r"
 check "replay-at: links libsteam: the lib is archived beside it" 0 rax PATH="$fr:$PATH" RA_SLEEP=0 RA_SO=1
 check "replay-at: ... lib present" 0 test -e "$d/out/bin/$r/libsteam_api.so"
+# bin-prune: past --keep the oldest go, except a recent wave's head, one a live process names, one hardlinked
+cp "$wt/tools/bin-prune.sh" "$wt/tools/rm-out.sh" "$d/tools/"
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave"
+for i in $(seq 10 29); do mkdir -p "$d/out/bin/c$i"; echo x >"$d/out/bin/c$i/replay"; echo "{\"archived\":$i}" >"$d/out/bin/c$i/build.json"; done
+mkdir -p "$d/out/merge-wave/20261203-000000" "$d/out/merge-wave/20261202-000000"
+echo c11 >"$d/out/merge-wave/20261203-000000/head"; echo c10 >"$d/out/merge-wave/20261202-000000/head"
+ln "$d/out/bin/c13/replay" "$d/pin13"
+bash -c 'sleep 60; :' _ "out/bin/c12/replay" & sp=$!
+(cd "$d" && tools/bin-prune.sh --keep 15 --waves 1) >"$d/bp.txt" 2>&1
+kill "$sp" 2>/dev/null
+check "bin-prune: oldest unreferenced go, newest --keep stay" 0 test "$(ls "$d/out/bin" | tr '\n' ' ')" = "c11 c12 c13 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 "
+check "bin-prune: kept a wave head, a process's argv, a hardlink; past --waves not" 0 test \
+  "$(grep -c '^kept c11: a head\|^kept c12: named\|^kept c13: hardlinked' "$d/bp.txt")$(grep -c '^prune c1[04]$' "$d/bp.txt")" = 32
+check "bin-prune: deletes logged by rm-out.sh" 0 grep -q "out/bin/c14 " "$d/out/.deletes.log"
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13"
 
 # ab-bytes run-dir policy: stub replays; entry s same, x DIFF (B's ours differs), e ERROR on B
 cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$d/tools/"

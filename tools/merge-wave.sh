@@ -298,7 +298,7 @@ if [ ${#fails[@]} -eq 0 ]; then
     cp "$vs" "out/vectors-baseline/.$h.$$" && mv "out/vectors-baseline/.$h.$$" "out/vectors-baseline/$h.json"
   ls -t out/vectors-baseline/*.json 2>/dev/null | tail -n +201 | xargs -r rm -f
   pass_push
-  [ -n "$push" ] && [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe "$bin" 2>&1 | tail -n 1
+  [ -n "$push" ] && tools/bin-archive.sh "$bin" 2>&1 | grep -v '^kept ' | tail -n 4
   exit 0
 fi
 
