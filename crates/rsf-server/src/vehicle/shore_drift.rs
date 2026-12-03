@@ -101,6 +101,16 @@ fn timer(world: &World, e: Entity, now: f32) -> f32 {
     }
 }
 
+/// port: BaseBoat.Save — `baseBoat.shoreDriftTimerValue = shoreDriftTimer.PassedSince(cachedTime.Time)`.
+/// Runs after `persist::clocks::advance` (which moves a record's), as `save_balloon`.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, time: f32, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    if !super::prefab(world, e).is_some_and(|i| i.is("BaseBoat")) {
+        return;
+    }
+    msg.base_boat.get_or_insert_with(Default::default).shore_drift_timer_value = timer(world, e, time);
+}
+
 fn reset_timer(world: &mut World, e: Entity, now: f32) {
     world.entity_mut(e).insert(ShoreDrift { zero: now });
 }
