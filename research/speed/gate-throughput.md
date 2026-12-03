@@ -105,6 +105,26 @@ Evidence (tools/judge-trace.sh, binary at 53b65283b):
   verdict or a deleted run dir leaves no sums, and wave-hashes skips missing entries. The cache key's
   binary/data/env test (regress/cache.rs) covers the cache.
 
+### Driver files (regress/run.rs, regress/mod.rs)
+
+Only one thing in them reached the child: the command `replay_in` spawned. That code moved verbatim to
+regress/spawn.rs, which is not a judge: image, argv, env, stdio, run-dir path. ENTRIES/STORE went to entry.rs,
+DEFAULT_JOBS to slot.rs, the flag parser to flags.rs. run.rs and mod.rs are judges now; multi.rs is not (every
+change since 11-20 was in `multi::run`, the child's sim loop).
+
+- **Evidence:** the full A/B of the split (A = 2d0b0c8dc, B = 316e740e7) was 0 DIFF of 247, every entry
+  `cached`. The full write-trace above already covers run.rs: it runs in the parent, which wrote no hashed file.
+- **Guard** (judged_tests.rs `driver_hands_child_only_its_entry`):
+  - no regress judge builds a command or changes inherited state (cwd, env, umask);
+  - run.rs hands the child `one`'s entry exactly as loaded, under its own name, with no tag or server args, and
+    rebinds none of them; `--update` saves only `expect`;
+  - spawn.rs, entry.rs, rundir.rs, child.rs and flags.rs name no judge item except a file-name const;
+  - mod.rs defines only `main` and `keep_flag` beside its mods and the flags re-export.
+- **Self-check:** a change to porttags `judged*.rs` selects ALL, so a branch can't widen the rule and use it at once.
+- **Payoff since 11-20:** 4 of the 8 branches that touched these files would have selected nothing
+  (fix-out-guard, fix-speed-replayslot, fix-speedup, fix-benchinfra). fix-physorder-harness and fix-gen2fsm
+  changed the child's command, so they stay ALL.
+
 ## Buildbox lane: not pursued
 
 Buildbox is a Xeon E-2136 (6 cores / 12 threads, slower per core) shared with other users. It was at load 24
