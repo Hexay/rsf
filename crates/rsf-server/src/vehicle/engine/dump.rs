@@ -74,7 +74,7 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
     let driver = crate::vehicle::driver(world, e).and_then(|p| world.get::<Networkable>(p)).map_or(0, |n| n.id.0);
     // the tap's `GetSpeed` column is a GroundVehicle's: 0 for a horse
     let horse = model.as_ref().is_some_and(|v| v.kind == rsf_vehicle::Kind::Horse);
-    let speed = if horse { 0.0 } else { pinned(world, tag).unwrap_or_else(|| crate::vehicle::hurt::speed(world, e)) };
+    let speed = if horse { 0.0 } else { pinned(world, tag).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(world, e)) };
     let ram = crate::vehicle::prefab(world, e).is_some_and(|p| p.is("BatteringRam"));
     let engines = match model.as_ref().map(|v| (v.kind, v.heli)) {
         _ if ram => crate::vehicle::ram_attack::dump(world, e),

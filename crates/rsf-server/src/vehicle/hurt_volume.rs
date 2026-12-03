@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Obb, QueryFilter, Volume};
 
-use super::hurt::speed;
+use super::hurt_tick::speed;
 use super::track::Track;
 use crate::entity::bounds::rotation_of;
 use crate::entity::net_cached::net_cached;
