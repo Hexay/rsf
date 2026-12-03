@@ -37,4 +37,6 @@ for w in $waves; do
   missed=
 done
 echo "select-audit: $tot waves, $all ALL, $miss missed entries"
+# misses the waves themselves saw, with that day's porttags (merge-wave.sh `WAVE WARN select-miss`)
+[ -s out/merge-wave/select-miss.log ] && tail -n "$n" out/merge-wave/select-miss.log | sed 's/^/wave-logged select-miss: /'
 [ "$miss" = 0 ]
