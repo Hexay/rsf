@@ -26,14 +26,16 @@ console = false
 "window.sav" = "7d3fe1a82ff0e7f4de1c1c92a5183d9420bf3fc6d8ac7c19c7f8cbe614b42013"
 
 [expect]
-max_differ = 23
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1531
-max_state_diffs = 63
+max_state_diffs = 62
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -41,7 +43,6 @@ causes = [
     "ConsoleCommand missing destroy frog @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health # [player #]",
-    "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -52,7 +53,7 @@ causes = [
     "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
     "rpc milkcow missing rpc updateditemcontainer @ calfmale: player hurt: #.# type # health # [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra destroy building_planner.entity @ calfmale: -",
     "rpc server_reloadstart extra destroy building_planner.entity @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_switchammoto missing rpc updateditemcontainer @ mortar.entity: player hurt: #.# type # health #.# [player #]",

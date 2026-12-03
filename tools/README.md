@@ -12,6 +12,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | `ab-bytes.sh <A> <B> <entry>…` | byte A/B of two replay binaries (docs/net/replay/REGRESS.md § Perf-only changes); `--trial-truth` for staged truth |
 | `truth-trial.sh <staged> <out>` | installed truth + staged files as a symlink overlay (docs/truth/TRUTH-EXTRACTOR.md § Trial truth) |
 | `ab-classify.py <dir> [<entry> <key> [n]]` | an `ab-bytes.sh` result's ours.jsonl DIFFs by message type/RPC id, or one key's first differing bytes |
+| `entdiff.py <dir> [<entry>…] [--show n]` | an `ab-bytes.sh` result's moved Entities sends, closer to or farther from vanilla's (by prefab); the metric for send-path changes |
 | `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build (2 at once, `REPLAY_AT_SLOTS`) |
 | `vector-drops.py` | vector pass drops over all master waves still present today (research/vector-drops.md) |
 | `samply-top.py <profile.json> [--grep S] [--top N]` | flat inclusive/self % per fn of a `samply record -s --unstable-presymbolicate` run |
@@ -19,8 +20,11 @@ Each script's header holds its usage; this lists the push → wave path.
 ### `ab-needed.sh`
 
 ```
-tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD
+tools/ab-needed.sh --tripwire 10 $(git merge-base origin/master HEAD) HEAD
 ```
+`--tripwire N` appends N entries select didn't pick, drawn from the head sha (same head, same draw): a select
+miss shows as a DIFF among them. ab-bytes' last line is the `AB-Entries` trailer to commit
+(MERGING.md § Declared entries).
 Runs `porttags select -v` over the diff. A/B needed: the entry names on stdout (exit 0), so
 `e=$(tools/ab-needed.sh B H) && tools/ab-bytes.sh <A> <B> $e`; `ALL` (a linked crate, `data/`, a
 changed fn reaching no port fn) lists every entry. Not needed: `skip: <reason>` (exit 3) when no

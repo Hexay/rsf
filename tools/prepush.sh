@@ -49,11 +49,20 @@ check_trailers() {
     fi
     git -C "$root" cat-file -e "$tip:$t/$twin.toml" 2>/dev/null || { echo "trailers FAIL: Regress-Retire $old: twin $t/$twin.toml missing"; bad=1; }
   done <<<"$lines"
-  # TODO: a FAIL once FIX-AGENT-BRIEF.md § Before pushing asks for AB-Entries (the wave reads it: tools/wave-declared.sh)
-  git -C "$root" log --format=%B "$range" | grep -qE '^(AB-Entries|AB-Skip):' ||
-    (cd "$root" && tools/docs-only.sh "$mb" "$tip" >/dev/null 2>&1) || echo "trailers warning: no AB-Entries or AB-Skip line; the wave counts every entry as declared"
   [ $bad = 0 ] && echo "trailers ok"
   return $bad
+}
+
+# A code push names its A/B proof (FIX-AGENT-BRIEF.md § Before pushing); the wave reads it (tools/wave-declared.sh).
+# Not in --trailers: branches pushed before the rule still merge (the wave counts them as declaring every entry).
+check_ab() {
+  local base=${1%%..*} tip=${1##*..} msgs
+  # captured: `git log | grep -q` under pipefail fails when grep quits before a >64 KB log ends (SIGPIPE)
+  msgs=$(git -C "$root" log --format=%B "$1")
+  grep -qE '^(AB-Entries|AB-Skip):' <<<"$msgs" && return 0
+  (cd "$root" && tools/docs-only.sh "$(git merge-base "$base" "$tip")" "$tip" >/dev/null 2>&1) && return 0
+  echo "trailers FAIL: no AB-Entries (ab-bytes' last line) or AB-Skip line (FIX-AGENT-BRIEF.md § Before pushing)"
+  return 1
 }
 
 if [ "${1:-}" = --trailers ]; then check_trailers "$2..$3"; exit; fi
@@ -72,6 +81,7 @@ cd "$root" || exit 2
 git fetch -q origin master
 git merge-base --is-ancestor origin/master HEAD || echo "warning: origin/master is not merged into HEAD"
 check_trailers origin/master..HEAD || exit 1
+check_ab origin/master..HEAD || exit 1
 
 # The fixgate set (tools/fixgate.sh) plus rsf-vectors: what main's gate builds.
 gate="rsf-server replay rsf-physics porttags rsf-ai rsf-npc rsf-nav rsf-vehicle rsf-plugins rsf-deploy rsf-farm rsf-io rsf-vectors"

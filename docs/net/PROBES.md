@@ -298,3 +298,7 @@ RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-2600 RSF_SCENARIO=$(realpath data/scenarios/
 tools/locked.sh vanilla sh tools/determinism-run.sh`; ours + diff: `task io:world`
 (`crates/rsf-server/tests/server/tests/io_world/`, the scenario at 1/32 s frames on vanilla's net ids, the census filling the
 shared stream so invoke jitter is vanilla's; `RSF_IO_WORLD` = another server.log).
+
+Every `task *:world` input is a box-local vanilla run under out/ (out/vectors/<set>, out/events11,
+out/events13, out/io-world2), and a box move doesn't copy out/: re-capture each on the oracle install
+from the capture line in its scenario's header (`data/scenarios/<x>.txt`) before running the check.

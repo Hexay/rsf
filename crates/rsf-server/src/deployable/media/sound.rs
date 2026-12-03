@@ -12,10 +12,7 @@ use crate::entity::save::SaveInfo;
 
 /// `BoomBox.ConditionLossRate` × `decay.scale` (1).
 const BOOMBOX_CONDITION_LOSS: f32 = 0.25;
-/// `Megaphone.VoiceDamageMinFrequency` / `VoiceDamageAmount` (megaphone.weapon.prefab).
-const MEGAPHONE_FREQUENCY: f32 = 2.0;
-const MEGAPHONE_DAMAGE: f32 = 0.5;
-/// `DeployableBoomBox.MinVolume` / `MaxVolume` / `VolumeStep`.
+/// `DeployableBoomBox.MinVolume` / `MaxVolume` / `VolumeStep` (consts).
 const VOLUME: (f32, f32, f32) = (0.2, 1.0, 0.2);
 
 /// `BoomBox` and `DeployableBoomBox.Volume` state beyond flags.
@@ -135,6 +132,11 @@ pub fn update_volume(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
+/// The megaphone `e`'s prefab field (`VoiceDamageMinFrequency`, `VoiceDamageAmount`).
+fn megaphone_field(world: &World, e: Entity, name: &str) -> Option<f32> {
+    ctx::prefab(world, e)?.io.as_ref()?.get(name)?.as_f64().map(|v| v as f32)
+}
+
 /// port: Megaphone.Server_ToggleBroadcasting — `On`, and `UpdateItemCondition` every 2 s from now
 /// while on.
 #[crate::probe::hit]
@@ -143,8 +145,9 @@ pub fn toggle_broadcasting(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     ctx::set(world, rpc.target, ON, on);
     let t = timer(Timer::MegaphoneCondition);
     if on {
+        let Some(every) = megaphone_field(world, rpc.target, "VoiceDamageMinFrequency") else { return Ok(()) };
         if !ctx::is_invoking(world, rpc.target, t) {
-            ctx::invoke_repeating(world, rpc.target, t, 0.0, MEGAPHONE_FREQUENCY);
+            ctx::invoke_repeating(world, rpc.target, t, 0.0, every);
         }
     } else {
         ctx::cancel(world, rpc.target, t);
@@ -155,8 +158,9 @@ pub fn toggle_broadcasting(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
 /// port: Megaphone.UpdateItemCondition
 #[crate::probe::hit]
 pub fn megaphone_condition(world: &mut World, e: Entity) {
-    lose_item_condition(world, e, MEGAPHONE_DAMAGE);
-    ctx::rearm(world, e, timer(Timer::MegaphoneCondition), MEGAPHONE_FREQUENCY);
+    let (Some(amount), Some(every)) = (megaphone_field(world, e, "VoiceDamageAmount"), megaphone_field(world, e, "VoiceDamageMinFrequency")) else { return };
+    lose_item_condition(world, e, amount);
+    ctx::rearm(world, e, timer(Timer::MegaphoneCondition), every);
 }
 
 /// port: MicrophoneStand.SetMode — only its mounted player.

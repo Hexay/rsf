@@ -82,10 +82,24 @@ pub fn mark_changed(world: &mut World, e: Entity) -> bool {
     true
 }
 
+/// A brain-driven animal's tick: it runs in `InvokeHandler.LateUpdate`'s slot ([`run_late`]),
+/// after Update moved the agent, so it sends this frame's pose.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct LateTick;
+
 /// Runs the ticks due this frame, after the fixed steps (Unity: FixedUpdate before the invokes).
 pub fn run(world: &mut World) {
+    run_due::<Without<LateTick>>(world);
+}
+
+/// The [`LateTick`]s due this frame (`schedule::invokes::run_late_invokes`).
+pub fn run_late(world: &mut World) {
+    run_due::<With<LateTick>>(world);
+}
+
+fn run_due<F: bevy_ecs::query::QueryFilter + 'static>(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), (), _>(world, |q, world| {
+    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), F, _>(world, |q, world| {
         q.iter(world).filter(|(_, _, t)| t.next <= now).map(|(e, n, _)| (n.id.0, e)).collect()
     });
     due.sort_by_key(|&(id, _)| id);

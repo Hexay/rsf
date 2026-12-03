@@ -27,12 +27,16 @@ coverage holds a changed tag, plus `rng_canary` entries, uncovered entries and e
 | docs or handover only | `tools/docs-only.sh <base>` passes | none; handovers ride on the next code push (§ 7) |
 | pure or unwired | `tools/ab-needed.sh <base> HEAD` prints `skip: <reason>` (exit 3) | prepush, trailer `AB-Skip: <reason>` |
 | engine-free with vectors | `select --vectors` prints `VECTORS` | prepush (its test stage runs the touched crates' vector tests against the baseline) |
-| behaviour change | `ab-needed.sh` prints entries, or `ALL` | byte A/B on those entries + one other, then prepush |
+| behaviour change | `ab-needed.sh --tripwire 10` prints entries | byte A/B on them (select's picks + 10 tripwire), trailer `AB-Entries`, then prepush |
+| wide change | `ab-needed.sh` says `ALL`, a truth install, or many entries expected to move | full A/B on every entry, trailer `AB-Entries`, then prepush |
 | order-sensitive | ECS component/Resource, query shape, HashMap walk, sort ties | wide byte A/B + `tools/det-twice.sh` on the moved entries |
 
 - **Pure/unwired needs no A/B:** no covered tag is reached, so no entry runs the changed code. The merge wave
   replays every entry and its byte ratchet (`tools/wave-hashes.sh`, MERGING.md § Byte ratchet) bounces an
   `AB-Skip` branch that moved bytes back to its author. Skip rules: tools/README.md § `ab-needed.sh`.
+- **Declared entries:** the wave holds a branch that moved an entry outside its `AB-Entries` list (none for
+  `AB-Skip`) when that branch's select picks the entry or says ALL (MERGING.md § Declared entries). The 10 tripwire
+  entries catch a select miss before the push; a miss in the wave lands as `WAVE WARN select-miss`.
 - **Docs-only waves** skip build, tests and regress (MERGING.md § Docs-only waves). A comment edit in a crate is
   not docs-only.
 - **Behaviour A/B:** A = `tools/replay-at.sh $(git merge-base HEAD origin/master)`, B = your binary copied out of
