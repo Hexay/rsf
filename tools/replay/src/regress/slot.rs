@@ -6,7 +6,7 @@
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::Path;
 
-use super::DEFAULT_JOBS;
+const DEFAULT_JOBS: usize = 4;
 
 /// Exported by `tools/locked.sh gate` to the command it runs under the gate.
 pub const GATE_ENV: &str = "RSF_GATE_HELD";
