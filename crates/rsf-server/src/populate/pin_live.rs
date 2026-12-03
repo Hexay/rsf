@@ -21,9 +21,13 @@ fn is_a(world: &World, prefab: u32, types: &[&str]) -> bool {
     world.resource::<Prefabs>().get(prefab).is_some_and(|i| types.iter().any(|t| i.is(t)))
 }
 
+/// Types whose unsaved pins ours spawns elsewhere: animals (populations, puppets) and NPC players
+/// (npc pins); placing them here too would double them.
+const SPAWNED_ELSEWHERE: &[&str] = &["BaseNPC2", "BaseNpc", "BasePlayer"];
+
 /// Whether `p` is placed here rather than by a population.
-pub(super) fn is_root(_world: &World, p: &WorldPin) -> bool {
-    p.unsaved && !p.snapshot.is_empty()
+pub(super) fn is_root(world: &World, p: &WorldPin) -> bool {
+    p.unsaved && !p.snapshot.is_empty() && !is_a(world, p.prefab, SPAWNED_ELSEWHERE)
 }
 
 /// Whether ours already has an entity of `p`'s prefab at `p`'s pose (made at boot, own id).
