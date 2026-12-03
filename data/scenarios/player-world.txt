@@ -1,0 +1,38 @@
+# Player world check (`task player:world`, docs/server/NPCS.md § Player world check): player-side
+# clocks under lockstep — attack/reload cooldowns on a held rifle (`rk`), sleep start and ServerFall
+# (pl2), wounding (pl) — dumped raw by `rsf.dumpplayer`, so a field on the wrong clock domain
+# (SimTime vs Time.time vs realtime) shows as the boot offset.
+# Capture: OUT=out/vectors/playerw1 FRAMES=320 RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-320
+#   RSF_SCENARIO=$(realpath data/scenarios/player-world.txt) TAP_BIN=out/tap-bin/playerw
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-oracle tools/locked.sh vanilla sh tools/determinism-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -36
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -40 -36
+36 rsf.give pl rifle.ak 1
+38 rsf.call pl UpdateActiveItem pl/belt/0
+40 rsf.tag rk BaseProjectile
+44 rsf.dumpplayer
+48 rsf.call rk StartAttackCooldown 1
+48 rsf.call rk StartReloadCooldown 2
+50 rsf.call rk HasAttackCooldown
+50 rsf.call rk HasReloadCooldown
+52 rsf.dumpplayer
+# 1 s / 2 s after frame 48 at 1/32 s: each cooldown's last frame and the one after
+79 rsf.call rk HasAttackCooldown
+81 rsf.call rk HasAttackCooldown
+111 rsf.call rk HasReloadCooldown
+113 rsf.call rk HasReloadCooldown
+114 rsf.call rk StartAttackCooldown 0.5
+114 rsf.call rk StartReloadCooldown 0.5
+116 rsf.dumpplayer
+120 rsf.call pl2 EndSleeping
+124 rsf.dumpplayer
+128 rsf.call pl2 StartSleeping
+128 rsf.dumpplayer
+130 rsf.dumpplayer
+160 rsf.dumpplayer
+200 rsf.call pl BecomeWounded null
+200 rsf.dumpplayer
+204 rsf.dumpplayer
+240 rsf.dumpplayer
