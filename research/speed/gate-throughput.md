@@ -58,6 +58,11 @@ data/replay-allow.toml, data/statediff-allow.toml, data/schema/26139947/schema.j
 data/ai/prefabs-26139947.jsonl. No source file in the replay's crate closure names a listed path in code. The
 guard is porttags `tests::replay_unread_data_unnamed`; scripts are in out/speedgate/.
 
+Full regress (all 248 children, d72db1e1b, `strace -f` openat/stat family): the children open only those five
+plus data/ai/livestock-26139947.jsonl; the parent adds data/regress/ and data/replay-sendcount-known.toml, and
+its cache-key thread hashes the rest of data/ (not an output input). Everything else under data/ went on the
+list. Files that name a listed path but only other subcommands reach are `select::UNREAD_NAMERS`.
+
 ## Buildbox lane: not pursued
 
 Buildbox is a Xeon E-2136 (6 cores / 12 threads, slower per core) shared with other users. It was at load 24

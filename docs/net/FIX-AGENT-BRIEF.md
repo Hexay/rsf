@@ -44,11 +44,16 @@ Rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   rsf-server: `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`.
 - Filtered regress: `nice -n 10`, ≤10 entries; never a full one. Outside `locked.sh gate` it waits for the one
   filtered slot and runs at `-j 1` (tools/replay/src/regress/slot.rs).
-- Proof (§ 2): `tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD`; `skip: …` → no A/B, trailer
-  `AB-Skip: <reason>`; else byte A/B its entries (+1) vs the merge-base binary (replay-at), never a stale
-  base, newest out/bin, dirty tree or private -base worktree.
+- Proof (§ 2): `tools/ab-needed.sh --tripwire 10 $(git merge-base origin/master HEAD) HEAD`; `skip: …` → no
+  A/B, trailer `AB-Skip: <reason>`; else byte A/B its entries (select's picks + 10 tripwire) vs the merge-base
+  binary (replay-at), never a stale base, newest out/bin, dirty tree or private -base worktree.
+- Every A/B'd push carries ab-bytes' last line as a trailer: `AB-Entries: <n> selected, <m> changed: e1,…`
+  (prepush fails without it or `AB-Skip`). The wave holds a branch that moves an entry it didn't list
+  (MERGING.md § Declared entries), so the list must cover every entry you moved.
+- A full A/B (every entry: `ls data/regress`) instead when select says `ALL`, the branch installs truth, or
+  the change is expected to move many entries; its `AB-Entries` lists all of them.
 - Iterating on a behaviour fix: run only its target entries (filtered regress, or ab-bytes on ≤10). Once,
-  before the push: one full A/B (ab-needed's entries) with its control vs the merge base; a repeat on the
+  before the push: one A/B of the set above with its control vs the merge base; a repeat on the
   same HEAD needs `FULL_AGAIN=1` and is logged (tools/README.md § ab-needed.sh).
 - Full A/B's B = `tools/replay-at.sh HEAD` (commit first): it builds `RSF_LTO=thin`; an iteration (lto=off) B over
   12 entries is refused at once, before the gate queue.

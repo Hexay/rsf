@@ -19,8 +19,11 @@ Each script's header holds its usage; this lists the push → wave path.
 ### `ab-needed.sh`
 
 ```
-tools/ab-needed.sh $(git merge-base origin/master HEAD) HEAD
+tools/ab-needed.sh --tripwire 10 $(git merge-base origin/master HEAD) HEAD
 ```
+`--tripwire N` appends N entries select didn't pick, drawn from the head sha (same head, same draw): a select
+miss shows as a DIFF among them. ab-bytes' last line is the `AB-Entries` trailer to commit
+(MERGING.md § Declared entries).
 Runs `porttags select -v` over the diff. A/B needed: the entry names on stdout (exit 0), so
 `e=$(tools/ab-needed.sh B H) && tools/ab-bytes.sh <A> <B> $e`; `ALL` (a linked crate, `data/`, a
 changed fn reaching no port fn) lists every entry. Not needed: `skip: <reason>` (exit 3) when no
