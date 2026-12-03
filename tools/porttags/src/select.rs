@@ -19,6 +19,19 @@ const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
 const TOOLS_ONLY: &[&str] = &[crate::pins::MAP, "data/systems.toml", crate::census::UNOBSERVABLE];
 /// data/ paths no replay opens (its header has the proof); also left out of the regress cache key.
 pub const REPLAY_UNREAD: &str = "data/replay-unread.txt";
+/// Linked files that may name a [`REPLAY_UNREAD`] path: only other subcommands reach them, never a
+/// regress child (strace: research/speed/gate-throughput.md § Unread data). Read by tests::replay_unread_data_unnamed.
+#[cfg(test)]
+pub const UNREAD_NAMERS: &[(&str, &str)] = &[
+    ("crates/rsf-vectors/src/cli.rs", "`replay vectors` and the vectors bin"),
+    ("crates/rsf-server/src/vector/statics.rs", "the vector harness (`replay vectors`)"),
+    ("tools/replay/src/probes_gen.rs", "`replay probes-gen`"),
+    ("tools/replay/src/probes_vectors.rs", "`replay probes-gen --vectors`"),
+    ("tools/fidelity/src/cli/compare.rs", "a module of fidelity's main.rs, not its lib"),
+    ("tools/fidelity/src/cli/passes.rs", "a module of fidelity's main.rs, not its lib"),
+    ("tools/fidelity/src/cli/settings.rs", "a module of fidelity's main.rs, not its lib"),
+    ("tools/fidelity/src/cli/statediff.rs", "a module of fidelity's main.rs, not its lib"),
+];
 /// Library code of linked crates that regress replays never run (guard: tests::bot_driver_unreached).
 pub const UNREACHED: &[&str] = &["crates/rsf-client/src/bot/"];
 
@@ -29,15 +42,15 @@ struct Sel {
     tags: BTreeSet<String>,
     entries: BTreeSet<String>,
     why: Vec<String>,
-    head: Option<String>,
-    graph: Option<graph::Graph>,
+    /// Per tree (`None` = the worktree): a removed line's users are found in the base tree's graph.
+    graphs: BTreeMap<Option<String>, graph::Graph>,
     /// Some tags are rsf-io device names (`io.rs`).
     io: bool,
     off: Option<Vec<(String, String)>>,
 }
 
 impl Sel {
-    /// The feature that leaves `path` out of the gate's replay build (`gated.rs`).
+    /// Why the gate's replay build leaves `path` out, if it does (`gated.rs`).
     fn gated_off(&mut self, closure: &[String], path: &str) -> Result<Option<String>, String> {
         if self.off.is_none() {
             self.off = Some(crate::gated::off_modules(closure)?);
@@ -50,12 +63,13 @@ impl Sel {
         self.all.push(reason);
     }
 
-    /// The port fns a changed non-port fn or item `what` reaches (`graph.rs`); none = everything.
-    fn reach(&mut self, path: &str, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
-        if self.graph.is_none() {
-            self.graph = Some(graph::build(self.head.as_deref())?);
+    /// The port fns a changed non-port fn or item `what` of tree `rev` reaches in that tree (`graph.rs`); none = everything.
+    fn reach(&mut self, path: &str, rev: Option<&str>, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
+        let key = rev.map(str::to_owned);
+        if !self.graphs.contains_key(&key) {
+            self.graphs.insert(key.clone(), graph::build(rev)?);
         }
-        let tags = self.graph.as_ref().map(tags).unwrap_or_default();
+        let tags = self.graphs.get(&key).map(tags).unwrap_or_default();
         if tags.is_empty() {
             self.all(format!("{path}: {what} reaches no port fn"));
         } else {
@@ -69,7 +83,7 @@ impl Sel {
 pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&str>) -> Result<u8, String> {
     let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
     let closure = crate::deps::replay_closure()?;
-    let mut sel = Sel { head: head.map(str::to_owned), ..Sel::default() };
+    let mut sel = Sel::default();
     for c in diff::changes(&mb, head)? {
         if let Some(p) = comments_only(&c, &mb, head) {
             sel.why.push(format!("{p}: comments only"));
@@ -170,7 +184,7 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
         && closure.iter().any(|d| path.starts_with(d.as_str()))
         && let Some(f) = sel.gated_off(closure, path)?
     {
-        sel.why.push(format!("{path}: feature {f} is off in the replay build"));
+        sel.why.push(format!("{path}: not in the replay build ({f})"));
         return Ok(());
     }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {
@@ -236,7 +250,7 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
     }
     for f in helpers.values() {
         // a method only other crates call (a trait impl handed to rsf-ai, rsf-deploy…) runs where its self type is built
-        sel.reach(path, &format!("fn {}", f.ident), |g| {
+        sel.reach(path, rev, &format!("fn {}", f.ident), |g| {
             let t = g.reach(f, path);
             match &f.owner {
                 Some(o) if t.is_empty() => owner_reach(g, o, path),
@@ -246,21 +260,21 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
     }
     for (i, chain) in &items {
         // a field whose name is too common to resolve (`first`) moves what its struct reaches
-        sel.reach(path, i, |g| chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default())?;
+        sel.reach(path, rev, i, |g| chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default())?;
     }
     if outside {
         let tags: Vec<String> = ff.hit_tags().map(str::to_owned).collect();
         if tags.is_empty() {
             // a use line, impl header or attribute moves only the file's own fns and items
             for f in ff.fns.iter().filter(|f| !ff.inert(f.sig_line)) {
-                sel.reach(path, &format!("outside fns, so fn {}", f.ident), |g| match &f.owner {
+                sel.reach(path, rev, &format!("outside fns, so fn {}", f.ident), |g| match &f.owner {
                     Some(o) => g.reach(f, path).into_iter().chain(owner_reach(g, o, path)).collect(),
                     None => g.reach(f, path),
                 })?;
             }
             for (i, (a, _)) in &ff.items {
                 let chain = ff.items_at(*a);
-                sel.reach(path, &format!("outside fns, so {i}"), |g| {
+                sel.reach(path, rev, &format!("outside fns, so {i}"), |g| {
                     chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default()
                 })?;
             }
