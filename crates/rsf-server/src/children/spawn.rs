@@ -30,8 +30,7 @@ pub fn spawn_for(world: &mut World, root: Entity) {
 
 /// Types whose `ServerInit` spawns their template child (`SpawnIOEnt`). BaseVehicle's seats come from
 /// `Spawn` after `base.Spawn()` (BaseVehicle.cs:820), so after the first snapshot, as [`spawn_for`].
-/// TODO(exact): ElectricOven's SpawnIOEnt (oven_model's `spawn_class` sends its child at once).
-const SERVER_INIT_SPAWNERS: [&str; 3] = ["ComputerStation", "ShutterFrame", "FlagTogglePhotoFrame"];
+const SERVER_INIT_SPAWNERS: [&str; 4] = ["ComputerStation", "ShutterFrame", "FlagTogglePhotoFrame", "ElectricOven"];
 
 /// port: BaseNetworkable.Spawn from ServerInit's child spawns on: `root`'s template children and
 /// `first_update` (its `SendNetworkUpdateImmediate` and what follows it). For a type whose ServerInit
