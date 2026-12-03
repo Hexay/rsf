@@ -21,11 +21,11 @@ console = false
 "window.sav" = "73dbd886b890a96c9d13b07bf5c1778eb1042657220c179e2d781ce1dd7040a4"
 
 [expect]
-max_differ = 15
+max_differ = 14
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1756
-max_state_diffs = 1010
+max_unequal_probes = 1521
+max_state_diffs = 989
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra spawn cow @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
@@ -87,6 +87,7 @@ absent = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "rpc doplace extra spawn creosote_bush_c @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing spawn creosote_bush_c @ building_planner.entity: -",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -94,7 +95,6 @@ causes = [
     "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     'rpc doplace missing spawn cupboard.tool.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Button"))',

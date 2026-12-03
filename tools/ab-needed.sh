@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Whether a change needs a byte A/B (tools/ab-bytes.sh), from `porttags select` (docs/net/replay/REGRESS.md § Selective gate).
-# usage: tools/ab-needed.sh <base> <head>   (run inside the checkout; PORTTAGS=<bin> overrides the porttags binary)
+# usage: tools/ab-needed.sh [--tripwire N] <base> <head>   (run inside the checkout; PORTTAGS=<bin> overrides the porttags binary)
+# --tripwire N: N more entries select didn't pick, drawn from <head>'s sha (same head, same draw): select's tripwire.
 # A/B needed: the entries to A/B on stdout, one per line, the reasons on stderr, exit 0 (ALL = every entry).
 # Not needed: `skip: <reason>` on stdout, exit 3: no changed tag is in any entry's coverage (rng_canary entries'
 # included), each uncovered one is new since <base>, and no entry toml changed. The merge wave's byte ratchet
 # (MERGING.md § Byte ratchet) still checks it.
 set -uo pipefail
+trip=0
+[ "${1:-}" = --tripwire ] && { trip=$2; shift 2; }
 [ $# = 2 ] || { sed -n '3p' "$0" >&2; exit 2; }
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
@@ -47,3 +50,10 @@ if [ ${#need[@]} = 0 ]; then
 fi
 printf '%s\n' "${need[@]}" | sed 's/^/ab-needed: /' >&2
 printf '%s\n' "${need[@]}" | cut -d' ' -f1
+if [ "$trip" -gt 0 ]; then
+  h=$(git rev-parse "$2")
+  ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##' | grep -vxF -f <(printf '%s\n' "${need[@]}" | cut -d' ' -f1) |
+    while read -r e; do echo "$(printf '%s %s' "$h" "$e" | sha256sum | cut -c1-16) $e"; done | sort | head -n "$trip" |
+    cut -d' ' -f2 | sort | tee >(sed 's/^/ab-needed: tripwire /' >&2)
+fi
+exit 0

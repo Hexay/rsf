@@ -27,6 +27,7 @@ pub struct RadiationVolume {
     /// `ApplyLocalHeightCheck`'s `MinLocalHeight`.
     pub min_local_height: Option<f32>,
     pub ignore_above_ground: bool,
+    pub interest_layers: i32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -95,6 +96,7 @@ fn volume(t: &Value) -> Option<RadiationVolume> {
         increase_near_center: t.get("IncreaseDamageNearCenter").and_then(Value::as_bool).unwrap_or(true),
         min_local_height: b(t, "ApplyLocalHeightCheck").then(|| f(t, "MinLocalHeight")),
         ignore_above_ground: b(t, "IgnoreAboveGroundPlayers"),
+        interest_layers: t.get("$interestLayers")?.as_i64()? as i32,
     })
 }
 
