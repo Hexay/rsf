@@ -42,10 +42,25 @@ namespace Rsf.Tap
             Patch(typeof(BaseNetworkable), "GetSaveCache", nameof(CachePrefix), nameof(CachePostfix));
             Patch(typeof(LivestockAnimal), "OnPlayerSensed", nameof(SensedPrefix), null, nameof(SensedFinalizer));
             Patch(typeof(LivestockAnimal), "AddFamiliarity", nameof(FamiliarityPrefix));
+            Patch(typeof(LivestockAnimalFSM.State_ShovingAttack), "DoDamage", nameof(BlowPrefix));
+            Patch(typeof(State_AttackWithTracking), "DoDamage", nameof(BlowPrefix));
             Debug.Log($"[rsf-tap] herd: {patched} methods patched");
         }
 
         private static void StatePrefix(out UnityEngine.Random.State __state) => __state = UnityEngine.Random.state;
+
+        // herd_blow: a livestock attack's DoDamage about to run: the senses' Target ("other", 0 = none) and its
+        // server pose then, the input ours' ported DoDamage tests a puppet victim's reach with (livestock/kick.rs)
+        private static void BlowPrefix(FSMStateBase __instance)
+        {
+            if (!RandTap.OnMain || !(__instance.Owner is LivestockAnimal a) || a.net == null) return;
+            var senses = a.GetComponent<SenseComponent>();
+            var tgt = senses == null ? null : SenseTarget(senses);
+            var sb = ClockTap.Begin("herd_blow", "ent", a.net.ID.Value)
+                .Append(",\"other\":").Append((tgt != null && tgt.net != null ? tgt.net.ID.Value : 0UL).ToString(CultureInfo.InvariantCulture));
+            if (tgt != null) sb.Vec("pos", tgt.transform.position).Vec("rot", tgt.transform.rotation.eulerAngles);
+            RandTap.Write(sb.Append("}").ToString());
+        }
 
         private static void StatePostfix(FSMComponent __instance, UnityEngine.Random.State __state)
         {

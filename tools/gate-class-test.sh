@@ -6,7 +6,8 @@ rm -rf "${q:?}" && mkdir -p "$q/tools" "$q/out" || exit 2
 cp "$wt/tools/locked.sh" "$wt/tools/lock-class.sh" "$q/tools/"
 printf '#!/bin/sh\nexit 0\n' >"$q/tools/disk-guard.sh"
 chmod +x "$q/tools/disk-guard.sh"
-gk() { (cd "$q" && LOCK_REPORT_S=600 exec "$q/tools/locked.sh" gate "$@"); }
+# AB_HELD=1 as ab-bytes' own call into the gate (`AB_HELD= gk …` for a wrapped one)
+gk() { (cd "$q" && LOCK_REPORT_S=600 AB_HELD=${AB_HELD-1} exec "$q/tools/locked.sh" gate "$@"); }
 # mark <tag>: a gate hold that appends its tag to $q/order
 mark() { gk sh -c 'echo "$1" >>"$2"; sleep 0.3' _ "$1" "$q/order"; }
 # race <age_s> <tag:env…>…: one 3 s holder, then each tag queued 1 s apart with its env; prints the serve order
@@ -24,6 +25,11 @@ race() {
 check "gate class: a small passes a waiting full" 0 test "$(race 3600 F:LOCK_CLASS=full S:LOCK_ENTRIES=3)" = "S F "
 check "gate class: a full past LOCK_AGE_S blocks later smalls" 0 test "$(race 1 F:LOCK_CLASS=full S:LOCK_ENTRIES=3)" = "F S "
 check "gate class: a wave beats a small and a full" 0 test "$(race 3600 F:LOCK_CLASS=full S:LOCK_ENTRIES=3 W:LOCK_PRIO=1)" = "W S F "
+check "gate class: a med passes a waiting full" 0 test "$(race 3600 F:LOCK_CLASS=full M:LOCK_ENTRIES=20)" = "M F "
+check "gate class: med and small are FIFO together" 0 test "$(race 3600 M:LOCK_ENTRIES=20 S:LOCK_ENTRIES=3)" = "M S "
+check "gate class: a full past LOCK_AGE_S blocks later meds" 0 test "$(race 1 F:LOCK_CLASS=full M:LOCK_ENTRIES=20)" = "F M "
+logged() { local t; for t in 'med 20' 'small 3' full wave; do grep -qE "^gate [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[$t\] " "$q/out/.locks.log" || return 1; done; }
+check "gate class: each hold logs its class and count (med, small, full, wave)" 0 logged
 gk sleep 3 & sleep 0.5
 check "gate class: a queued request killed by timeout (124)" 124 timeout 1.5 env LOCK_ENTRIES=2 LOCK_REPORT_S=600 "$q/tools/locked.sh" gate true
 wait
@@ -51,6 +57,11 @@ check "gate lane2: a 2-entry regress run, -j 6 capped at 3" 0 test "$(lanecmd "$
 check "gate lane2: a regress run without -j gets -j 3" 0 test "$(lanecmd "$q/replay" regress run e1)" = "regress run -j 3 e1"
 check "gate lane2: a regress pin runs beside a full hold" 0 test "$(lanecmd "$q/replay" regress pin out/botfarm/x e1)" = "regress pin out/botfarm/x e1"
 check "gate lane2: a 13-entry regress run waits (124)" 124 lanecmd "$q/replay" regress run $(seq -f e%g 13)
+check "gate lane2: a med ab-bytes waits (124)" 124 lane LOCK_ENTRIES=20
+# `task regress -- <names>` (a stub task on PATH records its args): small ones use lane2 with -j 3 after `--`
+mkdir -p "$q/bin" && printf '#!/bin/sh\necho "$*" >>"%s/lane"\n' "$q" >"$q/bin/task" && chmod +x "$q/bin/task"
+check "gate lane2: task regress -- e1 e2 --fresh runs beside a full hold, -j 3" 0 \
+  test "$(PATH=$q/bin:$PATH lanecmd task regress -- e1 e2 --fresh)" = "regress -- -j 3 e1 e2 --fresh"
 l2c() { (. "$q/tools/lock-class.sh" && lane2_cmd 3 "$@" && echo "${l2[*]}"); }
 check "lane2_cmd: -j 2 kept" 0 test "$(l2c nice -n 10 x/replay regress run -j 2 e1)" = "nice -n 10 x/replay regress run -j 2 e1"
 check "lane2_cmd: ab-bytes untouched" 0 test "$(l2c x/tools/ab-bytes.sh A B e1)" = "x/tools/ab-bytes.sh A B e1"
@@ -70,6 +81,8 @@ check "gate remote: logged [remote]" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0
 check "gate remote: probe down, it waits for the main slot" 0 test "$(remote 74 0)" = "remote=no "
 check "gate remote: 74 from the remote run requeues it locally" 0 test "$(remote 0 74)" = "remote=1 remote=no "
 check "gate remote: GATE_REMOTE=0 waits for the main slot" 0 test "$(remote 0 0 GATE_REMOTE=0)" = "remote=no "
+# a wrapped ab-bytes (not its own AB_HELD=1 call) is refused before queueing: it would pin A/B only after the wait
+check "gate: a wrapped ab-bytes is refused at once (2)" 2 timeout 1 bash -c "$(declare -f gk); q=$q; AB_HELD= gk $q/tools/ab-bytes.sh A B e1"
 check "gate remote: a --trial-truth A/B stays local" 1 bash -c ". '$q/tools/lock-class.sh' && remote_lane nice -n 10 x/ab-bytes.sh --trial-truth d A B e1"
 gc() { (. "$q/tools/lock-class.sh" && gate_class "$@"); }
 check "gate class: det-twice entries read off the command" 0 test "$(gc nice -n 10 /x/tools/det-twice.sh /b out -j 3 e1 e2 e3)" = "small 3"
@@ -78,6 +91,11 @@ check "gate class: ab-bytes entries read off the command" 0 test "$(gc nice -n 1
 check "gate class: ab-bytes --trial-truth's dir isn't an entry" 0 test "$(gc /x/tools/ab-bytes.sh --trial-truth s /a /b e1)" = "small 1"
 check "gate class: a named regress run is small" 0 test "$(gc env A=1 target/sim/replay regress run -j 3 --accept 'why' e1 e2 e3)" = "small 3"
 check "gate class: a whole-set regress run is full" 0 test "$(gc target/sim/replay regress run -j 3 --update)" = full
-check "gate class: 13 named entries are full" 0 test "$(gc target/sim/replay regress run $(seq -f e%g 13))" = full
+check "gate class: 13 named entries are med" 0 test "$(gc target/sim/replay regress run $(seq -f e%g 13))" = "med 13"
+check "gate class: 101 named entries are full, counted" 0 test "$(gc target/sim/replay regress run $(seq -f e%g 101))" = "full 101"
+check "gate class: LOCK_CLASS=full keeps the count" 0 test "$(LOCK_CLASS=full gc target/sim/replay regress run e1 e2)" = "full 2"
+check "gate class: task regress -- names, flags skipped" 0 test "$(gc task regress -- e1 e2 --fresh --accept 'a b')" = "small 2"
+check "gate class: task regress -- 20 names is med" 0 test "$(gc task regress -- $(seq -f e%g 20))" = "med 20"
+check "gate class: a whole-set task regress is full" 0 test "$(gc task regress -- --update)" = full
 check "gate class: a declared small over 12 is refused (2)" 2 env LOCK_CLASS=small LOCK_ENTRIES=13 "$q/tools/locked.sh" gate true
 check "gate class: a declared small without a count is refused (2)" 2 env LOCK_CLASS=small "$q/tools/locked.sh" gate true

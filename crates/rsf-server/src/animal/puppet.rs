@@ -37,6 +37,8 @@ enum Event {
     /// A held child's first vanilla send: its limitNetworking ends (`UpdatedVisibleHolsteredItems`),
     /// in that send's frame (`tt`) once the grid is up.
     Show(Option<f32>),
+    /// A held child's group slot ahead of its parent's from here, or behind it (`npc::set_ahead`).
+    Ahead(bool),
 }
 
 struct Puppet {
@@ -153,6 +155,11 @@ pub fn init(world: &mut World) {
             world.entity_mut(e).insert(LimitNetworking);
         }
     }
+    for c in npcs.iter().filter(|c| c.parent != 0 && c.ahead.first().is_some_and(|a| a.1)) {
+        if let Some(e) = entity(world, c.uid) {
+            world.entity_mut(e).insert(crate::npc::AheadOfParent);
+        }
+    }
     let mut list = Vec::new();
     let roots = npcs.iter().filter(|n| n.parent == 0).map(|n| AnimalPin {
         uid: n.uid,
@@ -180,6 +187,7 @@ pub fn init(world: &mut World) {
             p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot, !delivered.contains(&s.t)))).collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
         extra.extend(p.first.map(|t| (t, Event::Show(p.first_tt))));
+        extra.extend(p.ahead.iter().skip(1).map(|&(t, a)| (t, Event::Ahead(a))));
         let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
         list.push(puppet(a, extra));
     }
@@ -342,6 +350,7 @@ pub fn frame(world: &mut World) {
             Event::Snap(s, dirty) => crate::npc::apply_snapshot(world, e, &s, dirty),
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
             Event::Show(_) => show_child(world, e),
+            Event::Ahead(a) => crate::npc::set_ahead(world, e, a),
         }
     }
     let (eats, late): (Vec<BitePin>, Vec<BitePin>) = bites.into_iter().partition(|b| b.attacker == 0);
@@ -402,7 +411,12 @@ fn step(world: &mut World, e: Entity, s: &Step) {
         }
         return pose(world, e, s, true);
     }
+    let spawning = spawn_step(world, e, s);
     pose(world, e, s, false);
+    if spawning {
+        // Gotcha: vanilla's spawn pose, set before Spawn serialized: no TransformChanged after the fill.
+        crate::entity::net_cache::repose(world, e);
+    }
     if s.join {
         return count(world, |c| c.join += 1);
     }
@@ -436,9 +450,15 @@ fn step(world: &mut World, e: Entity, s: &Step) {
 /// delivers). The frame is vanilla's `Time.time`: ours splits a join's frame into several steps.
 fn spawn_sent(world: &World, e: Entity, v: Entity, conn: crate::net::ConnId, s: &Step) -> bool {
     let Some(net) = world.get::<Networkable>(e) else { return false };
-    let first_tt = world.get_resource::<Puppets>().and_then(|p| p.list.iter().find(|a| a.uid == net.id.0)?.first_tt);
     let subscribed = net.group.is_some_and(|g| world.get::<crate::entity::groups::Subscriber>(v).is_some_and(|sub| sub.subscribed.contains(&g)));
-    !s.cached && net.creation_frame != 0 && s.tt.is_some() && s.tt == first_tt && subscribed && crate::entity::net_cache::cached_for(world, e, v, conn)
+    spawn_step(world, e, s) && subscribed && crate::entity::net_cache::cached_for(world, e, v, conn)
+}
+
+/// A serialized step on an in-window spawn's first snapshot frame.
+fn spawn_step(world: &World, e: Entity, s: &Step) -> bool {
+    let Some(net) = world.get::<Networkable>(e) else { return false };
+    let first_tt = world.get_resource::<Puppets>().and_then(|p| p.list.iter().find(|a| a.uid == net.id.0)?.first_tt);
+    !s.cached && net.creation_frame != 0 && s.tt.is_some() && s.tt == first_tt
 }
 
 /// Deliveries to a viewer whose pinned update runs this frame, held for [`deliver_held`].

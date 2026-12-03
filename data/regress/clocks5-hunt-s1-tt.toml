@@ -28,7 +28,7 @@ console = false
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 105
+max_differ = 104
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -39,6 +39,8 @@ absent = [
     "rpc removeselfauthorize missing rpc clientonshotfired @ cupboard.tool.retro.deployed: -",
     "rpc rpc_requestshoot missing rpc clientonshotfired @ pooltable.deployed: -",
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
+    "ConsoleCommand missing rpc client_bodyvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -58,8 +60,6 @@ causes = [
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
-    "ConsoleCommand missing rpc client_bodyvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing rpc client_currentclanchanged @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_resetline @ -: DoDemolish rejected: CanDemolish",
@@ -67,6 +67,7 @@ causes = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: ChickenCoop.SubmitEggForHatching: no egg in slot #",
     "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
     "rpc broadcastsignalfromclient missing destroy @ trumpet.weapon: -",

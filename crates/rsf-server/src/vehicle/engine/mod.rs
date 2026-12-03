@@ -73,6 +73,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     storage::server_init(world, e);
     heli_flares::server_init(world, e);
     train_car::server_init(world, e);
+    train::init_alt_color(world, e);
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let kind = if info.is("Bike") {

@@ -1,6 +1,6 @@
 //! Hopper's host side: the mount flags from its parent box, and `RunJob` off the industrial
-//! queue. The item intake (`ScanForItemsTick`, `MovingItemsTick`, `IntakeItem`) is not ported:
-//! it needs the ItemTrigger / RaycastOriginPoint / MoveTarget geometry from the client bundles.
+//! queue. TODO: the item intake (`ScanForItemsTick`, `MovingItemsTick`, `IntakeItem`); its
+//! geometry is fieldposes.json's `ItemTrigger` / `RaycastOriginPoint` / `ItemMoveTarget`.
 
 use bevy_ecs::prelude::*;
 

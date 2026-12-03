@@ -94,6 +94,7 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             None
         }
         ("server", "save") if admin => {
+            // TODO(exact): ConVar.Server.save's InvalidateNetworkCache over saveList (unported: no entry hits it, needs a vector).
             crate::persist::do_automated_save(world, true);
             None
         }

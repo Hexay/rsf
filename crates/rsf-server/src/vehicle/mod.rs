@@ -38,6 +38,10 @@ pub mod heli_damage;
 pub mod horse_inventory;
 pub mod hurt;
 pub mod hurt_contents;
+pub mod hurt_ex;
+mod hurt_ex_fields;
+pub mod hurt_ex_tick;
+pub mod trigger_mount;
 mod hurt_pins;
 mod hurt_volume;
 pub mod keycode;
@@ -245,7 +249,6 @@ pub fn frame(world: &mut World) {
     mount::sync(world);
     siege::frame(world);
     catapult::frame(world);
-    ram_attack::frame(world);
     ballista::frame(world);
     death::frame(world);
     pins::frame(world);

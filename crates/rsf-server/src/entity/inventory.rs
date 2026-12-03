@@ -211,6 +211,10 @@ pub(super) fn server_update_by(world: &mut World, player: Entity, delta: f32, te
             }
         }
     }
+    // UpdateContainer: a dirty container's send, then `InvalidateNetworkCache`.
+    if !sends.is_empty() {
+        super::net_cache::invalidate(world, player);
+    }
     let subs = net
         .group
         .map(|g| world.resource::<Groups>().subscribers(g).to_vec())

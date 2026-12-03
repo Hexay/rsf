@@ -89,13 +89,14 @@ pub fn item_ammo_count(world: &World, held: u64) -> i32 {
         .map_or(0, |n| n + 1)
 }
 
-/// port: BaseProjectile.SetAmmoCount — `contents = n`, then `GetItem().MarkDirty()` (the
-/// container's next `UpdatedItemContainer` carries the new `ammoCount`).
+/// port: BaseProjectile.SetAmmoCount — `contents = n`, `InvalidateNetworkCache`, then
+/// `GetItem().MarkDirty()` (the container's next `UpdatedItemContainer` carries the new `ammoCount`).
 #[crate::probe::hit]
 pub fn set_ammo_count(world: &mut World, weapon: Entity, n: i32) {
     if let Some(mut m) = world.get_mut::<Magazine>(weapon) {
         m.contents = n;
     }
+    crate::entity::net_cache::invalidate(world, weapon);
     let (Some(owner), Some(uid)) = (
         owner_player(world, weapon),
         world.get::<Held>(weapon).map(|h| h.item_uid),

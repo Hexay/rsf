@@ -115,6 +115,9 @@ working tree plus untracked files without `--head`) to entries:
   picked ("no rsf-io coverage");
 - other crates' `src/main.rs`, `src/bin/`, `examples/`, `benches/` (not linked into the replay) and
   `select::UNREACHED` (linked, never run by a replay: rsf-client's bot driver) → nothing;
+- tools/replay judge code (regress parent's run/mod/cache/slot/lease/verdict files, not spawn.rs, which builds
+  the child's command; statediff/ but its `mod.rs`, randdiff/, report.rs) and data/replay-sendcount-known.toml → nothing (porttags `judged.rs`;
+  proof: research/speed/gate-throughput.md § Judge modules);
 - **ALL** for any other workspace crate the replay binary links (`cargo metadata`: tools/replay,
   capdiff, rsf-net, rsf-physics, rsf-antihack, rsf-port, …), `data/` outside `data/regress/`,
   `Cargo.lock`, `Cargo.toml`, `rust-toolchain.toml`;
@@ -172,7 +175,7 @@ proves little for a suspected cause, repeat the entry. Fixed on fix-detai (2026-
 ai5-roam/ai9-bears/ai10-critters differed in aitrace/ours/randlog because `animal::shadow::init`
 walked the `gen2_state` HashMap and stably sorted by time only; the moves' order reshuffled the
 brains' table, so their tick order (and, with pinned draws, ai10-critters' values) varied.
-The script takes the gate once for the whole compare, in the small class for up to 12 entries
+The script takes the gate once for the whole compare, in the small class for up to 12 entries and med to 100
 (queue order: tools/locked.sh header): a compare holds it a few minutes and gates a merge. Per-run holds yielded
 to every merge and left perf branches waiting hours (`out/.locks.log`). Merge `origin/master` before the first compare and compare against
 `out/bin/<merged base>/replay`; a merge after a clean compare means compiling and comparing again.

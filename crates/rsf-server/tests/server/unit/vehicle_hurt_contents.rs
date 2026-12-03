@@ -19,3 +19,28 @@ fn freed_slots_reused_most_recent_first() {
     c.enter(e[1], 2.0);
     assert_eq!(c.iter().map(|(x, _)| x).collect::<Vec<_>>(), vec![e[3], e[1]]);
 }
+
+#[test]
+fn remove_keeps_freed_slots_when_empty() {
+    let e: Vec<Entity> = (1..=3).map(|i| Entity::from_raw_u32(i).unwrap()).collect();
+    let mut c = Contents::default();
+    c.enter(e[0], 0.0);
+    c.enter(e[1], 0.0);
+    c.remove(e[0]);
+    c.remove(e[1]);
+    c.enter(e[2], 0.0);
+    c.enter(e[0], 0.0);
+    assert_eq!(c.iter().map(|(x, _)| x).collect::<Vec<_>>(), vec![e[0], e[2]]);
+}
+
+#[test]
+fn set_keeps_the_slot() {
+    let e: Vec<Entity> = (1..=3).map(|i| Entity::from_raw_u32(i).unwrap()).collect();
+    let mut c: Contents<[f32; 3]> = Contents::default();
+    for &x in &e {
+        c.enter(x, [0.0; 3]);
+    }
+    c.set(e[0], [1.0, 2.0, 3.0]);
+    c.enter(e[0], [9.0; 3]);
+    assert_eq!(c.iter().collect::<Vec<_>>(), vec![(e[0], [1.0, 2.0, 3.0]), (e[1], [0.0; 3]), (e[2], [0.0; 3])]);
+}

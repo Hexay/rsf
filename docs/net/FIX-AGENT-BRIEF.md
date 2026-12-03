@@ -49,7 +49,8 @@ Rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   binary (replay-at), never a stale base, newest out/bin, dirty tree or private -base worktree.
 - Every A/B'd push carries ab-bytes' last line as a trailer: `AB-Entries: <n> selected, <m> changed: e1,…`
   (prepush fails without it or `AB-Skip`). The wave holds a branch that moves an entry it didn't list
-  (MERGING.md § Declared entries), so the list must cover every entry you moved.
+  (MERGING.md § Declared entries), so the list must cover every entry you moved. Entries master added after
+  your A/B commit that select picks fail prepush (check_unseen); run the ab-bytes line it prints, add its trailer.
 - A full A/B (every entry: `ls data/regress`) instead when select says `ALL`, the branch installs truth, or
   the change is expected to move many entries; its `AB-Entries` lists all of them.
 - Iterating on a behaviour fix: run only its target entries (filtered regress, or ab-bytes on ≤10). Once,
@@ -57,6 +58,9 @@ Rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   same HEAD needs `FULL_AGAIN=1` and is logged (tools/README.md § ab-needed.sh).
 - Full A/B's B = `tools/replay-at.sh HEAD` (commit first): it builds `RSF_LTO=thin`; an iteration (lto=off) B over
   12 entries is refused at once, before the gate queue.
+- A = `out/bin/<merge-base sha>/replay` (`tools/replay-at.sh <sha>`), never a private build: only the archive hits
+  the wave's A-cache. Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`: it queues and pins its
+  binaries at queue time (a wrapped one is refused).
 - ab-bytes compares outputs, not cause lists: `replay regress run` every changed entry before pushing.
   It keeps DIFF/ERROR run dirs only; don't copy them out.
 - After your last `git merge origin/master`: `tools/prepush.sh` once, backgrounded (the gate's cargo stage

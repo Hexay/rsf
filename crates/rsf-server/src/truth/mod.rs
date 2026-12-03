@@ -67,7 +67,7 @@ pub mod spawns;
 pub mod talking_fields;
 pub mod terrain;
 pub mod trains;
-pub mod trigger_refs;
+pub mod triggers;
 pub mod usernames;
 pub mod world_splines;
 pub mod vehicle;
@@ -84,6 +84,7 @@ pub mod convex_hulls;
 pub mod env_volumes;
 pub mod spawn_points;
 pub mod field_poses;
+pub mod scriptables;
 pub mod clothing_movement;
 pub mod prefab_base;
 
@@ -196,6 +197,8 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
         truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
     }
     truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
+    truth.prefabs.monument_triggers = triggers::MonumentTriggers::from_json(&read(triggers::MONUMENT_FILE)?)?.into();
+    truth.prefabs.scriptables = scriptables::Scriptables::from_json(&read(scriptables::FILE)?)?.into();
     if let Ok(text) = read("unsaved.json") {
         truth.prefabs.set_unsaved(&text)?;
     }
@@ -235,7 +238,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
     let pool = string_pool(pool)?;
     let mut prefabs = Prefabs::from_json(entities, &pool)?;
     let bypass = components::apply(comps, &mut prefabs)?;
-    trigger_refs::resolve(&mut prefabs)?;
+    triggers::resolve_refs(&mut prefabs)?;
     let mut items = ItemDefinitions::from_json(items, &prefabs)?;
     items.hotspot_bypass = gather_items::HotspotBypass::parse(bypass.as_ref(), &items);
     let protection = Protections::from_json(protection)?;

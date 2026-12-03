@@ -9,6 +9,7 @@ use bevy_ecs::prelude::*;
 
 use super::PhysicsClock;
 use crate::entity::network::{send_position_at, try_schedule_group_update};
+use crate::clocks::pins::InvokeAt;
 use crate::sim::SimTime;
 
 /// `BaseEntity.PositionTickRate`.
@@ -64,15 +65,23 @@ pub fn start_synced(world: &mut World, e: Entity) {
 /// starts past the stop tail (`changed` comes from its first move, [`mark_changed`]). The caller
 /// inserts it with the brain (gotcha: a later insert makes new archetypes, reordering the brains'
 /// table walk).
-/// TODO(exact): vanilla sends a spawned animal's tail, and a loaded one's that stopped under six
-/// ticks before the start mark (missing input: its `ticksSinceStopped` there). Under lockstep this
-/// runs on `SimTime` with the jitter at its mean, not on the handler's NPT invoke.
+/// Its first due, stop count and `hasChanged` are the window save's (JitterTap `invoke_at`: `at`, or
+/// `initial` after the save), else one `rate` from now (vanilla's clock, [`run_late`]), past the tail.
+/// TODO(exact): vanilla sends an in-window spawned animal's tail (no invoke_at for it).
 pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
-    let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
-    let (rate, fixed_time) = world.resource::<crate::truth::Prefabs>().get(prefab)?.position_tick.filter(|t| t.0 >= 0.0)?;
-    let now = world.resource::<SimTime>().seconds();
-    let stopped = crate::entity::position_tick::TICKS_AFTER_STOP;
-    Some(PositionTick { next: now + rate, stopped, changed: false, rate, fixed_time, group: false })
+    let net = world.get::<crate::entity::Networkable>(e)?;
+    let (rate, fixed_time) = world.resource::<crate::truth::Prefabs>().get(net.prefab_id)?.position_tick.filter(|t| t.0 >= 0.0)?;
+    let now = crate::clocks::vanilla::time(world) as f32;
+    let key = format!("default/{}/{}", net.id.0, crate::determinism::start::position_tick(rate).0);
+    let pin = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| p.clocks.invoke_at.get(&key).copied());
+    let next = match pin {
+        Some(InvokeAt { at: Some(at), .. }) => f32::from_bits(at),
+        Some(InvokeAt { initial: Some(i), .. }) => now + f32::from_bits(i),
+        _ => now + rate,
+    };
+    let stopped = pin.and_then(|p| p.stopped).unwrap_or(crate::entity::position_tick::TICKS_AFTER_STOP);
+    let changed = pin.and_then(|p| p.changed).unwrap_or(false);
+    Some(PositionTick { next, stopped, changed, rate, fixed_time, group: false })
 }
 
 /// `transform.hasChanged = true` on a ticker; false when `e` has no tick.
@@ -82,10 +91,41 @@ pub fn mark_changed(world: &mut World, e: Entity) -> bool {
     true
 }
 
+/// A brain-driven animal's tick: it runs in `InvokeHandler.LateUpdate`'s slot ([`run_late`]),
+/// after Update moved the agent, so it sends this frame's pose.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct LateTick;
+
 /// Runs the ticks due this frame, after the fixed steps (Unity: FixedUpdate before the invokes).
 pub fn run(world: &mut World) {
+    run_due::<Without<LateTick>>(world);
+}
+
+/// The [`LateTick`]s due this frame (`schedule::invokes::run_late_invokes`), on vanilla's clock as
+/// the brains are: `InvokeHandlerBase.DoTick`'s repeat, `Random.Range(-random, random)` pinned per
+/// entity (`rand::jitter`; unrecorded: its mean, 0).
+pub fn run_late(world: &mut World) {
+    let now = crate::clocks::vanilla::time(world) as f32;
+    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), With<LateTick>, _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, t)| t.next <= now).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
+    due.sort_by_key(|&(id, _)| id);
+    for (id, e) in due {
+        let Some(rate) = world.get::<PositionTick>(e).map(|t| t.rate) else { continue };
+        let (method, _, repeat, random) = crate::determinism::start::position_tick(rate);
+        let jitter = crate::rand::jitter::pinned(world, method, id, random).unwrap_or(0.0);
+        let Some(mut t) = world.get_mut::<PositionTick>(e) else { continue };
+        t.next = now + repeat - (now - t.next) % repeat + jitter;
+        let (fixed, group) = (t.fixed_time, t.group);
+        if tick(&mut t) {
+            transform_changed(world, e, fixed, group);
+        }
+    }
+}
+
+fn run_due<F: bevy_ecs::query::QueryFilter + 'static>(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), (), _>(world, |q, world| {
+    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), F, _>(world, |q, world| {
         q.iter(world).filter(|(_, _, t)| t.next <= now).map(|(e, n, _)| (n.id.0, e)).collect()
     });
     due.sort_by_key(|&(id, _)| id);

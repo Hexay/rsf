@@ -72,6 +72,11 @@ pub struct Components {
     /// Every other `TriggerBase` (tools/truth TriggerDump; dumps since 2026-12-02), as dumped: fields plus `$path`,
     /// `$inactiveSelf`, `$enabled`, `$interestLayers`, `$colliders` in prefab space.
     pub triggers: Vec<Value>,
+    /// `triggers` typed (`truth::triggers`).
+    pub trigger_records: Vec<super::triggers::TriggerRecord>,
+    /// The prefab root's `localScale` (`$rootScale`; the load fails when a prefab with trigger
+    /// records lacks it, its only reader being `entity::trigger_frame`).
+    pub root_scale: rsf_physics::Vec3,
 }
 
 impl Components {
@@ -246,6 +251,7 @@ fn parse_components(list: &[Value]) -> Components {
             _ => {}
         }
     }
+    out.trigger_records = super::triggers::parse(&out.triggers);
     out
 }
 
@@ -284,6 +290,11 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<Option<Value>, Error> 
         if let Some(c) = rec.get("components").and_then(Value::as_array) {
             info.components = parse_components(c);
         }
+        info.components.root_scale = match rec.get("$rootScale").and_then(vec3) {
+            Some(s) => s,
+            None if info.components.trigger_records.is_empty() => rsf_physics::Vec3::ONE,
+            None => return Err(format!("components.json: prefab {id} has triggers but no $rootScale (pre-truthdata7 install)").into()),
+        };
     }
     Ok(root.get("resourceGatherItemConfig").cloned())
 }

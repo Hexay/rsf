@@ -3,6 +3,8 @@
 # repo with stub porttags/locked.sh; no real build, lock or out/ touched (~10 s).
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
+# ab-bytes refuses to start inside a gate hold
+unset RSF_GATE_HELD AB_HELD
 wt=$(cd "$(dirname "$0")/.." && pwd)
 [ $# = 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
 mkdir -p "$1" || exit 2
@@ -14,6 +16,10 @@ check() { # check <case> <want rc> <cmd…>
   out=$("$@" 2>&1); rc=$?
   if [ "$rc" = "$want" ]; then echo "ok   $name"; else echo "FAIL $name: rc $rc want $want: ${out:0:200}"; bad=1; fi
 }
+# a script run directly needs its mode bit in git (bin-archive.sh at 100644 skipped every wave's archive): a shebang
+# means 100755; sourced libs have none. Top level only: a subdir is a crate's, and a mode change there selects it
+noexec() { git -C "$wt" ls-files -s ':(glob)tools/*.sh' | while read -r m _ _ f; do [ "$m" = 100755 ] || [ "$(head -c2 "$wt/$f")" != '#!' ] || echo "$f"; done | grep . && return 1; return 0; }
+check "tools: every tools/*.sh with a shebang is 100755 in git" 0 noexec
 g() { git -C "$d" "$@"; }
 commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
 
@@ -74,6 +80,9 @@ check "hashes: same dirs exit 0" 0 wh diff out/h1 out/h1
 run b 4 10 20 o '[1]' >"$d/w2-retry.txt"
 wh store out/h3 w2.txt w2-retry.txt
 check "hashes: a later log's run dir wins" 0 wh diff out/h1 out/h3
+{ cat "$d/w1.txt"; echo "PASS    e   0/1 differ [1.0s] out/regress/e/last-x-9"; } >"$d/w4.txt"
+check "hashes: a verdict whose run dir is gone fails store" 1 wh store out/h4 w4.txt
+check "hashes: … naming it, the rest still stored" 0 test "$(wh store out/h5 w4.txt)|$(ls "$d/out/h5" | tr '\n' ' ')" = "gone e|a.sums b.sums c.sums "
 mkdir -p "$d/out/wave-hashes/$c3"
 check "hashes: prev finds the nearest first-parent ancestor" 0 test "$(wh prev "$c6")" = "out/wave-hashes/$c3"
 check "hashes: prev without any" 1 wh prev "$c1"
@@ -99,6 +108,12 @@ check "ab-needed: covered tag" 0 test "$(ab A.Old)" = "e1 "
 check "ab-needed: a canary covering a changed tag" 0 test "$(ab A.Can)" = "can "
 check "ab-needed: new uncovered tag skips" 0 test "$(ab A.New)" = "skip: 1 changed tag(s), none in any entry's coverage (unwired or not replayed) "
 check "ab-needed: uncovered tag present at base = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
+mkdir -p "$d/out/merge-wave/20990101-000000" && echo '{"entries":2,"hits":["A.Old"]}' >"$d/out/merge-wave/20990101-000000/coverage.json"
+git -C "$d" rev-list --max-parents=0 HEAD >"$d/out/merge-wave/20990101-000000/head"
+check "ab-needed: uncovered tag instrumented after the last wave's coverage = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
+echo "$cb" >"$d/out/merge-wave/20990101-000000/head"
+check "ab-needed: uncovered tag already in the last wave's code = not replayed" 0 test "$(ab A.Uninstr)" = "skip: 1 changed tag(s), none in any entry's coverage (unwired or not replayed) "
+rm -rf "${d:?}/out/merge-wave"
 check "ab-needed: no tags skips" 0 test "$(ab '')" = "skip: the diff reaches no port fn the replay runs (tests, tooling, other binaries) "
 check "ab-needed: skip exits 3" 3 env STUB=A.New PORTTAGS="$d/pt" bash -c "cd '$d' && tools/ab-needed.sh $cb HEAD"
 touch "$d"/data/regress/t{1,2,3,4,5}.toml
@@ -147,8 +162,9 @@ check "replay-at: two shas build concurrently in two slots" 0 test "$(awk '$1 ==
 check "replay-at: same sha builds once" 0 test "$(grep -c '^start' "$STAMPS")" = 2
 check "replay-at: every caller gets the archive" 0 test "$(cat "$d/ra1" "$d/ra2" "$d/ra3" | sort -u | wc -l)" = 2
 check "replay-at: overlap (2nd start before 1st end)" 0 awk '$1 == "start" { s[++n] = $2 } $1 == "end" && !e { e = $2 } END { exit !(s[2] < e) }' "$STAMPS"
-: >"$STAMPS"; ra "$r2" >/dev/null
+: >"$STAMPS"; rm -f "$d/out/bin/$r2/.used"; ra "$r2" >/dev/null
 check "replay-at: archived sha builds nothing" 0 test ! -s "$STAMPS"
+check "replay-at: handing out an archive stamps its .used (bin-prune's grace)" 0 test -e "$d/out/bin/$r2/.used"
 rax() { env "$@" bash -c "$(declare -f ra); d=\$1; ra \$2 >/dev/null" _ "$d" "$r"; }
 echo 'pub fn j() {}' >>"$d/crates/a/src/lib.rs"; r=$(commit r3)
 check "replay-at: a failed build fails" 1 rax RA_FAIL=1
@@ -161,6 +177,37 @@ check "replay-at: links libsteam but the build has none: fails" 1 rax PATH="$fr:
 check "replay-at: ... and leaves no out/bin/<sha> dir" 0 test ! -e "$d/out/bin/$r"
 check "replay-at: links libsteam: the lib is archived beside it" 0 rax PATH="$fr:$PATH" RA_SLEEP=0 RA_SO=1
 check "replay-at: ... lib present" 0 test -e "$d/out/bin/$r/libsteam_api.so"
+# bin-prune: past --keep the oldest go, except a recent wave's head, one a live process names, one hardlinked
+cp "$wt/tools/bin-prune.sh" "$wt/tools/rm-out.sh" "$d/tools/"
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave"
+for i in $(seq 10 29); do mkdir -p "$d/out/bin/c$i"; echo x >"$d/out/bin/c$i/replay"; echo "{\"archived\":$i}" >"$d/out/bin/c$i/build.json"; done
+mkdir -p "$d/out/merge-wave/20261203-000000" "$d/out/merge-wave/20261202-000000"
+echo c11 >"$d/out/merge-wave/20261203-000000/head"; echo c10 >"$d/out/merge-wave/20261202-000000/head"
+ln "$d/out/bin/c13/replay" "$d/pin13"
+bash -c 'sleep 60; :' _ "out/bin/c12/replay" & sp=$!
+(cd "$d" && tools/bin-prune.sh --keep 15 --waves 1) >"$d/bp.txt" 2>&1
+kill "$sp" 2>/dev/null
+check "bin-prune: oldest unreferenced go, newest --keep stay" 0 test "$(ls "$d/out/bin" | tr '\n' ' ')" = "c11 c12 c13 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 "
+check "bin-prune: kept a wave head, a process's argv, a hardlink; past --waves not" 0 test \
+  "$(grep -c '^kept c11: a head\|^kept c12: named\|^kept c13: hardlinked' "$d/bp.txt")$(grep -c '^prune c1[04]$' "$d/bp.txt")" = 32
+check "bin-prune: deletes logged by rm-out.sh" 0 grep -q "out/bin/c14 " "$d/out/.deletes.log"
+# grace: past --keep, one replay-at just handed out (.used) or one just archived stays; an old one goes
+echo "{\"archived\":$(date +%s)}" >"$d/out/bin/c15/build.json"
+touch "$d/out/bin/c16/.used"; touch -d '3 hours ago' "$d/out/bin/c17/.used"
+(cd "$d" && tools/bin-prune.sh --keep 0 --waves 0 --dry) >"$d/bp.txt" 2>&1
+check "bin-prune: archived or handed out within --grace: kept" 0 test "$(grep -c '^kept c1[56]: archived or handed out' "$d/bp.txt")" = 2
+check "bin-prune: handed out 3 h ago: pruned" 0 grep -qx 'prune c17' "$d/bp.txt"
+# bin-archive: its exit says whether out/bin/<commit> exists; a failing prune is not swallowed (merge-wave stops on it)
+cp "$wt/tools/bin-archive.sh" "$d/tools/"
+printf '#!/bin/sh\necho "{\\"commit\\":\\"c99\\",\\"dirty\\":$DIRTY}"\n' >"$d/rep" && chmod +x "$d/rep"
+ba() { (cd "$d" && DIRTY=${1:-false} tools/bin-archive.sh rep); }
+check "bin-archive: a dirty build is not archived (2)" 2 ba true
+check "bin-archive: a clean build is archived (0)" 0 ba
+check "bin-archive: ... as out/bin/<commit>/replay" 0 test -x "$d/out/bin/c99/replay"
+mv "$d/tools/bin-prune.sh" "$d/bin-prune.sh" && printf '#!/bin/sh\nexit 1\n' >"$d/tools/bin-prune.sh" && chmod +x "$d/tools/bin-prune.sh"
+check "bin-archive: a failing prune exits 3" 3 ba
+mv "$d/bin-prune.sh" "$d/tools/bin-prune.sh"
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13" "$d/rep"
 
 # ab-bytes run-dir policy: stub replays; entry s same, x DIFF (B's ours differs), e ERROR on B
 cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -170,6 +217,7 @@ case "$1 $2" in
   "regress run") shift 2; while [ "${1#-}" != "$1" ]; do case $1 in -j|--keep) shift 2 ;; *) shift ;; esac; done
     for e in "$@"; do
       r=out/regress/$e/last-t-$$; mkdir -p "$r"; echo log >"$r.log"
+      if [ -n "${REP_TOML:-}" ] && [ ! -f "data/regress/$e.toml" ]; then echo "ERROR   $e   no toml (see $r.log)"; rm -rf "$r"; continue; fi
       if [ "$SIDE$e" = be ]; then echo "ERROR   $e   panicked (see $r.log)"; rm -rf "$r"; continue; fi
       v=o; [ "$SIDE$e" = bx ] && v=o2; echo "$v" >"$r/ours.jsonl"
       case $SIDE$e in al | am) echo '{"site":"f.rs:1"}' ;; bl) echo '{"site":"f.rs:2"}' ;; bm) echo '{"site":"f.rs:9"}' ;; *) false ;; esac >"$r/det-spawns.jsonl" || rm "$r/det-spawns.jsonl"
@@ -177,8 +225,8 @@ case "$1 $2" in
       l=PASS; [ "$SIDE$e" = bf ] && l=FAIL; echo "$l    $e   0/1 differ [1.0s] $r"
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
-  --build-info*) echo "{\"commit\":\"c0$SIDE\",\"dirty\":false}" ;;
-  "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e"; done ;;
+  --build-info*) echo "{\"commit\":\"c0$SIDE\",\"dirty\":false,\"lto\":\"${REP_LTO:-thin}\"}" ;;
+  "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e${RSF_LTO:-}"; done ;;
 esac
 EOF
 printf '#!/usr/bin/env bash\nSIDE=a exec %q "$@"\n' "$d/rep" >"$d/repA"; printf '#!/usr/bin/env bash\nSIDE=b exec %q "$@"\n' "$d/rep" >"$d/repB"
@@ -208,14 +256,59 @@ check "ab-bytes --seed: both run dirs stored" 0 grep -q '^ab-bytes --seed: 2 of 
 check "ab-bytes --seed: no gate lock taken" 0 test ! -e "$d/out/regress/.gate.lock"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab4" "$d/repA" "$d/repB" s >/dev/null 2>&1)
 check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")" = "cached s"
+# the cache hit uses the judge's equivalences: a det-spawns line shift in the same fn and a coverage-only change hit
+(cd "$d" && "$d/repA" regress run l m c >"$d/seed2.log" && PORTTAGS=$d/pt tools/ab-bytes.sh --seed "$d/repA" "$d/seed2.log" >/dev/null 2>&1)
+(cd "$d" && PORTTAGS=$d/pt AB_HELD=1 tools/ab-bytes.sh --out "$d/ab10" "$d/repA" "$d/repB" l m c >/dev/null 2>&1)
+check "ab-bytes: seeded A hits through a det-spawns line shift and a coverage change, not a fn move" 0 \
+  test "$(sort "$d/ab10/summary.txt" | tr '\n' ' ')" = "DIFF m cached c cached l "
+printf '#!/usr/bin/env bash\nREP_LTO=off SIDE=a exec %q "$@"\n' "$d/rep" >"$d/repAoff" && chmod +x "$d/repAoff"
+check "ab-bytes: a full A/B with an lto=off A is refused (it never hits the wave's seed)" 2 \
+  bash -c "cd '$d' && tools/ab-bytes.sh '$d/repAoff' '$d/repB' e{1..13} 2>/dev/null"
+mkdir -p "$d/out/bin/c0a" && printf '#!/bin/sh\n' >"$d/out/bin/c0a/replay" && chmod +x "$d/out/bin/c0a/replay"
+abfull() { (cd "$d" && tools/ab-bytes.sh "$d/repA" "$d/repB" e{1..13} 2>&1 >/dev/null | grep -c 'is not the archive of its commit'); }
+check "ab-bytes: a full A/B whose A differs from its commit's archive is refused" 0 test "$(abfull)" = 1
+cp "$d/repA" "$d/out/bin/c0a/replay"
+check "ab-bytes: … and A = the archive passes that check" 0 test "$(abfull)" = 0
+rm -rf "${d:?}/out/bin"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab5" "$d/repA" "$d/repA" x >/dev/null 2>&1)
 check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat "$d/ab5/summary.txt")" = "cached x" -a -f "$d/out/ab-cache/x/kax.ctl"
+# a wave seeds under RSF_LTO=thin (merge-wave.sh's build env); an agent's A/B without it still hits
+(cd "$d" && "$d/repA" regress run y >"$d/seed2.log" && RSF_LTO=thin tools/ab-bytes.sh --seed "$d/repA" "$d/seed2.log" >/dev/null 2>&1)
+(cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab11" "$d/repA" "$d/repB" y >/dev/null 2>&1)
+check "ab-bytes: a seed taken under RSF_LTO hits an A/B without it" 0 test "$(cat "$d/ab11/summary.txt")" = "cached y"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
 check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
+# queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare
+mv "$d/tools/locked.sh" "$d/locked.sh.ra"
+printf '#!/bin/sh\nshift\nrm -f $GONE\nexec "$@"\n' >"$d/tools/locked.sh"; chmod +x "$d/tools/locked.sh"
+cp "$d/repA" "$d/qA"; cp "$d/repB" "$d/qB"; touch "$d/data/regress/x.toml"
+# the stub gate also retires x (a master merge while queued); the stub replay errors on an entry without a toml
+(cd "$d" && GONE="$d/qA $d/data/regress/x.toml" REP_TOML=1 AB_CACHE=0 tools/ab-bytes.sh --out "$d/ab10" "$d/qA" "$d/qB" x >/dev/null 2>&1)
+check "ab-bytes: an A deleted and an entry retired while queued still run (pinned at queue time)" 0 test "$(cat "$d/ab10/summary.txt")" = "DIFF x"
+check "ab-bytes: ... and the pins go with the compare" 0 test ! -e "$d/ab10/bin" -a ! -e "$d/ab10/tree" -a ! -e "$d/qA"
+check "ab-bytes: an entry with no toml at queue time is refused (2)" 2 bash -c "cd '$d' && tools/ab-bytes.sh --out '$d/ab12' '$d/repA' '$d/repB' nosuch"
+check "ab-bytes: … every bad name listed, nothing pinned, even under --preflight" 0 test \
+  "$(cd "$d" && tools/ab-bytes.sh --preflight --out "$d/ab13" "$d/repA" "$d/repB" e1 6 nosuch 2>&1 >/dev/null)|$(ls "$d/ab13" 2>/dev/null)" = "ab-bytes: no data/regress/<name>.toml for: 6 nosuch|"
+check "ab-bytes: started inside someone's gate hold, refused (2)" 2 bash -c "cd '$d' && RSF_GATE_HELD=1 tools/ab-bytes.sh --out '$d/ab14' '$d/repA' '$d/repB' e1"
+mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
 check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-bytes: regress non-PASS 2: b FAIL f, b ERROR e (all: .*/ab7/{a,b}.regress.txt)' "$d/ab7/report.txt"
 check "ab-bytes: keeps each side's regress verdicts after settling" 0 \
   sh -c 'grep -q "^FAIL  *f " "$1/b.regress.txt" && grep -q "^PASS  *f " "$1/a.regress.txt" && test ! -e "$1/a/f"' _ "$d/ab7"
+
+# wave-cargo: the gate is pending from the build on while tests + clippy run (a stub fixgate records whether it was);
+# a failed test/clippy stage removes it at once, a failed build never sets it
+cp "$wt/tools/wave-cargo.sh" "$d/tools/"
+printf '#!/bin/sh\n[ -n "$WC_BUILD_FAIL" ] && exit 1\n: >"$FIXGATE_BUILT"; sleep 3\n[ -e "$WC_PENDING" ] && echo pending >>"$WC_REC"\nexit ${WC_RC:-0}\n' >"$d/tools/fixgate.sh"
+chmod +x "$d/tools/fixgate.sh"
+wc_run() { : >"$d/wc.rec"; rm -f "$d/wc.pending"; (cd "$d" && env WC_PENDING="$d/wc.pending" WC_REC="$d/wc.rec" "$@" tools/wave-cargo.sh "$d/wc.log" "$d/wc.pending" >"$d/wc.out"); }
+check "wave-cargo: tests pass: exit 0" 0 wc_run
+check "wave-cargo: ... pending while tests ran, and kept for the regress" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)$(grep -c '^built in ' "$d/wc.out")" = "pendingkept1"
+check "wave-cargo: a test/clippy failure fails" 1 wc_run WC_RC=1
+check "wave-cargo: ... the pending gate it had is released at once" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)" = "pending"
+check "wave-cargo: a build failure fails" 1 wc_run WC_BUILD_FAIL=1
+check "wave-cargo: ... and never queued the gate" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)$(cat "$d/wc.out")" = ""
+rm -f "$d/tools/fixgate.sh"
 
 # out-prune: an old runs dir goes, a young one and a held one stay
 mkdir -p "$d/out/area/ab-old-runs/x" "$d/out/area/ab-new-runs" "$d/out/area/ab-held-runs" "$d/out/regress/q-runs"
@@ -253,18 +346,50 @@ git clone -q --bare "$p" "$p.git" && gp remote add origin "$p.git" && gp fetch -
 echo 'pub fn g() {}' >>"$p/crates/rsf-unity/src/lib.rs"; echo 'pub fn g() {}' >>"$p/crates/rsf-farm/src/lib.rs"
 gp add -A && gp commit -q -m two
 check "prepush: a code push without AB-Entries or AB-Skip fails" 1 bash -c "cd '$p' && CARGO_NET_OFFLINE=true tools/prepush.sh --dry"
+{ printf 'two\n\n'; yes 'a long merge message line, past the 64 KB pipe buffer' | head -n 4000; } >"$p.msg"
+gp commit -q --amend -F "$p.msg"
+gp commit -q --allow-empty -m $'skip\n\nAB-Skip: toy'
+check "prepush: a trailer on the tip of a >64 KB log passes (no SIGPIPE under pipefail)" 0 bash -c "cd '$p' && for i in 1 2 3 4 5; do CARGO_NET_OFFLINE=true tools/prepush.sh --dry >/dev/null 2>&1 || exit 1; done"
+gp reset -q --hard HEAD~1
 gp commit -q --amend -m $'two\n\nAB-Skip: toy'
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
 check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
 gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
 check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: none "
 # the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
-printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
+printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
 chmod +x "$p/tools/locked.sh"
 echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Entries: 3 selected, 1 changed: e1'
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >/dev/null 2>&1)
-check "prepush: cargo stage = one locked.sh build hold over the touched set" 0 \
-  grep -qx 'build|-p rsf-farm |remote|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
+  grep -qx 'build|-p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+# fixgate --cargo lints rsf-server's opt-in features only when rsf-server is in the set (stub rcargo + porttags)
+cp "$wt/tools/fixgate.sh" "$p/tools/"
+printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
+mkdir -p "$p/target/sim" "$p/out/fg" && printf '#!/bin/sh\n' >"$p/target/sim/porttags"
+chmod +x "$p/tools/rcargo.sh" "$p/target/sim/porttags"
+fg() { rm -f "$p.fg"; (cd "$p" && FG_REC=$p.fg PKGS="$1" CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg 1 >/dev/null 2>&1); }
+check "fixgate --cargo: rsf-farm alone passes" 0 fg '-p rsf-farm '
+check "fixgate --cargo: rsf-farm alone skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
+check "fixgate --cargo: rsf-farm alone still runs clippy" 0 grep -q '^clippy .*-p rsf-farm --all-targets' "$p.fg"
+fg '-p rsf-farm -p rsf-server '
+check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clippy .*-p rsf-server --features physx,steam' "$p.fg"
+fg ''
+check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
+# check_unseen: entries master added after the branch's AB-Entries commit, filtered by a stub `porttags select` ($SEL)
+printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
+printf '#!/bin/sh\n[ "$1" = select ] && printf "%%s\\n" $SEL\nexit 0\n' >"$p/target/sim/porttags"
+chmod +x "$p/tools/porttags-build.sh"
+gp checkout -q -b up origin/master && mkdir -p "$p/data/regress" && touch "$p/data/regress/new1.toml" "$p/data/regress/new2.toml" &&
+  gp add -A && gp commit -q -m entries && gp push -q origin up:master && gp checkout -q - && gp fetch -q origin && gp merge -q --no-edit origin/master
+mb=$(gp rev-parse origin/master)
+us() { (cd "$p" && SEL="$1" CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>&1); }
+check "prepush check_unseen: a new entry select picks fails" 1 us 'new1 other'
+check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh out/bin/$mb/replay target/sim/replay new1" <(us 'new1 other')
+check "prepush check_unseen: new entries select doesn't pick pass" 0 us other
+check "prepush check_unseen: select ALL names every new entry" 0 grep -q "replay target/sim/replay new1 new2$" <(us ALL)
+gp commit -q --allow-empty -m $'reproved\n\nAB-Entries: 2 selected, 0 changed:'
+check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us ALL
 
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock
@@ -321,6 +446,15 @@ chmod +x "$m/tools/remote-build.sh" "$fb0/cargo"
 rr() { (cd "$m" && PATH=$fb0:$PATH RBUILD_PREFER=remote-only LOCK_REPORT_S=3600 tools/locked.sh build cargo check "$@" 2>/dev/null); }
 check "locked.sh: plain cargo check goes remote" 0 test "$(rr -p x)" = REMOTE
 check "locked.sh: cargo with its own --message-format stays local" 0 test "$(rr -p x --message-format json)" = LOCAL
+# RBUILD_REMOTE_AHEAD=2 (prepush): with the one local slot held, the remote slot only once 2 local waiters are ahead
+lb() { (cd "$m" && env BUILD_SLOTS=1 LOCK_REPORT_S=3600 "$@" 2>/dev/null); }
+slot() { lb LOCK_REMOTE_OK=1 "$@" timeout 4 tools/locked.sh build sh -c 'echo "remote=${RBUILD_SLOT:-0}"'; }
+lb tools/locked.sh build sleep 10 & sleep 0.5
+check "locked.sh: no guard, local slot held: takes the remote slot" 0 test "$(slot)" = remote=1
+check "locked.sh: RBUILD_REMOTE_AHEAD=2, 0 ahead: waits for the local slot" 124 slot RBUILD_REMOTE_AHEAD=2
+lb tools/locked.sh build true & lb tools/locked.sh build true & sleep 1
+check "locked.sh: RBUILD_REMOTE_AHEAD=2, 2 local waiters ahead: takes the remote slot" 0 test "$(slot RBUILD_REMOTE_AHEAD=2)" = remote=1
+wait
 rm -f "$m/tools/remote-build.sh" "$m/out/.rbuild.state"
 
 # disk guard: a fake df reports $DF_FREE GB, or $DF_AFTER once out-prune deleted the old runs dir
