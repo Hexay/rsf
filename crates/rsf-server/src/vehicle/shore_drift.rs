@@ -83,22 +83,24 @@ pub fn load(world: &mut World) {
     }
 }
 
-/// port: BaseBoat.ServerInit's fresh-boat drift invoke: `shoreDriftTimer = 0`,
-/// `InvokeRandomized(CheckDriftToShore, 7200, 120, 12)` (a loaded boat's: lockstep's start table).
+/// port: BaseBoat.ServerInit's drift timer: a fresh boat's `shoreDriftTimer = 0` and
+/// `InvokeRandomized(CheckDriftToShore, 7200, 120, 12)`; under `isLoadingSave`, `BaseBoat.Load`'s
+/// saved `shoreDriftTimerValue` as of now (its invoke: lockstep's start table).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    let zero = crate::determinism::start::time(world);
-    world.entity_mut(e).insert(ShoreDrift { zero });
+    let now = crate::determinism::start::time(world);
+    if world.contains_resource::<crate::stability::LoadingSave>() {
+        let saved = world.get::<Restored>(e).and_then(|r| r.0.base_boat.as_ref()).map_or(0.0, |b| b.shore_drift_timer_value);
+        world.entity_mut(e).insert(ShoreDrift { zero: now - saved });
+        return;
+    }
+    world.entity_mut(e).insert(ShoreDrift { zero: now });
     let s = seconds(world);
     invoke_randomized(world, e, CHECK, s.until as f32, s.between as f32, s.between as f32 * 0.1);
 }
 
 fn timer(world: &World, e: Entity, now: f32) -> f32 {
-    match world.get::<ShoreDrift>(e) {
-        Some(d) => now - d.zero,
-        // BaseBoat.Load: the saved `shoreDriftTimerValue` at time 0
-        None => now + world.get::<Restored>(e).and_then(|r| r.0.base_boat.as_ref()).map_or(0.0, |b| b.shore_drift_timer_value),
-    }
+    world.get::<ShoreDrift>(e).map_or(0.0, |d| now - d.zero)
 }
 
 /// port: BaseBoat.Save — `baseBoat.shoreDriftTimerValue = shoreDriftTimer.PassedSince(cachedTime.Time)`.

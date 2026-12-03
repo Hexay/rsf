@@ -188,7 +188,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     engine::rockets::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let rowboat = info.is("MotorRowboat");
-    let fresh_boat = info.is("BaseBoat") && world.get::<crate::entity::saved::Restored>(e).is_none();
+    let boat = info.is("BaseBoat");
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
         let now = crate::determinism::start::time(world);
@@ -201,7 +201,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             engine::horse::server_init(world, e);
         }
     }
-    if fresh_boat {
+    if boat {
         shore_drift::server_init(world, e);
     }
     if rowboat {
