@@ -66,7 +66,7 @@
     2.83, first_tt 654.09) misses vanilla's first send to conn …220 (vanilla 11.023 ordered; ours
     13.593 unordered): the Show lands after the parent's show, so the child goes later from cache.
 
-## Round 9d (fix-chain5: unpushed, branch fix-chain5 @ 56e3f0f07)
+## Round 9d (fix-chain5: c5c + v2 ahead pin)
 - siege-s7 cause: 28970 was never limited. Vanilla first sends it in its parent's frame (sf 214910);
   the tap lists the child line first, and npcs.rs recorded first sends after the "parent seen"
   filter, so the child's first send was dropped. c5c (d6a2fbca4): record before the filter, keep the
@@ -87,11 +87,11 @@
     where vanilla had it behind).
   - v2 per-join time series (56e3f0f07): L1 173 → 38 (11 better, 1 worse: auto-s12 29182 conn#4 0 → 2,
     one of its 2 sends ordered), orderdist 159202 → 159116 (worse: hunt-s2-tt +10, siege-s7 +36).
-  - Stopped there (not all ≤ base). Next if resumed: why auto-s12's 29182 still goes ordered once with
-    its slot ahead; siege-s7's +36 pairs.
+  - v2 shipped (net gain; auto-s12 and the two orderdist moves known). Next: why auto-s12's 29182
+    still goes ordered once with its slot ahead; siege-s7's +36 pairs.
 
 ## Open (from research/net-handover.md)
-- Held children of a pinned NPC: above (round 9d, unpushed).
+- Held children of a pinned NPC: above (round 9d).
 - First viewer's join frame all ordered (auto-s6 1015/1015 vs vanilla 565/909): fix-chain6.
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: the phase-path update frame; needs a gather-tap
   recapture (net-handover.md § Update-frame gap).
