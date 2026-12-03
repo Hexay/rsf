@@ -216,6 +216,14 @@ check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat 
 check "ab-bytes: a seed taken under RSF_LTO hits an A/B without it" 0 test "$(cat "$d/ab11/summary.txt")" = "cached y"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
 check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
+# queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare
+mv "$d/tools/locked.sh" "$d/locked.sh.ra"
+printf '#!/bin/sh\nshift\nrm -f "$GONE"\nexec "$@"\n' >"$d/tools/locked.sh"; chmod +x "$d/tools/locked.sh"
+cp "$d/repA" "$d/qA"; cp "$d/repB" "$d/qB"
+(cd "$d" && GONE=$d/qA AB_CACHE=0 tools/ab-bytes.sh --out "$d/ab10" "$d/qA" "$d/qB" x >/dev/null 2>&1)
+check "ab-bytes: an A deleted while queued still runs (pinned at queue time)" 0 test "$(cat "$d/ab10/summary.txt")" = "DIFF x"
+check "ab-bytes: ... and the pins go with the compare" 0 test ! -e "$d/ab10/bin" -a ! -e "$d/qA"
+mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
 check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-bytes: regress non-PASS 2: b FAIL f, b ERROR e (all: .*/ab7/{a,b}.regress.txt)' "$d/ab7/report.txt"
 check "ab-bytes: keeps each side's regress verdicts after settling" 0 \
