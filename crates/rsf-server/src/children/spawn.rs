@@ -28,17 +28,19 @@ pub fn spawn_for(world: &mut World, root: Entity) {
     spawn_all(world, root, false);
 }
 
+/// Types whose `ServerInit` spawns their template child (`SpawnIOEnt`). BaseVehicle's seats come from
+/// `Spawn` after `base.Spawn()` (BaseVehicle.cs:820), so after the first snapshot, as [`spawn_for`].
+/// TODO(exact): ElectricOven's SpawnIOEnt (oven_model's `spawn_class` sends its child at once).
+const SERVER_INIT_SPAWNERS: [&str; 3] = ["ComputerStation", "ShutterFrame", "FlagTogglePhotoFrame"];
+
 /// port: BaseNetworkable.Spawn from ServerInit's child spawns on: `root`'s template children and
-/// `first_update` (its `SendNetworkUpdateImmediate` and what follows it). When none of them is nested
-/// in its prefab (all ServerInit's), they spawn first, groupless until the root's group reaches them
-/// (`UpdateNetworkGroup` → `OnNetworkGroupChange`), so the root's first snapshot carries their links
-/// and their own Spawn sends reach no one. Else [`spawn_for`] after `first_update`.
-/// TODO(exact): roots with nested children (vehicles) still spawn their ServerInit children late.
+/// `first_update` (its `SendNetworkUpdateImmediate` and what follows it). For a type whose ServerInit
+/// spawns them they come first, groupless until the root's group reaches them (`UpdateNetworkGroup` →
+/// `OnNetworkGroupChange`), so the root's first snapshot carries their links and their own Spawn sends
+/// reach no one. Else [`spawn_for`] after `first_update`.
 #[crate::probe::hit]
 pub fn spawn_with_first_update(world: &mut World, root: Entity, first_update: impl FnOnce(&mut World)) {
-    let prefab = crate::entity::spawn::template_id(world, root);
-    let defs = prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p));
-    if defs.is_some_and(|d| !d.iter().any(|d| d.embedded && !d.skip)) {
+    if SERVER_INIT_SPAWNERS.iter().any(|t| crate::deployable::ctx::is(world, root, t)) {
         spawn_all(world, root, true);
         first_update(world);
     } else {
