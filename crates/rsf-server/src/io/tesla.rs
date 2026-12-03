@@ -3,19 +3,16 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
-use rsf_physics::{QueryFilter, Volume, v3};
+use rsf_physics::{QueryFilter, Volume};
 
 use super::IoState;
 use crate::entity::bounds::{center_point, position, rotation_of};
 use crate::entity::{NetId, NetIndex};
 use crate::physics::Physics;
 
-/// teslacoil.deployed.prefab's `Server/trigger` SphereCollider (radius 3, at the root), its
-/// TargetTrigger `interestLayers` (Player Server) and `damageEyes` (local y 0.749); client
-/// bundles of 26139947.
+/// teslacoil.deployed.prefab's `Server/trigger` SphereCollider (radius 3, at the root); client
+/// bundles of 26139947. TODO(truth): the targetTrigger record's volume (truth::triggers).
 const TRIGGER_RADIUS: f32 = 3.0;
-const TRIGGER_LAYERS: i32 = 1 << 17;
-const DAMAGE_EYES_Y: f32 = 0.749;
 const ELECTRIC_SHOCK: usize = 20;
 
 fn can_discharge(world: &World, e: Entity) -> bool {
@@ -49,9 +46,11 @@ pub fn poll(world: &mut World) {
 #[crate::probe::port(this = e)]
 pub fn discharge(world: &mut World, e: Entity, id: u64) {
     let (damage, self_frac) = super::with_io(world, |io| rsf_io::tesla::discharge(io, id));
-    let Some(p) = position(world, e) else { return };
-    let eyes = p + rotation_of(world, e).rotate(v3(0.0, DAMAGE_EYES_Y, 0.0));
-    let inside = world.resource::<Physics>().clone().world.overlap_owners_ordered(&Volume::Sphere { center: p, radius: TRIGGER_RADIUS }, &QueryFilter::mask(TRIGGER_LAYERS));
+    let (Some(p), Some(local)) = (position(world, e), crate::deployable::ctx::field_point(world, e, "damageEyes")) else { return };
+    let eyes = p + rotation_of(world, e).rotate(local);
+    let layers = crate::entity::trigger_port::prefab_layers(world, e, "targetTrigger");
+    let sphere = Volume::Sphere { center: p, radius: TRIGGER_RADIUS };
+    let inside = layers.map_or(Vec::new(), |m| world.resource::<Physics>().clone().world.overlap_owners_ordered(&sphere, &QueryFilter::mask(m)));
     let targets: Vec<Entity> = inside.into_iter().filter_map(|o| world.resource::<NetIndex>().0.get(&NetId(o)).copied()).collect();
     for t in targets {
         if world.get::<crate::combat::hurt::Combat>(t).is_none() && world.get::<crate::entity::player::Player>(t).is_none() {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, replay-at, ab-bytes, out-prune, prepush --dry, lock order, gate classes) on a toy
+# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, wave-declared, replay-at, ab-bytes, out-prune, prepush --dry, lock order, gate classes) on a toy
 # repo with stub porttags/locked.sh; no real build, lock or out/ touched (~10 s).
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
@@ -101,6 +101,30 @@ check "ab-needed: new uncovered tag skips" 0 test "$(ab A.New)" = "skip: 1 chang
 check "ab-needed: uncovered tag present at base = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
 check "ab-needed: no tags skips" 0 test "$(ab '')" = "skip: the diff reaches no port fn the replay runs (tests, tooling, other binaries) "
 check "ab-needed: skip exits 3" 3 env STUB=A.New PORTTAGS="$d/pt" bash -c "cd '$d' && tools/ab-needed.sh $cb HEAD"
+touch "$d"/data/regress/t{1,2,3,4,5}.toml
+trip() { (cd "$d" && STUB=A.Old PORTTAGS=$d/pt tools/ab-needed.sh --tripwire 2 "$cb" HEAD 2>/dev/null | tr '\n' ' '); }
+t1=$(trip)
+check "ab-needed --tripwire: the picks, then 2 others" 0 bash -c "[[ '$t1' == 'e1 '* ]] && [ \$(wc -w <<<'$t1') = 3 ] && [[ '$t1' != *' e1 '*' e1'* ]]"
+check "ab-needed --tripwire: same head, same draw" 0 test "$(trip)" = "$t1"
+rm -f "$d"/data/regress/t{1,2,3,4,5}.toml
+
+# wave-declared: be declares e1 (AB-Entries), bs is AB-Skip, bl has no AB trailer (a full A/B's: declares all);
+# the stub select picks e1 for be, can for bs
+for b in be bs bl; do
+  g checkout -q -b "$b" "$cb"; echo "$b" >"$d/$b.txt"; g add "$b.txt"
+  case $b in be) m=$'be\n\nAB-Entries: 3 selected, 1 changed: e1' ;; bs) m=$'bs\n\nAB-Skip: tooling' ;; *) m=bl ;; esac
+  g commit -q -m "$m"
+done
+g checkout -q master
+cp "$wt/tools/wave-declared.sh" "$d/tools/"
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; esac\n' >"$d/pt2"; chmod +x "$d/pt2"
+printf 'changed e1: ours.jsonl\nchanged can: ours.jsonl\nbytes: 2 of 3 entries changed\n' >"$d/bytes.txt"
+wd() { (cd "$d" && PORTTAGS=$d/pt2 tools/wave-declared.sh bytes.txt "$cb" "$@"); }
+check "wave-declared: can moved, only bs's select picks it" 0 test "$(wd - be=be bs=bs | grep '^undeclared')" = "undeclared can bs "
+check "wave-declared: undeclared exits 1" 1 wd - be=be bs=bs
+check "wave-declared: a branch without an AB trailer declares all" 0 wd - be=be bs=bs bl=bl
+printf 'bs\tnew\tx.bin\n' >"$d/inst.tsv"
+check "wave-declared: an installing branch declares all" 0 wd inst.tsv be=be bs=bs
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -228,6 +252,8 @@ gp add -A && gp commit -q -m base
 git clone -q --bare "$p" "$p.git" && gp remote add origin "$p.git" && gp fetch -q origin
 echo 'pub fn g() {}' >>"$p/crates/rsf-unity/src/lib.rs"; echo 'pub fn g() {}' >>"$p/crates/rsf-farm/src/lib.rs"
 gp add -A && gp commit -q -m two
+check "prepush: a code push without AB-Entries or AB-Skip fails" 1 bash -c "cd '$p' && CARGO_NET_OFFLINE=true tools/prepush.sh --dry"
+gp commit -q --amend -m $'two\n\nAB-Skip: toy'
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
 check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
 gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
@@ -235,7 +261,7 @@ check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: n
 # the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
 printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
 chmod +x "$p/tools/locked.sh"
-echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m farm
+echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Entries: 3 selected, 1 changed: e1'
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >/dev/null 2>&1)
 check "prepush: cargo stage = one locked.sh build hold over the touched set" 0 \
   grep -qx 'build|-p rsf-farm |remote|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"

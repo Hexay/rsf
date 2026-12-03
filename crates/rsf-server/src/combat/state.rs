@@ -41,7 +41,7 @@ impl DeathBlow {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Wounding {
     pub duration: f32,
-    /// `lastWoundedStartTime` (`None` = `NegativeInfinity`).
+    /// `lastWoundedStartTime`, on `realtimeSinceStartup` (`None` = `NegativeInfinity`).
     pub started: Option<f32>,
     pub by_fall: bool,
     pub healing_while_crawling: f32,
