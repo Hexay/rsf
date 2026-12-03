@@ -61,6 +61,46 @@ pub fn pins(world: &[Value], spawns: &[Spawn], clocks: &[Rec], origin: f64, uid_
     out
 }
 
+/// The Gen2 animals alive at the window's start yet in no save and no other pin (pop-spawned
+/// before the window, unsaved, never client-seen): each start-mark `gen2_state` row's prefab and
+/// pose, as a boot-time world pin.
+pub fn pre_window(world: &[Value], saved: &HashSet<u64>, clocks: &[Rec], origin: f64, names: &Names) -> Vec<WorldPin> {
+    let known: HashSet<u64> = world.iter().filter_map(|p| p["uid"].as_u64()).collect();
+    let mut mark: HashMap<u64, &Rec> = HashMap::new();
+    for r in clocks.iter().filter(|r| r.clock == "gen2_state" && r.t <= origin && r.mark_pos.is_some()) {
+        if let Some(e) = r.ent {
+            mark.entry(e).and_modify(|m| if r.t > m.t { *m = r }).or_insert(r);
+        }
+    }
+    let mut out: Vec<WorldPin> = mark
+        .into_iter()
+        .filter(|(e, _)| !saved.contains(e) && !known.contains(e))
+        .filter_map(|(uid, r)| {
+            let prefab = r.prefab?;
+            let path = names.get(prefab);
+            // Gen2 scientists write the rows too; ours' monuments spawn them
+            (path.starts_with(AGENTS) && !path.contains("npcplayer")).then_some(())?;
+            Some(WorldPin {
+                uid,
+                prefab,
+                path,
+                pos: floats(r.mark_pos?),
+                rot: floats(r.mark_rot?),
+                at: None,
+                sink: None,
+                sink_group: Vec::new(),
+                unsaved: true,
+                snapshot: String::new(),
+                children: Vec::new(),
+                population: None,
+                group_spawn: false,
+            })
+        })
+        .collect();
+    out.sort_by_key(|p| p.uid);
+    out
+}
+
 /// Adds [`pins`] to the pins' `world`, kept in uid order.
 pub fn merge(world: &mut Vec<Value>, spawns: &[Spawn], clocks: &[Rec], origin: f64, uid_base: u64, names: &Names) {
     let new = pins(world, spawns, clocks, origin, uid_base, names);
@@ -95,5 +135,17 @@ mod tests {
         let p = pins(&world, &spawns, &clocks, 100.0, 450, &names);
         assert_eq!(p.len(), 1, "before origin, seen, not an animal, no entry at spawn, before uid_base: skipped");
         assert_eq!((p[0].uid, p[0].pos, p[0].rot, p[0].at), (501, [1.0, 2.0, 3.0], [0.0, 90.0, 0.0], Some(10.0)));
+    }
+
+    #[test]
+    fn pins_pre_window_animals_at_their_latest_start_mark_pose() {
+        let names = Names::from_pairs([(7, "assets/rust.ai/agents/bear/bear.prefab".into()), (9, "assets/rust.ai/agents/npcplayer/humannpc/scientist.prefab".into())]);
+        let mark = |t: f64, ent: u64, prefab: u32, x: f32| Rec { mark_pos: Some([x, 0.0, 0.0].map(f32::to_bits)), mark_rot: Some([0.0f32; 3].map(f32::to_bits)), prefab: Some(prefab), ..entry(t, ent) };
+        let world = vec![serde_json::json!({"uid": 602})];
+        let saved = HashSet::from([603]);
+        let clocks = [mark(90.0, 601, 7, 1.0), mark(99.0, 601, 7, 2.0), mark(101.0, 601, 7, 3.0), mark(99.0, 602, 7, 0.0), mark(99.0, 603, 7, 0.0), mark(99.0, 604, 9, 0.0), entry(99.0, 605)];
+        let p = pre_window(&world, &saved, &clocks, 100.0, &names);
+        assert_eq!(p.len(), 1, "pinned, saved, a scientist, no mark row: skipped");
+        assert_eq!((p[0].uid, p[0].pos[0], p[0].at, p[0].unsaved), (601, 2.0, None, true), "the latest mark row at or before the origin");
     }
 }

@@ -43,6 +43,7 @@ mod hurt_ex_fields;
 pub mod hurt_ex_tick;
 pub mod trigger_mount;
 mod hurt_pins;
+pub mod hurt_tick;
 mod hurt_volume;
 pub mod keycode;
 pub mod loot;
@@ -291,6 +292,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     mlrs::save::save(world, e, msg);
     vine::save(world, e, msg);
     engine::save(world, e, msg);
+    boat_load::save(world, e, msg);
     balloon_equip::save(world, e, msg);
 }
 

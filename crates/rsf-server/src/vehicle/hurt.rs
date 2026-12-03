@@ -6,14 +6,10 @@
 use bevy_ecs::prelude::*;
 
 use super::hurt_contents::Contents;
+use super::hurt_tick::tick;
 use super::hurt_volume::{collider_on, hosts, hurt_prefab, occupants, speed_gated, triggers};
-use super::track::Track;
-use crate::combat::effects::impact_effect;
-use crate::combat::hit::HitInfo;
-use crate::entity::bounds::rotation_of;
-use crate::entity::{Networkable, Transform};
+use crate::entity::Networkable;
 use crate::sim::SimTime;
-use crate::truth::StringPool;
 use crate::truth::vehicle_parts::HurtTrigger;
 
 /// Per trigger of the entity: the occupants' entry times and the repeating `OnTick`'s next run;
@@ -246,75 +242,4 @@ pub fn in_hurt_trigger(world: &World, player: Entity) -> bool {
     }
     let Some(mut q) = world.try_query::<&HurtState>() else { return false };
     q.iter(world).any(|s| s.0.iter().any(|st| st.entered.contains(player)) || s.1.iter().any(|x| x.hurts(player)))
-}
-
-/// port: TriggerHurtNotChild.IsInterested + the OnTick body for one occupant.
-#[crate::probe::hit]
-fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entered: f32, now: f32) {
-    let mounted_here = world
-        .get::<super::Mounted>(player)
-        .is_some_and(|m| super::vehicle_of(world, m.seat) == Some(host) || m.root == host);
-    let mounted_any = world.get::<super::Mounted>(player).is_some();
-    if (t.has_source && (mounted_here || crate::children::has_entity_in_parents(world, player, host))) || (t.ignore_all_vehicle_mounted && mounted_any) {
-        return;
-    }
-    if t.damage_delay > 0.0 && entered + t.damage_delay > now {
-        return;
-    }
-    // A player stands upright: its up is world up.
-    let y = rsf_physics::v3(0.0, 1.0, 0.0);
-    let up = rotation_of(world, host).mul_native(t.rotation).rotate(y);
-    let player_type = world.get::<crate::entity::player::Player>(player).is_some();
-    let own_up = if player_type { y } else { rotation_of(world, player).rotate(y) };
-    if t.require_up_axis && up.dot(own_up) < 0.0 {
-        return;
-    }
-    let mut amount = t.damage_per_second / t.tick_rate;
-    // `IHurtTriggerUser` (the multiplier, the driver as initiator): ground vehicles and horses
-    // (hunt-12 s30: a standing horse's front trigger hurt for 0).
-    let user = t.has_source && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle") || p.is("RidableHorse"));
-    if t.use_source_multiplier && user {
-        amount *= speed(world, host).abs();
-    }
-    if super::hurt_volume::is_npc(world, player) {
-        amount *= t.npc_multiplier;
-    }
-    let Some(pos) = world.get::<Transform>(player).map(|tf| rsf_physics::Vec3::from(tf.position)) else { return };
-    let at = pos + y;
-    // `item is BasePlayer || item is BaseNpc`: a Gen2 animal (`BaseNPC2`) hits no material.
-    let flesh_hit = player_type || crate::npc::is(world, player) || super::prefab(world, player).is_some_and(|p| p.is("BaseNpc"));
-    let flesh = if flesh_hit { world.resource::<StringPool>().get("Flesh") } else { 0 };
-    let initiator = if user { super::base_vehicle::player_damage_initiator(world, host) } else { None };
-    tracing::debug!(
-        "hurt trigger {} of {:?} on player {:?}: {amount}",
-        t.path,
-        world.get::<Networkable>(host).map(|n| n.id.0),
-        world.get::<Networkable>(player).map(|n| n.id.0)
-    );
-    let mut info = HitInfo::new_damage(Some(initiator.unwrap_or(host)), player, t.damage_type, amount, at, rsf_physics::Vec3::ZERO);
-    info.hit_position_local = rsf_physics::v3(0.0, 1.0, 0.0);
-    info.hit_normal_world = rsf_physics::v3(0.0, 1.0, 0.0);
-    info.hit_material = flesh;
-    crate::melee::on_attacked(world, player, &mut info);
-    if t.hit_impacts && world.get_entity(player).is_ok() {
-        impact_effect(world, &info, None);
-    }
-}
-
-/// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.
-#[crate::probe::hit]
-pub fn speed(world: &World, e: Entity) -> f32 {
-    if let Some(v) = super::track_pins::pinned_speed(world, e) {
-        return v;
-    }
-    #[cfg(feature = "physx")]
-    if let Some(v) = super::car_px::velocity(world, e) {
-        if !super::base_vehicle::is_moving(world, e) {
-            return 0.0;
-        }
-        return v.dot(rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0)));
-    }
-    let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
-    let fwd = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
-    v.dot(fwd)
 }
