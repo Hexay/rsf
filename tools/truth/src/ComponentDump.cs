@@ -81,6 +81,8 @@ namespace Rsf.Truth
                 var rec = Out.Obj();
                 rec["path"] = e.Key;
                 rec["prefabID"] = e.Value;
+                // prefab-space poses are root-local, lossyScales include it: see TRUTH-EXTRACTOR § components.json
+                rec["$rootScale"] = ser.Value(go.transform.localScale);
                 // BaseEntity.bounds is declared on BaseEntity, so entities.json leaves it out.
                 rec["bounds"] = ent != null ? ser.Value(ent.bounds) : null;
                 // BaseEntity.GetImpactEffect's default: the entity's own impact particle (trees).
