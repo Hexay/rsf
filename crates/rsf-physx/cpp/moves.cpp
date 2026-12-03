@@ -32,6 +32,20 @@ void rsfpx_add_velocity_change(RsfWorld* w, uint32_t id, const float* dv) {
     if (PxRigidDynamic* a = body(w, id)) a->addForce(PxVec3(dv[0], dv[1], dv[2]), PxForceMode::eVELOCITY_CHANGE);
 }
 
+void rsfpx_set_velocity(RsfWorld* w, uint32_t id, const float* v, const float* av) {
+    if (PxRigidDynamic* a = body(w, id)) {
+        a->setLinearVelocity(PxVec3(v[0], v[1], v[2]), false);
+        a->setAngularVelocity(PxVec3(av[0], av[1], av[2]), false);
+    }
+}
+
+void rsfpx_add_force_torque(RsfWorld* w, uint32_t id, const float* f, const float* t, uint32_t mode) {
+    if (PxRigidDynamic* a = body(w, id)) {
+        a->addForce(PxVec3(f[0], f[1], f[2]), PxForceMode::Enum(mode));
+        a->addTorque(PxVec3(t[0], t[1], t[2]), PxForceMode::Enum(mode));
+    }
+}
+
 void rsfpx_sleep(RsfWorld* w, uint32_t id) {
     if (PxRigidDynamic* a = body(w, id)) a->putToSleep();
 }

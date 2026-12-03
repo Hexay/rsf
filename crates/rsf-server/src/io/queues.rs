@@ -85,7 +85,7 @@ impl Env for ServerEnv<'_> {
         super::splash::splash(&mut self.world.get(), t, liquid, amount)
     }
 
-    // TODO: WaterResourceLocation's offset (a child transform, not in truth): the pump's origin
+    // WaterPump.WaterResourceLocation is the pump root (fieldposes.json: zero offset)
     fn water_at(&mut self, id: u64) -> Option<String> {
         let p = self.world.get().get::<Transform>(*self.ents.get(&id)?)?.position;
         let item = crate::liquid::water::type_at(&self.world.get(), rsf_physics::v3(p.x, p.y, p.z))?;

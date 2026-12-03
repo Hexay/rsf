@@ -11,7 +11,8 @@ namespace Rsf.Truth
     /// Rigidbody (research/vehicles/car-sim.md § d2). Per collider: path, type, `enabled`, `active` (every GameObject
     /// from the collider's up to, not including, the root active: the stored prefab root is inactive), isTrigger, layer,
     /// the local pose chain below the root, and the shape's parameters (f32 bits): box center/size, sphere
-    /// center/radius, capsule center/radius/height/direction, mesh convex + name. Per prefab also AddMass's inputs:
+    /// center/radius, capsule center/radius/height/direction, mesh convex + name, wheel center/radius/mass/suspension
+    /// (distance, spring, damper, target)/forceAppPointDistance/wheelDampingRate/both friction curves. Per prefab also AddMass's inputs:
     /// `rigidbodyMass` (a chassis), `mass` (a module), `centreOfMass`.
     /// </summary>
     internal static class CarBodyDump
@@ -86,8 +87,28 @@ namespace Rsf.Truth
                     k["convex"] = m.convex;
                     k["mesh"] = m.sharedMesh == null ? null : m.sharedMesh.name;
                     break;
+                case WheelCollider w:
+                    k["center"] = V(w.center);
+                    k["radius"] = H(w.radius);
+                    k["mass"] = H(w.mass);
+                    k["suspensionDistance"] = H(w.suspensionDistance);
+                    k["forceAppPointDistance"] = H(w.forceAppPointDistance);
+                    k["wheelDampingRate"] = H(w.wheelDampingRate);
+                    var sp = w.suspensionSpring;
+                    k["suspensionSpring"] = new SortedDictionary<string, object>(StringComparer.Ordinal)
+                        { ["spring"] = H(sp.spring), ["damper"] = H(sp.damper), ["targetPosition"] = H(sp.targetPosition) };
+                    k["forwardFriction"] = Friction(w.forwardFriction);
+                    k["sidewaysFriction"] = Friction(w.sidewaysFriction);
+                    break;
             }
             return k;
         }
+
+        private static SortedDictionary<string, object> Friction(WheelFrictionCurve f) =>
+            new SortedDictionary<string, object>(StringComparer.Ordinal)
+            {
+                ["extremumSlip"] = H(f.extremumSlip), ["extremumValue"] = H(f.extremumValue),
+                ["asymptoteSlip"] = H(f.asymptoteSlip), ["asymptoteValue"] = H(f.asymptoteValue), ["stiffness"] = H(f.stiffness),
+            };
     }
 }

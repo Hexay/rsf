@@ -69,6 +69,7 @@ namespace Rsf.Truth
                 VehicleDump.Add(ser, go, ent, comps);
                 ParentDump.Add(ser, go, comps);
                 TriggerDump.Add(ser, go, comps);
+                FlagToggleDump.Add(ser, go, comps);
                 var rec = Out.Obj();
                 rec["path"] = e.Key;
                 rec["prefabID"] = e.Value;
