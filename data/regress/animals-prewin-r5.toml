@@ -1,0 +1,34 @@
+note = "5th window of one session of data/repro/animals.txt (tap 9b4ea8187): 59 Gen2 animals pop-spawned before the window, unsaved, never client-seen; their start-mark gen2_state rows carry prefab and pose"
+source = "/srv/agents/work/rustframework/out/botfarm/livestock-multi/r5"
+
+[replay]
+from_mark = "start-5"
+to_mark = "end-5"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "57bb0b9d53a3a85b98cb4466550095c9f9cfa30811439f5277505eacacaf0395"
+"tap.jsonl" = "cdae5559c1266ef420d2fa78499b2c7fe86075a11c05f48ded799204a39f5536"
+"vanilla.log" = "0757b572c47ada01994bb76d157eae214770152dfb99419828df52eb1e6f9ecd"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "b7531dc709efe13a0b51816c4c0e85f9e9e054ffdfd62c7f3ccd8a263b30ccbc"
+"window.end.sav" = "6ef0e4144e7ff63cbccaf3e107912ea7399120fedc20a1976e680e307c439026"
+"window.navmesh" = "f025bebb62b2b10d4241530796acd1b44ec53919650196dc71e01717d7142093"
+"window.sav" = "98bd2408923c7161f10e3ee050d25b1ad999558976b599f0814a0b7aaf8f1f45"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 21
+absent = []
+causes = []
