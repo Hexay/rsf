@@ -16,6 +16,10 @@ check() { # check <case> <want rc> <cmd…>
   out=$("$@" 2>&1); rc=$?
   if [ "$rc" = "$want" ]; then echo "ok   $name"; else echo "FAIL $name: rc $rc want $want: ${out:0:200}"; bad=1; fi
 }
+# a script run directly needs its mode bit in git (bin-archive.sh at 100644 skipped every wave's archive): a shebang
+# means 100755; sourced libs have none. Top level only: a subdir is a crate's, and a mode change there selects it
+noexec() { git -C "$wt" ls-files -s ':(glob)tools/*.sh' | while read -r m _ _ f; do [ "$m" = 100755 ] || [ "$(head -c2 "$wt/$f")" != '#!' ] || echo "$f"; done | grep . && return 1; return 0; }
+check "tools: every tools/*.sh with a shebang is 100755 in git" 0 noexec
 g() { git -C "$d" "$@"; }
 commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
 
@@ -158,8 +162,9 @@ check "replay-at: two shas build concurrently in two slots" 0 test "$(awk '$1 ==
 check "replay-at: same sha builds once" 0 test "$(grep -c '^start' "$STAMPS")" = 2
 check "replay-at: every caller gets the archive" 0 test "$(cat "$d/ra1" "$d/ra2" "$d/ra3" | sort -u | wc -l)" = 2
 check "replay-at: overlap (2nd start before 1st end)" 0 awk '$1 == "start" { s[++n] = $2 } $1 == "end" && !e { e = $2 } END { exit !(s[2] < e) }' "$STAMPS"
-: >"$STAMPS"; ra "$r2" >/dev/null
+: >"$STAMPS"; rm -f "$d/out/bin/$r2/.used"; ra "$r2" >/dev/null
 check "replay-at: archived sha builds nothing" 0 test ! -s "$STAMPS"
+check "replay-at: handing out an archive stamps its .used (bin-prune's grace)" 0 test -e "$d/out/bin/$r2/.used"
 rax() { env "$@" bash -c "$(declare -f ra); d=\$1; ra \$2 >/dev/null" _ "$d" "$r"; }
 echo 'pub fn j() {}' >>"$d/crates/a/src/lib.rs"; r=$(commit r3)
 check "replay-at: a failed build fails" 1 rax RA_FAIL=1
@@ -186,7 +191,30 @@ check "bin-prune: oldest unreferenced go, newest --keep stay" 0 test "$(ls "$d/o
 check "bin-prune: kept a wave head, a process's argv, a hardlink; past --waves not" 0 test \
   "$(grep -c '^kept c11: a head\|^kept c12: named\|^kept c13: hardlinked' "$d/bp.txt")$(grep -c '^prune c1[04]$' "$d/bp.txt")" = 32
 check "bin-prune: deletes logged by rm-out.sh" 0 grep -q "out/bin/c14 " "$d/out/.deletes.log"
-rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13"
+# grace: past --keep, one replay-at just handed out (.used) or one just archived stays; an old one goes
+echo "{\"archived\":$(date +%s)}" >"$d/out/bin/c15/build.json"
+touch "$d/out/bin/c16/.used"; touch -d '3 hours ago' "$d/out/bin/c17/.used"
+# botfarm archive's fractional seconds (a wave pruned 2914c2548 on one, 2026-12-03)
+echo "{\"archived\":$(date +%s).590311}" >"$d/out/bin/c18/build.json"
+(cd "$d" && tools/bin-prune.sh --keep 0 --waves 0 --dry) >"$d/bp.txt" 2>&1
+check "bin-prune: archived or handed out within --grace: kept" 0 test "$(grep -c '^kept c1[568]: archived or handed out' "$d/bp.txt")" = 3
+check "bin-prune: handed out 3 h ago: pruned" 0 grep -qx 'prune c17' "$d/bp.txt"
+check "bin-prune: a fractional stamp parses (no arithmetic error)" 1 grep -q 'arithmetic\|syntax error' "$d/bp.txt"
+echo '{"archived":"soon"}' >"$d/out/bin/c19/build.json"
+(cd "$d" && tools/bin-prune.sh --keep 0 --waves 0 --dry) >"$d/bp.txt" 2>&1
+check "bin-prune: an unparsable stamp keeps the archive" 0 grep -q '^kept c19: ' "$d/bp.txt"
+echo '{"archived":19}' >"$d/out/bin/c19/build.json"
+# bin-archive: its exit says whether out/bin/<commit> exists; a failing prune is not swallowed (merge-wave stops on it)
+cp "$wt/tools/bin-archive.sh" "$d/tools/"
+printf '#!/bin/sh\necho "{\\"commit\\":\\"c99\\",\\"dirty\\":$DIRTY}"\n' >"$d/rep" && chmod +x "$d/rep"
+ba() { (cd "$d" && DIRTY=${1:-false} tools/bin-archive.sh rep); }
+check "bin-archive: a dirty build is not archived (2)" 2 ba true
+check "bin-archive: a clean build is archived (0)" 0 ba
+check "bin-archive: ... as out/bin/<commit>/replay" 0 test -x "$d/out/bin/c99/replay"
+mv "$d/tools/bin-prune.sh" "$d/bin-prune.sh" && printf '#!/bin/sh\nexit 1\n' >"$d/tools/bin-prune.sh" && chmod +x "$d/tools/bin-prune.sh"
+check "bin-archive: a failing prune exits 3" 3 ba
+mv "$d/bin-prune.sh" "$d/tools/bin-prune.sh"
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13" "$d/rep"
 
 # ab-bytes run-dir policy: stub replays; entry s same, x DIFF (B's ours differs), e ERROR on B
 cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -275,6 +303,20 @@ check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-byte
 check "ab-bytes: keeps each side's regress verdicts after settling" 0 \
   sh -c 'grep -q "^FAIL  *f " "$1/b.regress.txt" && grep -q "^PASS  *f " "$1/a.regress.txt" && test ! -e "$1/a/f"' _ "$d/ab7"
 
+# wave-cargo: the gate is pending from the build on while tests + clippy run (a stub fixgate records whether it was);
+# a failed test/clippy stage removes it at once, a failed build never sets it
+cp "$wt/tools/wave-cargo.sh" "$d/tools/"
+printf '#!/bin/sh\n[ -n "$WC_BUILD_FAIL" ] && exit 1\n: >"$FIXGATE_BUILT"; sleep 3\n[ -e "$WC_PENDING" ] && echo pending >>"$WC_REC"\nexit ${WC_RC:-0}\n' >"$d/tools/fixgate.sh"
+chmod +x "$d/tools/fixgate.sh"
+wc_run() { : >"$d/wc.rec"; rm -f "$d/wc.pending"; (cd "$d" && env WC_PENDING="$d/wc.pending" WC_REC="$d/wc.rec" "$@" tools/wave-cargo.sh "$d/wc.log" "$d/wc.pending" >"$d/wc.out"); }
+check "wave-cargo: tests pass: exit 0" 0 wc_run
+check "wave-cargo: ... pending while tests ran, and kept for the regress" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)$(grep -c '^built in ' "$d/wc.out")" = "pendingkept1"
+check "wave-cargo: a test/clippy failure fails" 1 wc_run WC_RC=1
+check "wave-cargo: ... the pending gate it had is released at once" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)" = "pending"
+check "wave-cargo: a build failure fails" 1 wc_run WC_BUILD_FAIL=1
+check "wave-cargo: ... and never queued the gate" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)$(cat "$d/wc.out")" = ""
+rm -f "$d/tools/fixgate.sh"
+
 # out-prune: an old runs dir goes, a young one and a held one stay
 mkdir -p "$d/out/area/ab-old-runs/x" "$d/out/area/ab-new-runs" "$d/out/area/ab-held-runs" "$d/out/regress/q-runs"
 echo z >"$d/out/area/ab-old-runs/x/f"
@@ -322,12 +364,39 @@ check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "
 gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
 check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: none "
 # the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
-printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
+printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
 chmod +x "$p/tools/locked.sh"
 echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Entries: 3 selected, 1 changed: e1'
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >/dev/null 2>&1)
-check "prepush: cargo stage = one locked.sh build hold over the touched set" 0 \
-  grep -qx 'build|-p rsf-farm |remote|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
+  grep -qx 'build|-p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+# fixgate --cargo lints rsf-server's opt-in features only when rsf-server is in the set (stub rcargo + porttags)
+cp "$wt/tools/fixgate.sh" "$p/tools/"
+printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
+mkdir -p "$p/target/sim" "$p/out/fg" && printf '#!/bin/sh\n' >"$p/target/sim/porttags"
+chmod +x "$p/tools/rcargo.sh" "$p/target/sim/porttags"
+fg() { rm -f "$p.fg"; (cd "$p" && FG_REC=$p.fg PKGS="$1" CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg 1 >/dev/null 2>&1); }
+check "fixgate --cargo: rsf-farm alone passes" 0 fg '-p rsf-farm '
+check "fixgate --cargo: rsf-farm alone skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
+check "fixgate --cargo: rsf-farm alone still runs clippy" 0 grep -q '^clippy .*-p rsf-farm --all-targets' "$p.fg"
+fg '-p rsf-farm -p rsf-server '
+check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clippy .*-p rsf-server --features physx,steam' "$p.fg"
+fg ''
+check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
+# check_unseen: entries master added after the branch's AB-Entries commit, filtered by a stub `porttags select` ($SEL)
+printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
+printf '#!/bin/sh\n[ "$1" = select ] && printf "%%s\\n" $SEL\nexit 0\n' >"$p/target/sim/porttags"
+chmod +x "$p/tools/porttags-build.sh"
+gp checkout -q -b up origin/master && mkdir -p "$p/data/regress" && touch "$p/data/regress/new1.toml" "$p/data/regress/new2.toml" &&
+  gp add -A && gp commit -q -m entries && gp push -q origin up:master && gp checkout -q - && gp fetch -q origin && gp merge -q --no-edit origin/master
+mb=$(gp rev-parse origin/master)
+us() { (cd "$p" && SEL="$1" CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>&1); }
+check "prepush check_unseen: a new entry select picks fails" 1 us 'new1 other'
+check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh out/bin/$mb/replay target/sim/replay new1" <(us 'new1 other')
+check "prepush check_unseen: new entries select doesn't pick pass" 0 us other
+check "prepush check_unseen: select ALL names every new entry" 0 grep -q "replay target/sim/replay new1 new2$" <(us ALL)
+gp commit -q --allow-empty -m $'reproved\n\nAB-Entries: 2 selected, 0 changed:'
+check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us ALL
 
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock
@@ -384,6 +453,15 @@ chmod +x "$m/tools/remote-build.sh" "$fb0/cargo"
 rr() { (cd "$m" && PATH=$fb0:$PATH RBUILD_PREFER=remote-only LOCK_REPORT_S=3600 tools/locked.sh build cargo check "$@" 2>/dev/null); }
 check "locked.sh: plain cargo check goes remote" 0 test "$(rr -p x)" = REMOTE
 check "locked.sh: cargo with its own --message-format stays local" 0 test "$(rr -p x --message-format json)" = LOCAL
+# RBUILD_REMOTE_AHEAD=2 (prepush): with the one local slot held, the remote slot only once 2 local waiters are ahead
+lb() { (cd "$m" && env BUILD_SLOTS=1 LOCK_REPORT_S=3600 "$@" 2>/dev/null); }
+slot() { lb LOCK_REMOTE_OK=1 "$@" timeout 4 tools/locked.sh build sh -c 'echo "remote=${RBUILD_SLOT:-0}"'; }
+lb tools/locked.sh build sleep 10 & sleep 0.5
+check "locked.sh: no guard, local slot held: takes the remote slot" 0 test "$(slot)" = remote=1
+check "locked.sh: RBUILD_REMOTE_AHEAD=2, 0 ahead: waits for the local slot" 124 slot RBUILD_REMOTE_AHEAD=2
+lb tools/locked.sh build true & lb tools/locked.sh build true & sleep 1
+check "locked.sh: RBUILD_REMOTE_AHEAD=2, 2 local waiters ahead: takes the remote slot" 0 test "$(slot RBUILD_REMOTE_AHEAD=2)" = remote=1
+wait
 rm -f "$m/tools/remote-build.sh" "$m/out/.rbuild.state"
 
 # disk guard: a fake df reports $DF_FREE GB, or $DF_AFTER once out-prune deleted the old runs dir

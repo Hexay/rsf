@@ -26,6 +26,8 @@ pub struct SafeZone {
     pub max_depth: f32,
     pub max_altitude: f32,
     pub shape: Shape,
+    /// Its monument record's `interestLayers` (monumenttriggers.json, by the dump's `$path`).
+    pub interest_layers: i32,
 }
 
 #[derive(Resource, Debug, Default)]
@@ -66,7 +68,7 @@ fn vec(v: Option<&Value>) -> Option<Vec3> {
     Some(v3(bits(c.first()?)?, bits(c.get(1)?)?, bits(c.get(2)?)?))
 }
 
-fn zone(z: &Value) -> Option<SafeZone> {
+fn zone(z: &Value, interest_layers: i32) -> Option<SafeZone> {
     let center = vec(z.get("center"))?;
     let radius = bits(z.get("radius")?)?;
     let f = |k: &str, d: f32| z.get(k).and_then(bits).unwrap_or(d);
@@ -84,17 +86,29 @@ fn zone(z: &Value) -> Option<SafeZone> {
         max_depth: f("maxDepth", 20.0),
         max_altitude: f("maxAltitude", -1.0),
         shape,
+        interest_layers,
     })
 }
 
-pub fn parse(v: &Value) -> Vec<SafeZone> {
-    v.get("safeZones").and_then(Value::as_array).into_iter().flatten().filter_map(zone).collect()
+/// Fails on a zone whose `$path` names no record in `monuments`.
+pub fn parse(v: &Value, monuments: &crate::truth::triggers::MonumentTriggers) -> Result<Vec<SafeZone>, String> {
+    let mut out = Vec::new();
+    for z in v.get("safeZones").and_then(Value::as_array).into_iter().flatten() {
+        let path = z.get("$path").and_then(Value::as_str).unwrap_or_default();
+        let layers = monuments.record_at(path).ok_or_else(|| format!("safezones: no monumenttriggers.json record for `{path}`"))?.interest_layers;
+        out.extend(zone(z, layers));
+    }
+    Ok(out)
 }
 
 /// The zones of world `size`/`seed` from the truth dir in `cfg.truth`.
 pub fn load_world(world: &mut World, size: u32, seed: u32) {
     let path = world.resource::<crate::config::ServerConfig>().truth.join(format!("safezones.{size}.{seed}.json"));
-    let zones = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()).map(|v| parse(&v)).unwrap_or_default();
+    let Some(v) = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok()) else {
+        world.insert_resource(SafeZones::default());
+        return;
+    };
+    let zones = parse(&v, &world.resource::<crate::truth::Prefabs>().monument_triggers).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     world.insert_resource(SafeZones(zones));
 }
 

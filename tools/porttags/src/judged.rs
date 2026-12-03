@@ -3,7 +3,8 @@
 //! full regress, frames resolved to source files): research/speed/gate-throughput.md § Judge modules.
 //! Guards: judged_tests.rs (no new write site, no new reference from the rest of the replay).
 
-/// The regress parent's scheduling and verdict code (the replay itself is a separate child process), the
+/// The regress parent's scheduling and verdict code (the replay itself is a separate child process, whose
+/// whole input `regress/spawn.rs` builds: that file, `entry.rs` and `flags.rs` stay out), the
 /// world-state and rand differs (`statediff/mod.rs` stays out: its file-name consts name hashed outputs)
 /// and the readable report: run only after the child's last hashed write, or in other subcommands.
 pub const JUDGES: &[&str] = &[
@@ -11,9 +12,11 @@ pub const JUDGES: &[&str] = &[
     "tools/replay/src/regress/cache.rs",
     "tools/replay/src/regress/kicks.rs",
     "tools/replay/src/regress/lease.rs",
+    "tools/replay/src/regress/mod.rs",
     "tools/replay/src/regress/outcome.rs",
     "tools/replay/src/regress/prune.rs",
     "tools/replay/src/regress/rmguard.rs",
+    "tools/replay/src/regress/run.rs",
     "tools/replay/src/regress/sendcount.rs",
     "tools/replay/src/regress/slot.rs",
     "tools/replay/src/report.rs",

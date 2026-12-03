@@ -244,4 +244,12 @@ impl MonumentTriggers {
     pub fn get(&self, prefab_id: u32) -> Option<&MonumentPrefab> {
         self.0.get(&prefab_id)
     }
+
+    /// The record at `<monument prefab path>/<trigger path>` (a world dump's `$path`, e.g.
+    /// SafeZoneDump's). Linear over the prefabs: load-time use only.
+    pub fn record_at(&self, path: &str) -> Option<&TriggerRecord> {
+        let (prefab, trigger) = path.split_once(".prefab/")?;
+        let p = self.0.values().find(|p| p.path.strip_suffix(".prefab") == Some(prefab))?;
+        p.triggers.iter().find(|t| t.path == trigger)
+    }
 }

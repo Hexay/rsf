@@ -65,6 +65,25 @@ check_ab() {
   return 1
 }
 
+entries() { git -C "$root" ls-tree --name-only "$1" data/regress/ | sed -n 's#^data/regress/\(.*\)\.toml$#\1#p' | sort; }
+# Entries added after the newest AB-Entries commit that the branch's diff selects: no trailer covers them, so the
+# wave holds the branch when they move (ai13-herdkick, 2026-12-03, 36 min). A select error counts as ALL.
+check_unseen() {
+  local proof new pick pt mb
+  proof=$(git -C "$root" log -n 1 --format=%H -E --grep='^AB-Entries:' "$1")
+  [ -n "$proof" ] || return 0
+  new=$(comm -13 <(entries "$proof") <(entries HEAD))
+  [ -n "$new" ] || return 0
+  pt=$(cd "$root" && tools/porttags-build.sh) || return 1
+  pick=$(cd "$root" && "$pt" select --base origin/master --head HEAD 2>/dev/null) || pick=ALL
+  [ "$pick" = ALL ] || new=$(comm -12 <(echo "$new") <(sort -u <<<"$pick"))
+  [ -n "$new" ] || return 0
+  mb=$(git -C "$root" merge-base origin/master HEAD)
+  echo "check_ab FAIL: $(echo $new) landed after this branch's A/B ($(git -C "$root" rev-parse --short "$proof")) and its diff selects them. Run, then add its trailer line:"
+  echo "  tools/ab-bytes.sh out/bin/$mb/replay target/sim/replay $(echo $new)"
+  return 1
+}
+
 if [ "${1:-}" = --trailers ]; then check_trailers "$2..$3"; exit; fi
 
 all=0 dry=0 quick=0
@@ -82,6 +101,7 @@ git fetch -q origin master
 git merge-base --is-ancestor origin/master HEAD || echo "warning: origin/master is not merged into HEAD"
 check_trailers origin/master..HEAD || exit 1
 check_ab origin/master..HEAD || exit 1
+check_unseen origin/master..HEAD || exit 1
 
 # The fixgate set (tools/fixgate.sh) plus rsf-vectors: what main's gate builds.
 gate="rsf-server replay rsf-physics porttags rsf-ai rsf-npc rsf-nav rsf-vehicle rsf-plugins rsf-deploy rsf-farm rsf-io rsf-vectors"
@@ -114,9 +134,11 @@ flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)
 echo "packages: ${pk:-none}" | tr '\n' ' '; echo
 [ $dry = 1 ] && exit 0
 t=$(date +%s)
+# local slot first; buildbox only with 2+ local waiters ahead (2026-12-03: remote holds ~2440 s vs ~740 s local)
+export RBUILD_REMOTE_AHEAD=${RBUILD_REMOTE_AHEAD:-2}
 if [ -n "$pk" ] && [ $quick = 1 ]; then
   # a second rcargo in one hold is re-entrant
-  RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
+  LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
     tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1 || exit 12
     tools/rcargo.sh build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
   rc=$?
@@ -126,14 +148,14 @@ if [ -n "$pk" ] && [ $quick = 1 ]; then
     *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
   esac
 elif [ -n "$pk" ]; then
-  # The gate's own cargo stage over $pk in one hold: the first free slot, buildbox's first; RBUILD_JOBS=6 (buildbox cap).
-  PKGS="$flags" RBUILD_JOBS=6 RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
+  # The gate's own cargo stage over $pk in one hold; RBUILD_JOBS=6 (buildbox cap).
+  PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
   echo "prepush PASS"
   exit 0
 else
-  RBUILD_PREFER=remote tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
+  tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
     || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
 fi
 pt=${CARGO_TARGET_DIR:-target}/sim/porttags

@@ -20,7 +20,8 @@
 # build also has REMOTE_SLOTS (default 1, the host's cap: tools/remote-build-host.sh start) on buildbox, through
 # tools/remote-build.sh, while its probe (cached in out/.rbuild.state, 30 s up / 60 s down) passes.
 # Remote slots are overflow, tried after the local ones (RBUILD_PREFER=remote reverses that;
-# RBUILD_PREFER=remote-only waits for a remote slot and goes local only while buildbox is down): a remote
+# RBUILD_PREFER=remote-only waits for a remote slot and goes local only while buildbox is down;
+# RBUILD_REMOTE_AHEAD=N offers the remote slots only with N+ local-lane waiters ahead, or during a merge): a remote
 # build is slower (cold replay 505 s vs 300 s, rsf-server body edit ~200 s vs 45 s; the Xeon E-2136's
 # cores are much slower than the devbox's Ryzen 9700X and an edit rebuild is mostly one serial rustc). Remote-capable: `[nice -n N] cargo build|test|check|clippy|doc …`
 # (executables are copied back to the local target/build dirs), or a caller with LOCK_REMOTE_OK=1
@@ -32,15 +33,16 @@
 # Every call refreshes the 5-min top-level census of out/ (tools/out-census.sh).
 # build/heavy/gate first run tools/disk-guard.sh 15 (prune under 15 GB free; exit 73 under 10 GB, RSF_DISK_OK=1 overrides).
 # Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
-# Queue order, every lock: merge waves (LOCK_PRIO=1), then gate's small class, then everything else; FIFO
-# within a class. Small = a gate hold of 1-12 entries (tools/lock-class.sh): LOCK_ENTRIES=<n> declares it, or
-# it is read off an ab-bytes.sh / `replay regress run|pin` command line, so wrappers need nothing;
-# LOCK_CLASS=small refuses a missing or larger count, LOCK_CLASS=full opts out. Aging: a non-small waiting
-# over LOCK_AGE_S (default 3600) ranks with the smalls by request time, so later smalls can't pass it (60 min
+# Queue order, every lock: merge waves (LOCK_PRIO=1), then gate's small and med classes, then everything else; FIFO
+# within a class. Small = a gate hold of 1-12 entries, med 13-100 (tools/lock-class.sh; med: 13-71-entry targeted
+# A/Bs waited 5769 s mean behind full ones, 2026-12-03): LOCK_ENTRIES=<n> declares it, or it is read off an
+# ab-bytes.sh / `replay regress run|pin` / `task regress --` command line, so wrappers need nothing;
+# LOCK_CLASS=small refuses a missing or larger count, LOCK_CLASS=full opts out. Aging: a full waiting
+# over LOCK_AGE_S (default 3600) ranks with small/med by request time, so later ones can't pass it (60 min
 # kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full delay stayed
 # +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
 # Small lane: gate has a second slot, out/regress/.gate-small.lock, for small ab-bytes.sh/det-twice.sh/`replay regress
-# run|pin` holds only (not waves, full holds or other small commands), at most 3 replays (LOCK_GATE_JMAX=3, a
+# run|pin`/`task regress --` holds only (not waves, med or full holds, or other small commands), at most 3 replays (LOCK_GATE_JMAX=3, a
 # regress run's -j capped: tools/lock-class.sh lane2_cmd; logged `[lane2]`). Small
 # holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md).
 # Remote lane: gate's out/regress/.gate-remote.lock runs a full ab-bytes.sh hold on buildbox (tools/remote-gate.sh)
@@ -69,7 +71,7 @@ case ${1:-} in
 esac
 name=$1; shift
 # Merges first (LOCK_PRIO=1 scripts). A live out/regress/.merge-building.<pid> (the merge is
-# building) makes build requests wait; .merge-pending.<pid> (merge-wave: from its regress on) makes gate requests
+# building) makes build requests wait; .merge-pending.<pid> (merge-wave: once built, tools/wave-cargo.sh) makes gate requests
 # wait and limits build requests to the first slot. A waiter that wins a lock anyway hands it back
 # (exit 75) and waits again.
 merging() {
@@ -196,15 +198,16 @@ t0=$(date +%s)
 # out/.locks.log: a `got` line when the slot is taken (`got <name> <t0> locker=<this pid> <got> flock=<pid> pid=<cmd pid>
 # <tree> <cmd>`: an unlogged holder, 2026-11-27's pid 1285734, stays nameable), then one line per finished hold
 # (`<name> <t0> <got> <end> rc=N <tree> <cmd>`): requested, acquired, released (epoch s); or, never acquired,
-# `left <name> <t0> <end> waited=<s> <tree> <cmd>`. A small gate hold's <cmd> starts `[small <n>] `.
+# `left <name> <t0> <end> waited=<s> <tree> <cmd>`. A gate hold's <cmd> starts with its class: `[small|med|full <n>] `,
+# `[full] ` (count unknown or the whole set) or `[wave] `.
 ll=$base/out/.locks.log
 tree=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 # Ticket queue instead of one blocking flock per slot: a blocking flock waits on the slot it picked
-# even after another frees. Ticket = <class>.<ns>.<pid> (0 wave, 1 small, 2 rest); dead pids' tickets are dropped.
+# even after another frees. Ticket = <class>.<ns>.<pid> (0 wave, 1 small or med, 2 rest); dead pids' tickets are dropped.
 cls=full ctag=
 if [ "$name" = gate ]; then
   . "$root/tools/lock-class.sh" && cls=$(gate_class "$@") || exit 2
-  [ "${cls%% *}" = small ] && ctag="[$cls] "
+  ctag="[$cls] "
   # a wrapped ab-bytes.sh refuses its binaries now, not after the queue (2026-12-02: an lto=off B waited 1 h first)
   bare "$@"
   case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh)
@@ -216,10 +219,10 @@ if [ "$name" = gate ]; then
 fi
 unset LOCK_CLASS LOCK_ENTRIES
 prio=2
-[ -n "$ctag" ] && prio=1
-[ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=
+case ${cls%% *} in small | med) prio=1 ;; esac
+[ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
-[ $prio = 1 ] && small_lane "$@" && lane2=${xlocks[0]:-}
+[ $prio = 1 ] && [ "${cls%% *}" = small ] && small_lane "$@" && lane2=${xlocks[0]:-}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
   touch "${rall[0]}" || exit 2
@@ -246,18 +249,20 @@ trap 'exit 130' INT
 trap 'exit 129' HUP
 # A ticket's content is its lane: local, remote (remote-only while buildbox is up) or both; empty
 # (just written, or an older locked.sh) counts in both lanes. Rank: class, then request time (aging: header).
-lane_head() {
-  local f b k best= bk= LC_ALL=C other=$([ "$1" = local ] && echo remote || echo local) old=$((($(date +%s) - ${LOCK_AGE_S:-3600}) * 1000000000))
+lane_tickets() {
+  local f b k LC_ALL=C other=$([ "$1" = local ] && echo remote || echo local) old=$((($(date +%s) - ${LOCK_AGE_S:-3600}) * 1000000000))
   for f in "$queue"/*; do
     [ -e "$f" ] || continue
     kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
     [ "$(cat "$f" 2>/dev/null)" = "$other" ] && continue
     b=${f##*/} k=${f##*/}
     case $b in 2.*) b=${b#2.}; [ "${b%%.*}" -lt "$old" ] && k=1.$b ;; esac
-    if [ -z "$best" ] || [[ $k < $bk ]]; then best=$f bk=$k; fi
-  done
-  echo "$best"
+    echo "$k $f"
+  done | LC_ALL=C sort | cut -d' ' -f2-
 }
+lane_head() { lane_tickets "$1" | head -n 1; }
+# waiters ranked before ours in lane $1
+lane_ahead() { lane_tickets "$1" | awk -v t="$ticket" '$0 == t { print NR - 1; f = 1; exit } END { if (!f) print 0 }'; }
 # the oldest live lane2 taker's ticket: the small lane's head
 small_head() {
   local f LC_ALL=C
@@ -313,7 +318,8 @@ while [ -z "$got" ]; do
   # the small lane first, leaving the main slot to the full holds behind
   [ -n "$lane2" ] && [ -z "$yielding" ] && [ "$(small_head)" = "$ticket" ] && slots=("$lane2" "${slots[@]}")
   # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
-  if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; }; then
+  if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; } &&
+    { [ "${RBUILD_REMOTE_AHEAD:-0}" -le 0 ] || [ -n "$yielding" ] || [ "$(lane_ahead local)" -ge "$RBUILD_REMOTE_AHEAD" ]; }; then
     case ${RBUILD_PREFER:-local} in
       remote-only) slots=("${rlocks[@]}") ;;
       remote) slots=("${rlocks[@]}" "${slots[@]}") ;;
