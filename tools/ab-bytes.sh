@@ -116,12 +116,22 @@ if [ -z "${AB_HELD:-}" ]; then
     fi
   fi
   [ -n "$preflight" ] && exit 0
-  AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
+  # pinned while queued: out/bin's pruner deleted a waiting A/B's A (fix-subsorder, 2026-12-03)
+  export AB_OUT=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
+  pin=$AB_OUT/bin
+  mkdir -p "$pin" || exit 2
+  for s in a b; do
+    x=${!s}
+    ln -f "$x" "$pin/$s" 2>/dev/null || cp --reflink=auto "$x" "$pin/$s" || exit 2
+  done
+  AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
 fi
 [ -n "$preflight" ] && exit 0
 cache=out/ab-cache
 keep=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
 mkdir -p "$keep" || exit 2
+# the queue-time pins go with the compare (a remote one's too)
+trap 'rm_out "$keep/bin" >/dev/null' EXIT
 # full_rec: the record the one-per-HEAD check above reads
 full_rec() { if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi; }
 # locked.sh's remote gate slot: the whole A/B on buildbox; 74 = never started there, locked.sh queues it again
@@ -138,7 +148,7 @@ teepid=$!
 # other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs)
 export RSF_REGRESS_LEASE=$$
 release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
-trap 'release; rm -rf "$log"' EXIT
+trap 'release; rm -rf "$log"; rm_out "$keep/bin" >/dev/null' EXIT
 # --trial-truth: B replays on installed truth + the staged files, overlaid only now, inside the hold (tools/truth-trial.sh)
 if [ -n "${AB_TRIAL_TRUTH:-}" ]; then
   t=$(tools/truth-trial.sh "$AB_TRIAL_TRUTH" "$log/trial") || exit 2
