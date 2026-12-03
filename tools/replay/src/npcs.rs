@@ -45,6 +45,8 @@ pub struct Npc {
     pub snaps: Vec<Snap>,
     /// A child's first vanilla send, when in a later send frame than its parent's (taps with sf/stt
     /// only): limited till then (limitNetworking until `PlayerInventory.UpdatedVisibleHolsteredItems`).
+    /// limitNetworking is one flag for every connection, so the first send on any connection ends it;
+    /// a conn's own later first send is its join/queue timing, not the flag (clocks5-hunt-s3-tt 29155).
     /// TODO(exact): a tap without sf/stt (each child's and parent's first-send frame) keeps it shown with its parent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first: Option<f64>,
@@ -128,8 +130,8 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
     let mut destroys: HashMap<u64, Vec<f64>> = HashMap::new();
     // Poses/RPCs any viewer still got: a destroy before one is that viewer's leave, not a hide.
     let mut heard: HashMap<u64, Vec<f64>> = HashMap::new();
-    // Each one's first send per connection: (time, send frame `Time.time`).
-    let mut first_sent: HashMap<(u64, u64), (f64, Option<f32>)> = HashMap::new();
+    // Each one's first send on any connection: (time, send frame `Time.time`).
+    let mut first_sent: HashMap<u64, (f64, Option<f32>)> = HashMap::new();
     let mut echoes = Echoes::new();
     let users = capdiff::session::users(&plan.session.packets);
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
@@ -144,6 +146,8 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                 if saved.contains(&uid) {
                     continue;
                 }
+                // Before the filter: a frame's tap can list a child ahead of its parent (siege-s7 28970).
+                first_sent.entry(uid).or_insert((p.t, p.send_time));
                 let parent = e.parent.as_deref().map_or(0, |p| p.uid.0);
                 let root = is_npc(&names.get(n.prefab_id), e);
                 // Any depth: a held gun's mods (flashlight, lasersight) hang off the gun.
@@ -151,7 +155,6 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                     continue;
                 }
                 let s = state(e);
-                first_sent.entry((uid, p.conn)).or_insert((p.t, p.send_time));
                 let a = out.entry(uid).or_insert_with(|| Npc { uid, prefab: n.prefab_id, parent, snapshot: hex(&e.to_bytes().unwrap_or_default()), ..Default::default() });
                 let changed = last_state.get(&uid).is_some_and(|l| *l != s);
                 last_state.insert(uid, s);
@@ -226,16 +229,10 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
         }
     }
     for a in npcs.iter_mut().filter(|a| a.parent != 0) {
-        // Per connection: a child sent in its parent's join frame there was shown (siege-s7 28970).
-        // Gotcha: by send frame only; the tap's order puts a child sent in its parent's frame after it.
-        let later = first_sent.iter()
-            .filter(|((uid, _), _)| *uid == a.uid)
-            .filter_map(|(&(_, conn), &(t, tt))| {
-                let &(_, ptt) = first_sent.get(&(a.parent, conn))?;
-                matches!((tt, ptt), (Some(f), Some(pf)) if f > pf).then_some((t, tt))
-            })
-            .min_by(|x, y| x.0.total_cmp(&y.0));
-        if let Some((t, tt)) = later.filter(|&(t, _)| in_life(t)) {
+        let (Some(&(t, tt)), Some(&(_, ptt))) = (first_sent.get(&a.uid), first_sent.get(&a.parent)) else { continue };
+        // Gotcha: by send frame only; the tap orders one frame's child and parent either way.
+        let later = matches!((tt, ptt), (Some(f), Some(pf)) if f > pf);
+        if later && in_life(t) {
             a.first = Some(t - t0);
             a.first_tt = tt;
         }
