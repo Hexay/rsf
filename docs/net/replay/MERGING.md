@@ -62,8 +62,9 @@ A green wave with changed entries then checks them against what its branches dec
   picks it or says ALL. Those entries rerun once `--fresh` (`declared-rerun.txt`); an entry whose rerun
   doesn't repeat its bytes is nondeterminism, not a branch's, and blames nobody.
 - `WAVE FAIL <b> bytes: moved <entries>, which it didn't declare` holds each suspect; the rest retry (§ Retries).
-  An undeclared move with no suspect (`-`) holds nobody; it lands and shows in the stamp. Read the run dirs
-  with `statediff --ab`.
+  An undeclared move with no suspect (`-`) is a select miss: it lands, prints `WAVE WARN select-miss <entries>`
+  (merge-batch echoes it after VERIFIED) and appends to `out/merge-wave/select-miss.log`, which
+  `tools/select-audit.sh` lists. Read the run dirs with `statediff --ab`.
 
 ### Truth installs (`tools/truth-install.sh`)
 

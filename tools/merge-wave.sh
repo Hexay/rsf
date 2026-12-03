@@ -120,6 +120,9 @@ undeclared() {
   done
   [ ${#moved[@]} -gt 0 ] || return 0
   stamp "undeclared byte moves (rerun repeats them): ${moved[*]}"
+  # no branch's select picks it: a select miss (tools/select-audit.sh lists the log)
+  local miss; miss=$(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] && $3 == "-" { print $2 }' <(printf '%s\n' "${moved[@]}") "$log/declared.txt" | paste -sd' ')
+  [ -n "$miss" ] && { echo "WAVE WARN select-miss $miss"; echo "${log##*/} ${base:0:9}..$(git rev-parse --short=9 HEAD) $miss" >>out/merge-wave/select-miss.log; }
   while read -r b es; do
     blamed+=("$b"); echo "WAVE FAIL $b bytes: moved $es, which it didn't declare (AB-Entries; $log/declared.txt)"
   done < <(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] { for (i = 3; i <= NF; i++) if ($i != "-") s[$i] = s[$i] " " $2 }
