@@ -55,6 +55,8 @@ fn missing_trigger_record_fails_the_load() {
 #[test]
 fn missing_root_scale_fails_the_load() {
     let mut prefabs = Prefabs::new([PrefabInfo { id: 7, ..Default::default() }]);
-    let err = apply(r#"{"prefabs":[{"prefabID":7,"components":[]}]}"#, &mut prefabs).unwrap_err().to_string();
-    assert!(err.contains("prefab 7 has no $rootScale"), "{err}");
+    apply(r#"{"prefabs":[{"prefabID":7,"components":[]}]}"#, &mut prefabs).unwrap();
+    let j = r#"{"prefabs":[{"prefabID":7,"components":[{"$type":"TriggerHurtEx","$path":"damage","$interestLayers":1,"$colliders":[]}]}]}"#;
+    let err = apply(j, &mut prefabs).unwrap_err().to_string();
+    assert!(err.contains("prefab 7 has triggers but no $rootScale"), "{err}");
 }
