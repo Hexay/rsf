@@ -25,7 +25,7 @@ max_differ = 57
 max_unmapped = 20
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 571
+max_state_diffs = 574
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -378,4 +378,5 @@ accepted = [
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand extra destroy catapult.ammo_storage @ -: -; cause back: ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (fleshbloodimpact now labelled player hurt; differ 77->75) [fix-metab] — let through: cause back: ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "exact probed NPC hit amounts (DirectionalDamage is whole hp): players live/die as vanilla's, more calls pair; causes shift — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]; cause back: ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "state≠ up from pairing: missing/extra 11/13→7/11; squirrel 34324 at 6.428 s (vanilla InitEntityLinks 6.4288) [fix-subs6] — let through: state≠ 574>571",
 ]

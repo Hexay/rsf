@@ -136,6 +136,7 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
     shape->setContactOffset(s.contact_offset);
     shape->setRestOffset(s.rest_offset);
     shape->setSimulationFilterData(PxFilterData(s.layer, s.ignores, 0, 0));
+    shape->setQueryFilterData(PxFilterData(s.layer, 0, 0, 0));
     return shape;
 }
 

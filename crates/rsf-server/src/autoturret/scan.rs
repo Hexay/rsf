@@ -216,11 +216,13 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
     {
         set_target(world, e, b, None);
     }
-    let overlap = trigger_contents(world, e, sight_range(world, e), &mut b.contents);
-    let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &b.inside, &mut b.refused, overlap);
-    let entered: Vec<Entity> = inside.iter().copied().filter(|t| !b.inside.contains(t)).collect();
-    on_entered(world, e, b, &entered);
-    b.inside = inside;
+    // a null targetTrigger: no trigger, so no OnEntityEnterTrigger and nothing inside
+    if let Some(overlap) = trigger_contents(world, e, sight_range(world, e), &mut b.contents) {
+        let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &b.inside, &mut b.refused, overlap);
+        let entered: Vec<Entity> = inside.iter().copied().filter(|t| !b.inside.contains(t)).collect();
+        on_entered(world, e, b, &entered);
+        b.inside = inside;
+    }
     if has_interference(world, e) {
         if has_target(world, b) {
             set_target(world, e, b, None);
