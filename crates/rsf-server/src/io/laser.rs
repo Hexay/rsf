@@ -1,7 +1,7 @@
-//! LaserDetector's beam: the trigger box along it and `CanSee` for rsf-io's VisibilityCheck.
+//! LaserDetector's `CanSee` for rsf-io's VisibilityCheck (its beam trigger: `io::detector`).
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{Obb, Vec3, Volume, v3};
+use rsf_physics::{Vec3, v3};
 
 use super::detector::DetectorTriggers;
 use crate::entity::bounds::{position, rotation_of};
@@ -9,21 +9,8 @@ use crate::entity::{NetId, NetIndex, Networkable};
 use crate::math::unity;
 use crate::physics::Physics;
 
-/// laserdetector.prefab's `trigger (1)` (local x -0.031) BoxCollider (centre 0.027, 0, 6; size
-/// 0.12 × 0.12 × 12); client bundles of 26139947.
-const TRIGGER_CENTER: [f32; 3] = [-0.004, 0.0, 6.0];
-const TRIGGER_HALF: [f32; 3] = [0.06, 0.06, 6.0];
 /// `TraceAll`'s layers, `| myTrigger.InterestLayers`.
 const TRACE_LAYERS: i32 = 0x48A1_2101;
-
-/// The beam's trigger volume.
-pub fn trigger(world: &World, e: Entity) -> Option<Volume> {
-    let p = position(world, e)?;
-    let rotation = rotation_of(world, e);
-    let c = v3(TRIGGER_CENTER[0], TRIGGER_CENTER[1], TRIGGER_CENTER[2]);
-    let half = v3(TRIGGER_HALF[0], TRIGGER_HALF[1], TRIGGER_HALF[2]);
-    Some(Volume::Box(Obb { center: p + rotation.rotate(c), rotation, half }))
-}
 
 /// `GamePhysics.TraceAll` ignoring the detector: each hit's entity, nearest first.
 fn trace(world: &World, e: Entity, me: u64, from: Vec3, dir: Vec3, radius: f32, len: f32) -> Vec<Option<Entity>> {
