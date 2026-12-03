@@ -645,7 +645,10 @@ Vanilla's dropped items, bags and corpses are PhysX rigidbodies; ours are `item_
 - The staging boot uploads the map to Facepunch's map cache, as every vanilla boot does.
 - WheelCollider grounding: the attack heli's wheels go ungrounded ~18 frames after its driver
   leaves (no `Reserved7`), so vanilla's `SetDefaultInputState` sets throttle −1; ours stays
-  grounded (`task vehicles4:world`, `ah.engines` h= first field from f658). Waits on the PhysX link.
+  grounded (`task vehicles4:world`, `ah.engines` h= first field from f658). The pedal bike's
+  `CarPhysics.IsGrounded` drops for ~6 frames mid-sprint, ending `IsSprinting` (`Reserved9`);
+  ours' bikes are always grounded (`task vehicles2:world`, `pb.flags`/`pb.engines` k= from f242).
+  Both wait on the PhysX link.
 - Linecast hit points: MLRS `TrueHitPos` (`Ballistics.TryGetPhysicsProjectileHitPos`'s
   `hitInfo.point`) is 1 ulp off in y and z (`task mlrs:world`, `ml.pendingFuel` m= fields 5–6).
   Waits on the PhysX link.
