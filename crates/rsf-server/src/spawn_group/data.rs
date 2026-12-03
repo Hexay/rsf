@@ -68,6 +68,8 @@ pub struct Group {
     pub reset_behavior: String,
     /// NPCSpawner / JunkPileWaterSpawner `attachToParent` (always its dwelling's root).
     pub attach_to_parent: bool,
+    /// NPCSpawner.AdditionalLOSBlockingLayer (0: none).
+    pub los_blocking_layer: i32,
 }
 
 impl Group {
@@ -218,6 +220,7 @@ pub(crate) fn group(v: &Value, pool: &StringPool) -> Group {
         handler_index: handler_index(v),
         reset_behavior: v.get("resetBehavior").and_then(Value::as_str).unwrap_or("Default").to_owned(),
         attach_to_parent: v.get("attachToParent").and_then(Value::as_str).is_some_and(|a| !a.is_empty()),
+        los_blocking_layer: i(v, "AdditionalLOSBlockingLayer"),
     }
 }
 

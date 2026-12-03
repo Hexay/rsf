@@ -11,7 +11,7 @@ use crate::entity::bounds::{center_point, eyes_position, world_eye_position};
 use crate::entity::guards::visible_specific_layers;
 use crate::entity::{Networkable, Transform};
 
-/// `HumanNPC.CanSeeTarget`'s mask (`AdditionalLosBlockingLayer` 0).
+/// `HumanNPC.CanSeeTarget`'s mask; an `AdditionalLosBlockingLayer` adds its layer.
 const SEE_MASK: i32 = 1_218_519_041;
 const HUMAN_NPCS: [&str; 1] = ["HumanNPC"];
 
@@ -138,7 +138,11 @@ impl Live<'_> {
         let from = world_eye_position(self.w, me) + o;
         let feet = self.w.get::<Transform>(t).map_or(from, |tf| tf.position.into());
         let points = [center_point(self.w, t), feet, eyes_position(self.w, t)];
-        points.iter().any(|&p| visible_specific_layers(self.w, t, from, p, SEE_MASK)) && points.iter().any(|&p| visible_specific_layers(self.w, me, p, from, SEE_MASK))
+        let mask = match crate::spawn_group::members::los_blocking_layer(self.w, me) {
+            0 => SEE_MASK,
+            l => SEE_MASK | 1 << l,
+        };
+        points.iter().any(|&p| visible_specific_layers(self.w, t, from, p, mask)) && points.iter().any(|&p| visible_specific_layers(self.w, me, p, from, mask))
     }
 }
 
