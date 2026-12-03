@@ -2,11 +2,11 @@
 //! fields, whether each is on, and its colliders in world space. See [`super::hurt_ex`].
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{Obb, Quat, Vec3, Volume, v3};
+use rsf_physics::{Vec3, Volume};
 use serde_json::Value;
 
 use crate::entity::Networkable;
-use crate::entity::bounds::{position, rotation_of};
+use crate::entity::trigger_frame::trigger_frame;
 use crate::truth::Prefabs;
 use crate::truth::triggers::{Shape, TriggerRecord};
 
@@ -78,18 +78,8 @@ pub(super) fn hurt_ex(world: &World, host: Entity, r: &TriggerRecord) -> HurtEx 
         timer: damage(&r.raw, "Timer"),
         on_move: damage(&r.raw, "Move"),
         leave: damage(&r.raw, "Leave"),
-        at: trigger_position(world, host, r),
+        at: r.world_position(&trigger_frame(world, host)),
     }
-}
-
-/// The trigger GameObject's world position. TODO(exact): until truthdata4 dumps `$position`, the
-/// first collider's centre (a cactus's effect sits ~0.2 m off vanilla's).
-pub(super) fn trigger_position(world: &World, host: Entity, r: &TriggerRecord) -> Vec3 {
-    let local = r.position.unwrap_or_else(|| match r.colliders.first() {
-        Some(Shape::Box { center, .. } | Shape::Sphere { center, .. } | Shape::Capsule { center, .. }) => *center,
-        None => Vec3::ZERO,
-    });
-    position(world, host).unwrap_or_default() + rotation_of(world, host).rotate(local)
 }
 
 /// Whether the record's GameObject is active now. TODO(exact): fires' `enabled/` child follows
@@ -108,22 +98,7 @@ pub(super) fn reach(r: &TriggerRecord) -> f32 {
     r.colliders.iter().map(one).fold(0.0, f32::max)
 }
 
-fn volume(pos: Vec3, rot: Quat, s: &Shape) -> Volume {
-    match *s {
-        Shape::Box { center, rotation, size } => Volume::Box(Obb { center: pos + rot.rotate(center), rotation: rot.mul_native(rotation), half: size * 0.5 }),
-        Shape::Sphere { center, radius } => Volume::Sphere { center: pos + rot.rotate(center), radius },
-        Shape::Capsule { center, rotation, radius, height, direction } => {
-            let axis = [v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)][usize::from(direction.min(2))];
-            let dir = rot.mul_native(rotation).rotate(axis);
-            let (c, h) = (pos + rot.rotate(center), (height * 0.5 - radius).max(0.0));
-            Volume::Capsule { a: c - dir * h, b: c + dir * h, radius }
-        }
-    }
-}
-
 /// The record's colliders at the host's pose.
 pub(super) fn volumes(world: &World, host: Entity, r: &TriggerRecord) -> Vec<Volume> {
-    let pos = position(world, host).unwrap_or_default();
-    let rot = rotation_of(world, host);
-    r.colliders.iter().map(|s| volume(pos, rot, s)).collect()
+    r.world_volumes(&trigger_frame(world, host))
 }
