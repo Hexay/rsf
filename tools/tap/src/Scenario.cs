@@ -100,6 +100,7 @@ namespace Rsf.Tap
             ScenarioParse.Register(add, Cmd);
             ScenarioTalk.Register(add, Cmd);
             ScenarioPhys.Register(add, Cmd);
+            ScenarioPlayers.Register(add, Cmd);
         }
 
         /// The player's userID into the turret's `authorizedPlayers` (AddSelfAuthorize without
@@ -262,6 +263,7 @@ namespace Rsf.Tap
             if (t == typeof(Item)) return FindItem(s);
             // UpdateActiveItem's argument: the item's uid
             if (t == typeof(ItemId)) return FindItem(s)?.uid ?? default(ItemId);
+            if (t == typeof(HitInfo) && s == "null") return null;
             if (t == typeof(BaseEntity.RPCMessage)) return ScenarioRpcBody.Message(s);
             if (t == typeof(Vector3))
             {

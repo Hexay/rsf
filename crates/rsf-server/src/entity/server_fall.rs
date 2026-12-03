@@ -27,6 +27,13 @@ pub struct Fall {
     next: f32,
 }
 
+impl Fall {
+    /// `lastFallTime`.
+    pub fn last(&self) -> f32 {
+        self.last
+    }
+}
+
 /// port: BasePlayer.SetServerFall — on: the flag and the invoke (first run this step), falling
 /// at `estimatedVelocity.y`; off: both cancelled.
 #[crate::probe::hit]

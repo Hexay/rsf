@@ -43,6 +43,17 @@ pub fn project_on_plane(v: Vec3, normal: Vec3) -> Vec3 {
     v3(p(v.x, normal.x), p(v.y, normal.y), p(v.z, normal.z))
 }
 
+/// port: Vector3.Project — zero for a normal below `Mathf.Epsilon` squared length.
+pub fn project(v: Vec3, normal: Vec3) -> Vec3 {
+    let sq = dot_v(normal, normal);
+    if sq < mathf::EPSILON {
+        return v3(0.0, 0.0, 0.0);
+    }
+    let d = dot_v(v, normal);
+    let p = |n: f32| (wide(n) * wide(d) / wide(sq)) as f32;
+    v3(p(normal.x), p(normal.y), p(normal.z))
+}
+
 /// port: Vector3.SmoothDamp(Vector3,Vector3,ref Vector3,float,float,float) — `vel` = `ref currentVelocity`.
 pub fn smooth_damp_v(current: Vec3, target: Vec3, vel: &mut Vec3, smooth_time: f32, max_speed: f32, dt: f32) -> Vec3 {
     let w = wide;

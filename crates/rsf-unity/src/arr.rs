@@ -98,6 +98,11 @@ pub fn project_on_plane(v: V3, normal: V3) -> V3 {
     arr(unity::project_on_plane(vec3(v), vec3(normal)))
 }
 
+/// `Vector3.Project`
+pub fn project(v: V3, normal: V3) -> V3 {
+    arr(unity::project(vec3(v), vec3(normal)))
+}
+
 /// `Vector3.ClampMagnitude`
 pub fn clamp_magnitude(v: V3, max: f32) -> V3 {
     arr(unity::clamp_magnitude(vec3(v), max))

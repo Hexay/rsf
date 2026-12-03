@@ -51,6 +51,8 @@ fn port_fns_have_lines_and_sig_lines() {
     assert_eq!(hit(15), None, "const");
     assert!(ff.fns[0].refs.contains("helper"));
     assert!(!ff.inert(1) && ff.inert(25) && !ff.inert(21), "a use line is code; cfg(test) is inert");
+    let t = crate::fns::parse("impl Foo {\n    fn a() {}\n}\nimpl Default for Foo {\n    fn default() -> Self { Foo }\n}\n").unwrap_or_default();
+    assert!(!t.in_trait_impl(2) && t.in_trait_impl(5), "only `impl Trait for X` blocks are trait impls");
 }
 
 #[test]

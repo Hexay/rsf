@@ -22,7 +22,7 @@ use rsf_physics::{Quat, Vec3, quat, v3};
 use super::mathf;
 
 pub use native::{angle_axis, from_euler_rad, inverse, lerp, lerp_unclamped, look_rotation, slerp, slerp_unclamped, to_euler_rad};
-pub use vec::{clamp_magnitude, distance_2d, lerp_unclamped_v, lerp_v, magnitude_xz, project_on_plane, reflect_2};
+pub use vec::{clamp_magnitude, distance_2d, lerp_unclamped_v, lerp_v, magnitude_xz, project, project_on_plane, reflect_2};
 
 pub const FORWARD: Vec3 = v3(0.0, 0.0, 1.0);
 
