@@ -162,8 +162,9 @@ check "replay-at: two shas build concurrently in two slots" 0 test "$(awk '$1 ==
 check "replay-at: same sha builds once" 0 test "$(grep -c '^start' "$STAMPS")" = 2
 check "replay-at: every caller gets the archive" 0 test "$(cat "$d/ra1" "$d/ra2" "$d/ra3" | sort -u | wc -l)" = 2
 check "replay-at: overlap (2nd start before 1st end)" 0 awk '$1 == "start" { s[++n] = $2 } $1 == "end" && !e { e = $2 } END { exit !(s[2] < e) }' "$STAMPS"
-: >"$STAMPS"; ra "$r2" >/dev/null
+: >"$STAMPS"; rm -f "$d/out/bin/$r2/.used"; ra "$r2" >/dev/null
 check "replay-at: archived sha builds nothing" 0 test ! -s "$STAMPS"
+check "replay-at: handing out an archive stamps its .used (bin-prune's grace)" 0 test -e "$d/out/bin/$r2/.used"
 rax() { env "$@" bash -c "$(declare -f ra); d=\$1; ra \$2 >/dev/null" _ "$d" "$r"; }
 echo 'pub fn j() {}' >>"$d/crates/a/src/lib.rs"; r=$(commit r3)
 check "replay-at: a failed build fails" 1 rax RA_FAIL=1
@@ -190,6 +191,12 @@ check "bin-prune: oldest unreferenced go, newest --keep stay" 0 test "$(ls "$d/o
 check "bin-prune: kept a wave head, a process's argv, a hardlink; past --waves not" 0 test \
   "$(grep -c '^kept c11: a head\|^kept c12: named\|^kept c13: hardlinked' "$d/bp.txt")$(grep -c '^prune c1[04]$' "$d/bp.txt")" = 32
 check "bin-prune: deletes logged by rm-out.sh" 0 grep -q "out/bin/c14 " "$d/out/.deletes.log"
+# grace: past --keep, one replay-at just handed out (.used) or one just archived stays; an old one goes
+echo "{\"archived\":$(date +%s)}" >"$d/out/bin/c15/build.json"
+touch "$d/out/bin/c16/.used"; touch -d '3 hours ago' "$d/out/bin/c17/.used"
+(cd "$d" && tools/bin-prune.sh --keep 0 --waves 0 --dry) >"$d/bp.txt" 2>&1
+check "bin-prune: archived or handed out within --grace: kept" 0 test "$(grep -c '^kept c1[56]: archived or handed out' "$d/bp.txt")" = 2
+check "bin-prune: handed out 3 h ago: pruned" 0 grep -qx 'prune c17' "$d/bp.txt"
 # bin-archive: its exit says whether out/bin/<commit> exists; a failing prune is not swallowed (merge-wave stops on it)
 cp "$wt/tools/bin-archive.sh" "$d/tools/"
 printf '#!/bin/sh\necho "{\\"commit\\":\\"c99\\",\\"dirty\\":$DIRTY}"\n' >"$d/rep" && chmod +x "$d/rep"
