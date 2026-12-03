@@ -113,6 +113,7 @@ mod truth_ballista_nodes;
 mod truth_base_items;
 mod truth_chainsaw;
 mod truth_component_triggers;
+mod truth_triggers;
 mod truth_convex_hulls;
 mod truth_debris;
 mod truth_excavator;
