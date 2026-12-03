@@ -68,7 +68,8 @@ def parse(lines):
         write = sc in WRITE_SC or sc in PATH_SC or (sc in ("openat", "open") and re.search(r"O_WRONLY|O_RDWR|O_CREAT|O_TRUNC", args))
         names = [m.group(2) for m in RUNDIR.finditer(args)] if write else []
         sid = stacks.setdefault(tuple(frames), len(stacks))
-        recs.append((tgid.get(pid, pid), t, sc, names, "replay-sendcount-known.toml" in args, sid))
+        known = re.match(r'(AT_FDCWD, "|\d+<)[^">]*replay-sendcount-known\.toml[">]', args) is not None
+        recs.append((tgid.get(pid, pid), t, sc, names, known, sid))
 
     for line in lines:
         if line.startswith(" > "):
