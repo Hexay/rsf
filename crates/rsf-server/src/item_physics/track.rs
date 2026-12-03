@@ -147,7 +147,7 @@ pub fn run(world: &mut World) {
         let mut moved = Vec::new();
         for &(e, n) in &due {
             let Ok((e, mut tr, mut tf, tick)) = q.get_mut(w, e) else { continue };
-            let Some(s) = tr.0.drain(..n).last() else { continue };
+            let Some(s) = tr.0.drain(..n).next_back() else { continue };
             let (pos, rot) = (Vec3::new(s.pos[0], s.pos[1], s.pos[2]), Vec3::new(s.rot[0], s.rot[1], s.rot[2]));
             if tf.position == pos && tf.rotation == rot {
                 continue;
