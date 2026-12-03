@@ -265,7 +265,14 @@ fi
 # Byte ratchet: every entry's output digests against the nearest earlier wave's on master (MERGING.md § Byte ratchet)
 mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
 tools/rm-out.sh "${log:?}/hashes"
-tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}"
+mapfile -t gone < <(tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}" | sed -n 's/^gone //p')
+if [ ${#gone[@]} -gt 0 ]; then
+  stamp "hashes: ${#gone[@]} run dirs gone before hashing (${gone[*]:0:6}); rerunning them"
+  tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${gone[@]}" >"$log/regress-gone.txt" 2>&1
+  vlogs+=("$log/regress-gone.txt")
+  mapfile -t gone < <(tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}" | sed -n 's/^gone //p')
+  [ ${#gone[@]} -gt 0 ] && { blamed=() why="hashes (run dirs gone: ${gone[*]:0:6})"; retry_or_fail; }
+fi
 tools/ab-bytes.sh --seed "$bin" "${vlogs[@]}" >"$log/ab-seed.txt" 2>&1 || true
 if prev=$(tools/wave-hashes.sh prev "$base"); then
   tools/wave-hashes.sh diff "$prev" "$log/hashes" >"$log/bytes.txt"
