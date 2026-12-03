@@ -57,6 +57,7 @@ absent = [
     "rpc doimmediatedemolish missing rpc clientongamestarted @ timer: -",
     "rpc rpc_requestcancelgame missing effect pool-table-rack @ pooltable.deployed: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "ConsoleCommand missing destroy paintballgun.entity @ -: bite # → #: target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
@@ -65,7 +66,7 @@ causes = [
     "ConsoleCommand missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing destroy paintballgun.entity @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing destroy paintballgun.entity @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",

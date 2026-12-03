@@ -11,14 +11,13 @@ use crate::combat::state::{is_dead, is_hostile};
 use crate::deployable::ctx;
 use crate::entity::bounds::{center_point, eyes_position, position};
 use crate::entity::player::{Player, flags};
+use crate::entity::trigger_port::prefab_layers;
 use crate::entity::{NetIndex, NetId};
 use crate::math::unity;
 use crate::physics::Physics;
 
 pub const TARGET_ACQUIRED: &str = "assets/prefabs/npc/autoturret/effects/targetacquired.prefab";
 pub const TARGET_LOST: &str = "assets/prefabs/npc/autoturret/effects/targetlost.prefab";
-/// `TargetTrigger.interestLayers` on every sentry prefab: AI and Player (Server).
-const INTEREST: i32 = 133_120;
 /// `ConVar.Sentry.scantimer`.
 pub const SCAN_TIMER: f32 = 1.0;
 /// `NPCAutoTurret.sleeperhostiledelay`.
@@ -180,14 +179,14 @@ pub fn object_visible_from(world: &World, e: Entity, eye: Vec3, sight_range: f32
     None
 }
 
-/// The `TargetTrigger`'s contents: combat entities with a collider on its layers in the sphere.
-pub fn trigger_contents(world: &World, e: Entity, radius: f32, cache: &mut rsf_physics::OwnersCache) -> Vec<Entity> {
+/// The `TargetTrigger`'s contents: combat entities with a collider on its layers in the sphere;
+/// `None` for a prefab whose `targetTrigger` is null (no trigger: TargetScan's `targetTrigger != null`).
+pub fn trigger_contents(world: &World, e: Entity, radius: f32, cache: &mut rsf_physics::OwnersCache) -> Option<Vec<Entity>> {
+    let layers = prefab_layers(world, e, "targetTrigger")?;
     let at = position(world, e).unwrap_or_default();
     let ids = [world.component_id::<Player>(), world.component_id::<crate::combat::hurt::Combat>()];
-    crate::weapons::explosive::radius::vis_entities_cached(world, at, radius, INTEREST, cache)
-        .into_iter()
-        .filter(|&t| t != e && world.get_entity(t).is_ok_and(|r| ids.iter().flatten().any(|&id| r.contains_id(id))))
-        .collect()
+    let found = crate::weapons::explosive::radius::vis_entities_cached(world, at, radius, layers, cache);
+    Some(found.into_iter().filter(|&t| t != e && world.get_entity(t).is_ok_and(|r| ids.iter().flatten().any(|&id| r.contains_id(id)))).collect())
 }
 
 /// port: AutoTurret.TargetScan — `asleep_for` gives each sleeper's `secondsSleeping`.
@@ -210,12 +209,13 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
             set_target(world, e, s, None, now, Some(st.aim));
         }
     }
-    let overlap = trigger_contents(world, e, rig.sight_range, &mut s.contents);
-    let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &s.inside, &mut s.refused, overlap);
-    if inside.iter().any(|t| !s.inside.contains(t) && world.get::<Player>(*t).is_some()) {
-        s.auth_dirty = true;
+    if let Some(overlap) = trigger_contents(world, e, rig.sight_range, &mut s.contents) {
+        let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &s.inside, &mut s.refused, overlap);
+        if inside.iter().any(|t| !s.inside.contains(t) && world.get::<Player>(*t).is_some()) {
+            s.auth_dirty = true;
+        }
+        s.inside = inside;
     }
-    s.inside = inside;
     if has_target(world, s) || st.aim == Vec3::UP {
         return;
     }

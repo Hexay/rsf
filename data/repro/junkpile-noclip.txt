@@ -1,0 +1,15 @@
+# botfarm repro script (docs/net/REPRO.md): vanilla's AntiHack.TestNoClipping beside a junkpile_i,
+# on ours' social-relationships-s2 NoClip paths (player 24030 vs junkpile_i 25081 at 19.38–19.82,
+# in the pile's local frame). `[rsf-tap] col` / `noclip` lines land in the vanilla log.
+wait 3000
+spawn junkpile_i 14
+wait 2000
+console rsf.tag pile JunkPile
+console rsf.tag bot BasePlayer
+console rsf.dumpcolliders pile
+console rsf.noclipat bot pile -2.71696 0.36755 1.37503 -2.71696 0.36755 1.37503
+console rsf.noclipat bot pile -2.71696 0.36755 1.37503 -2.65047 0.36540 1.41599
+console rsf.noclipat bot pile -2.71696 0.36755 1.37503 -2.58395 0.36290 1.45698
+console rsf.noclipat bot pile -2.71696 0.36755 1.37503 -2.38444 0.35556 1.57992
+console rsf.noclipat bot pile -2.71696 0.36755 1.37503 -1.78585 0.33774 1.94868
+wait 2000
