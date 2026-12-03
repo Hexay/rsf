@@ -58,6 +58,23 @@
   held items destroyed: the "doimmediatedemolish … destroy pistol_revolver" cause) and the post-death
   `updateditemcontainer(target)` row #181→#186.
 
+## Round 2 (fix-subsorder, fix-childsnap)
+- sja2-firespread-s35's "respawn" Effect is BaseHelicopter.OnDied's explosion (attack-helicopter-explosion,
+  broadcast). Ours sent it to every Player owner in ECS query order (vehicle/death.rs), so the conn order moved
+  with unrelated changes (3,2,1 → 2,3,1 → 1,2,3 on ced4a94cb). Vanilla: GlobalNetworkGroup.subscribers
+  (EffectNetwork.cs:25-31). Now `weapons::effects::run_broadcast` (fix-subsorder 951030e2d).
+- Subscriber order check without probes: GroupEnter/GroupLeave sends follow AddSubscriber/RemoveSubscriber, so
+  the tap rebuilds each group's `subscribers` order (scratchpad subs2/suborder.py `<tap> <ours.jsonl> --perm`
+  | `--at <vt> <ot>` | `<group>`). sja2-firespread-s35 on ced4a94cb: 0 groups with the same members in another order.
+- Deployables with ServerInit children (computerstation, twitch desk, frames): vanilla's child spawns inside
+  the root's ServerInit, groupless (root joins at UpdateNetworkGroup after ServerInit), so its immediate
+  snapshot reaches no one and the root's first snapshot carries simpleUID. `children::spawn_with_first_update`
+  (roots without prefab-nested children; vehicles: TODO(exact)). alloweditems-bait-s10 33891/33892: send
+  pattern now vanilla's; left: the `time` field (cache serialization time). Script: scratchpad
+  subs2/{firstsnap,sendseq}.py.
+- Car modules (camper/taxi/cockpit) on master differ only in `time` (save-loaded, first send at join): the
+  net cache's fill time, not child order.
+
 ## Runs
 - Full run: out/subs/full1.log (binary out/subs/bin/replay-fix, run tag last-rf-subs-2388393; 4 entries
   timed out under memory pressure, re-run in out/subs/err4.log, tag last-rf-subs-2558525).
