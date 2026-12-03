@@ -15,6 +15,7 @@ pub mod checks_port;
 pub mod nav_ready_port;
 pub mod quadtree;
 pub mod quat;
+pub mod spawn_point_pop;
 
 pub use def::PopulationDef;
 pub use distribution::SpawnDistribution;
@@ -63,6 +64,12 @@ pub trait SpawnWorld {
     fn brains_in_sphere(&self, _pos: Vec3, _radius: f32) -> Vec<Option<u32>> {
         Vec::new()
     }
+    /// `BaseSpawnPoint.IsAvailableTo(prefab)` on the live world (`false` without one).
+    fn spawn_point_available(&self, _point: &crate::truth::spawn_points::SpawnPoint, _prefab: u32, _handler_mask: u32) -> bool {
+        false
+    }
+    /// `BaseSpawnPoint.DropToGround` on the live world.
+    fn drop_to_ground(&self, _pos: &mut Vec3, _rot: &mut Quat) {}
 }
 
 /// `ConVar.Spawn` values the populations read, plus `server.maxplayers`. Defaults are vanilla's

@@ -38,6 +38,8 @@ pub struct PopulationDef {
     pub filter_out_monuments: Vec<String>,
     /// `ConvarControlledSpawnPopulation.PopulationConvar`.
     pub population_convar: Option<String>,
+    /// `ConvarControlledSpawnPointPopulation.spawnPointType` (`Motorbike`, `Bicycle`).
+    pub spawn_point_type: Option<String>,
     /// Truth `prefabWeights`: lowercase path → (`PrefabParameters.Count`, era-active `PrefabWeight.Scale`).
     pub prefab_weights: std::collections::HashMap<String, (Option<f32>, Option<f32>)>,
 }
@@ -71,6 +73,7 @@ impl Default for PopulationDef {
             filter_out_tutorial_islands: false,
             filter_out_monuments: Vec::new(),
             population_convar: None,
+            spawn_point_type: None,
             prefab_weights: Default::default(),
         }
     }
@@ -78,7 +81,7 @@ impl Default for PopulationDef {
 
 impl PopulationDef {
     /// Uses `DensitySpawnPopulation.SubFill` (the spawn-point and rail subclasses change only
-    /// [`Self::rejecting_override`] here).
+    /// `GetSpawnPosOverride` here).
     pub fn is_density(&self) -> bool {
         matches!(
             self.type_name.as_str(),
@@ -101,12 +104,16 @@ impl PopulationDef {
     }
 
     /// port: DensitySpawnPopulation.GetSpawnPosOverride — the base's `true` is `!rejecting_override()`.
-    /// Whether `GetSpawnPosOverride` rejects every sample without drawing, as vanilla's spawn-point
-    /// and rail overrides do with no `BaseSpawnPoint` of the type / no `TrainTrackSpline.SidingSplines`.
-    /// TODO: the points and sidings (and the rail SubFill's per-siding engine pass).
+    /// Whether `GetSpawnPosOverride` rejects every sample without drawing, as vanilla's rail override
+    /// does with no `TrainTrackSpline.SidingSplines` (spawn-point populations: [`super::spawn_point_pop`]).
+    /// TODO: the sidings (and the rail SubFill's per-siding engine pass).
     #[crate::probe::hit]
     pub fn rejecting_override(&self) -> bool {
-        matches!(self.type_name.as_str(), "ConvarControlledSpawnPointPopulation" | "ConvarControlledSpawnPopulationRail")
+        self.type_name == "ConvarControlledSpawnPopulationRail"
+    }
+
+    pub fn is_spawn_point(&self) -> bool {
+        self.type_name == "ConvarControlledSpawnPointPopulation"
     }
 
     fn density_scale(&self, c: &SpawnConvars, players: u32) -> f32 {
