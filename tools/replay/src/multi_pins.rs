@@ -147,6 +147,7 @@ pub fn build(
         "npc_throws": throws,
         "npcs": npcs,
     });
+    out["thrown_bodies"] = json!(bodies::thrown(plan, span, names));
     // json!'s recursion limit caps the literal's keys.
     let rest = [
         ("contacts_sends", json!(contacts)),

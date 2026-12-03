@@ -6,7 +6,8 @@ rm -rf "${q:?}" && mkdir -p "$q/tools" "$q/out" || exit 2
 cp "$wt/tools/locked.sh" "$wt/tools/lock-class.sh" "$q/tools/"
 printf '#!/bin/sh\nexit 0\n' >"$q/tools/disk-guard.sh"
 chmod +x "$q/tools/disk-guard.sh"
-gk() { (cd "$q" && LOCK_REPORT_S=600 exec "$q/tools/locked.sh" gate "$@"); }
+# AB_HELD=1 as ab-bytes' own call into the gate (`AB_HELD= gk …` for a wrapped one)
+gk() { (cd "$q" && LOCK_REPORT_S=600 AB_HELD=${AB_HELD-1} exec "$q/tools/locked.sh" gate "$@"); }
 # mark <tag>: a gate hold that appends its tag to $q/order
 mark() { gk sh -c 'echo "$1" >>"$2"; sleep 0.3' _ "$1" "$q/order"; }
 # race <age_s> <tag:env…>…: one 3 s holder, then each tag queued 1 s apart with its env; prints the serve order
@@ -70,16 +71,8 @@ check "gate remote: logged [remote]" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0
 check "gate remote: probe down, it waits for the main slot" 0 test "$(remote 74 0)" = "remote=no "
 check "gate remote: 74 from the remote run requeues it locally" 0 test "$(remote 0 74)" = "remote=1 remote=no "
 check "gate remote: GATE_REMOTE=0 waits for the main slot" 0 test "$(remote 0 0 GATE_REMOTE=0)" = "remote=no "
-# a wrapped ab-bytes re-enters locked.sh inside its remote hold (AB_HELD unset, as the real one does): it must run
-# there, not queue for the main slot (2026-12-03: fix-queue's ab8b held the remote slot while waiting locally)
-printf '#!/bin/sh\n[ "$1" = --preflight ] && exit 0\n[ -z "$AB_HELD" ] && AB_HELD=1 exec "$(dirname "$0")/locked.sh" gate "$0" "$@"\necho "remote=${AB_REMOTE:-no}" >>"%s/lane"\n' "$q" >"$q/tools/ab-bytes.sh"
-nested() {
-  echo 0 >"$q/probe-rc"; rm -f "$q/out/.rgate.state"; : >"$q/lane"
-  gk sleep 8 & sleep 0.5
-  timeout 5 bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B $(seq -f e%g 13 | tr '\n' ' ')"
-  local rc=$?; tr '\n' ' ' <"$q/lane"; wait; return $rc
-}
-check "gate remote: a wrapped ab-bytes re-entering locked.sh runs in its remote hold" 0 test "$(nested)" = "remote=1 "
+# a wrapped ab-bytes (not its own AB_HELD=1 call) is refused before queueing: it would pin A/B only after the wait
+check "gate: a wrapped ab-bytes is refused at once (2)" 2 timeout 1 bash -c "$(declare -f gk); q=$q; AB_HELD= gk $q/tools/ab-bytes.sh A B e1"
 check "gate remote: a --trial-truth A/B stays local" 1 bash -c ". '$q/tools/lock-class.sh' && remote_lane nice -n 10 x/ab-bytes.sh --trial-truth d A B e1"
 gc() { (. "$q/tools/lock-class.sh" && gate_class "$@"); }
 check "gate class: det-twice entries read off the command" 0 test "$(gc nice -n 10 /x/tools/det-twice.sh /b out -j 3 e1 e2 e3)" = "small 3"

@@ -45,6 +45,9 @@ mod fns;
 mod gated;
 mod graph;
 mod io;
+mod judged;
+#[cfg(test)]
+mod judged_tests;
 mod ledger;
 mod lint;
 #[cfg(test)]

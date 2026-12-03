@@ -104,7 +104,12 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   an unstick from its first non-free-fall step to its standstill; at the step after vanilla's
   last free-fall step (±½ step), or else at our first contact, the matching pin (prefab, last
   free-fall step within 0.5 s / 0.5 m) plays those steps, shifted by
-  our position minus vanilla's, so the explosion lands where vanilla's did. `fixed_grid`: vanilla
+  our position minus vanilla's, so the explosion lands where vanilla's did. `thrown_bodies` do the
+  same for a thrown explosive the tap tracked (`Client_BodyVelocity`) from its first contact to
+  rest, matched by place (last free-fall pose within 5 cm, 0.5 s), with its contact's bounce
+  effect; a throw nobody predicted, one that sticks or explodes on contact keeps the stand-in.
+  Ticks sharing a `fixedTime` are one step. Open: W4, the real contact response (rsf-physx runs
+  PhysX 4.1.2 for dropped items already). `fixed_grid`: vanilla
   steps every body on one `FixedUpdate` grid (the explosives' `EntityPosition.time` is
   `fixedTime`); the nearest recorded body's phase places a new or unstuck body's first step.
   Gotcha: the grid moves over a life (the game clock falls behind in hitches) — one phase per body.

@@ -1,14 +1,14 @@
 //! `regress run`: every entry (or the named ones) replayed in parallel, one line each.
 
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use super::entry::{self, Entry};
 use super::outcome::{self, Outcome};
-use super::{cache, child, flag, parse_flags, rundir};
+use super::spawn::{self, COVERAGE};
+use super::{cache, child, flag, parse_flags};
 
 /// The pinned window replayed by this binary, as botfarm's `replay::run` does; output in
 /// this process's run dir (`rundir.rs`), with ours' draw log `randlog.jsonl` (`replay randdiff`).
@@ -16,84 +16,17 @@ pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
     replay_in(name, e, "", "").map(|(o, _)| o)
 }
 
-/// A capture's own navmesh (vanilla builds it at boot, not bit-identical across boots): the
-/// identity's `.navmesh` copied beside the window, which live animals then use.
-pub const WINDOW_NAVMESH: &str = "window.navmesh";
-
-/// The server's live animal AI for a map: build 26139947's prefab data, the entry's
-/// [`WINDOW_NAVMESH`] else `out/nav/<map>.navmesh` (tools/map-sav.sh), the install's
-/// libRustNative (`RSF_RUSTNATIVE` overrides). The brains' trace goes to `<last>/aitrace.jsonl`
-/// (`replay aicmp`).
-fn ai_args(map: &str, dir: &std::path::Path, last: &std::path::Path) -> String {
-    let own = dir.join(WINDOW_NAVMESH);
-    let nav = if own.is_file() { own.display().to_string() } else { format!("out/nav/{}.navmesh", map.trim_end_matches(".map")) };
-    let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
-    let trace = last.join("aitrace.jsonl");
-    format!("+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh {nav} +rsf.rustnative {lib} +rsf.ai.live 1 +rsf.ai.trace {} ", trace.display())
-}
-
 /// [`replay`] into the run dir named with `tag` and `server` (`+k v …`) added; also returns the dir.
 pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outcome, PathBuf), String> {
     let dir = entry::store(name);
-    let last = dir.join(rundir::name(tag));
+    let last = spawn::last(name, tag);
     _ = super::rmguard::remove(&last);
     std::fs::create_dir_all(&last).map_err(|err| format!("{}: {err}", last.display()))?;
     super::lease::take(&last)?;
-    let mut mods: String = e.replay.moderators.iter().map(|id| format!("+moderatorid {id} ")).collect();
-    mods.push_str(&format!("+rsf.randlog {} {server} ", last.join("randlog.jsonl").display()));
-    // RSF_REGRESS_LIVE_ANIMALS: a trial of the live AI on every entry
-    if e.replay.live_animals || std::env::var_os("RSF_REGRESS_LIVE_ANIMALS").is_some() {
-        mods.push_str(&ai_args(&e.replay.map, &dir, &last));
-    }
-    // RSF_REGRESS_FRAME_GRID: a trial of the frame grid on every entry
-    if e.replay.frame_grid || std::env::var_os("RSF_REGRESS_FRAME_GRID").is_some() {
-        mods.push_str("+rsf.framegrid 1 ");
-    }
-    // RSF_REGRESS_SERVER: extra server args on every entry (`+rsf.trace F` for a filtered run)
-    if let Ok(s) = std::env::var("RSF_REGRESS_SERVER") {
-        mods.push_str(&format!("{s} "));
-    }
-    for a in &e.replay.server {
-        mods.push_str(&format!("{a} "));
-    }
-    let mut cmd = Command::new(child::self_exe()?);
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::arg0(&mut cmd, std::env::current_exe().map_err(|err| err.to_string())?);
-    cmd.arg(dir.join("tap.jsonl"))
-        .args(["--fast", "--session", "all", "--from-mark", &e.replay.from_mark, "--to-mark", &e.replay.to_mark])
-        .arg("--save")
-        .arg(dir.join(e.replay.save.as_deref().unwrap_or("window.sav")))
-        .arg("--map")
-        .arg(dir.join(&e.replay.map))
-        .args(["--server", &format!("{mods}+rsf.maxconnectionsperip 64")])
-        .arg("--out")
-        .arg(&last)
-        .env("RSF_COVERAGE", last.join(COVERAGE));
-    // RSF_REGRESS_COLLIDERS: a trial library for entries on the default one (a bake change's impact),
-    // which includes those that pin the installed colliders5.bin by path.
-    let trial = std::env::var("RSF_REGRESS_COLLIDERS").ok();
-    let pinned = e.replay.colliders.clone().filter(|c| trial.is_none() || !(c.starts_with("out/physics/") && c.ends_with("/colliders5.bin")));
-    if let Some(c) = pinned.or(trial) {
-        cmd.args(["--colliders", &c]);
-    }
-    // RSF_REGRESS_TRUTH: a trial truth dump (a staged truth run's impact before installing it)
-    if let Ok(t) = std::env::var("RSF_REGRESS_TRUTH") {
-        cmd.args(["--truth", &t]);
-    }
-    if e.replay.console {
-        cmd.arg("--console");
-    }
-    let end = dir.join(e.replay.save_end.as_deref().unwrap_or(crate::statediff::VANILLA_END));
-    if end.exists() {
-        cmd.arg("--save-end").arg(end);
-        if let Some(m) = &e.replay.save_mark {
-            cmd.args(["--save-mark", m]);
-        }
-    }
     let log_path = last.with_extension("log");
     let log = std::fs::File::create(&log_path).map_err(|err| format!("{}: {err}", log_path.display()))?;
-    let err_log = log.try_clone().map_err(|err| err.to_string())?;
-    let mut child = cmd.stdin(Stdio::null()).stdout(log).stderr(err_log).spawn().map_err(|err| format!("spawn {}: {err}", cmd.get_program().display()))?;
+    let mut cmd = spawn::command(name, e, tag, server, log)?;
+    let mut child = cmd.spawn().map_err(|err| format!("spawn {}: {err}", cmd.get_program().display()))?;
     let limit = Duration::from_secs(TIMEOUT_S.load(Ordering::Relaxed));
     let Some(status) = child::wait_bounded(&mut child, limit, &log_path).map_err(|err| err.to_string())? else {
         return Err(format!("replay timed out after {} s, killed (see {})", limit.as_secs(), log_path.display()));
@@ -111,10 +44,6 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
         c => Err(format!("replay exit {c:?} (see {})", log_path.display())),
     }
 }
-
-/// The `/// port:` tags the replay reached (`rsf_server::probe::write_hits`), kept per entry as
-/// `out/regress/<name>/coverage.json` from its newest plain replay (`tools/porttags select`).
-pub const COVERAGE: &str = "coverage.json";
 
 /// Per-entry replay limit (`--timeout S`): a hung replay must not hold the gate lock.
 pub(super) static TIMEOUT_S: AtomicU64 = AtomicU64::new(600);

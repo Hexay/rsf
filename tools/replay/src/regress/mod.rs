@@ -20,6 +20,7 @@ mod canary;
 mod checkpoint;
 mod child;
 mod entry;
+mod flags;
 mod kicks;
 mod lease;
 mod outcome;
@@ -31,14 +32,12 @@ pub mod rundir;
 mod sendcount;
 mod slot;
 mod span;
+mod spawn;
 
 use std::process::ExitCode;
 
-/// Entries, one `<name>.toml` each.
-const ENTRIES: &str = "data/regress";
-/// Pinned captures, `<name>/`, and each run's replay output (`rundir.rs`).
-const STORE: &str = "out/regress";
-const DEFAULT_JOBS: usize = 4;
+// flags.rs, used across the replay, is no judge: this file stays one by defining only `main` and `keep_flag` (porttags judged_tests.rs)
+pub(crate) use flags::{flag, parse_flags};
 
 pub fn main(args: Vec<String>) -> ExitCode {
     let res = match args.first().map(String::as_str) {
@@ -63,30 +62,10 @@ pub fn main(args: Vec<String>) -> ExitCode {
     }
 }
 
-type Flags = Vec<(String, String)>;
-
-/// `--k v` pairs and positionals; `switches` take no value.
-pub(crate) fn parse_flags(args: &[String], switches: &[&str]) -> Result<(Vec<String>, Flags), String> {
-    let (mut pos, mut flags) = (Vec::new(), Vec::new());
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        match a.strip_prefix("--").or_else(|| a.strip_prefix('-')) {
-            Some(k) if switches.contains(&k) => flags.push((k.to_owned(), String::new())),
-            Some(k) => flags.push((k.to_owned(), it.next().ok_or(format!("{a} needs a value"))?.clone())),
-            None => pos.push(a.clone()),
-        }
-    }
-    Ok((pos, flags))
-}
-
 /// Runs kept per entry by the prune: `--keep N`, else `RSF_REGRESS_KEEP`, else 3.
 fn keep_flag(flags: &[(String, String)]) -> Result<usize, String> {
     match flag(flags, "keep").map(str::to_owned).or_else(|| std::env::var("RSF_REGRESS_KEEP").ok()) {
         Some(s) => s.parse().map_err(|e| format!("--keep {s}: {e}")),
         None => Ok(prune::DEFAULT_KEEP),
     }
-}
-
-pub(crate) fn flag<'a>(flags: &'a [(String, String)], k: &str) -> Option<&'a str> {
-    flags.iter().rev().find(|f| f.0 == k).map(|f| f.1.as_str())
 }
