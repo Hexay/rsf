@@ -55,6 +55,18 @@ impl Agent {
         self.sync_world();
     }
 
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.RebindAgentsAfterNavmeshSwap
+    /// A save-loaded owner's agent: `SaveRestore.Load` spawns it before the navmesh loads, so
+    /// `OnEnable` binds nothing and syncs the owner to `position` + `baseOffset`; the swap's rebind
+    /// samples only `next` and resets the path, leaving the owner off the sampled height.
+    pub fn loaded(nav: &NavMesh, p: super::Params, position: V3, rotation: super::burst::Quat) -> Self {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.RebindAgentsAfterNavmeshSwap");
+        let mut a = Self::new(nav, p, position, rotation);
+        a.position = math::add(position, [0.0, a.p.base_offset, 0.0]);
+        a.reset_path();
+        a
+    }
+
     /// `EnsureAnchorValid` from its `TryBindNavmesh` on: binds on `nav` (in `space`), resets the
     /// path and syncs the owner; a deferred tick then finishes ([`Agent::resume_tick`]).
     pub fn finish_rebind(&mut self, nav: Option<&NavMesh>, space: Option<NavSpace>) {

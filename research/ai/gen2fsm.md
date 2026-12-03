@@ -252,6 +252,14 @@ Reached and open:
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
 
+## Push 39: a save-loaded livestock keeps its saved y (2026-12-03)
+
+- fix-livestock's firsty breadth (8/12 master brain entries) was f32-vs-decimal `sav near` noise plus critters
+  whose first send equals vanilla's bytes (Unpause→Warp syncs in both). Real: the private entries' sheep.
+- Cause and port: handover § Push 39. Private entries extra sends 4→0 / 2→0; full A/B 249, 0 changed.
+- Recapture r21-r25 (master taps): every herd_blow target (26469, 26545/26546) is a pre-window wild animal;
+  r24's 26469 (bear) has a start-mark gen2_state row for fix-livestock's spawn pins.
+
 ## Push 38: livestock attacks on animals; -mt recaptures (2026-12-03)
 
 - zz-wolfsense-r3's wolf 26318 diverged at a cow's KickBehind (vanilla: Hurt 0.6 s after, Initiator 12632),

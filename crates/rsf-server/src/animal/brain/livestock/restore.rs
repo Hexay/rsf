@@ -109,7 +109,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f3
             if let Some(s) = speeds {
                 p.speeds = s;
             }
-            Some(Agent::new(nav, p, pose.0, pose.1))
+            Some(Agent::loaded(nav, p, pose.0, pose.1))
         }
         _ => None,
     };
