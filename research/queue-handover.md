@@ -138,6 +138,8 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   (inserted only once occupied). `entityContents` / `entityInfo` keep .NET slot order (`Contents<T>`).
   Open: trigger position = first collider centre until truthdata4's `$position`; fires' `enabled/` gate
   hardcodes Flags.On until its EntityFlag_Toggle dump; plugin OnEntityEnter hooks not wired for these.
+- `damageEnabled` owners (hurt_ex_fields::owner_enabled): Bradley `|vel| > 2`; MagnetCrane On + Reserved8
+  (off: no crane input ported, and its magnet trigger sits at the template pose, not on the animated arm).
 - Same-step enter order: net id (hurt_volume::occupants), untested — vanilla's OnEntityEnter probes lack
   the trigger; the carhurt/carshove/heli/siegehurt probe sets record name + position for the next capture.
 

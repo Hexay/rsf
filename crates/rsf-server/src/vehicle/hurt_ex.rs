@@ -216,8 +216,7 @@ pub fn frame(world: &mut World) {
     }
 }
 
-/// port: BasePlayer.RemovePlayerRigidbody's `RemoveFromTriggers` for HurtEx and Movement.
-#[crate::probe::hit]
+/// `hurt::remove_from_triggers`'s HurtEx and Movement half (that fn carries the port tag).
 pub fn remove_from_triggers(world: &mut World, player: Entity) {
     let now = crate::determinism::start::time(world);
     let Some(mut q) = world.try_query::<&mut HurtState>() else { return };
