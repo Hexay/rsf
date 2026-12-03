@@ -114,6 +114,7 @@ docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
 | Part | Status |
 |------|--------|
 | Wander/graze/rest/breed decisions, movement, rotation | **pinned**: `herd_state` (each FSM state entry with the pose then) steps the animal there (`herd::enter_state`; a puppet takes the pose unsent: its last snapshot can be older); the navmesh walk between is not ported |
+| Attacks on animals: `State_ShovingAttack` (Kick, KickBehind) / `State_AttackWithTracking` (Headbutt) `DoDamage`, invoked `Delay`/`damageDelay` + 0.1 s after the entry, cancelled by the next | ported on ours' poses (`livestock::kick`; truth gen2.json fields); the target **pinned**: the entry's `other` (the senses' target; captures before fix-gen2fsm5 have none and land no blow); a player target is a pinned bite (§ Pins). Assumptions: pins.toml `clock_ticks.herd_state` |
 | Pose in the save: vanilla's save cache, rebuilt at a save only after a `SendNetworkUpdate` (else the loaded pose) | **pinned**: `herd_pose` (each `GetSaveCache` build's pose; captures from 2026-11-08 on) → `livestock::save_pose`, the end save's builds taken at ours' save; older captures save the transform (hunt-12: ~85 sheep / 61 cow end poses mid-walk) |
 | FSM flags (Grazing, Sleeping, Mating, Drinking, Resting, Frisky, LyingIn) | **pinned** decision (`herd_flag`), ported setter (`herd::set_flag`: `SetNetworkedFlag`; animation timers not ported) |
 | Network-grid group as it moves | ported (`grid_group` after each pinned step) |

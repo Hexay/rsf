@@ -45,7 +45,7 @@ struct Pending {
     at: f32,
     owner: u64,
     /// The entry's senses target (`herd_state` `other`, captures since fix-gen2fsm5).
-    target: Option<u64>,
+    target: u64,
     blow: Blow,
 }
 
@@ -83,9 +83,10 @@ pub fn on_state(world: &World, k: &mut Kicks, id: u64, tick: &Tick, at: f32) {
     let truth = world.resource::<crate::config::ServerConfig>().truth.join(rsf_ai::motion_curves::FILE);
     k.due.retain(|p| p.owner != id);
     let blows = k.blows.get_or_insert_with(|| std::fs::read_to_string(&truth).map_or_else(|_| HashMap::new(), |t| blows(&t)));
-    let (Some(prefab), Some(state)) = (prefab, tick.state.as_deref()) else { return };
+    // Gotcha: no `other` (captures before fix-gen2fsm5) → no blow; ours' last attacker as the target hit wrong animals (deaths-npchits-s14)
+    let (Some(prefab), Some(state), Some(target)) = (prefab, tick.state.as_deref(), tick.other) else { return };
     if let Some(&blow) = blows.get(&(prefab, state.to_owned())) {
-        k.due.push(Pending { at: at + blow.delay + INTERPOLATION_DELAY, owner: id, target: tick.other, blow });
+        k.due.push(Pending { at: at + blow.delay + INTERPOLATION_DELAY, owner: id, target, blow });
     }
 }
 
@@ -98,11 +99,7 @@ pub fn land_due(world: &mut World, k: &mut Kicks, now: f32) {
     k.due = later;
     for p in now_due {
         let Some(e) = crate::entity::id_pins::pinned_entity(world, p.owner) else { continue };
-        let target = match p.target {
-            Some(t) => world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(t)).copied(),
-            None => world.get::<crate::combat::state::CombatState>(e).and_then(|c| c.last_attacker),
-        };
-        if let Some(t) = target {
+        if let Some(t) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(p.target)).copied() {
             do_damage(world, e, t, &p.blow);
         }
     }
@@ -110,9 +107,8 @@ pub fn land_due(world: &mut World, k: &mut Kicks, now: f32) {
 
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM+State_ShovingAttack.DoDamage
 /// port: Rust.Ai.Gen2.State_AttackWithTracking.DoDamage
-/// `target` = `FindTarget`'s: the entry's recorded senses target, else (older captures) ours' last
-/// attacker of the animal; a tracking attack's visibility test passes (the herd's senses are pinned,
-/// not run). A player target is skipped: its hit is a pinned bite (docs/server/ANIMALS.md § Pins).
+/// `target` = `FindTarget`'s: the entry's recorded senses target; a tracking attack's visibility test
+/// passes (the herd's senses are pinned, not run). A player target is skipped: its hit is a pinned bite (docs/server/ANIMALS.md § Pins).
 #[crate::probe::hit]
 pub fn do_damage(world: &mut World, owner: Entity, t: Entity, b: &Blow) {
     if world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_none() {
