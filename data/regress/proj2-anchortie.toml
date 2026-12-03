@@ -28,7 +28,7 @@ max_differ = 35
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 2731
-max_state_diffs = 93
+max_state_diffs = 92
 absent = [
     "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -51,6 +51,10 @@ absent = [
     "rpc doplace missing destroy bear @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_keepalive missing spawn halloween-bone-collectable @ player: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: eat → #: no corpse there",
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: eat → #: no corpse there",
+    "rpc moveitem extra destroy mortar_shell_basic @ -: eat → #: no corpse there",
+    "rpc moveitem missing destroy building_planner.entity @ -: eat → #: no corpse there",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -61,10 +65,10 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: bite # → #: target not spawned",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
-    "ConsoleCommand missing rpc updateditemcontainer @ -: eat → #: no corpse there",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -72,15 +76,14 @@ causes = [
     "ConsoleCommand missing spawn player @ -: -",
     'rpc doplace extra spawn pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
-    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: eat → #: no corpse there",
     'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc doplace missing destroy mortar_shell_basic @ building_planner.entity: -",
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
-    "rpc moveitem extra destroy mortar_shell_basic @ -: eat → #: no corpse there",
+    "rpc moveitem extra destroy mortar_shell_basic @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
     'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
-    "rpc moveitem missing destroy building_planner.entity @ -: eat → #: no corpse there",
     "rpc moveitem missing destroy player @ -: -",
     "rpc onprojectilericochet missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ mortar.entity: -",

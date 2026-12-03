@@ -21,7 +21,7 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 46
+max_differ = 45
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -190,6 +190,7 @@ absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    'rpc doplace missing destroy crate_normal_2 @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -221,7 +222,6 @@ causes = [
     "rpc clentitythrow missing destroy junkpile_a @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
     'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
-    'rpc doplace missing destroy crate_normal_2 @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc doplace missing destroy junkpile_water_b @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc itemcmd extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc onprojectilericochet missing destroy chair.deployed @ -: AntiHack ProjectileHack: Missing ID (#)",

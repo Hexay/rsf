@@ -25,7 +25,7 @@ max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 343
-max_state_diffs = 904
+max_state_diffs = 908
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -237,4 +237,5 @@ accepted = [
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) [fix-metab] — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "PopulateLoot spans in windows (37b7b4e5a): loot rolls unchanged in count (2); one keycard held entity more from a still-wrong container — let through: state≠ 904>903",
+    "oilrig crates 23158/23711 now spawn at vanilla's ServerInit 4.117 s (probe), not at boot; their loot rolls at another RNG position, wrong on both sides (crate item fields 102→103, weapon entities missing/extra 5→6); +2 are keycards 23014/23035 at vanilla's uids with identical fields that statediff leaves unpaired (fix-pairscore scores A 902 / B 904) [fix-subs6] — let through: state≠ 908>904",
 ]

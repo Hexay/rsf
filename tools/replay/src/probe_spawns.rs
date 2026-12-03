@@ -70,6 +70,11 @@ pub fn merge(world: &mut Vec<Value>, recs: &[Rec], origin: f64, uid_base: u64, n
     }
 }
 
+/// The newest uid a probe record names before `origin`: alive before the window, so a uid base.
+pub fn last_uid_before(recs: &[Rec], origin: f64) -> Option<u64> {
+    recs.iter().filter(|r| r.t < origin).filter_map(|r| r.ent).max()
+}
+
 /// Each uid after `uid_base`'s first probe record (pins' clock), kept only inside a capped
 /// `CreateEntity` second: that spawn has no record for [`spawns`], but its `ServerInit`s still say
 /// when. Elsewhere the wire's time stands (probe and wire clocks differ by ms; moving it lost).
