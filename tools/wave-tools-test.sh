@@ -194,9 +194,16 @@ check "bin-prune: deletes logged by rm-out.sh" 0 grep -q "out/bin/c14 " "$d/out/
 # grace: past --keep, one replay-at just handed out (.used) or one just archived stays; an old one goes
 echo "{\"archived\":$(date +%s)}" >"$d/out/bin/c15/build.json"
 touch "$d/out/bin/c16/.used"; touch -d '3 hours ago' "$d/out/bin/c17/.used"
+# botfarm archive's fractional seconds (a wave pruned 2914c2548 on one, 2026-12-03)
+echo "{\"archived\":$(date +%s).590311}" >"$d/out/bin/c18/build.json"
 (cd "$d" && tools/bin-prune.sh --keep 0 --waves 0 --dry) >"$d/bp.txt" 2>&1
-check "bin-prune: archived or handed out within --grace: kept" 0 test "$(grep -c '^kept c1[56]: archived or handed out' "$d/bp.txt")" = 2
+check "bin-prune: archived or handed out within --grace: kept" 0 test "$(grep -c '^kept c1[568]: archived or handed out' "$d/bp.txt")" = 3
 check "bin-prune: handed out 3 h ago: pruned" 0 grep -qx 'prune c17' "$d/bp.txt"
+check "bin-prune: a fractional stamp parses (no arithmetic error)" 1 grep -q 'arithmetic\|syntax error' "$d/bp.txt"
+echo '{"archived":"soon"}' >"$d/out/bin/c19/build.json"
+(cd "$d" && tools/bin-prune.sh --keep 0 --waves 0 --dry) >"$d/bp.txt" 2>&1
+check "bin-prune: an unparsable stamp keeps the archive" 0 grep -q '^kept c19: ' "$d/bp.txt"
+echo '{"archived":19}' >"$d/out/bin/c19/build.json"
 # bin-archive: its exit says whether out/bin/<commit> exists; a failing prune is not swallowed (merge-wave stops on it)
 cp "$wt/tools/bin-archive.sh" "$d/tools/"
 printf '#!/bin/sh\necho "{\\"commit\\":\\"c99\\",\\"dirty\\":$DIRTY}"\n' >"$d/rep" && chmod +x "$d/rep"

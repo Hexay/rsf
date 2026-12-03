@@ -27,6 +27,7 @@ vanilla_check_idle() {
   return 0
 }
 
+# VANILLA_WRAP: a command the server execs under (e.g. `gdb -batch -x F --args`; yama ptrace_scope 1 allows a parent).
 # vanilla_start LOG ARGS... — backgrounds the server; sets VANILLA_PID. stdin is ignored by the
 # Linux server unless a TTY: send console commands over web RCON (+rcon.web 1).
 vanilla_start() {
@@ -35,7 +36,7 @@ vanilla_start() {
   (
     cd "$SERVER_DIR" || exit 1
     LD_LIBRARY_PATH="$SERVER_DIR/RustDedicated_Data/Plugins:$SERVER_DIR/RustDedicated_Data/Plugins/x86_64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-      exec ./RustDedicated -batchmode -nographics -logfile "$log" "$@" </dev/null >/dev/null 2>&1
+      exec ${VANILLA_WRAP:-} ./RustDedicated -batchmode -nographics -logfile "$log" "$@" </dev/null >/dev/null 2>&1
   ) &
   VANILLA_PID=$!
 }
