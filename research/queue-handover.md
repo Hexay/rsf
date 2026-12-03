@@ -166,6 +166,9 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   (`Group::los_blocking_layer`), read through `Instance` (`members::los_blocking_layer`) into
   HumanNPC.CanSeeTarget's mask (npc/brain/zones.rs). Open: `VirtualInfoZone` (cargo/junkpile zones in
   npcs.json `entityZones`; Gen1 brains don't read them), the navigator's `Path` / `AStarGraph`.
+  A/B: no regress entry exercises it (unproven; parity-only).
+- Gotcha: det-spawns.jsonl's `site` is file:line, so a line shift in spawn.rs is a false DIFF (push 11's
+  events28-keycard). If it bites again, propose keying it by fn name.
 
 ## Skipped (with reason)
 
