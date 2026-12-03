@@ -33,6 +33,18 @@ pub fn model(world: &World, e: Entity, f: &EngineFields) -> Train {
     }
 }
 
+/// port: TrainEngine.InitShared (server) — `Flag_AltColor` (`Reserved9`) on a net-id-seeded coin.
+#[crate::probe::hit]
+pub fn init_alt_color(world: &mut World, e: Entity) {
+    let Some(net) = world.get::<crate::entity::Networkable>(e) else { return };
+    let (id, prefab) = (net.id.0, net.prefab_id);
+    if !world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("TrainEngine")) {
+        return;
+    }
+    let alt = crate::gather::tree::seed_range(id as u32, 0, 2) == 0;
+    crate::base::flags::set(world, e, crate::base::flags::RESERVED9, alt);
+}
+
 /// `AutoLoadSyncVars`: the three ints (`syncVars`), else their defaults.
 fn saved_syncs(world: &World, e: Entity) -> [i32; 3] {
     let int = |b: &[u8], i: usize| b.get(i * 4..i * 4 + 4).and_then(|s| s.try_into().ok()).map_or(0, i32::from_le_bytes);
