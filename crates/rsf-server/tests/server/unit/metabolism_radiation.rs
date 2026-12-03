@@ -20,6 +20,7 @@ fn sphere(r: f32, falloff: f32, amount: f32) -> Zone {
             increase_near_center: true,
             min_local_height: None,
             ignore_above_ground: false,
+            interest_layers: 131_072,
         },
         position: v3(0.0, 0.0, 0.0),
         rotation: Quat::IDENTITY,
