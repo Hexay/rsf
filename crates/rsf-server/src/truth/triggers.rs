@@ -87,8 +87,7 @@ pub fn parse(triggers: &[Value]) -> Vec<TriggerRecord> {
     triggers.iter().filter_map(record).collect()
 }
 
-/// A trigger host's world pose. The dump's positions and centres are root-local (the root's scale
-/// divided out); its `lossyScale`s, already applied to [`Shape`] sizes, include the prefab root's.
+/// A trigger host's world pose; the dump's scale rule: docs/truth/TRUTH-EXTRACTOR.md (components.json).
 #[derive(Debug, Clone, Copy)]
 pub struct HostFrame {
     pub pos: Vec3,
