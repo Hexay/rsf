@@ -16,7 +16,7 @@ namespace Rsf.Tap
     /// rsf-server <c>rand::jitter</c>. The draw is inline in DoTick, so a transpiler swaps the
     /// <c>Random.Range</c> call for <see cref="Jitter"/>, passing the invoke along. The draws come
     /// off Unity's shared stream, so they can't be derived. As `SaveRestore.Save` starts, each
-    /// jittered invoke's phase: {"t","tt","clock":"invoke_at","handler","ent","method","at"|"initial",
+    /// invoke's phase, jittered or not (a loaded save re-runs ServerInit, so ours can't derive either): {"t","tt","clock":"invoke_at","handler","ent","method","at"|"initial",
     /// "repeat","random"} (floats as bits; "at": its due on curList, "initial": still on addList);
     /// NetworkPositionTick's also "stopped" (BaseEntity.ticksSinceStopped) and "changed" (transform.hasChanged):
     /// whether its next ticks send a stop tail.
@@ -63,7 +63,7 @@ namespace Rsf.Tap
 
         private static void Phase(string handler, InvokeAction a, string key, float v)
         {
-            if (a.random <= 0f || !Recorded(a, out var e)) return;
+            if (!Recorded(a, out var e)) return;
             var m = a.action.Method;
             var sb = new StringBuilder(220).Append(ClockTap.Head()).Append(",\"clock\":\"invoke_at\",\"handler\":\"").Append(handler)
                 .Append("\",\"ent\":").Append(e.net.ID.Value.ToString(CultureInfo.InvariantCulture))

@@ -98,6 +98,16 @@ pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     }
 }
 
+/// The window save's next due of `e`'s `method` on vanilla's default handler (JitterTap
+/// `invoke_at`), as a delay from vanilla's now; none outside a pinned replay.
+pub fn saved_delay(world: &World, e: Entity, method: &str) -> Option<f32> {
+    let id = world.get::<super::Networkable>(e)?.id.0;
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
+    let pin = pins.clocks.invoke_at.get(&format!("default/{id}/{method}"))?;
+    let now = crate::clocks::vanilla::time(world) as f32;
+    pin.at.map(|at| f32::from_bits(at) - now).or(pin.initial.map(f32::from_bits))
+}
+
 /// `InvokeRepeating(kind, delay, repeat)`: one repeating action on lockstep's handler (or the
 /// fill it starts on); on ours' clock a one-shot the kind's run re-arms ([`rearm`]).
 pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, delay: f32, repeat: f32) {
