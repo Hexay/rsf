@@ -23,7 +23,7 @@ pub mod group_port;
 mod invokes;
 pub mod junk;
 mod loadout;
-mod members;
+pub mod members;
 mod npc;
 pub mod pinned;
 mod puzzle;
