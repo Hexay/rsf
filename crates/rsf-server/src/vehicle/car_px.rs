@@ -86,12 +86,20 @@ fn mid_wheel_pos(c: &cars::CarPx) -> f32 {
 
 /// A replay's pinned pose for a car PhysX simulates: not applied but logged against ours and against the car left
 /// where it joined (`physx-car` lines: research/vehicles/wheelcollider.md § Wiring). True when it took the pose.
-pub fn reference(world: &World, e: Entity, t: f64, pos: [f32; 3]) -> bool {
-    let Some(start) = cars::start(world, e) else { return false };
-    let Some(ours) = world.get::<crate::entity::Transform>(e).map(|t| rsf_physics::Vec3::from(t.position)) else { return false };
+pub fn reference(world: &World, e: Entity, t: f64, pos: [f32; 3], rot: [f32; 3]) -> bool {
+    let Some((start, start_rot)) = cars::start(world, e) else { return false };
+    let Some(tf) = world.get::<crate::entity::Transform>(e) else { return false };
     let vanilla = rsf_physics::v3(pos[0], pos[1], pos[2]);
+    let euler_gap = |r: [f32; 3]| (0..3).map(|i| ((r[i] - rot[i]).rem_euclid(360.0) + 180.0).rem_euclid(360.0) - 180.0).fold(0.0f32, |m, d| m.max(d.abs()));
     let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
-    tracing::info!(target: "physx_car", "physx-car uid {uid} t {t:.3} ours {:.4} static {:.4}", (ours - vanilla).length(), (start - vanilla).length());
+    let (ours, ours_rot) = (rsf_physics::Vec3::from(tf.position), [tf.rotation.x, tf.rotation.y, tf.rotation.z]);
+    tracing::info!(
+        "physx-car uid {uid} t {t:.3} ours {:.4} static {:.4} rot ours {:.3} static {:.3}",
+        (ours - vanilla).length(),
+        (start - vanilla).length(),
+        euler_gap(ours_rot),
+        euler_gap(start_rot)
+    );
     true
 }
 

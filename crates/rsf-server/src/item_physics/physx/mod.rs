@@ -82,13 +82,7 @@ fn init(world: &mut World) -> Result<(), String> {
 /// One fixed step ending at physics time `now`: new bodies in, gone ones out, the statics
 /// around them loaded, the scene stepped, poses written back.
 pub fn simulate(world: &mut World, now: f32) {
-    buoyancy::pinned_wakes(world);
-    let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
-    if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() {
-        bodies::remove_gone(world);
-        cars::sync(world);
-        return;
-    }
+    // vanilla's scene exists from boot: the first fixed step makes ours, whatever the save holds
     if world.get_non_send::<Scene>().is_none()
         && let Err(e) = init(world)
     {
@@ -96,6 +90,13 @@ pub fn simulate(world: &mut World, now: f32) {
         if let Some(mut c) = world.get_resource_mut::<ServerConfig>() {
             c.physx = false;
         }
+        return;
+    }
+    buoyancy::pinned_wakes(world);
+    let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
+    if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() {
+        bodies::remove_gone(world);
+        cars::sync(world);
         return;
     }
     bodies::remove_gone(world);

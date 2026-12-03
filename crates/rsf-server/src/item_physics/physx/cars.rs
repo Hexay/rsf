@@ -31,7 +31,7 @@ pub struct CarPx {
     /// The pose last written back: a Transform moved elsewhere teleports the actor.
     pose: (rsf_physics::Vec3, rsf_physics::Vec3),
     /// Where it joined: a replay's static-car baseline (`vehicle::car_px::reference`).
-    pub start: rsf_physics::Vec3,
+    pub start: (rsf_physics::Vec3, rsf_physics::Vec3),
 }
 
 fn is_car(world: &World, e: Entity) -> bool {
@@ -127,7 +127,7 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3])) -> Result<(),
     };
     let pose = world.get::<Transform>(e).map(|t| (t.position.into(), t.rotation.into())).unwrap_or_default();
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
-    s.cars.push(CarPx { e, id, veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose.0 });
+    s.cars.push(CarPx { e, id, veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose });
     // BaseEntity.NetworkPositionTick: a syncPosition body's repeating invoke
     if world.get::<crate::item_physics::net_position::PositionTick>(e).is_none() {
         let tick = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|i| i.position_tick);
@@ -222,9 +222,9 @@ pub fn state(world: &World, e: Entity) -> Option<rsf_physx::State> {
     s.cars.iter().find(|c| c.e == e).map(|c| s.world.state(c.id))
 }
 
-/// Where `e` joined the scene, if it holds it.
-pub fn start(world: &World, e: Entity) -> Option<rsf_physics::Vec3> {
-    world.get_non_send::<Scene>()?.cars.iter().find(|c| c.e == e).map(|c| c.start)
+/// Where `e` joined the scene (position, euler rotation), if it holds it.
+pub fn start(world: &World, e: Entity) -> Option<(rsf_physics::Vec3, [f32; 3])> {
+    world.get_non_send::<Scene>()?.cars.iter().find(|c| c.e == e).map(|c| (c.start.0, [c.start.1.x, c.start.1.y, c.start.1.z]))
 }
 
 /// The wanted cars' positions, for the cells around them.
