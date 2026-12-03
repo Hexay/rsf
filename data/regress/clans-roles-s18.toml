@@ -26,7 +26,7 @@ max_differ = 48
 max_unmapped = 18
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 489
+max_state_diffs = 465
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
