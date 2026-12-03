@@ -14,6 +14,7 @@
 
 - ItemContainer.MarkDirty → entityOwner/playerOwner InvalidateNetworkCache, and StorageContainer/ContainerIOEntity.OnInventoryDirty: ours marks containers dirty as plain data at ~118 sites (`.dirty = true`) with no world. Needs an `ItemContainer::mark_dirty` that the cache can read (per-container mark count). A change-tick heuristic over the container components was tried and rejected: it fired on ours' ordering (a foodbox's LootInventory re-inserted after its first send) and moved 16k sends farther from vanilla. StorageContainer's network Save carries no contents, so only the cache's freshness is at stake.
 - MapEntity.ImageUpdate, TerritoryZoneController.MarkChanged, TrainEngine.OnChildAdded: no host code in ours.
+- ConVar.Server.save's InvalidateNetworkCache over saveList: no regress entry runs `server.save`, so it waits for a vector (TODO(exact) in `conn/console.rs`).
 - `item::graph` `Effect::InvalidateNetworkCache`: the graph's effects are never drained live.
 
 ## Known farther sends (upstream ordering, not cache rules)

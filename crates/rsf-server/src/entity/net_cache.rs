@@ -131,18 +131,6 @@ fn invalidated(world: &mut World, e: Entity) {
     super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "InvalidateNetworkCache".into());
 }
 
-/// port: ConVar.Server.save — `InvalidateNetworkCache` on every `BaseEntity.saveList` entity.
-#[crate::probe::hit]
-pub fn invalidate_saved(world: &mut World) {
-    let live: Vec<Entity> = world
-        .get_resource::<crate::persist::save_list::SaveList>()
-        .map(|l| l.iter().filter_map(|s| match s { crate::persist::save_list::Slot::Live(e) => Some(*e), _ => None }).collect())
-        .unwrap_or_default();
-    for e in live {
-        invalidate(world, e);
-    }
-}
-
 /// `HasNetworkCache && CanUseNetworkCache(conn)`: a snapshot that needs no serialization.
 pub fn cached_for(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> bool {
     live(world, target).is_some() && can_use(world, target, viewer, conn)
