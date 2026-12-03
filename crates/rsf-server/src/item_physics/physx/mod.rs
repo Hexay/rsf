@@ -8,6 +8,7 @@ mod buoyancy;
 pub mod car_shapes;
 pub mod cars;
 mod cells;
+mod entity_actors;
 mod grid;
 mod ids;
 pub mod interp;
@@ -97,7 +98,7 @@ pub fn simulate(world: &mut World, now: f32) {
     if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() {
         bodies::remove_gone(world);
         cars::sync(world);
-        cells::sync_entities(world);
+        entity_actors::sync_entities(world);
         return;
     }
     bodies::remove_gone(world);
@@ -105,7 +106,7 @@ pub fn simulate(world: &mut World, now: f32) {
     bodies::adopt_saved(world);
     bodies::add_pending(world, now);
     cars::sync(world);
-    cells::sync_entities(world);
+    entity_actors::sync_entities(world);
     cars::follow_transforms(world);
     cars::vehicle_updates(world, super::FIXED_DT);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
