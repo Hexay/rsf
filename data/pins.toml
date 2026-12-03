@@ -104,6 +104,10 @@
 "clock_ticks.demolish_stop" = ["DecayEntity.StopBeingDemolishable"]
 "clock_ticks.rotate_stop" = ["BuildingBlock.StopBeingRotatable"]
 "clock_ticks.herd_state" = ["FSMComponent.SetState"]
+# herd_blow: a livestock attack's DoDamage input, the herd senses' target and a puppet victim's server pose; ours' port
+# decides the hit (livestock/kick.rs: Headbutt's visibility test assumed passed; ShovingAttack's hitAngle test
+# unported, 180 in every 26139947 prefab)
+"clock_ticks.herd_blow" = ["SenseComponent.FindTarget"]
 "clock_ticks.herd_flag" = ["LivestockAnimal.SetGrazing", "LivestockAnimal.SetDrinking", "LivestockAnimal.SetSleeping",
   "LivestockAnimal.SetMating", "LivestockAnimal.SetResting", "LivestockAnimal.SetFrisky", "LivestockAnimal.SetLyingIn"]
 "clock_ticks.gen2_state" = ["FSMComponent.SetState"]
@@ -144,6 +148,7 @@
 "clock_ticks.livestock_cond" = "seeding, not a stand-in: LivestockAnimal.conditionUnsentHealth at the start mark, which no save holds; TickCondition runs as ours"
 "clock_ticks.overgraze_cell" = "seeding, not a stand-in: OvergrazedArea.GrazedCells (static, never saved) at the start mark; RegisterGraze runs as ours"
 "bodies" = "PhysX contact response of loosened explosives: engine physics, no C# method (COMBAT.md)"
+"thrown_bodies" = "W4 PhysX contact response not ported: thrown explosives from their first contact to rest, where the tap has their Client_BodyVelocity track"
 "fixed_grid" = "Unity's FixedUpdate phase per moving body: engine loop timing"
 "clock_ticks.fixed" = "Time.fixedTime at each window marker: the FixedUpdate grid's phase, engine loop timing"
 "game_lag" = "game time vanilla's hitches lost while bodies flew: engine timing"

@@ -3,6 +3,8 @@
 # repo with stub porttags/locked.sh; no real build, lock or out/ touched (~10 s).
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
+# ab-bytes refuses to start inside a gate hold
+unset RSF_GATE_HELD AB_HELD
 wt=$(cd "$(dirname "$0")/.." && pwd)
 [ $# = 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
 mkdir -p "$1" || exit 2
@@ -74,6 +76,9 @@ check "hashes: same dirs exit 0" 0 wh diff out/h1 out/h1
 run b 4 10 20 o '[1]' >"$d/w2-retry.txt"
 wh store out/h3 w2.txt w2-retry.txt
 check "hashes: a later log's run dir wins" 0 wh diff out/h1 out/h3
+{ cat "$d/w1.txt"; echo "PASS    e   0/1 differ [1.0s] out/regress/e/last-x-9"; } >"$d/w4.txt"
+check "hashes: a verdict whose run dir is gone fails store" 1 wh store out/h4 w4.txt
+check "hashes: … naming it, the rest still stored" 0 test "$(wh store out/h5 w4.txt)|$(ls "$d/out/h5" | tr '\n' ' ')" = "gone e|a.sums b.sums c.sums "
 mkdir -p "$d/out/wave-hashes/$c3"
 check "hashes: prev finds the nearest first-parent ancestor" 0 test "$(wh prev "$c6")" = "out/wave-hashes/$c3"
 check "hashes: prev without any" 1 wh prev "$c1"
@@ -99,6 +104,12 @@ check "ab-needed: covered tag" 0 test "$(ab A.Old)" = "e1 "
 check "ab-needed: a canary covering a changed tag" 0 test "$(ab A.Can)" = "can "
 check "ab-needed: new uncovered tag skips" 0 test "$(ab A.New)" = "skip: 1 changed tag(s), none in any entry's coverage (unwired or not replayed) "
 check "ab-needed: uncovered tag present at base = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
+mkdir -p "$d/out/merge-wave/20990101-000000" && echo '{"entries":2,"hits":["A.Old"]}' >"$d/out/merge-wave/20990101-000000/coverage.json"
+git -C "$d" rev-list --max-parents=0 HEAD >"$d/out/merge-wave/20990101-000000/head"
+check "ab-needed: uncovered tag instrumented after the last wave's coverage = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
+echo "$cb" >"$d/out/merge-wave/20990101-000000/head"
+check "ab-needed: uncovered tag already in the last wave's code = not replayed" 0 test "$(ab A.Uninstr)" = "skip: 1 changed tag(s), none in any entry's coverage (unwired or not replayed) "
+rm -rf "${d:?}/out/merge-wave"
 check "ab-needed: no tags skips" 0 test "$(ab '')" = "skip: the diff reaches no port fn the replay runs (tests, tooling, other binaries) "
 check "ab-needed: skip exits 3" 3 env STUB=A.New PORTTAGS="$d/pt" bash -c "cd '$d' && tools/ab-needed.sh $cb HEAD"
 touch "$d"/data/regress/t{1,2,3,4,5}.toml
@@ -161,6 +172,21 @@ check "replay-at: links libsteam but the build has none: fails" 1 rax PATH="$fr:
 check "replay-at: ... and leaves no out/bin/<sha> dir" 0 test ! -e "$d/out/bin/$r"
 check "replay-at: links libsteam: the lib is archived beside it" 0 rax PATH="$fr:$PATH" RA_SLEEP=0 RA_SO=1
 check "replay-at: ... lib present" 0 test -e "$d/out/bin/$r/libsteam_api.so"
+# bin-prune: past --keep the oldest go, except a recent wave's head, one a live process names, one hardlinked
+cp "$wt/tools/bin-prune.sh" "$wt/tools/rm-out.sh" "$d/tools/"
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave"
+for i in $(seq 10 29); do mkdir -p "$d/out/bin/c$i"; echo x >"$d/out/bin/c$i/replay"; echo "{\"archived\":$i}" >"$d/out/bin/c$i/build.json"; done
+mkdir -p "$d/out/merge-wave/20261203-000000" "$d/out/merge-wave/20261202-000000"
+echo c11 >"$d/out/merge-wave/20261203-000000/head"; echo c10 >"$d/out/merge-wave/20261202-000000/head"
+ln "$d/out/bin/c13/replay" "$d/pin13"
+bash -c 'sleep 60; :' _ "out/bin/c12/replay" & sp=$!
+(cd "$d" && tools/bin-prune.sh --keep 15 --waves 1) >"$d/bp.txt" 2>&1
+kill "$sp" 2>/dev/null
+check "bin-prune: oldest unreferenced go, newest --keep stay" 0 test "$(ls "$d/out/bin" | tr '\n' ' ')" = "c11 c12 c13 c15 c16 c17 c18 c19 c20 c21 c22 c23 c24 c25 c26 c27 c28 c29 "
+check "bin-prune: kept a wave head, a process's argv, a hardlink; past --waves not" 0 test \
+  "$(grep -c '^kept c11: a head\|^kept c12: named\|^kept c13: hardlinked' "$d/bp.txt")$(grep -c '^prune c1[04]$' "$d/bp.txt")" = 32
+check "bin-prune: deletes logged by rm-out.sh" 0 grep -q "out/bin/c14 " "$d/out/.deletes.log"
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13"
 
 # ab-bytes run-dir policy: stub replays; entry s same, x DIFF (B's ours differs), e ERROR on B
 cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -178,7 +204,7 @@ case "$1 $2" in
       l=PASS; [ "$SIDE$e" = bf ] && l=FAIL; echo "$l    $e   0/1 differ [1.0s] $r"
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
-  --build-info*) echo "{\"commit\":\"c0$SIDE\",\"dirty\":false}" ;;
+  --build-info*) echo "{\"commit\":\"c0$SIDE\",\"dirty\":false,\"lto\":\"${REP_LTO:-thin}\"}" ;;
   "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e${RSF_LTO:-}"; done ;;
 esac
 EOF
@@ -209,6 +235,20 @@ check "ab-bytes --seed: both run dirs stored" 0 grep -q '^ab-bytes --seed: 2 of 
 check "ab-bytes --seed: no gate lock taken" 0 test ! -e "$d/out/regress/.gate.lock"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab4" "$d/repA" "$d/repB" s >/dev/null 2>&1)
 check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")" = "cached s"
+# the cache hit uses the judge's equivalences: a det-spawns line shift in the same fn and a coverage-only change hit
+(cd "$d" && "$d/repA" regress run l m c >"$d/seed2.log" && PORTTAGS=$d/pt tools/ab-bytes.sh --seed "$d/repA" "$d/seed2.log" >/dev/null 2>&1)
+(cd "$d" && PORTTAGS=$d/pt AB_HELD=1 tools/ab-bytes.sh --out "$d/ab10" "$d/repA" "$d/repB" l m c >/dev/null 2>&1)
+check "ab-bytes: seeded A hits through a det-spawns line shift and a coverage change, not a fn move" 0 \
+  test "$(sort "$d/ab10/summary.txt" | tr '\n' ' ')" = "DIFF m cached c cached l "
+printf '#!/usr/bin/env bash\nREP_LTO=off SIDE=a exec %q "$@"\n' "$d/rep" >"$d/repAoff" && chmod +x "$d/repAoff"
+check "ab-bytes: a full A/B with an lto=off A is refused (it never hits the wave's seed)" 2 \
+  bash -c "cd '$d' && tools/ab-bytes.sh '$d/repAoff' '$d/repB' e{1..13} 2>/dev/null"
+mkdir -p "$d/out/bin/c0a" && printf '#!/bin/sh\n' >"$d/out/bin/c0a/replay" && chmod +x "$d/out/bin/c0a/replay"
+abfull() { (cd "$d" && tools/ab-bytes.sh "$d/repA" "$d/repB" e{1..13} 2>&1 >/dev/null | grep -c 'is not the archive of its commit'); }
+check "ab-bytes: a full A/B whose A differs from its commit's archive is refused" 0 test "$(abfull)" = 1
+cp "$d/repA" "$d/out/bin/c0a/replay"
+check "ab-bytes: … and A = the archive passes that check" 0 test "$(abfull)" = 0
+rm -rf "${d:?}/out/bin"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab5" "$d/repA" "$d/repA" x >/dev/null 2>&1)
 check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat "$d/ab5/summary.txt")" = "cached x" -a -f "$d/out/ab-cache/x/kax.ctl"
 # a wave seeds under RSF_LTO=thin (merge-wave.sh's build env); an agent's A/B without it still hits
@@ -226,6 +266,9 @@ cp "$d/repA" "$d/qA"; cp "$d/repB" "$d/qB"; touch "$d/data/regress/x.toml"
 check "ab-bytes: an A deleted and an entry retired while queued still run (pinned at queue time)" 0 test "$(cat "$d/ab10/summary.txt")" = "DIFF x"
 check "ab-bytes: ... and the pins go with the compare" 0 test ! -e "$d/ab10/bin" -a ! -e "$d/ab10/tree" -a ! -e "$d/qA"
 check "ab-bytes: an entry with no toml at queue time is refused (2)" 2 bash -c "cd '$d' && tools/ab-bytes.sh --out '$d/ab12' '$d/repA' '$d/repB' nosuch"
+check "ab-bytes: … every bad name listed, nothing pinned, even under --preflight" 0 test \
+  "$(cd "$d" && tools/ab-bytes.sh --preflight --out "$d/ab13" "$d/repA" "$d/repB" e1 6 nosuch 2>&1 >/dev/null)|$(ls "$d/ab13" 2>/dev/null)" = "ab-bytes: no data/regress/<name>.toml for: 6 nosuch|"
+check "ab-bytes: started inside someone's gate hold, refused (2)" 2 bash -c "cd '$d' && RSF_GATE_HELD=1 tools/ab-bytes.sh --out '$d/ab14' '$d/repA' '$d/repB' e1"
 mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
 check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-bytes: regress non-PASS 2: b FAIL f, b ERROR e (all: .*/ab7/{a,b}.regress.txt)' "$d/ab7/report.txt"

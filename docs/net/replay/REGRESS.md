@@ -115,6 +115,9 @@ working tree plus untracked files without `--head`) to entries:
   picked ("no rsf-io coverage");
 - other crates' `src/main.rs`, `src/bin/`, `examples/`, `benches/` (not linked into the replay) and
   `select::UNREACHED` (linked, never run by a replay: rsf-client's bot driver) → nothing;
+- tools/replay judge code (regress parent's cache/slot/lease/verdict files, statediff/ but its `mod.rs`,
+  randdiff/, report.rs) and data/replay-sendcount-known.toml → nothing (porttags `judged.rs`;
+  proof: research/speed/gate-throughput.md § Judge modules);
 - **ALL** for any other workspace crate the replay binary links (`cargo metadata`: tools/replay,
   capdiff, rsf-net, rsf-physics, rsf-antihack, rsf-port, …), `data/` outside `data/regress/`,
   `Cargo.lock`, `Cargo.toml`, `rust-toolchain.toml`;

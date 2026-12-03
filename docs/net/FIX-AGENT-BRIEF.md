@@ -57,6 +57,9 @@ Rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   same HEAD needs `FULL_AGAIN=1` and is logged (tools/README.md § ab-needed.sh).
 - Full A/B's B = `tools/replay-at.sh HEAD` (commit first): it builds `RSF_LTO=thin`; an iteration (lto=off) B over
   12 entries is refused at once, before the gate queue.
+- A = `out/bin/<merge-base sha>/replay` (`tools/replay-at.sh <sha>`), never a private build: only the archive hits
+  the wave's A-cache. Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`: it queues and pins its
+  binaries at queue time (a wrapped one is refused).
 - ab-bytes compares outputs, not cause lists: `replay regress run` every changed entry before pushing.
   It keeps DIFF/ERROR run dirs only; don't copy them out.
 - After your last `git merge origin/master`: `tools/prepush.sh` once, backgrounded (the gate's cargo stage

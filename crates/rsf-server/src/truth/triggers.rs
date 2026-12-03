@@ -1,11 +1,16 @@
-//! components.json's TriggerDump records (`Components::triggers`), typed once at load: the trigger's
-//! type, path, `interestLayers`, active state and colliders in prefab space. `raw` keeps the
-//! type's own serialized fields. Owned by fix-truth-extract from here on (trigger_refs, transforms).
+//! TriggerDump records, typed once at load: components.json's per entity prefab
+//! (`Components::triggers`), the entity reference fields that name them, and monumenttriggers.json's
+//! per monument prefab. A record holds the trigger's type, path, `interestLayers`, active state and
+//! colliders in prefab space (scale rule: docs/truth/TRUTH-EXTRACTOR.md, components.json row); `raw`
+//! keeps the type's own serialized fields.
 
-use rsf_physics::{Quat, Vec3, quat, v3};
+use rsf_physics::{Obb, Quat, Vec3, Volume, quat, v3};
 use serde_json::Value;
 
 use super::components::Components;
+use std::collections::HashMap;
+use super::prefabs::{PrefabInfo, Prefabs};
+use crate::Error;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Shape {
@@ -87,9 +92,156 @@ pub fn parse(triggers: &[Value]) -> Vec<TriggerRecord> {
     triggers.iter().filter_map(record).collect()
 }
 
+/// A trigger host's world pose; the dump's scale rule: docs/truth/TRUTH-EXTRACTOR.md (components.json).
+#[derive(Debug, Clone, Copy)]
+pub struct HostFrame {
+    pub pos: Vec3,
+    pub rot: Quat,
+    /// The root's runtime `localScale`.
+    pub scale: Vec3,
+    /// The prefab root's `localScale`, which [`Shape`] sizes carry.
+    pub root_scale: Vec3,
+}
+
+impl HostFrame {
+    fn point(&self, local: Vec3) -> Vec3 {
+        self.pos + self.rot.rotate(local.mul_elem(self.scale))
+    }
+
+    /// Runtime scale over the root's, per axis.
+    fn resize(&self) -> Vec3 {
+        let div = |a: f32, b: f32| if b == 0.0 { a } else { a / b };
+        v3(div(self.scale.x, self.root_scale.x), div(self.scale.y, self.root_scale.y), div(self.scale.z, self.root_scale.z))
+    }
+
+    /// The collider in world space (uniform-scale hosts: radii take the largest axis).
+    fn volume(&self, s: &Shape) -> Volume {
+        let k = self.resize();
+        let m = k.x.abs().max(k.y.abs()).max(k.z.abs());
+        match *s {
+            Shape::Box { center, rotation, size } => {
+                Volume::Box(Obb { center: self.point(center), rotation: self.rot.mul_native(rotation), half: size.mul_elem(k) * 0.5 })
+            }
+            Shape::Sphere { center, radius } => Volume::Sphere { center: self.point(center), radius: radius * m },
+            Shape::Capsule { center, rotation, radius, height, direction } => {
+                let axis = [v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)][usize::from(direction.min(2))];
+                let dir = self.rot.mul_native(rotation).rotate(axis);
+                let (c, r) = (self.point(center), radius * m);
+                let h = (height * m * 0.5 - r).max(0.0);
+                Volume::Capsule { a: c - dir * h, b: c + dir * h, radius: r }
+            }
+        }
+    }
+}
+
+impl TriggerRecord {
+    /// The trigger GameObject's world position (`$position`; older dumps: the first collider's centre).
+    pub fn world_position(&self, f: &HostFrame) -> Vec3 {
+        let local = self.position.unwrap_or_else(|| match self.colliders.first() {
+            Some(Shape::Box { center, .. } | Shape::Sphere { center, .. } | Shape::Capsule { center, .. }) => *center,
+            None => Vec3::ZERO,
+        });
+        f.point(local)
+    }
+
+    /// The enabled colliders in world space.
+    pub fn world_volumes(&self, f: &HostFrame) -> Vec<Volume> {
+        self.colliders.iter().map(|s| f.volume(s)).collect()
+    }
+}
+
 impl Components {
     /// The prefab's trigger records of type `ty`, in dump order.
     pub fn of_type<'a>(&'a self, ty: &'a str) -> impl Iterator<Item = &'a TriggerRecord> + 'a {
         self.trigger_records.iter().filter(move |r| r.ty == ty)
+    }
+}
+
+/// The trigger reference fields read (`entity::trigger_port::prefab_layers`).
+pub const REF_FIELDS: [&str; 4] = ["targetTrigger", "myTrigger", "motionTrigger", "DescendingHurtTrigger"];
+
+/// One prefab's non-null [`REF_FIELDS`] (entities.json `"<Type>:<GameObject>"`): (field,
+/// reference, index into its `Components::trigger_records`).
+#[derive(Debug, Clone, Default)]
+pub struct TriggerRefs(pub Vec<(&'static str, String, usize)>);
+
+impl TriggerRefs {
+    /// From the prefab's entities.json `fields`, unresolved (index 0 until [`resolve_refs`]).
+    pub fn parse(fields: &Value) -> Self {
+        Self(REF_FIELDS.iter().filter_map(|&f| Some((f, fields.get(f)?.as_str()?.to_owned(), 0))).collect())
+    }
+}
+
+impl PrefabInfo {
+    /// The trigger record `field` references; `None` when the prefab leaves it null (no trigger).
+    pub fn trigger_ref(&self, field: &str) -> Option<&TriggerRecord> {
+        let &(.., i) = self.trigger_refs.0.iter().find(|(f, ..)| *f == field)?;
+        self.components.trigger_records.get(i)
+    }
+}
+
+/// Points every prefab's [`TriggerRefs`] at its record: the one whose path ends in the reference's
+/// GameObject (and of its type, unless that is `GameObject`). A non-null reference without exactly
+/// one record fails the truth load.
+pub fn resolve_refs(prefabs: &mut Prefabs) -> Result<(), Error> {
+    let mut missing = Vec::new();
+    for info in prefabs.iter_mut() {
+        let (path, records) = (&info.path, &info.components.trigger_records);
+        for (field, reference, index) in &mut info.trigger_refs.0 {
+            let (ty, name) = reference.split_once(':').unwrap_or(("", reference.as_str()));
+            let hits: Vec<usize> = (0..records.len())
+                .filter(|&i| records[i].path.rsplit('/').next() == Some(name) && (ty == "GameObject" || records[i].ty == ty))
+                .collect();
+            match hits[..] {
+                [i] => *index = i,
+                _ => missing.push(format!("{path} {field} = {reference} ({} records)", hits.len())),
+            }
+        }
+    }
+    missing.sort();
+    if missing.is_empty() {
+        return Ok(());
+    }
+    Err(format!("components.json: trigger records missing (truth predates TriggerDump?): {}", missing.join("; ")).into())
+}
+
+pub const MONUMENT_FILE: &str = "monumenttriggers.json";
+
+/// A monument prefab's triggers (monumenttriggers.json), nested prefab instances included.
+#[derive(Debug, Clone)]
+pub struct MonumentPrefab {
+    pub path: String,
+    /// `$rootScale`: the prefab root's `localScale` (the scale rule's divisor).
+    pub root_scale: Vec3,
+    /// Each record's `raw` also carries `$entity`, the entity prefab it sits under, if any.
+    pub triggers: Vec<TriggerRecord>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct MonumentTriggers(HashMap<u32, MonumentPrefab>);
+
+impl MonumentTriggers {
+    /// Fails on a dump whose `failed` lists a monument it couldn't load.
+    pub fn from_json(text: &str) -> Result<Self, Error> {
+        let j: Value = serde_json::from_str(text).map_err(|e| format!("{MONUMENT_FILE}: {e}"))?;
+        if let Some(failed) = j.get("failed").and_then(Value::as_array).filter(|a| !a.is_empty()) {
+            return Err(format!("{MONUMENT_FILE}: monuments not loaded: {failed:?}").into());
+        }
+        let mut out = HashMap::new();
+        for p in j.get("prefabs").and_then(Value::as_array).into_iter().flatten() {
+            let id = p.get("prefabID").and_then(Value::as_u64).ok_or_else(|| format!("{MONUMENT_FILE}: prefab without prefabID"))?;
+            let triggers = p.get("triggers").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
+            out.insert(id as u32, MonumentPrefab {
+                path: p.get("path").and_then(Value::as_str).unwrap_or_default().to_owned(),
+                root_scale: p.get("$rootScale").map_or(v3(1.0, 1.0, 1.0), |s| vec(Some(s))),
+                triggers: parse(triggers),
+            });
+        }
+        Ok(Self(out))
+    }
+
+    /// The monument prefab's triggers by its prefab id (rsf-map's prefab list).
+    pub fn get(&self, prefab_id: u32) -> Option<&MonumentPrefab> {
+        self.0.get(&prefab_id)
     }
 }

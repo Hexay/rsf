@@ -265,7 +265,14 @@ fi
 # Byte ratchet: every entry's output digests against the nearest earlier wave's on master (MERGING.md § Byte ratchet)
 mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
 tools/rm-out.sh "${log:?}/hashes"
-tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}"
+mapfile -t gone < <(tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}" | sed -n 's/^gone //p')
+if [ ${#gone[@]} -gt 0 ]; then
+  stamp "hashes: ${#gone[@]} run dirs gone before hashing (${gone[*]:0:6}); rerunning them"
+  tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${gone[@]}" >"$log/regress-gone.txt" 2>&1
+  vlogs+=("$log/regress-gone.txt")
+  mapfile -t gone < <(tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}" | sed -n 's/^gone //p')
+  [ ${#gone[@]} -gt 0 ] && { blamed=() why="hashes (run dirs gone: ${gone[*]:0:6})"; retry_or_fail; }
+fi
 tools/ab-bytes.sh --seed "$bin" "${vlogs[@]}" >"$log/ab-seed.txt" 2>&1 || true
 if prev=$(tools/wave-hashes.sh prev "$base"); then
   tools/wave-hashes.sh diff "$prev" "$log/hashes" >"$log/bytes.txt"
@@ -291,7 +298,7 @@ if [ ${#fails[@]} -eq 0 ]; then
     cp "$vs" "out/vectors-baseline/.$h.$$" && mv "out/vectors-baseline/.$h.$$" "out/vectors-baseline/$h.json"
   ls -t out/vectors-baseline/*.json 2>/dev/null | tail -n +201 | xargs -r rm -f
   pass_push
-  [ -n "$push" ] && [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe "$bin" 2>&1 | tail -n 1
+  [ -n "$push" ] && tools/bin-archive.sh "$bin" 2>&1 | grep -v '^kept ' | tail -n 4
   exit 0
 fi
 

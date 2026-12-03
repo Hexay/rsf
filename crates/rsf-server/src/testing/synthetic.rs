@@ -26,17 +26,17 @@ pub fn rock_fields() -> &'static str {
 /// (components.json, protection.json).
 pub fn components_and_protection() -> (String, String) {
     let components = r#"{"prefabs":[
- {"prefabID":4108440852,"bounds":{"center":{"x":0.0,"y":0.9,"z":0.0},"extents":{"x":0.5,"y":0.9,"z":0.5}},"components":[]},
- {"prefabID":3337594668,"components":[],"globalBroadcast":"Default","globalNetworkBehavior":0,"networkRange":"Medium"},
- {"prefabID":4124824587,"bounds":{"center":{"x":-0.008615971,"y":0.973053753,"z":-0.0182824135},"extents":{"x":2.2416544,"y":1.86918235,"z":2.38034678}},"components":[
+ {"prefabID":4108440852,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.0,"y":0.9,"z":0.0},"extents":{"x":0.5,"y":0.9,"z":0.5}},"components":[]},
+ {"prefabID":3337594668,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"components":[],"globalBroadcast":"Default","globalNetworkBehavior":0,"networkRange":"Medium"},
+ {"prefabID":4124824587,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":-0.008615971,"y":0.973053753,"z":-0.0182824135},"extents":{"x":2.2416544,"y":1.86918235,"z":2.38034678}},"components":[
   {"$type":"ResourceDispenser","$path":"","gatherType":"Ore","containedItems":[{"amount":750.0,"itemDef":"item:stones"}],"finishBonus":[{"amount":250.0,"itemDef":"item:stones"}],"maxDestroyFractionForFinishBonus":0.2,"forceFullFinishBonus":false},
   {"$type":"StagedDestructionEntityInfo","Stages":[{"Health":0.75},{"Health":0.5},{"Health":0.25},{"Health":0.0}]}]},
- {"prefabID":1254420552,"bounds":{"center":{"x":0.0,"y":26.0,"z":0.0},"extents":{"x":4.0,"y":26.0,"z":4.0}},"components":[
+ {"prefabID":1254420552,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.0,"y":26.0,"z":0.0},"extents":{"x":4.0,"y":26.0,"z":4.0}},"components":[
   {"$type":"ResourceDispenser","$path":"","gatherType":"Tree","containedItems":[{"amount":375.0,"itemDef":"item:wood"}],"finishBonus":[{"amount":375.0,"itemDef":"item:wood"}],"maxDestroyFractionForFinishBonus":1.0,"forceFullFinishBonus":false},
   {"$type":"TreeMarkerData","MinY":0.2,"Markers":[{"LocalPosition":{"x":0.3,"y":1.2,"z":0.0},"LocalNormal":{"x":1.0,"y":0.0,"z":0.0}},{"LocalPosition":{"x":-0.3,"y":1.4,"z":0.0},"LocalNormal":{"x":-1.0,"y":0.0,"z":0.0}}]}]},
- {"prefabID":3006540952,"bounds":{"center":{"x":0.01554662,"y":0.83,"z":0.0101339817},"extents":{"x":0.6278334,"y":0.92,"z":0.660168648}},"components":[]},
- {"prefabID":966676416,"bounds":{"center":{"x":0.0,"y":0.575346231,"z":0.0},"extents":{"x":0.3834449,"y":0.575347662,"z":0.38344425}},"components":[]},
- {"prefabID":1618627814,"bounds":{"center":{"x":0.0,"y":0.0,"z":0.0},"extents":{"x":1.0,"y":1.0,"z":1.0}},"components":[{"$type":"SphereCollider","$path":"","radius":0.15}]}
+ {"prefabID":3006540952,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.01554662,"y":0.83,"z":0.0101339817},"extents":{"x":0.6278334,"y":0.92,"z":0.660168648}},"components":[]},
+ {"prefabID":966676416,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.0,"y":0.575346231,"z":0.0},"extents":{"x":0.3834449,"y":0.575347662,"z":0.38344425}},"components":[]},
+ {"prefabID":1618627814,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.0,"y":0.0,"z":0.0},"extents":{"x":1.0,"y":1.0,"z":1.0}},"components":[{"$type":"SphereCollider","$path":"","radius":0.15}]}
 ],"resourceGatherItemConfig":null}"#;
     let prot = |name: &str, blunt: f32| {
         format!(

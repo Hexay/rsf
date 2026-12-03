@@ -123,7 +123,6 @@ pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: 
         let c = HitCollider::of(world, h.collider);
         do_stick(world, e, h.point, h.normal, t, c);
     }
-    let now = world.resource::<crate::sim::SimTime>().seconds();
     if f.explode_on_contact {
         let fuse_now = crate::determinism::start::time(world);
         if let Some(mut x) = world.get_mut::<Explosive>(e) {
@@ -132,8 +131,23 @@ pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: 
         }
         return;
     }
+    bounce(world, e, f, h.point, speed, last_bounce);
+}
+
+/// port: TimedExplosive.OnCollision — its bounce effect alone: a recorded fall's first contact
+/// (`body_pins`), where vanilla neither stuck nor exploded.
+#[crate::probe::hit]
+pub fn on_pinned_contact(world: &mut World, e: Entity, speed: f32, last_bounce: f32) {
+    let (Some(f), Some(at)) = (fields(world, e), world.get::<Transform>(e).map(|t| PVec3::from(t.position))) else {
+        return;
+    };
+    bounce(world, e, f, at, speed, last_bounce);
+}
+
+fn bounce(world: &mut World, e: Entity, f: crate::truth::weapon::ExplosiveFields, fallback: PVec3, speed: f32, last_bounce: f32) {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
     if let Some(fx) = f.bounce_effect.filter(|_| now - last_bounce >= BOUNCE_SPACING && speed >= 1.0) {
-        let at: PVec3 = world.get::<Transform>(e).map_or(h.point, |t| t.position.into());
+        let at: PVec3 = world.get::<Transform>(e).map_or(fallback, |t| t.position.into());
         super::super::effects::run_broadcast(world, &fx, at, PVec3::UP);
         if let Some(mut b) = world.get_mut::<Body>(e) {
             b.last_bounce = now;

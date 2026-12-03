@@ -37,13 +37,29 @@ src_rev() {
 # fn_sites <det-spawns.jsonl> <rev|->: each "site" file:line as file::fn at that source (porttags fn-at), so a
 # line shift compares equal and a move to another fn doesn't
 fn_sites() {
-  local pt map
+  local map
+  map=$(fn_map "$2" "$1") || return 1
+  fn_apply <(echo "$map") "$1"
+}
+# fn_map <rev|-> <det-spawns.jsonl>…: `file:line file::fn` per site in any of them, one porttags fn-at call
+fn_map() {
+  local pt rev=$1; shift
   pt=${PORTTAGS:-$(tools/porttags-build.sh 2>/dev/null)} || return 1
-  map=$(grep -o '"site":"[^"]*"' "$1" | cut -d'"' -f4 | sort -u | "$pt" fn-at $([ "$2" = - ] || echo --rev "$2")) || return 1
+  cat "$@" 2>/dev/null | grep -o '"site":"[^"]*"' | cut -d'"' -f4 | sort -u | "$pt" fn-at $([ "$rev" = - ] || echo --rev "$rev")
+}
+# fn_apply <map> <det-spawns.jsonl>: its sites rewritten through a fn_map
+fn_apply() {
   awk 'NR == FNR { m[$1] = $2; next }
        match($0, /"site":"[^"]*"/) { s = substr($0, RSTART + 8, RLENGTH - 9); if (s in m) s = m[s]
          $0 = substr($0, 1, RSTART + 7) s substr($0, RSTART + RLENGTH - 1) }
-       { print }' <(echo "$map") "$1"
+       { print }' "$1" "$2"
+}
+# site_map <out file> <rev> <run dir>…: fn_map over their det-spawns into <out file> (empty when unknown)
+site_map() {
+  local out=$1 rev=$2 d fs=(); shift 2
+  for d in "$@"; do [ -f "$d/det-spawns.jsonl" ] && fs+=("$d/det-spawns.jsonl"); done
+  : >"$out"
+  [ -n "$rev" ] && [ ${#fs[@]} -gt 0 ] && fn_map "$rev" "${fs[@]}" >"$out" 2>/dev/null || : >"$out"
 }
 # cov_delta <A coverage.json> <B coverage.json>: `+N -M fns` between the hit lists
 cov_delta() {
@@ -58,16 +74,18 @@ same_fns() {
 }
 outputs() { (cd "$1" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'; }
 # `<file> <sha256>` per compared output of run dir $1, then randlog's without "at" line numbers as `randlog.jsonl@`
+# and, given a site_map $2, det-spawns' with sites as fns as `det-spawns.jsonl@`: the judge's own equivalences
 sums() {
   local f
   for f in $(outputs "$1"); do echo "$f $(sha256sum <"$1/$f" | cut -c1-64)"; done
   if [ -f "$1/randlog.jsonl" ]; then echo "randlog.jsonl@ $(at_file "$1/randlog.jsonl" | sha256sum | cut -c1-64)"; fi
+  if [ -s "${2:-}" ] && [ -f "$1/det-spawns.jsonl" ]; then echo "det-spawns.jsonl@ $(fn_apply "$2" "$1/det-spawns.jsonl" | sha256sum | cut -c1-64)"; fi
 }
-# store <entry> <key> <run dir>: newest 200 per entry; 12 lasted ~2 h, evicting merge bases' wave seeds (research/speed/gate-throughput.md)
+# store <entry> <key> <run dir> [site map]: newest 200 per entry; 12 lasted ~2 h, evicting merge bases' wave seeds (research/speed/gate-throughput.md)
 store() {
   [ -n "$2" ] && [ -n "$3" ] || return 0
   local dir=$cache/$1
-  mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
+  mkdir -p "$dir" && sums "$3" "${4:-}" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
   ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
 }
 # keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then); AB_KEYS=<dir>
@@ -87,9 +105,12 @@ if [ -n "$seed" ]; then
   while read -r e d; do sdir[$e]=$d; done < <(awk '$1 ~ /^(PASS|FAIL|WARN)$/ && $NF ~ /^out\/regress\/[^\/]+\/last-/ { split($NF, p, "/"); d[p[3]] = $NF }
     END { for (e in d) print e, d[e] }' "$@")
   [ ${#sdir[@]} -gt 0 ] && keys skey "$seed" "${!sdir[@]}"
+  smap=$(mktemp)
+  trap 'rm -f "$smap"' EXIT
+  site_map "$smap" "$(src_rev "$seed")" "${sdir[@]}"
   n=0
   for e in "${!sdir[@]}"; do
-    [ -d "${sdir[$e]}" ] && [ -n "${skey[$e]:-}" ] && store "$e" "${skey[$e]}" "${sdir[$e]}" && n=$((n + 1))
+    [ -d "${sdir[$e]}" ] && [ -n "${skey[$e]:-}" ] && store "$e" "${skey[$e]}" "${sdir[$e]}" "$smap" && n=$((n + 1))
   done
   echo "ab-bytes --seed: $n of ${#sdir[@]} run dirs stored in $cache for $seed"
   exit 0
@@ -102,11 +123,27 @@ if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
   echo "ab-bytes: B ($b) was built with lto=off; for a full A/B take B from \`tools/replay-at.sh HEAD\` (commit first; it builds RSF_LTO=thin)" >&2
   exit 2
 fi
+# A too: a private lto=off A also never hits the wave's cache seed, which is keyed by the archived binary's bytes
+if [ $# -gt 12 ] && "$a" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
+  echo "ab-bytes: A ($a) was built with lto=off; for a full A/B take A from \`tools/replay-at.sh <merge base>\` (the wave's archive: its outputs are cached)" >&2
+  exit 2
+fi
 . "$(dirname "$self")/rm-out.sh"
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
+# a full A/B's A built apart from its commit's archive (a thin build isn't byte-reproducible) misses every cache seed
+ca=$("$a" --build-info 2>/dev/null | grep -v '"dirty":true' | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
+if [ $# -gt 12 ] && [ -n "$ca" ] && [ -x "out/bin/$ca/replay" ] && ! cmp -s "$a" "out/bin/$ca/replay"; then
+  echo "ab-bytes: A ($a) is not the archive of its commit ${ca:0:9}; take A = $top/out/bin/$ca/replay (tools/replay-at.sh): its outputs are cached" >&2
+  exit 2
+fi
 # one gate hold for the whole compare, small class up to 12 entries (tools/locked.sh header)
 if [ -z "${AB_HELD:-}" ]; then
+  # inside someone's gate hold: its wait is over, so A/B would be pinned too late (locked.sh refuses a direct wrap)
+  [ -z "${RSF_GATE_HELD:-}" ] || { echo "ab-bytes: run unwrapped, not inside a gate hold: it queues itself and pins A/B at queue time" >&2; exit 2; }
+  # refused before queueing, not after hours for the gate (fix-car-sim's entry "6")
+  bad=$(for e in "$@"; do [ -f "data/regress/$e.toml" ] || printf ' %s' "$e"; done)
+  [ -z "$bad" ] || { echo "ab-bytes: no data/regress/<name>.toml for:$bad" >&2; exit 2; }
   # one full A/B per pushed HEAD (FIX-AGENT-BRIEF.md § Before pushing); controls (A = B) are exempt
   if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b"; then
     br=$(git symbolic-ref --short -q HEAD || echo detached) sha=$(git rev-parse HEAD)
@@ -128,7 +165,6 @@ if [ -z "${AB_HELD:-}" ]; then
   done
   # and data/ (entry tomls, allow-lists, schema): a master merge while queued retired an entry (fix-queue ab8b).
   # The replay reads only data/ and out/ under its cwd (research/speed/gate-throughput.md § Unread data's strace).
-  for e in "$@"; do [ -f "data/regress/$e.toml" ] || { echo "ab-bytes: no entry $e (data/regress/$e.toml)" >&2; exit 2; }; done
   export AB_TREE=$AB_OUT/tree
   mkdir -p "$AB_TREE" && cp -a --reflink=auto data "$AB_TREE/" && ln -sfn "$(realpath out)" "$AB_TREE/out" || exit 2
   AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
@@ -181,14 +217,17 @@ run() {
     if [ "$side" = a ]; then dir_a[$e]=$d; else dir_b[$e]=$d; fi
   done < <(grep -v '^ERROR' "$log/$side" | grep -o 'out/regress/[^/ ]*/last-[^ ]*')
 }
-# same_lines <A sums> <B sums>: the `same` lines when every A output matches, else exit 1
+# same_lines <A sums> <B sums>: the `same` lines when every A output matches under judge()'s equivalences, else exit 1.
+# Gotcha: exact-only matching rejected nearly every hit: a code change shifts det-spawns lines and coverage (ab9, 2026-12-03)
 same_lines() {
-  local at
-  at=$(awk '$1 == "randlog.jsonl@" { print $2 }' "$1")
-  awk -v at="$at" 'NR == FNR { b[$1] = $2; next }
+  local at ds
+  at=$(awk '$1 == "randlog.jsonl@" { print $2 }' "$1") ds=$(awk '$1 == "det-spawns.jsonl@" { print $2 }' "$1")
+  awk -v at="$at" -v ds="$ds" 'NR == FNR { b[$1] = $2; next }
        $1 ~ /@$/ { next }
        b[$1] != "" && b[$1] == $2 { print "  same " $1; next }
        $1 == "randlog.jsonl" && at != "" && b["randlog.jsonl@"] == at { print "  same " $1 " (except \"at\" line numbers)"; next }
+       $1 == "det-spawns.jsonl" && ds != "" && b["det-spawns.jsonl@"] == ds { print "  same " $1 " (except \"site\" line numbers; same fns)"; next }
+       $1 == "coverage.json" { print "  coverage not compared (cached A; a hit list, not a byte DIFF)"; next }
        { bad = 1; exit }
        END { exit bad }' "$2" "$1"
 }
@@ -211,8 +250,9 @@ for e in "$@"; do
 done
 [ ${#skip[@]} -gt 0 ] && echo "control: ${#skip[@]} entries already passed for these keys, not replayed"
 if [ ${#todo_b[@]} -gt 0 ]; then run b "$b" "${todo_b[@]}"; fi
+site_map "$log/map.b" "$rev_b" "${dir_b[@]}"
 for e in "$@"; do
-  [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" >"$log/$e.b.sums"
+  [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" "$log/map.b" >"$log/$e.b.sums"
 done
 declare -A cached=()
 rerun=()
@@ -225,10 +265,11 @@ for e in "${hit[@]}"; do
 done
 todo=("${miss[@]}" "${rerun[@]}")
 if [ ${#todo[@]} -gt 0 ]; then run a "$a" "${todo[@]}"; fi
-echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache), ${#todo[@]} replayed"
+echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache; ${#hit[@]} had A's outputs), ${#todo[@]} replayed"
+site_map "$log/map.a" "$rev_a" "${dir_a[@]}"
 for e in "$@"; do
-  [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}"
-  [ -n "${dir_a[$e]:-}" ] && store "$e" "${key_a[$e]:-}" "${dir_a[$e]}"
+  [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}" "$log/map.b"
+  [ -n "${dir_a[$e]:-}" ] && store "$e" "${key_a[$e]:-}" "${dir_a[$e]}" "$log/map.a"
 done
 # cause <ERROR line>: the reason, from the per-entry log it names (regress/run.rs, child.rs)
 cause() {
