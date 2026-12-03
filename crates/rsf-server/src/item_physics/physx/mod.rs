@@ -97,6 +97,7 @@ pub fn simulate(world: &mut World, now: f32) {
     if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() {
         bodies::remove_gone(world);
         cars::sync(world);
+        cells::sync_entities(world);
         return;
     }
     bodies::remove_gone(world);
