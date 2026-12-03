@@ -304,6 +304,18 @@ swinging trees, oil rig and harbor parts).
   `Cm::IDPool::freeID` shrinks the counter if it was the top ID, else pushes it on `mFreeIDs`;
   `getNewID` pops `mFreeIDs` (LIFO) before taking a fresh one. A dynamic pair's body order (higher ID
   is actor 0) therefore depends on every actor created and destroyed since boot, statics included.
+- **Uninitialized PCM edge flags (known vanilla behaviour, not reproduced).** In
+  `generatedPolyContacts` (GuPCMTriangleContactGen.cpp:877, PCM box/convex vs mesh and
+  heightfield), `points1In0Penetration[3]` is set only on penetration and read by the segment loop,
+  so a stale byte makes an edge produce segment contacts it otherwise would skip. In Unity
+  (UnityPlayer.so 26139947: function 0x210aa50, slot `rbp-0x3f`, never initialized) the bytes are
+  leftover floats from another function's frame. They are not the previous call's flags (9 of 232
+  calls matched). A gdb run of a box-and-car drop on vanilla (2026-12-03, 320 frames) measured
+  236 calls, all with nonzero stale bytes, and 140 of 708 edges flipped. The same boot gave
+  identical per-frame hashes and saves with and without gdb, so the garbage is deterministic, but
+  it depends on what ran before at that stack depth. The function that leaves the bytes is not
+  named yet. Ours zero-initializes the array (build.rs `BP_PATCH`): this is deterministic, though
+  not exact. Without it, results drifted with heap/stack layout (A/A′/fill runs).
 
 ## Results (2026-10-18, build 25675327, map 1000/12345)
 
