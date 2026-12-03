@@ -9,7 +9,7 @@ namespace Rsf.Truth
     /// basefields.json: per entity prefab, the serialized fields BaseNetworkable and BaseEntity declare
     /// (enableSaving, syncPosition, flags, parentBone, …). entities.json `fields` stop at BaseEntity
     /// (Ser.Stops), so these are in no other dump. Same field filter and value forms as Ser.
-    /// fieldposes.json: per entity prefab, every serialized Component-typed field (and array element)
+    /// fieldposes.json: per entity prefab, every serialized Component- or GameObject-typed (since truthdata7) field (and array element)
     /// of the entity's own types, as the target's path and pose relative to the prefab root (bits),
     /// plus the shape of the target collider, or of its GameObject's first collider (`collider` names its
     /// type): center/size, center/radius, center/radius/height/direction. References outside the prefab are left out.
@@ -67,10 +67,17 @@ namespace Rsf.Truth
                     catch { continue; }
                     // a reference outside the prefab (an ItemDefinition asset, …) has no root-relative pose
                     if (v is Component c) { if (c != null && c.transform.IsChildOf(root)) poses[f.Name] = Pose(c, root); }
+                    else if (v is GameObject g) { if (g != null && g.transform.IsChildOf(root)) poses[f.Name] = Pose(g.transform, root); }
                     else if (v is Component[] arr && typeof(Component).IsAssignableFrom(f.FieldType.GetElementType()))
                     {
                         var items = new List<object>();
                         foreach (var x in arr) items.Add(x != null && x.transform.IsChildOf(root) ? Pose(x, root) : null);
+                        poses[f.Name] = items;
+                    }
+                    else if (v is GameObject[] gos)
+                    {
+                        var items = new List<object>();
+                        foreach (var x in gos) items.Add(x != null && x.transform.IsChildOf(root) ? Pose(x.transform, root) : null);
                         poses[f.Name] = items;
                     }
                 }

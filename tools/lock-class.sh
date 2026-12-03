@@ -27,13 +27,38 @@ bare() {
   done
 }
 
-# small_lane <cmd…>: true for the commands the small gate slot may run (ab-bytes.sh, det-twice.sh); they cap
-# their -j at LOCK_GATE_JMAX there.
+# small_lane <cmd…>: true for the commands the small gate slot may run: ab-bytes.sh, det-twice.sh (they cap their
+# -j at LOCK_GATE_JMAX there) and `replay regress run|pin` (lane2_cmd caps its -j)
 small_lane() {
   local c
   bare "$@"
   case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh | */det-twice.sh | det-twice.sh) return 0 ;; esac
+  case ${c[0]:-}/${c[1]:-}/${c[2]:-} in *replay/regress/run | *replay/regress/pin) return 0 ;; esac
   return 1
+}
+
+# remote_lane <cmd…>: true for the commands the remote gate slot may run (ab-bytes.sh, through tools/remote-gate.sh;
+# not --trial-truth, whose staged truth it doesn't sync)
+remote_lane() {
+  local c
+  bare "$@"
+  [[ " ${c[*]} " == *" --trial-truth "* ]] && return 1
+  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh) return 0 ;; esac
+  return 1
+}
+
+# lane2_cmd <max> <cmd…>: the command in array `l2`, a `replay regress run`'s -j capped at <max> (inserted after `run`
+# when not given: under the gate the replay's default is DEFAULT_JOBS, above the lane's cap)
+lane2_cmd() {
+  local max=$1 i run=
+  shift
+  l2=("$@")
+  for ((i = 0; i < ${#l2[@]}; i++)); do
+    if [ -z "$run" ] && [ "${l2[i]}" = run ] && [ "${l2[i - 1]:-}" = regress ] && [[ ${l2[i - 2]:-} == *replay ]]; then run=$i; continue; fi
+    [ -n "$run" ] && [ "${l2[i]}" = -j ] && { [ "${l2[i + 1]:-0}" -gt "$max" ] 2>/dev/null && l2[i + 1]=$max; return 0; }
+  done
+  [ -n "$run" ] && l2=("${l2[@]:0:run+1}" -j "$max" "${l2[@]:run+1}")
+  return 0
 }
 
 # command_entries <cmd…>: the entries a gate command replays, from ab-bytes.sh, det-twice.sh and
@@ -51,7 +76,7 @@ command_entries() {
     */ab-bytes.sh | ab-bytes.sh)
       for x in "${c[@]:1}"; do
         if [ -n "$skip" ]; then skip=; continue; fi
-        case $x in --seed) return ;; --out) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
+        case $x in --seed) return ;; --out | --trial-truth) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
       done
       [ "$n" -gt 2 ] && echo $((n - 2)) ;;
     *replay*)

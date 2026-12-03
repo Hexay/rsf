@@ -36,6 +36,7 @@ pub mod pins;
 pub mod player_corpse_port;
 pub mod repair;
 pub mod repair_construct;
+pub mod construct_block;
 pub mod repair_enabled;
 pub mod repair_own;
 pub mod player;

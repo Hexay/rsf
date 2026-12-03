@@ -50,6 +50,7 @@ pub mod medical;
 pub mod quarry;
 pub mod missions;
 pub mod npc_fields;
+mod optional_tables;
 pub mod modular_car;
 pub mod parent_triggers;
 pub mod prefab_attributes;
@@ -66,6 +67,7 @@ pub mod spawns;
 pub mod talking_fields;
 pub mod terrain;
 pub mod trains;
+pub mod trigger_refs;
 pub mod usernames;
 pub mod world_splines;
 pub mod vehicle;
@@ -205,18 +207,7 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read("missions.json") {
         truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;
     }
-    if let Ok(text) = read(livestock_specials::FILE) {
-        truth.prefabs.livestock_specials = livestock_specials::from_json(&text)?;
-    }
-    if let Ok(text) = read(livestock_species::FILE) {
-        truth.prefabs.livestock_species = livestock_species::from_json(&text)?;
-    }
-    if let Ok(text) = read(prefab_comps::FILE) {
-        truth.prefabs.comps = prefab_comps::PrefabCompTable::from_json(&text)?.into();
-    }
-    if let Ok(text) = read(prefab_attributes::FILE) {
-        truth.prefabs.attributes = prefab_attributes::PrefabAttributes::from_json(&text)?.into();
-    }
+    optional_tables::load(&mut truth, |name| read(name).ok())?;
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;
     }
@@ -243,6 +234,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
     let pool = string_pool(pool)?;
     let mut prefabs = Prefabs::from_json(entities, &pool)?;
     let bypass = components::apply(comps, &mut prefabs)?;
+    trigger_refs::resolve(&mut prefabs)?;
     let mut items = ItemDefinitions::from_json(items, &prefabs)?;
     items.hotspot_bypass = gather_items::HotspotBypass::parse(bypass.as_ref(), &items);
     let protection = Protections::from_json(protection)?;

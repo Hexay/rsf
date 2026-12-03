@@ -101,6 +101,8 @@ pub enum Invoke {
     TrainSignalRefresh,
     /// `BaseEntity.ForceUpdateTriggersAction` (`entity::force_triggers`)
     ForceUpdateTriggers,
+    /// `TrainEngine.ResetEngineToNormal` (`vehicle::engine::train_damage`)
+    ResetEngineToNormal,
 }
 
 impl Invoke {

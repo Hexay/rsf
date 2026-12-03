@@ -41,7 +41,9 @@ scratch scripts (xref.sh, sweep.py, helpers.py) were in the session scratchpad.
   base/respawn), `BuildingPrivlidge.nextProtectedCalcTime` (upkeep, cupboard, save),
   `SurveyCharge` `lastSurveyTime`, `ItemCrafter` end times (update, load, save),
   `SaveRestore.TimeSinceLastSave`, `BaseLiquidVessel.lastFillTime`, `Chat.sayImpl` `NextChatTime`,
-  clans' `RealTimeSince`s (`LocalClan._sinceLastRefresh`, the leaderboard cache: `clans::Now.real`).
+  clans' `RealTimeSince`s (`LocalClan._sinceLastRefresh`, the leaderboard cache: `clans::Now.real`),
+  `BasePlayer.lastWoundedStartTime`/`TimeSinceWoundedStarted` (combat/wounded.rs; the wound pins
+  `wounded_before`/`resume_saved_wounds` with it; `WoundingTick`'s invoke stays `Time.time`).
 - `Time.time` (`start::time`), was `SimTime`: `BaseVehicle` push stamps, `Catapult`
   `timeSinceLastFire`, `Chainsaw` reload signal, `WaterWheelMountable` toast.
 - Persist: `LoadedTimers` targets on `Time.time`/realtime, saved against `info.game_time` /
@@ -51,14 +53,14 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
 
 ## Left (size)
 
-- No lockstep (`StartFrame`) run is checkable on devbox2: regress replays run a free clock
-  (`start::time == SimTime`; `game_time == info.time`) and the vector bench sets SimTime to
-  vanilla's `Time.time`, so `Time.time`-vs-`SimTime` fixes are byte-neutral on both. The det /
-  world-check vanilla runs (out/vectors/*, det.jsonl) stayed on the old box.
+- `Time.time`-vs-`SimTime` fixes are byte-neutral on regress (free clock: `start::time == SimTime`;
+  `game_time == info.time`) and on the vector bench (SimTime = vanilla's `Time.time`); only a
+  lockstep (`StartFrame`) run shows them (SimTime = `start::time` + the boot frames). Det runs work
+  on devbox2 from the oracle install (docs/truth/LINUX-INSTALL.md § Oracle install); the world checks
+  are console-scenario only, so player sites wait on a frame-locked-input player check
+  (`player:world`, in progress).
 - Antihack: `TriggeredNoclip`/`TriggeredMovementAntiHack` (TODO(exact) in place) and the
   violation stamps fed from `SimTime` (entity/antihack.rs) — rsf-antihack owns the clock.
-- `BasePlayer.lastWoundedStartTime` (realtime) and `secondsSinceWoundedStarted` (`TimeSince`)
-  share `CombatState.wounding.started` (combat/wounded.rs) with pins (`wounded_before`).
 - `Time.time` reads still on `SimTime` (sweep.tsv rows `T … []` whose file names `SimTime`, ~20
   files: attack/reload cooldowns, stall, unparent time, StartSleeping, ServerFall, Bradley
   scientists…). Players' attack clock is deliberately `SimTime` (`LockstepAttackClock` is
@@ -117,6 +119,19 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   timing varies); the tap's send gaps only bound frame lengths (a gap holds several frames). Probe
   rets give `Time.time` only up to desync/deltaTime (CalculateCooldownTime). Needs per-frame
   records: re-capture with ClockTap.
+
+## Round 5 (ClockTap re-captures)
+
+- All 44 no-tt entries are botfarm windows. Re-captured as new `-tt` entries (staged in
+  out/regress-stage/clocks5, pinned on 13a3322df; install is main's): mutate-r1..r6-tt,
+  ballista-r2/r5/r10-tt, mortar-r1/r3/r6/r11/r12-tt (data/repro scripts, same seeds; siege-spawn-r7 has
+  no script), and clocks5-hunt-s1..s4-tt (botfarm `--max-scenarios 5` run aimed at hunt-1's lagging
+  entries; new windows, not twins). Entries lagging < 0.31 s got no new window.
+- A warm repro/botfarm vanilla doesn't lag (new windows: tt loss 0.001–0.07 s). **warp.rs's lag path
+  stays tested only by the existing lagging tt entries; keep those.**
+- Retirement rule: twin's coverage.json ⊇ old's (or the loss is hit by another entry) and replays
+  at least as close. Twins mostly lose world-state fns (turrets, mounts) other entries hit; mutate-r2/r3/r5
+  windows came out 3–4× shorter. Scratch covcmp.py prints both per pair.
 
 ## Proof
 

@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
-use rsf_physics::layers::mask::SERVER_PLAYERS;
 use rsf_physics::{Obb, QueryFilter, Volume, v3};
 
 use super::IoState;
@@ -16,15 +15,14 @@ use crate::entity::player::{Player, flags};
 use crate::entity::{Networkable, Transform};
 use crate::physics::Physics;
 
-/// The trigger's SphereCollider radius (hbhfsensor.deployed.prefab `DetectionTrigger`, client
-/// bundles of 26139947; not in truth components.json).
+/// The trigger's SphereCollider radius (hbhfsensor.deployed.prefab `DetectionTrigger`;
+/// fieldposes.json `myTrigger`).
 const TRIGGER_RADIUS: f32 = 13.0;
+pub const MY_TRIGGER: &str = "myTrigger";
 
-/// pressurepad.deployed.prefab's `trigger` BoxCollider (centre y 0.25, 0.918 × 0.5 × 0.918) and
-/// its PlayerDetectionTrigger `interestLayers` (AI, Vehicle World, Player Server; client bundles).
+/// pressurepad.deployed.prefab's `trigger` BoxCollider (centre y 0.25, 0.918 × 0.5 × 0.918; client bundles).
 const PAD_CENTER_Y: f32 = 0.25;
 const PAD_HALF: [f32; 3] = [0.459, 0.25, 0.459];
-const PAD_LAYERS: i32 = 165_888;
 
 /// `myTrigger.entityContents` per sensor net id: the players' net ids.
 #[derive(Resource, Default)]
@@ -53,16 +51,17 @@ fn sensors(world: &World) -> Vec<(u64, Entity, Sensor)> {
         .collect()
 }
 
-/// The sensor's trigger volume and interest layers.
+/// The sensor's trigger volume and its `myTrigger`'s interest layers.
 fn trigger(world: &World, e: Entity, sensor: Sensor) -> Option<(Volume, i32)> {
     let p: rsf_physics::Vec3 = world.get::<Transform>(e)?.position.into();
+    let layers = crate::entity::trigger_port::prefab_layers(world, e, MY_TRIGGER)?;
     match sensor {
-        Sensor::Hbhf => Some((Volume::Sphere { center: p, radius: TRIGGER_RADIUS }, SERVER_PLAYERS)),
-        Sensor::Laser => Some((super::laser::trigger(world, e)?, super::laser::INTEREST_LAYERS)),
+        Sensor::Hbhf => Some((Volume::Sphere { center: p, radius: TRIGGER_RADIUS }, layers)),
+        Sensor::Laser => Some((super::laser::trigger(world, e)?, layers)),
         Sensor::Pad => {
             let rotation = rotation_of(world, e);
             let half = v3(PAD_HALF[0], PAD_HALF[1], PAD_HALF[2]);
-            Some((Volume::Box(Obb { center: p + rotation.rotate(v3(0.0, PAD_CENTER_Y, 0.0)), rotation, half }), PAD_LAYERS))
+            Some((Volume::Box(Obb { center: p + rotation.rotate(v3(0.0, PAD_CENTER_Y, 0.0)), rotation, half }), layers))
         }
     }
 }

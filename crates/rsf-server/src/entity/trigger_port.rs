@@ -33,6 +33,14 @@ pub struct TriggerBase {
 #[derive(Component, Debug, Clone, Default)]
 pub struct EntityTriggers(pub Vec<Entity>);
 
+/// `interestLayers` of the trigger `e`'s prefab references in `field` (`truth::trigger_refs`,
+/// checked at truth load); `None` when the prefab leaves it null (no trigger: skip where vanilla
+/// null-checks it).
+pub fn prefab_layers(world: &World, e: Entity, field: &str) -> Option<i32> {
+    let id = world.get::<super::Networkable>(e)?.prefab_id;
+    world.get_resource::<crate::truth::Prefabs>()?.get(id)?.trigger_refs.layers(field)
+}
+
 fn trig(world: &World, t: Entity) -> Option<&TriggerBase> {
     world.get::<TriggerBase>(t)
 }

@@ -48,6 +48,7 @@ pub fn volume(manager: &crate::entity::Transform, center: [f32; 3], size: [f32; 
         increase_near_center: true,
         min_local_height: None,
         ignore_above_ground: false,
+        interest_layers: 131_072,
     };
     let r = manager.rotation;
     Zone { v, position: manager.position.into(), rotation: crate::math::unity::euler(v3(r.x, r.y, r.z)), lossy_scale: v3(1.0, 1.0, 1.0) }

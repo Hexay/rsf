@@ -235,6 +235,25 @@ pub fn spare_survivors(pins: &mut Value, end_save: &std::path::Path) {
     }
 }
 
+/// Lowers each in-window pin's `at` to the earliest `at` of any later uid: vanilla gives uids in
+/// spawn order, so a later uid's sighting bounds an earlier uid's spawn (first sight can lag it
+/// by a minute, when no viewer was near, leaving its network group short in ours meanwhile).
+pub fn bound_by_later_uids(world: &mut [Value]) {
+    let mut order: Vec<usize> = (0..world.len()).filter(|&i| world[i]["at"].is_f64()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(world[i]["uid"].as_u64().unwrap_or(0)));
+    let mut bound = f64::INFINITY;
+    let mut lowered = 0;
+    for i in order {
+        let at = world[i]["at"].as_f64().unwrap_or(f64::INFINITY);
+        if at > bound {
+            world[i]["at"] = json!(bound);
+            lowered += 1;
+        }
+        bound = bound.min(at);
+    }
+    tracing::info!("pins: {lowered} spawns moved up to a later uid's first sight");
+}
+
 /// The newest id of `pins` alive at the window's start: a boot pin's, or vanilla's last given.
 pub fn alive_at_start(pins: &Value) -> u64 {
     let boot = pins["world"].as_array().into_iter().flatten().filter(|p| p["at"].is_null());

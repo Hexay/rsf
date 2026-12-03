@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Byte-compare two replay binaries' regress run dirs per entry (docs/net/replay/REGRESS.md § Selective gate, perf-only changes).
-# usage: [AB_J=7] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
+# usage: [AB_J=7] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] [--trial-truth STAGED_DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 #        tools/ab-bytes.sh --seed <replay> <regress-log>…   (in the checkout the logged runs ran in; no gate lock)
-# Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs.
+# Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs. Not DIFFs, as in wave-hashes.sh:
+# randlog "at" and det-spawns "site" line numbers (a site moving to another fn is one) and coverage.json (its +/- fns are listed).
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
 # this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
 # Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
@@ -13,17 +14,48 @@
 # --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
 # keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
 set -u
-seed=
+seed= preflight=
 while [ $# -gt 0 ]; do
   case $1 in
     --keep-runs) export AB_KEEP_RUNS=1; shift ;;
     --out) AB_OUT=$(realpath -m "$2") && export AB_OUT; shift 2 ;;
     --seed) seed=$(realpath "$2") || exit 2; shift 2 ;;
+    --trial-truth) AB_TRIAL_TRUTH=$(realpath "$2") && export AB_TRIAL_TRUTH || exit 2; shift 2 ;;
+    # tools/locked.sh runs this before queueing a wrapped ab-bytes: the binary refusals below, nothing else
+    --preflight) preflight=1; shift ;;
     *) break ;;
   esac
 done
 cache=out/ab-cache
 at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
+# src_rev <replay>: the commit its source is read at for fn_sites (- = this checkout's worktree: a dirty build)
+src_rev() {
+  local i
+  i=$("$1" --build-info 2>/dev/null) || return 1
+  if grep -q '"dirty":false' <<<"$i"; then grep -o '"commit":"[0-9a-f]*"' <<<"$i" | cut -d'"' -f4; else echo -; fi
+}
+# fn_sites <det-spawns.jsonl> <rev|->: each "site" file:line as file::fn at that source (porttags fn-at), so a
+# line shift compares equal and a move to another fn doesn't
+fn_sites() {
+  local pt map
+  pt=${PORTTAGS:-$(tools/porttags-build.sh 2>/dev/null)} || return 1
+  map=$(grep -o '"site":"[^"]*"' "$1" | cut -d'"' -f4 | sort -u | "$pt" fn-at $([ "$2" = - ] || echo --rev "$2")) || return 1
+  awk 'NR == FNR { m[$1] = $2; next }
+       match($0, /"site":"[^"]*"/) { s = substr($0, RSTART + 8, RLENGTH - 9); if (s in m) s = m[s]
+         $0 = substr($0, 1, RSTART + 7) s substr($0, RSTART + RLENGTH - 1) }
+       { print }' <(echo "$map") "$1"
+}
+# cov_delta <A coverage.json> <B coverage.json>: `+N -M fns` between the hit lists
+cov_delta() {
+  local x y
+  x=$(jq -r '.hits[]?' "$1" | sort -u) y=$(jq -r '.hits[]?' "$2" | sort -u)
+  echo "+$(comm -13 <(echo "$x") <(echo "$y") | grep -c .) -$(comm -23 <(echo "$x") <(echo "$y") | grep -c .) fns"
+}
+# same_fns <A det-spawns> <B det-spawns>: equal under fn_sites (false when either side's source is unknown)
+same_fns() {
+  local x y
+  [ -n "$rev_a" ] && [ -n "$rev_b" ] && x=$(fn_sites "$1" "$rev_a") && y=$(fn_sites "$2" "$rev_b") && [ "$x" = "$y" ]
+}
 outputs() { (cd "$1" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'; }
 # `<file> <sha256>` per compared output of run dir $1, then randlog's without "at" line numbers as `randlog.jsonl@`
 sums() {
@@ -38,13 +70,15 @@ store() {
   mkdir -p "$dir" && sums "$3" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
   ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
 }
-# keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then)
+# keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then); AB_KEYS=<dir>
+# holds the requester's, as <dir>/<array> (tools/remote-gate.sh: a remote run caches under the requester's inputs)
 keys() {
   local -n into=$1
   local e k
-  while read -r e k; do into[$e]=$k; done < <("$2" regress key "${@:3}" 2>/dev/null)
+  while read -r e k; do into[$e]=$k; done < <(if [ -n "${AB_KEYS:-}" ]; then cat "$AB_KEYS/$1"; else "$2" regress key "${@:3}" 2>/dev/null; fi)
 }
 if [ -n "$seed" ]; then
+  [ -n "$preflight" ] && exit 0
   [ -x "$seed" ] && [ $# -ge 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
   declare -A sdir skey
   # `<verdict> <entry> … <run dir>` lines, the last log's winning (tools/wave-hashes.sh run_dirs)
@@ -63,7 +97,7 @@ for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" 
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
 # an lto=off rsf_server (tools/rustc-wrap.sh) replays ~1.3x slower: a full compare would stretch the gate queue
 if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
-  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B rebuild it with RSF_LTO=thin, or use tools/replay-at.sh <pushed sha>" >&2
+  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B take B from \`tools/replay-at.sh HEAD\` (commit first; it builds RSF_LTO=thin)" >&2
   exit 2
 fi
 . "$(dirname "$self")/rm-out.sh"
@@ -78,15 +112,26 @@ if [ -z "${AB_HELD:-}" ]; then
     if [ -s "$AB_FULL_REC" ]; then
       echo "ab-bytes: $br@${sha:0:9} already has a full A/B ($(cut -d' ' -f2- "$AB_FULL_REC")); one per push: commit, merge origin/master, or FULL_AGAIN=1" >&2
       [ "${FULL_AGAIN:-}" = 1 ] || exit 2
-      echo "full-again $(date +%s) $(basename "$top") $br $sha prev=$(cut -d' ' -f2- "$AB_FULL_REC")" >>out/.locks.log
+      [ -n "$preflight" ] || echo "full-again $(date +%s) $(basename "$top") $br $sha prev=$(cut -d' ' -f2- "$AB_FULL_REC")" >>out/.locks.log
     fi
   fi
+  [ -n "$preflight" ] && exit 0
   AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
 fi
-log=$(mktemp -d)
+[ -n "$preflight" ] && exit 0
 cache=out/ab-cache
 keep=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
 mkdir -p "$keep" || exit 2
+# full_rec: the record the one-per-HEAD check above reads
+full_rec() { if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi; }
+# locked.sh's remote gate slot: the whole A/B on buildbox; 74 = never started there, locked.sh queues it again
+if [ -n "${AB_REMOTE:-}" ]; then
+  AB_OUT=$keep tools/remote-gate.sh "$a" "$b" "$@"
+  rc=$?
+  [ $rc = 74 ] || full_rec
+  exit $rc
+fi
+log=$(mktemp -d)
 exec > >(tee "$keep/report.txt")
 teepid=$!
 : >"$keep/summary.txt"
@@ -94,6 +139,13 @@ teepid=$!
 export RSF_REGRESS_LEASE=$$
 release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
 trap 'release; rm -rf "$log"' EXIT
+# --trial-truth: B replays on installed truth + the staged files, overlaid only now, inside the hold (tools/truth-trial.sh)
+if [ -n "${AB_TRIAL_TRUTH:-}" ]; then
+  t=$(tools/truth-trial.sh "$AB_TRIAL_TRUTH" "$log/trial") || exit 2
+  printf '#!/bin/sh\nRSF_REGRESS_TRUTH=%q exec %q "$@"\n' "$t" "$b" >"$log/b-trial" && chmod +x "$log/b-trial" || exit 2
+  echo "trial truth: B on $(ls "$AB_TRIAL_TRUTH" | tr '\n' ' ')over $(realpath "${TRUTH_DIR:-out/truth/26139947}")"
+  b=$log/b-trial
+fi
 declare -A dir_a dir_b key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 run() {
@@ -127,6 +179,7 @@ passed() {
   ls -t "${cache:?}/$1"/*.ctl | tail -n +13 | xargs -r tools/rm-out.sh
 }
 if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
+rev_a=$(src_rev "$a") rev_b=$(src_rev "$b")
 # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
 declare -A skip=()
 hit=() miss=() todo_b=()
@@ -205,6 +258,9 @@ judge() {
     if cmp -s "$da/$f" "$db/$f"; then echo "  same $f"
     # randlog "at" is the draw's caller file:line, which moves with any edit above it
     elif cmp -s <(at_file "$da/$f") <(at_file "$db/$f"); then echo "  same $f (except \"at\" line numbers)"
+    elif [ "$f" = det-spawns.jsonl ] && same_fns "$da/$f" "$db/$f"; then echo "  same $f (except \"site\" line numbers; same fns)"
+    # hit lists, not bytes (as wave-hashes.sh): 1969 of 4783 DIFF entries in 46 full A/Bs differed only here or in det-spawns lines
+    elif [ "$f" = coverage.json ]; then echo "  coverage $(cov_delta "$da/$f" "$db/$f") (hit list, not a byte DIFF)"
     else echo "  DIFF $f"; same=; fi
   done
   "$b" statediff --ab "$da" "$db" 2>&1 | tail -n 4
@@ -247,7 +303,7 @@ if [ -n "$np" ]; then
   echo "ab-bytes: regress non-PASS $n: $(head -n 20 <<<"$np" | paste -sd, | sed 's/,/, /g')$([ "$n" -gt 20 ] && echo ", ...") (all: $keep/{a,b}.regress.txt)"
 fi
 echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
-if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi
+full_rec
 # report.txt and the caller's log complete before we exit
 exec >&-
 wait "$teepid" 2>/dev/null
