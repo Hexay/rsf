@@ -40,8 +40,7 @@ pub fn train_car_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bool 
 /// TrainCar's.
 #[crate::probe::hit]
 pub fn train_engine_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bool {
-    // TODO(exact): engineLocalOffset (the engineWorldCol BoxCollider's pose) is in no truth, so no hit is an engine hit
-    // and EngineDamageOverTime never sets Reserved10 (engine slowed).
+    super::engine::train_damage::hurt(world, e, info);
     train_car_hurt(world, e, info)
 }
 

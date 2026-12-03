@@ -71,6 +71,34 @@ pub fn transform_point(chain: &[Local], p: Vec3) -> Vec3 {
     })
 }
 
+/// The hierarchy's rotation matrix for `q`, as columns: `±2` products paired, then the diagonal's 1 added.
+pub fn rotation_columns(q: Quat) -> [Vec3; 3] {
+    let (x, y, z, w) = (q.x, q.y, q.z, q.w);
+    [
+        v3(((z * -2.0) * z + (y * -2.0) * y) + 1.0, ((z * 2.0) * w + (y * 2.0) * x) + 0.0, ((z * 2.0) * x + (y * -2.0) * w) + 0.0),
+        v3(((x * 2.0) * y + (z * -2.0) * w) + 0.0, ((x * -2.0) * x + (z * -2.0) * z) + 1.0, ((x * 2.0) * w + (z * 2.0) * y) + 0.0),
+        v3(((y * 2.0) * w + (x * 2.0) * z) + 0.0, ((y * 2.0) * z + (x * -2.0) * w) + 0.0, ((y * -2.0) * y + (x * -2.0) * x) + 1.0),
+    ]
+}
+
+/// Unity's native GetLocalToWorldMatrixNoScale (UnityPlayer.so 0xd1bb60), no managed entry — (rotation columns, translation) of the chain's
+/// last node; GetWorldToLocalMatrixNoScale (0xd1b870) is the same columns transposed.
+pub fn local_to_world_no_scale(chain: &[Local]) -> ([Vec3; 3], Vec3) {
+    (rotation_columns(world_rotation(chain)), world_position(chain))
+}
+
+/// `m · v` for rotation columns `m`: `(c0·x + c1·y) + c2·z` per row.
+pub fn mul_columns(m: &[Vec3; 3], v: Vec3) -> Vec3 {
+    let [a, b, c] = m;
+    v3((a.x * v.x + b.x * v.y) + c.x * v.z, (a.y * v.x + b.y * v.y) + c.y * v.z, (a.z * v.x + b.z * v.y) + c.z * v.z)
+}
+
+/// `mᵀ · v` for rotation columns `m`: each column dotted with `v`, `(x + y) + z`.
+pub fn mul_columns_transposed(m: &[Vec3; 3], v: Vec3) -> Vec3 {
+    let d = |c: &Vec3| (c.x * v.x + c.y * v.y) + c.z * v.z;
+    v3(d(&m[0]), d(&m[1]), d(&m[2]))
+}
+
 /// `UnityEngine.Space`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Space {

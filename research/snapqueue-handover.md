@@ -53,11 +53,19 @@
   `BasePlayer`). Wide A/B vs e3f6a1f37: 181 moved (ours.jsonl only), L1 30878 → 4128 (171 better,
   1 worse: herd2-puppetpose 13 → 19, its NPCs' held children now ride the NPC chain in ours' flush,
   vanilla's went unordered in another batch), orderdist flat.
-- fix-chain4 (open): a pinned NPC step with its descendants in the viewer's update queue sends them as
-  its chain, root first (`puppet::deliver_chain`). With the SnapshotQueue included it went order
-  237064 → 160413 but L1 38 → 49: subscription batches send children without their root
-  (gather8-reach-w1 sf 74323). Narrowed to the update queue; measuring. Deciding vanilla data if it
-  stays mixed: a QueueUpdate/SendNetworkUpdate probe (stack 4) on the NPC and its held items.
+- fix-chain4 (553961891, local, not pushed: 2 entries worse):
+  - chain4: a pinned NPC step with descendants in that viewer's update queue sends them as its chain,
+    root first, ordered if any serializes (`puppet::deliver_chain`, `entity_updates::take_queued_descendants`).
+    SnapshotQueue excluded: subscription batches send children without their root (gather8-reach-w1 sf 74323).
+  - child pin v2 re-applied, plus the Show on its first send's frame (`first_tt` → `pin_to_frames`):
+    at the stamp it landed after that frame's flush (gather8-gaps-calf-s1 29156).
+  - Full proof A/B vs 13a3322df (233): 30 moved (ours.jsonl; pins.json 26 = new `first_tt`; randlog 1),
+    verdicts equal, det-twice 0/10. L1 124 → 50 (14 better, 2 worse), orderdist 269082 → 189302
+    (26 better, 0 worse). Held-child targets: herd3-r3 16 → 0, auto-s1 8 → 0, herdjoin3-r4 12 → 2.
+  - Worse: gather8-siege-s7 4 → 6, siege-s4 6 → 7. siege-s7: held gun 28970 (NPC 28965, pin `first`
+    2.83, first_tt 654.09) misses vanilla's first send to conn …220 (vanilla 11.023 ordered; ours
+    13.593 unordered): the Show lands after the parent's show, so the child goes later from cache.
+    Next: trace `show_child`/`npc::follow` on 28970 (`+rsf.trace`) at the Show frame vs the parent's.
 
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above.

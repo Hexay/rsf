@@ -37,6 +37,16 @@ small_lane() {
   return 1
 }
 
+# remote_lane <cmd…>: true for the commands the remote gate slot may run (ab-bytes.sh, through tools/remote-gate.sh;
+# not --trial-truth, whose staged truth it doesn't sync)
+remote_lane() {
+  local c
+  bare "$@"
+  [[ " ${c[*]} " == *" --trial-truth "* ]] && return 1
+  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh) return 0 ;; esac
+  return 1
+}
+
 # lane2_cmd <max> <cmd…>: the command in array `l2`, a `replay regress run`'s -j capped at <max> (inserted after `run`
 # when not given: under the gate the replay's default is DEFAULT_JOBS, above the lane's cap)
 lane2_cmd() {

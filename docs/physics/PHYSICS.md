@@ -111,6 +111,9 @@ swinging trees, oil rig and harbor parts).
 
 ## Semantics worth knowing
 
+- **Body frames are state.** To reproduce a captured PhysX body, write its raw body2World and body2Actor;
+  setGlobalPose + setCMassLocalPose round through each other (1 ulp of world y, 50–250 ulp of spring force in the
+  WheelCollider spike: research/vehicles/wheelcollider.md).
 - **Two terrains.** A cached server applies the `.map` "terrain" layer to the TerrainCollider
   (GenerateTerrainMesh.cs:11, `RunOnCache`) and afterwards reloads `TerrainMeta.HeightMap` from
   "height" (GenerateTextures.cs:18). Physics uses "terrain"; `terrain_height/normal` use "height".
