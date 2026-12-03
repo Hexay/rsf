@@ -17,7 +17,7 @@ all_decl=0
 for br in "$@"; do
   b=${br%%=*} ref=${br#*=}
   msgs=$(git log --format=%B "$base..$ref")
-  if [ "$man" != - ] && [ -s "$man" ] && cut -f1 "$man" | grep -qxF "$b"; then
+  if [ "$man" != - ] && [ -s "$man" ] && grep -qxF "$b" < <(cut -f1 "$man"); then
     decl[$b]=ALL
   elif grep -qE '^AB-Entries:' <<<"$msgs"; then
     decl[$b]=$({ sed -nE 's/^AB-Entries:.*changed:[[:space:]]*(.*)$/\1/p' <<<"$msgs" | tr ', ' '\n\n'

@@ -16,12 +16,13 @@ use crate::sim::SimTime;
 use crate::truth::StringPool;
 use crate::truth::vehicle_parts::HurtTrigger;
 
-/// Per trigger of the entity: the occupants' entry times and the repeating `OnTick`'s next run.
+/// Per trigger of the entity: the occupants' entry times and the repeating `OnTick`'s next run;
+/// then its HurtEx / Movement records' ([`super::hurt_ex`]).
 #[derive(Component, Debug, Default)]
-pub struct HurtState(Vec<TriggerState>);
+pub struct HurtState(pub(super) Vec<TriggerState>, pub(super) Vec<super::hurt_ex::Slot>);
 
 #[derive(Debug, Default, Clone)]
-struct TriggerState {
+pub(super) struct TriggerState {
     entered: Contents,
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
@@ -37,7 +38,7 @@ fn put_state(world: &mut World, host: Entity, state: Vec<TriggerState>) {
     if let Some(mut s) = world.get_mut::<HurtState>(host) {
         s.0 = state;
     } else if world.get_entity(host).is_ok() {
-        world.entity_mut(host).insert(HurtState(state));
+        world.entity_mut(host).insert(HurtState(state, Vec::new()));
     }
 }
 
@@ -186,6 +187,7 @@ pub fn force_update(world: &mut World, player: Entity, enter: bool, exit: bool) 
 /// sleeper is not hurt; waking re-enters, restarting `DamageDelay`).
 #[crate::probe::hit]
 pub fn remove_from_triggers(world: &mut World, player: Entity) {
+    super::hurt_ex::remove_from_triggers(world, player);
     let Some(mut q) = world.try_query::<&mut HurtState>() else { return };
     for mut s in q.iter_mut(world) {
         for st in s.0.iter_mut() {
@@ -242,7 +244,7 @@ pub fn in_hurt_trigger(world: &World, player: Entity) -> bool {
         return true;
     }
     let Some(mut q) = world.try_query::<&HurtState>() else { return false };
-    q.iter(world).any(|s| s.0.iter().any(|st| st.entered.contains(player)))
+    q.iter(world).any(|s| s.0.iter().any(|st| st.entered.contains(player)) || s.1.iter().any(|x| x.hurts(player)))
 }
 
 /// port: TriggerHurtNotChild.IsInterested + the OnTick body for one occupant.
@@ -303,6 +305,13 @@ fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entere
 pub fn speed(world: &World, e: Entity) -> f32 {
     if let Some(v) = super::track_pins::pinned_speed(world, e) {
         return v;
+    }
+    #[cfg(feature = "physx")]
+    if let Some(v) = super::car_px::velocity(world, e) {
+        if !super::base_vehicle::is_moving(world, e) {
+            return 0.0;
+        }
+        return v.dot(rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0)));
     }
     let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
     let fwd = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));

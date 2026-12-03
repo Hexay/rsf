@@ -1,0 +1,32 @@
+note = "repro animals.txt, data/probes-herdkick.toml (herd_blow): bull 12631 Headbutt + KickBehind, cow 12634 KickBehind on a live bear 27206 (ours' bear pose drifts: 6 of 16 hit/miss calls differ)"
+source = "out/botfarm/gen2fsm/r17"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+
+[files]
+"probe.jsonl" = "b2d03ea2e063b82db0a857ef7b879f0a8f8cc276d124cd0b24c0dbabb0d2b679"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "17af388b285584118305059cea8db4108172f9268dcf637f7c474fbaab0c948e"
+"tap.jsonl" = "7f7547933515defc5d686a7882349c8fd3306c9512f1d8321242ddfc91363e78"
+"vanilla.log" = "4d44a4c9d2f4dc7d87d48b18f7c2be9a4edbab505fbd789db4c40d153b050860"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "b62951886ebaaf482f9fa9b32508c839cebbd47cc29788df6c465e1c12eff1e6"
+"window.end.sav" = "76d287f2e0773aa1b5acb0331de2c38570d49000985d0e804d50d3c33c24e127"
+"window.navmesh" = "edcdd620bf6744788f5d457edf96f031c980f100a9d5a517d83099803737cf29"
+"window.sav" = "3815b6c010faf54ea4d71329e27a55450ceed017ded4fa69a05db05aa7362c96"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 18
+absent = []
+causes = []

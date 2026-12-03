@@ -23,12 +23,22 @@ all() { echo "ab-needed: ALL: $1" >&2; ls data/regress/*.toml | sed 's#.*/##; s#
 tags=$(sed -n 's/^  tags: //p' "$err")
 # Gotcha: a tag in no coverage is either never replayed or only now instrumented (800088ffc added #[hit] to a
 # running fn); only a tag new since base (a new port fn, its callers' changes select on their own) proves the former
+# The newest wave's union coverage (merge-wave.sh) taken at an ancestor of base: a tag already in the code at its head
+# and not in it ran in no entry of a full regress, so it is not replayed rather than newly instrumented.
+whead=
+in_code() { git grep -q -F -e "port: $2" -e "\"$2\"" "$1" -- crates 2>/dev/null; }
 if [ -n "$tags" ]; then
   hits=$(jq -r '.hits[]?' out/regress/*/coverage.json 2>/dev/null | sort -u)
+  for w in $(ls -d out/merge-wave/2*/ 2>/dev/null | sort -r); do
+    h=$(cat "$w/head" 2>/dev/null) && [ -s "$w/coverage.json" ] && git merge-base --is-ancestor "$h" "$1" 2>/dev/null || continue
+    whead=$h
+    hits=$(sort -u <(echo "$hits") <(jq -r '.hits[]?' "$w/coverage.json" 2>/dev/null))
+    break
+  done
   for t in $tags; do
     grep -qxF -e "$t" <<<"$hits" && continue
-    git grep -q -F -e "port: $t" -e "\"$t\"" "$1" -- crates 2>/dev/null &&
-      all "$t is in the code at $1 but in no entry's coverage (newly instrumented?)"
+    [ -n "$whead" ] && in_code "$whead" "$t" && continue
+    in_code "$1" "$t" && all "$t is in the code at $1 but in no entry's coverage (newly instrumented?)"
   done
 fi
 mapfile -t need < <(awk '/^  tags: / { on = 1; next } on && /^  [^ ]+: / { e = $1; sub(/:$/, "", e); w = $0; sub(/^  [^ ]+: /, "", w); print e "\t" w }' "$err" |

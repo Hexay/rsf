@@ -9,6 +9,10 @@ pub mod base_vehicle;
 pub mod boat_load;
 pub mod car_body_detach;
 pub mod car_body_live;
+#[cfg(feature = "physx")]
+pub mod car_px;
+#[cfg(feature = "physx")]
+mod car_px_env;
 mod car_body_vector;
 pub mod car_live;
 pub mod car_sync;
@@ -34,6 +38,10 @@ pub mod heli_damage;
 pub mod horse_inventory;
 pub mod hurt;
 pub mod hurt_contents;
+pub mod hurt_ex;
+mod hurt_ex_fields;
+pub mod hurt_ex_tick;
+pub mod trigger_mount;
 mod hurt_pins;
 mod hurt_volume;
 pub mod keycode;

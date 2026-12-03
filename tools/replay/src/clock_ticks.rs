@@ -141,6 +141,23 @@ pub struct Rec {
     pub queue: Option<String>,
     #[serde(default)]
     pub at: Option<u32>,
+    /// invoke_at: the handler (`default`, `fixed`, `unscaled`), the invoke's `Type.Method`, and
+    /// (f32 bits) `initial` when still on addList, its `repeat` and `random`; `at` its due.
+    #[serde(default)]
+    pub handler: Option<String>,
+    #[serde(default)]
+    pub method: Option<String>,
+    #[serde(default)]
+    pub initial: Option<u32>,
+    #[serde(default)]
+    pub repeat: Option<u32>,
+    #[serde(default)]
+    pub random: Option<u32>,
+    /// invoke_at of a NetworkPositionTick: `ticksSinceStopped` and `transform.hasChanged`.
+    #[serde(default)]
+    pub stopped: Option<u8>,
+    #[serde(default)]
+    pub changed: Option<bool>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -180,7 +197,17 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     let mut runs: Vec<[u32; 2]> = Vec::new();
     let mut tod_frac: Vec<(u32, i64)> = Vec::new();
     let mut fsm_order = serde_json::Map::new();
+    // the window save's invoke phases only (rsf_server item_physics::net_position `animal_tick`)
+    let save_tt = recs.iter().filter(|r| r.clock == "invoke_at" && r.t <= origin).map(|r| r.tt).max().flatten();
+    let mut invoke_at = serde_json::Map::new();
     for r in &recs {
+        if r.clock == "invoke_at" {
+            if let (true, Some(e), Some(m)) = (r.tt == save_tt && r.t <= origin, r.ent, &r.method) {
+                let h = r.handler.as_deref().unwrap_or("default");
+                invoke_at.insert(format!("{h}/{e}/{m}"), json!({ "at": r.at, "initial": r.initial, "repeat": r.repeat, "random": r.random, "stopped": r.stopped, "changed": r.changed }));
+            }
+            continue;
+        }
         if r.clock == "fsm_order" {
             // the window save's, the last before the start (rsf_server animal::brain::queue `seed`)
             if let (true, Some(q)) = (r.t <= origin, &r.queue) {
@@ -267,6 +294,9 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     v.set("recorded", json!(recs.iter().any(|r| r.clock != crate::decay_ticks::UNTIMED)));
     if !fsm_order.is_empty() {
         v.set("fsm_order", Value::Object(fsm_order));
+    }
+    if !invoke_at.is_empty() {
+        v.set("invoke_at", Value::Object(invoke_at));
     }
     if !tod_frac.is_empty() {
         v.set("tod_frac", json!(tod_frac));

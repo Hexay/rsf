@@ -5,7 +5,7 @@
 mod clock;
 mod rng;
 
-pub use clock::{BootClock, RealTimeSkew, SimTime, real_time, realtime};
+pub use clock::{BootClock, RealTimeSkew, SimTime, real_time, realtime, unscaled_time};
 pub use rng::{SIM_GAMMA, SimRng};
 
 use std::time::Duration;

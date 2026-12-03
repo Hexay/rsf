@@ -269,6 +269,10 @@ fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut
 /// A recorded pose: moved there; a snapshot step moves it into its recorded group and is a
 /// `SendNetworkUpdate`, a position step a `SendNetworkUpdate_Position`.
 fn pose(world: &mut World, e: Entity, s: &StepPin) {
+    #[cfg(feature = "physx")]
+    if super::car_px::reference(world, e, s.t, s.pos, s.rot) {
+        return;
+    }
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = Vec3::new(s.pos[0], s.pos[1], s.pos[2]);
         tf.rotation = Vec3::new(s.rot[0], s.rot[1], s.rot[2]);

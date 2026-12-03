@@ -18,6 +18,8 @@ pub struct Graph {
     file: Vec<String>,
     by_name: HashMap<String, Vec<usize>>,
     users: HashMap<String, Vec<usize>>,
+    /// Every fn, item and field name defined.
+    names: HashSet<String>,
 }
 
 /// `crates/…/familiarity.rs` → `familiarity`; `…/clocks/mod.rs` → `clocks`.
@@ -53,9 +55,10 @@ pub fn build(rev: Option<&str>) -> Result<Graph, String> {
             None => {}
         }
     }
-    let mut g = Graph { nodes: Vec::new(), file: Vec::new(), by_name: HashMap::new(), users: HashMap::new() };
+    let mut g = Graph { nodes: Vec::new(), file: Vec::new(), by_name: HashMap::new(), users: HashMap::new(), names: HashSet::new() };
     for f in files.iter().filter(|f| f.ends_with(".rs") && !crate::select::is_test(f)) {
         let Some(ff) = diff::content(rev, f).and_then(|s| fns::parse(&s).ok()) else { continue };
+        g.names.extend(ff.fns.iter().map(|n| n.ident.clone()).chain(ff.items.iter().map(|i| i.0.clone())));
         for n in ff.fns.iter().filter(|n| !ff.inert(n.sig_line)) {
             let i = g.nodes.len();
             g.by_name.entry(n.ident.clone()).or_default().push(i);
@@ -69,6 +72,11 @@ pub fn build(rev: Option<&str>) -> Result<Graph, String> {
 }
 
 impl Graph {
+    /// Whether any fn, item or field here is called `name`, or any fn body names it.
+    pub fn knows(&self, name: &str) -> bool {
+        self.names.contains(name) || self.users.contains_key(name)
+    }
+
     fn tag(&self, i: usize) -> Option<String> {
         self.nodes[i].hit_tag().map(str::to_owned)
     }

@@ -1,20 +1,54 @@
-//! Whether an entity's network cache (`BaseNetworkable._NetworkCache`) is valid: set by a network
-//! serialization the viewer `CanUseNetworkCache`, dropped by `InvalidateNetworkCache` (every
-//! `SendNetworkUpdate` / `SendNetworkUpdateImmediate`). Only the flag is modelled, not the cached
-//! bytes. It decides whether a queued snapshot goes ordered (`admission`).
+//! An entity's network cache (`BaseNetworkable._NetworkCache`): the serialization a viewer that
+//! `CanUseNetworkCache` got, resent as is to every such viewer until `InvalidateNetworkCache`
+//! (every `SendNetworkUpdate` / `SendNetworkUpdateImmediate`, `TransformChanged`, …). A field set
+//! with no update (OnDeployed's ItemOwnership) stays out of the sends until then. Whether it is
+//! valid also decides whether a queued snapshot goes ordered (`admission`).
+
+use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use super::player::{Player, flags};
+use crate::math::Vec3;
+use bevy_ecs::change_detection::{DetectChanges, Tick};
 use crate::net::ConnId;
 
-/// `_NetworkCache != null`, with the clock it serialized at: a cached send repeats its bytes
-/// (BaseNetworkable.ToStreamForNetwork), `time` and `createdThisFrame` included.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct NetCache {
-    pub time: f32,
-    pub frame: u64,
+/// `_NetworkCache`: the serialized `Save`, `time`, `createdThisFrame` and an OnEntitySaved edit
+/// included (BaseNetworkable.ToStreamForNetwork), the pose it was filled at, and the change tick
+/// before the fill.
+#[derive(Component, Debug, Clone)]
+pub struct NetCache(pub Arc<[u8]>, pub Option<(Vec3, Vec3)>, pub Tick);
+
+/// The cache of `e`, unless a move or an update queued since the fill dropped it.
+pub fn live(world: &World, e: Entity) -> Option<&NetCache> {
+    world.get::<NetCache>(e).filter(|c| !moved_or_dirty(world, e, c))
+}
+
+fn pose(world: &World, e: Entity) -> Option<(Vec3, Vec3)> {
+    world.get::<super::Transform>(e).map(|t| (t.position, t.rotation))
+}
+
+/// port: BaseNetworkable.SendNetworkUpdate — `InvalidateNetworkCache` at the call: a
+/// `NetworkDirty` set after the fill (ours queues the update itself to the frame's end; one set
+/// before the fill was already invalidated by it).
+/// port: BaseEntity.TransformChanged — a pose change, also by ours' moves that bypass
+/// `transform_changed`; a rewrite of the same pose is no change.
+/// TODO(exact): vanilla waits for the `NetworkPositionTick`'s `hasChanged`; waiting here too
+/// (tried) sends dropped items' and corpses' stale poses, as ours' body steps land after the sends.
+#[crate::probe::hit]
+fn moved_or_dirty(world: &World, e: Entity, c: &NetCache) -> bool {
+    let queued = world
+        .entity(e)
+        .get_ref::<super::NetworkDirty>()
+        .is_some_and(|d| d.last_changed().is_newer_than(c.2, world.read_change_tick()));
+    queued || pose(world, e) != c.1
+}
+
+/// Fills `e`'s cache with `bytes` ([`live`]).
+pub fn fill(world: &mut World, e: Entity, bytes: Arc<[u8]>) {
+    let at = pose(world, e);
+    let before = world.increment_change_tick();
+    world.entity_mut(e).insert(NetCache(bytes, at, before));
 }
 
 /// Types whose `CanUseNetworkCache` is always false (overrides, or `ShouldNetworkOwnerInfo`).
@@ -60,45 +94,44 @@ pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> b
     true
 }
 
+/// `e`'s cache, if any, as filled at its current pose: a replay pin's correction of a pose vanilla
+/// already had at the fill, so no `TransformChanged`.
+pub fn repose(world: &mut World, e: Entity) {
+    let at = pose(world, e);
+    if let Some(mut c) = world.get_mut::<NetCache>(e) {
+        c.1 = at;
+    }
+}
+
 /// port: BaseNetworkable.InvalidateNetworkCache
 #[crate::probe::hit]
 pub fn invalidate(world: &mut World, e: Entity) {
-    if let Some(n) = world.get::<super::Networkable>(e) {
-        crate::animal::brain::livestock_save_cache::cleared(world.id(), n.id.0);
-    }
     if let Ok(mut em) = world.get_entity_mut(e) {
         em.remove::<NetCache>();
+    }
+    invalidated(world, e);
+}
+
+/// port: BaseNetworkable.SendNetworkUpdate — its `InvalidateNetworkCache`, run by ours at the
+/// frame's end: a cache filled after the call (e.g. Spawn's `SendNetworkUpdateImmediate`) survives,
+/// as vanilla's queued update then sends it; `filled_after` is [`live`] while `NetworkDirty` was set.
+#[crate::probe::hit]
+pub fn invalidate_queued(world: &mut World, e: Entity, filled_after: bool) {
+    if filled_after {
+        invalidated(world, e);
+    } else {
+        invalidate(world, e);
+    }
+}
+
+fn invalidated(world: &mut World, e: Entity) {
+    if let Some(n) = world.get::<super::Networkable>(e) {
+        crate::animal::brain::livestock_save_cache::cleared(world.id(), n.id.0);
     }
     super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "InvalidateNetworkCache".into());
 }
 
 /// `HasNetworkCache && CanUseNetworkCache(conn)`: a snapshot that needs no serialization.
 pub fn cached_for(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> bool {
-    world.get::<NetCache>(target).is_some() && can_use(world, target, viewer, conn)
-}
-
-/// A plugin's OnEntitySaved edit of the serialization the cache holds: vanilla's cached sends
-/// repeat its bytes.
-#[derive(Component, Debug, Clone)]
-pub struct PluginSaved(ProtoEntity);
-
-/// OnEntitySaved where `ToStreamForNetwork` serializes (nothing cached for `viewer`); a cached send
-/// takes the cached edit instead.
-pub fn plugin_saved(world: &mut World, target: Entity, viewer: Entity, conn: ConnId, msg: &mut ProtoEntity) {
-    if !rsf_plugins::subscribed(rsf_plugins::Hook::OnEntitySaved) {
-        return;
-    }
-    if cached_for(world, target, viewer, conn) {
-        if let Some(p) = world.get::<PluginSaved>(target) {
-            *msg = p.0.clone();
-        }
-        return;
-    }
-    let edited = crate::plugins::net_hooks::entity_saved(world, target, viewer, msg);
-    if let Ok(mut em) = world.get_entity_mut(target) {
-        match edited && can_use(em.world(), target, viewer, conn) {
-            true => em.insert(PluginSaved(msg.clone())),
-            false => em.remove::<PluginSaved>(),
-        };
-    }
+    live(world, target).is_some() && can_use(world, target, viewer, conn)
 }

@@ -56,8 +56,10 @@ check_trailers() {
 # A code push names its A/B proof (FIX-AGENT-BRIEF.md § Before pushing); the wave reads it (tools/wave-declared.sh).
 # Not in --trailers: branches pushed before the rule still merge (the wave counts them as declaring every entry).
 check_ab() {
-  local base=${1%%..*} tip=${1##*..}
-  git -C "$root" log --format=%B "$1" | grep -qE '^(AB-Entries|AB-Skip):' && return 0
+  local base=${1%%..*} tip=${1##*..} msgs
+  # captured: `git log | grep -q` under pipefail fails when grep quits before a >64 KB log ends (SIGPIPE)
+  msgs=$(git -C "$root" log --format=%B "$1")
+  grep -qE '^(AB-Entries|AB-Skip):' <<<"$msgs" && return 0
   (cd "$root" && tools/docs-only.sh "$(git merge-base "$base" "$tip")" "$tip" >/dev/null 2>&1) && return 0
   echo "trailers FAIL: no AB-Entries (ab-bytes' last line) or AB-Skip line (FIX-AGENT-BRIEF.md § Before pushing)"
   return 1
@@ -112,9 +114,11 @@ flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)
 echo "packages: ${pk:-none}" | tr '\n' ' '; echo
 [ $dry = 1 ] && exit 0
 t=$(date +%s)
+# local slot first; buildbox only with 2+ local waiters ahead (2026-12-03: remote holds ~2440 s vs ~740 s local)
+export RBUILD_REMOTE_AHEAD=${RBUILD_REMOTE_AHEAD:-2}
 if [ -n "$pk" ] && [ $quick = 1 ]; then
   # a second rcargo in one hold is re-entrant
-  RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
+  LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
     tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1 || exit 12
     tools/rcargo.sh build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
   rc=$?
@@ -124,14 +128,14 @@ if [ -n "$pk" ] && [ $quick = 1 ]; then
     *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
   esac
 elif [ -n "$pk" ]; then
-  # The gate's own cargo stage over $pk in one hold: the first free slot, buildbox's first; RBUILD_JOBS=6 (buildbox cap).
-  PKGS="$flags" RBUILD_JOBS=6 RBUILD_PREFER=remote LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
+  # The gate's own cargo stage over $pk in one hold; RBUILD_JOBS=6 (buildbox cap).
+  PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
   echo "prepush PASS"
   exit 0
 else
-  RBUILD_PREFER=remote tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
+  tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
     || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
 fi
 pt=${CARGO_TARGET_DIR:-target}/sim/porttags

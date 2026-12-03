@@ -112,6 +112,39 @@ pub fn follow(world: &mut World, e: Entity) {
         if switch_group(world, c, group) {
             inherit_group(world, c, group);
         }
+        place_ahead(world, c, e, group);
+    }
+}
+
+/// A pinned child vanilla gathered before its parent at joins (`NpcPin::ahead`; the pin's doc
+/// names vanilla's mechanism): its slot in `group` moves to just before the parent's.
+#[derive(Component)]
+pub(crate) struct AheadOfParent;
+
+fn place_ahead(world: &mut World, c: Entity, parent: Entity, group: u32) {
+    if world.get::<AheadOfParent>(c).is_some() {
+        move_next_to(world, c, parent, group, true);
+    }
+}
+
+/// Marks or unmarks `c` [`AheadOfParent`] and moves its slot to just before or after its parent's.
+pub fn set_ahead(world: &mut World, c: Entity, ahead: bool) {
+    if ahead {
+        world.entity_mut(c).insert(AheadOfParent);
+    } else {
+        world.entity_mut(c).remove::<AheadOfParent>();
+    }
+    let parent = world.get::<SpawnedBy>(c).map(|p| p.0);
+    let group = world.get::<Networkable>(c).and_then(|n| n.group);
+    if let (Some(parent), Some(group)) = (parent, group) {
+        move_next_to(world, c, parent, group, ahead);
+    }
+}
+
+fn move_next_to(world: &mut World, c: Entity, parent: Entity, group: u32, before: bool) {
+    let ids = [c, parent].map(|x| world.get::<Networkable>(x).filter(|n| n.group == Some(group)).map(|n| n.id));
+    if let [Some(id), Some(anchor)] = ids {
+        world.resource_mut::<crate::entity::groups::Groups>().move_next_to(group, id, anchor, before);
     }
 }
 
@@ -127,6 +160,7 @@ fn inherit_group(world: &mut World, e: Entity, group: u32) {
         if switch_group(world, c, group) {
             inherit_group(world, c, group);
         }
+        place_ahead(world, c, e, group);
     }
 }
 

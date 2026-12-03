@@ -51,6 +51,8 @@ fn port_fns_have_lines_and_sig_lines() {
     assert_eq!(hit(15), None, "const");
     assert!(ff.fns[0].refs.contains("helper"));
     assert!(!ff.inert(1) && ff.inert(25) && !ff.inert(21), "a use line is code; cfg(test) is inert");
+    let t = crate::fns::parse("impl Foo {\n    fn a() {}\n}\nimpl Default for Foo {\n    fn default() -> Self { Foo }\n}\n").unwrap_or_default();
+    assert!(!t.in_trait_impl(2) && t.in_trait_impl(5), "only `impl Trait for X` blocks are trait impls");
 }
 
 #[test]
@@ -63,16 +65,7 @@ fn device_names_are_traced_literals() {
 
 #[test]
 fn bot_driver_unreached() {
-    fn rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
-        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                rs_files(&p, out);
-            } else if p.extension().is_some_and(|x| x == "rs") {
-                out.push(p);
-            }
-        }
-    }
+    use crate::judged_tests::rs_files;
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut files = Vec::new();
     rs_files(&root.join("crates/rsf-client/src"), &mut files);
@@ -93,16 +86,7 @@ fn bot_driver_unreached() {
 
 #[test]
 fn replay_unread_data_unnamed() -> Result<(), String> {
-    fn rs_files(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
-        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                rs_files(&p, out);
-            } else if p.extension().is_some_and(|x| x == "rs") {
-                out.push(p);
-            }
-        }
-    }
+    use crate::judged_tests::rs_files;
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let list = std::fs::read_to_string(root.join(crate::select::REPLAY_UNREAD)).map_err(|e| e.to_string())?;
     let unread: Vec<&str> = list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
@@ -117,8 +101,8 @@ fn replay_unread_data_unnamed() -> Result<(), String> {
         if crate::select::is_test(&rel) || crate::select::outside_replay(&rel) || crate::select::UNREAD_NAMERS.iter().any(|(n, _)| rel == *n) {
             continue;
         }
-        let src = std::fs::read_to_string(&f).unwrap_or_default();
-        for (i, l) in src.lines().enumerate().take_while(|(_, l)| l.trim() != "#[cfg(test)]") {
+        let src = crate::judged_tests::live(&std::fs::read_to_string(&f).unwrap_or_default());
+        for (i, l) in src.lines().enumerate() {
             let code = l.split("//").next().unwrap_or("");
             // a dir entry names its path without the trailing slash too
             if let Some(u) = unread.iter().find(|u| code.contains(&format!("\"{}", u.trim_end_matches('/')))) {

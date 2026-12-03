@@ -49,6 +49,17 @@ impl Groups {
         push_unique(self.members.entry(group).or_default(), id);
     }
 
+    /// `id` to just before (or after) `anchor` when on its other side: a pinned slot order vanilla
+    /// reached through leaves a replay doesn't carry (`npc::AheadOfParent`).
+    pub fn move_next_to(&mut self, group: u32, id: NetId, anchor: NetId, before: bool) {
+        let Some(v) = self.members.get_mut(&group) else { return };
+        let (Some(i), Some(a)) = (v.iter().position(|&m| m == id), v.iter().position(|&m| m == anchor)) else { return };
+        if (i > a) == before {
+            let m = v.remove(i);
+            v.insert(a, m);
+        }
+    }
+
     /// port: Network.Visibility.Group.Leave (`networkables` is a ListHashSet)
     #[crate::probe::hit]
     pub fn leave(&mut self, group: u32, id: NetId) {
