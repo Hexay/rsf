@@ -67,7 +67,12 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     save_base_networkable(net, info, &mut msg);
     let (time, real) = (info.game_time(world), info.real_time(world));
-    stamp_times(&mut msg, time, world.get::<PinnedEngineTime>(e).map_or(real, |p| p.0));
+    let engine = match world.get::<PinnedEngineTime>(e) {
+        Some(p) => p.0,
+        None if msg.environment.is_some() => engine_time(world, time, real),
+        None => real,
+    };
+    stamp_times(&mut msg, time, engine);
     if let Some(env) = msg.environment.as_mut()
         && let Some(dt) = crate::metabolism::tod::save_binary(world, info.time)
     {
@@ -137,6 +142,25 @@ fn stamp_times(msg: &mut ProtoEntity, time: f32, engine_time: f32) {
     if let Some(t) = msg.base_train.as_mut() {
         t.time = time;
     }
+}
+
+/// EnvSync.Save's `engineTime`, a wall clock (`cachedTime.RealTimeSinceStartup`): vanilla's for
+/// its snapshot at the same `time` (`clock_ticks.engine_times`), else `time` plus the skew of its
+/// latest one before (frames over `maximumDeltaTime` grow it), else `real`.
+/// TODO(exact): ours' other realtime readers keep the save's skew (`sim::RealTimeSkew`).
+fn engine_time(world: &World, time: f32, real: f32) -> f32 {
+    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else { return real };
+    let mut before: Option<(f32, f32)> = None;
+    for &(t, v) in &pins.clocks.engine_times {
+        if t == time.to_bits() {
+            return f32::from_bits(v);
+        }
+        let (t, v) = (f32::from_bits(t), f32::from_bits(v));
+        if t < time && before.is_none_or(|(b, _)| t > b) {
+            before = Some((t, v));
+        }
+    }
+    before.map_or(real, |(t, v)| time + (v - t))
 }
 
 /// The fidelity director's fixed `environment.engineTime` (the client's cloud-scroll clock).

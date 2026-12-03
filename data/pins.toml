@@ -134,6 +134,7 @@
 "clock_ticks.tod" = ["TOD_Time.Update"]
 "clock_ticks.tod_t" = ["TOD_Time.Update"]
 "clock_ticks.tod_frac" = ["EnvSync.Save", "TOD_Time.Update"]
+"clock_ticks.engine_times" = ["EnvSync.Save"]
 
 [none]
 "draws" = "seeding, not a stand-in: vanilla's Random.State per call of RandTap.cs's sites; the methods run as ours"
