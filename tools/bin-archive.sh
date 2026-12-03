@@ -2,7 +2,7 @@
 # Archives a clean replay build as out/bin/<its commit>/ (replay, libsteam_api.so when it links it, build.json; the
 # layout of tools/replay-at.sh and botfarm archive), then prunes the archive (tools/bin-prune.sh).
 # Gotcha: not `botfarm archive`: target/sim/botfarm may predate its prune's removal and evict a wave head.
-# usage: tools/bin-archive.sh <replay exe>   (run inside a checkout)
+# usage: tools/bin-archive.sh <replay exe>   (run inside a checkout; exit 0 archived and pruned, 2 not archived, 3 prune failed)
 set -uo pipefail
 [ $# = 1 ] || { sed -n '5p' "$0" >&2; exit 2; }
 exe=$(realpath "$1") || exit 2
@@ -20,4 +20,7 @@ if [ ! -x "$d/replay" ]; then
   printf '{"commit":"%s","profile":"%s","archived":%s,"from":"%s"}' "$sha" "$(jq -r '.profile // "sim"' <<<"$info")" "$(date +%s)" "$exe" >"$d/build.json"
   echo "bin-archive: $d/replay"
 fi
-tools/bin-prune.sh
+tools/bin-prune.sh | grep -v '^kept ' | tail -n 4
+rc=${PIPESTATUS[0]}
+[ -x "$d/replay" ] || { echo "bin-archive: $d/replay is gone after the prune" >&2; exit 2; }
+[ "$rc" = 0 ] || { echo "bin-archive: archived, but tools/bin-prune.sh exited $rc" >&2; exit 3; }
