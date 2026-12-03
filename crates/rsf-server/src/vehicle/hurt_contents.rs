@@ -50,6 +50,14 @@ impl<T: Copy> Contents<T> {
         }
     }
 
+    /// `Dictionary.Remove` of a dictionary never nulled: freed slots stay listed when it empties.
+    pub fn remove(&mut self, e: Entity) {
+        if let Some(i) = self.slots.iter().position(|s| s.as_ref().is_some_and(|(p, _)| *p == e)) {
+            self.slots[i] = None;
+            self.free.push(i);
+        }
+    }
+
     /// `Remove` for every occupant `keep` rejects.
     pub fn retain(&mut self, mut keep: impl FnMut(Entity) -> bool) {
         for i in 0..self.slots.len() {

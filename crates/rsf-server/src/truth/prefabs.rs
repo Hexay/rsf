@@ -118,6 +118,8 @@ pub struct Prefabs {
     pub field_poses: std::sync::Arc<super::field_poses::FieldPoses>,
     /// monumenttriggers.json (required by `truth::load`).
     pub monument_triggers: std::sync::Arc<super::triggers::MonumentTriggers>,
+    /// scriptables.json (required by `truth::load`).
+    pub scriptables: std::sync::Arc<super::scriptables::Scriptables>,
 }
 
 /// The base class of every animal (`Rust.Ai.Gen2.BaseNPC2`).

@@ -134,34 +134,34 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), 
     if super::dpv::refuses_mount(world, player, target) {
         return Ok(());
     }
-    let seat = match super::vehicle_of(world, target) {
-        Some(v) if !super::engine::car::seats(world, v).is_empty() => {
-            // BaseVehicle.AttemptMount: `GetMounted() != null`
-            if get_mounted(world, v).is_some() {
-                return Ok(());
-            }
-            if !super::base_vehicle::owner::mount_eligable(world, v, player) {
-                tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: MountEligable");
-                return Ok(());
-            }
-            // port: Catapult.AttemptMount — refused while loaded (`Unused23`).
-            if super::catapult::is_catapult(world, v) && flags::has(world, v, flags::UNUSED23) {
-                tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: catapult loaded");
-                return Ok(());
-            }
-            let chosen = match super::snowmobile::seat(world, v, player) {
-                Some(s) => s,
-                None => super::engine::horse::saddle(world, v).unwrap_or_else(|| ideal_seat(world, v, player)),
-            };
-            match chosen {
-                Some(s) => s,
-                None => {
-                    tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: no free seat");
-                    return Ok(());
-                }
-            }
-        }
-        _ => target,
+    match super::vehicle_of(world, target) {
+        Some(v) if !super::engine::car::seats(world, v).is_empty() => vehicle_attempt_mount(world, player, v),
+        _ => attempt_mount(world, player, target),
+    }
+}
+
+/// BaseVehicle.AttemptMount: the ideal free seat of a vehicle with seats.
+pub(crate) fn vehicle_attempt_mount(world: &mut World, player: Entity, v: Entity) -> Result<(), RpcError> {
+    // `GetMounted() != null`
+    if get_mounted(world, v).is_some() {
+        return Ok(());
+    }
+    if !super::base_vehicle::owner::mount_eligable(world, v, player) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: MountEligable");
+        return Ok(());
+    }
+    // port: Catapult.AttemptMount — refused while loaded (`Unused23`).
+    if super::catapult::is_catapult(world, v) && flags::has(world, v, flags::UNUSED23) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: catapult loaded");
+        return Ok(());
+    }
+    let chosen = match super::snowmobile::seat(world, v, player) {
+        Some(s) => s,
+        None => super::engine::horse::saddle(world, v).unwrap_or_else(|| ideal_seat(world, v, player)),
+    };
+    let Some(seat) = chosen else {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: no free seat");
+        return Ok(());
     };
     attempt_mount(world, player, seat)
 }
