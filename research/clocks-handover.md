@@ -137,6 +137,15 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   at least as close. Twins mostly lose world-state fns (turrets, mounts) other entries hit; mutate-r2/r3/r5
   windows came out 3–4× shorter. Scratch covcmp.py prints both per pair.
 
+## Round 6 (MotorRowboat.Save, mb= captures)
+
+- fix-clocks10 (landed 51f4324c4): `motorBoat` for spawned boats, `rsf.dumpveh`'s `mb=` token.
+  out/vectors/{boats,vehicles-vendor,vehicles2,vehicles} were swapped (2026-12-03) for re-captures with
+  the mb= tap (out/tap-bin/clocks10, `tools/determinism-run.sh`; the scenarios' `# World check` / vehicles2's `# Capture` lines).
+  The old boats/vehicles dirs' probe.jsonl (vector sources, already in data/vectors) went with them.
+- fix-clocks11: `BaseBoat.Save` (`baseBoat.shoreDriftTimerValue`); a spawned boat sent none, a loaded
+  one its record's, frozen.
+
 ## Proof
 
 ab-needed ALL (clans `Now` rename): full A/B vs c5fbeddb0 (= merge base 24524a967's binary),
