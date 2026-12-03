@@ -73,9 +73,10 @@ pub fn spawn(world: &mut World, args: &str) -> String {
     }
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
-    crate::entity::network::send_network_update_immediate(world, e);
-    crate::lifecycle::spawned(world, e);
-    crate::children::spawn_for(world, e);
+    crate::children::spawn_with_first_update(world, e, |w| {
+        crate::entity::network::send_network_update_immediate(w, e);
+        crate::lifecycle::spawned(w, e);
+    });
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     let name = world.resource::<Prefabs>().get(prefab).map_or_else(String::new, |p| to_string(&p.path, id, p.is("WorldItem")));
     format!("spawned {name} at {}", rsf_vectors::cs_format::vector3(pos))

@@ -29,5 +29,10 @@ name = "fidelity"
 path = "src/main.rs"
 required-features = ["compare", "capture"]
 
+[[test]]
+name = "statediff"
+path = "tests/statediff.rs"
+required-features = ["compare"]
+
 [lints]
 workspace = true

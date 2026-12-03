@@ -136,7 +136,8 @@ fn invalidated(world: &mut World, e: Entity) {
     super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "InvalidateNetworkCache".into());
 }
 
-/// `HasNetworkCache && CanUseNetworkCache(conn)`: a snapshot that needs no serialization.
+/// `HasNetworkCache && CanUseNetworkCache(conn)`: a snapshot that needs no serialization (a
+/// pinned pre-capture cache counts: `warm_cache`).
 pub fn cached_for(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> bool {
-    live(world, target).is_some() && can_use(world, target, viewer, conn)
+    (live(world, target).is_some() || super::warm_cache::pending(world, target)) && can_use(world, target, viewer, conn)
 }

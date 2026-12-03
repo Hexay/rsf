@@ -88,6 +88,10 @@ across action windows).
   `IsNavmeshReady` false until its recorded next state (`restore.rs` `nav_ready`; none recorded:
   never): vanilla's async navmesh build finishes mid-window (ai5-roam's critters at tt 20.87,
   window t 4.7), which no save holds.
+- A save-loaded livestock's agent keeps the owner at its saved pose (`Agent::loaded`):
+  `SaveRestore.Load` spawns before the navmesh loads, and `RebindAgentsAfterNavmeshSwap` samples
+  only the nav position, so the first sync waits for a move (livestock-firstsnap-r4's sheep 12677:
+  saved y 12.780249, ours' sampled 12.793173 was an extra send).
 - `eggs[]` (`tools/replay/src/eggs.rs` → `animal::chicken`): `Chicken.CheckEggDrop`
   (`InvokeRandomized(30, 30, 15)`, `Random.Range(0, 100) > 50`, a connection within 100 m) lays
   `{t, itemid, pos, rest}`: a fresh `generic_world` whose first position comes in its spawn's

@@ -1,5 +1,5 @@
 # Sourced by tools/locked.sh (gate class, rule in its header) and tools/regress-run.sh. No side effects.
-LOCK_SMALL_MAX=12
+LOCK_SMALL_MAX=12 LOCK_MED_MAX=100
 
 # regress_names <regress run args…>: how many entries the run names (0 = every entry).
 regress_names() {
@@ -28,12 +28,12 @@ bare() {
 }
 
 # small_lane <cmd…>: true for the commands the small gate slot may run: ab-bytes.sh, det-twice.sh (they cap their
-# -j at LOCK_GATE_JMAX there) and `replay regress run|pin` (lane2_cmd caps its -j)
+# -j at LOCK_GATE_JMAX there), `replay regress run|pin` and `task regress -- …` (lane2_cmd caps their -j)
 small_lane() {
   local c
   bare "$@"
   case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh | */det-twice.sh | det-twice.sh) return 0 ;; esac
-  case ${c[0]:-}/${c[1]:-}/${c[2]:-} in *replay/regress/run | *replay/regress/pin) return 0 ;; esac
+  case ${c[0]:-}/${c[1]:-}/${c[2]:-} in *replay/regress/run | *replay/regress/pin | task/regress/--) return 0 ;; esac
   return 1
 }
 
@@ -47,14 +47,18 @@ remote_lane() {
   return 1
 }
 
-# lane2_cmd <max> <cmd…>: the command in array `l2`, a `replay regress run`'s -j capped at <max> (inserted after `run`
+# lane2_cmd <max> <cmd…>: the command in array `l2`, a `replay regress run`'s or `task regress --`'s -j capped at <max> (inserted after `run`/`--`
 # when not given: under the gate the replay's default is DEFAULT_JOBS, above the lane's cap)
 lane2_cmd() {
   local max=$1 i run=
   shift
   l2=("$@")
   for ((i = 0; i < ${#l2[@]}; i++)); do
-    if [ -z "$run" ] && [ "${l2[i]}" = run ] && [ "${l2[i - 1]:-}" = regress ] && [[ ${l2[i - 2]:-} == *replay ]]; then run=$i; continue; fi
+    if [ -z "$run" ] && [ "${l2[i - 1]:-}" = regress ] &&
+      { { [ "${l2[i]}" = run ] && [[ ${l2[i - 2]:-} == *replay ]]; } || { [ "${l2[i]}" = -- ] && [ "${l2[i - 2]:-}" = task ]; }; }; then
+      run=$i
+      continue
+    fi
     [ -n "$run" ] && [ "${l2[i]}" = -j ] && { [ "${l2[i + 1]:-0}" -gt "$max" ] 2>/dev/null && l2[i + 1]=$max; return 0; }
   done
   [ -n "$run" ] && l2=("${l2[@]:0:run+1}" -j "$max" "${l2[@]:run+1}")
@@ -84,11 +88,13 @@ command_entries() {
         regress/run) regress_names "${c[@]:3}" ;;
         regress/pin) echo 1 ;;
       esac ;;
+    task) [ "${c[1]:-}/${c[2]:-}" = regress/-- ] && regress_names "${c[@]:3}" ;;
   esac
 }
 
-# gate_class <cmd…>: `small <n>` or `full`, from LOCK_CLASS/LOCK_ENTRIES or the command line; a declared
-# small over LOCK_SMALL_MAX entries (or without a count) fails with the reason on stderr.
+# gate_class <cmd…>: `small <n>` (1-LOCK_SMALL_MAX entries), `med <n>` (to LOCK_MED_MAX), `full <n>` or `full`
+# (count unknown or the whole set), from LOCK_CLASS/LOCK_ENTRIES or the command line; LOCK_CLASS=full forces full. A
+# declared small over LOCK_SMALL_MAX entries (or without a count) fails with the reason on stderr.
 gate_class() {
   local n=${LOCK_ENTRIES:-}
   [ -n "$n" ] || n=$(command_entries "$@")
@@ -96,9 +102,9 @@ gate_class() {
     echo "locked.sh: refused: LOCK_CLASS=small needs LOCK_ENTRIES of 1-$LOCK_SMALL_MAX (got '${n}')" >&2
     return 2
   fi
-  if [ "${LOCK_CLASS:-}" != full ] && [ -n "$n" ] && [ "$n" -ge 1 ] && [ "$n" -le $LOCK_SMALL_MAX ]; then
-    echo "small $n"
-  else
-    echo full
+  if [ -z "$n" ] || [ "$n" -lt 1 ]; then echo full
+  elif [ "${LOCK_CLASS:-}" = full ] || [ "$n" -gt $LOCK_MED_MAX ]; then echo "full $n"
+  elif [ "$n" -le $LOCK_SMALL_MAX ]; then echo "small $n"
+  else echo "med $n"
   fi
 }

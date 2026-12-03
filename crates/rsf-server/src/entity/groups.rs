@@ -165,6 +165,12 @@ pub fn set_global_broadcast_in(world: &mut World, e: Entity, group: u32) {
 /// get it queued and viewers that lose sight get `EntityDestroy`.
 #[crate::probe::hit]
 pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
+    switch_group_then(world, e, new, |_| {})
+}
+
+/// [`switch_group`] with `on_change` (`handler.OnNetworkGroupChange`: children following) run
+/// after the join and before the viewers' transition.
+pub fn switch_group_then(world: &mut World, e: Entity, new: u32, on_change: impl FnOnce(&mut World)) -> bool {
     let Some(net) = world.get::<Networkable>(e) else {
         return false;
     };
@@ -184,6 +190,7 @@ pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
     }
     super::net_cache::invalidate(world, e);
     on_subscription_change(world, e);
+    on_change(world);
     let (entered, left) = {
         let g = world.resource::<Groups>();
         match old {

@@ -16,6 +16,10 @@ check() { # check <case> <want rc> <cmd…>
   out=$("$@" 2>&1); rc=$?
   if [ "$rc" = "$want" ]; then echo "ok   $name"; else echo "FAIL $name: rc $rc want $want: ${out:0:200}"; bad=1; fi
 }
+# a script run directly needs its mode bit in git (bin-archive.sh at 100644 skipped every wave's archive): a shebang
+# means 100755; sourced libs have none. Top level only: a subdir is a crate's, and a mode change there selects it
+noexec() { git -C "$wt" ls-files -s ':(glob)tools/*.sh' | while read -r m _ _ f; do [ "$m" = 100755 ] || [ "$(head -c2 "$wt/$f")" != '#!' ] || echo "$f"; done | grep . && return 1; return 0; }
+check "tools: every tools/*.sh with a shebang is 100755 in git" 0 noexec
 g() { git -C "$d" "$@"; }
 commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
 
@@ -158,8 +162,9 @@ check "replay-at: two shas build concurrently in two slots" 0 test "$(awk '$1 ==
 check "replay-at: same sha builds once" 0 test "$(grep -c '^start' "$STAMPS")" = 2
 check "replay-at: every caller gets the archive" 0 test "$(cat "$d/ra1" "$d/ra2" "$d/ra3" | sort -u | wc -l)" = 2
 check "replay-at: overlap (2nd start before 1st end)" 0 awk '$1 == "start" { s[++n] = $2 } $1 == "end" && !e { e = $2 } END { exit !(s[2] < e) }' "$STAMPS"
-: >"$STAMPS"; ra "$r2" >/dev/null
+: >"$STAMPS"; rm -f "$d/out/bin/$r2/.used"; ra "$r2" >/dev/null
 check "replay-at: archived sha builds nothing" 0 test ! -s "$STAMPS"
+check "replay-at: handing out an archive stamps its .used (bin-prune's grace)" 0 test -e "$d/out/bin/$r2/.used"
 rax() { env "$@" bash -c "$(declare -f ra); d=\$1; ra \$2 >/dev/null" _ "$d" "$r"; }
 echo 'pub fn j() {}' >>"$d/crates/a/src/lib.rs"; r=$(commit r3)
 check "replay-at: a failed build fails" 1 rax RA_FAIL=1
@@ -186,7 +191,30 @@ check "bin-prune: oldest unreferenced go, newest --keep stay" 0 test "$(ls "$d/o
 check "bin-prune: kept a wave head, a process's argv, a hardlink; past --waves not" 0 test \
   "$(grep -c '^kept c11: a head\|^kept c12: named\|^kept c13: hardlinked' "$d/bp.txt")$(grep -c '^prune c1[04]$' "$d/bp.txt")" = 32
 check "bin-prune: deletes logged by rm-out.sh" 0 grep -q "out/bin/c14 " "$d/out/.deletes.log"
-rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13"
+# grace: past --keep, one replay-at just handed out (.used) or one just archived stays; an old one goes
+echo "{\"archived\":$(date +%s)}" >"$d/out/bin/c15/build.json"
+touch "$d/out/bin/c16/.used"; touch -d '3 hours ago' "$d/out/bin/c17/.used"
+# botfarm archive's fractional seconds (a wave pruned 2914c2548 on one, 2026-12-03)
+echo "{\"archived\":$(date +%s).590311}" >"$d/out/bin/c18/build.json"
+(cd "$d" && tools/bin-prune.sh --keep 0 --waves 0 --dry) >"$d/bp.txt" 2>&1
+check "bin-prune: archived or handed out within --grace: kept" 0 test "$(grep -c '^kept c1[568]: archived or handed out' "$d/bp.txt")" = 3
+check "bin-prune: handed out 3 h ago: pruned" 0 grep -qx 'prune c17' "$d/bp.txt"
+check "bin-prune: a fractional stamp parses (no arithmetic error)" 1 grep -q 'arithmetic\|syntax error' "$d/bp.txt"
+echo '{"archived":"soon"}' >"$d/out/bin/c19/build.json"
+(cd "$d" && tools/bin-prune.sh --keep 0 --waves 0 --dry) >"$d/bp.txt" 2>&1
+check "bin-prune: an unparsable stamp keeps the archive" 0 grep -q '^kept c19: ' "$d/bp.txt"
+echo '{"archived":19}' >"$d/out/bin/c19/build.json"
+# bin-archive: its exit says whether out/bin/<commit> exists; a failing prune is not swallowed (merge-wave stops on it)
+cp "$wt/tools/bin-archive.sh" "$d/tools/"
+printf '#!/bin/sh\necho "{\\"commit\\":\\"c99\\",\\"dirty\\":$DIRTY}"\n' >"$d/rep" && chmod +x "$d/rep"
+ba() { (cd "$d" && DIRTY=${1:-false} tools/bin-archive.sh rep); }
+check "bin-archive: a dirty build is not archived (2)" 2 ba true
+check "bin-archive: a clean build is archived (0)" 0 ba
+check "bin-archive: ... as out/bin/<commit>/replay" 0 test -x "$d/out/bin/c99/replay"
+mv "$d/tools/bin-prune.sh" "$d/bin-prune.sh" && printf '#!/bin/sh\nexit 1\n' >"$d/tools/bin-prune.sh" && chmod +x "$d/tools/bin-prune.sh"
+check "bin-archive: a failing prune exits 3" 3 ba
+mv "$d/bin-prune.sh" "$d/tools/bin-prune.sh"
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13" "$d/rep"
 
 # ab-bytes run-dir policy: stub replays; entry s same, x DIFF (B's ours differs), e ERROR on B
 cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -355,6 +383,20 @@ fg '-p rsf-farm -p rsf-server '
 check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clippy .*-p rsf-server --features physx,steam' "$p.fg"
 fg ''
 check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
+# check_unseen: entries master added after the branch's AB-Entries commit, filtered by a stub `porttags select` ($SEL)
+printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
+printf '#!/bin/sh\n[ "$1" = select ] && printf "%%s\\n" $SEL\nexit 0\n' >"$p/target/sim/porttags"
+chmod +x "$p/tools/porttags-build.sh"
+gp checkout -q -b up origin/master && mkdir -p "$p/data/regress" && touch "$p/data/regress/new1.toml" "$p/data/regress/new2.toml" &&
+  gp add -A && gp commit -q -m entries && gp push -q origin up:master && gp checkout -q - && gp fetch -q origin && gp merge -q --no-edit origin/master
+mb=$(gp rev-parse origin/master)
+us() { (cd "$p" && SEL="$1" CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>&1); }
+check "prepush check_unseen: a new entry select picks fails" 1 us 'new1 other'
+check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh out/bin/$mb/replay target/sim/replay new1" <(us 'new1 other')
+check "prepush check_unseen: new entries select doesn't pick pass" 0 us other
+check "prepush check_unseen: select ALL names every new entry" 0 grep -q "replay target/sim/replay new1 new2$" <(us ALL)
+gp commit -q --allow-empty -m $'reproved\n\nAB-Entries: 2 selected, 0 changed:'
+check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us ALL
 
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock

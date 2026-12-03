@@ -43,12 +43,11 @@ pub fn is_swimming(world: &World, player: Entity) -> bool {
     wf * rsf_antihack::player_height(ducked) >= 1.17
 }
 
-/// port: BasePlayer.OnLadder — TODO `FindTrigger<TriggerLadder>` (ladder trigger membership):
-/// the model state's bit, not wounded.
+/// port: BasePlayer.OnLadder — the model state's bit, not wounded, in a ladder trigger.
 #[crate::probe::hit]
 pub fn on_ladder(world: &World, player: Entity) -> bool {
     let wounded = world.get::<Player>(player).is_some_and(|p| p.flags & crate::combat::wounded::WOUNDED != 0);
-    model_flags_of(world, player) & ON_LADDER != 0 && !wounded
+    model_flags_of(world, player) & ON_LADDER != 0 && !wounded && super::player_triggers::in_ladder(world, player)
 }
 
 /// port: BasePlayer.GetStandingOnEntity — on the ground, a 0.475 m sphere cast 4 m down from

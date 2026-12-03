@@ -206,7 +206,7 @@ impl Env for WorldEnv<'_> {
     }
 
     fn any_mounted(&mut self, _ent: u64) -> bool {
-        crate::vehicle::base_vehicle::any_mounted(self.world, self.e)
+        crate::vehicle::mountable_port::is_mounted(self.world, self.e)
     }
 
     /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else as it is.
