@@ -53,11 +53,12 @@ pub struct Npc {
     /// That send's frame (`Time.time`): the show lands before that frame's flushes.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub first_tt: Option<f32>,
-    /// Vanilla sent it unordered in its parent's join frame (parent ordered) on some connection: it
-    /// was gathered first, its group slot ahead of the parent's. Vanilla's comes from
+    /// Its group slot vs its parent's, from each time on (the first from the start): ahead where vanilla
+    /// sent it unordered in the parent's join frame (parent ordered), so gathered first; behind where it
+    /// rode the parent's chain. A change lands just after the previous join. Vanilla's order comes from
     /// `ListHashSet.Remove` moving the last member into a leaver's slot, a history replays don't carry.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub ahead: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub ahead: Vec<(f64, bool)>,
 }
 
 pub const ROOTS: [&str; 2] = ["assets/prefabs/npc/", "assets/rust.ai/agents/npcplayer/"];
@@ -137,8 +138,8 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
     let mut heard: HashMap<u64, Vec<f64>> = HashMap::new();
     // Each one's first send on any connection: (time, send frame `Time.time`).
     let mut first_sent: HashMap<u64, (f64, Option<f32>)> = HashMap::new();
-    // Each one's first send per connection: (send frame `Time.time`, unordered).
-    let mut joined: HashMap<(u64, u64), (Option<f32>, bool)> = HashMap::new();
+    // Each one's first send per connection: (time, send frame `Time.time`, unordered).
+    let mut joined: HashMap<(u64, u64), (f64, Option<f32>, bool)> = HashMap::new();
     let mut echoes = Echoes::new();
     let users = capdiff::session::users(&plan.session.packets);
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
@@ -155,7 +156,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                 }
                 // Before the filter: a frame's tap can list a child ahead of its parent (siege-s7 28970).
                 first_sent.entry(uid).or_insert((p.t, p.send_time));
-                joined.entry((uid, p.conn)).or_insert((p.send_time, msg.num == u32::MAX));
+                joined.entry((uid, p.conn)).or_insert((p.t, p.send_time, msg.num == u32::MAX));
                 let parent = e.parent.as_deref().map_or(0, |p| p.uid.0);
                 let root = is_npc(&names.get(n.prefab_id), e);
                 // Any depth: a held gun's mods (flashlight, lasersight) hang off the gun.
@@ -240,9 +241,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
         let (Some(&(t, tt)), Some(&(_, ptt))) = (first_sent.get(&a.uid), first_sent.get(&a.parent)) else { continue };
         // Gotcha: by send frame only; the tap orders one frame's child and parent either way.
         let later = matches!((tt, ptt), (Some(f), Some(pf)) if f > pf);
-        a.ahead = joined.iter().any(|(&(uid, conn), &(f, unordered))| {
-            uid == a.uid && unordered && f.is_some() && joined.get(&(a.parent, conn)) == Some(&(f, false))
-        });
+        a.ahead = slot_order(&joined, a.uid, a.parent, t0);
         if later && in_life(t) {
             a.first = Some(t - t0);
             a.first_tt = tt;
@@ -258,4 +257,25 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
     };
     npcs.sort_by_cached_key(|a| (depth(a.uid), a.uid));
     npcs
+}
+
+/// [`Npc::ahead`]: per connection both sent in one join frame, the parent ordered; empty unless ever ahead.
+fn slot_order(joined: &HashMap<(u64, u64), (f64, Option<f32>, bool)>, child: u64, parent: u64, t0: f64) -> Vec<(f64, bool)> {
+    let mut seen: Vec<(f64, bool)> = joined
+        .iter()
+        .filter(|((uid, _), _)| *uid == child)
+        .filter_map(|(&(_, conn), &(_, f, unordered))| {
+            let &(pt, pf, p_unordered) = joined.get(&(parent, conn))?;
+            (f.is_some() && f == pf && !p_unordered).then_some((pt, unordered))
+        })
+        .collect();
+    seen.sort_by(|a, b| a.0.total_cmp(&b.0));
+    if !seen.iter().any(|s| s.1) {
+        return Vec::new();
+    }
+    let mut out = vec![(seen[0].0 - t0, seen[0].1)];
+    for w in seen.windows(2).filter(|w| w[1].1 != w[0].1) {
+        out.push((w[0].0 - t0 + 0.001, w[1].1));
+    }
+    out
 }

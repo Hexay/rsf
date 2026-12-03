@@ -37,6 +37,8 @@ enum Event {
     /// A held child's first vanilla send: its limitNetworking ends (`UpdatedVisibleHolsteredItems`),
     /// in that send's frame (`tt`) once the grid is up.
     Show(Option<f32>),
+    /// A held child's group slot ahead of its parent's from here, or behind it (`npc::set_ahead`).
+    Ahead(bool),
 }
 
 struct Puppet {
@@ -153,7 +155,7 @@ pub fn init(world: &mut World) {
             world.entity_mut(e).insert(LimitNetworking);
         }
     }
-    for c in npcs.iter().filter(|c| c.parent != 0 && c.ahead) {
+    for c in npcs.iter().filter(|c| c.parent != 0 && c.ahead.first().is_some_and(|a| a.1)) {
         if let Some(e) = entity(world, c.uid) {
             world.entity_mut(e).insert(crate::npc::AheadOfParent);
         }
@@ -185,6 +187,7 @@ pub fn init(world: &mut World) {
             p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot, !delivered.contains(&s.t)))).collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
         extra.extend(p.first.map(|t| (t, Event::Show(p.first_tt))));
+        extra.extend(p.ahead.iter().skip(1).map(|&(t, a)| (t, Event::Ahead(a))));
         let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
         list.push(puppet(a, extra));
     }
@@ -347,6 +350,7 @@ pub fn frame(world: &mut World) {
             Event::Snap(s, dirty) => crate::npc::apply_snapshot(world, e, &s, dirty),
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
             Event::Show(_) => show_child(world, e),
+            Event::Ahead(a) => crate::npc::set_ahead(world, e, a),
         }
     }
     let (eats, late): (Vec<BitePin>, Vec<BitePin>) = bites.into_iter().partition(|b| b.attacker == 0);

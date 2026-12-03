@@ -42,9 +42,9 @@ pub struct NpcPin {
     /// That send's frame (`Time.time`).
     #[serde(default)]
     pub first_tt: Option<f32>,
-    /// Its group slot is ahead of its parent's (`npc::AheadOfParent`).
+    /// From each time on, whether its group slot is ahead of its parent's (`npc::AheadOfParent`).
     #[serde(default)]
-    pub ahead: bool,
+    pub ahead: Vec<(f64, bool)>,
 }
 
 /// A grenade an NPC's AI threw (`ThrownWeapon.ServerThrow`): spawned at vanilla's pose with

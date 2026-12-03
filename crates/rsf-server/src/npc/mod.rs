@@ -122,12 +122,29 @@ pub fn follow(world: &mut World, e: Entity) {
 pub(crate) struct AheadOfParent;
 
 fn place_ahead(world: &mut World, c: Entity, parent: Entity, group: u32) {
-    if world.get::<AheadOfParent>(c).is_none() {
-        return;
+    if world.get::<AheadOfParent>(c).is_some() {
+        move_next_to(world, c, parent, group, true);
     }
+}
+
+/// Marks or unmarks `c` [`AheadOfParent`] and moves its slot to just before or after its parent's.
+pub fn set_ahead(world: &mut World, c: Entity, ahead: bool) {
+    if ahead {
+        world.entity_mut(c).insert(AheadOfParent);
+    } else {
+        world.entity_mut(c).remove::<AheadOfParent>();
+    }
+    let parent = world.get::<SpawnedBy>(c).map(|p| p.0);
+    let group = world.get::<Networkable>(c).and_then(|n| n.group);
+    if let (Some(parent), Some(group)) = (parent, group) {
+        move_next_to(world, c, parent, group, ahead);
+    }
+}
+
+fn move_next_to(world: &mut World, c: Entity, parent: Entity, group: u32, before: bool) {
     let ids = [c, parent].map(|x| world.get::<Networkable>(x).filter(|n| n.group == Some(group)).map(|n| n.id));
     if let [Some(id), Some(anchor)] = ids {
-        world.resource_mut::<crate::entity::groups::Groups>().move_before(group, id, anchor);
+        world.resource_mut::<crate::entity::groups::Groups>().move_next_to(group, id, anchor, before);
     }
 }
 
