@@ -18,7 +18,9 @@ for w in $waves; do
   head=$(cat "$w/head")
   base=$(tools/wave-hashes.sh prev "$head^" 2>/dev/null) || { echo "${w##*/} no earlier wave hashes"; continue; }
   base=${base##*/}
-  git -C "$wt" checkout -q --detach "$head" 2>/dev/null || { echo "${w##*/} can't check out $head"; continue; }
+  git -C "$wt" checkout -q -f --detach "$head" 2>/dev/null || { echo "${w##*/} can't check out $head"; continue; }
+  # today's unread list, as today's porttags: the rules under audit, not the wave's
+  cp data/replay-unread.txt "$wt/data/replay-unread.txt"
   changed=$(awk '/^changed /{ sub(":", "", $2); print $2 }' "$w/bytes.txt" | sort -u)
   picked=$(cd "$wt" && "$pt" select -v --base "$base" --head "$head" 2>"$wt.err" | sort -u)
   why=
