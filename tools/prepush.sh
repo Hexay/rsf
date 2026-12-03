@@ -65,6 +65,25 @@ check_ab() {
   return 1
 }
 
+entries() { git -C "$root" ls-tree --name-only "$1" data/regress/ | sed -n 's#^data/regress/\(.*\)\.toml$#\1#p' | sort; }
+# Entries added after the newest AB-Entries commit that the branch's diff selects: no trailer covers them, so the
+# wave holds the branch when they move (ai13-herdkick, 2026-12-03, 36 min). A select error counts as ALL.
+check_unseen() {
+  local proof new pick pt mb
+  proof=$(git -C "$root" log -n 1 --format=%H -E --grep='^AB-Entries:' "$1")
+  [ -n "$proof" ] || return 0
+  new=$(comm -13 <(entries "$proof") <(entries HEAD))
+  [ -n "$new" ] || return 0
+  pt=$(cd "$root" && tools/porttags-build.sh) || return 1
+  pick=$(cd "$root" && "$pt" select --base origin/master --head HEAD 2>/dev/null) || pick=ALL
+  [ "$pick" = ALL ] || new=$(comm -12 <(echo "$new") <(sort -u <<<"$pick"))
+  [ -n "$new" ] || return 0
+  mb=$(git -C "$root" merge-base origin/master HEAD)
+  echo "check_ab FAIL: $(echo $new) landed after this branch's A/B ($(git -C "$root" rev-parse --short "$proof")) and its diff selects them. Run, then add its trailer line:"
+  echo "  tools/ab-bytes.sh out/bin/$mb/replay target/sim/replay $(echo $new)"
+  return 1
+}
+
 if [ "${1:-}" = --trailers ]; then check_trailers "$2..$3"; exit; fi
 
 all=0 dry=0 quick=0
@@ -82,6 +101,7 @@ git fetch -q origin master
 git merge-base --is-ancestor origin/master HEAD || echo "warning: origin/master is not merged into HEAD"
 check_trailers origin/master..HEAD || exit 1
 check_ab origin/master..HEAD || exit 1
+check_unseen origin/master..HEAD || exit 1
 
 # The fixgate set (tools/fixgate.sh) plus rsf-vectors: what main's gate builds.
 gate="rsf-server replay rsf-physics porttags rsf-ai rsf-npc rsf-nav rsf-vehicle rsf-plugins rsf-deploy rsf-farm rsf-io rsf-vectors"

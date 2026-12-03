@@ -376,6 +376,20 @@ fg '-p rsf-farm -p rsf-server '
 check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clippy .*-p rsf-server --features physx,steam' "$p.fg"
 fg ''
 check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
+# check_unseen: entries master added after the branch's AB-Entries commit, filtered by a stub `porttags select` ($SEL)
+printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
+printf '#!/bin/sh\n[ "$1" = select ] && printf "%%s\\n" $SEL\nexit 0\n' >"$p/target/sim/porttags"
+chmod +x "$p/tools/porttags-build.sh"
+gp checkout -q -b up origin/master && mkdir -p "$p/data/regress" && touch "$p/data/regress/new1.toml" "$p/data/regress/new2.toml" &&
+  gp add -A && gp commit -q -m entries && gp push -q origin up:master && gp checkout -q - && gp fetch -q origin && gp merge -q --no-edit origin/master
+mb=$(gp rev-parse origin/master)
+us() { (cd "$p" && SEL="$1" CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>&1); }
+check "prepush check_unseen: a new entry select picks fails" 1 us 'new1 other'
+check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh out/bin/$mb/replay target/sim/replay new1" <(us 'new1 other')
+check "prepush check_unseen: new entries select doesn't pick pass" 0 us other
+check "prepush check_unseen: select ALL names every new entry" 0 grep -q "replay target/sim/replay new1 new2$" <(us ALL)
+gp commit -q --allow-empty -m $'reproved\n\nAB-Entries: 2 selected, 0 changed:'
+check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us ALL
 
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock
