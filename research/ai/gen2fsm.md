@@ -252,6 +252,25 @@ Reached and open:
 Not reached by Wolf2: shore (croc: GoBackToWater, TooFarFromWater), mount (IsTargetProtectedByMount),
 wounded (IsTargetDown), view cone, target-on-navmesh, tiger prediction, sea leaves, croc water cache.
 
+## Push 38: livestock attacks on animals; -mt recaptures (2026-12-03)
+
+- zz-wolfsense-r3's wolf 26318 diverged at a cow's KickBehind (vanilla: Hurt 0.6 s after, Initiator 12632),
+  not a CircleDynamic pose: ours pins the herd FSM (`herd_state`) and never ran the attack's DoDamage.
+- `livestock::kick`: a Kick/KickBehind (`State_ShovingAttack`) or Headbutt (`State_AttackWithTracking`) entry
+  schedules its ported DoDamage (Delay/damageDelay + 0.1, cancelled by the next entry; truth gen2.json fields).
+  It lands when HerdTap's `herd_blow` (DoDamage's input: the senses' Target, its pose) is due; a puppet
+  victim is tested at that recorded pose (its track is the client's: r15's tiger was 3.8 m/21 m off).
+- Rejected: target = ours' last attacker of the cow (older captures). Full A/B: deaths-npchits-s14,
+  deaths3-mountpickup-s33, proj-water-s4 worse (vanilla's herd target was the player). No `herd_blow` → no blow.
+- ai13-herdkick (r19): 17 KickBehinds on live bear 27205, every hit/miss as vanilla's Hurt rows.
+  ai13-herdkick-bull (r17): bull Headbutt; ours' live bear drifts, 6 of 16 calls differ.
+- Missing entity: r19/r20's bear 27202 (tap `spawn` pop, in r16's window) is pre-window, unsaved and never
+  client-seen; replay has no source for it (tap_spawns pins in-window spawns, world pins client-seen ones).
+  fix-livestock is adding prefab/health to the gen2_state mark rows.
+- -mt recaptures (mark_target): ai5-roam-warm-mt, ai8-roam2-mt, ai8-hunt-mt, ai10-critters-mt (fix-gen2fsm4).
+- r10's in-window Approach wolves 29114/29115 have no ours trace (not brained or absent): pose compare
+  not done; same question as 27202.
+
 ## Push 37: vanilla wolf-sense dumps; the senses target at the mark (2026-12-02)
 
 - data/probes-wolfsense.toml (TickTargeting with its memory, UpdateEntityVisibility, IsInAnyRange,
