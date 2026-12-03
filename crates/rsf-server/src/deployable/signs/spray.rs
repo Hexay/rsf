@@ -82,7 +82,7 @@ pub fn set_entity_colour(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     if crate::entity::components_port::components(world, e).iter().any(|c| c.type_name == "SprayCanColorChangeEntityComponent") {
-        // TODO: Server_UpdateColor needs EntityColorSwapLookup's datasets (not dumped)
+        // TODO: Server_UpdateColor (EntityColorSwapLookup's datasets: colorswap.json)
         tracing::debug!("spray: colour component on {id} not ported");
     }
     Ok(())
