@@ -31,6 +31,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         super::position_net::UPDATE_NETWORK_GROUP => super::network::group_update_ran(world, e),
         super::global::SEND_GLOBAL_NETWORK_UPDATE => {}
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
+        crate::metabolism::env_sync::UPDATE_NETWORK => crate::metabolism::env_sync::update_network(world, e),
         crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
         crate::vehicle::engine::train_signal::REFRESH => crate::vehicle::engine::train_signal::refresh_light_state(world, e),

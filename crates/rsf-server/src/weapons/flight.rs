@@ -205,15 +205,15 @@ fn step(world: &mut World, e: Entity) {
 }
 
 /// A rigidbody's step: gravity, PhysX damping `1 / (1 + drag·dt)`, a swept sphere; on contact
-/// `TimedExplosive.OnCollision` (stick, contact explosion, bounce effect). Unstuck, it loses
-/// its speed at the contact [stand-in for PhysX's response until W4's physics].
+/// `TimedExplosive.OnCollision` (stick, contact explosion, bounce effect). It loses its speed at
+/// the contact [stand-in for PhysX's response until W4's physics], unless a recorded fall
+/// (`body_pins`, replays only) takes over there.
 fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     // Vanilla's fall met its contact here, whether or not our sweep meets one: an unstick a
     // few centimetres off vanilla's misses the ledge vanilla's corner caught (M5 C4 8853).
     let last_step = b.next_step - 2.0 * FIXED_DT;
-    if b.unstuck && super::body_pins::start(world, e, pos, last_step, f64::from(FIXED_DT) / 2.0) {
-        world.entity_mut(e).insert(b);
-        return super::body_pins::advance(world, e);
+    if super::body_pins::pinned_contact(world, e, b, pos, last_step, f64::from(FIXED_DT) / 2.0) {
+        return;
     }
     if b.def.use_gravity {
         b.velocity.y += GRAVITY * FIXED_DT;
@@ -225,9 +225,8 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
         world.entity_mut(e).insert(b);
         return set_pose(world, e, pos + b.velocity * FIXED_DT, None);
     };
-    if b.unstuck && super::body_pins::start(world, e, pos, b.next_step - FIXED_DT, super::body_pins::MATCH_WINDOW) {
-        world.entity_mut(e).insert(b);
-        return super::body_pins::advance(world, e);
+    if super::body_pins::pinned_contact(world, e, b, pos, b.next_step - FIXED_DT, super::body_pins::MATCH_WINDOW) {
+        return;
     }
     let speed = crate::entity::tick_history::magnitude(b.velocity);
     let at = pos + dir * h.distance + h.normal * 0.005;

@@ -3,14 +3,13 @@
 //! `io::detector`), the box and `interestLayers` from truth components.json.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{Obb, QueryFilter, Volume};
+use rsf_physics::{QueryFilter, Volume};
 
-use crate::entity::bounds::rotation_of;
 use crate::entity::player::Player;
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::entity::trigger_frame::trigger_frame;
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::truth::Prefabs;
 use crate::truth::repair_fields::Construct;
-use crate::truth::triggers::Shape;
 
 const BLOCKED_BY_PLAYER: (&str, &str) = ("error_blockedbyplayer", "Blocked by Player {0}");
 const BLOCKED_BY_VEHICLE: (&str, &str) = ("error_blockedbyvehicle", "Blocked by Vehicle");
@@ -21,11 +20,8 @@ const STANDING_MASK: i32 = 134_226_176;
 fn trigger(world: &World, e: Entity) -> Option<(Volume, i32)> {
     let id = world.get::<Networkable>(e)?.prefab_id;
     let t = world.resource::<Prefabs>().get(id)?.components.of_type("PlayerDetectionTrigger").next()?;
-    let Some(&Shape::Box { center, rotation, size }) = t.colliders.iter().find(|c| matches!(c, Shape::Box { .. })) else { return None };
-    let root: rsf_physics::Vec3 = world.get::<Transform>(e)?.position.into();
-    let root_rot = rotation_of(world, e);
-    let obb = Obb { center: root + root_rot.rotate(center), rotation: root_rot.mul_native(rotation), half: size * 0.5 };
-    Some((Volume::Box(obb), t.interest_layers))
+    let world_box = t.world_volumes(&trigger_frame(world, e)).into_iter().find(|v| matches!(v, Volume::Box(_)))?;
+    Some((world_box, t.interest_layers))
 }
 
 fn root_parent(world: &World, e: Entity) -> Entity {

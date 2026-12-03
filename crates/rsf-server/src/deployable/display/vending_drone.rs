@@ -2,7 +2,7 @@
 //! `OnPhysicsNeighbourChanged`.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{QueryFilter, v3};
+use rsf_physics::{QueryFilter, Vec3, v3};
 
 use super::vending::Vending;
 use super::vending_env::with_machine;
@@ -12,33 +12,49 @@ use crate::deployable::ctx;
 use crate::entity::bounds::{position, rotation_of};
 use crate::physics::Physics;
 
-/// CobaltDeliveryDroneConfig (bundles of 26139947; every machine prefab with a config has it).
-const OFFSET: [f32; 3] = [0.0, 1.0, 1.0];
-const MAX_DISTANCE: f32 = 1.0;
-const TEST_HEIGHT: f32 = 200.0;
-const HALF: f32 = 0.5;
-const LAYERS: i32 = 27_328_769;
+/// The prefab's `predictionConfig` (a DeliveryDroneConfig, scriptables.json).
+struct DroneConfig {
+    offset: Vec3,
+    max_distance: f32,
+    half: Vec3,
+    test_height: f32,
+    layers: i32,
+}
 
-/// `predictionConfig` is set on the prefab (truth entities.json; null for the travelling vendor
-/// and the invisible / rentable shopkeepers).
-fn has_config(world: &World, e: Entity) -> bool {
-    ctx::prefab(world, e)
-        .and_then(|p| p.io.as_ref()?.get("predictionConfig").map(|v| v.is_string()))
-        .unwrap_or(false)
+/// `None`: the prefab leaves `predictionConfig` null (the travelling vendor, the invisible /
+/// rentable shopkeepers). A set reference scriptables.json can't resolve is a truth bug: panics.
+fn config(world: &World, e: Entity) -> Option<DroneConfig> {
+    let p = ctx::prefab(world, e)?;
+    let name = p.io.as_ref()?.get("predictionConfig")?.as_str()?;
+    let parse = || {
+        let c = world.resource::<crate::truth::Prefabs>().scriptables.get(name)?;
+        let f = |k: &str| c.get(k).and_then(serde_json::Value::as_f64).map(|x| x as f32);
+        let v = |k: &str| {
+            let o = c.get(k)?;
+            Some(v3(o.get("x")?.as_f64()? as f32, o.get("y")?.as_f64()? as f32, o.get("z")?.as_f64()? as f32))
+        };
+        Some(DroneConfig {
+            offset: v("vendingMachineOffset")?,
+            max_distance: f("maxDistanceFromVendingMachine")?,
+            half: v("halfExtents")?,
+            test_height: f("testHeight")?,
+            layers: c.get("layerMask")?.as_i64()? as i32,
+        })
+    };
+    Some(parse().unwrap_or_else(|| panic!("scriptables.json: no readable DeliveryDroneConfig `{name}`")))
 }
 
 /// port: DeliveryDroneConfig.IsVendingMachineAccessible — a box cast `testHeight` straight down
 /// onto the point must hit nothing, and the machine must see the point.
 #[crate::probe::hit]
-fn accessible(world: &World, e: Entity, local: [f32; 3]) -> bool {
+fn accessible(world: &World, e: Entity, c: &DroneConfig, local: Vec3) -> bool {
     let Some(p) = position(world, e) else { return false };
     let rotation = rotation_of(world, e);
-    let point = p + rotation.rotate(v3(local[0], local[1], local[2]));
-    let from = point + v3(0.0, TEST_HEIGHT, 0.0);
-    let half = v3(HALF, HALF, HALF);
+    let point = p + rotation.rotate(local);
+    let from = point + v3(0.0, c.test_height, 0.0);
     let down = v3(0.0, -1.0, 0.0);
     let phys = &world.resource::<Physics>().world;
-    if phys.box_cast(from, half, down, rotation, TEST_HEIGHT, &QueryFilter::mask(LAYERS)).is_some() {
+    if phys.box_cast(from, c.half, down, rotation, c.test_height, &QueryFilter::mask(c.layers)).is_some() {
         return false;
     }
     crate::entity::guards::is_visible_from(world, e, point, 2.0)
@@ -47,18 +63,15 @@ fn accessible(world: &World, e: Entity, local: [f32; 3]) -> bool {
 /// port: VendingMachine.UpdateDronePrediction (checkForUpdate false: ServerInit) — the DroneAccessible flag.
 #[crate::probe::hit]
 pub fn drone_accessible(world: &World, e: Entity) -> bool {
-    if !has_config(world, e) {
-        return false;
-    }
-    let far = [OFFSET[0], OFFSET[1], OFFSET[2] + MAX_DISTANCE];
-    accessible(world, e, OFFSET) || accessible(world, e, far)
+    let Some(c) = config(world, e) else { return false };
+    accessible(world, e, &c, c.offset) || accessible(world, e, &c, c.offset + v3(0.0, 0.0, c.max_distance))
 }
 
 /// port: VendingMachine.OnPhysicsNeighbourChanged — `UpdateDronePrediction(checkForUpdate: true)`:
 /// a changed flag re-invokes `FullUpdate` in 0.2 s.
 #[crate::probe::hit]
 pub fn on_physics_neighbour_changed(world: &mut World, e: Entity) {
-    if world.get::<Vending>(e).is_none() || !has_config(world, e) {
+    if world.get::<Vending>(e).is_none() || config(world, e).is_none() {
         return;
     }
     let now = drone_accessible(world, e);

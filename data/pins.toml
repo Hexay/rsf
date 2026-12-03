@@ -131,8 +131,8 @@
 "clock_ticks.save_body" = ["SaveRestore.Save"]
 "clock_ticks.launch" = ["Item.Drop", "ItemContainer.Drop", "BasePlayer.CreateCorpse"]
 # TOD_Time lives in Assembly-CSharp-firstpass (not decompiled)
-"clock_ticks.tod" = ["TOD_Time.Update", "EnvSync.UpdateNetwork"]
-"clock_ticks.tod_t" = ["TOD_Time.Update", "EnvSync.UpdateNetwork"]
+"clock_ticks.tod" = ["TOD_Time.Update"]
+"clock_ticks.tod_t" = ["TOD_Time.Update"]
 "clock_ticks.tod_frac" = ["EnvSync.Save", "TOD_Time.Update"]
 
 [none]
@@ -142,11 +142,13 @@
 "signals.red_end" = "the same users at the end save: its Red signals"
 "signals.end_at" = "the end save's time; the end set takes over at a bound before it (the latest change the end save can show: 4 light refreshes), not an observed time"
 "clock_ticks.fsm_order" = "seeding, not a stand-in: the window save's FSM work queue order (workList, currentIndex), which no save holds; Add/Remove/RunList run as ours"
+"clock_ticks.invoke_at" = "seeding, not a stand-in: the window save's jittered invoke dues (InvokeHandler curList/addList), which no save holds; DoTick's repeat runs as ours"
 "at_rest" = "seeding, not a stand-in: a body's ticksSinceStopped past the stop tail at the start mark, which no save holds; NetworkPositionTick runs as ours"
 "rest_unproven" = "validate only: quiet bodies no connection watched from the start mark (item_physics::rest_pins)"
 "clock_ticks.livestock_cond" = "seeding, not a stand-in: LivestockAnimal.conditionUnsentHealth at the start mark, which no save holds; TickCondition runs as ours"
 "clock_ticks.overgraze_cell" = "seeding, not a stand-in: OvergrazedArea.GrazedCells (static, never saved) at the start mark; RegisterGraze runs as ours"
 "bodies" = "PhysX contact response of loosened explosives: engine physics, no C# method (COMBAT.md)"
+"thrown_bodies" = "W4 PhysX contact response not ported: thrown explosives from their first contact to rest, where the tap has their Client_BodyVelocity track"
 "fixed_grid" = "Unity's FixedUpdate phase per moving body: engine loop timing"
 "clock_ticks.fixed" = "Time.fixedTime at each window marker: the FixedUpdate grid's phase, engine loop timing"
 "game_lag" = "game time vanilla's hitches lost while bodies flew: engine timing"

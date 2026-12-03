@@ -6,7 +6,10 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use super::{ENTRIES, STORE};
+/// Entries, one `<name>.toml` each.
+pub const ENTRIES: &str = "data/regress";
+/// Pinned captures, `<name>/`, and each run's replay output (`rundir.rs`).
+pub const STORE: &str = "out/regress";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entry {
@@ -38,7 +41,7 @@ pub struct Replay {
     pub moderators: Vec<u64>,
     #[serde(default)]
     pub console: bool,
-    /// Ours' animal AI runs instead of the `animals` pins (`run::ai_args`).
+    /// Ours' animal AI runs instead of the `animals` pins (`spawn::ai_args`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub live_animals: bool,
     /// Ours' frames on vanilla's recorded frame times (`+rsf.framegrid 1`; docs/net/replay/SESSIONS.md § Frame grid).

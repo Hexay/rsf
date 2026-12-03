@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Archives a clean replay build as out/bin/<its commit>/ (replay, libsteam_api.so when it links it, build.json; the
+# layout of tools/replay-at.sh and botfarm archive), then prunes the archive (tools/bin-prune.sh).
+# Gotcha: not `botfarm archive`: target/sim/botfarm may predate its prune's removal and evict a wave head.
+# usage: tools/bin-archive.sh <replay exe>   (run inside a checkout)
+set -uo pipefail
+[ $# = 1 ] || { sed -n '5p' "$0" >&2; exit 2; }
+exe=$(realpath "$1") || exit 2
+top=$(git rev-parse --show-toplevel) || exit 2
+cd "$top" || exit 2
+info=$("$exe" --build-info 2>/dev/null) || { echo "bin-archive: $exe --build-info failed" >&2; exit 2; }
+sha=$(jq -r '.commit // empty' <<<"$info")
+[ -n "$sha" ] && [ "$(jq -r .dirty <<<"$info")" = false ] || { echo "bin-archive: $exe is a dirty or unstamped build: not archived" >&2; exit 2; }
+d=out/bin/$sha
+if [ ! -x "$d/replay" ]; then
+  mkdir -p "$d" || exit 1
+  lib=$(dirname "$exe")/libsteam_api.so
+  if readelf -d "$exe" 2>/dev/null | grep -q 'NEEDED.*libsteam_api' && [ -f "$lib" ]; then cp "$lib" "$d/" || exit 1; fi
+  cp "$exe" "$d/replay.tmp" && mv "$d/replay.tmp" "$d/replay" || exit 1
+  printf '{"commit":"%s","profile":"%s","archived":%s,"from":"%s"}' "$sha" "$(jq -r '.profile // "sim"' <<<"$info")" "$(date +%s)" "$exe" >"$d/build.json"
+  echo "bin-archive: $d/replay"
+fi
+tools/bin-prune.sh
