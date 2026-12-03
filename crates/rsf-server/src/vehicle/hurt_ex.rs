@@ -1,4 +1,5 @@
-//! `TriggerHurtEx` and `TriggerMovement` on networked hosts (cacti, barricades, fires, …), on
+//! `TriggerHurtEx`, `TriggerMovement` and `TriggerMount` on networked hosts (cacti, barricades,
+//! fires, car modules, …), on
 //! [`super::hurt`]'s physics-step clock; each record's state is a [`Slot`] in the host's
 //! `HurtState`. Same-step enters go in net id order, as `hurt_volume::occupants`'.
 
@@ -19,26 +20,33 @@ const PROCESS_DELAY: f32 = 0.1;
 /// Beyond its colliders' reach, how far a player's origin can be from a host and still overlap.
 const PLAYER_EXTENT: f32 = 2.5;
 
-/// One record's `entityContents` and, for a HurtEx, its queues and invokes.
+/// `Invoke(CheckForMount, 3.6f)`.
+pub(super) const MOUNT_CHECK_DELAY: f32 = 3.6;
+
+/// One record's `entityContents` and, for a HurtEx / Mount, its queues and invokes.
 #[derive(Debug, Clone)]
 pub struct Slot {
     pub(super) kind: Kind,
-    contents: Contents,
+    pub(super) contents: Contents,
     pub(super) add: Vec<Entity>,
     pub(super) leave: Vec<Entity>,
+    /// The pending one-shot invoke: HurtEx `ProcessQueues`, Mount `CheckForMount`.
     pub(super) process_at: Option<f32>,
     pub(super) next_tick: Option<f32>,
     /// `entityInfo`: occupant → `lastPosition`.
     pub(super) info: Contents<Vec3>,
+    /// TriggerMount's `entryInfo`: occupant → (`entryTime`, `entryPos`).
+    pub(super) entry: Contents<(f32, Vec3)>,
 }
 
 impl Slot {
     fn new(kind: Kind) -> Self {
-        Self { kind, contents: Contents::default(), add: Vec::new(), leave: Vec::new(), process_at: None, next_tick: None, info: Contents::default() }
+        let (contents, info, entry) = (Contents::default(), Contents::default(), Contents::default());
+        Self { kind, contents, add: Vec::new(), leave: Vec::new(), process_at: None, next_tick: None, info, entry }
     }
 
     fn idle(&self) -> bool {
-        self.contents.is_empty() && self.process_at.is_none() && self.info.is_empty()
+        self.contents.is_empty() && self.process_at.is_none() && self.info.is_empty() && self.entry.is_empty()
     }
 
     /// In this `IHurtTrigger`'s contents (`BasePlayer.EligibleForWounding`).
@@ -49,12 +57,17 @@ impl Slot {
     /// port: TriggerBase.OnEntityLeave
     /// port: TriggerHurtEx.OnEntityLeave
     /// port: TriggerHurtEx.OnEmpty
+    /// port: TriggerMount.OnEntityLeave
     #[crate::probe::hit]
     fn leave(&mut self, e: Entity, now: f32) {
         self.contents.retain(|p| p != e);
-        if matches!(self.kind, Kind::HurtEx { .. }) {
-            self.leave.push(e);
-            self.process_at = Some(now + PROCESS_DELAY);
+        match self.kind {
+            Kind::HurtEx { .. } => {
+                self.leave.push(e);
+                self.process_at = Some(now + PROCESS_DELAY);
+            }
+            Kind::Mount => self.entry.remove(e),
+            Kind::Movement { .. } => {}
         }
         if self.contents.is_empty() {
             self.next_tick = None;
@@ -64,16 +77,24 @@ impl Slot {
     /// port: TriggerBase.OnEntityEnter
     /// port: TriggerHurtEx.OnEntityEnter
     /// port: TriggerHurtEx.OnObjects
+    /// port: TriggerMount.OnEntityEnter
     #[crate::probe::hit]
-    fn enter(&mut self, e: Entity, now: f32) {
+    fn enter(&mut self, e: Entity, now: f32, pos: Vec3) {
         let first = self.contents.is_empty();
         self.contents.enter(e, now);
-        if let Kind::HurtEx { repeat_rate } = self.kind {
-            self.add.push(e);
-            self.process_at = Some(now + PROCESS_DELAY);
-            if first {
-                self.next_tick = Some(now + repeat_rate);
+        match self.kind {
+            Kind::HurtEx { repeat_rate } => {
+                self.add.push(e);
+                self.process_at = Some(now + PROCESS_DELAY);
+                if first {
+                    self.next_tick = Some(now + repeat_rate);
+                }
             }
+            Kind::Mount => {
+                self.entry.enter(e, (now, pos));
+                self.process_at = Some(now + MOUNT_CHECK_DELAY);
+            }
+            Kind::Movement { .. } => {}
         }
     }
 }
@@ -118,6 +139,7 @@ fn hosts_due(world: &mut World) -> Vec<Entity> {
 fn interested(world: &World, kind: Kind, e: Entity) -> bool {
     match kind {
         Kind::Movement { .. } => true,
+        Kind::Mount => world.get::<Player>(e).is_some() && !crate::npc::is(world, e),
         Kind::HurtEx { .. } => {
             let combat = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is("BaseCombatEntity"));
             combat && !crate::npc::is(world, e)
@@ -186,7 +208,7 @@ pub fn frame(world: &mut World) {
             }
             for p in now_inside {
                 if !st.contents.contains(p) {
-                    st.enter(p, now);
+                    st.enter(p, now, crate::entity::bounds::position(world, p).unwrap_or_default());
                 }
             }
         }

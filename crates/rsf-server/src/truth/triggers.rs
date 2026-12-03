@@ -2,7 +2,7 @@
 //! type, path, `interestLayers`, active state and colliders in prefab space. `raw` keeps the
 //! type's own serialized fields. Owned by fix-truth-extract from here on (trigger_refs, transforms).
 
-use rsf_physics::{Quat, Vec3, quat, v3};
+use rsf_physics::{Obb, Quat, Vec3, Volume, quat, v3};
 use serde_json::Value;
 
 use super::components::Components;
@@ -85,6 +85,64 @@ fn record(t: &Value) -> Option<TriggerRecord> {
 /// The typed records of `triggers`, in dump order.
 pub fn parse(triggers: &[Value]) -> Vec<TriggerRecord> {
     triggers.iter().filter_map(record).collect()
+}
+
+/// A trigger host's world pose; the dump's scale rule: docs/truth/TRUTH-EXTRACTOR.md (components.json).
+#[derive(Debug, Clone, Copy)]
+pub struct HostFrame {
+    pub pos: Vec3,
+    pub rot: Quat,
+    /// The root's runtime `localScale`.
+    pub scale: Vec3,
+    /// The prefab root's `localScale`, which [`Shape`] sizes carry.
+    pub root_scale: Vec3,
+}
+
+impl HostFrame {
+    fn point(&self, local: Vec3) -> Vec3 {
+        self.pos + self.rot.rotate(local.mul_elem(self.scale))
+    }
+
+    /// Runtime scale over the root's, per axis.
+    fn resize(&self) -> Vec3 {
+        let div = |a: f32, b: f32| if b == 0.0 { a } else { a / b };
+        v3(div(self.scale.x, self.root_scale.x), div(self.scale.y, self.root_scale.y), div(self.scale.z, self.root_scale.z))
+    }
+
+    /// The collider in world space (uniform-scale hosts: radii take the largest axis).
+    fn volume(&self, s: &Shape) -> Volume {
+        let k = self.resize();
+        let m = k.x.abs().max(k.y.abs()).max(k.z.abs());
+        match *s {
+            Shape::Box { center, rotation, size } => {
+                Volume::Box(Obb { center: self.point(center), rotation: self.rot.mul_native(rotation), half: size.mul_elem(k) * 0.5 })
+            }
+            Shape::Sphere { center, radius } => Volume::Sphere { center: self.point(center), radius: radius * m },
+            Shape::Capsule { center, rotation, radius, height, direction } => {
+                let axis = [v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)][usize::from(direction.min(2))];
+                let dir = self.rot.mul_native(rotation).rotate(axis);
+                let (c, r) = (self.point(center), radius * m);
+                let h = (height * m * 0.5 - r).max(0.0);
+                Volume::Capsule { a: c - dir * h, b: c + dir * h, radius: r }
+            }
+        }
+    }
+}
+
+impl TriggerRecord {
+    /// The trigger GameObject's world position (`$position`; older dumps: the first collider's centre).
+    pub fn world_position(&self, f: &HostFrame) -> Vec3 {
+        let local = self.position.unwrap_or_else(|| match self.colliders.first() {
+            Some(Shape::Box { center, .. } | Shape::Sphere { center, .. } | Shape::Capsule { center, .. }) => *center,
+            None => Vec3::ZERO,
+        });
+        f.point(local)
+    }
+
+    /// The enabled colliders in world space.
+    pub fn world_volumes(&self, f: &HostFrame) -> Vec<Volume> {
+        self.colliders.iter().map(|s| f.volume(s)).collect()
+    }
 }
 
 impl Components {
