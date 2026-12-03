@@ -184,6 +184,8 @@ full_rec() { if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(
 if [ -n "${AB_REMOTE:-}" ]; then
   AB_OUT=$keep tools/remote-gate.sh "$a" "$b" "$@"
   rc=$?
+  # 74: locked.sh reruns this same command on a local slot, so its pins (<out>/bin, tree) must stay (fix-clocks abbb2)
+  [ $rc = 74 ] && trap - EXIT
   [ $rc = 74 ] || full_rec
   exit $rc
 fi
