@@ -52,8 +52,8 @@ if [ "${1:-}" = --cargo ]; then
   run test rcargo test -q -j 4 --profile sim --no-default-features $pk
   # shellcheck disable=SC2086
   [ "$clippy" = 1 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
-  # the opt-in features (physx broke unnoticed once; steam): lint them too
-  [ "$clippy" = 1 ] && run clippy-features rcargo clippy -q -j 4 --profile sim -p rsf-server --features physx,steam --all-targets -- -D warnings
+  # the opt-in features (physx broke unnoticed once; steam): lint them too, when rsf-server is in the set
+  [ "$clippy" = 1 ] && [[ " $pk " == *" -p rsf-server "* ]] && run clippy-features rcargo clippy -q -j 4 --profile sim -p rsf-server --features physx,steam --all-targets -- -D warnings
   exit 0
 fi
 

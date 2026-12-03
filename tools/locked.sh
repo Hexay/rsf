@@ -20,7 +20,8 @@
 # build also has REMOTE_SLOTS (default 1, the host's cap: tools/remote-build-host.sh start) on buildbox, through
 # tools/remote-build.sh, while its probe (cached in out/.rbuild.state, 30 s up / 60 s down) passes.
 # Remote slots are overflow, tried after the local ones (RBUILD_PREFER=remote reverses that;
-# RBUILD_PREFER=remote-only waits for a remote slot and goes local only while buildbox is down): a remote
+# RBUILD_PREFER=remote-only waits for a remote slot and goes local only while buildbox is down;
+# RBUILD_REMOTE_AHEAD=N offers the remote slots only with N+ local-lane waiters ahead, or during a merge): a remote
 # build is slower (cold replay 505 s vs 300 s, rsf-server body edit ~200 s vs 45 s; the Xeon E-2136's
 # cores are much slower than the devbox's Ryzen 9700X and an edit rebuild is mostly one serial rustc). Remote-capable: `[nice -n N] cargo build|test|check|clippy|doc …`
 # (executables are copied back to the local target/build dirs), or a caller with LOCK_REMOTE_OK=1
@@ -241,18 +242,20 @@ trap 'exit 130' INT
 trap 'exit 129' HUP
 # A ticket's content is its lane: local, remote (remote-only while buildbox is up) or both; empty
 # (just written, or an older locked.sh) counts in both lanes. Rank: class, then request time (aging: header).
-lane_head() {
-  local f b k best= bk= LC_ALL=C other=$([ "$1" = local ] && echo remote || echo local) old=$((($(date +%s) - ${LOCK_AGE_S:-3600}) * 1000000000))
+lane_tickets() {
+  local f b k LC_ALL=C other=$([ "$1" = local ] && echo remote || echo local) old=$((($(date +%s) - ${LOCK_AGE_S:-3600}) * 1000000000))
   for f in "$queue"/*; do
     [ -e "$f" ] || continue
     kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
     [ "$(cat "$f" 2>/dev/null)" = "$other" ] && continue
     b=${f##*/} k=${f##*/}
     case $b in 2.*) b=${b#2.}; [ "${b%%.*}" -lt "$old" ] && k=1.$b ;; esac
-    if [ -z "$best" ] || [[ $k < $bk ]]; then best=$f bk=$k; fi
-  done
-  echo "$best"
+    echo "$k $f"
+  done | LC_ALL=C sort | cut -d' ' -f2-
 }
+lane_head() { lane_tickets "$1" | head -n 1; }
+# waiters ranked before ours in lane $1
+lane_ahead() { lane_tickets "$1" | awk -v t="$ticket" '$0 == t { print NR - 1; f = 1; exit } END { if (!f) print 0 }'; }
 # the oldest live lane2 taker's ticket: the small lane's head
 small_head() {
   local f LC_ALL=C
@@ -308,7 +311,8 @@ while [ -z "$got" ]; do
   # the small lane first, leaving the main slot to the full holds behind
   [ -n "$lane2" ] && [ -z "$yielding" ] && [ "$(small_head)" = "$ticket" ] && slots=("$lane2" "${slots[@]}")
   # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
-  if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; }; then
+  if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; } &&
+    { [ "${RBUILD_REMOTE_AHEAD:-0}" -le 0 ] || [ -n "$yielding" ] || [ "$(lane_ahead local)" -ge "$RBUILD_REMOTE_AHEAD" ]; }; then
     case ${RBUILD_PREFER:-local} in
       remote-only) slots=("${rlocks[@]}") ;;
       remote) slots=("${rlocks[@]}" "${slots[@]}") ;;
