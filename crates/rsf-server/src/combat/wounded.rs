@@ -50,12 +50,13 @@ pub(super) fn now(world: &World) -> f32 {
     world.resource::<SimTime>().seconds()
 }
 
+/// `TimeSinceWoundedStarted`: on `realtimeSinceStartup`, as `lastWoundedStartTime`.
 pub(super) fn since_wounded(world: &World, e: Entity) -> f32 {
     let started = world.get::<CombatState>(e).and_then(|s| s.wounding.started).or_else(|| {
         let userid = world.get::<Player>(e)?.userid;
         super::pins::wounded_before(world, userid)
     });
-    started.map_or(f32::INFINITY, |t| now(world) - t)
+    started.map_or(f32::INFINITY, |t| crate::sim::realtime(world) - t)
 }
 
 /// port: BasePlayer.WoundingCausingImmortality — the first 0.25 s after being downed, except
@@ -241,10 +242,10 @@ fn wounded_start_shared(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 fn start_wounded_tick(world: &mut World, e: Entity, min: i32, max: i32) {
     let d = rand::range_int(world, "BasePlayer.StartWoundedTick", min, max + 1) as f32;
-    let t = now(world);
+    let (t, real) = (now(world), crate::sim::realtime(world));
     let mut s = state(world, e);
     s.wounding.duration = d;
-    s.wounding.started = Some(t);
+    s.wounding.started = Some(real);
     s.wounding.next_tick = Some(t + 1.0);
 }
 
