@@ -75,7 +75,9 @@ store() {
 keys() {
   local -n into=$1
   local e k
-  while read -r e k; do into[$e]=$k; done < <(if [ -n "${AB_KEYS:-}" ]; then cat "$AB_KEYS/$1"; else "$2" regress key "${@:3}" 2>/dev/null; fi)
+  # Gotcha: RSF_LTO (build-time only, crates/rsf-server/build.rs) is in a waves' env and in the key's RSF_* part:
+  # every wave seed missed every agent's A (2026-12-03); the binary's bytes already carry its LTO
+  while read -r e k; do into[$e]=$k; done < <(if [ -n "${AB_KEYS:-}" ]; then cat "$AB_KEYS/$1"; else env -u RSF_LTO "$2" regress key "${@:3}" 2>/dev/null; fi)
 }
 if [ -n "$seed" ]; then
   [ -n "$preflight" ] && exit 0
