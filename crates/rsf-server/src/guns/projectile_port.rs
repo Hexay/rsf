@@ -114,12 +114,12 @@ pub fn override_projectile_thickness(thickness: Option<f32>) -> f32 {
 
 /// port: BaseProjectile.StartReloadCooldown — `CalculateCooldownTime(next, cooldown, catchup:
 /// false, unscaled)`; `startReloadTime = next - cooldown`.
-// TODO(exact): unscaledTime and max(deltaTime, smoothDeltaTime) are SimTime's scaled clock and delta here.
+// TODO(exact): max(deltaTime, smoothDeltaTime) is SimTime's delta here.
 #[crate::probe::hit]
 pub fn start_reload_cooldown(world: &mut World, gun: Entity, cooldown: f32) {
     let owner = get_owner_player(world, gun);
     let desync = if owner.is_some() { desync_clamped(world, owner).unwrap_or(0.1) } else { 0.1 };
-    let (now, delta) = world.get_resource::<SimTime>().map_or((0.0, 0.0), |t| (t.seconds(), t.delta));
+    let (now, delta) = (crate::sim::unscaled_time(world), world.get_resource::<SimTime>().map_or(0.0, |t| t.delta));
     let mut s = world.get::<ReloadState>(gun).copied().unwrap_or_default();
     s.next_reload_time = calculate_cooldown_time(s.next_reload_time, cooldown, now, desync, delta);
     s.start_reload_time = s.next_reload_time - cooldown;
