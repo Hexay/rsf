@@ -313,9 +313,18 @@ swinging trees, oil rig and harbor parts).
   calls matched). A gdb run of a box-and-car drop on vanilla (2026-12-03, 320 frames) measured
   236 calls, all with nonzero stale bytes, and 140 of 708 edges flipped. The same boot gave
   identical per-frame hashes and saves with and without gdb, so the garbage is deterministic, but
-  it depends on what ran before at that stack depth. The function that leaves the bytes is not
-  named yet. Ours zero-initializes the array (build.rs `BP_PATCH`): this is deterministic, though
-  not exact. Without it, results drifted with heap/stack layout (A/A′/fill runs).
+  it depends on what ran before at that stack depth.
+  - **Writers.** A write-watchpoint run showed the slot sits at 10+ different stack depths,
+    including on a worker thread. The last writer varies by caller:
+    - Via 0x2109296, about 90% of calls: 0x21096b0's local edge-vector array (`movaps` at
+      0x21097a1/…be), so the bytes are float bytes from an earlier triangle's edge.
+    - Via 0x210bf0b: the previous call's own flags, or a byte store at 0x20f9c87.
+  - **Scheduling.** Vanilla's own call count and thread split varied between runs (236 vs 248
+    calls), with identical hashes. So the stale bytes depend on scheduling, yet they did not change
+    outcomes there; the extra segment contacts are probably mostly reduced away.
+  - **Ours.** Ours zero-initializes the array (build.rs `BP_PATCH`), which is deterministic,
+    though not exact. Modeling the bytes was rejected because the writers vary by path. Without
+    the zero-init, results drifted with heap/stack layout (A/A′/fill runs).
 
 ## Results (2026-10-18, build 25675327, map 1000/12345)
 
