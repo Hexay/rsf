@@ -67,6 +67,7 @@ namespace Rsf.Truth
                     failed.Add(path);
                     continue;
                 }
+                var rootScale = ser.Value(go.transform.localScale);
                 var triggers = new List<object>();
                 foreach (var t in go.GetComponentsInChildren<TriggerBase>(true))
                 {
@@ -81,6 +82,7 @@ namespace Rsf.Truth
                 var rec = Out.Obj();
                 rec["path"] = path;
                 rec["prefabID"] = StringPool.Get(path);
+                rec["$rootScale"] = rootScale;
                 rec["triggers"] = triggers;
                 prefabs.Add(rec);
             }
