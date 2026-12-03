@@ -25,7 +25,7 @@ max_differ = 53
 max_unmapped = 6
 max_kicked = 2
 max_unequal_probes = 0
-max_state_diffs = 637
+max_state_diffs = 739
 absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: -",
@@ -192,4 +192,5 @@ accepted = [
     "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 2285>2194",
     "social2 loot-countdowns: truncated request kicks 'RPC Error' as vanilla's tap shows (now pairs, differ -1) — let through: kicked 17>16",
     "gives batch replies bucket one action apart after the PickupEat pairing; state 1904->1834 — let through: differ 176>174",
+    "state≠ up from pairing: missing/extra 24/19→17/13, paired 8994→9001; new pair 37576/37530 shows the corpse-contents gap 37567 already shows on master [fix-subs6] — let through: state≠ 739>637",
 ]

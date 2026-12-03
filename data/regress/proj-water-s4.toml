@@ -27,7 +27,7 @@ console = false
 max_differ = 21
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 4968
+max_unequal_probes = 4952
 max_state_diffs = 109
 absent = [
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: bite # → #: attacker or target not spawned",
@@ -81,16 +81,17 @@ absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand missing spawn wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: eat → #: no corpse there",
     "rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: eat → #: no corpse there",
     "rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: player hurt: #.# type # health #.# [player #]",

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 50
-max_unmapped = 3
+max_differ = 49
+max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 8
-max_state_diffs = 227
+max_state_diffs = 217
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -147,13 +147,13 @@ absent = [
     "rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ ballistagun.static.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc startdurationplace extra rpc updateditemcontainer @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
+    "ConsoleCommand extra spawn calfmale @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: ClanManager.Server_GetClan: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra spawn calfmale @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: MoveItem: no item #",

@@ -24,8 +24,8 @@ console = false
 max_differ = 42
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 212
-max_state_diffs = 934
+max_unequal_probes = 2
+max_state_diffs = 814
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -140,16 +140,17 @@ absent = [
     "ConsoleCommand missing spawn ridablehorse @ -: -",
     "rpc onprojectileupdate extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc sv_requestfile missing destroy calfmale @ advendcalendar.deployed: -",
-    "ConsoleCommand extra spawn slotmachinestorage @ -: -",
+    "ConsoleCommand extra spawn slotmachinestorage @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
 ]
 causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: target not spawned",
-    "ConsoleCommand extra spawn slotmachinestorage @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "ConsoleCommand extra spawn slotmachinestorage @ -: -",
     "ConsoleCommand missing destroy calfmale @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
-    "ConsoleCommand missing rpc cl_updatenearest @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: RPC_StartClimb: not mounted",
@@ -160,7 +161,6 @@ causes = [
     "rpc doimmediatedemolish missing destroy sheep.corpse @ drone.storage: -",
     "rpc doplace missing effect handcuffs-break @ building_planner.entity: RPC_StartClimb: not mounted",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
-    "rpc itemcmd extra rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc itemcmd missing destroy calfmale @ -: -",
     "rpc onprojectilericochet extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -185,4 +185,5 @@ accepted = [
     "gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 1720>1504",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 468>467",
     "its 1034 came with the native placement eulerAngles, now dropped (handover Open 2) — let through: state≠ 1035>1034",
+    "action rows identical to master; label lost because uid 39446 is now lock.code as vanilla (vanilla 42.151, ours 42.854; master gave it a sack at 39.69); probes≠ 212→2, state≠ 934→814 [fix-subs6] — let through: cause back: ConsoleCommand extra spawn slotmachinestorage @ -: -",
 ]
