@@ -17,20 +17,6 @@ use crate::entity::Networkable;
 use crate::vehicle::conditionals::body_data::{BodyPrefab, BodyShape, WheelFields};
 use crate::vehicle::conditionals::data::ModuleData;
 
-/// Until carbodies.json carries WheelCollider settings (truthdata4): every modular car's, as CarWheelTap read them
-/// (out/car-sim/hist17 `wp` lines) and the truthdata4 dump confirms (all 152 wheels alike).
-const FALLBACK: WheelFields = WheelFields {
-    center: Vec3::ZERO,
-    radius: 0.35,
-    mass: 25.0,
-    suspension_distance: 0.25,
-    force_app_point_distance: 0.0,
-    damping_rate: 0.25,
-    spring: 20500.0,
-    damper: 2500.0,
-    target_position: 0.25,
-};
-
 /// One WheelCollider: its levels below the car root, its GameObject's layer and its settings.
 #[derive(Debug, Clone)]
 pub struct WheelRig {
@@ -43,13 +29,13 @@ fn local(t: &Trs) -> Local {
     Local { position: t.position, rotation: t.rotation, scale: t.scale }
 }
 
-/// The car prefab's WheelColliders in `names`' order (`GetWheels()`); `None` if one is missing.
+/// The car prefab's WheelColliders in `names`' order (`GetWheels()`); `None` if one or its settings are missing.
 pub fn wheel_rigs(prefab: &BodyPrefab, names: &[&str]) -> Option<Vec<WheelRig>> {
     names
         .iter()
         .map(|n| {
             let c = prefab.colliders.iter().find(|c| c.shape == BodyShape::Wheel && c.path.rsplit('/').next() == Some(*n))?;
-            Some(WheelRig { levels: c.levels.iter().map(local).collect(), layer: c.layer, fields: c.wheel.unwrap_or(FALLBACK) })
+            Some(WheelRig { levels: c.levels.iter().map(local).collect(), layer: c.layer, fields: c.wheel? })
         })
         .collect()
 }

@@ -88,8 +88,8 @@ CarPhysics' forces + vehicle update + simulate against the next dump, with Unity
 - Per fixed step: ModularCar's `carPhysics.FixedUpdate` (rsf-vehicle car_physics*, car_tyres; server env
   vehicle/car_px*.rs) sets wheel torques, damping, sleep and AddForceAtPosition on the actor; then the scene's
   vehicle updates, simulate, and the pose back into the Transform and `Car::body`. GetSpeed reads the actor.
-- WheelCollider settings come from carbodies.json's wheel entries (truthdata4 dump; the hist17 `wp` values until
-  it installs; the prefab's friction stiffness 1 is zeroed by CarPhysics' constructor). Not ported:
+- WheelCollider settings come from carbodies.json's wheel entries (truthdata4 dump, equal to the hist17 `wp`
+  values; a car without them stays out of the scene; the prefab's friction stiffness 1 is zeroed by CarPhysics' constructor). Not ported:
   WaterFactor, TriggerVehicleDrag, dragMod (0), a parented car (left static), the vehicle.disable_wheels_when_sleeping
   convar (its default, true), the statics' layer row (the dropped-item one).
 
