@@ -245,7 +245,6 @@ pub fn frame(world: &mut World) {
     mount::sync(world);
     siege::frame(world);
     catapult::frame(world);
-    ram_attack::frame(world);
     ballista::frame(world);
     death::frame(world);
     pins::frame(world);

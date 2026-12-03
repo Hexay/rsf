@@ -42,7 +42,9 @@ fn electricity_end_state_matches_vanilla() {
     let turrets = log.contains("[rsf-tap] turret ");
     let npcs = log.contains("NPC 0x");
     let combat = format!("{OUT}/../{}", crate::config::DEFAULT_COMBAT);
-    let mut h = Harness::with_content(|c| c.combat = Some(combat.into()), content(npcs));
+    // the config's truth too: combat data reads layers.json from it (a relative default misses under cargo test)
+    let truth = format!("{OUT}/truth/26139947");
+    let mut h = Harness::with_content(|c| { c.combat = Some(combat.into()); c.truth = truth.into() }, content(npcs));
     // runtime::install_world_data's first step: bone areas and armor for the NPCs' hits
     let w = h.sim.world_mut();
     let data = crate::combat::data::from_config(w.resource::<crate::config::ServerConfig>(), w.resource::<crate::truth::StringPool>()).unwrap();
