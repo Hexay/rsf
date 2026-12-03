@@ -68,6 +68,7 @@ pub mod talking_fields;
 pub mod terrain;
 pub mod trains;
 pub mod trigger_refs;
+pub mod triggers;
 pub mod usernames;
 pub mod world_splines;
 pub mod vehicle;
