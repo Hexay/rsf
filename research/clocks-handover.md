@@ -71,6 +71,10 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   and `lastWoundedStartTime` match vanilla there.
 - Recorded loot countdowns (`start_recorded`, `resume_recorded`) compare vanilla's recorded
   `Time.time` with `SimTime` (pins' clock). Parked: replay-pin paths, no det run reaches them.
+- Loaded `TimeSince`s (e.g. `baseBoat.shoreDriftTimerValue`) sit one constant per entry off vanilla
+  in entries without ClockTap `tt` or `window.end.sav` (75 in the clocks11 A/B): the load is anchored
+  exactly (`+rsf.clock`), but no end save = no preroll (sends early, reads low) and no `tt` = no warp
+  (sends late, reads high). Not recoverable from those captures; only a re-capture fixes them.
 - `teamLifetime` after the anchor drifts by vanilla's per-frame realtime (unpinned: our realtime is
   `Time.time` + a constant skew; rand.jsonl `frames` `rt`/`drts` hold vanilla's).
 
