@@ -63,6 +63,48 @@ plus data/ai/livestock-26139947.jsonl; the parent adds data/regress/ and data/re
 its cache-key thread hashes the rest of data/ (not an output input). Everything else under data/ went on the
 list. Files that name a listed path but only other subcommands reach are `select::UNREAD_NAMERS`.
 
+## Judge modules
+
+porttags `judged.rs` makes tools/replay judge code and data/replay-sendcount-known.toml select nothing. Judge code
+here means the regress parent's cache, kicks, lease, outcome, prune, rmguard, sendcount and slot files, statediff/
+except mod.rs, randdiff/ and report.rs. statediff/mod.rs is left out because its consts name hashed outputs
+(`IDMAP`, `OURS_END`, `VANILLA_END`).
+
+The argument has three parts. Each regress entry replays in a child process the parent spawns. The ratchet hashes
+only the run dir's `.jsonl`, `.sav` and `.json` files, except report.json and coverage.json (tools/wave-hashes.sh
+`sums`). Judge code writes none of those files and runs only in the parent, in a child after its last hashed write,
+or in another subcommand.
+
+Evidence (tools/judge-trace.sh, binary at 53b65283b):
+
+- **Full regress, no stacks** (`STACKS=0`, 247 children):
+  - the parent wrote no hashed file;
+  - every child wrote its own set: 209 children wrote det-spawns, idmap, ours.end.sav, ours.jsonl, pins, probe.fns,
+    probe.jsonl and randlog; 19 also wrote aitrace; 18 had no end save; one had no probe files;
+  - only the parent opened the sendcount-known toml.
+- **10 entries with stacks** (one per family: gather, combat, clocks, inv, mutate, mortar, vehicles, deaths, siege,
+  world), plus ai12-hunt for aitrace:
+  - 699 frames, all resolved by addr2line -i to source files;
+  - no write to a hashed file had a judge frame;
+  - in no child did judge code make a syscall before its last hashed write;
+  - the parent's sendcount.rs is the only opener of the toml.
+- **Stack-trace cost:** stacks make a replay about 4× slower alone and 14× at -j 7, because one strace serves every
+  child. A full run with stacks would hold the gate for about 2 h, so stacks are only taken on a sample.
+
+**Guards** (judged_tests.rs):
+
+- each judge file's write, rename and delete calls are counted against `WRITES`, which says what each one touches;
+- every reference from the rest of the replay into judge code is listed in `REFS` with when it runs;
+- no non-judge file names the judged data.
+
+**Limits:**
+
+- The ordering check only sees judge code that makes syscalls. Pure computation inlined before the last hashed write
+  is ruled out only by `REFS`, which lists call sites, not their order in multi.rs.
+- prune, rmguard, lease and cache can't move bytes, but a bug in one could hide an entry from the ratchet. A cached
+  verdict or a deleted run dir leaves no sums, and wave-hashes skips missing entries. The cache key's
+  binary/data/env test (regress/cache.rs) covers the cache.
+
 ## Buildbox lane: not pursued
 
 Buildbox is a Xeon E-2136 (6 cores / 12 threads, slower per core) shared with other users. It was at load 24
