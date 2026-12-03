@@ -133,8 +133,11 @@ top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 # a full A/B's A built apart from its commit's archive (a thin build isn't byte-reproducible) misses every cache seed
 ca=$("$a" --build-info 2>/dev/null | grep -v '"dirty":true' | sed -n 's/.*"commit":"\([0-9a-f]*\)".*/\1/p')
-if [ $# -gt 12 ] && [ -n "$ca" ] && [ -x "out/bin/$ca/replay" ] && ! cmp -s "$a" "out/bin/$ca/replay"; then
-  echo "ab-bytes: A ($a) is not the archive of its commit ${ca:0:9}; take A = $top/out/bin/$ca/replay (tools/replay-at.sh): its outputs are cached" >&2
+# a feature build's archive key (tools/replay-at.sh REPLAY_AT_FEATURES); build-info doesn't name features
+feat=${REPLAY_AT_FEATURES:-}
+ca_key=$ca${feat:++${feat//\//_}}
+if [ $# -gt 12 ] && [ -n "$ca" ] && [ -x "out/bin/$ca_key/replay" ] && ! cmp -s "$a" "out/bin/$ca_key/replay"; then
+  echo "ab-bytes: A ($a) is not the archive of its commit ${ca:0:9}; take A = $top/out/bin/$ca_key/replay (tools/replay-at.sh): its outputs are cached" >&2
   exit 2
 fi
 # one gate hold for the whole compare, small class up to 12 entries (tools/locked.sh header)
