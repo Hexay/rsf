@@ -19,7 +19,7 @@ sfx=${feat:++${feat//\//_}}
 archived() { # the archive for $1, or for an ancestor whose binary inputs are identical
   local s=$1
   for _ in $(seq 0 12); do
-    [ -x "out/bin/$s$sfx/replay" ] && { echo "out/bin/$s$sfx/replay"; return 0; }
+    [ -x "out/bin/$s$sfx/replay" ] && { touch "out/bin/$s$sfx/.used"; echo "out/bin/$s$sfx/replay"; return 0; }
     git diff --quiet "$s^" "$s" -- "${BIN_PATHS[@]}" 2>/dev/null || return 1
     s=$(git rev-parse "$s^")
   done
