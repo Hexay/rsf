@@ -28,7 +28,7 @@ pub fn in_dynamic_pruner(world: &World, e: Entity) -> bool {
 
 /// Whether the prefab has a Rigidbody at its root (components.json `Rigidbody` at `$path` "").
 pub fn root_rigidbody(info: &crate::truth::PrefabInfo) -> bool {
-    info.components.rigidbodies.iter().any(String::is_empty)
+    info.components.root_body().is_some()
 }
 
 /// Adds one of `e`'s colliders to its pruner ([`in_dynamic_pruner`]).
