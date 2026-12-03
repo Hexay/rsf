@@ -32,7 +32,9 @@ realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per du
 `ent`, `f` = frameCount; tools/replay terrain_gate.rs); the spoil and
 livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
 `clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form). `HerdTap.cs` adds
-the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`
+the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_blow`
+(a Kick/KickBehind/Headbutt `DoDamage` about to run: `other` = the senses' target, 0 = none, its `pos`/`rot`;
+captures since fix-gen2fsm5), `herd_flag`
 (a flag setter's change), `overgraze` spawns, `depleted_kill`, `herd_familiar` (the senses'
 `AddFamiliarity` credit: `other` player, `dt` seconds) (docs/server/ANIMALS.md § Livestock).
 At every `rsf.mark`, `LivestockTap.cs` writes `livestock_cond` per LivestockAnimal (dead too):

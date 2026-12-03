@@ -45,6 +45,17 @@ State and open items: research/ai/livestock.md § Open. This file: runs and paid
   ours-only credits, 1064.664 vs .665, 1084.097, 1092.399.
 - Tried, no effect (reverted): deferring non-joiners' events at a split to the next frame (multi_drive).
 
+## Push 5 (fix-latenpt, 88ee588a6)
+- A brain animal's NetworkPositionTick runs in the LateUpdate invoke slot (`net_position::LateTick`
+  marker, `run_late` from `schedule::invokes::run_late_invokes`); before it sent the previous frame's pose.
+- Proof A/B 7c4e9c489 vs c9b6c30ef (both replay-at): out/livestock/frames/ab-late-full3.txt — 119/247
+  changed = 20 brain-animal ours.jsonl + 99 det-spawns `site` line only; all score-equal, all PASS.
+- Lamb pose sends (trace "pose" line, scratchpad posdiff.py): 11/80 byte-equal on gather8; the rest are
+  1–2 frames off from DoTick's jitter (`Random.Range` on Unity's global stream: not derivable, recorded).
+- Next: local fix-invokeat (JitterTap for every networked entity + window-save `invoke_at` phases →
+  ClockPins.invoke_at → net_position). Then the sourceless pre-window animals (70 entries; scratchpad
+  sourceless.py; proposal sent to main).
+
 ## Run dirs and tools
 - out/livestock/lamb/<tag>/ (run.log, trace/ = shadow state trace); tags base, base2, dbg, sense,
   sense-grid, base-grid. Binaries out/livestock/binV/replay-{base,sense}.

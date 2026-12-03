@@ -60,6 +60,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "impacts": impacts,
         "item_tracks": crate::item_tracks::item_tracks(plan, life, names, cx.saved),
         "bodies": bodies::bodies(plan, life, names),
+        "thrown_bodies": bodies::thrown(plan, life, names),
         "fixed_grid": bodies::fixed_grid(plan, life, names),
         "game_lag": bodies::game_lag(plan, life, names),
         "inventory_ticks": inventory_ticks,
