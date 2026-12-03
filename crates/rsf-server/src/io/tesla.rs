@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
-use rsf_physics::{QueryFilter, Volume, v3};
+use rsf_physics::{QueryFilter, Volume};
 
 use super::IoState;
 use crate::entity::bounds::{center_point, position, rotation_of};

@@ -54,7 +54,7 @@ fn mount_parts(world: &World, seat: Entity) -> Option<&crate::truth::vehicle_par
 #[crate::probe::hit]
 pub fn get_eye_override(world: &World, seat: Entity) -> (PVec3, Quat) {
     let (pos, rot) = world_frame(world, seat);
-    mount_parts(world, seat).and_then(|m| m.eye).map_or((pos, rot), |(p, q)| (pos + rot.rotate(p), rot * q))
+    mount_parts(world, seat).and_then(|m| m.eye).map_or((pos, rot), |(p, q)| (pos + rot.rotate(p), rot.mul_native(q)))
 }
 
 /// port: BaseMountable.EyeCenterForPlayer — zero unless `player` rides `seat`; else

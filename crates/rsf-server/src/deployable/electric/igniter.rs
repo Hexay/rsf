@@ -3,7 +3,6 @@
 //! sky lanterns, confetti cannons, dud explosives).
 
 use bevy_ecs::prelude::*;
-use rsf_physics::v3;
 
 use crate::base::flags::ON;
 use crate::deployable::ctx;
