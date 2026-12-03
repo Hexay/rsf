@@ -116,6 +116,8 @@ pub struct Prefabs {
     pub attributes: std::sync::Arc<super::prefab_attributes::PrefabAttributes>,
     /// fieldposes.json; empty = no file.
     pub field_poses: std::sync::Arc<super::field_poses::FieldPoses>,
+    /// scriptables.json (required by `truth::load`).
+    pub scriptables: std::sync::Arc<super::scriptables::Scriptables>,
 }
 
 /// The base class of every animal (`Rust.Ai.Gen2.BaseNPC2`).
