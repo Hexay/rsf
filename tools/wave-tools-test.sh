@@ -264,6 +264,8 @@ cp "$d/repA" "$d/qA"; cp "$d/repB" "$d/qB"; touch "$d/data/regress/x.toml"
 check "ab-bytes: an A deleted and an entry retired while queued still run (pinned at queue time)" 0 test "$(cat "$d/ab10/summary.txt")" = "DIFF x"
 check "ab-bytes: ... and the pins go with the compare" 0 test ! -e "$d/ab10/bin" -a ! -e "$d/ab10/tree" -a ! -e "$d/qA"
 check "ab-bytes: an entry with no toml at queue time is refused (2)" 2 bash -c "cd '$d' && tools/ab-bytes.sh --out '$d/ab12' '$d/repA' '$d/repB' nosuch"
+check "ab-bytes: … every bad name listed, nothing pinned, even under --preflight" 0 test \
+  "$(cd "$d" && tools/ab-bytes.sh --preflight --out "$d/ab13" "$d/repA" "$d/repB" e1 6 nosuch 2>&1 >/dev/null)|$(ls "$d/ab13" 2>/dev/null)" = "ab-bytes: no data/regress/<name>.toml for: 6 nosuch|"
 mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
 check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-bytes: regress non-PASS 2: b FAIL f, b ERROR e (all: .*/ab7/{a,b}.regress.txt)' "$d/ab7/report.txt"
