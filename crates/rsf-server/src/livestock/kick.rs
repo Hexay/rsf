@@ -116,7 +116,8 @@ fn land(world: &mut World, p: &Pending, r: &Tick) {
     let (Some(owner), Some(target)) = (crate::entity::id_pins::pinned_entity(world, p.owner), r.other.filter(|&t| t != 0)) else { return };
     let Some(t) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(target)).copied() else { return };
     let recorded = r.pos.filter(|_| crate::animal::puppet::is_puppet(world, target)).map(|b| b.map(f32::from_bits));
-    do_damage(world, owner, t, recorded, &p.blow);
+    let hit = do_damage(world, owner, t, recorded, &p.blow);
+    tracing::debug!("herd blow {} → {target}: {}", p.owner, if hit { "hit" } else { "miss" });
 }
 
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM+State_ShovingAttack.DoDamage
@@ -125,20 +126,20 @@ fn land(world: &mut World, p: &Pending, r: &Tick) {
 /// else ours'. A tracking attack's visibility test passes (the herd's senses are pinned, not run). A
 /// player target is skipped: its hit is a pinned bite (docs/server/ANIMALS.md § Pins).
 #[crate::probe::hit]
-pub fn do_damage(world: &mut World, owner: Entity, t: Entity, victim_pos: Option<[f32; 3]>, b: &Blow) {
+pub fn do_damage(world: &mut World, owner: Entity, t: Entity, victim_pos: Option<[f32; 3]>, b: &Blow) -> bool {
     if world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_none() {
-        return;
+        return false;
     }
     let ours = |w: &World, e: Entity| w.get::<Transform>(e).map(|x| [x.position.x, x.position.y, x.position.z]);
-    let (Some(me), Some(at)) = (ours(world, owner), victim_pos.or_else(|| ours(world, t))) else { return };
+    let (Some(me), Some(at)) = (ours(world, owner), victim_pos.or_else(|| ours(world, t))) else { return false };
     let hits = match b.reach {
         Reach::Shove { hit_range } => rsf_ai::math::magnitude_xz(rsf_ai::math::sub(at, me)) <= hit_range,
         Reach::Tracking { radius } => rsf_ai::math::distance(me, at) < radius,
     };
-    if !hits {
-        return;
+    if hits {
+        let p = |x: [f32; 3]| rsf_physics::v3(x[0], x[1], x[2]);
+        let mut info = HitInfo::new_damage(Some(owner), t, b.damage_type, b.damage, p(at), p(me));
+        crate::melee::on_attacked(world, t, &mut info);
     }
-    let p = |x: [f32; 3]| rsf_physics::v3(x[0], x[1], x[2]);
-    let mut info = HitInfo::new_damage(Some(owner), t, b.damage_type, b.damage, p(at), p(me));
-    crate::melee::on_attacked(world, t, &mut info);
+    hits
 }
