@@ -44,6 +44,8 @@ struct Sel {
     why: Vec<String>,
     /// Per tree (`None` = the worktree): a removed line's users are found in the base tree's graph.
     graphs: BTreeMap<Option<String>, graph::Graph>,
+    /// The merge base: names it doesn't know are new.
+    base: Option<String>,
     /// Some tags are rsf-io device names (`io.rs`).
     io: bool,
     off: Option<Vec<(String, String)>>,
@@ -65,11 +67,7 @@ impl Sel {
 
     /// The port fns a changed non-port fn or item `what` of tree `rev` reaches in that tree (`graph.rs`); none = everything.
     fn reach(&mut self, path: &str, rev: Option<&str>, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
-        let key = rev.map(str::to_owned);
-        if !self.graphs.contains_key(&key) {
-            self.graphs.insert(key.clone(), graph::build(rev)?);
-        }
-        let tags = self.graphs.get(&key).map(tags).unwrap_or_default();
+        let tags = tags(self.graph(rev)?);
         if tags.is_empty() {
             self.all(format!("{path}: {what} reaches no port fn"));
         } else {
@@ -78,12 +76,34 @@ impl Sel {
         }
         Ok(())
     }
+
+    fn graph(&mut self, rev: Option<&str>) -> Result<&graph::Graph, String> {
+        let key = rev.map(str::to_owned);
+        if !self.graphs.contains_key(&key) {
+            self.graphs.insert(key.clone(), graph::build(rev)?);
+        }
+        Ok(&self.graphs[&key])
+    }
+
+    /// Whether a head-side fn or item named `names` (with its owner or outer struct) is new, outside any trait
+    /// impl: the base tree knows none of the names, so only changed lines can name it and they select
+    /// on their own. Gotcha: a trait impl fn can override a default no changed line calls; and a name the
+    /// base knows can shadow (a glob import, an inherent method over a trait one).
+    fn added(&mut self, path: &str, rev: Option<&str>, in_trait_impl: bool, names: &[&str]) -> Result<bool, String> {
+        let Some(base) = self.base.clone().filter(|b| rev != Some(b.as_str()) && !in_trait_impl) else { return Ok(false) };
+        let g = self.graph(Some(&base))?;
+        let new = names.iter().any(|n| !g.knows(n));
+        if new {
+            self.why.push(format!("{path}: {} is new (unknown at the base, no trait impl)", names.join(" of ")));
+        }
+        Ok(new)
+    }
 }
 
 pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&str>) -> Result<u8, String> {
     let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
     let closure = crate::deps::replay_closure()?;
-    let mut sel = Sel::default();
+    let mut sel = Sel { base: Some(mb.clone()), ..Sel::default() };
     for c in diff::changes(&mb, head)? {
         if let Some(p) = comments_only(&c, &mb, head) {
             sel.why.push(format!("{p}: comments only"));
@@ -216,6 +236,16 @@ fn owner_reach(g: &graph::Graph, o: &str, path: &str) -> BTreeSet<String> {
     if t.is_empty() { g.up_any(o) } else { t }
 }
 
+/// A fn is new when its name or its impl's self type is.
+fn fn_names(f: &fns::FnItem) -> Vec<&str> {
+    std::iter::once(f.ident.as_str()).chain(f.owner.as_deref()).collect()
+}
+
+/// An item or field is new when its outermost named item is (a field of a new struct).
+fn outermost<S: AsRef<str>>(chain: &[S]) -> Vec<&str> {
+    chain.last().map(|s| vec![s.as_ref()]).unwrap_or_default()
+}
+
 fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
     let Some(src) = diff::content(rev, path) else {
         sel.all(format!("{path}: unreadable at {rev:?}"));
@@ -242,13 +272,16 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             } else if let Some(f) = ff.enclosing(line, |_| true) {
                 helpers.insert(f.lines, f.clone());
             } else if let Some(i) = ff.item(line) {
-                items.insert((i.to_owned(), ff.items_at(line).into_iter().map(str::to_owned).collect::<Vec<_>>()));
+                items.insert((i.to_owned(), ff.items_at(line).into_iter().map(str::to_owned).collect::<Vec<_>>(), ff.in_trait_impl(line)));
             } else {
                 outside = true;
             }
         }
     }
     for f in helpers.values() {
+        if sel.added(path, rev, ff.in_trait_impl(f.sig_line), &fn_names(f))? {
+            continue;
+        }
         // a method only other crates call (a trait impl handed to rsf-ai, rsf-deploy…) runs where its self type is built
         sel.reach(path, rev, &format!("fn {}", f.ident), |g| {
             let t = g.reach(f, path);
@@ -258,7 +291,10 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             }
         })?;
     }
-    for (i, chain) in &items {
+    for (i, chain, in_trait) in &items {
+        if sel.added(path, rev, *in_trait, &outermost(chain))? {
+            continue;
+        }
         // a field whose name is too common to resolve (`first`) moves what its struct reaches
         sel.reach(path, rev, i, |g| chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default())?;
     }
@@ -267,6 +303,9 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
         if tags.is_empty() {
             // a use line, impl header or attribute moves only the file's own fns and items
             for f in ff.fns.iter().filter(|f| !ff.inert(f.sig_line)) {
+                if sel.added(path, rev, ff.in_trait_impl(f.sig_line), &fn_names(f))? {
+                    continue;
+                }
                 sel.reach(path, rev, &format!("outside fns, so fn {}", f.ident), |g| match &f.owner {
                     Some(o) => g.reach(f, path).into_iter().chain(owner_reach(g, o, path)).collect(),
                     None => g.reach(f, path),
@@ -274,6 +313,9 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             }
             for (i, (a, _)) in &ff.items {
                 let chain = ff.items_at(*a);
+                if sel.added(path, rev, ff.in_trait_impl(*a), &outermost(&chain))? {
+                    continue;
+                }
                 sel.reach(path, rev, &format!("outside fns, so {i}"), |g| {
                     chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default()
                 })?;

@@ -42,12 +42,18 @@ pub struct FileFns {
     /// `#[cfg(test)]` items and `mod x;` lines: changes there never move a replay by themselves. Not `use`
     /// lines: a changed import can rebind which fn a name calls.
     pub inert: Vec<(usize, usize)>,
+    /// `impl Trait for X` blocks: a fn or const added there can change behaviour no changed line names.
+    pub trait_impls: Vec<(usize, usize)>,
     owners: Vec<Option<String>>,
 }
 
 impl FileFns {
     pub fn inert(&self, line: usize) -> bool {
         self.inert.iter().any(|r| r.0 <= line && line <= r.1)
+    }
+
+    pub fn in_trait_impl(&self, line: usize) -> bool {
+        self.trait_impls.iter().any(|r| r.0 <= line && line <= r.1)
     }
 
     /// The innermost fn holding `line` that `keep` accepts.
@@ -191,11 +197,13 @@ impl<'a> Visit<'a> for FileFns {
             syn::Type::Path(p) => p.path.segments.last().map(|s| s.ident.to_string()),
             _ => None,
         };
+        if i.trait_.is_some() {
+            self.trait_impls.push(lines(i.span()));
+        }
         self.owners.push(owner);
         visit::visit_item_impl(self, i);
         self.owners.pop();
     }
-
 
     fn visit_item(&mut self, i: &'a syn::Item) {
         use syn::Item as I;
