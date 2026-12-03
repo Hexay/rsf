@@ -10,6 +10,7 @@ mkdir -p "$1" || exit 2
 d=$(cd "$1" && pwd)/lane
 rm -rf "${d:?}" && mkdir -p "$d/tools" "$d/out" || exit 2
 cp "$src" "$d/tools/locked.sh"
+s=$(dirname "$0"); cp "$s/lock-class.sh" "$s/disk-guard.sh" "$s/out-prune.sh" "$s/rm-out.sh" "$s/out-census.sh" "$d/tools/"
 printf '#!/bin/sh\n[ "$1" = --probe ] && exit 0\nexec "$@"\n' >"$d/tools/remote-build.sh"
 chmod +x "$d"/tools/*.sh
 export BUILD_SLOTS=1 REMOTE_SLOTS=1 LOCK_REPORT_S=3600
