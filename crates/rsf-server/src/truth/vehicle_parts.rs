@@ -12,8 +12,9 @@ pub struct MountParts {
     pub dismounts: Vec<Vec3>,
     /// `MotorRowboat.stationaryDismounts` (dumps before 2026-11-08 lack them).
     pub stationary: Vec<Vec3>,
-    /// `eyePositionOverride`'s position.
-    pub eye: Option<Vec3>,
+    /// `eyePositionOverride` / `eyeCenterOverride`, root-relative.
+    pub eye: Option<(Vec3, Quat)>,
+    pub eye_center: Option<(Vec3, Quat)>,
 }
 
 /// One `TriggerHurtNotChild` with its box collider.
@@ -104,8 +105,8 @@ pub fn mount_parts(c: &Value) -> MountParts {
     let points = |key: &str| -> Vec<Vec3> {
         c.get(key).and_then(Value::as_array).map(|a| a.iter().filter_map(|p| vec3(Some(p))).collect()).unwrap_or_default()
     };
-    let eye = c.get("eyePositionOverride").filter(|a| !a.is_null()).and_then(|a| vec3(a.get("position")));
-    MountParts { anchor, dismounts: points("dismountPositions"), stationary: points("stationaryDismounts"), eye }
+    let node = |key: &str| c.get(key).filter(|a| !a.is_null()).and_then(pose);
+    MountParts { anchor, dismounts: points("dismountPositions"), stationary: points("stationaryDismounts"), eye: node("eyePositionOverride"), eye_center: node("eyeCenterOverride") }
 }
 
 /// [`HurtTrigger::inactive_self`] from truth `$inactiveSelf` (the off nodes' names).

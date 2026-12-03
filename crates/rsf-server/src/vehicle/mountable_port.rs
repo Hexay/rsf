@@ -46,25 +46,27 @@ pub fn should_reposition_per_frame(world: &World, seat: Entity) -> bool {
     }
 }
 
+fn mount_parts(world: &World, seat: Entity) -> Option<&crate::truth::vehicle_parts::MountParts> {
+    world.resource::<Prefabs>().get(world.get::<Networkable>(seat)?.prefab_id)?.components.mount.as_ref()
+}
+
 /// port: BaseMountable.GetEyeOverride — `eyePositionOverride`'s world pose, else the seat's.
-/// TODO(exact): the override's own rotation (truth dumps only its position; the seat's is used).
 #[crate::probe::hit]
 pub fn get_eye_override(world: &World, seat: Entity) -> (PVec3, Quat) {
-    let eye = world
-        .get::<Networkable>(seat)
-        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)?.components.mount.as_ref()?.eye);
     let (pos, rot) = world_frame(world, seat);
-    (eye.map_or(pos, |e| pos + rot.rotate(e)), rot)
+    mount_parts(world, seat).and_then(|m| m.eye).map_or((pos, rot), |(p, q)| (pos + rot.rotate(p), rot * q))
 }
 
 /// port: BaseMountable.EyeCenterForPlayer — zero unless `player` rides `seat`; else
-/// `eyeCenterOverride`'s position. TODO(exact): truth lacks `eyeCenterOverride`: `None` then.
+/// `eyeCenterOverride`'s position (`None`: the prefab has none, where vanilla throws).
 #[crate::probe::hit]
 pub fn eye_center_for_player(world: &World, seat: Entity, player: Entity, _look_rot: Quat) -> Option<PVec3> {
     if world.get::<Mounted>(player).is_none_or(|m| m.seat != seat) {
         return Some(PVec3::ZERO);
     }
-    None
+    let (p, _) = mount_parts(world, seat)?.eye_center?;
+    let (pos, rot) = world_frame(world, seat);
+    Some(pos + rot.rotate(p))
 }
 
 /// port: BaseMountable.get_BypassClothingMountBlocks — Parachute, ParachuteSeat, BaseRagdoll.
@@ -74,14 +76,15 @@ pub fn bypass_clothing_mount_blocks(world: &World, seat: Entity) -> bool {
 }
 
 /// port: BaseMountable.ClothingBlocksMounting — any worn item whose `ItemModWearable` has
-/// `preventsMounting`. TODO(exact): truth lacks `preventsMounting`; nothing blocks until it does.
+/// `preventsMounting`.
 #[crate::probe::hit]
 pub fn clothing_blocks_mounting(world: &World, seat: Entity, player: Entity) -> bool {
     if bypass_clothing_mount_blocks(world, seat) {
         return false;
     }
     let Some(inv) = world.get::<crate::entity::inventory::PlayerInventory>(player) else { return false };
-    let prevents_mounting = |_itemid: i32| false;
+    let items = world.resource::<crate::truth::ItemDefinitions>();
+    let prevents_mounting = |itemid: i32| items.get(itemid).and_then(|d| d.wear.as_ref()).is_some_and(|w| w.prevents_mounting);
     inv.containers.0[crate::item::moves::WEAR].items.iter().any(|i| prevents_mounting(i.itemid))
 }
 

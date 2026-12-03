@@ -10,10 +10,9 @@ use crate::entity::bounds::{center_point, position, rotation_of};
 use crate::entity::{NetId, NetIndex};
 use crate::physics::Physics;
 
-/// teslacoil.deployed.prefab's `Server/trigger` SphereCollider (radius 3, at the root) and
-/// `damageEyes` (local y 0.749); client bundles of 26139947.
+/// teslacoil.deployed.prefab's `Server/trigger` SphereCollider (radius 3, at the root); client
+/// bundles of 26139947. TODO(truth): the targetTrigger record's volume (truth::triggers).
 const TRIGGER_RADIUS: f32 = 3.0;
-const DAMAGE_EYES_Y: f32 = 0.749;
 const ELECTRIC_SHOCK: usize = 20;
 
 fn can_discharge(world: &World, e: Entity) -> bool {
@@ -47,8 +46,8 @@ pub fn poll(world: &mut World) {
 #[crate::probe::port(this = e)]
 pub fn discharge(world: &mut World, e: Entity, id: u64) {
     let (damage, self_frac) = super::with_io(world, |io| rsf_io::tesla::discharge(io, id));
-    let Some(p) = position(world, e) else { return };
-    let eyes = p + rotation_of(world, e).rotate(v3(0.0, DAMAGE_EYES_Y, 0.0));
+    let (Some(p), Some(local)) = (position(world, e), crate::deployable::ctx::field_point(world, e, "damageEyes")) else { return };
+    let eyes = p + rotation_of(world, e).rotate(local);
     let layers = crate::entity::trigger_port::prefab_layers(world, e, "targetTrigger");
     let sphere = Volume::Sphere { center: p, radius: TRIGGER_RADIUS };
     let inside = layers.map_or(Vec::new(), |m| world.resource::<Physics>().clone().world.overlap_owners_ordered(&sphere, &QueryFilter::mask(m)));

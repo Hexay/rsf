@@ -113,7 +113,7 @@ pub fn seat_clip_throws(world: &World, this: Entity, mountable: Entity) -> bool 
 
 fn clipping(world: &World, this: Entity, mountable: Entity) -> bool {
     let (Some(c), Some(m)) = (clip(world, this), clip(world, mountable)) else { return false };
-    let eye_local = prefab(world, mountable).and_then(|i| i.components.mount.as_ref()).and_then(|m| m.eye);
+    let eye_local = prefab(world, mountable).and_then(|i| i.components.mount.as_ref()).and_then(|m| m.eye.map(|e| e.0));
     let (true, Some(eye_local), Some(phys)) = (c.checks, eye_local, world.get_resource::<Physics>()) else {
         return false;
     };
