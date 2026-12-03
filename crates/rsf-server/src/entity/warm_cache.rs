@@ -26,9 +26,11 @@ pub struct WarmPins {
 }
 
 fn payloads<'de, D: Deserializer<'de>>(d: D) -> Result<HashMap<u64, Arc<[u8]>>, D::Error> {
-    let raw = HashMap::<u64, String>::deserialize(d)?;
+    // Gotcha: under Full's #[serde(flatten)] JSON keys stay strings, so no HashMap<u64, _> here.
+    let raw = HashMap::<String, String>::deserialize(d)?;
     raw.into_iter()
         .map(|(id, b64)| {
+            let id = id.parse::<u64>().map_err(serde::de::Error::custom)?;
             let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(serde::de::Error::custom)?;
             Ok((id, bytes.into()))
         })
