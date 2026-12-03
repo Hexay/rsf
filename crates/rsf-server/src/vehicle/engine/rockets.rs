@@ -132,7 +132,7 @@ pub fn try_fire_rocket(world: &mut World, heli: Entity, shooter: Option<Entity>,
     let n = usize::from(!p.left);
     let (pos, dir, bone) = muzzle(world, pod, n);
     // GetMinRocketSpeed: owner.GetSpeed() + 2
-    let min_speed = super::dump::pinned_speed(world, heli).unwrap_or_else(|| crate::vehicle::hurt::speed(world, heli)) + 2.0;
+    let min_speed = super::dump::pinned_speed(world, heli).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(world, heli)) + 2.0;
     let (hv, inc) = (itemid(world, &def.hv), itemid(world, &def.incendiary));
     let listed: Vec<i32> = world.get::<LootInventory>(pod).map(|c| c.0.items.iter().map(|i| i.itemid).collect()).unwrap_or_default();
     let ammo: Vec<i32> = listed.into_iter().filter(|&id| is_rocket(world, id) && !(id == hv && p.preferred != 0) && !(id == inc && p.preferred != 1)).collect();
