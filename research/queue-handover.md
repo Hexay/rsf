@@ -143,6 +143,20 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
 - Same-step enter order: net id (hurt_volume::occupants), untested — vanilla's OnEntityEnter probes lack
   the trigger; the carhurt/carshove/heli/siegehurt probe sets record name + position for the next capture.
 
+## Push 9 (branch fix-queue9)
+
+- TriggerMount.CheckForMount (vehicle/trigger_mount.rs): a Mount record's `Slot` queues the 3.6 s check,
+  then `mount::vehicle_attempt_mount`.
+- `truth::triggers::HostFrame` is the one place trigger records go to world space; `entity::trigger_frame`
+  builds it for an entity host (`$rootScale` required on prefabs with trigger records; truth_root_scale test).
+
+## Push 10 (branch fix-queue10)
+
+- TriggerLadder on entity hosts is a fourth hurt_ex `Kind` (ladders, hatches, netting, trains, quarries):
+  enter/leave drive `player_triggers::{enter,leave}_trigger`'s `onLadderCount`, which feeds
+  `standing::on_ladder` (FindTrigger) and antihack's `MoveContext.on_ladder` (CachedState.IsOnLadder).
+  Open: monument ladders (`Prefabs.monument_triggers`, fix-triggermove) don't feed the count yet.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes

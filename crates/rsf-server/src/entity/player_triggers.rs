@@ -1,10 +1,17 @@
-//! BasePlayer's trigger overrides and the delayed server fall (breadth pass, unwired).
+//! BasePlayer's trigger overrides (fed by `vehicle::hurt_ex`'s ladders) and the delayed server
+//! fall (unwired).
 
 use bevy_ecs::prelude::*;
 
 /// `onLadderCount` (a byte: wraps as vanilla's does).
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct OnLadderCount(pub u8);
+
+/// Whether `onLadderCount > 0`: `CachedState.IsOnLadder`, and `FindTrigger<TriggerLadder>` while
+/// every ladder enter and leave comes through here.
+pub fn in_ladder(world: &World, player: Entity) -> bool {
+    world.get::<OnLadderCount>(player).is_some_and(|c| c.0 > 0)
+}
 
 /// port: BasePlayer.EnterTrigger — a TriggerLadder counts, then BaseEntity's.
 #[crate::probe::hit]
