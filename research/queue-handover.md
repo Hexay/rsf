@@ -158,6 +158,7 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
 - Monument ladders (world/monument_ladders.rs): monumenttriggers.json records placed by the map's
   prefabs (`HostFrame`, map scale over `$rootScale`), cached by `net_cached::key_cached`; `$entity`
   records are left to the entity's own. Tests: tests/server/tests/ladder_count.rs.
+- Follow-up: split vehicle/hurt.rs (over 300 lines before push 10; not split there to keep its A/B narrow).
 
 ## Skipped (with reason)
 
