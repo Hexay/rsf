@@ -183,6 +183,7 @@ pub fn build(
     out["subfill_ids"] = json!(subfill_ids);
     out["net_prefabs"] = json!(net_prefabs);
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
+    out["warm_caches"] = json!(crate::warm_caches::warm_caches(&g.merged, saved));
     out
 }
 

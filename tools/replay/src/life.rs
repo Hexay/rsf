@@ -73,6 +73,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "npcs": npcs,
     });
     pins["animals"]["eggs"] = serde_json::json!(crate::eggs::eggs(plan, life, names));
+    pins["warm_caches"] = serde_json::json!(crate::warm_caches::warm_caches(plan, cx.saved));
     let spawned = spawn_ids::spawn_ids(plan, life).into_iter().map(|(_, a, id)| (a, id));
     pins["spawn_ids"] = serde_json::json!(spawned.collect::<Vec<_>>());
     let mut prefabs = std::collections::BTreeMap::new();

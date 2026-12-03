@@ -125,6 +125,7 @@ pub mod tree_spawn;
 pub mod trees;
 pub mod valid_bounds;
 pub mod visibility;
+pub mod warm_cache;
 pub mod world_item;
 
 use bevy_ecs::prelude::*;
