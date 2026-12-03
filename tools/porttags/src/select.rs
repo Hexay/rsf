@@ -3,7 +3,8 @@
 //! whose `out/regress/<e>/coverage.json` reached that tag; one in another fn selects by the port
 //! fns it reaches (`graph.rs`); one outside fns by all of the file's tags. Anything else the replay
 //! binary is built from (other crates it links, tools/replay, data/, Cargo.lock) selects
-//! everything, except tooling-only data (`TOOLS_ONLY`, `REPLAY_UNREAD`, a vector dir's `known.txt`). Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
+//! everything, except tooling-only data (`TOOLS_ONLY`, `REPLAY_UNREAD`, a vector dir's `known.txt`) and judge code
+//! and data (`judged.rs`). Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
 //! With `--vectors <status>`: `VECTORS` (no regress) when every changed tag passes its vectors
 //! (`vectors.rs`) and no entry toml changed.
 
@@ -224,6 +225,8 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
         }
     } else if TOOLS_ONLY.contains(&path) || bench_known(path) || replay_unread()?.iter().any(|u| path.starts_with(u.as_str())) {
         sel.why.push(format!("{path}: tooling data, no replay reads it"));
+    } else if let Some(why) = crate::judged::why(path) {
+        sel.why.push(format!("{path}: {why}"));
     } else if path.starts_with("data/") || ROOT_ALL.contains(&path) || path.starts_with(".cargo/") {
         sel.all(format!("{path} changed"));
     } else if closure.iter().any(|d| path.starts_with(d.as_str())) {
