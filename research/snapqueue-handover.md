@@ -53,7 +53,7 @@
   `BasePlayer`). Wide A/B vs e3f6a1f37: 181 moved (ours.jsonl only), L1 30878 → 4128 (171 better,
   1 worse: herd2-puppetpose 13 → 19, its NPCs' held children now ride the NPC chain in ours' flush,
   vanilla's went unordered in another batch), orderdist flat.
-- fix-chain4 (553961891, local, not pushed: 2 entries worse):
+- fix-chain4 (landed 0a1949489 with Regress-Accept for siege-s7/s4):
   - chain4: a pinned NPC step with descendants in that viewer's update queue sends them as its chain,
     root first, ordered if any serializes (`puppet::deliver_chain`, `entity_updates::take_queued_descendants`).
     SnapshotQueue excluded: subscription batches send children without their root (gather8-reach-w1 sf 74323).
@@ -65,10 +65,34 @@
   - Worse: gather8-siege-s7 4 → 6, siege-s4 6 → 7. siege-s7: held gun 28970 (NPC 28965, pin `first`
     2.83, first_tt 654.09) misses vanilla's first send to conn …220 (vanilla 11.023 ordered; ours
     13.593 unordered): the Show lands after the parent's show, so the child goes later from cache.
-    Next: trace `show_child`/`npc::follow` on 28970 (`+rsf.trace`) at the Show frame vs the parent's.
+
+## Round 9d (fix-chain5: unpushed, branch fix-chain5 @ 56e3f0f07)
+- siege-s7 cause: 28970 was never limited. Vanilla first sends it in its parent's frame (sf 214910);
+  the tap lists the child line first, and npcs.rs recorded first sends after the "parent seen"
+  filter, so the child's first send was dropped. c5c (d6a2fbca4): record before the filter, keep the
+  one global limitNetworking test (the flag is one for every conn). Rejected: a per-conn "later" test
+  (c5; limited hunt-s3-tt 29155, which later conns get 25-31 frames after their join's parent).
+- c5c alone, full proof vs ced4a94cb (incl. chain4): siege-s7 6 → 4, s4 7 → 6, but L1 47 → 60 (9 worse).
+  The 9 are children chain4's wrong `first` happened to send from cache: vanilla sends them U in the
+  parent's join frame (parent O), i.e. gathered BEFORE the parent, a cached single
+  (BuildSnapshotDependencyChains, BasePlayer.cs:5121). Ours gathers NPC, gun, mod contiguous.
+- Mechanism: join order = SnapshotQueue.Add over group.networkables (BasePlayer.cs:4850), a
+  ListHashSet; a child gets ahead of its parent only via Remove moving the last member into a
+  leaver's slot. Replays don't carry the group's leave history, and it changes between joins
+  (mutate-live: gun 28970 behind at 24 joins, ahead at the last 3; lasersight 29182 mostly ahead,
+  behind at 5 in the middle). Ours' join batch sizes match vanilla frame for frame.
+- Pins tried (derived only from vanilla's join frames, `NpcPin::ahead`, `npc::AheadOfParent`,
+  `Groups::move_next_to`), targeted 22 vs 7d3c1fa1a:
+  - v1 ahead for the whole run (14eb30c43): L1 109 → 128, mutate-live/s10 2 → 48 (gun ahead at joins
+    where vanilla had it behind).
+  - v2 per-join time series (56e3f0f07): L1 173 → 38 (11 better, 1 worse: auto-s12 29182 conn#4 0 → 2,
+    one of its 2 sends ordered), orderdist 159202 → 159116 (worse: hunt-s2-tt +10, siege-s7 +36).
+  - Stopped there (not all ≤ base). Next if resumed: why auto-s12's 29182 still goes ordered once with
+    its slot ahead; siege-s7's +36 pairs.
 
 ## Open (from research/net-handover.md)
-- Held children of a pinned NPC: above.
+- Held children of a pinned NPC: above (round 9d, unpushed).
+- First viewer's join frame all ordered (auto-s6 1015/1015 vs vanilla 565/909): fix-chain6.
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: the phase-path update frame; needs a gather-tap
   recapture (net-handover.md § Update-frame gap).
 
