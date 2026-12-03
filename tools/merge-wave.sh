@@ -298,7 +298,10 @@ if [ ${#fails[@]} -eq 0 ]; then
     cp "$vs" "out/vectors-baseline/.$h.$$" && mv "out/vectors-baseline/.$h.$$" "out/vectors-baseline/$h.json"
   ls -t out/vectors-baseline/*.json 2>/dev/null | tail -n +201 | xargs -r rm -f
   pass_push
-  [ -n "$push" ] && tools/bin-archive.sh "$bin" 2>&1 | grep -v '^kept ' | tail -n 4
+  if [ -n "$push" ] && ! tools/bin-archive.sh "$bin"; then
+    stamp "ARCHIVE-FAILED: out/bin/$h (A for queued A/Bs, the A-cache's wave seeds); rerun tools/bin-archive.sh $bin"
+    exit 1
+  fi
   exit 0
 fi
 

@@ -188,6 +188,7 @@ pub fn force_update(world: &mut World, player: Entity, enter: bool, exit: bool) 
 #[crate::probe::hit]
 pub fn remove_from_triggers(world: &mut World, player: Entity) {
     super::hurt_ex::remove_from_triggers(world, player);
+    crate::world::monument_ladders::remove_from_triggers(world, player);
     let Some(mut q) = world.try_query::<&mut HurtState>() else { return };
     for mut s in q.iter_mut(world) {
         for st in s.0.iter_mut() {

@@ -32,7 +32,6 @@ pub struct Puller {
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct SiegeTimers {
     door_open_at: Option<f32>,
-    unbusy_at: Option<f32>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -185,17 +184,13 @@ pub(crate) fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
     }
     let id = world.resource::<StringPool>().get("CLIENT_Attack");
     rpc_to_group(world, ram, id, Vec::new());
-    super::ram_attack::start(world, ram, player);
     flags::set(world, ram, BUSY, true);
     let every = super::prefab(world, ram).and_then(|p| p.fields.vehicle.as_ref()).map_or(4.5, |v| v.time_between_fire);
-    let now = world.resource::<SimTime>().seconds();
-    let mut t = world.get::<SiegeTimers>(ram).copied().unwrap_or_default();
-    t.unbusy_at = Some(now + every);
-    world.entity_mut(ram).insert(t);
+    super::ram_attack::start(world, ram, player, every);
 }
 
 /// Per frame: `DoPullAction` (the puller strays a metre from its pull point, dies or sleeps:
-/// `StopPulling`), the ram's timers.
+/// `StopPulling`), the ram's door timer.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let pulls: Vec<(Entity, Puller)> = with_query::<(Entity, &Puller), (), _>(world, |q, world| q.iter(world).map(|(e, p)| (e, *p)).collect());
@@ -212,10 +207,6 @@ pub fn frame(world: &mut World) {
             t.door_open_at = None;
             door_effect(world, e, "openBounceEffect");
             flags::set(world, e, RESERVED14, false);
-        }
-        if t.unbusy_at.is_some_and(|at| at <= now) {
-            t.unbusy_at = None;
-            flags::set(world, e, BUSY, false);
         }
         world.entity_mut(e).insert(t);
     }

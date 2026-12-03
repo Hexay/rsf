@@ -8,7 +8,7 @@ use rsf_physics::{Quat, Vec3 as PVec3};
 use super::SpawnedBy;
 use super::templates::{Attach, ChildDef, ChildTemplates};
 use crate::building::geom::{mul, rot};
-use crate::entity::groups::switch_group;
+use crate::entity::groups::{switch_group, switch_group_then};
 use crate::entity::saved::Restored;
 use crate::entity::{NetIds, NetIndex, Networkable, Transform};
 use crate::sim::SimTime;
@@ -23,8 +23,33 @@ struct Made {
 }
 
 /// The ServerInit spawns of `root`'s type (`entity.spawn`, a planner placement): every template
-/// child. Call after the root's own `ServerInit`.
+/// child. Call after the root's own `ServerInit` and first network update.
 pub fn spawn_for(world: &mut World, root: Entity) {
+    spawn_all(world, root, false);
+}
+
+/// Types whose `ServerInit` spawns their template child (`SpawnIOEnt`). BaseVehicle's seats come from
+/// `Spawn` after `base.Spawn()` (BaseVehicle.cs:820), so after the first snapshot, as [`spawn_for`].
+/// TODO(exact): ElectricOven's SpawnIOEnt (oven_model's `spawn_class` sends its child at once).
+const SERVER_INIT_SPAWNERS: [&str; 3] = ["ComputerStation", "ShutterFrame", "FlagTogglePhotoFrame"];
+
+/// port: BaseNetworkable.Spawn from ServerInit's child spawns on: `root`'s template children and
+/// `first_update` (its `SendNetworkUpdateImmediate` and what follows it). For a type whose ServerInit
+/// spawns them they come first, groupless until the root's group reaches them (`UpdateNetworkGroup` →
+/// `OnNetworkGroupChange`), so the root's first snapshot carries their links and their own Spawn sends
+/// reach no one. Else [`spawn_for`] after `first_update`.
+#[crate::probe::hit]
+pub fn spawn_with_first_update(world: &mut World, root: Entity, first_update: impl FnOnce(&mut World)) {
+    if SERVER_INIT_SPAWNERS.iter().any(|t| crate::deployable::ctx::is(world, root, t)) {
+        spawn_all(world, root, true);
+        first_update(world);
+    } else {
+        first_update(world);
+        spawn_all(world, root, false);
+    }
+}
+
+fn spawn_all(world: &mut World, root: Entity, in_server_init: bool) {
     // its lift (its only template child) is PostMapEntitySpawn's: entity::map_post
     if crate::deployable::ctx::is(world, root, "ElevatorStatic") {
         return;
@@ -33,7 +58,7 @@ pub fn spawn_for(world: &mut World, root: Entity) {
     if ["HalloweenDungeon", "ProceduralDynamicDungeon"].iter().any(|t| crate::deployable::ctx::is(world, root, t)) {
         return;
     }
-    spawn_filtered(world, root, |d| !d.skip);
+    spawn_filtered_in(world, root, |d| !d.skip, in_server_init);
     crate::deployable::quarry::children_spawned(world, root);
     crate::deployable::electric::computer::link_io(world, root);
     crate::base::oven_model::electric_server_init(world, root);
@@ -78,6 +103,11 @@ pub fn spawn_class(world: &mut World, root: Entity, class: &str) {
 }
 
 pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool) {
+    spawn_filtered_in(world, root, keep, false);
+}
+
+/// `in_server_init`: see [`spawn_with_first_update`].
+fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool, in_server_init: bool) {
     let Some(prefab) = crate::entity::spawn::template_id(world, root) else {
         return;
     };
@@ -123,7 +153,7 @@ pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&Chi
         };
         let frame = parent.map_or(base, |(p, _)| p);
         let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: mul(frame.rot, d.rot) };
-        let m = spawn_one(world, d, at, parent, root);
+        let m = spawn_one(world, d, at, parent, root, in_server_init);
         if let (Attach::Parent { index: 0, .. }, Some(m)) = (d.attach, m) {
             crate::vehicle::attached_modules::added(world, root, m.e);
         }
@@ -132,20 +162,36 @@ pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&Chi
         }
         made.push(m);
     }
-    let mut kids: Vec<Vec<Entity>> = vec![Vec::new(); made.len()];
+    let mut kids: Vec<Vec<usize>> = vec![Vec::new(); made.len()];
     for (j, d) in defs.iter().enumerate() {
-        if let (Attach::Parent { index, .. }, Some(m)) = (d.attach, made[j + 1]) {
-            kids[index].push(m.e);
+        if let (Attach::Parent { index, .. }, Some(_)) = (d.attach, made[j + 1]) {
+            kids[index].push(j + 1);
         }
     }
     for (m, k) in made.iter().zip(&kids) {
         if let Some(m) = m {
-            crate::vehicle::spawned::link(world, m.e, k);
+            let k: Vec<Entity> = k.iter().filter_map(|&j| made[j].map(|c| c.e)).collect();
+            crate::vehicle::spawned::link(world, m.e, &k);
+        }
+    }
+    if let Some(g) = world.get::<Networkable>(root).and_then(|n| n.group).filter(|_| in_server_init) {
+        inherit_group(world, &made, &kids, 0, g);
+    }
+}
+
+/// port: BaseNetworkable.OnNetworkGroupChange — the groupless children of `made[i]` join `group`, each
+/// before its own children and queued to the viewers after them (Networkable.SwitchGroup's order).
+#[crate::probe::hit]
+fn inherit_group(world: &mut World, made: &[Option<Made>], kids: &[Vec<usize>], i: usize, group: u32) {
+    for &j in &kids[i] {
+        let Some(m) = made[j] else { continue };
+        if world.get::<Networkable>(m.e).is_some_and(|n| n.group.is_none()) {
+            switch_group_then(world, m.e, group, |w| inherit_group(w, made, kids, j, group));
         }
     }
 }
 
-fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u32)>, root: Entity) -> Option<Made> {
+fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u32)>, root: Entity, in_server_init: bool) -> Option<Made> {
     let info = world.resource::<Prefabs>().get(d.prefab)?.clone();
     let id = world.resource_mut::<NetIds>().take();
     let mut disk = d.disk.clone();
@@ -169,13 +215,17 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     };
     world.resource_mut::<NetIndex>().0.insert(id, e);
     // A special group wins over the parent's: a map marker is global wherever its parent is.
-    let group = match (d.special_group, parent) {
+    let parent_group = parent.map(|(p, _)| (p.e, world.get::<Networkable>(p.e).and_then(|n| n.group)));
+    let group = match (d.special_group, parent_group) {
         (Some(g), _) => Some(g),
-        (None, Some((p, _))) => world.get::<Networkable>(p.e).and_then(|n| n.group),
-        (None, None) => None,
+        // ServerInit's children wait for the root's UpdateNetworkGroup (inherit_group)
+        (None, Some((p, g))) if in_server_init && (p == root || g.is_none()) => None,
+        (None, Some((_, Some(g)))) => Some(g),
+        (None, _) => Some(crate::entity::regroup::grid_group(world, e)),
+    };
+    if let Some(g) = group {
+        switch_group(world, e, g);
     }
-    .unwrap_or_else(|| crate::entity::regroup::grid_group(world, e));
-    switch_group(world, e, group);
     let parented = parent.map(|(p, bone)| Parented { parent: p.e, bone, local_pos: d.pos, local_rot: d.rot });
     match parented {
         Some(p) => {

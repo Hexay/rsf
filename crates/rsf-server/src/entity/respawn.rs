@@ -110,6 +110,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         parent: None,
         parent_triggers: Default::default(),
         safe_zones: Default::default(),
+        ladders: Default::default(),
         fall: None,
         grid_cell: Some(super::player_grid::cell(point.pos)),
         heavy_landing: false,

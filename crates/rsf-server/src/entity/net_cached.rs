@@ -1,6 +1,6 @@
 //! Per-frame scans kept across frames, without changing what they see:
 //! - `net_cached`: a value derived from the set of networkables and their prefabs alone, rebuilt
-//!   once a `Networkable` was added, replaced or removed since;
+//!   once a `Networkable` was added, replaced or removed since (`key_cached`: by its key alone);
 //! - `with_query`: a `QueryState` (a fresh `world.query` scans the archetypes), rebuilt once an
 //!   archetype was added since: a state kept across new archetypes would list them in another
 //!   order than a fresh one (`update_archetypes` walks a hash map), and callers iterate.
@@ -60,13 +60,31 @@ where
     K: PartialEq + Send + Sync + 'static,
     T: Send + Sync + 'static,
 {
+    cached(world, key, true, build)
+}
+
+/// `build`'s value, reused while `key` is equal whatever the networkables do: data fixed by the
+/// world, such as the map's monuments. Same slot gotcha as [`net_cached`].
+pub fn key_cached<K, T>(world: &mut World, key: K, build: impl FnOnce(&mut World) -> T) -> Arc<T>
+where
+    K: PartialEq + Send + Sync + 'static,
+    T: Send + Sync + 'static,
+{
+    cached(world, key, false, build)
+}
+
+fn cached<K, T>(world: &mut World, key: K, by_generation: bool, build: impl FnOnce(&mut World) -> T) -> Arc<T>
+where
+    K: PartialEq + Send + Sync + 'static,
+    T: Send + Sync + 'static,
+{
     let id = TypeId::of::<Value<K, T>>();
     let Some(caches) = world.get_resource::<NetIndex>().map(|i| &i.1) else {
         return Arc::new(build(world));
     };
     let generation = caches.generation;
     let hit = caches.values.get(&id).and_then(|b| b.downcast_ref::<Value<K, T>>());
-    if let Some(v) = hit.filter(|v| v.generation == generation && v.key == key) {
+    if let Some(v) = hit.filter(|v| (!by_generation || v.generation == generation) && v.key == key) {
         return v.value.clone();
     }
     let value = Arc::new(build(world));

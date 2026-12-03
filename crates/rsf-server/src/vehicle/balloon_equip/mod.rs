@@ -105,8 +105,7 @@ fn apply_to_hab(world: &mut World, hab: Entity, eq: &HabEquipment) {
     added(world, e, hab);
     update_equipment_health_toggles(world, hab, 0.0);
     crate::lifecycle::server_init(world, e);
-    crate::entity::network::send_network_update_immediate(world, e);
-    crate::children::spawn_for(world, e);
+    crate::children::spawn_with_first_update(world, e, |w| crate::entity::network::send_network_update_immediate(w, e));
     if let Some(mut t) = world.get_mut::<Toggle>(e) {
         t.delay_on_remove = eq.delay_next_upgrade_on_remove;
     }
