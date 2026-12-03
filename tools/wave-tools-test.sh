@@ -3,6 +3,8 @@
 # repo with stub porttags/locked.sh; no real build, lock or out/ touched (~10 s).
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
+# ab-bytes refuses to start inside a gate hold
+unset RSF_GATE_HELD AB_HELD
 wt=$(cd "$(dirname "$0")/.." && pwd)
 [ $# = 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
 mkdir -p "$1" || exit 2
@@ -266,6 +268,7 @@ check "ab-bytes: ... and the pins go with the compare" 0 test ! -e "$d/ab10/bin"
 check "ab-bytes: an entry with no toml at queue time is refused (2)" 2 bash -c "cd '$d' && tools/ab-bytes.sh --out '$d/ab12' '$d/repA' '$d/repB' nosuch"
 check "ab-bytes: … every bad name listed, nothing pinned, even under --preflight" 0 test \
   "$(cd "$d" && tools/ab-bytes.sh --preflight --out "$d/ab13" "$d/repA" "$d/repB" e1 6 nosuch 2>&1 >/dev/null)|$(ls "$d/ab13" 2>/dev/null)" = "ab-bytes: no data/regress/<name>.toml for: 6 nosuch|"
+check "ab-bytes: started inside someone's gate hold, refused (2)" 2 bash -c "cd '$d' && RSF_GATE_HELD=1 tools/ab-bytes.sh --out '$d/ab14' '$d/repA' '$d/repB' e1"
 mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
 check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-bytes: regress non-PASS 2: b FAIL f, b ERROR e (all: .*/ab7/{a,b}.regress.txt)' "$d/ab7/report.txt"
