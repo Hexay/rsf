@@ -1,8 +1,10 @@
 //! Unsaved world pins no population of ours places, placed as vanilla's first snapshot of them:
 //! entities alive when the window opened that its save left out (deep sea portals, door
-//! barricades, sharks, snakes), and the parented descendants of unsaved pins (a dive site's crates and
-//! buoy). They stand in for spawns before the window (`DeepSeaManager.SpawnEntrancePortals`,
-//! spawn groups); none is saved, as vanilla's were not.
+//! barricades, sharks, snakes, junkyard trucks, survey craters, pool table seats …), and the
+//! parented descendants of unsaved pins (a dive site's crates and buoy). They stand in for spawns
+//! before the window (`DeepSeaManager.SpawnEntrancePortals`, spawn groups, players' RPCs); none is
+//! saved, as vanilla's were not. One ours already made at boot (a map marker under an aside id:
+//! same prefab, same place) is not placed again.
 
 use bevy_ecs::prelude::*;
 
@@ -10,19 +12,28 @@ use crate::entity::{NetId, NetIndex};
 use crate::gather::pins::{ChildPin, WorldPin};
 use crate::truth::Prefabs;
 
-/// Types placed from their snapshot when no population has them. Not the map markers: ours
-/// spawns its own.
-const ROOTS: &[&str] = &["DeepSeaPortal", "Barricade", "SimpleShark", "SnakeHazard"];
 /// Placed pins whose recorded children are placed too: their spawn groups' (ours spawns none).
 const HOSTS: &[&str] = &["DiveSite"];
+/// How far ours' own boot entity may sit from a pin's pose and still be that entity.
+const SAME_PLACE: f32 = 0.01;
 
 fn is_a(world: &World, prefab: u32, types: &[&str]) -> bool {
     world.resource::<Prefabs>().get(prefab).is_some_and(|i| types.iter().any(|t| i.is(t)))
 }
 
 /// Whether `p` is placed here rather than by a population.
-pub(super) fn is_root(world: &World, p: &WorldPin) -> bool {
-    p.unsaved && !p.snapshot.is_empty() && is_a(world, p.prefab, ROOTS)
+pub(super) fn is_root(_world: &World, p: &WorldPin) -> bool {
+    p.unsaved && !p.snapshot.is_empty()
+}
+
+/// Whether ours already has an entity of `p`'s prefab at `p`'s pose (made at boot, own id).
+fn made_by_ours(world: &mut World, p: &WorldPin) -> bool {
+    let (at, _) = p.pose();
+    let near = |q: crate::math::Vec3| (q.x - at.x).abs().max((q.y - at.y).abs()).max((q.z - at.z).abs()) <= SAME_PLACE;
+    world
+        .query::<(&crate::entity::Networkable, &crate::entity::Transform)>()
+        .iter(world)
+        .any(|(n, t)| n.prefab_id == p.prefab && near(t.position))
 }
 
 /// Whether the pins place a `type_name` root: then ours' boot must not spawn its own (a window's
@@ -32,13 +43,19 @@ pub fn seeds(world: &World, type_name: &str) -> bool {
     pins.world.iter().any(|p| is_root(world, p) && is_a(world, p.prefab, &[type_name]))
 }
 
-/// Places root pin `p` from its snapshot; false when it is undecodable.
+/// Places root pin `p` from its snapshot, under its parent when the snapshot names a loaded one
+/// (a pool table's seat); false when it is undecodable or ours made it already.
 pub(super) fn place_root(world: &mut World, p: &WorldPin) -> bool {
     let Some(msg) = crate::npc::decode(&p.snapshot) else {
         tracing::warn!("pins: live {} snapshot undecodable", p.uid);
         return false;
     };
-    let e = crate::entity::snapshot_spawn::spawn(world, p.uid, p.prefab, msg, None, true);
+    if made_by_ours(world, p) {
+        return false;
+    }
+    let parent = msg.parent.as_deref().map(|i| NetId(i.uid.0)).filter(|id| id.0 != 0);
+    let parent = parent.and_then(|id| world.resource::<NetIndex>().0.get(&id).copied());
+    let e = crate::entity::snapshot_spawn::spawn(world, p.uid, p.prefab, msg, parent, true);
     crate::deep_sea_portals::adopt(world, e);
     true
 }
