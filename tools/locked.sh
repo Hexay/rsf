@@ -207,7 +207,12 @@ if [ "$name" = gate ]; then
   [ "${cls%% *}" = small ] && ctag="[$cls] "
   # a wrapped ab-bytes.sh refuses its binaries now, not after the queue (2026-12-02: an lto=off B waited 1 h first)
   bare "$@"
-  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh) "${c[0]}" --preflight "${c[@]:1}" || exit ;; esac
+  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh)
+    # ab-bytes queues itself (AB_HELD=1 marks that call); wrapped, it pins A/B only after the wait, by when the
+    # out/bin pruner had taken A (2026-12-03: fix-vehworld, fix-snapqueue)
+    [ -n "${AB_HELD:-}" ] || { echo "locked.sh: run tools/ab-bytes.sh unwrapped: it queues itself and pins its binaries at queue time" >&2; exit 2; }
+    "${c[0]}" --preflight "${c[@]:1}" || exit ;;
+  esac
 fi
 unset LOCK_CLASS LOCK_ENTRIES
 prio=2
