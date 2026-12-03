@@ -195,9 +195,10 @@ pub fn spawn_with(world: &mut World, path: &str, pos: Vec3, before_spawn: impl F
     let e = crate::entity::spawn::create_prefab(world, prefab, pos, Vec3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 1.0, 1.0))?;
     before_spawn(world, e);
     crate::lifecycle::server_init(world, e);
-    crate::entity::network::send_network_update_immediate(world, e);
-    crate::lifecycle::spawned(world, e);
-    crate::children::spawn_for(world, e);
+    crate::children::spawn_with_first_update(world, e, |w| {
+        crate::entity::network::send_network_update_immediate(w, e);
+        crate::lifecycle::spawned(w, e);
+    });
     Some(e)
 }
 
