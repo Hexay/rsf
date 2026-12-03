@@ -1,0 +1,32 @@
+note = "repro animals.txt, data/probes-herdkick.toml (herd_blow): cows 12633/12634 KickBehind a live bear 27205, 15 hits 2 misses as vanilla's"
+source = "out/botfarm/gen2fsm/r19"
+
+[replay]
+from_mark = "start-4"
+to_mark = "end-4"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+
+[files]
+"probe.jsonl" = "620c4167d755aa9c02b02e3957a303b37c41cb24fea2731e27fcd26a18cfabcf"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "775ceff7771caa5152c1581cf2aec406ada6658fce2f2280ffb55ca896b83b2a"
+"tap.jsonl" = "bac1a10ea37b4c1777ab86d136532d0b0bda1f67daaac1831f8be387eb256f3e"
+"vanilla.log" = "3c03e7f19b643b9b2d9985bedaf67201f5f6a7c020b5b4e5b031c594ea6255b3"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "b62951886ebaaf482f9fa9b32508c839cebbd47cc29788df6c465e1c12eff1e6"
+"window.end.sav" = "21bf034a1447d3421b65314381d811ab1bdc1aaf8cc2d44917159026e846e4e1"
+"window.navmesh" = "7f2d3470c08d35077c67834d238212db52e1b6402b53ecd3ea72292053903a5d"
+"window.sav" = "5235bdcc03d52cadf227a217f065c5b8becc70bfbc53b04171137334e090bff2"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 17
+absent = []
+causes = []

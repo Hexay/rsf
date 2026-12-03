@@ -1,5 +1,5 @@
 //! Replay binaries kept per commit, `out/bin/<commit>/` (`replay`, the libsteam_api.so beside it,
-//! `build.json`), the newest [`KEEP`] by archive time. A run records the binary it replays with in
+//! `build.json`), pruned by tools/bin-prune.sh. A run records the binary it replays with in
 //! `<run>/run.json`, so `botfarm triage --vs` can replay a later run's windows with it
 //! (docs/net/BOTFARM-RUN.md § Comparing runs).
 
@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use crate::config::Config;
 use crate::throughput::unix_now;
 
-pub const KEEP: usize = 15;
 const LIB: &str = "libsteam_api.so";
 
 /// `replay --build-info`.
@@ -51,7 +50,7 @@ pub fn info(exe: &Path) -> Result<Build, String> {
     serde_json::from_slice(&out.stdout).map_err(|e| format!("{} --build-info (built before the stamp?): {e}", exe.display()))
 }
 
-/// Copies `exe` (+ its libsteam) to `bins/<commit>/` unless there, then prunes to [`KEEP`].
+/// Copies `exe` (+ its libsteam) to `bins/<commit>/` unless there.
 pub fn archive(bins: &Path, exe: &Path, b: &Build) -> Result<PathBuf, String> {
     if b.dirty || b.commit.is_empty() {
         return Err(format!("{} is a dirty or unstamped build ({b:?}): not archived", exe.display()));
@@ -71,23 +70,7 @@ pub fn archive(bins: &Path, exe: &Path, b: &Build) -> Result<PathBuf, String> {
         let meta = serde_json::json!({ "commit": b.commit, "profile": b.profile, "archived": unix_now(), "from": exe });
         std::fs::write(dir.join("build.json"), meta.to_string()).map_err(io)?;
     }
-    prune(bins);
     Ok(dest)
-}
-
-fn prune(bins: &Path) {
-    let Ok(rd) = std::fs::read_dir(bins) else { return };
-    let mut dirs: Vec<(f64, PathBuf)> = rd
-        .filter_map(Result::ok)
-        .filter_map(|e| {
-            let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(e.path().join("build.json")).ok()?).ok()?;
-            Some((v["archived"].as_f64()?, e.path()))
-        })
-        .collect();
-    dirs.sort_by(|a, b| b.0.total_cmp(&a.0));
-    for (_, d) in dirs.into_iter().skip(KEEP) {
-        _ = std::fs::remove_dir_all(d);
-    }
 }
 
 /// An archived binary by commit (a unique prefix), or a path to one.
