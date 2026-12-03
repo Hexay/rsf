@@ -24,6 +24,6 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 248
+max_state_diffs = 242
 absent = []
 causes = ["ConsoleCommand missing effect barricade_spawn @ -: -"]

@@ -10,13 +10,11 @@ use crate::math::unity;
 use crate::physics::Physics;
 
 /// laserdetector.prefab's `trigger (1)` (local x -0.031) BoxCollider (centre 0.027, 0, 6; size
-/// 0.12 × 0.12 × 12) and its PlayerDetectionTrigger `interestLayers` (AI, Vehicle World, Player
-/// Server, Vehicle Large); client bundles of 26139947.
+/// 0.12 × 0.12 × 12); client bundles of 26139947.
 const TRIGGER_CENTER: [f32; 3] = [-0.004, 0.0, 6.0];
 const TRIGGER_HALF: [f32; 3] = [0.06, 0.06, 6.0];
-pub const INTEREST_LAYERS: i32 = 0x0802_8800;
-
-const TRACE_LAYERS: i32 = 0x48A1_2101 | INTEREST_LAYERS;
+/// `TraceAll`'s layers, `| myTrigger.InterestLayers`.
+const TRACE_LAYERS: i32 = 0x48A1_2101;
 
 /// The beam's trigger volume.
 pub fn trigger(world: &World, e: Entity) -> Option<Volume> {
@@ -28,9 +26,11 @@ pub fn trigger(world: &World, e: Entity) -> Option<Volume> {
 }
 
 /// `GamePhysics.TraceAll` ignoring the detector: each hit's entity, nearest first.
-fn trace(world: &World, me: u64, from: Vec3, dir: Vec3, radius: f32, len: f32) -> Vec<Option<Entity>> {
+fn trace(world: &World, e: Entity, me: u64, from: Vec3, dir: Vec3, radius: f32, len: f32) -> Vec<Option<Entity>> {
     let mut hits = Vec::new();
-    world.resource::<Physics>().game().trace_all_unordered(from, dir, radius, len, TRACE_LAYERS, Some(me), &mut hits);
+    let Some(mine) = crate::entity::trigger_port::prefab_layers(world, e, super::detector::MY_TRIGGER) else { return Vec::new() };
+    let layers = TRACE_LAYERS | mine;
+    world.resource::<Physics>().game().trace_all_unordered(from, dir, radius, len, layers, Some(me), &mut hits);
     hits.sort_by(|a, b| a.distance.total_cmp(&b.distance));
     let index = &world.resource::<NetIndex>().0;
     hits.iter().map(|h| (h.owner != 0).then(|| index.get(&NetId(h.owner)).copied()).flatten()).collect()
@@ -43,7 +43,7 @@ pub fn can_see(world: &World, e: Entity, target: Entity) -> bool {
     let (Some(p), Some(me)) = (position(world, e), world.get::<Networkable>(e).map(|n| n.id.0)) else { return false };
     let fwd = rotation_of(world, e).rotate(v3(0.0, 0.0, 1.0));
     let from = p + fwd * 0.25;
-    if let Some(first) = trace(world, me, from, fwd, 0.12, 12.0).into_iter().flatten().next() {
+    if let Some(first) = trace(world, e, me, from, fwd, 0.12, 12.0).into_iter().flatten().next() {
         return first == target;
     }
     if !crate::deployable::ctx::is(world, target, "BaseVehicle") {
@@ -55,7 +55,7 @@ pub fn can_see(world: &World, e: Entity, target: Entity) -> bool {
     }
     let Some(at) = position(world, target) else { return false };
     let dir = unity::normalized_v(at + v * crate::guns::update::FIXED_DELTA - from);
-    trace(world, me, from, dir, 0.25, 20.0).into_iter().any(|h| h == Some(target))
+    trace(world, e, me, from, dir, 0.25, 20.0).into_iter().any(|h| h == Some(target))
 }
 
 /// LaserDetector.VisibilityCheck's loop: `None` while its trigger is empty.

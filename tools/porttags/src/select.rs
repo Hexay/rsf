@@ -19,32 +19,57 @@ const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
 const TOOLS_ONLY: &[&str] = &[crate::pins::MAP, "data/systems.toml", crate::census::UNOBSERVABLE];
 /// data/ paths no replay opens (its header has the proof); also left out of the regress cache key.
 pub const REPLAY_UNREAD: &str = "data/replay-unread.txt";
+/// Linked files that may name a [`REPLAY_UNREAD`] path: only other subcommands reach them, never a
+/// regress child (strace: research/speed/gate-throughput.md § Unread data). Read by tests::replay_unread_data_unnamed.
+#[cfg(test)]
+pub const UNREAD_NAMERS: &[(&str, &str)] = &[
+    ("crates/rsf-vectors/src/cli.rs", "`replay vectors` and the vectors bin"),
+    ("crates/rsf-server/src/vector/statics.rs", "the vector harness (`replay vectors`)"),
+    ("tools/replay/src/probes_gen.rs", "`replay probes-gen`"),
+    ("tools/replay/src/probes_vectors.rs", "`replay probes-gen --vectors`"),
+    ("tools/fidelity/src/cli/compare.rs", "a module of fidelity's main.rs, not its lib"),
+    ("tools/fidelity/src/cli/passes.rs", "a module of fidelity's main.rs, not its lib"),
+    ("tools/fidelity/src/cli/settings.rs", "a module of fidelity's main.rs, not its lib"),
+    ("tools/fidelity/src/cli/statediff.rs", "a module of fidelity's main.rs, not its lib"),
+];
 /// Library code of linked crates that regress replays never run (guard: tests::bot_driver_unreached).
 pub const UNREACHED: &[&str] = &["crates/rsf-client/src/bot/"];
 
 #[derive(Default)]
 struct Sel {
-    all: Option<String>,
+    /// Every reason the diff selects everything (-v lists them all).
+    all: Vec<String>,
     tags: BTreeSet<String>,
     entries: BTreeSet<String>,
     why: Vec<String>,
-    head: Option<String>,
-    graph: Option<graph::Graph>,
+    /// Per tree (`None` = the worktree): a removed line's users are found in the base tree's graph.
+    graphs: BTreeMap<Option<String>, graph::Graph>,
     /// Some tags are rsf-io device names (`io.rs`).
     io: bool,
+    off: Option<Vec<(String, String)>>,
 }
 
 impl Sel {
-    fn all(&mut self, reason: String) {
-        self.all.get_or_insert(reason);
+    /// Why the gate's replay build leaves `path` out, if it does (`gated.rs`).
+    fn gated_off(&mut self, closure: &[String], path: &str) -> Result<Option<String>, String> {
+        if self.off.is_none() {
+            self.off = Some(crate::gated::off_modules(closure)?);
+        }
+        let off = self.off.as_deref().unwrap_or_default();
+        Ok(off.iter().find(|(m, _)| path == format!("{m}.rs") || path.starts_with(&format!("{m}/"))).map(|(_, f)| f.clone()))
     }
 
-    /// The port fns a changed non-port fn or item `what` reaches (`graph.rs`); none = everything.
-    fn reach(&mut self, path: &str, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
-        if self.graph.is_none() {
-            self.graph = Some(graph::build(self.head.as_deref())?);
+    fn all(&mut self, reason: String) {
+        self.all.push(reason);
+    }
+
+    /// The port fns a changed non-port fn or item `what` of tree `rev` reaches in that tree (`graph.rs`); none = everything.
+    fn reach(&mut self, path: &str, rev: Option<&str>, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
+        let key = rev.map(str::to_owned);
+        if !self.graphs.contains_key(&key) {
+            self.graphs.insert(key.clone(), graph::build(rev)?);
         }
-        let tags = self.graph.as_ref().map(tags).unwrap_or_default();
+        let tags = self.graphs.get(&key).map(tags).unwrap_or_default();
         if tags.is_empty() {
             self.all(format!("{path}: {what} reaches no port fn"));
         } else {
@@ -58,7 +83,7 @@ impl Sel {
 pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&str>) -> Result<u8, String> {
     let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
     let closure = crate::deps::replay_closure()?;
-    let mut sel = Sel { head: head.map(str::to_owned), ..Sel::default() };
+    let mut sel = Sel::default();
     for c in diff::changes(&mb, head)? {
         if let Some(p) = comments_only(&c, &mb, head) {
             sel.why.push(format!("{p}: comments only"));
@@ -75,8 +100,11 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&st
         }
     }
     let names = entry_names()?;
-    if let Some(r) = &sel.all {
+    if let Some(r) = sel.all.first() {
         eprintln!("porttags select: ALL {} entries ({r})", names.len());
+        if verbose {
+            sel.all.iter().for_each(|r| eprintln!("  ALL: {r}"));
+        }
         println!("ALL");
         return Ok(0);
     }
@@ -152,9 +180,16 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
     if is_test(path) || outside_replay(path) {
         return Ok(());
     }
+    if path.ends_with(".rs")
+        && closure.iter().any(|d| path.starts_with(d.as_str()))
+        && let Some(f) = sel.gated_off(closure, path)?
+    {
+        sel.why.push(format!("{path}: not in the replay build ({f})"));
+        return Ok(());
+    }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {
         sel.entries.insert(e.to_owned());
-    } else if path.starts_with(SERVER_SRC) && path.ends_with(".rs") {
+    } else if graph::SRCS.iter().any(|s| path.starts_with(&format!("{s}/"))) && path.ends_with(".rs") {
         return map_hunks(sel, path, rev, ranges, whole);
     } else if path.starts_with(io::DEVICE) && path.ends_with(".rs") {
         match io::tags(path, rev, ranges, whole) {
@@ -173,6 +208,12 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
         sel.all(format!("{path}: the replay binary links it, no port coverage"));
     }
     Ok(())
+}
+
+/// What a method's impl self type `o` reaches: through `path`'s own type, else every fn naming any `o`.
+fn owner_reach(g: &graph::Graph, o: &str, path: &str) -> BTreeSet<String> {
+    let t = g.up(o, path);
+    if t.is_empty() { g.up_any(o) } else { t }
 }
 
 fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
@@ -201,22 +242,45 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             } else if let Some(f) = ff.enclosing(line, |_| true) {
                 helpers.insert(f.lines, f.clone());
             } else if let Some(i) = ff.item(line) {
-                items.insert(i.to_owned());
+                items.insert((i.to_owned(), ff.items_at(line).into_iter().map(str::to_owned).collect::<Vec<_>>()));
             } else {
                 outside = true;
             }
         }
     }
     for f in helpers.values() {
-        sel.reach(path, &format!("fn {}", f.ident), |g| g.reach(f, path))?;
+        // a method only other crates call (a trait impl handed to rsf-ai, rsf-deploy…) runs where its self type is built
+        sel.reach(path, rev, &format!("fn {}", f.ident), |g| {
+            let t = g.reach(f, path);
+            match &f.owner {
+                Some(o) if t.is_empty() => owner_reach(g, o, path),
+                _ => t,
+            }
+        })?;
     }
-    for i in &items {
-        sel.reach(path, i, |g| g.up(i, path))?;
+    for (i, chain) in &items {
+        // a field whose name is too common to resolve (`first`) moves what its struct reaches
+        sel.reach(path, rev, i, |g| chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default())?;
     }
     if outside {
         let tags: Vec<String> = ff.hit_tags().map(str::to_owned).collect();
         if tags.is_empty() {
-            sel.all(format!("{path}: an item outside fns changed, no port fns in the file"));
+            // a use line, impl header or attribute moves only the file's own fns and items
+            for f in ff.fns.iter().filter(|f| !ff.inert(f.sig_line)) {
+                sel.reach(path, rev, &format!("outside fns, so fn {}", f.ident), |g| match &f.owner {
+                    Some(o) => g.reach(f, path).into_iter().chain(owner_reach(g, o, path)).collect(),
+                    None => g.reach(f, path),
+                })?;
+            }
+            for (i, (a, _)) in &ff.items {
+                let chain = ff.items_at(*a);
+                sel.reach(path, rev, &format!("outside fns, so {i}"), |g| {
+                    chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default()
+                })?;
+            }
+            if ff.fns.is_empty() && ff.items.is_empty() {
+                sel.all(format!("{path}: an item outside fns changed, no fns or items in the file"));
+            }
         } else {
             sel.why.push(format!("{path}: an item outside fns changed → its {} tags", tags.len()));
             sel.tags.extend(tags);
@@ -264,8 +328,8 @@ mod tests {
     #[test]
     fn a_changed_use_line_selects_the_files_tags_or_all() -> Result<(), String> {
         let s = sel_of("use a::b;\n\n/// port: A.B\n#[crate::probe::hit]\nfn ab() {}\n")?;
-        assert!(s.all.is_none() && s.tags.contains("A.B"), "a use line maps to its file's tags");
-        assert!(sel_of("use a::b;\n\nfn helper() {}\n")?.all.is_some(), "no port fn in the file: everything");
+        assert!(s.all.is_empty() && s.tags.contains("A.B"), "a use line maps to its file's tags");
+        assert!(!sel_of("use a::b;\n")?.all.is_empty(), "no fn or item in the file: everything");
         Ok(())
     }
 
@@ -276,10 +340,10 @@ mod tests {
             super::classify(&mut s, &[], path, None, &vec![(1, 1)], true).map(|()| s)
         };
         let known = classify("data/vectors/server/passive-gather/known.txt")?;
-        assert!(known.all.is_none() && known.tags.is_empty() && known.entries.is_empty(), "known.txt: bench-only");
-        assert!(classify("data/vectors/server/known.txt")?.all.is_none(), "the shared known.txt too");
-        assert!(classify("data/vectors/server/passive-gather/HeldEntity.Save.jsonl")?.all.is_some(), "a vector file: everything");
-        assert!(classify("data/vectors/server/known.txt.bak")?.all.is_some(), "only known.txt itself");
+        assert!(known.all.is_empty() && known.tags.is_empty() && known.entries.is_empty(), "known.txt: bench-only");
+        assert!(classify("data/vectors/server/known.txt")?.all.is_empty(), "the shared known.txt too");
+        assert!(!classify("data/vectors/server/passive-gather/HeldEntity.Save.jsonl")?.all.is_empty(), "a vector file: everything");
+        assert!(!classify("data/vectors/server/known.txt.bak")?.all.is_empty(), "only known.txt itself");
         Ok(())
     }
 }

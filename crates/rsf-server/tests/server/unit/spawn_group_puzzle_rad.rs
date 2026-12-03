@@ -19,6 +19,7 @@ fn template(name: &str, falloff: f32) -> (String, crate::truth::radiation::Radia
         increase_near_center: true,
         min_local_height: None,
         ignore_above_ground: false,
+        interest_layers: 131_072,
     };
     (name.to_owned(), v)
 }

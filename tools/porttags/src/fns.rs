@@ -22,6 +22,8 @@ pub struct FnItem {
     pub exempt: bool,
     /// Last path segments of the calls, method calls and paths in the body.
     pub refs: BTreeSet<String>,
+    /// A method's impl self type (last path segment).
+    pub owner: Option<String>,
 }
 
 impl FnItem {
@@ -40,6 +42,7 @@ pub struct FileFns {
     /// `#[cfg(test)]` items and `mod x;` lines: changes there never move a replay by themselves. Not `use`
     /// lines: a changed import can rebind which fn a name calls.
     pub inert: Vec<(usize, usize)>,
+    owners: Vec<Option<String>>,
 }
 
 impl FileFns {
@@ -55,6 +58,13 @@ impl FileFns {
     /// The innermost named item or field holding `line`.
     pub fn item(&self, line: usize) -> Option<&str> {
         self.items.iter().filter(|i| i.1.0 <= line && line <= i.1.1).min_by_key(|i| i.1.1 - i.1.0).map(|i| i.0.as_str())
+    }
+
+    /// Every named item or field holding `line`, innermost first (a field, then its struct).
+    pub fn items_at(&self, line: usize) -> Vec<&str> {
+        let mut v: Vec<_> = self.items.iter().filter(|i| i.1.0 <= line && line <= i.1.1).collect();
+        v.sort_by_key(|i| i.1.1 - i.1.0);
+        v.into_iter().map(|i| i.0.as_str()).collect()
     }
 
     pub fn hit_tags(&self) -> impl Iterator<Item = &str> {
@@ -140,6 +150,7 @@ impl FileFns {
             instrumented: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "hit" || s.ident == "port")),
             exempt: sig.constness.is_some() || body.is_none(),
             refs: refs.0,
+            owner: self.owners.last().cloned().flatten(),
         });
     }
 
@@ -176,7 +187,13 @@ impl<'a> Visit<'a> for FileFns {
 
     fn visit_item_impl(&mut self, i: &'a syn::ItemImpl) {
         self.inert_if(&i.attrs, i.span());
+        let owner = match &*i.self_ty {
+            syn::Type::Path(p) => p.path.segments.last().map(|s| s.ident.to_string()),
+            _ => None,
+        };
+        self.owners.push(owner);
         visit::visit_item_impl(self, i);
+        self.owners.pop();
     }
 
 

@@ -111,19 +111,22 @@ fn replay_unread_data_unnamed() -> Result<(), String> {
     for dir in crate::deps::replay_closure()? {
         rs_files(&root.join(dir).join("src"), &mut files);
     }
+    let mut hits = Vec::new();
     for f in files {
         let rel = f.strip_prefix(&root).unwrap_or(&f).to_string_lossy().into_owned();
-        if crate::select::is_test(&rel) || crate::select::outside_replay(&rel) {
+        if crate::select::is_test(&rel) || crate::select::outside_replay(&rel) || crate::select::UNREAD_NAMERS.iter().any(|(n, _)| rel == *n) {
             continue;
         }
         let src = std::fs::read_to_string(&f).unwrap_or_default();
         for (i, l) in src.lines().enumerate().take_while(|(_, l)| l.trim() != "#[cfg(test)]") {
             let code = l.split("//").next().unwrap_or("");
             // a dir entry names its path without the trailing slash too
-            let hit = unread.iter().find(|u| code.contains(&format!("\"{}", u.trim_end_matches('/'))));
-            assert!(hit.is_none(), "{rel}:{}: names {} ({}): drop it from the list", i + 1, hit.unwrap_or(&""), crate::select::REPLAY_UNREAD);
+            if let Some(u) = unread.iter().find(|u| code.contains(&format!("\"{}", u.trim_end_matches('/')))) {
+                hits.push(format!("{rel}:{}: names {u}", i + 1));
+            }
         }
     }
+    assert!(hits.is_empty(), "drop these from {} (or list a non-regress namer in select::UNREAD_NAMERS):\n{}", crate::select::REPLAY_UNREAD, hits.join("\n"));
     Ok(())
 }
 

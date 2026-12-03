@@ -78,6 +78,8 @@ for p in "${pins[@]}"; do
     echo "NOT LANDED $p${why:+: $why}"; missed=1
   fi
 done
+# changed entries no pin declared and no pin's select picked (merge-wave.sh undeclared); they landed
+grep '^WAVE WARN ' "$mwlog"
 rm -f "$mwlog"
 if [ -n "$missed" ]; then
   git -C $g reset -q --hard origin/master && echo "main checkout reset to origin/master"
