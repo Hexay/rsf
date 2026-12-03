@@ -90,9 +90,24 @@
   - v2 shipped (net gain; auto-s12 and the two orderdist moves known). Next: why auto-s12's 29182
     still goes ordered once with its slot ahead; siege-s7's +36 pairs.
 
+## Round 9e (fix-chain6: warm caches)
+- First viewer's join frame all ordered (auto-s6 ours 0/1014 unordered, vanilla 344/909): vanilla's
+  server had run long before the capture (sf 190485 at the first join), and only sends fill
+  `_NetworkCache` (ToStreamForNetwork callers: SendAsSnapshot x3, SendEntitySnapshot). Ours boots empty.
+- Pin `warm_caches` (tools/replay `warm_caches.rs`, `entity::warm_cache`): uids whose first Entities send
+  in the capture was unordered; `cached_for` counts them until their first send. No saved filter: the
+  warm ones are mostly unsaved NPCs/held items/animals (auto-s6 459 warm, 0 saved). An in-window spawn
+  can't qualify (its first send serializes, ordered), so `puppet::spawn_sent` is unaffected.
+- Full A/B vs 2d0b0c8dc: L1 371557 → 5451 (185 better, 0 worse), orderdist 352594 → 338267, verdicts
+  equal. Ours spawns nearly all warm uids (≤8 per entry unsent; fix-livestock's pre-window pins).
+- Bytes: unchanged (ordering only). Every warm first send differs from vanilla's cached copy in
+  BaseEntity.time; createdThisFrame (100) too where the cache dates from the spawn frame (herdjoin3-r4
+  238/278). Next (fix-chain7): send vanilla's cached payload for the first send only, dropped on any
+  invalidation of ours.
+
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above (round 9d).
-- First viewer's join frame all ordered (auto-s6 1015/1015 vs vanilla 565/909): fix-chain6.
+- Warm first sends' bytes: fix-chain7 (round 9e).
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: the phase-path update frame; needs a gather-tap
   recapture (net-handover.md § Update-frame gap).
 

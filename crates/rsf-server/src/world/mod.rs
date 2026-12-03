@@ -9,6 +9,7 @@ pub mod game_mode_port;
 pub mod destroy_outside_monument_port;
 pub mod layers;
 pub mod map;
+pub mod monument_ladders;
 pub mod monuments;
 pub mod player_checks_port;
 pub mod safe_zone_trigger;

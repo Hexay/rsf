@@ -21,6 +21,10 @@ pub struct StepPin {
     pub t: f64,
     pub pos: [f32; 3],
     pub rot: [f32; 3],
+    /// The send's frame `Time.time`, when the tap recorded it: vanilla's transform held the pose
+    /// from that frame's start (its FixedUpdate), before the frame's sends.
+    #[serde(default)]
+    pub tt: Option<f32>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -117,6 +121,20 @@ fn claim_saved(world: &mut World) {
     }
 }
 
+/// Per tracked body (query order), how many of its leading steps are due at pins' second `t`: on
+/// its send frame when the grid places it, else by stamp.
+fn due_steps(world: &mut World, t: f64) -> Vec<(Entity, usize)> {
+    let now = world.resource::<crate::sim::SimTime>().now;
+    crate::entity::net_cached::with_query::<(Entity, &Track), (), _>(world, |q, w| {
+        let grid = w.get_resource::<crate::clocks::grid::FrameGrid>();
+        let due = |s: &StepPin| match s.tt.zip(grid).and_then(|(tt, g)| g.at_time(tt)) {
+            Some(frame) => frame <= now,
+            None => s.t <= t,
+        };
+        q.iter(w).map(|(e, tr)| (e, tr.0.iter().take_while(|s| due(s)).count())).filter(|&(_, n)| n > 0).collect()
+    })
+}
+
 /// Each tracked body takes the last pose now due; a changed pose is `transform.hasChanged` for
 /// its position tick.
 pub fn run(world: &mut World) {
@@ -124,14 +142,12 @@ pub fn run(world: &mut World) {
     if !world.contains_resource::<SavedClaimed>() {
         claim_saved(world);
     }
+    let due = due_steps(world, t);
     let moved = crate::entity::net_cached::with_query::<(Entity, &mut Track, &mut Transform, Option<&mut PositionTick>), (), _>(world, |q, w| {
         let mut moved = Vec::new();
-        for (e, mut tr, mut tf, tick) in q.iter_mut(w) {
-            let mut last = None;
-            while tr.0.front().is_some_and(|s| s.t <= t) {
-                last = tr.0.pop_front();
-            }
-            let Some(s) = last else { continue };
+        for &(e, n) in &due {
+            let Ok((e, mut tr, mut tf, tick)) = q.get_mut(w, e) else { continue };
+            let Some(s) = tr.0.drain(..n).next_back() else { continue };
             let (pos, rot) = (Vec3::new(s.pos[0], s.pos[1], s.pos[2]), Vec3::new(s.rot[0], s.rot[1], s.rot[2]));
             if tf.position == pos && tf.rotation == rot {
                 continue;

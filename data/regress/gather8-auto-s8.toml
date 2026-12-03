@@ -26,7 +26,7 @@ console = false
 "window.sav" = "8de818ec0ff8b859b9df567b3e9b882a23732b699263ea6f877af54858cc991b"
 
 [expect]
-max_differ = 84
+max_differ = 83
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 374
@@ -40,6 +40,7 @@ absent = [
     "rpc server_addmarker missing destroy polarbear @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_getscoreevents missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc startreload extra spawn scrapframe.ioent.small @ pistol_revolver.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
+    "rpc startreload extra spawn scrapframe.ioent.small @ pistol_revolver.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -108,7 +109,6 @@ causes = [
     "rpc server_stopnote missing destroy bear @ cowbell.weapon: InstrumentTool.Server_StopNote: IsActiveItem",
     "rpc serverfractionalreloadinsert missing rpc client_bodyvelocity @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
-    "rpc startreload extra spawn scrapframe.ioent.small @ pistol_revolver.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
     "rpc startreload missing rpc client_bodyvelocity @ pistol_revolver.entity: -",
     "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: -",
     "rpc sv_launch missing rpc client_bodyvelocity @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",

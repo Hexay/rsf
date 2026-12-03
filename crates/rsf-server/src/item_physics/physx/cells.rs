@@ -1,8 +1,8 @@
-//! The static scene, loaded lazily: the terrain and world-generation meshes at once, map
-//! placements per 32 m cell around each body, entity colliders in loaded cells kept in step with
-//! their entities. Insertion order does not change a single body's result (research/physx-spike.md
-//! § Mapping 5); parts on layers a dropped item ignores are left out: Unity suppresses those pairs,
-//! so they neither touch nor count towards sleep (§ Sleep rule).
+//! The static scene: the terrain, world-generation meshes and every map placement at boot in map
+//! order, as vanilla creates its statics (RigidSim IDs, docs/physics/PHYSICS.md); entity colliders
+//! and saved bodies only in the 32 m cells around each body, kept in step with their entities.
+//! Parts on layers a dropped item ignores are left out: Unity suppresses those pairs, so they
+//! neither touch nor count towards sleep (research/physx-spike.md § Sleep rule).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -21,23 +21,12 @@ const TERRAIN_LAYER: u8 = 23;
 
 type Cell = (i32, i32);
 
-struct Placement {
-    id: u32,
-    pos: Vec3,
-    rot: Quat,
-    scale: Vec3,
-}
-
 /// An entity's placed position, rotation (euler) and actors by part index.
 type Placed = (Vec3, Vec3, Vec<(usize, u32)>);
 
 pub struct Cells {
     library: Arc<ColliderLibrary>,
-    placements: Vec<Placement>,
-    /// Cell → (placement, part) whose bounds touch it.
-    index: HashMap<Cell, Vec<(u32, u32)>>,
     loaded_cells: HashSet<Cell>,
-    loaded: HashSet<(u32, u32)>,
     /// Entity → the transform its actors were placed at, and the actors by part index.
     entities: HashMap<Entity, Placed>,
     /// Entity prefabs with a part PhysX refused (warned once).
@@ -55,7 +44,7 @@ fn cell_of(x: f32, z: f32) -> Cell {
 }
 
 impl Cells {
-    /// Adds the terrain and this map's world-generation meshes; indexes the map placements.
+    /// Adds the terrain, this map's world-generation meshes and its placements' kept parts.
     pub fn new(map: &rsf_map::Map, library: Arc<ColliderLibrary>, px: &mut rsf_physx::World, collides: &crate::truth::layers::Matrix) -> Result<Cells, String> {
         let row = collides[DROPPED_LAYER as usize];
         let t = rsf_physx::statics::terrain(map, rsf_physx::statics::TerrainOpts::default())?;
@@ -65,44 +54,16 @@ impl Cells {
             let a = static_actor(pp, String::new());
             px.add_static(a.pose, &[a.shape()])?;
         }
-        let mut placements = Vec::new();
-        let mut index: HashMap<Cell, Vec<(u32, u32)>> = HashMap::new();
         for (i, p) in rsf_physics::map_placements(map, &library).0.into_iter().enumerate() {
-            let (pos, rot, scale) = (p.position, p.rotation, p.scale);
-            for (k, pp) in library.placed_parts(p.id, pos, rot, scale).iter().enumerate() {
-                if !keeps(row, pp.part.layer) || !p.keeps(k) {
-                    continue;
-                }
-                let b = pp.geom.aabb();
-                let (lo, hi) = (cell_of(b.min.x, b.min.z), cell_of(b.max.x, b.max.z));
-                for cx in lo.0..=hi.0 {
-                    for cz in lo.1..=hi.1 {
-                        index.entry((cx, cz)).or_default().push((i as u32, k as u32));
-                    }
-                }
-            }
-            placements.push(Placement { id: p.id, pos, rot, scale });
-        }
-        Ok(Cells { library, placements, index, loaded_cells: HashSet::new(), loaded: HashSet::new(), entities: HashMap::new(), failed: HashSet::new(), dropped_row: row })
-    }
-
-    fn load(&mut self, cell: Cell, px: &mut rsf_physx::World) {
-        if !self.loaded_cells.insert(cell) {
-            return;
-        }
-        for &(i, k) in self.index.get(&cell).map_or(&[][..], Vec::as_slice) {
-            if !self.loaded.insert((i, k)) {
-                continue;
-            }
-            let p = &self.placements[i as usize];
-            let parts = self.library.placed_parts(p.id, p.pos, p.rot, p.scale);
-            if let Some(pp) = parts.get(k as usize) {
+            let parts = library.placed_parts(p.id, p.position, p.rotation, p.scale);
+            for (k, pp) in parts.iter().enumerate().filter(|&(k, pp)| keeps(row, pp.part.layer) && p.keeps(k)) {
                 let a = static_actor(pp, String::new());
                 if let Err(e) = px.add_static(a.pose, &[a.shape()]) {
                     tracing::warn!("physx: placement {i} part {k}: {e}");
                 }
             }
         }
+        Ok(Cells { library, loaded_cells: HashSet::new(), entities: HashMap::new(), failed: HashSet::new(), dropped_row: row })
     }
 
     pub fn is_loaded(&self, p: Vec3) -> bool {
@@ -144,17 +105,16 @@ impl Cells {
     }
 }
 
-/// The 3×3 cells around every body (pending ones included).
+/// Marks the 3×3 cells around every body (pending ones included) loaded for entity colliders and saved bodies.
 pub fn load_around_bodies(world: &mut World) {
     let mut q = world.query_filtered::<&Transform, With<PhysxBody>>();
     let mut cells: Vec<Cell> = q.iter(world).map(|t| cell_of(t.position.x, t.position.z)).collect();
     cells.extend(super::cars::positions(world).into_iter().map(|p| cell_of(p.x, p.z)));
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let Scene { world: px, cells: c, .. } = &mut *s;
     for (cx, cz) in cells {
         for dx in -1..=1 {
             for dz in -1..=1 {
-                c.load((cx + dx, cz + dz), px);
+                s.cells.loaded_cells.insert((cx + dx, cz + dz));
             }
         }
     }

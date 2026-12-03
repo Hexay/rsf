@@ -1,5 +1,5 @@
-//! `TriggerHurtEx`, `TriggerMovement` and `TriggerMount` on networked hosts (cacti, barricades,
-//! fires, car modules, …), on
+//! `TriggerHurtEx`, `TriggerMovement`, `TriggerMount` and `TriggerLadder` on networked hosts
+//! (cacti, barricades, fires, car modules, ladders, trains, …), on
 //! [`super::hurt`]'s physics-step clock; each record's state is a [`Slot`] in the host's
 //! `HurtState`. Same-step enters go in net id order, as `hurt_volume::occupants`'.
 
@@ -11,6 +11,7 @@ use super::hurt_contents::Contents;
 use super::hurt_ex_fields::{Kind, TYPES, kind, on, reach, records, volumes};
 use crate::entity::net_cached::net_cached;
 use crate::entity::player::Player;
+use crate::entity::player_triggers;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::physics::Physics;
 use crate::truth::Prefabs;
@@ -67,7 +68,7 @@ impl Slot {
                 self.process_at = Some(now + PROCESS_DELAY);
             }
             Kind::Mount => self.entry.remove(e),
-            Kind::Movement { .. } => {}
+            Kind::Movement { .. } | Kind::Ladder => {}
         }
         if self.contents.is_empty() {
             self.next_tick = None;
@@ -94,7 +95,7 @@ impl Slot {
                 self.entry.enter(e, (now, pos));
                 self.process_at = Some(now + MOUNT_CHECK_DELAY);
             }
-            Kind::Movement { .. } => {}
+            Kind::Movement { .. } | Kind::Ladder => {}
         }
     }
 }
@@ -135,16 +136,24 @@ fn hosts_due(world: &mut World) -> Vec<Entity> {
 
 /// port: TriggerHurtEx.InterestedInObject (a combat entity, no `NPCPlayer`) and TriggerMovement's
 /// (any entity; no dumped one has `losEyes`).
+/// port: TriggerLadder.InterestedInObject
 #[crate::probe::hit]
 fn interested(world: &World, kind: Kind, e: Entity) -> bool {
     match kind {
         Kind::Movement { .. } => true,
+        Kind::Ladder => world.get::<Player>(e).is_some(),
         Kind::Mount => world.get::<Player>(e).is_some() && !crate::npc::is(world, e),
         Kind::HurtEx { .. } => {
             let combat = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is("BaseCombatEntity"));
             combat && !crate::npc::is(world, e)
         }
     }
+}
+
+/// port: TriggerLadder.InterestedInObjectEnterOnly
+#[crate::probe::hit]
+pub fn ladder_interested_enter_only(world: &World, e: Entity) -> bool {
+    !crate::combat::wounded::is_wounded(world, e)
 }
 
 /// Each record's kind and the entities in its colliders now, in net id order.
@@ -202,13 +211,20 @@ pub fn frame(world: &mut World) {
                 slots.push(Slot::new(k));
             }
             let st = &mut slots[i];
+            let ladder = k == Kind::Ladder;
             let gone: Vec<Entity> = st.contents.iter().map(|(p, _)| p).filter(|p| !now_inside.contains(p)).collect();
             for p in gone {
                 st.leave(p, now);
+                if ladder {
+                    player_triggers::leave_trigger(world, p, true);
+                }
             }
             for p in now_inside {
-                if !st.contents.contains(p) {
+                if !st.contents.contains(p) && (!ladder || ladder_interested_enter_only(world, p)) {
                     st.enter(p, now, crate::entity::bounds::position(world, p).unwrap_or_default());
+                    if ladder {
+                        player_triggers::enter_trigger(world, p, true);
+                    }
                 }
             }
         }
@@ -216,14 +232,19 @@ pub fn frame(world: &mut World) {
     }
 }
 
-/// `hurt::remove_from_triggers`'s HurtEx and Movement half (that fn carries the port tag).
+/// `hurt::remove_from_triggers`'s half for these records (that fn carries the port tag).
 pub fn remove_from_triggers(world: &mut World, player: Entity) {
     let now = crate::determinism::start::time(world);
     let Some(mut q) = world.try_query::<&mut HurtState>() else { return };
+    let mut ladders = 0;
     for mut s in q.iter_mut(world) {
         for st in s.1.iter_mut().filter(|st| st.contents.contains(player)) {
             st.leave(player, now);
+            ladders += usize::from(st.kind == Kind::Ladder);
         }
+    }
+    for _ in 0..ladders {
+        player_triggers::leave_trigger(world, player, true);
     }
 }
 

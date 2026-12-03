@@ -1,0 +1,33 @@
+note = ""
+source = "out/botfarm/netenv-repro2/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"rand.jsonl" = "cc47d6fb5cfef08271b32083721ac7619a0b4a316d1f427b76020db6a132e62e"
+"tap.jsonl" = "a0791fbd9484262008c2cda759bb976912afa74e639a4a0402e1ac3147977d6f"
+"vanilla.log" = "e8c3146650e381b6034822a4bcf5276975e712599c41d8de8e433e1be451add8"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "a9835ddc995e2c586cc8a7d5ba5778fd5d7f6c115d0081881780721c7f699377"
+"window.end.sav" = "e2185318ca2c6203154afabb8b65cf77367d1f1fb0ba6030f4b6fd8ce8ace449"
+"window.navmesh" = "ffd31ebe5d81df085e8134ae35f52fe1a65c6047bcf943e0c5fe50d39a92bf2e"
+"window.sav" = "6fd06b46737f9e6f200646c29297db978766cf2520e68a6f0369d0ec41c09426"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 34
+absent = []
+causes = ["ConsoleCommand missing destroy @ -: -"]

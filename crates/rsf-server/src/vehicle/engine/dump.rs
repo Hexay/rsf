@@ -114,6 +114,10 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
             _ => "-".into(),
         },
     };
+    let engines = match crate::vehicle::boat_load::saved_ids(world, e) {
+        Some(ids) => format!("{engines} {}", motor_boat(world, e, ids)),
+        None => engines,
+    };
     format!(
         "{flags} {amount} {} {} {} {} {} {} {driver} {} {} {engines}",
         b(fs.pending_fuel),
@@ -125,6 +129,14 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
         b(speed),
         b(steer)
     )
+}
+
+/// `mb=storageid:fuelStorageID` (tools/tap ScenarioInput.MotorBoat), each as an offset from the
+/// boat's net id (ids differ between the runs), `-` unset.
+fn motor_boat(world: &World, e: Entity, (unit, fuel): (u64, u64)) -> String {
+    let own = world.get::<Networkable>(e).map_or(0, |n| n.id.0) as i64;
+    let off = |id: u64| if id == 0 { "-".to_owned() } else { (id as i64 - own).to_string() };
+    format!("mb={}:{}", off(unit), off(fuel))
 }
 
 /// `e=` per engine module `IsUsable:accel:top:economy:overall/<storage>/<parts>`.
