@@ -74,8 +74,8 @@ pub struct Components {
     pub triggers: Vec<Value>,
     /// `triggers` typed (`truth::triggers`).
     pub trigger_records: Vec<super::triggers::TriggerRecord>,
-    /// The prefab root's `localScale` (`$rootScale`; dumps since truthdata6).
-    pub root_scale: Option<rsf_physics::Vec3>,
+    /// The prefab root's `localScale` (`$rootScale`, required: the load fails without it).
+    pub root_scale: rsf_physics::Vec3,
 }
 
 impl Components {
@@ -289,7 +289,7 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<Option<Value>, Error> 
         if let Some(c) = rec.get("components").and_then(Value::as_array) {
             info.components = parse_components(c);
         }
-        info.components.root_scale = rec.get("$rootScale").and_then(vec3);
+        info.components.root_scale = rec.get("$rootScale").and_then(vec3).ok_or_else(|| format!("components.json: prefab {id} has no $rootScale (pre-truthdata7 install)"))?;
     }
     Ok(root.get("resourceGatherItemConfig").cloned())
 }
