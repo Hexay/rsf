@@ -50,7 +50,7 @@ struct Sel {
 }
 
 impl Sel {
-    /// The feature that leaves `path` out of the gate's replay build (`gated.rs`).
+    /// Why the gate's replay build leaves `path` out, if it does (`gated.rs`).
     fn gated_off(&mut self, closure: &[String], path: &str) -> Result<Option<String>, String> {
         if self.off.is_none() {
             self.off = Some(crate::gated::off_modules(closure)?);
@@ -183,7 +183,7 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
         && closure.iter().any(|d| path.starts_with(d.as_str()))
         && let Some(f) = sel.gated_off(closure, path)?
     {
-        sel.why.push(format!("{path}: feature {f} is off in the replay build"));
+        sel.why.push(format!("{path}: not in the replay build ({f})"));
         return Ok(());
     }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {
