@@ -124,7 +124,8 @@ pub fn pinned_admits_now(world: &World, e: Entity) -> Option<bool> {
     pinned_due(world, e).map(|(_, _, n)| n > 0)
 }
 
-/// The pinned grid's first point after sim time `t`; `None` before the pins' clock. Vanilla's
+/// The pinned grid's first point after sim time `t`; `None` before the pins' clock. The pinned
+/// phase is already the admitting frames' start (tools/replay `phases.rs`), so no `SEND_LAG`. Vanilla's
 /// next update is `(now + i, now + 2i]` on its grid, so `t = now + i/2` absorbs frame jitter and
 /// a first update off the grid. The phase is the segment's in effect now, or at `t` for a player
 /// joining dead: a dead rejoin's segment starts at its first FinishLoading send, after the join
@@ -137,7 +138,7 @@ fn grid_after(world: &World, e: Entity, segs: &[[f64; 2]], t: f64) -> Option<f64
     let joining = world.get::<Player>(e).is_some_and(|p| p.has(flags::RECEIVING_SNAPSHOT) && p.lifestate != life::ALIVE);
     let at = if joining { clock + (t - now) } else { clock };
     let phase = segs.iter().rev().find(|s| s[0] <= at).or(segs.first())?[1];
-    let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
+    let (period, base) = (2.0 * i, now - clock + phase);
     let k = ((t - base) / period).floor() + 1.0;
     Some(base + k * period)
 }

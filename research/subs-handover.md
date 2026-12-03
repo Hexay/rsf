@@ -124,6 +124,15 @@
   Effect: held-entity uids one behind vanilla afterwards (32398/32399 vs 32399/32400); 101.6 s destroy of
   23971's entities to conn …8323 sends 14 vs vanilla 15 (no 32399). Find where 31836's item's slot diverges.
 
+## Round 3 (fix-gridphase): update phase estimate, held out
+- Method: a throwaway patch ran each `update_frames_by_user` entry with the frames hidden (admission on the
+  phase grid) and logged per step real/ours; tools/replay `phases.rs` dumped each user's send frames. Python
+  re-simulates the grid gate (matches the logged one step for step) and scores admissions on the exact frame
+  (steps <1 ms apart = one frame). Scripts + patch notes: out/subs2/grid/ (holdout.py, evalall.py).
+- Old (peak median − 2 ms): 70.1% of 29010 admissions exact, 6492 a frame EARLY, 1338 late. Sends trail
+  the admitting frame by 0–4 ms, so the median sits mid-frame. New (10th percentile of sends within 4 ms of
+  the peak, no lag): 77.9%; 14/16 entries better, siege-s4/-s7 −1/−8. Per-10 s-segment oracle ceiling: 83.9%.
+
 ## Runs
 - Full run: out/subs/full1.log (binary out/subs/bin/replay-fix, run tag last-rf-subs-2388393; 4 entries
   timed out under memory pressure, re-run in out/subs/err4.log, tag last-rf-subs-2558525).
