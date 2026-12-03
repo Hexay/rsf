@@ -28,7 +28,7 @@ console = false
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 104
+max_differ = 103
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -41,6 +41,7 @@ absent = [
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn computerstation.ioent @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -53,7 +54,6 @@ causes = [
     "ConsoleCommand extra destroy squirrel @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra spawn computerstation.ioent @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: WantedPoster.UpdatePoster: IsValidJPG",

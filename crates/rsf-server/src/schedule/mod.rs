@@ -85,6 +85,7 @@ pub fn add_schedules(world: &mut World) {
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
                 crate::vehicle::hurt::frame,
                 crate::vehicle::hurt_ex::frame,
+                crate::world::monument_ladders::frame,
                 crate::deployable::turrets::trigger_step,
                 crate::base::door_push::frame,
                 dispatch::on_network_message,
@@ -189,6 +190,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::entity::server_fall::update,
                 crate::events::bradley::late_update,
                 crate::entity::invoke_tick::late_update_handlers,
+                crate::vehicle::ram_attack::late_update,
                 crate::npc::brain::attach_spawned,
                 crate::io::late_update,
                 // vanilla's det-spawns: junk piles' resumes come before SpawnGroupTick's

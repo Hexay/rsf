@@ -49,7 +49,8 @@ Rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   binary (replay-at), never a stale base, newest out/bin, dirty tree or private -base worktree.
 - Every A/B'd push carries ab-bytes' last line as a trailer: `AB-Entries: <n> selected, <m> changed: e1,…`
   (prepush fails without it or `AB-Skip`). The wave holds a branch that moves an entry it didn't list
-  (MERGING.md § Declared entries), so the list must cover every entry you moved.
+  (MERGING.md § Declared entries), so the list must cover every entry you moved. Entries master added after
+  your A/B commit that select picks fail prepush (check_unseen); run the ab-bytes line it prints, add its trailer.
 - A full A/B (every entry: `ls data/regress`) instead when select says `ALL`, the branch installs truth, or
   the change is expected to move many entries; its `AB-Entries` lists all of them.
 - Iterating on a behaviour fix: run only its target entries (filtered regress, or ab-bytes on ≤10). Once,
