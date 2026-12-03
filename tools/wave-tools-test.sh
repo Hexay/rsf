@@ -74,6 +74,9 @@ check "hashes: same dirs exit 0" 0 wh diff out/h1 out/h1
 run b 4 10 20 o '[1]' >"$d/w2-retry.txt"
 wh store out/h3 w2.txt w2-retry.txt
 check "hashes: a later log's run dir wins" 0 wh diff out/h1 out/h3
+{ cat "$d/w1.txt"; echo "PASS    e   0/1 differ [1.0s] out/regress/e/last-x-9"; } >"$d/w4.txt"
+check "hashes: a verdict whose run dir is gone fails store" 1 wh store out/h4 w4.txt
+check "hashes: … naming it, the rest still stored" 0 test "$(wh store out/h5 w4.txt)|$(ls "$d/out/h5" | tr '\n' ' ')" = "gone e|a.sums b.sums c.sums "
 mkdir -p "$d/out/wave-hashes/$c3"
 check "hashes: prev finds the nearest first-parent ancestor" 0 test "$(wh prev "$c6")" = "out/wave-hashes/$c3"
 check "hashes: prev without any" 1 wh prev "$c1"
@@ -184,7 +187,7 @@ case "$1 $2" in
       l=PASS; [ "$SIDE$e" = bf ] && l=FAIL; echo "$l    $e   0/1 differ [1.0s] $r"
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
-  --build-info*) echo "{\"commit\":\"c0$SIDE\",\"dirty\":false}" ;;
+  --build-info*) echo "{\"commit\":\"c0$SIDE\",\"dirty\":false,\"lto\":\"${REP_LTO:-thin}\"}" ;;
   "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e${RSF_LTO:-}"; done ;;
 esac
 EOF
@@ -215,6 +218,9 @@ check "ab-bytes --seed: both run dirs stored" 0 grep -q '^ab-bytes --seed: 2 of 
 check "ab-bytes --seed: no gate lock taken" 0 test ! -e "$d/out/regress/.gate.lock"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab4" "$d/repA" "$d/repB" s >/dev/null 2>&1)
 check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")" = "cached s"
+printf '#!/usr/bin/env bash\nREP_LTO=off SIDE=a exec %q "$@"\n' "$d/rep" >"$d/repAoff" && chmod +x "$d/repAoff"
+check "ab-bytes: a full A/B with an lto=off A is refused (it never hits the wave's seed)" 2 \
+  bash -c "cd '$d' && tools/ab-bytes.sh '$d/repAoff' '$d/repB' e{1..13} 2>/dev/null"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab5" "$d/repA" "$d/repA" x >/dev/null 2>&1)
 check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat "$d/ab5/summary.txt")" = "cached x" -a -f "$d/out/ab-cache/x/kax.ctl"
 # a wave seeds under RSF_LTO=thin (merge-wave.sh's build env); an agent's A/B without it still hits

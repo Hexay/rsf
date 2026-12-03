@@ -102,6 +102,11 @@ if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
   echo "ab-bytes: B ($b) was built with lto=off; for a full A/B take B from \`tools/replay-at.sh HEAD\` (commit first; it builds RSF_LTO=thin)" >&2
   exit 2
 fi
+# A too: a private lto=off A also never hits the wave's cache seed, which is keyed by the archived binary's bytes
+if [ $# -gt 12 ] && "$a" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
+  echo "ab-bytes: A ($a) was built with lto=off; for a full A/B take A from \`tools/replay-at.sh <merge base>\` (the wave's archive: its outputs are cached)" >&2
+  exit 2
+fi
 . "$(dirname "$self")/rm-out.sh"
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2

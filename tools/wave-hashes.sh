@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Byte ratchet of merge waves (docs/net/replay/MERGING.md § Byte ratchet): per-entry output digests of a
 # wave's regress run dirs, diffed against an earlier master's.
-# usage: tools/wave-hashes.sh store <dir> <regress-log>…   <dir>/<entry>.sums per entry with a run dir (a later log wins)
+# usage: tools/wave-hashes.sh store <dir> <regress-log>…   <dir>/<entry>.sums per entry with a run dir (a later log wins);
+#                                                          `gone <entry>` and exit 1 per verdict whose run dir is missing
 #        tools/wave-hashes.sh diff <old dir> <new dir>     `changed <entry>: <files>` per entry; exit 1 if any changed
 #        tools/wave-hashes.sh prev <sha>                    out/wave-hashes/<s>, s = the nearest first-parent ancestor-or-self having one
 #        tools/wave-hashes.sh sums <run dir>                one run dir's `<file> <sha256>` lines
@@ -35,6 +36,9 @@ case ${1:-} in
     mkdir -p "$dir" || exit 2
     run_dirs "$@" | while read -r e d; do [ -d "$d" ] && echo "$dir/$e.sums $d"; done |
       xargs -r -P "${HASH_J:-4}" -n 2 "$0" one
+    # a verdict whose run dir is gone (a prune, lease or rmguard bug) would drop out of the diff unseen
+    gone=$(run_dirs "$@" | while read -r e d; do [ -d "$d" ] || echo "gone $e"; done)
+    [ -z "$gone" ] || { echo "$gone"; exit 1; }
     ;;
   diff)
     old=$2 new=$3 n=0 c=0
