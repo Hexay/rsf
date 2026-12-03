@@ -152,6 +152,7 @@ pub fn antihack_frame(world: &mut World) {
         let cached = p.owner.is_some();
         let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
         let who = subject(p, model_flags);
+        let on_ladder = super::player_triggers::in_ladder(world, e);
         // port: BasePlayer.UpdateModelState's `ms.mounted = isMounted` on the finalized state: a
         // stale tick right after a dismount is still dropped as mounted. Gotcha: a client's own
         // mounted bit is kept — ours finalizes between ticks vanilla takes in one frame, where a
@@ -188,6 +189,7 @@ pub fn antihack_frame(world: &mut World) {
             let ctx = MoveContext {
                 model_flags,
                 ducking,
+                on_ladder,
                 who,
                 ..MoveContext::default()
             };
