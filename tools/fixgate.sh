@@ -26,6 +26,8 @@ if [ "${1:-}" = --cargo ]; then
   }
   rcargo() { tools/rcargo.sh "$@"; }
   run build rcargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
+  # tools/wave-cargo.sh queues the wave's gate from here
+  [ -n "${FIXGATE_BUILT:-}" ] && : >"$FIXGATE_BUILT"
   run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
   run pins "${CARGO_TARGET_DIR:-target}/sim/porttags" pins
   # Without default features rsf-server's lib is the build stage's unit (replay's), so no second lib compile.

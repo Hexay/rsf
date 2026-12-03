@@ -69,7 +69,7 @@ case ${1:-} in
 esac
 name=$1; shift
 # Merges first (LOCK_PRIO=1 scripts). A live out/regress/.merge-building.<pid> (the merge is
-# building) makes build requests wait; .merge-pending.<pid> (merge-wave: from its regress on) makes gate requests
+# building) makes build requests wait; .merge-pending.<pid> (merge-wave: once built, tools/wave-cargo.sh) makes gate requests
 # wait and limits build requests to the first slot. A waiter that wins a lock anyway hands it back
 # (exit 75) and waits again.
 merging() {

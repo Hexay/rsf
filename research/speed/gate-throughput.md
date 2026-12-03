@@ -105,6 +105,29 @@ Evidence (tools/judge-trace.sh, binary at 53b65283b):
   verdict or a deleted run dir leaves no sums, and wave-hashes skips missing entries. The cache key's
   binary/data/env test (regress/cache.rs) covers the cache.
 
+## Wave timing
+
+Medians over the 10 waves on 2026-12-03 that ran a full build (out/merge-wave/*/build.txt, out/.locks.log). A
+wave's 28–37 min break down as:
+
+- build: 565 s;
+- tests and clippy: ~220 s;
+- gate wait: 488 s, range 0–1213 over all 13 waves;
+- regress hold: 540 s;
+- bytes, ab-seed and push: ~90 s.
+
+Every wait was the tail of one agent hold, and in 6 waves that hold had started during the build or the tests.
+Agents lose only the regress hold, about 9 min of gate per wave. During the build and the wait, the gate serves
+their A/Bs.
+
+Each rule below was replayed against the day's holds:
+
+- **Pending from build start, refusing holds that would outlast it.** Saves 3453 s of wave time but idles the main
+  slot about 2400 s. Rejected.
+- **Pending once built (tools/wave-cargo.sh).** Tests and clippy run while the hold in progress drains, and no new
+  hold starts. Saves 1926 s over 13 waves (about 148 s each), and the gate idles only 645 s. Regress still waits for
+  tests and clippy, so they never overlap. A test or clippy failure drops the pending mark at once.
+
 ## Buildbox lane: not pursued
 
 Buildbox is a Xeon E-2136 (6 cores / 12 threads, slower per core) shared with other users. It was at load 24

@@ -272,6 +272,20 @@ check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-byte
 check "ab-bytes: keeps each side's regress verdicts after settling" 0 \
   sh -c 'grep -q "^FAIL  *f " "$1/b.regress.txt" && grep -q "^PASS  *f " "$1/a.regress.txt" && test ! -e "$1/a/f"' _ "$d/ab7"
 
+# wave-cargo: the gate is pending from the build on while tests + clippy run (a stub fixgate records whether it was);
+# a failed test/clippy stage removes it at once, a failed build never sets it
+cp "$wt/tools/wave-cargo.sh" "$d/tools/"
+printf '#!/bin/sh\n[ -n "$WC_BUILD_FAIL" ] && exit 1\n: >"$FIXGATE_BUILT"; sleep 3\n[ -e "$WC_PENDING" ] && echo pending >>"$WC_REC"\nexit ${WC_RC:-0}\n' >"$d/tools/fixgate.sh"
+chmod +x "$d/tools/fixgate.sh"
+wc_run() { : >"$d/wc.rec"; rm -f "$d/wc.pending"; (cd "$d" && env WC_PENDING="$d/wc.pending" WC_REC="$d/wc.rec" "$@" tools/wave-cargo.sh "$d/wc.log" "$d/wc.pending" >"$d/wc.out"); }
+check "wave-cargo: tests pass: exit 0" 0 wc_run
+check "wave-cargo: ... pending while tests ran, and kept for the regress" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)$(grep -c '^built in ' "$d/wc.out")" = "pendingkept1"
+check "wave-cargo: a test/clippy failure fails" 1 wc_run WC_RC=1
+check "wave-cargo: ... the pending gate it had is released at once" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)" = "pending"
+check "wave-cargo: a build failure fails" 1 wc_run WC_BUILD_FAIL=1
+check "wave-cargo: ... and never queued the gate" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)$(cat "$d/wc.out")" = ""
+rm -f "$d/tools/fixgate.sh"
+
 # out-prune: an old runs dir goes, a young one and a held one stay
 mkdir -p "$d/out/area/ab-old-runs/x" "$d/out/area/ab-new-runs" "$d/out/area/ab-held-runs" "$d/out/regress/q-runs"
 echo z >"$d/out/area/ab-old-runs/x/f"

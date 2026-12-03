@@ -34,7 +34,7 @@ tools/disk-guard.sh 30 || exit
 export LOCK_PRIO=1 REMOTE_SLOTS=0 RSF_LTO=thin
 # run dirs outlive other runs' prunes until the byte hashes are taken (regress/lease.rs)
 export RSF_REGRESS_LEASE=$$
-# .merge-pending (gate requests wait) only from the regress on: while the merge builds, the gate stays usable
+# .merge-pending (gate requests wait) only once built (tools/wave-cargo.sh): while the merge builds, the gate stays usable
 building() { : >"out/regress/.merge-building.$$" && rm -f "out/regress/.merge-pending.$$"; }
 log=out/merge-wave/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$log" out/regress
@@ -214,8 +214,8 @@ fi
 stamp "not docs-only (${nondoc%%$'\n'*}): full gate"
 
 if [ -n "$test" ]; then
-  # build + test + clippy in one build-lock hold
-  if ! tools/fixgate.sh --no-regress >"$log/build.txt" 2>&1; then
+  # build + test + clippy in one build-lock hold; the gate is pending from the build on (wave-cargo.sh)
+  if ! tools/wave-cargo.sh "$log/build.txt" "out/regress/.merge-pending.$$" | while read -r l; do stamp "$l"; done; then
     stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"
     blame_gate; retry_or_fail; continue
   fi
