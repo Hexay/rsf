@@ -116,6 +116,8 @@ if [ "$name" = build ]; then
   esac
   [ -n "$remote_ok" ] && rlocks=("${rall[@]}")
 fi
+# known before the nesting check: a wrapped ab-bytes re-enters locked.sh inside its remote hold (rlocks set below)
+[ "$name" = gate ] && rall=("$base/out/regress/.gate-remote.lock")
 remote_cmd() {
   if [ "$name" = gate ]; then cmd=(env AB_REMOTE=1 "$@")
   elif [ ${#cargo_args[@]} -gt 0 ]; then cmd=("$root/tools/remote-build.sh" "${cargo_args[@]}"); else cmd=("$@"); fi
