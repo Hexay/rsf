@@ -298,6 +298,12 @@ swinging trees, oil rig and harbor parts).
   Box raycasts transcribe `Gu::raycast_box` (`rayAABBIntersect2` in the box frame, PhysX quat
   rotate, the hit point transformed back; not oracle-checked). Other primitives are analytic; convex sweeps and overlaps use a generic f32 GJK (not
   PhysX-exact).
+- **RigidSim ID pool.** Every actor, static or dynamic, draws its ID from one per-scene tracker
+  (`Sc::Scene::mRigidIDTracker`; `Sc::RigidSim` ctor/dtor). A released ID waits in
+  `mPendingReleasedIDs` until `postReportsCleanup` at the end of the next simulate, then
+  `Cm::IDPool::freeID` shrinks the counter if it was the top ID, else pushes it on `mFreeIDs`;
+  `getNewID` pops `mFreeIDs` (LIFO) before taking a fresh one. A dynamic pair's body order (higher ID
+  is actor 0) therefore depends on every actor created and destroyed since boot, statics included.
 
 ## Results (2026-10-18, build 25675327, map 1000/12345)
 
