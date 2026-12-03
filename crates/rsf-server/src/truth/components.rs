@@ -48,8 +48,8 @@ pub struct Components {
     /// A mountable's anchor and dismount points (newer dumps only).
     pub mount: Option<super::vehicle_parts::MountParts>,
     pub hurt_triggers: Vec<super::vehicle_parts::HurtTrigger>,
-    /// Every Rigidbody's node path (`""` = root): colliders under one sit in the dynamic pruner (dumps since 2026-11-24).
-    pub rigidbodies: Vec<String>,
+    /// Every Rigidbody (`truth::rigidbody`; path `""` = root): colliders under one sit in the dynamic pruner (dumps since 2026-11-24).
+    pub rigidbodies: Vec<super::rigidbody::Body>,
     /// A ground vehicle's `waterloggedPoint` in prefab space (newer dumps only).
     pub waterlogged: Option<rsf_physics::Vec3>,
     /// A submarine's `torpedoFiringPoint` pose in prefab space (newer dumps only).
@@ -228,7 +228,7 @@ fn parse_components(list: &[Value]) -> Components {
             "SphereCollider" if c.get("$path").and_then(Value::as_str) == Some("") => {
                 out.hotspot_radius = num(c, "radius");
             }
-            "Rigidbody" => out.rigidbodies.extend(c.get("$path").and_then(Value::as_str).map(str::to_owned)),
+            "Rigidbody" => out.rigidbodies.extend(super::rigidbody::parse(c)),
             "TreeMarkerData" => out.tree_markers = Some(c.clone()),
             "TriggerWorkbench" if c.get("$colliders").is_none() => out.workbench_trigger = trigger_box(c),
             "RandomItemDispenser" => out.random_items = Some(random_items(c)),

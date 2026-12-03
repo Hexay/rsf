@@ -76,7 +76,7 @@ Index: VEHICLES.md.
 
 ### TriggerHurtNotChild
 
-`hurt.rs`; trigger set, boxes, overlap: `hurt_volume.rs`.
+`hurt.rs`; one OnTick and `GetSpeed`: `hurt_tick.rs`; trigger set, boxes, overlap: `hurt_volume.rs`.
 
 - Occupants, per box: players and, unless `ignoreNPC`, NPCs (`IsNpc`: animals, NPC players, horses;
   × `npcMultiplier`) whose colliders are on its `interestLayers` and overlap it (other entity types

@@ -64,13 +64,21 @@ pub fn drop_as(
     world.entity_mut(e).insert((owner, LootInventory(c)));
     crate::lifecycle::server_init(world, e);
     network::send_network_update_immediate(world, e);
-    crate::item_physics::settle(world, e, (rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO), BAG,crate::item_physics::net_position::RATE);
+    let shape = bag(world, prefab);
+    crate::item_physics::settle(world, e, (rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO), shape, crate::item_physics::net_position::RATE);
     Some(e)
 }
 
-/// item_drop(_backpack).prefab's bounds (centre 0.257 above the pivot, half-height 0.304) as the
-/// bag's sphere; its prefab Rigidbody's drag is not in the truth dump [inferred: Unity's 0].
-const BAG: crate::item_physics::Shape = crate::item_physics::Shape { radius: 0.304, offset: 0.257, drag: 0.0 };
+/// The bag's `item_physics` sphere: its prefab's `bounds` (centre height, half-height) and root
+/// Rigidbody `drag` (components.json; item_drop 0, item_drop_backpack 1). Either missing is a truth
+/// older than truthdata7: panics.
+fn bag(world: &World, prefab: u32) -> crate::item_physics::Shape {
+    let info = world.resource::<Prefabs>().get(prefab);
+    let b = info.and_then(|p| p.bounds).unwrap_or_else(|| panic!("components.json: prefab {prefab} has no bounds"));
+    let drag = info.and_then(|p| p.components.root_body()?.drag);
+    let drag = drag.unwrap_or_else(|| panic!("components.json: prefab {prefab} has no root Rigidbody drag (truth predates truthdata7)"));
+    crate::item_physics::Shape { radius: b.extents.y, offset: b.center.y, drag }
+}
 
 const REMOVE_FRACTION: &str = "ItemContainer.RemoveFractionOfContainer";
 
