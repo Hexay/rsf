@@ -33,5 +33,4 @@ pub fn update_network(world: &mut World, e: Entity) {
         return;
     }
     world.entity_mut(e).insert(NetworkDirty);
-    invoke_lockstep::rearm(world, e, Invoke::EnvSyncUpdateNetwork, PERIOD);
 }
