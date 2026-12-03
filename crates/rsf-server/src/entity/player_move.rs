@@ -68,8 +68,7 @@ pub fn get_modifiers_movement_multiplier(world: &World, player: Entity) -> f32 {
 #[crate::probe::hit]
 pub fn get_speed_full(world: &World, player: Entity, running: f32, ducking: f32, crawling: f32, is_swimming: bool, include_movement_modify: bool) -> f32 {
     let s = scales(world, player);
-    // TODO(exact): needs BaseEntity.GetMovementModify (a TriggerMovement's drag); 0 here.
-    let drag = 0.0f32;
+    let drag = super::state_port::get_movement_modify(world, player);
     let mut num = 1.0f32;
     num -= s.clothing_move_speed_reduction;
     if is_swimming {

@@ -56,8 +56,10 @@ check_trailers() {
 # A code push names its A/B proof (FIX-AGENT-BRIEF.md § Before pushing); the wave reads it (tools/wave-declared.sh).
 # Not in --trailers: branches pushed before the rule still merge (the wave counts them as declaring every entry).
 check_ab() {
-  local base=${1%%..*} tip=${1##*..}
-  git -C "$root" log --format=%B "$1" | grep -qE '^(AB-Entries|AB-Skip):' && return 0
+  local base=${1%%..*} tip=${1##*..} msgs
+  # captured: `git log | grep -q` under pipefail fails when grep quits before a >64 KB log ends (SIGPIPE)
+  msgs=$(git -C "$root" log --format=%B "$1")
+  grep -qE '^(AB-Entries|AB-Skip):' <<<"$msgs" && return 0
   (cd "$root" && tools/docs-only.sh "$(git merge-base "$base" "$tip")" "$tip" >/dev/null 2>&1) && return 0
   echo "trailers FAIL: no AB-Entries (ab-bytes' last line) or AB-Skip line (FIX-AGENT-BRIEF.md § Before pushing)"
   return 1

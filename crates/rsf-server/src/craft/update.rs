@@ -46,7 +46,8 @@ pub fn float_arg(v: f32) -> String {
 /// port: ItemCrafter.ServerUpdate — a cancelled head is dropped with `note.craft_done uid 0`;
 /// an unstarted one starts (`note.craft_start uid duration amount`; an admin with
 /// `craft.instant` gets 1 s); a due one crafts one item and restarts or leaves. Workbench
-/// upgrades (`GetCraftSpeedMultiplier`) are not modelled: the multiplier is 1.
+/// upgrades (`GetCraftSpeedMultiplier`) are not modelled: the multiplier is 1. A crafted one
+/// ends with `owner.InvalidateNetworkCache()`.
 #[crate::probe::hit]
 pub fn server_update(world: &mut World, player: Entity) {
     let Some(head) = world
@@ -110,6 +111,7 @@ pub fn server_update(world: &mut World, player: Entity) {
             };
         }
     });
+    crate::entity::net_cache::invalidate(world, player);
 }
 
 fn with_crafter(world: &mut World, player: Entity, f: impl FnOnce(&mut ItemCrafter)) {

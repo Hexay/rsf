@@ -45,6 +45,8 @@ pub struct Car {
     /// BaseModularVehicle `TotalMass` and `realLocalCOM` (AddMass/RemoveMass).
     pub total_mass: f32,
     pub real_local_com: crate::math::V3,
+    /// `carPhysics` once a live server simulates the car (rsf-server vehicle/car_px.rs).
+    pub physics: Option<crate::car_physics::State>,
 }
 
 impl Default for Car {
@@ -60,6 +62,7 @@ impl Default for Car {
             live_body: false,
             total_mass: 0.0,
             real_local_com: [0.0; 3],
+            physics: None,
         }
     }
 }

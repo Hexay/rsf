@@ -280,10 +280,13 @@ pub fn respawn_carried(world: &mut World, carrier: Entity) {
 }
 
 #[crate::probe::hit]
-/// port: PuzzleReset.RespawnGroups — `Spawn()` on each group.
+/// port: PuzzleReset.RespawnGroups — `Spawn()` on each group, then the entity's `InvalidateNetworkCache`.
 pub fn respawn_groups(world: &mut World, sender: Entity) {
     let groups = world.get::<Puzzle>(sender).map(|p| p.0.clone()).unwrap_or_default();
     for g in groups {
         spawn::spawn_tick(world, g);
+    }
+    if world.get::<crate::entity::Networkable>(sender).is_some() {
+        crate::entity::net_cache::invalidate(world, sender);
     }
 }

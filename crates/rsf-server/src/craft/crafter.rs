@@ -164,7 +164,8 @@ pub fn send_to_owner(world: &mut World, player: Entity) {
 }
 
 /// port: ItemCrafter.CancelTask — marks the task cancelled, `note.craft_done uid 0`, and moves
-/// every taken item back to main (dropped, with a negative `note.inv`, if main refuses it).
+/// every taken item back to main (dropped, with a negative `note.inv`, if main refuses it), then
+/// `owner.InvalidateNetworkCache()`.
 #[crate::probe::hit]
 pub fn cancel_task(world: &mut World, player: Entity, task_uid: i32) -> bool {
     let Some(mut crafter) = world.get::<ItemCrafter>(player).cloned() else {
@@ -191,6 +192,7 @@ pub fn cancel_task(world: &mut World, player: Entity, task_uid: i32) -> bool {
     for item in refund.into_iter().filter(|i| i.amount > 0) {
         refund_item(world, player, item);
     }
+    crate::entity::net_cache::invalidate(world, player);
     true
 }
 

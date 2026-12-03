@@ -7,6 +7,8 @@ use serde_json::{Map, Value};
 pub struct Wear {
     pub blocks_aiming: bool,
     pub blocks_equipping: bool,
+    /// `preventsMounting` (BaseMountable.ClothingBlocksMounting).
+    pub prevents_mounting: bool,
     pub accuracy_bonus: f32,
     pub egg_vision: f32,
     pub weight: f32,
@@ -28,6 +30,7 @@ pub fn parse(components: &[Map<String, Value>]) -> Option<Wear> {
     Some(Wear {
         blocks_aiming: b("blocksAiming"),
         blocks_equipping: b("blocksEquipping"),
+        prevents_mounting: b("preventsMounting"),
         accuracy_bonus: f("accuracyBonus"),
         egg_vision: f("eggVision"),
         weight: f("weight"),

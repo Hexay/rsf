@@ -75,6 +75,36 @@ fn performance_fraction(m: &EngineModule, boost: f32) -> f32 {
     (health + parts as f64) as f32
 }
 
+/// port: VehicleModuleEngine.GetAdjustedDriveForce — `max_drive_force` is its `GetMaxDriveForce()`.
+pub fn adjusted_drive_force(m: &EngineModule, max_drive_force: f32, abs_speed: f32, top_speed: f32) -> f32 {
+    let bias = lerp(0.0002, 0.7, m.perf_acceleration);
+    let x = (1.0 - abs_speed as f64 / top_speed as f64) as f32;
+    (max_drive_force as f64 * biased_lerp(x, bias) as f64) as f32
+}
+
+/// port: MathEx.BiasedLerp
+pub fn biased_lerp(x: f32, bias: f32) -> f32 {
+    let num = if bias > 0.5 { (1.0 - bias_curve(1.0 - x.abs(), (1.0 - bias as f64) as f32) as f64) as f32 } else { bias_curve(x.abs(), bias) };
+    if x < 0.0 { -num } else { num }
+}
+
+/// port: MathEx.Bias
+fn bias_curve(x: f32, bias: f32) -> f32 {
+    if x <= 0.0 || bias <= 0.0 {
+        return 0.0;
+    }
+    if x >= 1.0 || bias >= 1.0 {
+        return 1.0;
+    }
+    if bias == 0.5 {
+        return x;
+    }
+    // MathEx's literal 1.4427f, not LOG2_E
+    #[allow(clippy::approx_constant)]
+    let p = (rsf_unity::mathf::ln(bias) as f64 * -(1.4427f32 as f64)) as f32;
+    rsf_unity::mathf::pow(x, p)
+}
+
 /// `VehicleModuleEngine.VehicleFixedUpdate`'s fuel rate at `throttle` (its `GetThrottleInput`).
 pub fn fuel_per_second(m: &EngineModule, throttle: f32) -> f32 {
     let rate = lerp(m.idle_fuel_per_sec, m.max_fuel_per_sec, throttle.abs());
