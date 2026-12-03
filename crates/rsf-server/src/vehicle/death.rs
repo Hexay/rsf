@@ -4,16 +4,13 @@
 //! fireballs.
 
 use bevy_ecs::prelude::*;
-use rsf_net::{DestroyMode, Effect};
+use rsf_net::DestroyMode;
 use rsf_physics::Vec3 as PVec3;
-use rsf_proto::generated::global::EffectData;
 use serde::Deserialize;
 
-use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, Networkable, Transform, kill};
 use crate::gather::pins::SpawnPins;
-use crate::net::{Outbox, SendInfo, encode};
-use crate::truth::{Prefabs, StringPool};
+use crate::truth::Prefabs;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct DeathPin {
@@ -84,7 +81,7 @@ pub(crate) fn on_died(world: &mut World, e: Entity) {
     if info.is("BaseHelicopter") {
         let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
         if let Some(fx) = info.fields.vehicle.as_ref().and_then(|v| v.explosion_effect.clone()) {
-            broadcast_effect(world, &fx, pos);
+            crate::weapons::effects::run_broadcast(world, &fx, pos, rsf_physics::v3(0.0, 1.0, 0.0));
         }
         create_gibs(world, e);
         let safe = crate::world::safe_zone_trigger::in_safe_zone(world, e);
@@ -118,20 +115,6 @@ fn create_gibs(world: &mut World, e: Entity) {
         ),
     };
     crate::events::heli::wreck::create_gibs_from(world, &gib_path, &gibs, pos, rot, vel * 0.25);
-}
-
-/// `Effect.server.Run(…, broadcast: true)`: to every connection.
-fn broadcast_effect(world: &mut World, path: &str, pos: PVec3) {
-    let id = world.resource::<StringPool>().get(path);
-    if id == 0 {
-        return;
-    }
-    let v = |x: f32, y: f32, z: f32| rsf_proto::generated::unityengine::Vector3 { x, y, z };
-    let fx = EffectData { pooledstringid: id, origin: v(pos.x, pos.y, pos.z), normal: v(0.0, 1.0, 0.0), ..Default::default() };
-    let conns: Vec<_> = world.query::<&Player>().iter(world).filter_map(|p| p.owner).collect();
-    if let Some(data) = encode(&Effect(fx)) {
-        world.resource_mut::<Outbox>().broadcast(conns, &data, SendInfo::RELIABLE);
-    }
 }
 
 /// One of the death's fireballs: the recorded one nearest the centre (its rest and lifetime),

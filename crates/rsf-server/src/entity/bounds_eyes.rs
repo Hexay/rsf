@@ -27,7 +27,7 @@ pub fn eye_position_for_player(world: &World, this: Entity, player: Entity, _loo
     if world.get::<crate::vehicle::mount::Mounted>(player).is_none_or(|m| m.seat != this) {
         return PVec3::ZERO;
     }
-    let eye = world.get::<Networkable>(this).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)?.components.mount.as_ref()?.eye);
+    let eye = world.get::<Networkable>(this).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)?.components.mount.as_ref()?.eye.map(|e| e.0));
     let (pos, rot) = world_frame(world, this);
     eye.map_or(pos, |e| pos + rot.rotate(e))
 }

@@ -9,16 +9,14 @@ use crate::entity::rpc_server::RpcError;
 use crate::entity::held::{Held, owner_item_lose_condition, owner_player};
 use crate::entity::{NetId, NetIndex, Transform};
 
-/// `audioPos`'s local position in CardReader.prefab (rsf-assets-scan `--prefab`).
-const AUDIO_POS: Vec3 = v3(0.0, 1.361, 0.12);
 const UP: Vec3 = v3(0.0, 1.0, 0.0);
 
-/// `audioPosition.position`: the reader's `TransformPoint(audioPos)`.
+/// `audioPosition.position`: the reader's `TransformPoint` of the field's root-relative position.
 fn audio_position(world: &World, reader: Entity) -> Vec3 {
-    let Some(t) = world.get::<Transform>(reader) else { return Vec3::ZERO };
+    let (Some(t), Some(local)) = (world.get::<Transform>(reader), ctx::field_point(world, reader, "audioPosition")) else { return Vec3::ZERO };
     let q = crate::math::unity::euler(v3(t.rotation.x, t.rotation.y, t.rotation.z));
     let node = crate::math::unity::transform::local(t.position.into(), q);
-    crate::math::unity::transform::transform_point(&[node], AUDIO_POS)
+    crate::math::unity::transform::transform_point(&[node], local)
 }
 
 /// A reader effect by its prefab field (`accessGrantedEffect`, …) at `audioPosition`; `false`:
