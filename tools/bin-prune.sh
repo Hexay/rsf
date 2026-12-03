@@ -23,7 +23,7 @@ cd "$top" || exit 2
 . tools/rm-out.sh
 argv=$(for p in /proc/[0-9]*/cmdline; do tr '\0' ' ' 2>/dev/null <"$p"; echo; done)
 heads=$(for w in $(ls -d out/merge-wave/2*/ 2>/dev/null | sort -r | head -n "$waves"); do cat "$w/head" 2>/dev/null; echo; done)
-n=0
+n=0 rc=0
 for d in $(for j in out/bin/*/build.json; do [ -f "$j" ] && echo "$(jq -r '.archived // 0' "$j") ${j%/build.json}"; done | sort -rn | cut -d' ' -f2); do
   n=$((n + 1))
   [ "$n" -le "$keep" ] && continue
@@ -34,5 +34,6 @@ for d in $(for j in out/bin/*/build.json; do [ -f "$j" ] && echo "$(jq -r '.arch
   fi
   if [ -n "$why" ]; then echo "kept $k: $why"; continue; fi
   echo "prune $k"
-  [ -n "$dry" ] || rm_out "$d" $([ -e "$d.build.txt" ] && echo "$d.build.txt")
+  [ -n "$dry" ] || rm_out "$d" $([ -e "$d.build.txt" ] && echo "$d.build.txt") || rc=$?
 done
+exit $rc

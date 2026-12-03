@@ -16,6 +16,10 @@ check() { # check <case> <want rc> <cmd…>
   out=$("$@" 2>&1); rc=$?
   if [ "$rc" = "$want" ]; then echo "ok   $name"; else echo "FAIL $name: rc $rc want $want: ${out:0:200}"; bad=1; fi
 }
+# a script run directly needs its mode bit in git (bin-archive.sh at 100644 skipped every wave's archive): a shebang
+# means 100755; sourced libs have none
+noexec() { git -C "$wt" ls-files -s 'tools/*.sh' | while read -r m _ _ f; do [ "$m" = 100755 ] || [ "$(head -c2 "$wt/$f")" != '#!' ] || echo "$f"; done | grep . && return 1; return 0; }
+check "tools: every tools/**/*.sh with a shebang is 100755 in git" 0 noexec
 g() { git -C "$d" "$@"; }
 commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
 
@@ -186,7 +190,17 @@ check "bin-prune: oldest unreferenced go, newest --keep stay" 0 test "$(ls "$d/o
 check "bin-prune: kept a wave head, a process's argv, a hardlink; past --waves not" 0 test \
   "$(grep -c '^kept c11: a head\|^kept c12: named\|^kept c13: hardlinked' "$d/bp.txt")$(grep -c '^prune c1[04]$' "$d/bp.txt")" = 32
 check "bin-prune: deletes logged by rm-out.sh" 0 grep -q "out/bin/c14 " "$d/out/.deletes.log"
-rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13"
+# bin-archive: its exit says whether out/bin/<commit> exists; a failing prune is not swallowed (merge-wave stops on it)
+cp "$wt/tools/bin-archive.sh" "$d/tools/"
+printf '#!/bin/sh\necho "{\\"commit\\":\\"c99\\",\\"dirty\\":$DIRTY}"\n' >"$d/rep" && chmod +x "$d/rep"
+ba() { (cd "$d" && DIRTY=${1:-false} tools/bin-archive.sh rep); }
+check "bin-archive: a dirty build is not archived (2)" 2 ba true
+check "bin-archive: a clean build is archived (0)" 0 ba
+check "bin-archive: ... as out/bin/<commit>/replay" 0 test -x "$d/out/bin/c99/replay"
+mv "$d/tools/bin-prune.sh" "$d/bin-prune.sh" && printf '#!/bin/sh\nexit 1\n' >"$d/tools/bin-prune.sh" && chmod +x "$d/tools/bin-prune.sh"
+check "bin-archive: a failing prune exits 3" 3 ba
+mv "$d/bin-prune.sh" "$d/tools/bin-prune.sh"
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13" "$d/rep"
 
 # ab-bytes run-dir policy: stub replays; entry s same, x DIFF (B's ours differs), e ERROR on B
 cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$d/tools/"
