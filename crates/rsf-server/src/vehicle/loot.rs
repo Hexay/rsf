@@ -253,7 +253,12 @@ pub(super) fn storage_among(world: &World, want: &str, vehicle: Entity, kids: &[
 
 /// The fuel storage child's net id, read-only (a save's): a scan of the entities parented to it.
 pub fn fuel_storage_id(world: &World, vehicle: Entity) -> Option<u64> {
-    let want = storage_prefab(world.resource::<Prefabs>().get(world.get::<Networkable>(vehicle)?.prefab_id)?, "fuelStoragePrefab")?;
+    storage_id(world, vehicle, "fuelStoragePrefab")
+}
+
+/// The net id of the vehicle's child spawned from `field`'s prefab, read-only (as [`fuel_storage_id`]).
+pub fn storage_id(world: &World, vehicle: Entity, field: &str) -> Option<u64> {
+    let want = storage_prefab(world.resource::<Prefabs>().get(world.get::<Networkable>(vehicle)?.prefab_id)?, field)?;
     let mut q = world.try_query::<(Entity, &Networkable)>()?;
     q.iter(world)
         .find(|(e, n)| *e != vehicle && is_prefab(world, &want, n.prefab_id) && crate::children::parent_of(world, *e) == Some(vehicle))

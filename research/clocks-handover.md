@@ -22,7 +22,9 @@ wrong clock domain.
 `get_time`, `get_timeAsDouble`, `get_fixedTime`, `TimeSince::*`, `RealTimeSince::*`,
 `RealTimeUntil::*`, …) → `out/clocks/xref-*.txt`; crossed with `/// port:` tags →
 `out/clocks/sweep.tsv` (method, vanilla domains, our file:line, clocks named in the body). The
-scratch scripts (xref.sh, sweep.py, helpers.py) were in the session scratchpad.
+scratch scripts (xref.sh, sweep.py, helpers.py) were in the session scratchpad. The snapshot is
+stale (renamed `sweep-STALE-2026-12-01.tsv`); its "clocks named" column predates later fixes and
+misses clocks read through helpers (`attack_time`, `host.now`): re-run the xref before trusting it.
 
 ## Sites fixed
 
@@ -59,8 +61,12 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   (docs/server/NPCS.md § Player world check): add the call/field on both sides, re-capture.
 - Antihack: `TriggeredNoclip`/`TriggeredMovementAntiHack` (TODO(exact) in place) and the
   violation stamps fed from `SimTime` (entity/antihack.rs) — rsf-antihack owns the clock.
-- `Time.time` reads still on `SimTime` (sweep.tsv rows `T … []` whose file names `SimTime`): stall,
-  Bradley scientists, the rest of the ~20 files. player:world found the reload clock
+- `Time.time` reads on `SimTime`: closed (2026-12-03). Under lockstep `SimTime` differs from
+  `start::time` by a constant, so a timer set and compared on one clock is exact; only a mix of
+  clocks, or a value saved/sent/dumped, can diverge. The 24 rsf-server files that read `SimTime`
+  beside `start::time`/realtime were read site by site: each timer is set and compared on one
+  clock, or converts through the pins' clock on purpose (replay pins); none mixes. The Dec 1 list's
+  other sites were already on `start::time` or vanilla's recorded clock. player:world found the reload clock
   (`unscaledTime`, now `sim::unscaled_time`); attack cooldown, `sleepStartTime`, `lastFallTime`
   and `lastWoundedStartTime` match vanilla there.
 - Recorded loot countdowns (`start_recorded`, `resume_recorded`) compare vanilla's recorded

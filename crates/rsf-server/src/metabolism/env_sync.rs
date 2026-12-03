@@ -16,11 +16,13 @@ fn is_env_sync(world: &World, e: Entity) -> bool {
         .is_some_and(|p| p.is("EnvSync"))
 }
 
-/// port: EnvSync.ServerInit — `InvokeRepeating(UpdateNetwork, 5, 5)`.
+/// port: EnvSync.ServerInit — `InvokeRepeating(UpdateNetwork, 5, 5)`. A loaded window's first due
+/// is the save's: vanilla's has run since its boot, not the load.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if is_env_sync(world, e) {
-        invoke_lockstep::invoke_repeating(world, e, Invoke::EnvSyncUpdateNetwork, PERIOD, PERIOD);
+        let delay = invoke_lockstep::saved_delay(world, e, UPDATE_NETWORK).unwrap_or(PERIOD);
+        invoke_lockstep::invoke_repeating(world, e, Invoke::EnvSyncUpdateNetwork, delay, PERIOD);
     }
 }
 

@@ -89,7 +89,7 @@ namespace Rsf.Tap
                 var car = v as ModularCar;
                 var steer = car != null ? car.GetSteerInput() : F(v, "_steer") is float st ? st : 0f;
                 Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}"
-                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is RidableHorse rh ? ScenarioHorse.State(rh) : v is Kayak ky ? KayakState(ky) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : v is BatteringRam br ? Ram(br) : v is Bike bk && bk.CanSprint ? $"k={B(bk.SprintPercentRemaining)}:{B(fs.GetFuelFraction())}" : Engines(car))}");
+                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is RidableHorse rh ? ScenarioHorse.State(rh) : v is Kayak ky ? KayakState(ky) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : v is BatteringRam br ? Ram(br) : v is Bike bk && bk.CanSprint ? $"k={B(bk.SprintPercentRemaining)}:{B(fs.GetFuelFraction())}" : Engines(car))}{(v is MotorRowboat mb ? " " + MotorBoat(mb, fs) : "")}");
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");
@@ -142,6 +142,13 @@ namespace Rsf.Tap
             var rider = d.GetMounted();
             return $"DiverPropulsionVehicle {(int)d.flags} {fs.GetFuelAmount()} {B(pending)} {B(next)} {cached} {B(d.ThrottleInput)} {B(0f)} {B(d.health)} {(rider == null ? 0 : rider.net.ID.Value)}"
                 + $" {B(0f)} {B(d.SteerInput)} d={B(d.UpDownInput)}:{B(since)}";
+        }
+
+        /// `mb=storageid:fuelStorageID` (MotorRowboat.Save's), each as an offset from the boat's net id; `-` unset.
+        private static string MotorBoat(MotorRowboat b, IFuelSystem fs)
+        {
+            string Off(NetworkableId id) => id.Value == 0 ? "-" : ((long)id.Value - (long)b.net.ID.Value).ToString();
+            return $"mb={Off(b.storageUnitInstance.uid)}:{Off(fs.GetInstanceID())}";
         }
 
         /// `b=steering:gasPedal:lastHadDriverTime:targetGasPedal` (absent fields 0).
