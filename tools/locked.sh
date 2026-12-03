@@ -33,15 +33,16 @@
 # Every call refreshes the 5-min top-level census of out/ (tools/out-census.sh).
 # build/heavy/gate first run tools/disk-guard.sh 15 (prune under 15 GB free; exit 73 under 10 GB, RSF_DISK_OK=1 overrides).
 # Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
-# Queue order, every lock: merge waves (LOCK_PRIO=1), then gate's small class, then everything else; FIFO
-# within a class. Small = a gate hold of 1-12 entries (tools/lock-class.sh): LOCK_ENTRIES=<n> declares it, or
-# it is read off an ab-bytes.sh / `replay regress run|pin` command line, so wrappers need nothing;
-# LOCK_CLASS=small refuses a missing or larger count, LOCK_CLASS=full opts out. Aging: a non-small waiting
-# over LOCK_AGE_S (default 3600) ranks with the smalls by request time, so later smalls can't pass it (60 min
+# Queue order, every lock: merge waves (LOCK_PRIO=1), then gate's small and med classes, then everything else; FIFO
+# within a class. Small = a gate hold of 1-12 entries, med 13-100 (tools/lock-class.sh; med: 13-71-entry targeted
+# A/Bs waited 5769 s mean behind full ones, 2026-12-03): LOCK_ENTRIES=<n> declares it, or it is read off an
+# ab-bytes.sh / `replay regress run|pin` / `task regress --` command line, so wrappers need nothing;
+# LOCK_CLASS=small refuses a missing or larger count, LOCK_CLASS=full opts out. Aging: a full waiting
+# over LOCK_AGE_S (default 3600) ranks with small/med by request time, so later ones can't pass it (60 min
 # kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full delay stayed
 # +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
 # Small lane: gate has a second slot, out/regress/.gate-small.lock, for small ab-bytes.sh/det-twice.sh/`replay regress
-# run|pin` holds only (not waves, full holds or other small commands), at most 3 replays (LOCK_GATE_JMAX=3, a
+# run|pin`/`task regress --` holds only (not waves, med or full holds, or other small commands), at most 3 replays (LOCK_GATE_JMAX=3, a
 # regress run's -j capped: tools/lock-class.sh lane2_cmd; logged `[lane2]`). Small
 # holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md).
 # Remote lane: gate's out/regress/.gate-remote.lock runs a full ab-bytes.sh hold on buildbox (tools/remote-gate.sh)
@@ -197,15 +198,16 @@ t0=$(date +%s)
 # out/.locks.log: a `got` line when the slot is taken (`got <name> <t0> locker=<this pid> <got> flock=<pid> pid=<cmd pid>
 # <tree> <cmd>`: an unlogged holder, 2026-11-27's pid 1285734, stays nameable), then one line per finished hold
 # (`<name> <t0> <got> <end> rc=N <tree> <cmd>`): requested, acquired, released (epoch s); or, never acquired,
-# `left <name> <t0> <end> waited=<s> <tree> <cmd>`. A small gate hold's <cmd> starts `[small <n>] `.
+# `left <name> <t0> <end> waited=<s> <tree> <cmd>`. A gate hold's <cmd> starts with its class: `[small|med|full <n>] `,
+# `[full] ` (count unknown or the whole set) or `[wave] `.
 ll=$base/out/.locks.log
 tree=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")
 # Ticket queue instead of one blocking flock per slot: a blocking flock waits on the slot it picked
-# even after another frees. Ticket = <class>.<ns>.<pid> (0 wave, 1 small, 2 rest); dead pids' tickets are dropped.
+# even after another frees. Ticket = <class>.<ns>.<pid> (0 wave, 1 small or med, 2 rest); dead pids' tickets are dropped.
 cls=full ctag=
 if [ "$name" = gate ]; then
   . "$root/tools/lock-class.sh" && cls=$(gate_class "$@") || exit 2
-  [ "${cls%% *}" = small ] && ctag="[$cls] "
+  ctag="[$cls] "
   # a wrapped ab-bytes.sh refuses its binaries now, not after the queue (2026-12-02: an lto=off B waited 1 h first)
   bare "$@"
   case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh)
@@ -217,10 +219,10 @@ if [ "$name" = gate ]; then
 fi
 unset LOCK_CLASS LOCK_ENTRIES
 prio=2
-[ -n "$ctag" ] && prio=1
-[ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=
+case ${cls%% *} in small | med) prio=1 ;; esac
+[ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
-[ $prio = 1 ] && small_lane "$@" && lane2=${xlocks[0]:-}
+[ $prio = 1 ] && [ "${cls%% *}" = small ] && small_lane "$@" && lane2=${xlocks[0]:-}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
   touch "${rall[0]}" || exit 2

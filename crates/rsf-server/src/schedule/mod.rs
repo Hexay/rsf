@@ -189,6 +189,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::entity::server_fall::update,
                 crate::events::bradley::late_update,
                 crate::entity::invoke_tick::late_update_handlers,
+                crate::vehicle::ram_attack::late_update,
                 crate::npc::brain::attach_spawned,
                 crate::io::late_update,
                 // vanilla's det-spawns: junk piles' resumes come before SpawnGroupTick's
