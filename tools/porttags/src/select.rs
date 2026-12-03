@@ -19,6 +19,19 @@ const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
 const TOOLS_ONLY: &[&str] = &[crate::pins::MAP, "data/systems.toml", crate::census::UNOBSERVABLE];
 /// data/ paths no replay opens (its header has the proof); also left out of the regress cache key.
 pub const REPLAY_UNREAD: &str = "data/replay-unread.txt";
+/// Linked files that may name a [`REPLAY_UNREAD`] path: only other subcommands reach them, never a
+/// regress child (strace: research/speed/gate-throughput.md § Unread data). Read by tests::replay_unread_data_unnamed.
+#[cfg(test)]
+pub const UNREAD_NAMERS: &[(&str, &str)] = &[
+    ("crates/rsf-vectors/src/cli.rs", "`replay vectors` and the vectors bin"),
+    ("crates/rsf-server/src/vector/statics.rs", "the vector harness (`replay vectors`)"),
+    ("tools/replay/src/probes_gen.rs", "`replay probes-gen`"),
+    ("tools/replay/src/probes_vectors.rs", "`replay probes-gen --vectors`"),
+    ("tools/fidelity/src/cli/compare.rs", "a module of fidelity's main.rs, not its lib"),
+    ("tools/fidelity/src/cli/passes.rs", "a module of fidelity's main.rs, not its lib"),
+    ("tools/fidelity/src/cli/settings.rs", "a module of fidelity's main.rs, not its lib"),
+    ("tools/fidelity/src/cli/statediff.rs", "a module of fidelity's main.rs, not its lib"),
+];
 /// Library code of linked crates that regress replays never run (guard: tests::bot_driver_unreached).
 pub const UNREACHED: &[&str] = &["crates/rsf-client/src/bot/"];
 
@@ -37,7 +50,7 @@ struct Sel {
 }
 
 impl Sel {
-    /// The feature that leaves `path` out of the gate's replay build (`gated.rs`).
+    /// Why the gate's replay build leaves `path` out, if it does (`gated.rs`).
     fn gated_off(&mut self, closure: &[String], path: &str) -> Result<Option<String>, String> {
         if self.off.is_none() {
             self.off = Some(crate::gated::off_modules(closure)?);
@@ -170,7 +183,7 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
         && closure.iter().any(|d| path.starts_with(d.as_str()))
         && let Some(f) = sel.gated_off(closure, path)?
     {
-        sel.why.push(format!("{path}: feature {f} is off in the replay build"));
+        sel.why.push(format!("{path}: not in the replay build ({f})"));
         return Ok(());
     }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {

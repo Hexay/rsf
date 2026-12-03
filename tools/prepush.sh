@@ -14,7 +14,7 @@ check_trailers() {
   local range=$1 bad=0 n
   n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
   [ "$n" = 0 ] || { echo "trailers FAIL: $n Claude-Session/Co-Authored-By line(s)"; bad=1; }
-  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add):')
+  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add|AB-Entries):')
   local method='[A-Za-z0-9_`<>,.+]+\.[A-Za-z0-9_`<>+]+' hint='(\([^:()]*\))?'
   local retire='^Regress-Retire: ([^:[:space:]]+): replaced by ([^:[:space:]]+)( .*)?$'
   while IFS= read -r l; do
@@ -24,6 +24,9 @@ check_trailers() {
       Regress-Retire:*) [[ $l =~ $retire ]] ;;
       Vector-Skip:*) [[ $l =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
       Pin-Add:*) [[ $l =~ ^Pin-Add:\ $method:\ .+ ]] ;;
+      # as ab-bytes prints it; tools/wave-declared.sh reads the list after `changed:`
+      AB-Entries:*) [[ $l =~ ^AB-Entries:\ [0-9]+\ selected,\ ([0-9]+)\ changed:\ ?([^[:space:]]*)$ ]] &&
+        [ "${BASH_REMATCH[1]}" = "$(tr ',' '\n' <<<"${BASH_REMATCH[2]}" | grep -c .)" ] ;;
       *) true ;;
     esac && continue
     # A pushed commit can't be reworded: a malformed line is only a warning once a well-formed one for the same key follows.
@@ -32,7 +35,7 @@ check_trailers() {
     if grep -qE "^$key: ${name//./\\.}$want" <<<"$lines"; then
       echo "trailers warning (superseded): ${l:0:120}"
     else
-      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'): ${l:0:120}"; bad=1
+      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; AB-Entries: ab-bytes' trailer line): ${l:0:120}"; bad=1
     fi
   done <<<"$lines"
   # Regress-Retire: the branch deletes the entry's toml and its twin's toml exists at the tip.
@@ -46,6 +49,9 @@ check_trailers() {
     fi
     git -C "$root" cat-file -e "$tip:$t/$twin.toml" 2>/dev/null || { echo "trailers FAIL: Regress-Retire $old: twin $t/$twin.toml missing"; bad=1; }
   done <<<"$lines"
+  # TODO: a FAIL once FIX-AGENT-BRIEF.md § Before pushing asks for AB-Entries (the wave reads it: tools/wave-declared.sh)
+  git -C "$root" log --format=%B "$range" | grep -qE '^(AB-Entries|AB-Skip):' ||
+    (cd "$root" && tools/docs-only.sh "$mb" "$tip" >/dev/null 2>&1) || echo "trailers warning: no AB-Entries or AB-Skip line; the wave counts every entry as declared"
   [ $bad = 0 ] && echo "trailers ok"
   return $bad
 }
