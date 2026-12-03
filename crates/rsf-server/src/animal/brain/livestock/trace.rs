@@ -56,6 +56,12 @@ impl Trace {
         self.line(serde_json::json!({"src": "arrived", "ent": id, "tt": tt as f32, "pos": pos}));
     }
 
+    /// The agent after a tick that moved it (`ls.h.agent_tick`).
+    pub fn pose(&mut self, id: u64, g: &rsf_ai::agent::Agent, dt: f32, tt: f64) {
+        self.line(serde_json::json!({"src": "pose", "ent": id, "tt": tt as f32, "dt": dt, "pos": g.position, "rot": g.rotation,
+            "speed": g.speed, "desired": g.desired, "vel": g.velocity, "next": g.next}));
+    }
+
     pub fn target(&mut self, id: u64, target: Option<u64>, tt: f64) {
         self.line(serde_json::json!({"src": "target", "ent": id, "tt": tt as f32, "target": target}));
     }

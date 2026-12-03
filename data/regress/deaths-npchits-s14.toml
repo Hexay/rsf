@@ -23,11 +23,11 @@ console = false
 "window.sav" = "e4511068fd6acfb0cb889d501c2257d76c737f8b248b49d3afd056e309022beb"
 
 [expect]
-max_differ = 51
+max_differ = 47
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 1678
-max_state_diffs = 56
+max_state_diffs = 52
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -38,7 +38,6 @@ absent = [
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect damage @ -: -",
-    "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -59,6 +58,14 @@ absent = [
     "rpc doimmediatedemolish missing effect damage @ paddlingpool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    'ConsoleCommand extra spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect damage @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc cl_playadditivemontage @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    'ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc doplace missing effect damage @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -68,10 +75,10 @@ causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
-    'ConsoleCommand extra spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "ConsoleCommand missing destroy bear @ -: -",
     "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -80,16 +87,13 @@ causes = [
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect damage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc cl_playadditivemontage @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn birch_big_tundra @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "ConsoleCommand missing spawn building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn cactus-3 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doimmediatedemolish missing destroy paddlingpool.deployed @ paddlingpool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace extra destroy cow @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
@@ -98,7 +102,6 @@ causes = [
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
     'rpc doplace missing destroy wolf2 @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc doplace missing effect damage @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     'rpc doplace missing effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc doplace missing rpc cl_playadditivemontage @ building_planner.entity: -",
@@ -110,4 +113,5 @@ causes = [
 accepted = [
     "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: cause back: ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     """differ 32 -> 51: player 22664's 17.933 group invoke now fires in the frame of its last mortar rider-sync move, after it, so no reschedule and the 22.94 switch slips to 25.45; in base a further sync move landed one frame after the fire. Same phase mechanism as cluster 1 (ours' frames 0.7 ms earlier against the packets, no persistent grid) [fix-gatherfarm34-pin] — let through: differ 51>32; cause back: ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra spawn building_planner.entity @ -: -; cause back: ConsoleCommand extra spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal")); cause back: ConsoleCommand missing destroy bear @ -: -; cause back: ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: player hurt: # type # health # [player #]; cause back: ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]; cause back: ConsoleCommand missing spawn birch_big_tundra @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road")); cause back: rpc doimmediatedemolish missing destroy paddlingpool.deployed @ paddlingpool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc doplace missing destroy @ building_planner.entity: -; cause back: rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain")); cause back: rpc doplace missing destroy wolf2 @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: rpc doplace missing effect frame_place @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel")); cause back: rpc doplace missing rpc cl_playadditivemontage @ building_planner.entity: -; cause back: rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))""",
+    "relabel of action 59's missing cl_playadditivemontage (cactus hurt moves the nearest validate line to too_far); same divergence as base [fix-queue8] — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]

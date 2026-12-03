@@ -8,6 +8,7 @@ pub mod attribute_port;
 pub mod env_convars_port;
 pub mod climate;
 pub mod consume;
+pub mod env_sync;
 pub mod environment;
 pub mod medical;
 pub mod offline;

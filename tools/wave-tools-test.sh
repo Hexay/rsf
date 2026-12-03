@@ -268,6 +268,11 @@ git clone -q --bare "$p" "$p.git" && gp remote add origin "$p.git" && gp fetch -
 echo 'pub fn g() {}' >>"$p/crates/rsf-unity/src/lib.rs"; echo 'pub fn g() {}' >>"$p/crates/rsf-farm/src/lib.rs"
 gp add -A && gp commit -q -m two
 check "prepush: a code push without AB-Entries or AB-Skip fails" 1 bash -c "cd '$p' && CARGO_NET_OFFLINE=true tools/prepush.sh --dry"
+{ printf 'two\n\n'; yes 'a long merge message line, past the 64 KB pipe buffer' | head -n 4000; } >"$p.msg"
+gp commit -q --amend -F "$p.msg"
+gp commit -q --allow-empty -m $'skip\n\nAB-Skip: toy'
+check "prepush: a trailer on the tip of a >64 KB log passes (no SIGPIPE under pipefail)" 0 bash -c "cd '$p' && for i in 1 2 3 4 5; do CARGO_NET_OFFLINE=true tools/prepush.sh --dry >/dev/null 2>&1 || exit 1; done"
+gp reset -q --hard HEAD~1
 gp commit -q --amend -m $'two\n\nAB-Skip: toy'
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
 check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
