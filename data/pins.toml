@@ -103,9 +103,11 @@
 "clock_ticks.vehicle_decay" = ["ModularCar.DecayTick", "BaseSiegeWeapon.DecayTick", "HotAirBalloon.DecayTick"]
 "clock_ticks.demolish_stop" = ["DecayEntity.StopBeingDemolishable"]
 "clock_ticks.rotate_stop" = ["BuildingBlock.StopBeingRotatable"]
-# herd_state `other` = the herd senses' target for a pinned attack's ported DoDamage (livestock/kick.rs: Headbutt's
-# visibility test assumed passed; ShovingAttack's hitAngle test unported, 180 in every 26139947 prefab)
-"clock_ticks.herd_state" = ["FSMComponent.SetState", "SenseComponent.FindTarget"]
+"clock_ticks.herd_state" = ["FSMComponent.SetState"]
+# herd_blow: a livestock attack's DoDamage input, the herd senses' target and a puppet victim's server pose; ours' port
+# decides the hit (livestock/kick.rs: Headbutt's visibility test assumed passed; ShovingAttack's hitAngle test
+# unported, 180 in every 26139947 prefab)
+"clock_ticks.herd_blow" = ["SenseComponent.FindTarget"]
 "clock_ticks.herd_flag" = ["LivestockAnimal.SetGrazing", "LivestockAnimal.SetDrinking", "LivestockAnimal.SetSleeping",
   "LivestockAnimal.SetMating", "LivestockAnimal.SetResting", "LivestockAnimal.SetFrisky", "LivestockAnimal.SetLyingIn"]
 "clock_ticks.gen2_state" = ["FSMComponent.SetState"]

@@ -276,7 +276,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         crate::livestock::herd::enter_state(world, id, &tick);
         crate::livestock::kick::on_state(world, &mut c.kicks, id, &tick, at);
     }
-    crate::livestock::kick::land_due(world, &mut c.kicks, now.game);
+    crate::livestock::kick::land_due(world, &mut c.kicks, &mut c.herd_blow, now.game);
     for (_, id, tick) in due(&mut c.herd_flag, now) {
         crate::livestock::herd::set_flag(world, id, &tick);
     }

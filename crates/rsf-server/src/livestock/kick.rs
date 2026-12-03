@@ -1,9 +1,11 @@
 //! A pinned livestock attack landing in ours' world: a `herd_state` entry into a
-//! `State_ShovingAttack` (`Kick`, `KickBehind`) or `State_AttackWithTracking` (`Headbutt`) runs its
-//! `DoDamage` delay + `AI.defaultInterpolationDelay` later, against ours' poses; the next entry
-//! cancels it (`OnStateExit`'s `CancelInvoke`).
+//! `State_ShovingAttack` (`Kick`, `KickBehind`) or `State_AttackWithTracking` (`Headbutt`) schedules
+//! its `DoDamage` delay + `AI.defaultInterpolationDelay` later; the next entry cancels it
+//! (`OnStateExit`'s `CancelInvoke`). It lands once vanilla's `herd_blow` record for it is due too:
+//! the herd's senses aren't run, so that record gives `FindTarget`'s target and, for a puppet victim
+//! (its pose is the client-seen track), the victim's server pose; ours' port decides hit or miss.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use bevy_ecs::prelude::*;
 use serde_json::Value;
@@ -42,10 +44,9 @@ pub struct Kicks {
 
 #[derive(Debug, Clone)]
 struct Pending {
+    entered: f32,
     at: f32,
     owner: u64,
-    /// The entry's senses target (`herd_state` `other`, captures since fix-gen2fsm5).
-    target: u64,
     blow: Blow,
 }
 
@@ -83,47 +84,61 @@ pub fn on_state(world: &World, k: &mut Kicks, id: u64, tick: &Tick, at: f32) {
     let truth = world.resource::<crate::config::ServerConfig>().truth.join(rsf_ai::motion_curves::FILE);
     k.due.retain(|p| p.owner != id);
     let blows = k.blows.get_or_insert_with(|| std::fs::read_to_string(&truth).map_or_else(|_| HashMap::new(), |t| blows(&t)));
-    // Gotcha: no `other` (captures before fix-gen2fsm5) → no blow; ours' last attacker as the target hit wrong animals (deaths-npchits-s14)
-    let (Some(prefab), Some(state), Some(target)) = (prefab, tick.state.as_deref(), tick.other) else { return };
+    let (Some(prefab), Some(state)) = (prefab, tick.state.as_deref()) else { return };
     if let Some(&blow) = blows.get(&(prefab, state.to_owned())) {
-        k.due.push(Pending { at: at + blow.delay + INTERPOLATION_DELAY, owner: id, target, blow });
+        k.due.push(Pending { entered: at, at: at + blow.delay + INTERPOLATION_DELAY, owner: id, blow });
     }
 }
 
-/// The blows due by game time `now`, in schedule order.
-pub fn land_due(world: &mut World, k: &mut Kicks, now: f32) {
+/// The blows due by game time `now` whose `herd_blow` record is due too; one without a record
+/// waits (captures before fix-gen2fsm5 have none: the next entry cancels it).
+pub fn land_due(world: &mut World, k: &mut Kicks, recorded: &mut HashMap<String, VecDeque<Tick>>, now: f32) {
     if k.due.is_empty() {
         return;
     }
-    let (now_due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut k.due).into_iter().partition(|p| p.at <= now);
-    k.due = later;
-    for p in now_due {
-        let Some(e) = crate::entity::id_pins::pinned_entity(world, p.owner) else { continue };
-        if let Some(t) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(p.target)).copied() {
-            do_damage(world, e, t, &p.blow);
+    let tt = |r: &Tick| r.tt.map_or(f32::NEG_INFINITY, f32::from_bits);
+    for p in std::mem::take(&mut k.due) {
+        let q = recorded.get_mut(&p.owner.to_string());
+        let rec = q.and_then(|q| {
+            while q.front().is_some_and(|r| tt(r) < p.entered) {
+                q.pop_front();
+            }
+            q.front().is_some_and(|r| p.at <= now && tt(r) <= now).then(|| q.pop_front()).flatten()
+        });
+        match rec {
+            Some(r) => land(world, &p, &r),
+            None => k.due.push(p),
         }
     }
 }
 
+fn land(world: &mut World, p: &Pending, r: &Tick) {
+    let (Some(owner), Some(target)) = (crate::entity::id_pins::pinned_entity(world, p.owner), r.other.filter(|&t| t != 0)) else { return };
+    let Some(t) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(target)).copied() else { return };
+    let recorded = r.pos.filter(|_| crate::animal::puppet::is_puppet(world, target)).map(|b| b.map(f32::from_bits));
+    do_damage(world, owner, t, recorded, &p.blow);
+}
+
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM+State_ShovingAttack.DoDamage
 /// port: Rust.Ai.Gen2.State_AttackWithTracking.DoDamage
-/// `target` = `FindTarget`'s: the entry's recorded senses target; a tracking attack's visibility test
-/// passes (the herd's senses are pinned, not run). A player target is skipped: its hit is a pinned bite (docs/server/ANIMALS.md § Pins).
+/// `t` = `FindTarget`'s (`herd_blow` `other`), at `victim_pos` when given (a puppet's server pose),
+/// else ours'. A tracking attack's visibility test passes (the herd's senses are pinned, not run). A
+/// player target is skipped: its hit is a pinned bite (docs/server/ANIMALS.md § Pins).
 #[crate::probe::hit]
-pub fn do_damage(world: &mut World, owner: Entity, t: Entity, b: &Blow) {
+pub fn do_damage(world: &mut World, owner: Entity, t: Entity, victim_pos: Option<[f32; 3]>, b: &Blow) {
     if world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_none() {
         return;
     }
-    let (Some(me), Some(at)) = (world.get::<Transform>(owner).map(|x| x.position), world.get::<Transform>(t).map(|x| x.position)) else { return };
-    let (me3, at3) = ([me.x, me.y, me.z], [at.x, at.y, at.z]);
+    let ours = |w: &World, e: Entity| w.get::<Transform>(e).map(|x| [x.position.x, x.position.y, x.position.z]);
+    let (Some(me), Some(at)) = (ours(world, owner), victim_pos.or_else(|| ours(world, t))) else { return };
     let hits = match b.reach {
-        Reach::Shove { hit_range } => rsf_ai::math::magnitude_xz(rsf_ai::math::sub(at3, me3)) <= hit_range,
-        Reach::Tracking { radius } => rsf_ai::math::distance(me3, at3) < radius,
+        Reach::Shove { hit_range } => rsf_ai::math::magnitude_xz(rsf_ai::math::sub(at, me)) <= hit_range,
+        Reach::Tracking { radius } => rsf_ai::math::distance(me, at) < radius,
     };
     if !hits {
         return;
     }
-    let p = |x: crate::math::Vec3| rsf_physics::v3(x.x, x.y, x.z);
+    let p = |x: [f32; 3]| rsf_physics::v3(x[0], x[1], x[2]);
     let mut info = HitInfo::new_damage(Some(owner), t, b.damage_type, b.damage, p(at), p(me));
     crate::melee::on_attacked(world, t, &mut info);
 }

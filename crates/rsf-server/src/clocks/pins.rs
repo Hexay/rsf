@@ -81,6 +81,9 @@ pub struct ClockPins {
     pub herd_state: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub herd_flag: HashMap<String, VecDeque<Tick>>,
+    /// A livestock attack's `DoDamage` input: the senses' target and its pose then (`livestock::kick`).
+    #[serde(default)]
+    pub herd_blow: HashMap<String, VecDeque<Tick>>,
     /// The pinned livestock attacks scheduled by `herd_state` entries (`livestock::kick`).
     #[serde(skip)]
     pub kicks: crate::livestock::kick::Kicks,
