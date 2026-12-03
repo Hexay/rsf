@@ -17,9 +17,9 @@ check() { # check <case> <want rc> <cmd…>
   if [ "$rc" = "$want" ]; then echo "ok   $name"; else echo "FAIL $name: rc $rc want $want: ${out:0:200}"; bad=1; fi
 }
 # a script run directly needs its mode bit in git (bin-archive.sh at 100644 skipped every wave's archive): a shebang
-# means 100755; sourced libs have none
-noexec() { git -C "$wt" ls-files -s 'tools/*.sh' | while read -r m _ _ f; do [ "$m" = 100755 ] || [ "$(head -c2 "$wt/$f")" != '#!' ] || echo "$f"; done | grep . && return 1; return 0; }
-check "tools: every tools/**/*.sh with a shebang is 100755 in git" 0 noexec
+# means 100755; sourced libs have none. Top level only: a subdir is a crate's, and a mode change there selects it
+noexec() { git -C "$wt" ls-files -s ':(glob)tools/*.sh' | while read -r m _ _ f; do [ "$m" = 100755 ] || [ "$(head -c2 "$wt/$f")" != '#!' ] || echo "$f"; done | grep . && return 1; return 0; }
+check "tools: every tools/*.sh with a shebang is 100755 in git" 0 noexec
 g() { git -C "$d" "$@"; }
 commit() { g add -A && g commit -q -m "$1" && g rev-parse HEAD; }
 
