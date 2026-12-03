@@ -32,18 +32,21 @@ fn pose(world: &World, e: Entity) -> Option<(Vec3, Vec3)> {
 /// `NetworkDirty` set after the fill (ours queues the update itself to the frame's end; one set
 /// before the fill was already invalidated by it).
 /// port: BaseEntity.TransformChanged — a pose change, also by ours' moves that bypass
-/// `transform_changed`; a rewrite of the same pose is no change.
-/// TODO(exact): vanilla waits for the `NetworkPositionTick`'s `hasChanged` (FixedUpdate moves the
-/// body, the frame's snapshots send the cache, the tick invalidates: clocks3-loot-w8 corpse
-/// 35029); waiting here too needs ours' tick on vanilla's invoke phase (34763 ticked a frame
-/// late: stale snapshots), else it loses to this rule.
+/// `transform_changed`; a rewrite of the same pose is no change. A body ours' physics moves on a
+/// position tick (`item_physics::net_position`) waits for that tick, as vanilla's `hasChanged`
+/// does: FixedUpdate moves it, the frame's snapshots still send the cache, the tick invalidates
+/// (antihack3-vineterrain-s32 item_drop 38561: a 1e-6 settle drift, cached resends).
+/// TODO(exact): a pinned track (`item_physics::track`) keeps the pose rule: its poses' frames
+/// and ours' tick phase don't match vanilla's (clocks3-loot-w8 corpse 34763 ticked a frame late).
 #[crate::probe::hit]
 fn moved_or_dirty(world: &World, e: Entity, c: &NetCache) -> bool {
     let queued = world
         .entity(e)
         .get_ref::<super::NetworkDirty>()
         .is_some_and(|d| d.last_changed().is_newer_than(c.2, world.read_change_tick()));
-    queued || pose(world, e) != c.1
+    let ticked = world.get::<crate::item_physics::net_position::PositionTick>(e).is_some()
+        && world.get::<crate::item_physics::track::Track>(e).is_none();
+    queued || (!ticked && pose(world, e) != c.1)
 }
 
 /// Fills `e`'s cache with `bytes` ([`live`]).
