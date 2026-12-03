@@ -116,7 +116,7 @@ pub struct Prefabs {
     pub attributes: std::sync::Arc<super::prefab_attributes::PrefabAttributes>,
     /// fieldposes.json; empty = no file.
     pub field_poses: std::sync::Arc<super::field_poses::FieldPoses>,
-    /// scriptables.json; empty = no file.
+    /// scriptables.json (required by `truth::load`).
     pub scriptables: std::sync::Arc<super::scriptables::Scriptables>,
 }
 

@@ -22,23 +22,26 @@ struct DroneConfig {
 }
 
 /// `None`: the prefab leaves `predictionConfig` null (the travelling vendor, the invisible /
-/// rentable shopkeepers).
+/// rentable shopkeepers). A set reference scriptables.json can't resolve is a truth bug: panics.
 fn config(world: &World, e: Entity) -> Option<DroneConfig> {
     let p = ctx::prefab(world, e)?;
-    let c = p.io.as_ref()?.get("predictionConfig")?.as_str()?;
-    let c = world.resource::<crate::truth::Prefabs>().scriptables.get(c)?;
-    let f = |k: &str| c.get(k).and_then(serde_json::Value::as_f64).map(|x| x as f32);
-    let v = |k: &str| {
-        let o = c.get(k)?;
-        Some(v3(o.get("x")?.as_f64()? as f32, o.get("y")?.as_f64()? as f32, o.get("z")?.as_f64()? as f32))
+    let name = p.io.as_ref()?.get("predictionConfig")?.as_str()?;
+    let parse = || {
+        let c = world.resource::<crate::truth::Prefabs>().scriptables.get(name)?;
+        let f = |k: &str| c.get(k).and_then(serde_json::Value::as_f64).map(|x| x as f32);
+        let v = |k: &str| {
+            let o = c.get(k)?;
+            Some(v3(o.get("x")?.as_f64()? as f32, o.get("y")?.as_f64()? as f32, o.get("z")?.as_f64()? as f32))
+        };
+        Some(DroneConfig {
+            offset: v("vendingMachineOffset")?,
+            max_distance: f("maxDistanceFromVendingMachine")?,
+            half: v("halfExtents")?,
+            test_height: f("testHeight")?,
+            layers: c.get("layerMask")?.as_i64()? as i32,
+        })
     };
-    Some(DroneConfig {
-        offset: v("vendingMachineOffset")?,
-        max_distance: f("maxDistanceFromVendingMachine")?,
-        half: v("halfExtents")?,
-        test_height: f("testHeight")?,
-        layers: c.get("layerMask")?.as_i64()? as i32,
-    })
+    Some(parse().unwrap_or_else(|| panic!("scriptables.json: no readable DeliveryDroneConfig `{name}`")))
 }
 
 /// port: DeliveryDroneConfig.IsVendingMachineAccessible — a box cast `testHeight` straight down
