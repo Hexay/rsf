@@ -178,7 +178,7 @@ case "$1 $2" in
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
   --build-info*) echo "{\"commit\":\"c0$SIDE\",\"dirty\":false}" ;;
-  "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e"; done ;;
+  "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e${RSF_LTO:-}"; done ;;
 esac
 EOF
 printf '#!/usr/bin/env bash\nSIDE=a exec %q "$@"\n' "$d/rep" >"$d/repA"; printf '#!/usr/bin/env bash\nSIDE=b exec %q "$@"\n' "$d/rep" >"$d/repB"
@@ -210,6 +210,10 @@ check "ab-bytes --seed: no gate lock taken" 0 test ! -e "$d/out/regress/.gate.lo
 check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")" = "cached s"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab5" "$d/repA" "$d/repA" x >/dev/null 2>&1)
 check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat "$d/ab5/summary.txt")" = "cached x" -a -f "$d/out/ab-cache/x/kax.ctl"
+# a wave seeds under RSF_LTO=thin (merge-wave.sh's build env); an agent's A/B without it still hits
+(cd "$d" && "$d/repA" regress run y >"$d/seed2.log" && RSF_LTO=thin tools/ab-bytes.sh --seed "$d/repA" "$d/seed2.log" >/dev/null 2>&1)
+(cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab11" "$d/repA" "$d/repB" y >/dev/null 2>&1)
+check "ab-bytes: a seed taken under RSF_LTO hits an A/B without it" 0 test "$(cat "$d/ab11/summary.txt")" = "cached y"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
 check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
