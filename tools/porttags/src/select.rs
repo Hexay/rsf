@@ -42,8 +42,8 @@ struct Sel {
     tags: BTreeSet<String>,
     entries: BTreeSet<String>,
     why: Vec<String>,
-    head: Option<String>,
-    graph: Option<graph::Graph>,
+    /// Per tree (`None` = the worktree): a removed line's users are found in the base tree's graph.
+    graphs: BTreeMap<Option<String>, graph::Graph>,
     /// Some tags are rsf-io device names (`io.rs`).
     io: bool,
     off: Option<Vec<(String, String)>>,
@@ -63,12 +63,13 @@ impl Sel {
         self.all.push(reason);
     }
 
-    /// The port fns a changed non-port fn or item `what` reaches (`graph.rs`); none = everything.
-    fn reach(&mut self, path: &str, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
-        if self.graph.is_none() {
-            self.graph = Some(graph::build(self.head.as_deref())?);
+    /// The port fns a changed non-port fn or item `what` of tree `rev` reaches in that tree (`graph.rs`); none = everything.
+    fn reach(&mut self, path: &str, rev: Option<&str>, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
+        let key = rev.map(str::to_owned);
+        if !self.graphs.contains_key(&key) {
+            self.graphs.insert(key.clone(), graph::build(rev)?);
         }
-        let tags = self.graph.as_ref().map(tags).unwrap_or_default();
+        let tags = self.graphs.get(&key).map(tags).unwrap_or_default();
         if tags.is_empty() {
             self.all(format!("{path}: {what} reaches no port fn"));
         } else {
@@ -82,7 +83,7 @@ impl Sel {
 pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&str>) -> Result<u8, String> {
     let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
     let closure = crate::deps::replay_closure()?;
-    let mut sel = Sel { head: head.map(str::to_owned), ..Sel::default() };
+    let mut sel = Sel::default();
     for c in diff::changes(&mb, head)? {
         if let Some(p) = comments_only(&c, &mb, head) {
             sel.why.push(format!("{p}: comments only"));
@@ -249,7 +250,7 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
     }
     for f in helpers.values() {
         // a method only other crates call (a trait impl handed to rsf-ai, rsf-deploy…) runs where its self type is built
-        sel.reach(path, &format!("fn {}", f.ident), |g| {
+        sel.reach(path, rev, &format!("fn {}", f.ident), |g| {
             let t = g.reach(f, path);
             match &f.owner {
                 Some(o) if t.is_empty() => owner_reach(g, o, path),
@@ -259,21 +260,21 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
     }
     for (i, chain) in &items {
         // a field whose name is too common to resolve (`first`) moves what its struct reaches
-        sel.reach(path, i, |g| chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default())?;
+        sel.reach(path, rev, i, |g| chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default())?;
     }
     if outside {
         let tags: Vec<String> = ff.hit_tags().map(str::to_owned).collect();
         if tags.is_empty() {
             // a use line, impl header or attribute moves only the file's own fns and items
             for f in ff.fns.iter().filter(|f| !ff.inert(f.sig_line)) {
-                sel.reach(path, &format!("outside fns, so fn {}", f.ident), |g| match &f.owner {
+                sel.reach(path, rev, &format!("outside fns, so fn {}", f.ident), |g| match &f.owner {
                     Some(o) => g.reach(f, path).into_iter().chain(owner_reach(g, o, path)).collect(),
                     None => g.reach(f, path),
                 })?;
             }
             for (i, (a, _)) in &ff.items {
                 let chain = ff.items_at(*a);
-                sel.reach(path, &format!("outside fns, so {i}"), |g| {
+                sel.reach(path, rev, &format!("outside fns, so {i}"), |g| {
                     chain.iter().map(|c| g.up(c, path)).find(|t| !t.is_empty()).unwrap_or_default()
                 })?;
             }
