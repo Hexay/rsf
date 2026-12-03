@@ -4,9 +4,10 @@
 //! Parts on layers a dropped item ignores are left out: Unity suppresses those pairs, so they
 //! neither touch nor count towards sleep (research/physx-spike.md § Sleep rule).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::Arc;
 
+use bevy_ecs::entity::{EntityHashMap, EntityHashSet};
 use bevy_ecs::prelude::*;
 use rsf_physics::library::ColliderLibrary;
 use rsf_physics::{Quat, Vec3};
@@ -33,7 +34,7 @@ pub struct Cells {
     library: Arc<ColliderLibrary>,
     /// Cells around bodies: where saved bodies join.
     loaded_cells: HashSet<Cell>,
-    entities: HashMap<Entity, Placed>,
+    entities: EntityHashMap<Placed>,
     /// `sync_entities` has run once (the boot save's colliders exist).
     synced: bool,
     /// Entity prefabs with a part PhysX refused (warned once).
@@ -70,7 +71,7 @@ impl Cells {
                 }
             }
         }
-        Ok(Cells { library, loaded_cells: HashSet::new(), entities: HashMap::new(), synced: false, failed: HashSet::new(), dropped_row: row })
+        Ok(Cells { library, loaded_cells: HashSet::new(), entities: EntityHashMap::default(), synced: false, failed: HashSet::new(), dropped_row: row })
     }
 
     pub fn is_loaded(&self, p: Vec3) -> bool {
@@ -127,55 +128,55 @@ pub fn load_around_bodies(world: &mut World) {
     }
 }
 
-/// Entity → its rank in vanilla's collider creation order: on the first sync (the boot save
-/// loading) `load_order`'s file order; afterwards net id order, a live spawn's net id being its
-/// spawn order. Kills release in net id order too (RigidSim IDs, PHYSICS.md).
-fn spawn_ranks(world: &mut World, first: bool) -> HashMap<Entity, u64> {
-    if first {
-        return crate::vehicle::attached_modules::load_order(world).into_iter().enumerate().map(|(i, e)| (e, i as u64)).collect();
-    }
-    world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (e, n.id.0)).collect()
-}
-
 /// Entity colliders (`EntityColliders`) as statics from spawn to kill, moved with their entities,
-/// in vanilla's creation order. Bodies' own entities are skipped.
+/// in vanilla's creation order: on the first sync (the boot save loading) `load_order`'s file
+/// order, afterwards net id order (a live spawn's net id is its spawn order). Kills release in net
+/// id order too (RigidSim IDs, PHYSICS.md). Bodies' own entities are skipped.
 pub fn sync_entities(world: &mut World) {
     // a sphere body (`ItemBody`: a crate, a fireball) is a Rigidbody in vanilla, never a static
     let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (With<EntityColliders>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
     let mut seen: Vec<(Entity, u32, Vec3, Vec3, u64)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into(), n.id.0)).collect();
-    let (first, any_new) = match world.get_non_send::<Scene>() {
-        Some(s) => (!s.cells.synced, seen.iter().any(|x| !s.cells.entities.contains_key(&x.0))),
-        None => return,
-    };
-    if any_new {
-        let ranks = spawn_ranks(world, first);
-        seen.sort_by_key(|x| (ranks.get(&x.0).copied().unwrap_or(u64::MAX), x.4));
+    let Some(first) = world.get_non_send::<Scene>().map(|s| !s.cells.synced) else { return };
+    if first {
+        let rank: EntityHashMap<usize> = crate::vehicle::attached_modules::load_order(world).into_iter().enumerate().map(|(i, e)| (e, i)).collect();
+        seen.sort_by_key(|x| (rank.get(&x.0).copied().unwrap_or(usize::MAX), x.4));
+    } else {
+        seen.sort_unstable_by_key(|x| (x.4, x.0));
     }
     // a simulated car's hierarchy is its actor's shapes, not statics
     let cars: Vec<Entity> = world.get_non_send::<Scene>().map(|s| s.cars.iter().map(|c| c.e).collect()).unwrap_or_default();
     if !cars.is_empty() {
         seen.retain(|s| crate::vehicle::car_body_live::car_above(world, s.0).is_none_or(|c| !cars.contains(&c)));
     }
-    let mut extra = Vec::with_capacity(seen.len());
-    for s in &mut seen {
-        let (pos, q) = crate::entity::child_colliders::pose(world, s.0);
-        if world.get::<crate::entity::child_colliders::BodyChild>(s.0).is_some() {
-            // a body child's Transform is parent-local: key it by its world pose
-            (s.2, s.3) = (pos, rsf_physics::v3(q.x, q.y, q.z));
+    // (index into seen, world rotation, scale) of each entity new or moved since its placement
+    let mut todo = Vec::new();
+    {
+        let Some(s) = world.get_non_send::<Scene>() else { return };
+        let same = |x: &(Entity, u32, Vec3, Vec3, u64)| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3);
+        for (i, x) in seen.iter_mut().enumerate() {
+            let child = world.get::<crate::entity::child_colliders::BodyChild>(x.0).is_some();
+            if !child && same(x) {
+                continue;
+            }
+            let (pos, q) = crate::entity::child_colliders::pose(world, x.0);
+            if child {
+                // a body child's Transform is parent-local: key it by its world pose
+                (x.2, x.3) = (pos, rsf_physics::v3(q.x, q.y, q.z));
+                if same(x) {
+                    continue;
+                }
+            }
+            todo.push((i, q, crate::entity::bounds::scale_of(world, x.0)));
         }
-        extra.push((q, crate::entity::bounds::scale_of(world, s.0)));
     }
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cells: c, .. } = &mut *s;
     c.synced = true;
-    let mut alive = HashSet::new();
-    for ((e, prefab, pos, rot, uid), (q, scale)) in seen.into_iter().zip(extra) {
-        alive.insert(e);
-        if c.entities.get(&e).is_some_and(|p| p.pos == pos && p.rot == rot) {
-            continue;
-        }
+    for (i, q, scale) in todo {
+        let (e, prefab, pos, rot, uid) = seen[i];
         c.place(px, e, (prefab, pos, rot, uid), (q, scale));
     }
+    let alive: EntityHashSet = seen.iter().map(|x| x.0).collect();
     let mut gone: Vec<(u64, Entity)> = c.entities.iter().filter(|(e, _)| !alive.contains(e)).map(|(e, p)| (p.uid, *e)).collect();
     gone.sort_unstable();
     for (_, e) in gone {
