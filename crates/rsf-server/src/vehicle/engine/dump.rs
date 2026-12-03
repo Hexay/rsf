@@ -74,7 +74,7 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
     let driver = crate::vehicle::driver(world, e).and_then(|p| world.get::<Networkable>(p)).map_or(0, |n| n.id.0);
     // the tap's `GetSpeed` column is a GroundVehicle's: 0 for a horse
     let horse = model.as_ref().is_some_and(|v| v.kind == rsf_vehicle::Kind::Horse);
-    let speed = if horse { 0.0 } else { pinned(world, tag).unwrap_or_else(|| crate::vehicle::hurt::speed(world, e)) };
+    let speed = if horse { 0.0 } else { pinned(world, tag).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(world, e)) };
     let ram = crate::vehicle::prefab(world, e).is_some_and(|p| p.is("BatteringRam"));
     let engines = match model.as_ref().map(|v| (v.kind, v.heli)) {
         _ if ram => crate::vehicle::ram_attack::dump(world, e),
@@ -114,6 +114,10 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
             _ => "-".into(),
         },
     };
+    let engines = match crate::vehicle::boat_load::saved_ids(world, e) {
+        Some(ids) => format!("{engines} {}", motor_boat(world, e, ids)),
+        None => engines,
+    };
     format!(
         "{flags} {amount} {} {} {} {} {} {} {driver} {} {} {engines}",
         b(fs.pending_fuel),
@@ -125,6 +129,14 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
         b(speed),
         b(steer)
     )
+}
+
+/// `mb=storageid:fuelStorageID` (tools/tap ScenarioInput.MotorBoat), each as an offset from the
+/// boat's net id (ids differ between the runs), `-` unset.
+fn motor_boat(world: &World, e: Entity, (unit, fuel): (u64, u64)) -> String {
+    let own = world.get::<Networkable>(e).map_or(0, |n| n.id.0) as i64;
+    let off = |id: u64| if id == 0 { "-".to_owned() } else { (id as i64 - own).to_string() };
+    format!("mb={}:{}", off(unit), off(fuel))
 }
 
 /// `e=` per engine module `IsUsable:accel:top:economy:overall/<storage>/<parts>`.

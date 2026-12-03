@@ -100,6 +100,19 @@ fn tug_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     })
 }
 
+/// port: MotorRowboat.DisableTransferProtection — a driven boat that is on drops its inputs and
+/// restamps `lastHadDriverTime`; the caller runs the base's after.
+/// TODO(exact): no caller (ours has no Nexus transfers); a check needs a transfer-protected boat
+/// (a Nexus arrival) dumped before and after.
+pub fn disable_transfer_protection(env: &mut dyn Env, v: &mut Vehicle) {
+    traced(env, "MotorRowboat.DisableTransferProtection", Some(v.id), &[], |env| {
+        if crate::env::has_driver(env, v.id) && v.flags & ON != 0 {
+            (v.boat.gas_pedal, v.boat.steering) = (0.0, 0.0);
+            v.boat.last_had_driver = env.time();
+        }
+    })
+}
+
 /// The owner's `EngineOn` (virtual).
 fn engine_on(v: &Vehicle) -> bool {
     if v.kind == Kind::Rhib { rhib_engine_on(v) } else { motor_rowboat_engine_on(v) }

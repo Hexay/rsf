@@ -99,6 +99,11 @@ pub fn truth_files() -> Vec<String> {
         "type": "DroppedItemContainer", "typeChain": ["DroppedItemContainer", "BaseCombatEntity",
         "BaseEntity"], "fields": {"ItemBasedDespawn": true}}));
     files[1] = Value::Array(e).to_string();
+    let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
+    comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": BACKPACK, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+        "bounds": {"center": {"x": 0.0, "y": 0.2569186, "z": 0.0}, "extents": {"x": 0.406, "y": 0.303942442, "z": 0.515}},
+        "components": [{"$type": "Rigidbody", "$path": "", "drag": "3f800000", "angularDrag": "40400000", "mass": "3f800000"}]}));
+    files[2] = comps.to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
     items.push(wearable(
         HELMET,

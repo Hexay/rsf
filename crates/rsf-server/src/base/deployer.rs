@@ -196,8 +196,7 @@ fn spawn_child(
     crate::lifecycle::server_init(world, e);
     // Before Spawn, KeyLock.Lock's SendNetworkUpdate reaches nobody.
     world.entity_mut(e).remove::<NetworkDirty>();
-    network::send_network_update_immediate(world, e);
-    crate::children::spawn_for(world, e);
+    crate::children::spawn_with_first_update(world, e, |w| network::send_network_update_immediate(w, e));
     crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     Some(e)
 }

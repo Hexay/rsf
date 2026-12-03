@@ -1,5 +1,5 @@
-//! The `TriggerHurtEx` / `TriggerMovement` records of a host's prefab (`truth::triggers`): their
-//! fields, whether each is on, and its colliders in world space. See [`super::hurt_ex`].
+//! The [`TYPES`] records of a host's prefab (`truth::triggers`): their fields, whether each is on,
+//! and its colliders in world space. See [`super::hurt_ex`].
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, Volume};
@@ -10,7 +10,7 @@ use crate::entity::trigger_frame::trigger_frame;
 use crate::truth::Prefabs;
 use crate::truth::triggers::{Shape, TriggerRecord};
 
-pub(super) const TYPES: [&str; 3] = ["TriggerHurtEx", "TriggerMovement", "TriggerMount"];
+pub(super) const TYPES: [&str; 4] = ["TriggerHurtEx", "TriggerMovement", "TriggerMount", "TriggerLadder"];
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Kind {
@@ -18,6 +18,7 @@ pub enum Kind {
     /// `movementModify.drag` (`GetMovementScale` stays 1: nothing ours calls `SetMovementScale`).
     Movement { drag: f32 },
     Mount,
+    Ladder,
 }
 
 /// One `damageOn*` / `effectOn*` / `hurtTypeOn*` triple.
@@ -55,6 +56,7 @@ pub(super) fn kind(r: &TriggerRecord) -> Kind {
     match r.ty.as_str() {
         "TriggerHurtEx" => Kind::HurtEx { repeat_rate: f(&r.raw, "repeatRate", 0.1) },
         "TriggerMount" => Kind::Mount,
+        "TriggerLadder" => Kind::Ladder,
         _ => Kind::Movement { drag: r.raw.get("movementModify").map_or(0.0, |m| f(m, "drag", 0.0)) },
     }
 }

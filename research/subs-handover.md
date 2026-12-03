@@ -58,6 +58,30 @@
   held items destroyed: the "doimmediatedemolish … destroy pistol_revolver" cause) and the post-death
   `updateditemcontainer(target)` row #181→#186.
 
+## Round 2 (fix-subsorder, fix-childsnap)
+- sja2-firespread-s35's "respawn" Effect is BaseHelicopter.OnDied's explosion (attack-helicopter-explosion,
+  broadcast). Ours sent it to every Player owner in ECS query order (vehicle/death.rs), so the conn order moved
+  with unrelated changes (3,2,1 → 2,3,1 → 1,2,3 on ced4a94cb). Vanilla: GlobalNetworkGroup.subscribers
+  (EffectNetwork.cs:25-31). Now `weapons::effects::run_broadcast` (fix-subsorder 951030e2d).
+- Subscriber order check without probes: GroupEnter/GroupLeave sends follow AddSubscriber/RemoveSubscriber, so
+  the tap rebuilds each group's `subscribers` order (scratchpad subs2/suborder.py `<tap> <ours.jsonl> --perm`
+  | `--at <vt> <ot>` | `<group>`). sja2-firespread-s35 on ced4a94cb: 0 groups with the same members in another order.
+- Deployables with ServerInit children (computerstation, twitch desk, frames): vanilla's child spawns inside
+  the root's ServerInit, groupless (root joins at UpdateNetworkGroup after ServerInit), so its immediate
+  snapshot reaches no one and the root's first snapshot carries simpleUID. `children::spawn_with_first_update`
+  for the SpawnIOEnt types only (ComputerStation incl. twitch desk, ShutterFrame, FlagTogglePhotoFrame).
+  BaseVehicle seats (arcade, card tables, cars, horses, snowmobile) spawn in Spawn after base.Spawn's snapshot
+  (BaseVehicle.cs:820): ServerInit-first for them made combat5-flame-s26 32→35 (arcadeuser), out/subs2/ab3.
+  Full A/B out/subs2/ab5: 48 entries moved, Entities sends 303 closer / 44 farther (entdiff);
+  clocks5-hunt-s1-tt 105→104, gather8-auto-s8 84→83 differ. ElectricOven added (fix-childsnap2,
+  out/subs2/ab8: io-devices-s10 4 sends closer, 0 farther).
+- The IO child's first send a frame late (`time` + no createdThisFrame) is admission timing, not spawn order:
+  over ab5, entries pinning `update_frames_by_user` give 22 identical / 9 `time`-ulps-only first sends; all 35
+  createdThisFrame misses are in entries on the phase grid (`update_phases_by_user`), where ours admits the
+  viewer a frame after vanilla. Scripts: scratchpad subs2/{firstsnap,sendseq,iotally}.py.
+- Car modules (camper/taxi/cockpit) on master differ only in `time` (save-loaded, first send at join): the
+  net cache's fill time, not child order.
+
 ## Push 4–5 (fix-subs5): junkpile NoClip → pin timing
 - Not a collider difference: vanilla's NoClip at junkpile_i 25081 (repro data/repro/junkpile-noclip.txt,
   `rsf.noclipat`) also returns True; ours placed the pile at boot. Window markers without a `uid` (44 entries)
