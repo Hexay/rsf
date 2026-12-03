@@ -170,6 +170,7 @@ case "$1 $2" in
   "regress run") shift 2; while [ "${1#-}" != "$1" ]; do case $1 in -j|--keep) shift 2 ;; *) shift ;; esac; done
     for e in "$@"; do
       r=out/regress/$e/last-t-$$; mkdir -p "$r"; echo log >"$r.log"
+      if [ -n "${REP_TOML:-}" ] && [ ! -f "data/regress/$e.toml" ]; then echo "ERROR   $e   no toml (see $r.log)"; rm -rf "$r"; continue; fi
       if [ "$SIDE$e" = be ]; then echo "ERROR   $e   panicked (see $r.log)"; rm -rf "$r"; continue; fi
       v=o; [ "$SIDE$e" = bx ] && v=o2; echo "$v" >"$r/ours.jsonl"
       case $SIDE$e in al | am) echo '{"site":"f.rs:1"}' ;; bl) echo '{"site":"f.rs:2"}' ;; bm) echo '{"site":"f.rs:9"}' ;; *) false ;; esac >"$r/det-spawns.jsonl" || rm "$r/det-spawns.jsonl"
@@ -218,11 +219,13 @@ check "ab-bytes: a seed taken under RSF_LTO hits an A/B without it" 0 test "$(ca
 check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
 # queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare
 mv "$d/tools/locked.sh" "$d/locked.sh.ra"
-printf '#!/bin/sh\nshift\nrm -f "$GONE"\nexec "$@"\n' >"$d/tools/locked.sh"; chmod +x "$d/tools/locked.sh"
-cp "$d/repA" "$d/qA"; cp "$d/repB" "$d/qB"
-(cd "$d" && GONE=$d/qA AB_CACHE=0 tools/ab-bytes.sh --out "$d/ab10" "$d/qA" "$d/qB" x >/dev/null 2>&1)
-check "ab-bytes: an A deleted while queued still runs (pinned at queue time)" 0 test "$(cat "$d/ab10/summary.txt")" = "DIFF x"
-check "ab-bytes: ... and the pins go with the compare" 0 test ! -e "$d/ab10/bin" -a ! -e "$d/qA"
+printf '#!/bin/sh\nshift\nrm -f $GONE\nexec "$@"\n' >"$d/tools/locked.sh"; chmod +x "$d/tools/locked.sh"
+cp "$d/repA" "$d/qA"; cp "$d/repB" "$d/qB"; touch "$d/data/regress/x.toml"
+# the stub gate also retires x (a master merge while queued); the stub replay errors on an entry without a toml
+(cd "$d" && GONE="$d/qA $d/data/regress/x.toml" REP_TOML=1 AB_CACHE=0 tools/ab-bytes.sh --out "$d/ab10" "$d/qA" "$d/qB" x >/dev/null 2>&1)
+check "ab-bytes: an A deleted and an entry retired while queued still run (pinned at queue time)" 0 test "$(cat "$d/ab10/summary.txt")" = "DIFF x"
+check "ab-bytes: ... and the pins go with the compare" 0 test ! -e "$d/ab10/bin" -a ! -e "$d/ab10/tree" -a ! -e "$d/qA"
+check "ab-bytes: an entry with no toml at queue time is refused (2)" 2 bash -c "cd '$d' && tools/ab-bytes.sh --out '$d/ab12' '$d/repA' '$d/repB' nosuch"
 mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
 check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-bytes: regress non-PASS 2: b FAIL f, b ERROR e (all: .*/ab7/{a,b}.regress.txt)' "$d/ab7/report.txt"

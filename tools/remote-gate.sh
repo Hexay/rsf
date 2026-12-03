@@ -36,7 +36,9 @@ trap 'rm -rf "$tmp"' EXIT
 mb() { awk '/^Total bytes (sent|received)/ {gsub(",", "", $4); s += $4} END {printf "%.0f", s / 1e6}' "$@"; }
 G=rsf-gate T=rsf-gate/tree
 # without RSF_LTO, as ab-bytes.sh keys
-keys() { env -u RSF_LTO "$a" regress key "$@" 2>/dev/null >"$tmp/keys/key_a"; env -u RSF_LTO "$b" regress key "$@" 2>/dev/null >"$tmp/keys/key_b"; }
+keys() { (cd "$src" && env -u RSF_LTO "$a" regress key "$@" 2>/dev/null >"$tmp/keys/key_a"; env -u RSF_LTO "$b" regress key "$@" 2>/dev/null >"$tmp/keys/key_b"); }
+# ab-bytes.sh's queue-time data/ snapshot (AB_TREE), else this checkout's
+src=${AB_TREE:-.}
 bakes=(truth physics building combat climate occlusion ledger nav)
 so=${RSF_RUSTNATIVE:-/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so}
 cached=()
@@ -48,7 +50,7 @@ sync() {
   rs -a --ignore-existing --stats "$a" "$host:$G/bin/$sa/replay" >"$tmp/up" &&
     rs -a --ignore-existing --stats "$b" "$host:$G/bin/$sb/replay" >>"$tmp/up" &&
     rs -a --stats "$so" "$host:$G/native/libRustNative.so" >>"$tmp/up" &&
-    rs -a --delete --stats data/ "$host:$T/data/" >>"$tmp/up" &&
+    rs -a --delete --stats "$src/data/" "$host:$T/data/" >>"$tmp/up" &&
     rs -a --stats tools/ab-bytes.sh tools/rm-out.sh tools/remote-host-lib.sh tools/remote-gate-host.sh "$host:$T/tools/" >>"$tmp/up" &&
     (cd out && rs -a --delete --exclude='*-shm' --exclude='*.lock' --stats "${bakes[@]}" "$host:$T/out/") >>"$tmp/up" &&
     # run dirs (last-*) are the remote's own: excluded, so --delete keeps them
