@@ -470,10 +470,11 @@ absent = [
     "rpc playerattack extra spawn codelockedhackablecrate_ghostship @ player: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "rpc onfeedbackreport extra destroy player @ -: -",
-    "rpc server_requesttrees missing position generic_world @ tree_manager: -",
     "rpc setmode extra destroy @ microphonestand.deployed: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra destroy door.double.hinged.bardoors @ chair.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees missing position generic_world @ tree_manager: body #: quiet in vanilla, no whole-window subscriber; starts changed",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -497,8 +498,8 @@ causes = [
     "ConsoleCommand missing rpc destroyui @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc destroyui @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc signalfromserverex @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -525,7 +526,7 @@ causes = [
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc server_requestmarkers missing effect tree-impact @ -: -",
-    "rpc server_requesttrees missing position generic_world @ tree_manager: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc server_requesttrees missing position generic_world @ tree_manager: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_setcolor missing rpc signalfromserverex @ syringe_medical.entity: MoveItem: no item #",
     "rpc serverfractionalreloadinsert missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
@@ -548,4 +549,5 @@ accepted = [
     "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: differ 76>61; unmapped 9>8; cause back: rpc onfeedbackreport missing position generic_world @ -: -; cause back: rpc moveitem extra destroy @ -: MoveItem: no item #",
     "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: rpc onfeedbackreport missing position generic_world @ -: -; cause back: rpc moveitem extra destroy @ -: MoveItem: no item #",
     "VoiceData is a diff key now (fix-plugins14): one extra relayed voice at join, PlayerGrid staleness (research/plugins-handover.md) — let through: differ 76>75",
+    """every action row identical to master; master's "body 33202: quiet in vanilla" line no longer fires [fix-subs6] — let through: cause back: rpc server_requesttrees missing position generic_world @ tree_manager: -""",
 ]

@@ -30,7 +30,7 @@ max_differ = 31
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 236
+max_state_diffs = 226
 absent = [
     "ConsoleCommand missing destroy chickencoop.deployed @ -: -",
     "ConsoleCommand missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
