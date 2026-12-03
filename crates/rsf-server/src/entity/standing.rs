@@ -44,7 +44,6 @@ pub fn is_swimming(world: &World, player: Entity) -> bool {
 }
 
 /// port: BasePlayer.OnLadder — the model state's bit, not wounded, in a ladder trigger.
-/// TODO(exact): monument ladders (`Prefabs.monument_triggers`) don't feed the count yet.
 #[crate::probe::hit]
 pub fn on_ladder(world: &World, player: Entity) -> bool {
     let wounded = world.get::<Player>(player).is_some_and(|p| p.flags & crate::combat::wounded::WOUNDED != 0);

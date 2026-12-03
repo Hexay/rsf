@@ -152,7 +152,7 @@ fn interested(world: &World, kind: Kind, e: Entity) -> bool {
 
 /// port: TriggerLadder.InterestedInObjectEnterOnly
 #[crate::probe::hit]
-fn ladder_interested_enter_only(world: &World, e: Entity) -> bool {
+pub fn ladder_interested_enter_only(world: &World, e: Entity) -> bool {
     !crate::combat::wounded::is_wounded(world, e)
 }
 

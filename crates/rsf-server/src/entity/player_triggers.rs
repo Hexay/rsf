@@ -1,24 +1,37 @@
-//! BasePlayer's trigger overrides (fed by `vehicle::hurt_ex`'s ladders) and the delayed server
-//! fall (unwired).
+//! BasePlayer's trigger overrides (fed by `vehicle::hurt_ex`'s and `world::monument_ladders`'
+//! ladders) and the delayed server fall (unwired).
 
 use bevy_ecs::prelude::*;
 
-/// `onLadderCount` (a byte: wraps as vanilla's does).
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct OnLadderCount(pub u8);
+use super::player::Player;
+
+/// `onLadderCount` and the monument ladders holding the player. On [`Player`], not a component of
+/// its own: inserting one mid-run moves the player's archetype, which reorders queries.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Ladders {
+    /// A byte: wraps as vanilla's does.
+    pub count: u8,
+    /// `world::monument_ladders` indices, ascending.
+    pub monument: Vec<usize>,
+}
 
 /// Whether `onLadderCount > 0`: `CachedState.IsOnLadder`, and `FindTrigger<TriggerLadder>` while
 /// every ladder enter and leave comes through here.
 pub fn in_ladder(world: &World, player: Entity) -> bool {
-    world.get::<OnLadderCount>(player).is_some_and(|c| c.0 > 0)
+    world.get::<Player>(player).is_some_and(|p| p.ladders.count > 0)
+}
+
+fn add(world: &mut World, player: Entity, by: u8) {
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.ladders.count = p.ladders.count.wrapping_add(by);
+    }
 }
 
 /// port: BasePlayer.EnterTrigger — a TriggerLadder counts, then BaseEntity's.
 #[crate::probe::hit]
 pub fn enter_trigger(world: &mut World, player: Entity, trigger_is_ladder: bool) -> bool {
     if trigger_is_ladder {
-        let n = world.get::<OnLadderCount>(player).map_or(0, |c| c.0);
-        world.entity_mut(player).insert(OnLadderCount(n.wrapping_add(1)));
+        add(world, player, 1);
     }
     // TODO(exact): needs BaseEntity.EnterTrigger (the trigger list it returns membership of).
     true
@@ -28,8 +41,7 @@ pub fn enter_trigger(world: &mut World, player: Entity, trigger_is_ladder: bool)
 #[crate::probe::hit]
 pub fn leave_trigger(world: &mut World, player: Entity, trigger_is_ladder: bool) {
     if trigger_is_ladder {
-        let n = world.get::<OnLadderCount>(player).map_or(0, |c| c.0);
-        world.entity_mut(player).insert(OnLadderCount(n.wrapping_sub(1)));
+        add(world, player, u8::MAX);
     }
     // TODO(exact): needs BaseEntity.LeaveTrigger.
 }

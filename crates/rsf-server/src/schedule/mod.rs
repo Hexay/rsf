@@ -84,6 +84,7 @@ pub fn add_schedules(world: &mut World) {
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
                 crate::vehicle::hurt::frame,
                 crate::vehicle::hurt_ex::frame,
+                crate::world::monument_ladders::frame,
                 crate::deployable::turrets::trigger_step,
                 crate::base::door_push::frame,
                 dispatch::on_network_message,

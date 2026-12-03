@@ -153,9 +153,11 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
 ## Push 10 (branch fix-queue10)
 
 - TriggerLadder on entity hosts is a fourth hurt_ex `Kind` (ladders, hatches, netting, trains, quarries):
-  enter/leave drive `player_triggers::{enter,leave}_trigger`'s `onLadderCount`, which feeds
-  `standing::on_ladder` (FindTrigger) and antihack's `MoveContext.on_ladder` (CachedState.IsOnLadder).
-  Open: monument ladders (`Prefabs.monument_triggers`, fix-triggermove) don't feed the count yet.
+  enter/leave drive `player_triggers::{enter,leave}_trigger`'s `onLadderCount` (`Player::ladders`),
+  which feeds `standing::on_ladder` (FindTrigger) and antihack's `MoveContext.on_ladder` (CachedState.IsOnLadder).
+- Monument ladders (world/monument_ladders.rs): monumenttriggers.json records placed by the map's
+  prefabs (`HostFrame`, map scale over `$rootScale`), cached by `net_cached::key_cached`; `$entity`
+  records are left to the entity's own. Tests: tests/server/tests/ladder_count.rs.
 
 ## Skipped (with reason)
 
