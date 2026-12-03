@@ -303,6 +303,7 @@ if [ -n "$np" ]; then
   echo "ab-bytes: regress non-PASS $n: $(head -n 20 <<<"$np" | paste -sd, | sed 's/,/, /g')$([ "$n" -gt 20 ] && echo ", ...") (all: $keep/{a,b}.regress.txt)"
 fi
 echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
+echo "ab-bytes: trailer (tools/wave-declared.sh): AB-Entries: $# selected, $(grep -c '^DIFF' "$keep/summary.txt") changed: $(awk '$1 == "DIFF" { print $2 }' "$keep/summary.txt" | paste -sd,)"
 full_rec
 # report.txt and the caller's log complete before we exit
 exec >&-

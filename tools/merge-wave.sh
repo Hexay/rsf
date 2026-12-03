@@ -105,13 +105,35 @@ blame_regress() {
   why=regress
 }
 
+# undeclared: byte moves outside the branches' declared entries (tools/wave-declared.sh). One fresh rerun
+# of those entries keeps the ones that move again the same way; their suspects are blamed. False = blamed some.
+undeclared() {
+  local e b und=() moved=()
+  blamed=() why=undeclared-bytes
+  tools/wave-declared.sh "$log/bytes.txt" "$base" "$man" $(for b in "${merged[@]}"; do echo "$b=${ref_of[$b]}"; done) >"$log/declared.txt" && return 0
+  mapfile -t und < <(awk '$1 == "undeclared" { print $2 }' "$log/declared.txt")
+  [ ${#und[@]} -gt 0 ] || { stamp "declared-entries check failed to run ($log/declared.txt); not blamed"; return 0; }
+  tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${und[@]}" >"$log/declared-rerun.txt" 2>&1
+  tools/rm-out.sh "$log/declared-hashes"; tools/wave-hashes.sh store "$log/declared-hashes" "$log/declared-rerun.txt"
+  for e in "${und[@]}"; do
+    if cmp -s "$log/declared-hashes/$e.sums" "$log/hashes/$e.sums"; then moved+=("$e"); else stamp "undeclared $e: its rerun didn't repeat the bytes; not blamed"; fi
+  done
+  [ ${#moved[@]} -gt 0 ] || return 0
+  stamp "undeclared byte moves (rerun repeats them): ${moved[*]}"
+  while read -r b es; do
+    blamed+=("$b"); echo "WAVE FAIL $b bytes: moved $es, which it didn't declare (AB-Entries; $log/declared.txt)"
+  done < <(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] { for (i = 3; i <= NF; i++) if ($i != "-") s[$i] = s[$i] " " $2 }
+                END { for (b in s) print b s[b] }' <(printf '%s\n' "${moved[@]}") "$log/declared.txt" | sort)
+  [ ${#blamed[@]} = 0 ]
+}
+
 # fail: retry without the blamed branches when they are some but not all of the merged, else stop the wave
 retry_or_fail() {
   local b keep=()
   if [ ${#blamed[@]} -gt 0 ] && [ ${#blamed[@]} -lt ${#merged[@]} ]; then
     for b in "${merged[@]}"; do [[ " ${blamed[*]} " == *" $b "* ]] || keep+=("$b"); done
     try=$((try + 1))
-    mkdir -p "$log/try$try" && mv "$log"/{build,regress,regress-retry,accept,accepts-used}.txt "$log"/{accepts-used.tsv,attribution.md} "$log/try$try/" 2>/dev/null
+    mkdir -p "$log/try$try" && mv "$log"/{build,regress,regress-retry,accept,accepts-used,bytes,declared,declared-rerun}.txt "$log"/{accepts-used.tsv,attribution.md} "$log/try$try/" 2>/dev/null
     stamp "$why failed on ${blamed[*]}: dropped; retrying ${keep[*]} (try $try's logs: $log/try$try)"
     truth revert "${blamed[@]}"
     todo=("${keep[@]}")
@@ -249,6 +271,7 @@ if prev=$(tools/wave-hashes.sh prev "$base"); then
   grep -v '^bytes:' "$log/bytes.txt" | head -n 8 | sed 's/^/  /'
   n=$(grep -vc '^bytes:' "$log/bytes.txt")
   [ "$n" -gt 8 ] && echo "  … $((n - 8)) more"
+  [ ${#fails[@]} -eq 0 ] && ! undeclared && { retry_or_fail; continue; }
 else
   stamp "bytes: no earlier wave hashes on master's first-parent line; $(ls "$log/hashes" | wc -l) entries stored"
 fi

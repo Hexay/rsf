@@ -49,9 +49,21 @@ outputs (`*.jsonl`/`*.sav`/`*.json`, not `report.json` or `coverage.json`; randl
 `out/wave-hashes/<sha>/` (docs-only waves store none) and prints `bytes: N of M entries changed vs
 <sha> (wave: <branches>)` plus up to 8 `changed <entry>: <files>` lines (all in `<wave>/bytes.txt`).
 A PASS stores them as `out/wave-hashes/<head>/` (newest 200 kept). A cached verdict has no run dir,
-so that entry goes unhashed. A branch that skipped its own A/B as byte-neutral (`tools/ab-needed.sh`)
-and shows up here with changed entries gets bounced to its author; read the run dirs with `statediff --ab`.
-Runs are leased (`RSF_REGRESS_LEASE`) until the wave exits.
+so that entry goes unhashed. Runs are leased (`RSF_REGRESS_LEASE`) until the wave exits.
+
+### Declared entries (`tools/wave-declared.sh`)
+
+A green wave with changed entries then checks them against what its branches declared (`<wave>/declared.txt`):
+- `AB-Entries: <n> selected, <m> changed: e1,e2` (ab-bytes prints the line) and `Regress-Accept: <e>:` declare
+  their entries; `AB-Skip` declares none.
+- No AB trailer at all (a push from before the trailer) or a truth install (`--install`) declares every entry, and
+  the check passes.
+- A changed entry outside every declared set gets its suspects: the branches whose `porttags select base..branch`
+  picks it or says ALL. Those entries rerun once `--fresh` (`declared-rerun.txt`); an entry whose rerun
+  doesn't repeat its bytes is nondeterminism, not a branch's, and blames nobody.
+- `WAVE FAIL <b> bytes: moved <entries>, which it didn't declare` holds each suspect; the rest retry (§ Retries).
+  An undeclared move with no suspect (`-`) holds nobody; it lands and shows in the stamp. Read the run dirs
+  with `statediff --ab`.
 
 ### Truth installs (`tools/truth-install.sh`)
 
