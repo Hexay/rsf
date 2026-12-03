@@ -75,7 +75,9 @@ store() {
 keys() {
   local -n into=$1
   local e k
-  while read -r e k; do into[$e]=$k; done < <(if [ -n "${AB_KEYS:-}" ]; then cat "$AB_KEYS/$1"; else "$2" regress key "${@:3}" 2>/dev/null; fi)
+  # Gotcha: RSF_LTO (build-time only, crates/rsf-server/build.rs) is in a waves' env and in the key's RSF_* part:
+  # every wave seed missed every agent's A (2026-12-03); the binary's bytes already carry its LTO
+  while read -r e k; do into[$e]=$k; done < <(if [ -n "${AB_KEYS:-}" ]; then cat "$AB_KEYS/$1"; else (cd "${rt:-.}" && env -u RSF_LTO "$2" regress key "${@:3}") 2>/dev/null; fi)
 }
 if [ -n "$seed" ]; then
   [ -n "$preflight" ] && exit 0
@@ -116,12 +118,30 @@ if [ -z "${AB_HELD:-}" ]; then
     fi
   fi
   [ -n "$preflight" ] && exit 0
-  AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$a" "$b" "$@"
+  # pinned while queued: out/bin's pruner deleted a waiting A/B's A (fix-subsorder, 2026-12-03)
+  export AB_OUT=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
+  pin=$AB_OUT/bin
+  mkdir -p "$pin" || exit 2
+  for s in a b; do
+    x=${!s}
+    ln -f "$x" "$pin/$s" 2>/dev/null || cp --reflink=auto "$x" "$pin/$s" || exit 2
+  done
+  # and data/ (entry tomls, allow-lists, schema): a master merge while queued retired an entry (fix-queue ab8b).
+  # The replay reads only data/ and out/ under its cwd (research/speed/gate-throughput.md § Unread data's strace).
+  for e in "$@"; do [ -f "data/regress/$e.toml" ] || { echo "ab-bytes: no entry $e (data/regress/$e.toml)" >&2; exit 2; }; done
+  export AB_TREE=$AB_OUT/tree
+  mkdir -p "$AB_TREE" && cp -a --reflink=auto data "$AB_TREE/" && ln -sfn "$(realpath out)" "$AB_TREE/out" || exit 2
+  AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
 fi
 [ -n "$preflight" ] && exit 0
 cache=out/ab-cache
 keep=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
 mkdir -p "$keep" || exit 2
+# replays run in the queue-time snapshot (out/ links back to the shared one); none: this checkout
+rt=${AB_TREE:-$top}
+# the queue-time pins go with the compare (a remote one's too)
+unpin() { rm_out "$keep/bin" "$keep/tree" >/dev/null; }
+trap unpin EXIT
 # full_rec: the record the one-per-HEAD check above reads
 full_rec() { if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi; }
 # locked.sh's remote gate slot: the whole A/B on buildbox; 74 = never started there, locked.sh queues it again
@@ -138,7 +158,7 @@ teepid=$!
 # other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs)
 export RSF_REGRESS_LEASE=$$
 release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
-trap 'release; rm -rf "$log"' EXIT
+trap 'release; rm -rf "$log"; unpin' EXIT
 # --trial-truth: B replays on installed truth + the staged files, overlaid only now, inside the hold (tools/truth-trial.sh)
 if [ -n "${AB_TRIAL_TRUTH:-}" ]; then
   t=$(tools/truth-trial.sh "$AB_TRIAL_TRUTH" "$log/trial") || exit 2
@@ -152,7 +172,7 @@ run() {
   local side=$1 bin=$2 d e; shift 2
   local j=${AB_J:-7}
   [ "$j" -gt "${LOCK_GATE_JMAX:-$j}" ] && j=$LOCK_GATE_JMAX
-  "$bin" regress run --fresh -j "$j" --keep 200 "$@" >>"$log/$side" 2>&1
+  (cd "$rt" && "$bin" regress run --fresh -j "$j" --keep 200 "$@") >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
   cp "$log/$side" "$keep/$side.regress.txt"
   # an ERROR line names its run's log, not a dir
@@ -263,7 +283,7 @@ judge() {
     elif [ "$f" = coverage.json ]; then echo "  coverage $(cov_delta "$da/$f" "$db/$f") (hit list, not a byte DIFF)"
     else echo "  DIFF $f"; same=; fi
   done
-  "$b" statediff --ab "$da" "$db" 2>&1 | tail -n 4
+  (cd "$rt" && "$b" statediff --ab "$da" "$db") 2>&1 | tail -n 4
   [ -n "$same" ] && control "$e" && passed "$e"
   verdict[$e]=$([ -n "$same" ] && echo same || echo DIFF)
 }

@@ -306,6 +306,13 @@ pub fn speed(world: &World, e: Entity) -> f32 {
     if let Some(v) = super::track_pins::pinned_speed(world, e) {
         return v;
     }
+    #[cfg(feature = "physx")]
+    if let Some(v) = super::car_px::velocity(world, e) {
+        if !super::base_vehicle::is_moving(world, e) {
+            return 0.0;
+        }
+        return v.dot(rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0)));
+    }
     let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
     let fwd = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
     v.dot(fwd)

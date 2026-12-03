@@ -35,6 +35,29 @@ impl Payload for Entities {
     }
 }
 
+/// `Entities` around an already serialized `ProtoBuf.Entity`: a network cache's bytes, written as is
+/// (`BaseNetworkable.ToStreamForNetwork`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CachedEntities {
+    pub num: u32,
+    pub entity: std::sync::Arc<[u8]>,
+}
+
+impl Payload for CachedEntities {
+    const TYPE: MessageType = MessageType::Entities;
+
+    fn read(mut r: NetReader<'_>) -> NetResult<Self> {
+        let num = r.u32()?;
+        Ok(Self { num, entity: r.rest().into() })
+    }
+
+    fn write(&self, mut w: NetWriter) -> NetResult<Vec<u8>> {
+        w.u32(self.num);
+        w.raw(&self.entity);
+        Ok(w.finish())
+    }
+}
+
 /// `BaseNetworkable.DestroyMode : byte`; any byte is kept.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct DestroyMode(pub u8);

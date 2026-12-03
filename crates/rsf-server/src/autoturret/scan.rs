@@ -17,7 +17,7 @@ use crate::entity::player::{Player, flags};
 use crate::io::{IoState, node_id, with_io};
 use crate::math::unity;
 
-/// `sightRange` (autoturret_deployed.prefab).
+/// `sightRange` without a rig (`geom::rig` reads the prefab's).
 pub const SIGHT_RANGE: f32 = 30.0;
 /// `SetTarget`'s `nextShotTime += 0.1f` (a float literal widened to double).
 const RETARGET_DELAY: f64 = 0.1f32 as f64;
