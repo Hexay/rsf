@@ -69,9 +69,13 @@
 - Deployables with ServerInit children (computerstation, twitch desk, frames): vanilla's child spawns inside
   the root's ServerInit, groupless (root joins at UpdateNetworkGroup after ServerInit), so its immediate
   snapshot reaches no one and the root's first snapshot carries simpleUID. `children::spawn_with_first_update`
-  (roots without prefab-nested children; vehicles: TODO(exact)). alloweditems-bait-s10 33891/33892: send
-  pattern now vanilla's; left: the `time` field (cache serialization time). Script: scratchpad
-  subs2/{firstsnap,sendseq}.py.
+  for the SpawnIOEnt types only (ComputerStation incl. twitch desk, ShutterFrame, FlagTogglePhotoFrame).
+  BaseVehicle seats (arcade, card tables, cars, horses, snowmobile) spawn in Spawn after base.Spawn's snapshot
+  (BaseVehicle.cs:820): ServerInit-first for them made combat5-flame-s26 32→35 (arcadeuser), out/subs2/ab3.
+  ElectricOven: TODO(exact). Full A/B out/subs2/ab5: 48 entries moved, Entities sends 303 closer / 44
+  farther (entdiff); clocks5-hunt-s1-tt 105→104, gather8-auto-s8 84→83 differ. Left: the IO child's first
+  send goes a frame late (vanilla's carries createdThisFrame and its creation-frame `time`).
+  Scripts: scratchpad subs2/{firstsnap,sendseq}.py.
 - Car modules (camper/taxi/cockpit) on master differ only in `time` (save-loaded, first send at join): the
   net cache's fill time, not child order.
 
