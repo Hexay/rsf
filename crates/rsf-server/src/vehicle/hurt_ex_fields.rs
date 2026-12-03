@@ -68,11 +68,24 @@ fn damage(raw: &Value, event: &str) -> Damage {
     }
 }
 
+/// The `damageEnabled` the host's own FixedUpdate writes each step: BradleyAPC.DoPhysicsMove
+/// (`impactDamager`) and MagnetCrane.VehicleFixedUpdate (`magnetDamage`: on and `Reserved8`, the
+/// moving-input flag; ours ports no crane input, so it stays off). TODO(exact): the crane's magnet
+/// trigger rides the animated arm; ours places it at the template pose.
+fn owner_enabled(world: &World, host: Entity) -> bool {
+    use crate::base::flags::{ON, RESERVED8, has};
+    if let Some(b) = world.get::<crate::events::bradley::Bradley>(host) {
+        return crate::math::unity::magnitude(b.vel) > 2.0;
+    }
+    let crane = world.get::<Networkable>(host).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is("MagnetCrane"));
+    !crane || (has(world, host, ON) && has(world, host, RESERVED8))
+}
+
 /// A HurtEx record's fields at the host's current pose. No dumped HurtEx sets `LOSCheck`.
 pub(super) fn hurt_ex(world: &World, host: Entity, r: &TriggerRecord) -> HurtEx {
     HurtEx {
         repeat_rate: f(&r.raw, "repeatRate", 0.1),
-        enabled: r.raw.get("damageEnabled").and_then(Value::as_bool).unwrap_or(true),
+        enabled: r.raw.get("damageEnabled").and_then(Value::as_bool).unwrap_or(true) && owner_enabled(world, host),
         enter: damage(&r.raw, "Enter"),
         timer: damage(&r.raw, "Timer"),
         on_move: damage(&r.raw, "Move"),
