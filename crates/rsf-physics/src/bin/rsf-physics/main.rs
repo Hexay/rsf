@@ -3,6 +3,7 @@
 //!   rsf-physics bake --install <dir> --map <f.map> --stringpool <stringpool.json> --out <colliders.bin>
 //!                    [--build <id>] [--entity-prefixes <path prefix,…>]
 //!                    [--entity-suffixes <path suffix,…>] [--no-map-prefabs]
+//!                    [--item-world-models <truth items.json>]  (every world model an item names)
 //!                    [--entities <truth entities.json> [--skip-prefixes <path prefix,…>]]
 //!                    [--scene [<other.map>=]<scene dump>]…  (world-generation meshes per map)
 //!                    [--door-poses <truth doorposes.json>]  (open-state door chains, .door sidecar)
@@ -154,6 +155,28 @@ fn entity_ids(path: &str) -> Result<Vec<u32>, String> {
         .collect())
 }
 
+/// Every world model items.json names (`worldModelPrefab`, each `worldModelOverrides[].worldModel`),
+/// as stringpool ids; a path the pool lacks is an error.
+fn item_world_models(path: &str, pool: &std::collections::HashMap<u32, String>) -> Result<Vec<u32>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    let items: Vec<serde_json::Value> = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
+    let by_path: std::collections::HashMap<String, u32> = pool.iter().map(|(id, p)| (p.to_lowercase(), *id)).collect();
+    let mut wanted: Vec<&str> = Vec::new();
+    for i in &items {
+        wanted.extend(i.get("worldModelPrefab").and_then(|v| v.as_str()));
+        let overrides = i.get("worldModelOverrides").and_then(|v| v.as_array()).into_iter().flatten();
+        wanted.extend(overrides.filter_map(|o| o.get("worldModel")?.as_str()));
+    }
+    let mut ids: Vec<u32> = wanted
+        .into_iter()
+        .filter(|p| !p.is_empty())
+        .map(|p| by_path.get(&p.to_lowercase()).copied().ok_or_else(|| format!("{path}: world model {p} is not in the stringpool")))
+        .collect::<Result<_, _>>()?;
+    ids.sort_unstable();
+    ids.dedup();
+    Ok(ids)
+}
+
 /// `World.Seed` from a procedural map's file name, `proceduralmap.<size>.<seed>.<protocol>.map`.
 fn map_seed(path: &str) -> Option<u32> {
     let name = std::path::Path::new(path).file_name()?.to_str()?;
@@ -194,10 +217,12 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     } else {
         map.world.prefabs.iter().map(|p| p.id).collect()
     };
-    // Item world models (`--entity-suffixes .worldmodel.prefab`: rsf-physx's dropped bodies).
     if let Some(suffixes) = flag(argv, "--entity-suffixes") {
         let suffixes: Vec<String> = suffixes.split(',').map(str::to_lowercase).collect();
         ids.extend(paths.iter().filter_map(|(id, p)| suffixes.iter().any(|x| p.to_lowercase().ends_with(x)).then_some(*id)));
+    }
+    if let Some(items) = flag(argv, "--item-world-models") {
+        ids.extend(item_world_models(&items, &paths)?);
     }
     // Entity prefabs the server spawns at runtime (resource nodes, collectibles, loot): their
     // colliders become dynamic colliders, so they are baked by path prefix, not from the map.

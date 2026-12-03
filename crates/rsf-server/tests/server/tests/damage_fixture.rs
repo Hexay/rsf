@@ -134,10 +134,21 @@ pub fn truth_files() -> Vec<String> {
 }
 
 pub fn content() -> Content {
+    let mut lib = rsf_physics::library::ColliderLibrary::default();
+    lib.insert_prefab(BACKPACK, vec![backpack_box()]);
+    let physics = crate::physics::Physics { library: std::sync::Arc::new(lib), ..crate::physics::Physics::empty() };
     Content {
         truth: crate::truth::parse(&truth_files()).unwrap(),
+        physics: Some(physics),
         ..Default::default()
     }
+}
+
+/// item_drop_backpack.prefab's root BoxCollider (baked library), which `drop_container::bag` reads.
+fn backpack_box() -> rsf_physics::library::Part {
+    use rsf_physics::library::{Part, PartShape};
+    let shape = PartShape::Box { center: rsf_physics::v3(0.0, 0.125, 0.0), size: rsf_physics::v3(0.5, 0.25, 0.6) };
+    Part { layer: 9, exclude_layers: 0, chain: Vec::new(), shape }
 }
 
 /// Two joined, awake players holding their rocks past the deploy cooldown; B stands 1 m east of A.

@@ -76,8 +76,8 @@ fixed step that has a body. It holds:
 Only layers that collide with layer 31 are added: Unity suppresses every other pair, so those
 neither touch nor count toward sleep.
 
-World models come from `out/physics/<build>/worldmodels.bin`, baked from every
-`*.worldmodel.prefab` and generic_world.prefab (`task physics:worldmodels`), looked up through
+World models come from `out/physics/<build>/worldmodels.bin`, baked from every world model
+items.json names and generic_world.prefab (`task physics:worldmodels`), looked up through
 items.json's `worldModelPrefab`, or the `worldModelOverrides` entry its amount reaches at
 launch (`Item.GetWorldModel`). An item without a world model uses generic_world.prefab; one
 without colliders is left where it is (`PhysxBody::Left`). The scene steps at `FIXED_DT` on
