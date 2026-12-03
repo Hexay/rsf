@@ -1,0 +1,13 @@
+# Livestock attacks on animals (livestock/kick.rs): each Kick/KickBehind/Headbutt DoDamage and every Gen2
+# animal's SenseComponent.Hurt (hitInfo: initiator, damage) to check ours' hits. Repro: data/repro/animals.txt on bigmap.
+[[probe]]
+fn = "Rust.Ai.Gen2.LivestockAnimalFSM+State_ShovingAttack.DoDamage"
+watch = ["Owner.transform.position", "Senses.Target"]
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_AttackWithTracking.DoDamage"
+watch = ["Owner.transform.position", "Senses.Target"]
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.Hurt"
+watch = ["Target", "hitInfo.Initiator", "baseEntity.transform.position"]

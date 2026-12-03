@@ -221,7 +221,7 @@ Rationale: research/divergence-tooling.md § 3.
 
 - **Binary archive.** `replay --build-info` prints `{commit, dirty, profile}` stamped by
   tools/replay/build.rs. A run archives its clean replay binary to `out/bin/<commit>/` (`replay`,
-  libsteam_api.so, `build.json`; newest 15 kept) and writes `<run>/run.json` (binary, commit, probes,
+  libsteam_api.so, `build.json`; pruned at each wave by tools/bin-prune.sh) and writes `<run>/run.json` (binary, commit, probes,
   colliders, console, moderator ids, segment); summary.json repeats the build as `replay_binary`.
   After pushing a merged master: `botfarm archive` (build first). A binary from before the stamp:
   `botfarm archive --exe <path> --commit <sha>`. A dirty build is recorded but not archived.

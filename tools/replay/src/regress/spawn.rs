@@ -1,0 +1,96 @@
+//! Everything an entry's replay child gets from the regress parent: its image, argv, env and stdio, and
+//! the run dir it writes. Not a judge (porttags `judged.rs`): `run.rs` builds no command of its own and
+//! hands this only the entry it loaded (porttags `judged_tests.rs`).
+
+use std::fs::File;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+use super::entry::{self, Entry};
+use super::{child, rundir};
+
+/// A capture's own navmesh (vanilla builds it at boot, not bit-identical across boots): the
+/// identity's `.navmesh` copied beside the window, which live animals then use.
+pub const WINDOW_NAVMESH: &str = "window.navmesh";
+
+/// The `/// port:` tags the replay reached (`rsf_server::probe::write_hits`), kept per entry as
+/// `out/regress/<name>/coverage.json` from its newest plain replay (`tools/porttags select`).
+pub const COVERAGE: &str = "coverage.json";
+
+/// The run dir of `name`'s replay named with `tag` (`rundir.rs`).
+pub fn last(name: &str, tag: &str) -> PathBuf {
+    entry::store(name).join(rundir::name(tag))
+}
+
+/// The server's live animal AI for a map: build 26139947's prefab data, the entry's
+/// [`WINDOW_NAVMESH`] else `out/nav/<map>.navmesh` (tools/map-sav.sh), the install's
+/// libRustNative (`RSF_RUSTNATIVE` overrides). The brains' trace goes to `<last>/aitrace.jsonl`
+/// (`replay aicmp`).
+fn ai_args(map: &str, dir: &Path, last: &Path) -> String {
+    let own = dir.join(WINDOW_NAVMESH);
+    let nav = if own.is_file() { own.display().to_string() } else { format!("out/nav/{}.navmesh", map.trim_end_matches(".map")) };
+    let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
+    let trace = last.join("aitrace.jsonl");
+    format!("+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh {nav} +rsf.rustnative {lib} +rsf.ai.live 1 +rsf.ai.trace {} ", trace.display())
+}
+
+/// The child replaying `e`'s pinned window into [`last`]`(name, tag)`, `server` (`+k v …`) added, stdout and
+/// stderr to `log`.
+pub fn command(name: &str, e: &Entry, tag: &str, server: &str, log: File) -> Result<Command, String> {
+    let dir = entry::store(name);
+    let last = last(name, tag);
+    let mut mods: String = e.replay.moderators.iter().map(|id| format!("+moderatorid {id} ")).collect();
+    mods.push_str(&format!("+rsf.randlog {} {server} ", last.join("randlog.jsonl").display()));
+    // RSF_REGRESS_LIVE_ANIMALS: a trial of the live AI on every entry
+    if e.replay.live_animals || std::env::var_os("RSF_REGRESS_LIVE_ANIMALS").is_some() {
+        mods.push_str(&ai_args(&e.replay.map, &dir, &last));
+    }
+    // RSF_REGRESS_FRAME_GRID: a trial of the frame grid on every entry
+    if e.replay.frame_grid || std::env::var_os("RSF_REGRESS_FRAME_GRID").is_some() {
+        mods.push_str("+rsf.framegrid 1 ");
+    }
+    // RSF_REGRESS_SERVER: extra server args on every entry (`+rsf.trace F` for a filtered run)
+    if let Ok(s) = std::env::var("RSF_REGRESS_SERVER") {
+        mods.push_str(&format!("{s} "));
+    }
+    for a in &e.replay.server {
+        mods.push_str(&format!("{a} "));
+    }
+    let mut cmd = Command::new(child::self_exe()?);
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::arg0(&mut cmd, std::env::current_exe().map_err(|err| err.to_string())?);
+    cmd.arg(dir.join("tap.jsonl"))
+        .args(["--fast", "--session", "all", "--from-mark", &e.replay.from_mark, "--to-mark", &e.replay.to_mark])
+        .arg("--save")
+        .arg(dir.join(e.replay.save.as_deref().unwrap_or("window.sav")))
+        .arg("--map")
+        .arg(dir.join(&e.replay.map))
+        .args(["--server", &format!("{mods}+rsf.maxconnectionsperip 64")])
+        .arg("--out")
+        .arg(&last)
+        .env("RSF_COVERAGE", last.join(COVERAGE));
+    // RSF_REGRESS_COLLIDERS: a trial library for entries on the default one (a bake change's impact),
+    // which includes those that pin the installed colliders5.bin by path.
+    let trial = std::env::var("RSF_REGRESS_COLLIDERS").ok();
+    let pinned = e.replay.colliders.clone().filter(|c| trial.is_none() || !(c.starts_with("out/physics/") && c.ends_with("/colliders5.bin")));
+    if let Some(c) = pinned.or(trial) {
+        cmd.args(["--colliders", &c]);
+    }
+    // RSF_REGRESS_TRUTH: a trial truth dump (a staged truth run's impact before installing it)
+    if let Ok(t) = std::env::var("RSF_REGRESS_TRUTH") {
+        cmd.args(["--truth", &t]);
+    }
+    if e.replay.console {
+        cmd.arg("--console");
+    }
+    let end = dir.join(e.replay.save_end.as_deref().unwrap_or(crate::statediff::VANILLA_END));
+    if end.exists() {
+        cmd.arg("--save-end").arg(end);
+        if let Some(m) = &e.replay.save_mark {
+            cmd.args(["--save-mark", m]);
+        }
+    }
+    let err_log = log.try_clone().map_err(|err| err.to_string())?;
+    cmd.stdin(Stdio::null()).stdout(log).stderr(err_log);
+    Ok(cmd)
+}

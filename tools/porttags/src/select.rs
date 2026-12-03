@@ -200,6 +200,11 @@ pub fn replay_unread() -> Result<Vec<String>, String> {
 }
 
 fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
+    // the judge rule's own lists and guards: a branch that edits them also decides what its judge edits select
+    if path.starts_with("tools/porttags/src/judged") {
+        sel.all(format!("{path}: the judge rule itself changed"));
+        return Ok(());
+    }
     if is_test(path) || outside_replay(path) {
         return Ok(());
     }
