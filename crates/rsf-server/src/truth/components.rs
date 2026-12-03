@@ -74,6 +74,8 @@ pub struct Components {
     pub triggers: Vec<Value>,
     /// `triggers` typed (`truth::triggers`).
     pub trigger_records: Vec<super::triggers::TriggerRecord>,
+    /// The prefab root's `localScale` (`$rootScale`; dumps since truthdata6).
+    pub root_scale: Option<rsf_physics::Vec3>,
 }
 
 impl Components {
@@ -287,6 +289,7 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<Option<Value>, Error> 
         if let Some(c) = rec.get("components").and_then(Value::as_array) {
             info.components = parse_components(c);
         }
+        info.components.root_scale = rec.get("$rootScale").and_then(vec3);
     }
     Ok(root.get("resourceGatherItemConfig").cloned())
 }

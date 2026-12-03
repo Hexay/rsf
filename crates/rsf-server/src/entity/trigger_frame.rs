@@ -4,11 +4,15 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 
 use super::Networkable;
-use super::bounds::{position, prefab_scale, rotation_of, scale_of};
+use super::bounds::{position, rotation_of, scale_of};
+use crate::truth::Prefabs;
 use crate::truth::triggers::HostFrame;
 
-/// `e`'s pose, runtime scale and prefab root scale.
+/// `e`'s pose, runtime scale and its prefab's dumped `$rootScale` (one when absent).
 pub fn trigger_frame(world: &World, e: Entity) -> HostFrame {
-    let root_scale = world.get::<Networkable>(e).map_or(Vec3::ONE, |n| prefab_scale(world, n.prefab_id));
+    let root_scale = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)?.components.root_scale)
+        .unwrap_or(Vec3::ONE);
     HostFrame { pos: position(world, e).unwrap_or_default(), rot: rotation_of(world, e), scale: scale_of(world, e), root_scale }
 }
