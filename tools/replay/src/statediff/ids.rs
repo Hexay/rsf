@@ -110,10 +110,29 @@ pub struct Pairs {
     pub extra: Vec<usize>,
 }
 
+/// How far apart a fresh same-id guess may be: ckpt-hunt-r2's two bandit_shopkeeper 49214 are 360 m.
+const NEAR: f32 = 1.0;
+
+/// Same parent and (local) position within [`NEAR`]; a record without a position matches on parent.
+fn same_place(v: &Leaves, o: &Leaves) -> bool {
+    // An absent component is its proto default, 0.
+    let pos = |l: &Leaves| {
+        ["x", "y", "z"].map(|a| match l.get(&format!("baseEntity.pos.{a}")) {
+            Some(Val::F32(b)) => f32::from_bits(*b),
+            _ => 0.0,
+        })
+    };
+    let near = pos(v).iter().zip(pos(o)).map(|(a, b)| (a - b) * (a - b)).sum::<f32>() <= NEAR * NEAR;
+    near && v.get("parent.uid") == o.get("parent.uid")
+}
+
 /// Mapped records first, so an identity guess never takes an id the map gave away; an identity
-/// pair needs the same prefab (two windows' fresh ids can coincide).
+/// pair needs the same prefab (two windows' fresh ids can coincide). A fresh id neither side's map
+/// names pairs with ours' same id when also in the same place: a pin spawned under vanilla's uid that
+/// the wire never showed (combat3-metabolism-s2's keycards 23014/23035).
 pub fn pair(van: &[Record], ours: &[Record], ids: &IdMap) -> Pairs {
     let by_uid: HashMap<u64, usize> = ours.iter().enumerate().map(|(j, r)| (r.uid, j)).collect();
+    let mapped: HashSet<u64> = ids.net.values().copied().collect();
     let mut taken = HashSet::new();
     let mut out = Pairs::default();
     let mut rest = Vec::new();
@@ -126,8 +145,10 @@ pub fn pair(van: &[Record], ours: &[Record], ids: &IdMap) -> Pairs {
     }
     for i in rest {
         let v = &van[i];
-        let j = ids.get(IdKind::Net, v.uid).and_then(|o| by_uid.get(&o)).copied();
-        match j.filter(|&j| ours[j].prefab == v.prefab) {
+        let known = ids.get(IdKind::Net, v.uid);
+        let guess = known.is_none() && !mapped.contains(&v.uid);
+        let j = known.or(guess.then_some(v.uid)).and_then(|o| by_uid.get(&o)).copied();
+        match j.filter(|&j| ours[j].prefab == v.prefab && (!guess || same_place(&v.leaves, &ours[j].leaves))) {
             Some(j) if taken.insert(j) => out.pairs.push((i, j)),
             _ => out.missing.push(i),
         }

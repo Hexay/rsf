@@ -39,6 +39,23 @@ fn an_unpinned_lethal_hit_downs() {
     assert!(f.h.sim.world().get::<Player>(b).unwrap().has(WOUNDED));
 }
 
+/// `lastWoundedStartTime` is `realtimeSinceStartup` (ApplyWoundedStartTime), not `Time.time`: with
+/// realtime 1000 s ahead, the wound starts at realtime and its 0.25 s immortality still holds.
+#[test]
+fn a_wound_starts_on_realtime() {
+    let mut f = Fight::new();
+    f.h.sim.world_mut().insert_resource(crate::sim::RealTimeSkew(1000.0));
+    let b = f.b();
+    f.h.sim.world_mut().get_mut::<Player>(b).unwrap().health = 5.0;
+    f.swing(SPINE2, 1.2);
+    let w = f.h.sim.world();
+    let started = w.get::<crate::combat::state::CombatState>(b).unwrap().wounding.started;
+    assert_eq!(started, Some(crate::sim::realtime(w)));
+    f.swing(SPINE2, 1.2);
+    let p = f.h.sim.world().get::<Player>(b).unwrap();
+    assert!(p.has(WOUNDED) && p.lifestate != life::DEAD, "immortal right after the wound");
+}
+
 /// A pinned NPC hit (`combat::npc_hits`): a scarecrow's weaponless Slash kills outright (vanilla
 /// speed-after2 s4: a fresh-spawned bot died, never downed); a bite still downs.
 #[test]

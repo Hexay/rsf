@@ -25,7 +25,7 @@ max_differ = 25
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 145
-max_state_diffs = 958
+max_state_diffs = 980
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updatehackprogress @ -: -",
@@ -180,4 +180,5 @@ accepted = [
     "radiation zones: player 37409 (alive here; vanilla s copy died earlier, pre-existing) now takes radtown radiation in its current life, totalDamageTaken 2.27 vs 0 — let through: state≠ 1709>1708",
     "deaths2: car repel trigger and probe-pinned NPC hits move deaths onto vanilla's (other areas' causes exposed) — let through: state≠ 1037>1030",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 38>26; cause back: ConsoleCommand missing spawn dead_log_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "state≠ up from pairing: missing/extra 15/26→13/25; sheep 38728/38729 now spawn at vanilla's 115.56 s [fix-subs6] — let through: state≠ 980>958",
 ]

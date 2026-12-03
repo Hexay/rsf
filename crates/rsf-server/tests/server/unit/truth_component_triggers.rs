@@ -1,4 +1,8 @@
+use bevy_ecs::prelude::*;
+use rsf_server::entity::trigger_port::prefab_layers;
+use rsf_server::entity::{NetId, Networkable};
 use rsf_server::truth::components::apply;
+use rsf_server::truth::trigger_refs::{TriggerRefs, resolve};
 use rsf_server::truth::{PrefabInfo, Prefabs};
 
 #[test]
@@ -16,4 +20,34 @@ fn trigger_dump_records() {
     assert!(c.trigger("TriggerWorkbench").is_some());
     assert!(c.parent_triggers.is_empty());
     assert!(c.workbench_trigger.is_none());
+}
+
+fn turret(id: u32, path: &str, refs: serde_json::Value) -> PrefabInfo {
+    PrefabInfo { id, path: path.into(), trigger_refs: TriggerRefs::parse(&refs), ..Default::default() }
+}
+
+#[test]
+fn prefab_layers_from_truth() {
+    let mut prefabs = Prefabs::new([
+        turret(7, "a/turret.prefab", serde_json::json!({"targetTrigger": "TargetTrigger:TargetDetection"})),
+        turret(8, "a/vendor.prefab", serde_json::json!({"targetTrigger": null})),
+    ]);
+    apply(r#"{"prefabs":[{"prefabID":7,"components":[
+        {"$type":"TargetTrigger","$path":"Server/TargetDetection","$interestLayers":133120,"$colliders":[]}]}]}"#, &mut prefabs).unwrap();
+    resolve(&mut prefabs).unwrap();
+    let mut world = World::new();
+    world.insert_resource(prefabs);
+    let net = |prefab_id| Networkable { id: NetId(prefab_id as u64), prefab_id, group: None, creation_frame: 0 };
+    let (a, b) = (world.spawn(net(7)).id(), world.spawn(net(8)).id());
+    assert_eq!(prefab_layers(&world, a, "targetTrigger"), Some(133_120));
+    assert_eq!(prefab_layers(&world, a, "myTrigger"), None);
+    assert_eq!(prefab_layers(&world, b, "targetTrigger"), None, "a null reference: no trigger");
+}
+
+#[test]
+fn missing_trigger_record_fails_the_load() {
+    let mut prefabs = Prefabs::new([turret(7, "a/turret.prefab", serde_json::json!({"targetTrigger": "TargetTrigger:TargetDetection"}))]);
+    apply(r#"{"prefabs":[{"prefabID":7,"components":[]}]}"#, &mut prefabs).unwrap();
+    let err = resolve(&mut prefabs).unwrap_err().to_string();
+    assert!(err.contains("a/turret.prefab targetTrigger = TargetTrigger:TargetDetection"), "{err}");
 }

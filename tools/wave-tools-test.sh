@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, replay-at, ab-bytes, out-prune, prepush --dry, lock order, gate classes) on a toy
+# Script tests for the wave tooling (docs-only, wave-hashes, ab-needed, wave-declared, replay-at, ab-bytes, out-prune, prepush --dry, lock order, gate classes) on a toy
 # repo with stub porttags/locked.sh; no real build, lock or out/ touched (~10 s).
 # usage: tools/wave-tools-test.sh <scratch dir>   (prints `ok|FAIL <case>`, exit 1 on any FAIL)
 set -u
@@ -101,6 +101,30 @@ check "ab-needed: new uncovered tag skips" 0 test "$(ab A.New)" = "skip: 1 chang
 check "ab-needed: uncovered tag present at base = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
 check "ab-needed: no tags skips" 0 test "$(ab '')" = "skip: the diff reaches no port fn the replay runs (tests, tooling, other binaries) "
 check "ab-needed: skip exits 3" 3 env STUB=A.New PORTTAGS="$d/pt" bash -c "cd '$d' && tools/ab-needed.sh $cb HEAD"
+touch "$d"/data/regress/t{1,2,3,4,5}.toml
+trip() { (cd "$d" && STUB=A.Old PORTTAGS=$d/pt tools/ab-needed.sh --tripwire 2 "$cb" HEAD 2>/dev/null | tr '\n' ' '); }
+t1=$(trip)
+check "ab-needed --tripwire: the picks, then 2 others" 0 bash -c "[[ '$t1' == 'e1 '* ]] && [ \$(wc -w <<<'$t1') = 3 ] && [[ '$t1' != *' e1 '*' e1'* ]]"
+check "ab-needed --tripwire: same head, same draw" 0 test "$(trip)" = "$t1"
+rm -f "$d"/data/regress/t{1,2,3,4,5}.toml
+
+# wave-declared: be declares e1 (AB-Entries), bs is AB-Skip, bl has no AB trailer (a full A/B's: declares all);
+# the stub select picks e1 for be, can for bs
+for b in be bs bl; do
+  g checkout -q -b "$b" "$cb"; echo "$b" >"$d/$b.txt"; g add "$b.txt"
+  case $b in be) m=$'be\n\nAB-Entries: 3 selected, 1 changed: e1' ;; bs) m=$'bs\n\nAB-Skip: tooling' ;; *) m=bl ;; esac
+  g commit -q -m "$m"
+done
+g checkout -q master
+cp "$wt/tools/wave-declared.sh" "$d/tools/"
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; esac\n' >"$d/pt2"; chmod +x "$d/pt2"
+printf 'changed e1: ours.jsonl\nchanged can: ours.jsonl\nbytes: 2 of 3 entries changed\n' >"$d/bytes.txt"
+wd() { (cd "$d" && PORTTAGS=$d/pt2 tools/wave-declared.sh bytes.txt "$cb" "$@"); }
+check "wave-declared: can moved, only bs's select picks it" 0 test "$(wd - be=be bs=bs | grep '^undeclared')" = "undeclared can bs "
+check "wave-declared: undeclared exits 1" 1 wd - be=be bs=bs
+check "wave-declared: a branch without an AB trailer declares all" 0 wd - be=be bs=bs bl=bl
+printf 'bs\tnew\tx.bin\n' >"$d/inst.tsv"
+check "wave-declared: an installing branch declares all" 0 wd inst.tsv be=be bs=bs
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -148,9 +172,12 @@ case "$1 $2" in
       r=out/regress/$e/last-t-$$; mkdir -p "$r"; echo log >"$r.log"
       if [ "$SIDE$e" = be ]; then echo "ERROR   $e   panicked (see $r.log)"; rm -rf "$r"; continue; fi
       v=o; [ "$SIDE$e" = bx ] && v=o2; echo "$v" >"$r/ours.jsonl"
+      case $SIDE$e in al | am) echo '{"site":"f.rs:1"}' ;; bl) echo '{"site":"f.rs:2"}' ;; bm) echo '{"site":"f.rs:9"}' ;; *) false ;; esac >"$r/det-spawns.jsonl" || rm "$r/det-spawns.jsonl"
+      [ "$e" = c ] && echo "{\"hits\":[\"A\"$([ "$SIDE" = b ] && echo ',"B"')]}" >"$r/coverage.json"
       l=PASS; [ "$SIDE$e" = bf ] && l=FAIL; echo "$l    $e   0/1 differ [1.0s] $r"
     done; echo "regress: done" ;;
   "statediff --ab") echo "  statediff: stub" ;;
+  --build-info*) echo "{\"commit\":\"c0$SIDE\",\"dirty\":false}" ;;
   "regress key") shift 2; for e in "$@"; do echo "$e k$SIDE$e"; done ;;
 esac
 EOF
@@ -164,6 +191,15 @@ check "ab-bytes: DIFF/ERROR kept, same not" 0 test -d "$k/a/x" -a -d "$k/b/x" -a
 check "ab-bytes: report.txt holds the output" 0 grep -q '^ab-bytes: 1 DIFF, 1 ERROR of 3' "$k/report.txt"
 check "ab-bytes: same entry's run dirs deleted" 0 test -z "$(ls -d "$d"/out/regress/s/last-* 2>/dev/null)"
 check "ab-bytes: exit 1 on DIFF" 1 abr --out "$d/ab2" "$d/repA" "$d/repB" x
+# det-spawns sites through a stub `porttags fn-at` (lines 1 and 2 in fn g, 9 in fn h); coverage.json is no DIFF
+printf '#!/bin/sh\n[ "$1" = fn-at ] || exit 2\nwhile read -r s; do case $s in *:9) echo "$s f.rs::h" ;; *) echo "$s f.rs::g" ;; esac; done\n' >"$d/pt"
+chmod +x "$d/pt"
+PORTTAGS=$d/pt abr --out "$d/ab8" "$d/repA" "$d/repB" l m c
+check "ab-bytes: a det-spawns line shift in the same fn is same" 0 grep -qx 'same l' "$d/ab8/summary.txt"
+check "ab-bytes: a det-spawns site moving to another fn is DIFF" 0 grep -qx 'DIFF m' "$d/ab8/summary.txt"
+check "ab-bytes: a coverage-only change is same, with its delta" 0 test "$(grep -x 'same c' "$d/ab8/summary.txt")$(grep -c '^  coverage +1 -0 fns' "$d/ab8/report.txt")" = "same c1"
+PORTTAGS=/nonexistent abr --out "$d/ab9" "$d/repA" "$d/repB" l
+check "ab-bytes: no porttags: a det-spawns line shift stays DIFF" 0 grep -qx 'DIFF l' "$d/ab9/summary.txt"
 abr --keep-runs --out "$d/ab3" "$d/repA" "$d/repB" s
 check "ab-bytes: --keep-runs keeps a same entry" 0 test -d "$d/ab3/a/s" -a -d "$d/ab3/b/s"
 # ab-bytes --seed: a wave's regress log seeds repA's cached A outputs (the stub keys k<side><entry>)
@@ -216,6 +252,8 @@ gp add -A && gp commit -q -m base
 git clone -q --bare "$p" "$p.git" && gp remote add origin "$p.git" && gp fetch -q origin
 echo 'pub fn g() {}' >>"$p/crates/rsf-unity/src/lib.rs"; echo 'pub fn g() {}' >>"$p/crates/rsf-farm/src/lib.rs"
 gp add -A && gp commit -q -m two
+check "prepush: a code push without AB-Entries or AB-Skip fails" 1 bash -c "cd '$p' && CARGO_NET_OFFLINE=true tools/prepush.sh --dry"
+gp commit -q --amend -m $'two\n\nAB-Skip: toy'
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
 check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
 gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
@@ -223,7 +261,7 @@ check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: n
 # the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
 printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
 chmod +x "$p/tools/locked.sh"
-echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m farm
+echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Entries: 3 selected, 1 changed: e1'
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >/dev/null 2>&1)
 check "prepush: cargo stage = one locked.sh build hold over the touched set" 0 \
   grep -qx 'build|-p rsf-farm |remote|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"

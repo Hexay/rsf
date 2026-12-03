@@ -14,8 +14,6 @@ use crate::truth::radiation::Shape;
 pub const SPHERE_PATH: &str = "assets/prefabs/io/electric/generators/twotierradiationsphere.prefab";
 /// `PuzzleReset.BlockedWarningPhrase`
 const BLOCKED_WARNING: (&str, &str) = ("monument.blocked.warning", "This monument is resetting, please leave the area!");
-/// The zone triggers' `interestLayers` (Player (Server)).
-const PLAYER_MASK: i32 = 131_072;
 /// SetRadiusRadiationAmount's hurt at full level.
 const FULL_HURT: f32 = 25.0;
 
@@ -130,6 +128,6 @@ pub fn notify(world: &mut World, sender: Entity, cfg: &Cfg) {
 /// `TriggerRadiation.entityContents`: players whose colliders overlap the sphere.
 pub(super) fn contents(world: &World, t: &Zone) -> Vec<Entity> {
     let (Shape::Sphere(r), Some(phys)) = (t.v.shape, world.get_resource::<crate::physics::Physics>()) else { return Vec::new() };
-    let found = crate::building::vis::entities(world, phys, t.position, r, PLAYER_MASK);
+    let found = crate::building::vis::entities(world, phys, t.position, r, t.v.interest_layers);
     found.into_iter().filter(|&e| world.get::<crate::entity::player::Player>(e).is_some() || crate::npc::is(world, e)).collect()
 }

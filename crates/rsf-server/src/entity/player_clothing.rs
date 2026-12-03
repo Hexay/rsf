@@ -19,9 +19,7 @@ pub struct ClothingState {
 pub fn update_move_speed_from_clothing(world: &mut World, player: Entity) {
     let worn = world.get::<super::inventory::PlayerInventory>(player).map(|i| i.containers.0[crate::item::moves::WEAR].items.clone()).unwrap_or_default();
     let defs = world.resource::<crate::truth::ItemDefinitions>();
-    // TODO(exact): `Wear::movement`'s speedReduction / waterSpeedBonus into `num7` / `num3` from
-    // truth::clothing_movement::ClothingMovements once fix-truthdata2 lands.
-    let (mut num, mut num2, num3) = (0.0f32, 0.0f32, 0.0f32);
+    let (mut num, mut num2, mut num3) = (0.0f32, 0.0f32, 0.0f32);
     let mut state = ClothingState::default();
     for item in &worn {
         let Some(w) = defs.get(item.itemid).and_then(|d| d.wear.as_ref()) else { continue };
@@ -31,7 +29,11 @@ pub fn update_move_speed_from_clothing(world: &mut World, player: Entity) {
         state.egg_vision += w.egg_vision;
         state.weight += w.weight;
         // ItemModContainerArmorSlot.TotalSpeedReduction: the inserts' SpeedReduction
-        let num7: f32 = item.contents.as_ref().filter(|_| w.armor_slot).map_or(0.0, |c| c.items.iter().filter_map(|i| defs.get(i.itemid)?.insert_speed).sum());
+        let num6: f32 = item.contents.as_ref().filter(|_| w.armor_slot).map_or(0.0, |c| c.items.iter().filter_map(|i| defs.get(i.itemid)?.insert_speed).sum());
+        let movement = w.movement.as_deref().and_then(|m| defs.clothing_movement.get(m));
+        let num5 = movement.map_or(0.0, |m| m.speed_reduction);
+        num3 += movement.map_or(0.0, |m| m.water_speed_bonus);
+        let num7 = num5 + num6;
         num = num.max(num7);
         num2 += num7;
     }
