@@ -67,6 +67,7 @@ pub mod spawns;
 pub mod talking_fields;
 pub mod terrain;
 pub mod trains;
+pub mod trigger_refs;
 pub mod triggers;
 pub mod usernames;
 pub mod world_splines;
@@ -234,6 +235,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
     let pool = string_pool(pool)?;
     let mut prefabs = Prefabs::from_json(entities, &pool)?;
     let bypass = components::apply(comps, &mut prefabs)?;
+    trigger_refs::resolve(&mut prefabs)?;
     let mut items = ItemDefinitions::from_json(items, &prefabs)?;
     items.hotspot_bypass = gather_items::HotspotBypass::parse(bypass.as_ref(), &items);
     let protection = Protections::from_json(protection)?;

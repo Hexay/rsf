@@ -15,7 +15,19 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
 - Free-flight integration (§ d3): rigid/integrate.rs, bit-exact on car-fall (tests/car_fall.rs, out/car-sim/hist8);
   pure, unwired.
 
+- PxVehicle spike (research/vehicles/wheelcollider.md): rsf-physx builds physxvehicle; cpp/vehicle.cpp +
+  bin car-spike. Unity's live sim data dumped (CarWheelTap actor scan, out/car-sim/hist14): stock layout, mapping
+  confirmed. Spike answer YES: with Unity's sim data and body2World/body2Actor at the update, stock PxVehicle is
+  bit-exact (154/154, out/car-sim/hist16: `car-spike … --unity-inputs --b2w --b2a`).
+
+- Suspension frame port exact (rsf-unity unity::wheel, tests/wheel.rs); sprung masses = stock compute (car-spike
+  `--inputs-only`). Main's decision: link physxvehicle, car becomes an rsf-physx actor (rigid/integrate.rs = oracle).
+- `car-spike --full` (hist17): exact without active vehicle constraints (85/172, landing included); sticky-tyre /
+  susp-limit steps ≤ 512 ulp with bit-equal constraint data (research/vehicles/wheelcollider.md § Full step).
+
 ## Open
+- 1D spring constraint solve gap (disassemble Unity's Dy 1D prep/solve vs our core).
+- Wire into the server behind `physx` (one full A/B).
 - Integration with forces and contacts: accumulated forces in the step, WheelCollider suspension (PhysX vehicle
   SDK), chassis contacts, sleeping; then wiring (Car::body pose) and IsGrounded in GetCOMMultiplier.
 - Moved-child shape re-pose (a loaded camper's bbq hood), RefreshModulesExcept/UpdateMountFlags on removal.
@@ -24,4 +36,7 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
 ## Runs
 - Capture: scratchpad car-sim/history.sh <dir> under `tools/locked.sh vanilla` (SYSTEMS=..., PX_INIT=1; clone
   rust-builds/26139947-car-sim, port 29560).
+- Spike capture: `PX_VEL=1 PX_INIT=1 SYSTEMS=car-land` history.sh (RSF_TAP_CAR_PX_VEL: velocity/force hooks,
+  wheel lines, vmem dumps). Run: `crates/rsf-physx/target/release/car-spike <carshapes.txt> <car> <actor>
+  [--unity-inputs] [--verbose] [--full]` from the worktree root (build: cargo --manifest-path crates/rsf-physx).
 - Oracles: scratchpad car-sim/attach.sh <tag> <hist>, detach.sh <tag> <hist> [systems] (REMOTE_SLOTS=0).

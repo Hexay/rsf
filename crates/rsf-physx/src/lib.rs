@@ -16,6 +16,7 @@ pub mod query;
 pub mod replay;
 pub mod statics;
 mod touches;
+pub mod vehicle;
 
 use std::ffi::c_void;
 
