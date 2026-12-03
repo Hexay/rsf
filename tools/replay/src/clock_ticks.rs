@@ -88,6 +88,14 @@ pub struct Rec {
     pub pos: Option<[u32; 3]>,
     #[serde(default)]
     pub rot: Option<[u32; 3]>,
+    /// gen2_state rewritten at a mark (Gen2PhaseTap): the animal's pose then (f32 bits), prefab.
+    /// TODO(exact): its `health` too; unread (every pre-window animal so far is at full health).
+    #[serde(default)]
+    pub mark_pos: Option<[u32; 3]>,
+    #[serde(default)]
+    pub mark_rot: Option<[u32; 3]>,
+    #[serde(default)]
+    pub prefab: Option<u32>,
     #[serde(default)]
     pub state: Option<String>,
     #[serde(default)]

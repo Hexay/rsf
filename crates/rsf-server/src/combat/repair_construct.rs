@@ -117,8 +117,7 @@ fn construction_complete(world: &mut World, e: Entity, c: &Construct) {
     crate::deployable::signs::access::set_owner(world, spawned, owner);
     crate::building::unplanned::before_server_init(world, spawned);
     crate::lifecycle::server_init(world, spawned);
-    crate::entity::network::send_network_update_immediate(world, spawned);
-    crate::children::spawn_for(world, spawned);
+    crate::children::spawn_with_first_update(world, spawned, |w| crate::entity::network::send_network_update_immediate(w, spawned));
     if let Some(fx) = &c.spawn_effect {
         let up = rsf_physics::v3(0.0, 1.0, 0.0);
         crate::combat::effects::run_at(world, fx, tf.position.into(), up, 0);

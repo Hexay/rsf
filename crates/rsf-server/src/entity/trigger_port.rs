@@ -41,6 +41,15 @@ pub fn prefab_layers(world: &World, e: Entity, field: &str) -> Option<i32> {
     world.get_resource::<crate::truth::Prefabs>()?.get(id)?.trigger_ref(field).map(|r| r.interest_layers)
 }
 
+/// The trigger `e`'s prefab references in `field`, placed at `e` (`trigger_frame`): its collider's
+/// world volume and `interestLayers`; `None` for a null reference. Gotcha: the first enabled
+/// collider only; every referenced trigger read through here has one.
+pub fn prefab_trigger(world: &World, e: Entity, field: &str) -> Option<(rsf_physics::Volume, i32)> {
+    let id = world.get::<super::Networkable>(e)?.prefab_id;
+    let r = world.get_resource::<crate::truth::Prefabs>()?.get(id)?.trigger_ref(field)?;
+    Some((r.world_volumes(&super::trigger_frame::trigger_frame(world, e)).into_iter().next()?, r.interest_layers))
+}
+
 fn trig(world: &World, t: Entity) -> Option<&TriggerBase> {
     world.get::<TriggerBase>(t)
 }

@@ -165,6 +165,7 @@
 "team_ids" = "lastTeamIndex from relationship.289.db, not in the save; ported CreateTeam continues from it"
 "team_first_lifetimes" = "pre-window state: teamStartTime, not saved"
 "modifiers_unsent_users" = "pre-window state: vanilla had already sent a sleeper's modifiers"
+"warm_caches" = "pre-window state: which entities held a valid _NetworkCache filled by pre-capture connections' sends, not saved; ToStreamForNetwork and InvalidateNetworkCache run as ours"
 "enter_games_by_user" = "read by `replay joins` diagnostics only since the join rephase was reverted"
 "start_health" = "seeding: vanilla's Random draw in ported BasePlayer.StartHealth"
 "start_metabolism" = "seeding: vanilla's Random rolls in ported PlayerMetabolism.Reset"

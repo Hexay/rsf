@@ -52,9 +52,39 @@ State and open items: research/ai/livestock.md § Open. This file: runs and paid
   changed = 20 brain-animal ours.jsonl + 99 det-spawns `site` line only; all score-equal, all PASS.
 - Lamb pose sends (trace "pose" line, scratchpad posdiff.py): 11/80 byte-equal on gather8; the rest are
   1–2 frames off from DoTick's jitter (`Random.Range` on Unity's global stream: not derivable, recorded).
-- Next: local fix-invokeat (JitterTap for every networked entity + window-save `invoke_at` phases →
-  ClockPins.invoke_at → net_position). Then the sourceless pre-window animals (70 entries; scratchpad
-  sourceless.py; proposal sent to main).
+
+## Push 6 (fix-invokeat, 39bdfe893)
+- Tap (one change, det A/B clean: out/livestock/tapab4): JitterTap `invoke_at` at the window save
+  (due/initial, repeat, random; NPT also `stopped`/`changed`); gen2_state mark rows + mark_pos/mark_rot,
+  prefab, health. Server: `net_position::animal_tick` starts a loaded brain animal's NPT from them.
+- Brains (and so these pins) run only with `+rsf.ai … +rsf.livestock.live 1` + frame_grid (gather8-mutate-live).
+- Recaptures (private pins, /srv/agents/work/rf-livestock-pin, live args): livestock-firstsnap-r4
+  (out/botfarm/livestock-repro3/r1), livestock-fam-live (livestock-fam2/r1). Sends equal vanilla on both;
+  ours-only extras r4 6→4, fam 3→2 (scratchpad lsdiff.py).
+- Left (fixed by fix-gen2fsm6 2a037f52c, `Agent::loaded` in rsf-ai agent/bind.rs): a loaded sheep's first
+  `live::apply → place` moved its y (12677 12.780249 → 12.793173; 12681 1 ulp; 12678) and sent once. Vanilla's
+  SaveRestore.Load spawns before RustNavigation.Load, so RebindAgentsAfterNavmeshSwap samples `next` without a
+  sync and the owner keeps its saved y; ours' Agent::new bound and synced. Only these three sheep are real:
+  my firsty.py count was false positives (critters' Warp sync matches vanilla bit for bit; its "ulp" hits were
+  players/backpacks vs `sav near` decimal text). Check per animal against tap.jsonl, not sav text.
+  Not the pose source either: at the start mark herd_last mark_pos == window.sav pos (13/13 r4; the end
+  mark's rows differ — don't mix them).
+  Next: pre-window spawn pins for sourceless animals (70 old entries, 0 recoverable without recapture: scratchpad sourceless.py,
+  recover.py, sibling.py). Target r4 extras 0; then pin both entries through the store.
+
+## Push 7 (fix-prewin)
+- replay `tap_spawns::pre_window` (from multi.rs after `tap_spawns::merge`): every Gen2 animal with a
+  start-mark gen2_state row (prefab, mark_pos/mark_rot; latest at or before the origin) in no save and no
+  world pin, not a scientist (`npcplayer`), is a boot world pin (`at` none, unsaved). Health unread
+  (TODO: every one so far at full health).
+- Proof entry animals-prewin-r5 (5th window of 5× animals.txt on one up, out/botfarm/livestock-multi; store
+  private in /srv/agents/work/rf-livestock-pin, main installs it): 46 pinned (13 more were client-seen
+  pins), sourceless 59 → 0, det-spawns 8683 → 8729, state≠ 21 → 20. Full A/B 928007b26 vs a770f9fdd: 0/249.
+- fix-gen2fsm's r24/r25 (out/botfarm/gen2fsm, master tap): 48 / 47 pinned; r24's kicked bear 26469 is a
+  client-seen unsaved pin (first-snapshot boot pose), 4/4 kicks hit as vanilla. Gap: such pins boot at the
+  first snapshot's pose, not the start-mark pose (~55 m in r24).
+- r19/r20 (fix-gen2fsm's windows): recapture from master once fix-gen2fsm5 lands (its recipe: repro:up
+  --probes data/probes-herdkick.toml, 5× data/repro/animals.txt; r19 = 4th run, r20 = 5th).
 
 ## Run dirs and tools
 - out/livestock/lamb/<tag>/ (run.log, trace/ = shadow state trace); tags base, base2, dbg, sense,

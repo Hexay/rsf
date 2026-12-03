@@ -143,6 +143,12 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         }
         if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
             crate::tap_spawns::merge(world, cx.spawns, &all_clocks, g.origin(), base, cx.names);
+            let pre = crate::tap_spawns::pre_window(world, &saved, &all_clocks, g.origin(), cx.names);
+            if !pre.is_empty() {
+                tracing::info!("tap spawns: {} pre-window unsaved Gen2 animals pinned", pre.len());
+                world.extend(pre.iter().filter_map(|p| serde_json::to_value(p).ok()));
+                world.sort_by_key(|p| p["uid"].as_u64().unwrap_or(0));
+            }
             crate::group_spawns::merge(world, cx.spawns, g.origin(), base, cx.names);
             multi_pins::bound_by_later_uids(world);
         }        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());

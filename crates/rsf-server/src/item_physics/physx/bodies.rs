@@ -135,6 +135,11 @@ pub fn add_pending(world: &mut World, now: f32) {
         let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, rid)) else { return };
         match added {
             Ok(id) => {
+                if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG)
+                    && let Some(s) = world.get_non_send::<Scene>()
+                {
+                    tracing::debug!(target: "physx_trace", "added body {id} rid {:?}", s.world.rigid_id(id, false));
+                }
                 if let Some(dv) = world.entity_mut(e).take::<crate::item_physics::VelocityChange>()
                     && let Some(mut s) = world.get_non_send_mut::<Scene>()
                 {

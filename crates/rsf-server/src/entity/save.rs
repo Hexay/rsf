@@ -244,6 +244,9 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
         return;
     };
     let usable = super::net_cache::can_use(world, target, viewer, conn);
+    if super::warm_cache::pending(world, target) {
+        super::warm_cache::consume(world, target);
+    }
     if world.get::<super::net_cache::NetCache>(target).is_some() && super::net_cache::live(world, target).is_none() {
         super::net_cache::invalidate(world, target);
     }

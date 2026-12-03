@@ -154,9 +154,10 @@ pub fn finish_entity(world: &mut World, e: Entity) {
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
     crate::spawn_group::npc_server_init(world, e);
-    super::network::send_network_update_immediate(world, e);
-    crate::lifecycle::spawned(world, e);
-    crate::children::spawn_for(world, e);
+    crate::children::spawn_with_first_update(world, e, |w| {
+        super::network::send_network_update_immediate(w, e);
+        crate::lifecycle::spawned(w, e);
+    });
 }
 
 /// [`create_prefab`] with a net id taken beforehand (`NetIds::register`), or a fresh one.
