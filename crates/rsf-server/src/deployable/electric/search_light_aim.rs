@@ -8,9 +8,6 @@ use rsf_proto::generated::unityengine::Vector3;
 use crate::deployable::ctx;
 use crate::math::unity::{self as u, transform};
 
-/// `eyePoint` (bundle: `Eyes` under the root).
-const EYES: Vec3 = v3(0.0, 1.229, 0.0);
-
 /// `SearchLight.aimDir`; absent = zero (`ResetState`).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct SearchLightAim(Vec3);
@@ -25,7 +22,7 @@ fn set_target_aimpoint(world: &mut World, e: Entity, chain: &[transform::Local],
 /// `MountedUpdate`'s aim: 100 m along the user's `BodyForward` from the eye.
 pub fn aim_at_user_forward(world: &mut World, e: Entity, user: Entity) {
     let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
-    let eye = transform::transform_point(&chain, EYES);
+    let eye = transform::transform_point(&chain, ctx::field_point(world, e, "eyePoint").unwrap_or(Vec3::ZERO));
     let target = eye + crate::combat::player::body_forward(world, user) * 100.0;
     set_target_aimpoint(world, e, &chain, eye, target);
 }

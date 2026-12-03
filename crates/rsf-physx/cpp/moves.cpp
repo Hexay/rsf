@@ -46,6 +46,22 @@ void rsfpx_add_force_torque(RsfWorld* w, uint32_t id, const float* f, const floa
     }
 }
 
+void rsfpx_set_damping(RsfWorld* w, uint32_t id, float linear, float angular) {
+    if (PxRigidDynamic* a = body(w, id)) {
+        a->setLinearDamping(linear);
+        a->setAngularDamping(angular);
+    }
+}
+
+// Unity's mass / inertiaTensor / centerOfMass+inertiaTensorRotation setters, in that order.
+void rsfpx_set_mass_frame(RsfWorld* w, uint32_t id, float mass, const float* inertia, const float* com_pose) {
+    if (PxRigidDynamic* a = body(w, id)) {
+        a->setMass(mass);
+        a->setMassSpaceInertiaTensor(PxVec3(inertia[0], inertia[1], inertia[2]));
+        a->setCMassLocalPose(pose7(com_pose));
+    }
+}
+
 void rsfpx_sleep(RsfWorld* w, uint32_t id) {
     if (PxRigidDynamic* a = body(w, id)) a->putToSleep();
 }

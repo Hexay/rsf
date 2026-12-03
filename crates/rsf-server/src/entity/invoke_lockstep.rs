@@ -25,6 +25,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SendItemUpdate => Some(SEND_ITEM_UPDATE),
         Invoke::ForceUpdateOutputs => Some(crate::io::force_update::METHOD),
         Invoke::SendSyncVars => Some(SEND_SYNC_VARS),
+        Invoke::EnvSyncUpdateNetwork => Some(crate::metabolism::env_sync::UPDATE_NETWORK),
         Invoke::UpdatedVisibleHolsteredItems => Some(UPDATED_VISIBLE_HOLSTERED),
         Invoke::UpdateNetworkStage => Some(UPDATE_NETWORK_STAGE),
         Invoke::IdleDestroy => Some(IDLE_DESTROY),
@@ -58,6 +59,7 @@ fn repeat(kind: Invoke) -> f32 {
     match kind {
         Invoke::Event(t) => crate::events::lockstep::repeat(t),
         Invoke::SpinConditionLoss => 1.0,
+        Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::PERIOD,
         _ => -1.0,
     }
 }

@@ -363,7 +363,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     let brain = Brain { fsm, handles, parts: Some(Excl(parts)) };
     let critter = brain.is_critter();
     match crate::item_physics::net_position::animal_tick(world, e) {
-        Some(t) => _ = world.entity_mut(e).insert((brain, t)),
+        Some(t) => _ = world.entity_mut(e).insert((brain, t, crate::item_physics::net_position::LateTick)),
         None => _ = world.entity_mut(e).insert(brain),
     }
     queue::activate(world, e, critter);

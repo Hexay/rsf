@@ -3,12 +3,11 @@
 //! `io::detector`), the box and `interestLayers` from truth components.json.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{Obb, QueryFilter, Volume, quat, v3};
-use serde_json::Value;
+use rsf_physics::{QueryFilter, Volume};
 
-use crate::entity::bounds::rotation_of;
 use crate::entity::player::Player;
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::entity::trigger_frame::trigger_frame;
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::truth::Prefabs;
 use crate::truth::repair_fields::Construct;
 
@@ -20,19 +19,9 @@ const STANDING_MASK: i32 = 134_226_176;
 /// The trigger's box in world space and its `interestLayers`.
 fn trigger(world: &World, e: Entity) -> Option<(Volume, i32)> {
     let id = world.get::<Networkable>(e)?.prefab_id;
-    let t = world.resource::<Prefabs>().get(id)?.components.trigger("PlayerDetectionTrigger")?;
-    let layers = t.get("$interestLayers")?.as_i64()? as i32;
-    let c = t.get("$colliders")?.as_array()?.iter().find(|c| c.get("$type").and_then(Value::as_str) == Some("BoxCollider"))?;
-    let f = |v: &Value, k: &str| v.get(k).and_then(Value::as_f64).unwrap_or(0.0) as f32;
-    let (center, size, rot) = (c.get("center")?, c.get("size")?, c.get("rotation")?);
-    let root: rsf_physics::Vec3 = world.get::<Transform>(e)?.position.into();
-    let root_rot = rotation_of(world, e);
-    let obb = Obb {
-        center: root + root_rot.rotate(v3(f(center, "x"), f(center, "y"), f(center, "z"))),
-        rotation: root_rot.mul_native(quat(f(rot, "x"), f(rot, "y"), f(rot, "z"), f(rot, "w"))),
-        half: v3(f(size, "x"), f(size, "y"), f(size, "z")) * 0.5,
-    };
-    Some((Volume::Box(obb), layers))
+    let t = world.resource::<Prefabs>().get(id)?.components.of_type("PlayerDetectionTrigger").next()?;
+    let world_box = t.world_volumes(&trigger_frame(world, e)).into_iter().find(|v| matches!(v, Volume::Box(_)))?;
+    Some((world_box, t.interest_layers))
 }
 
 fn root_parent(world: &World, e: Entity) -> Entity {

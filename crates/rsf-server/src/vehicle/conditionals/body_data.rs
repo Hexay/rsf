@@ -54,6 +54,22 @@ pub struct BodyCollider {
     /// Local poses below the prefab root down to the collider's GameObject.
     pub levels: Vec<Trs>,
     pub shape: BodyShape,
+    /// A WheelCollider's settings (carbodies.json from truthdata4 on; `None` before).
+    pub wheel: Option<WheelFields>,
+}
+
+/// A WheelCollider's serialized settings (its friction curves: CarPhysics zeroes them).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WheelFields {
+    pub center: Vec3,
+    pub radius: f32,
+    pub mass: f32,
+    pub suspension_distance: f32,
+    pub force_app_point_distance: f32,
+    pub damping_rate: f32,
+    pub spring: f32,
+    pub damper: f32,
+    pub target_position: f32,
 }
 
 impl BodyCollider {
@@ -96,7 +112,23 @@ fn collider(c: &Value) -> Option<BodyCollider> {
         .map(|l| Trs { position: l.position, rotation: l.rotation, scale: l.scale })
         .collect();
     let b = |k: &str| c.get(k).and_then(Value::as_bool).unwrap_or(false);
+    let spring = c.get("suspensionSpring");
+    let sf = |k: &str| spring.and_then(|s| s.get(k)).and_then(bits);
+    let wheel = (shape == BodyShape::Wheel).then(|| {
+        Some(WheelFields {
+            center: vec3(c.get("center")?)?,
+            radius: f("radius")?,
+            mass: f("mass")?,
+            suspension_distance: f("suspensionDistance")?,
+            force_app_point_distance: f("forceAppPointDistance")?,
+            damping_rate: f("wheelDampingRate")?,
+            spring: sf("spring")?,
+            damper: sf("damper")?,
+            target_position: sf("targetPosition")?,
+        })
+    });
     Some(BodyCollider {
+        wheel: wheel.flatten(),
         path: c.get("path")?.as_str()?.to_owned(),
         enabled: b("enabled"),
         active: b("active"),

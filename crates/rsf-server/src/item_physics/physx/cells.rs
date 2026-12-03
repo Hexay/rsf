@@ -147,7 +147,8 @@ impl Cells {
 /// The 3×3 cells around every body (pending ones included).
 pub fn load_around_bodies(world: &mut World) {
     let mut q = world.query_filtered::<&Transform, With<PhysxBody>>();
-    let cells: Vec<Cell> = q.iter(world).map(|t| cell_of(t.position.x, t.position.z)).collect();
+    let mut cells: Vec<Cell> = q.iter(world).map(|t| cell_of(t.position.x, t.position.z)).collect();
+    cells.extend(super::cars::positions(world).into_iter().map(|p| cell_of(p.x, p.z)));
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cells: c, .. } = &mut *s;
     for (cx, cz) in cells {
@@ -165,6 +166,11 @@ pub fn sync_entities(world: &mut World) {
     // a sphere body (`ItemBody`: a crate, a fireball) is a Rigidbody in vanilla, never a static
     let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (With<EntityColliders>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
     let mut seen: Vec<(Entity, u32, Vec3, Vec3)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into())).collect();
+    // a simulated car's hierarchy is its actor's shapes, not statics
+    let cars: Vec<Entity> = world.get_non_send::<Scene>().map(|s| s.cars.iter().map(|c| c.e).collect()).unwrap_or_default();
+    if !cars.is_empty() {
+        seen.retain(|s| crate::vehicle::car_body_live::car_above(world, s.0).is_none_or(|c| !cars.contains(&c)));
+    }
     let mut extra = Vec::with_capacity(seen.len());
     for s in &mut seen {
         let (pos, q) = crate::entity::child_colliders::pose(world, s.0);

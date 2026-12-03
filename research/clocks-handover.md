@@ -55,18 +55,16 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
 
 - `Time.time`-vs-`SimTime` fixes are byte-neutral on regress (free clock: `start::time == SimTime`;
   `game_time == info.time`) and on the vector bench (SimTime = vanilla's `Time.time`); only a
-  lockstep (`StartFrame`) run shows them (SimTime = `start::time` + the boot frames). Det runs work
-  on devbox2 from the oracle install (docs/truth/LINUX-INSTALL.md § Oracle install); the world checks
-  are console-scenario only, so player sites wait on a frame-locked-input player check
-  (`player:world`, in progress).
+  lockstep (`StartFrame`) run shows them. Judge player sites on `task player:world`
+  (docs/server/NPCS.md § Player world check): add the call/field on both sides, re-capture.
 - Antihack: `TriggeredNoclip`/`TriggeredMovementAntiHack` (TODO(exact) in place) and the
   violation stamps fed from `SimTime` (entity/antihack.rs) — rsf-antihack owns the clock.
-- `Time.time` reads still on `SimTime` (sweep.tsv rows `T … []` whose file names `SimTime`, ~20
-  files: attack/reload cooldowns, stall, unparent time, StartSleeping, ServerFall, Bradley
-  scientists…). Players' attack clock is deliberately `SimTime` (`LockstepAttackClock` is
-  NPC-only); judge each with a lockstep entry, not by sweep.
+- `Time.time` reads still on `SimTime` (sweep.tsv rows `T … []` whose file names `SimTime`): stall,
+  Bradley scientists, the rest of the ~20 files. player:world found the reload clock
+  (`unscaledTime`, now `sim::unscaled_time`); attack cooldown, `sleepStartTime`, `lastFallTime`
+  and `lastWoundedStartTime` match vanilla there.
 - Recorded loot countdowns (`start_recorded`, `resume_recorded`) compare vanilla's recorded
-  `Time.time` with `SimTime` (pins' clock).
+  `Time.time` with `SimTime` (pins' clock). Parked: replay-pin paths, no det run reaches them.
 - `teamLifetime` after the anchor drifts by vanilla's per-frame realtime (unpinned: our realtime is
   `Time.time` + a constant skew; rand.jsonl `frames` `rt`/`drts` hold vanilla's).
 

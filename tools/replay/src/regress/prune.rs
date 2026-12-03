@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::{STORE, lease, rmguard, rundir};
+use super::entry::STORE;
+use super::{lease, rmguard, rundir};
 
 pub const DEFAULT_KEEP: usize = 3;
 
