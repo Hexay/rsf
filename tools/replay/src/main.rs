@@ -90,6 +90,7 @@ mod probe_conveyor;
 mod regroups;
 mod rest_pins;
 mod sub_passes;
+mod warm_caches;
 mod probe_fire;
 mod probe_grid;
 mod probe_hurt;
