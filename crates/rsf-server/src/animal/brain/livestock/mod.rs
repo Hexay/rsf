@@ -108,7 +108,7 @@ pub fn install(world: &mut World) {
     live::drop_pins(world, &ids);
     for e in ids.iter().filter_map(|&id| env_owner::entity_of(world, id)).collect::<Vec<_>>() {
         if let Some(t) = crate::item_physics::net_position::animal_tick(world, e) {
-            world.entity_mut(e).insert(t);
+            world.entity_mut(e).insert((t, crate::item_physics::net_position::LateTick));
         }
         // LivestockAnimalFSM.InitShared's SetFsmActive: defaultWorkQueue, in net id order (restore_all)
         super::queue::activate(world, e, false);
@@ -305,7 +305,11 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
         }
     }
     let was = ls.h.parts.agent.as_ref().is_some_and(|g| g.following);
+    let from = ls.h.parts.agent.as_ref().map(|g| (g.position, g.rotation));
     ls.h.agent_tick();
+    if let Some(g) = ls.h.parts.agent.as_ref().filter(|g| from != Some((g.position, g.rotation))) {
+        sh.trace.pose(ls.id, g, ls.h.dt, now);
+    }
     if was && let Some(g) = ls.h.parts.agent.as_ref().filter(|g| !g.following) {
         sh.trace.arrived(ls.id, g.position, now);
     }
