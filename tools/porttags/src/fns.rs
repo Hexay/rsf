@@ -18,6 +18,8 @@ pub struct FnItem {
     pub sig_line: usize,
     /// Carries `#[hit]` or `#[port]`.
     pub instrumented: bool,
+    /// Carries `#[port]`: its calls are probe records named by the tag.
+    pub port: bool,
     /// const, or a trait declaration without a body: can't carry `#[hit]`.
     pub exempt: bool,
     /// Last path segments of the calls, method calls and paths in the body.
@@ -42,12 +44,18 @@ pub struct FileFns {
     /// `#[cfg(test)]` items and `mod x;` lines: changes there never move a replay by themselves. Not `use`
     /// lines: a changed import can rebind which fn a name calls.
     pub inert: Vec<(usize, usize)>,
+    /// `impl Trait for X` blocks: a fn or const added there can change behaviour no changed line names.
+    pub trait_impls: Vec<(usize, usize)>,
     owners: Vec<Option<String>>,
 }
 
 impl FileFns {
     pub fn inert(&self, line: usize) -> bool {
         self.inert.iter().any(|r| r.0 <= line && line <= r.1)
+    }
+
+    pub fn in_trait_impl(&self, line: usize) -> bool {
+        self.trait_impls.iter().any(|r| r.0 <= line && line <= r.1)
     }
 
     /// The innermost fn holding `line` that `keep` accepts.
@@ -148,6 +156,7 @@ impl FileFns {
             lines: lines(span),
             sig_line,
             instrumented: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "hit" || s.ident == "port")),
+            port: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "port")),
             exempt: sig.constness.is_some() || body.is_none(),
             refs: refs.0,
             owner: self.owners.last().cloned().flatten(),
@@ -191,11 +200,13 @@ impl<'a> Visit<'a> for FileFns {
             syn::Type::Path(p) => p.path.segments.last().map(|s| s.ident.to_string()),
             _ => None,
         };
+        if i.trait_.is_some() {
+            self.trait_impls.push(lines(i.span()));
+        }
         self.owners.push(owner);
         visit::visit_item_impl(self, i);
         self.owners.pop();
     }
-
 
     fn visit_item(&mut self, i: &'a syn::Item) {
         use syn::Item as I;

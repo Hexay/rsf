@@ -249,59 +249,63 @@ tasks:
 
   npc:world:
     desc: 'NPC world check: data/scenarios/npc-combat.txt with live brains vs vanilla''s out/vectors/npcw1 run (docs/server/NPCS.md § Live brains)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servernpc_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server npc_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
+  player:world:
+    desc: 'Player world check: data/scenarios/player-world.txt (attack/reload cooldowns, sleep, fall, wounding clocks) vs vanilla''s out/vectors/playerw1 run (docs/server/NPCS.md § Player world check)'
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server player_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   bradley:world:
     desc: 'Bradley world checks: data/scenarios/bradley.txt, bradley-guns.txt, bradley-road.txt on ours vs vanilla''s out/events11/12 runs (docs/server/BRADLEY.md)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test serverevent_world_cases::bradley -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server event_world_cases::bradley -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles:world:
     desc: 'Vehicles world check: data/scenarios/vehicles.txt on ours vs vanilla''s out/vectors/vehicles run, per-frame dumps (docs/server/VEHICLES.md § World check)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles2:world:
     desc: 'Vehicles world check, part 2 (pedal bike, tugboat, DPV): data/scenarios/vehicles2.txt on ours vs vanilla''s out/vectors/vehicles2 run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles2/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles2/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles3:world:
     desc: 'Vehicles world check, part 3 (attack helicopter): data/scenarios/vehicles3.txt on ours vs vanilla''s out/vectors/vehicles3 run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles3/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles3/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles4:world:
     desc: 'Vehicles world check, part 4 (attack heli turret and gunner): data/scenarios/vehicles4.txt on ours vs vanilla''s out/vectors/vehicles4 run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles4/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles4/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   boats:world:
     desc: 'Boats world check: data/scenarios/boats.txt on ours vs vanilla''s out/vectors/boats run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/boats/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/boats/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vendor:world:
     desc: 'Boat vendor world check: data/scenarios/vehicles-vendor.txt on ours vs vanilla''s out/vectors/vehicles-vendor run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles-vendor/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles-vendor/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   kayak:world:
     desc: 'Kayak world check: data/scenarios/kayak.txt on ours vs vanilla''s out/vectors/kayak run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/kayak/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/kayak/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   mlrs:world:
     desc: 'MLRS world check: data/scenarios/mlrs.txt on ours vs vanilla''s out/vectors/mlrs run (docs/server/VEHICLES.md § MLRS)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/mlrs/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/mlrs/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   ram:world:
     desc: 'Battering ram world check: data/scenarios/ram.txt on ours vs vanilla''s out/vectors/ram2 run (docs/server/VEHICLES.md § Siege engines)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/ram2/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/ram2/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   horse:world:
     desc: 'Horse world check: data/scenarios/horse.txt on ours vs vanilla''s out/vectors/horse run (docs/server/VEHICLES.md § Horses)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/horse/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/horse/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   sub:world:
     desc: 'Submarine world check: data/scenarios/submarine.txt on ours vs vanilla''s out/vectors/submarine run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/submarine/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/submarine/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   trains:world:
     desc: 'Trains world check: data/scenarios/trains.txt on ours vs vanilla''s out/vectors/trains run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/trains/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/trains/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)

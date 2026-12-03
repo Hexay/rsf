@@ -106,6 +106,18 @@ only the dump count. The harness runs the start invokes and the spawn-group tick
 spawn-group NPCs (tunnel/underwater dwellers, scarecrows) pair up too. Scenario `Hurt`,
 `_health` and `EndSleeping` on NPCs/players: `npc/scenario.rs`.
 
+### Player world check
+
+`task player:world` (`tests/player_world.rs`): data/scenarios/player-world.txt on ours vs vanilla's
+det run `out/vectors/playerw1` (capture command in the scenario's header). Connectionless
+scenario players, driven by frame-locked scenario steps (`rsf.call`, `rsf.give`, `rsf.input`), so a
+player-side clock can be judged under lockstep. Regress replays and the vector bench can't show
+this: their `Time.time` is SimTime. Compares every `rsf.call` reply and each `rsf.dumpplayer` line
+(tools/tap `ScenarioPlayers.cs`, ours `scenario/player.rs`). The clock fields are raw: a field on
+the wrong domain prints its gap, either the boot frames (SimTime vs `Time.time`) or ~3600 s
+(`realtimeSinceStartup`/`unscaledTime` = DetClock's). To add a site, put its call/field on both
+sides and re-capture.
+
 ### Mine dungeon and group spawns
 
 The portal mine dungeon (`minedungeon.prefab`, a `ProceduralDynamicDungeon`) instantiates its

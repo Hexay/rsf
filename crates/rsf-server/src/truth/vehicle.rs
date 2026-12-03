@@ -72,6 +72,8 @@ pub struct VehicleFields {
     pub wheel_flags: Vec<i32>,
     /// `BaseVehicle.explosionForceMultiplier` / `explosionForceMax`.
     pub explosion_force: rsf_vehicle::mountable::ExplosionForce,
+    /// A modular car's `CarPhysics` settings and wheels (`truth::car_fields`).
+    pub car: Option<super::car_fields::CarFields>,
 }
 
 /// `BaseMountable` / `BaseVehicle` dismount fields (`vehicle::dismount_pos`).
@@ -243,5 +245,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             multiplier: v.get("explosionForceMultiplier").and_then(Value::as_f64).unwrap_or(100.0) as f32,
             max: v.get("explosionForceMax").and_then(Value::as_f64).unwrap_or(10000.0) as f32,
         },
+        car: super::car_fields::parse(v, chain),
     })
 }

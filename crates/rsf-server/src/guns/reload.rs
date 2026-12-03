@@ -44,7 +44,7 @@ fn set_state(world: &mut World, w: Entity, f: impl FnOnce(&mut ReloadState)) {
 }
 
 fn now(world: &World) -> f32 {
-    world.resource::<SimTime>().seconds()
+    crate::sim::unscaled_time(world)
 }
 
 /// port: BaseProjectile.GetReloadCooldown
