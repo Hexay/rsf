@@ -2,7 +2,7 @@ use bevy_ecs::prelude::*;
 use rsf_server::entity::trigger_port::prefab_layers;
 use rsf_server::entity::{NetId, Networkable};
 use rsf_server::truth::components::apply;
-use rsf_server::truth::trigger_refs::{TriggerRefs, resolve};
+use rsf_server::truth::triggers::{TriggerRefs, resolve_refs as resolve};
 use rsf_server::truth::{PrefabInfo, Prefabs};
 
 #[test]
