@@ -42,6 +42,7 @@ mod diff;
 mod dupes;
 mod fnat;
 mod fns;
+mod gated;
 mod graph;
 mod io;
 mod ledger;

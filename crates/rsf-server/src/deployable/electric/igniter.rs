@@ -3,7 +3,6 @@
 //! sky lanterns, confetti cannons, dud explosives).
 
 use bevy_ecs::prelude::*;
-use rsf_physics::v3;
 
 use crate::base::flags::ON;
 use crate::deployable::ctx;
@@ -11,8 +10,6 @@ use crate::io::IoState;
 
 /// `Vis.Entities` mask of `IgniteInRange`.
 const MASK: i32 = 1_237_019_409;
-/// `LineOfSightEyes` (bundle: `Eyes` under the root).
-const EYES: rsf_physics::Vec3 = v3(0.0, 0.5, 0.0);
 const ELECTRIC_SHOCK: usize = 20;
 
 fn field(world: &World, e: Entity, name: &str, default: f32) -> f32 {
@@ -32,7 +29,8 @@ fn can_ignite(world: &World, e: Entity) -> bool {
 #[crate::probe::hit]
 pub fn ignite_in_range(world: &mut World, e: Entity, id: u64) {
     let range = field(world, e, "IgniteRange", 5.0);
-    let eyes = crate::math::unity::transform::transform_point(&crate::vehicle::ballista::pose::entity_chain(world, e), EYES);
+    let Some(local) = ctx::field_point(world, e, "LineOfSightEyes") else { return };
+    let eyes = crate::math::unity::transform::transform_point(&crate::vehicle::ballista::pose::entity_chain(world, e), local);
     let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return };
     let found = crate::building::vis::entities(world, phys, eyes, range, MASK);
     for t in found {

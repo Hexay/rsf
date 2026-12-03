@@ -21,8 +21,8 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 38
-max_unmapped = 1
+max_differ = 33
+max_unmapped = 0
 max_kicked = 2
 max_unequal_probes = 1627
 absent = [
@@ -170,6 +170,11 @@ absent = [
     "ConsoleCommand extra spawn vending_mapmarker @ -: ClanManager.Server_GetScoreEvents: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc onprojectileupdate extra spawn vending_mapmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_pickupstart extra spawn vending_mapmarker @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
+    "rpc milkcow missing update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc requestanimalstats missing update @ calf: MoveItem: no item #",
+    "rpc rpc_lead missing update @ calf: -",
+    "rpc rpc_pickupstart missing update @ calf: -",
+    "rpc sv_requestfile missing update @ calf: -",
 ]
 causes = [
     "ConsoleCommand extra effect generic1 @ -: -",
@@ -193,18 +198,13 @@ causes = [
     "rpc cancelclicked extra rpc updateditemcontainer @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
     "rpc itemcmd extra effect generic1 @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
-    "rpc milkcow missing update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc playerattack extra destroy player @ player: -",
     "rpc playerattack extra effect generic1 @ player: -",
     "rpc playerattack extra effect generic1 @ player: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
-    "rpc requestanimalstats missing update @ calf: MoveItem: no item #",
-    "rpc rpc_lead missing update @ calf: -",
-    "rpc rpc_pickupstart missing update @ calf: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
     "rpc server_requesttrees extra effect generic1 @ tree_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc sv_requestfile missing update @ calf: -",
 ]
 accepted = [
     "uids: held-entity ids moved; pistol_revolver spawn/destroy lands on neighbouring actions, differ 118->115 — let through: cause back: ConsoleCommand missing rpc client_remotecancelledgesture @ -: -; cause back: rpc itemcmd missing rpc updateditemcontainer @ -: -; cause back: rpc moveitem missing spawn pistol_revolver.entity @ -: -; cause back: rpc server_invite missing destroy pistol_revolver.entity @ clan_manager: -",

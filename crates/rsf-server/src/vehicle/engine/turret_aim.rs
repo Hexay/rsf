@@ -54,7 +54,7 @@ fn chain(world: &World, e: Entity) -> Vec<Local> {
 /// The gunner's `eyes.position`: the seat's `eyePositionOverride`.
 fn gunner_eyes(world: &World, player: Entity) -> Vec3 {
     let seat = world.get::<crate::vehicle::mount::Mounted>(player).map(|m| m.seat);
-    let eye = seat.and_then(|s| crate::vehicle::prefab(world, s)?.components.mount.as_ref()?.eye);
+    let eye = seat.and_then(|s| crate::vehicle::prefab(world, s)?.components.mount.as_ref()?.eye.map(|e| e.0));
     match (seat, eye) {
         (Some(s), Some(eye)) => {
             let (p, q) = crate::entity::bounds::world_frame(world, s);

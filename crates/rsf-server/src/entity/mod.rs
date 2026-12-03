@@ -148,11 +148,13 @@ pub struct NetIds {
     outer: Option<u64>,
     /// Ids taken or registered within `ISSUED_SPAN` of `last` (`take_next_as`).
     issued: std::collections::BTreeSet<u64>,
+    /// Highest `last` a `rewind` set back from: ids up to it may be given again, as vanilla's would.
+    rewound: u64,
 }
 
 impl Default for NetIds {
     fn default() -> Self {
-        Self { last: 1024, known: FxHashSet::default(), outer: None, issued: Default::default() }
+        Self { last: 1024, known: FxHashSet::default(), outer: None, issued: Default::default(), rewound: 0 }
     }
 }
 
@@ -164,12 +166,14 @@ impl NetIds {
     #[track_caller]
     pub fn take(&mut self) -> NetId {
         self.last += 1;
-        while self.known.contains(&self.last) {
+        // Rebased below ids already given out (a pin spawned after a later uid): never reissue one.
+        while self.known.contains(&self.last) || (self.outer.is_some() && self.issued.contains(&self.last)) {
             self.last += 1;
         }
         if self.outer.is_some() {
             self.known.insert(self.last);
         }
+        debug_assert!(self.last <= self.rewound || !self.issued.contains(&self.last), "NetIds::take reissued uid {}", self.last);
         self.issue(self.last);
         crate::determinism::spawnlog::took(self.last, std::panic::Location::caller());
         NetId(self.last)
@@ -212,7 +216,7 @@ impl NetIds {
     }
 
     /// Takes continue after `base` (an entity vanilla spawned back then) until `restore`, passing
-    /// over every known id.
+    /// over every known or issued id.
     pub fn rebase(&mut self, base: u64) {
         self.outer.get_or_insert(self.last);
         self.last = base;
@@ -231,6 +235,7 @@ impl NetIds {
 
     /// Takes continue after `last` again; ids registered past it stay known (taken over).
     pub fn rewind(&mut self, last: u64) {
+        self.rewound = self.rewound.max(self.last);
         self.last = self.last.min(last);
     }
 
