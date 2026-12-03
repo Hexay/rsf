@@ -104,6 +104,10 @@ impl AnimalEnv for Host {
         }
     }
 
+    fn recorded(&mut self, site: &'static str) -> bool {
+        crate::rand::recorded(&self.rand.0, site)
+    }
+
     fn position(&mut self) -> V3 {
         self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position)
     }

@@ -49,6 +49,7 @@ namespace Rsf.Tap
             "BaseCorpse.SetupRigidBody", "EngineStorage.OnModuleDamaged", "ModularCar.PropagateDamageToModules",
             "State_Roam.TrySetRoamDestination", "Trans_RandomChance.OnStateEnter",
             "Trans_ElapsedTimeRandomized.OnStateEnter", "State_AnimalMontageLoop.OnStateEnter",
+            "State_AnimalMontageLoop.OnStateUpdate",
             "State_PlayRandomAnimation.OnStateEnter",
             "State_Circle.OnStateEnter", "State_Attack.OnStateEnter", "State_PlayAnimLoop.OnStateEnter",
             // Owner.Invoke callbacks (and OnStateEnter's direct calls): entry pins never see them

@@ -191,14 +191,35 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
     h.parts.entry_pins = e.later.clone();
     pin_roam_destination(h, rec, name, entered);
     h.now = now;
-    if let Some((hist, ticks)) = clock(fsm, e, entered) {
-        super::restore_ticks::restore_checks(fsm, &hist, &ticks);
+    let clocked = clock(fsm, e, entered);
+    if let Some((hist, ticks)) = &clocked {
+        super::restore_ticks::restore_checks(fsm, hist, ticks);
     }
     super::restore_ticks::apply_mark(fsm, rec);
+    elapse_montage(h, fsm.last_tick, clocked.as_ref().map(|c| c.1.as_slice()), name, entered);
     if let (Some(c), Some(b)) = (&mut h.parts.critter, rec.interest) {
         c.mind.last_interest = f32::from_bits(b);
     }
     walk(h, e, saved);
+}
+
+/// A restored montage loop (Idle, Sleep) less the `OnStateUpdate` dts vanilla ran between the entry
+/// and the save: each simulated tick's, else the mark's last tick as one. Its clip stays at its
+/// start: a clip vanilla ended before the save re-picked by an unrecorded draw (counted).
+fn elapse_montage(h: &mut Host, last_tick: Option<f64>, ticks: Option<&[(f64, rsf_ai::fsm::StateId)]>, name: &str, entered: f64) {
+    let mut prev = entered;
+    let dts: Vec<f32> = match ticks {
+        Some(t) => t.iter().filter(|r| r.0 > entered).map(|r| (r.0 - std::mem::replace(&mut prev, r.0)) as f32).collect(),
+        None => last_tick.filter(|&l| l > entered).map(|l| vec![(l - entered) as f32]).unwrap_or_default(),
+    };
+    if !h.parts.bodies.elapse(name, &dts) {
+        return;
+    }
+    let spent = dts.iter().sum::<f32>();
+    let clip = h.parts.current.map(|i| &h.parts.clips[i].m).filter(|m| m.speed > 0.0 && spent > m.length / m.speed);
+    if let Some(m) = clip {
+        tracing::warn!(target: "rsf_server::validate", "ai restore: montage {name} clip ({}s) ended {spent}s after its entry: re-pick draw unrecorded, clip restarts", m.length / m.speed);
+    }
 }
 
 /// [`enter`] for a predator graph `fsm` over `p` (its bodies lent): the same entry, the predator
