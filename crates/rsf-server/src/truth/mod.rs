@@ -85,6 +85,7 @@ pub mod convex_hulls;
 pub mod env_volumes;
 pub mod spawn_points;
 pub mod field_poses;
+pub mod scriptables;
 pub mod clothing_movement;
 pub mod prefab_base;
 
@@ -197,6 +198,7 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
         truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
     }
     truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
+    truth.prefabs.scriptables = scriptables::Scriptables::from_json(&read(scriptables::FILE)?)?.into();
     if let Ok(text) = read("unsaved.json") {
         truth.prefabs.set_unsaved(&text)?;
     }

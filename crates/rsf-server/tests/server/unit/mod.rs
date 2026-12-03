@@ -140,6 +140,7 @@ mod vector_path_nodes;
 mod vector_statics;
 mod vehicle_balloon_equip_panels;
 mod vehicle_conditionals;
+mod vehicle_conditionals_body_data;
 mod vehicle_engine_train_car;
 mod vehicle_engine_train_damage;
 mod vehicle_engine_train_track;
