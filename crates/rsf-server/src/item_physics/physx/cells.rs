@@ -35,6 +35,8 @@ pub struct Cells {
     /// Cells around bodies: where saved bodies join.
     loaded_cells: HashSet<Cell>,
     entities: EntityHashMap<Placed>,
+    /// Collider entities vanilla keeps on a Rigidbody, never placed as statics.
+    skipped: EntityHashSet,
     /// `sync_entities` has run once (the boot save's colliders exist).
     synced: bool,
     /// Entity prefabs with a part PhysX refused (warned once).
@@ -71,7 +73,7 @@ impl Cells {
                 }
             }
         }
-        Ok(Cells { library, loaded_cells: HashSet::new(), entities: EntityHashMap::default(), synced: false, failed: HashSet::new(), dropped_row: row })
+        Ok(Cells { library, loaded_cells: HashSet::new(), entities: EntityHashMap::default(), skipped: EntityHashSet::default(), synced: false, failed: HashSet::new(), dropped_row: row })
     }
 
     pub fn is_loaded(&self, p: Vec3) -> bool {
@@ -143,19 +145,27 @@ pub fn sync_entities(world: &mut World) {
     } else {
         seen.sort_unstable_by_key(|x| (x.4, x.0));
     }
-    // a simulated car's hierarchy is its actor's shapes, not statics
-    let cars: Vec<Entity> = world.get_non_send::<Scene>().map(|s| s.cars.iter().map(|c| c.e).collect()).unwrap_or_default();
-    if !cars.is_empty() {
-        seen.retain(|s| crate::vehicle::car_body_live::car_above(world, s.0).is_none_or(|c| !cars.contains(&c)));
-    }
     // (index into seen, world rotation, scale) of each entity new or moved since its placement
     let mut todo = Vec::new();
+    let mut skip = Vec::new();
     {
         let Some(s) = world.get_non_send::<Scene>() else { return };
+        let prefabs = world.get_resource::<crate::truth::Prefabs>();
         let same = |x: &(Entity, u32, Vec3, Vec3, u64)| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3);
         for (i, x) in seen.iter_mut().enumerate() {
+            if s.cells.skipped.contains(&x.0) {
+                continue;
+            }
             let child = world.get::<crate::entity::child_colliders::BodyChild>(x.0).is_some();
             if !child && same(x) {
+                continue;
+            }
+            // a Rigidbody (a car and its hierarchy, a loose module) is one dynamic actor in vanilla, never statics
+            if !s.cells.entities.contains_key(&x.0)
+                && (prefabs.and_then(|p| p.get(x.1)).is_some_and(|p| p.components.root_body().is_some())
+                    || crate::vehicle::car_body_live::car_above(world, x.0).is_some())
+            {
+                skip.push(x.0);
                 continue;
             }
             let (pos, q) = crate::entity::child_colliders::pose(world, x.0);
@@ -172,12 +182,14 @@ pub fn sync_entities(world: &mut World) {
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cells: c, .. } = &mut *s;
     c.synced = true;
+    c.skipped.extend(skip);
     for (i, q, scale) in todo {
         let (e, prefab, pos, rot, uid) = seen[i];
         c.place(px, e, (prefab, pos, rot, uid), (q, scale));
     }
     let alive: EntityHashSet = seen.iter().map(|x| x.0).collect();
-    let mut gone: Vec<(u64, Entity)> = c.entities.iter().filter(|(e, _)| !alive.contains(e)).map(|(e, p)| (p.uid, *e)).collect();
+    c.skipped.retain(|e| alive.contains(e));
+    let mut gone: Vec<(u64, Entity)> = c.entities.iter().filter(|&(e, _)| !alive.contains(e)).map(|(e, p)| (p.uid, *e)).collect();
     gone.sort_unstable();
     for (_, e) in gone {
         if let Some(p) = c.entities.remove(&e) {
