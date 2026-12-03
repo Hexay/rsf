@@ -40,6 +40,8 @@ struct Full {
     #[serde(default)]
     bodies: Vec<crate::weapons::body_pins::BodyPin>,
     #[serde(default)]
+    thrown_bodies: Vec<crate::weapons::body_pins::BodyPin>,
+    #[serde(default)]
     fixed_grid: Vec<[f64; 2]>,
     #[serde(default)]
     game_lag: Vec<[f64; 2]>,
@@ -128,6 +130,8 @@ pub struct SpawnPins {
     pub stream: super::stream_pins::StreamPins,
     /// Falls of explosives knocked loose, after their first contact (`weapons::body_pins`).
     pub bodies: Vec<crate::weapons::body_pins::BodyPin>,
+    /// Thrown explosives' falls after their first contact, to rest (`weapons::body_pins`, W4).
+    pub thrown_bodies: Vec<crate::weapons::body_pins::BodyPin>,
     /// Where the recording's `FixedUpdate` grid lay on the pins' clock, (seconds, phase) per
     /// moving body (`weapons::body_pins`).
     pub fixed_grid: Vec<[f64; 2]>,
@@ -238,6 +242,7 @@ impl SpawnPins {
             animals: f.animals,
             stream: f.stream,
             bodies: f.bodies,
+            thrown_bodies: f.thrown_bodies,
             fixed_grid: f.fixed_grid,
             game_lag: f.game_lag.into(),
             inventory: f.inventory,

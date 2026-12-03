@@ -8,7 +8,7 @@ use rsf_server::truth::{PrefabInfo, Prefabs};
 #[test]
 fn trigger_dump_records() {
     let mut prefabs = Prefabs::new([PrefabInfo { id: 7, ..Default::default() }]);
-    let j = r#"{"prefabs":[{"prefabID":7,"components":[
+    let j = r#"{"prefabs":[{"prefabID":7,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"components":[
         {"$type":"PlayerDetectionTrigger","$path":"player_check_trigger","$interestLayers":163840,"$inactiveSelf":[],"$enabled":true,
          "$colliders":[{"$type":"BoxCollider","center":{"x":0.0,"y":1.0,"z":0.0},"size":{"x":1.0,"y":1.0,"z":1.0}}]},
         {"$type":"TriggerParentExclusion","$path":"x","$interestLayers":1,"$colliders":[]},
@@ -32,7 +32,7 @@ fn prefab_layers_from_truth() {
         turret(7, "a/turret.prefab", serde_json::json!({"targetTrigger": "TargetTrigger:TargetDetection"})),
         turret(8, "a/vendor.prefab", serde_json::json!({"targetTrigger": null})),
     ]);
-    apply(r#"{"prefabs":[{"prefabID":7,"components":[
+    apply(r#"{"prefabs":[{"prefabID":7,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"components":[
         {"$type":"TargetTrigger","$path":"Server/TargetDetection","$interestLayers":133120,"$colliders":[]}]}]}"#, &mut prefabs).unwrap();
     resolve(&mut prefabs).unwrap();
     let mut world = World::new();
@@ -47,7 +47,16 @@ fn prefab_layers_from_truth() {
 #[test]
 fn missing_trigger_record_fails_the_load() {
     let mut prefabs = Prefabs::new([turret(7, "a/turret.prefab", serde_json::json!({"targetTrigger": "TargetTrigger:TargetDetection"}))]);
-    apply(r#"{"prefabs":[{"prefabID":7,"components":[]}]}"#, &mut prefabs).unwrap();
+    apply(r#"{"prefabs":[{"prefabID":7,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"components":[]}]}"#, &mut prefabs).unwrap();
     let err = resolve(&mut prefabs).unwrap_err().to_string();
     assert!(err.contains("a/turret.prefab targetTrigger = TargetTrigger:TargetDetection"), "{err}");
+}
+
+#[test]
+fn missing_root_scale_fails_the_load() {
+    let mut prefabs = Prefabs::new([PrefabInfo { id: 7, ..Default::default() }]);
+    apply(r#"{"prefabs":[{"prefabID":7,"components":[]}]}"#, &mut prefabs).unwrap();
+    let j = r#"{"prefabs":[{"prefabID":7,"components":[{"$type":"TriggerHurtEx","$path":"damage","$interestLayers":1,"$colliders":[]}]}]}"#;
+    let err = apply(j, &mut prefabs).unwrap_err().to_string();
+    assert!(err.contains("prefab 7 has triggers but no $rootScale"), "{err}");
 }

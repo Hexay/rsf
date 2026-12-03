@@ -139,6 +139,7 @@ mod users;
 mod vector_path_nodes;
 mod vector_statics;
 mod vehicle_balloon_equip_panels;
+mod truth_root_scale;
 mod vehicle_conditionals;
 mod vehicle_conditionals_body_data;
 mod vehicle_engine_train_car;

@@ -37,6 +37,7 @@ absent = [
     "rpc sv_requestfile missing destroy @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc dodemolish missing rpc client_bodyvelocity @ beartrap: DoDemolish rejected: CanDemolish",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -54,7 +55,7 @@ causes = [
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clearlist missing rpc updateditemcontainer @ legacy.shelter.wood.small_privilege: DoDemolish rejected: CanDemolish",
     "rpc clentitythrow missing rpc updateitem @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
-    "rpc dodemolish missing rpc client_bodyvelocity @ beartrap: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc updateditemcontainer @ beartrap: DoDemolish rejected: CanDemolish",
     "rpc dodrop extra rpc updateditemcontainer @ survey_charge: -",
     "rpc itemcmd missing rpc updateitem @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc repairitem extra rpc updateditemcontainer @ repairbench_deployed: -",

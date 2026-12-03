@@ -116,6 +116,7 @@ pub mod tiles;
 pub mod transfer_port;
 pub mod trigger_base_misc_port;
 pub mod trigger_overrides_port;
+pub mod trigger_frame;
 pub mod trigger_port;
 pub mod trigger_subclass_port;
 pub mod work_queue_port;
