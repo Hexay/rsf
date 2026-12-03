@@ -28,6 +28,16 @@ pub struct FsmOrder {
     pub ids: Vec<u64>,
 }
 
+/// A jittered invoke as the window save found it (f32 bits): `at` its due on the handler's curList,
+/// or `initial` while still on addList; its `repeat` and `random`.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+pub struct InvokeAt {
+    pub at: Option<u32>,
+    pub initial: Option<u32>,
+    pub repeat: Option<u32>,
+    pub random: Option<u32>,
+}
+
 /// `TickableNeed` (needValue, NextTick) per need.
 pub type Needs = Vec<(f32, f32)>;
 
@@ -91,6 +101,9 @@ pub struct ClockPins {
     /// The window save's work queues by name (`default`, `critter`) (`animal::brain::queue::seed`).
     #[serde(default)]
     pub fsm_order: HashMap<String, FsmOrder>,
+    /// The window save's jittered invokes by `<handler>/<net id>/<Type.Method>` (`item_physics::net_position`).
+    #[serde(default)]
+    pub invoke_at: HashMap<String, InvokeAt>,
     /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
     #[serde(default)]
     pub herd_pose: HashMap<String, VecDeque<Tick>>,
