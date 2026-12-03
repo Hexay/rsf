@@ -19,6 +19,7 @@ mod grow;
 pub mod herd;
 pub mod husbandry;
 pub mod init;
+pub mod kick;
 pub mod lead;
 pub mod lifecycle;
 pub mod milk;
