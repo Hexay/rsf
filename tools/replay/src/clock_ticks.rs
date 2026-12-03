@@ -153,6 +153,11 @@ pub struct Rec {
     pub repeat: Option<u32>,
     #[serde(default)]
     pub random: Option<u32>,
+    /// invoke_at of a NetworkPositionTick: `ticksSinceStopped` and `transform.hasChanged`.
+    #[serde(default)]
+    pub stopped: Option<u8>,
+    #[serde(default)]
+    pub changed: Option<bool>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -199,7 +204,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
         if r.clock == "invoke_at" {
             if let (true, Some(e), Some(m)) = (r.tt == save_tt && r.t <= origin, r.ent, &r.method) {
                 let h = r.handler.as_deref().unwrap_or("default");
-                invoke_at.insert(format!("{h}/{e}/{m}"), json!({ "at": r.at, "initial": r.initial, "repeat": r.repeat, "random": r.random }));
+                invoke_at.insert(format!("{h}/{e}/{m}"), json!({ "at": r.at, "initial": r.initial, "repeat": r.repeat, "random": r.random, "stopped": r.stopped, "changed": r.changed }));
             }
             continue;
         }

@@ -65,10 +65,9 @@ pub fn start_synced(world: &mut World, e: Entity) {
 /// starts past the stop tail (`changed` comes from its first move, [`mark_changed`]). The caller
 /// inserts it with the brain (gotcha: a later insert makes new archetypes, reordering the brains'
 /// table walk).
-/// Its first due is the window save's (JitterTap `invoke_at`: `at`, or `initial` after the
-/// save), else one `rate` from now (vanilla's clock, [`run_late`]).
-/// TODO(exact): vanilla sends a spawned animal's tail, and a loaded one's that stopped under six
-/// ticks before the start mark (missing input: its `ticksSinceStopped` there).
+/// Its first due, stop count and `hasChanged` are the window save's (JitterTap `invoke_at`: `at`, or
+/// `initial` after the save), else one `rate` from now (vanilla's clock, [`run_late`]), past the tail.
+/// TODO(exact): vanilla sends an in-window spawned animal's tail (no invoke_at for it).
 pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
     let net = world.get::<crate::entity::Networkable>(e)?;
     let (rate, fixed_time) = world.resource::<crate::truth::Prefabs>().get(net.prefab_id)?.position_tick.filter(|t| t.0 >= 0.0)?;
@@ -80,8 +79,9 @@ pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
         Some(InvokeAt { initial: Some(i), .. }) => now + f32::from_bits(i),
         _ => now + rate,
     };
-    let stopped = crate::entity::position_tick::TICKS_AFTER_STOP;
-    Some(PositionTick { next, stopped, changed: false, rate, fixed_time, group: false })
+    let stopped = pin.and_then(|p| p.stopped).unwrap_or(crate::entity::position_tick::TICKS_AFTER_STOP);
+    let changed = pin.and_then(|p| p.changed).unwrap_or(false);
+    Some(PositionTick { next, stopped, changed, rate, fixed_time, group: false })
 }
 
 /// `transform.hasChanged = true` on a ticker; false when `e` has no tick.

@@ -17,7 +17,9 @@ namespace Rsf.Tap
     /// <c>Random.Range</c> call for <see cref="Jitter"/>, passing the invoke along. The draws come
     /// off Unity's shared stream, so they can't be derived. As `SaveRestore.Save` starts, each
     /// jittered invoke's phase: {"t","tt","clock":"invoke_at","handler","ent","method","at"|"initial",
-    /// "repeat","random"} (floats as bits; "at": its due on curList, "initial": still on addList).
+    /// "repeat","random"} (floats as bits; "at": its due on curList, "initial": still on addList);
+    /// NetworkPositionTick's also "stopped" (BaseEntity.ticksSinceStopped) and "changed" (transform.hasChanged):
+    /// whether its next ticks send a stop tail.
     /// </summary>
     internal static class JitterTap
     {
@@ -67,8 +69,13 @@ namespace Rsf.Tap
                 .Append("\",\"ent\":").Append(e.net.ID.Value.ToString(CultureInfo.InvariantCulture))
                 .Append(",\"method\":\"").Append(m.DeclaringType?.Name).Append('.').Append(m.Name).Append('"')
                 .Bits(key, v).Bits("repeat", a.repeat).Bits("random", a.random);
+            if (m.Name == "NetworkPositionTick")
+                sb.Append(",\"stopped\":").Append(TicksSinceStopped(e).ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"changed\":").Append(e.transform.hasChanged ? "true" : "false");
             ClockTap.End(sb);
         }
+
+        private static readonly AccessTools.FieldRef<BaseEntity, int> TicksSinceStopped = AccessTools.FieldRefAccess<BaseEntity, int>("ticksSinceStopped");
 
         /// A networked entity's invoke but a turret's (monuments' NPC turrets alone write ~450 records/s).
         private static bool Recorded(InvokeAction a, out BaseEntity e)

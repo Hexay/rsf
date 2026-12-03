@@ -36,6 +36,9 @@ pub struct InvokeAt {
     pub initial: Option<u32>,
     pub repeat: Option<u32>,
     pub random: Option<u32>,
+    /// NetworkPositionTick's `ticksSinceStopped` and `transform.hasChanged` then.
+    pub stopped: Option<u8>,
+    pub changed: Option<bool>,
 }
 
 /// `TickableNeed` (needValue, NextTick) per need.
