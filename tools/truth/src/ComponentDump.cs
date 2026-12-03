@@ -65,6 +65,14 @@ namespace Rsf.Truth
                         ["$type"] = "Rigidbody", ["$path"] = PathOf(rb.transform, go.transform),
                         ["isKinematic"] = rb.isKinematic, ["detectCollisions"] = rb.detectCollisions,
                         ["$active"] = rb.gameObject.activeInHierarchy,
+                        ["mass"] = WorldBoundsDump.Bits(rb.mass), ["drag"] = WorldBoundsDump.Bits(rb.drag),
+                        ["angularDrag"] = WorldBoundsDump.Bits(rb.angularDrag), ["useGravity"] = rb.useGravity,
+                        ["interpolation"] = rb.interpolation.ToString(), ["collisionDetectionMode"] = rb.collisionDetectionMode.ToString(),
+                        ["constraints"] = (int)rb.constraints, ["maxAngularVelocity"] = WorldBoundsDump.Bits(rb.maxAngularVelocity),
+                        ["centerOfMass"] = WorldBoundsDump.V(rb.centerOfMass), ["automaticCenterOfMass"] = rb.automaticCenterOfMass,
+                        ["inertiaTensor"] = WorldBoundsDump.V(rb.inertiaTensor), ["automaticInertiaTensor"] = rb.automaticInertiaTensor,
+                        ["solverIterations"] = rb.solverIterations, ["solverVelocityIterations"] = rb.solverVelocityIterations,
+                        ["sleepThreshold"] = WorldBoundsDump.Bits(rb.sleepThreshold),
                     });
                 VehicleDump.Add(ser, go, ent, comps);
                 ParentDump.Add(ser, go, comps);
