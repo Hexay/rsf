@@ -34,6 +34,7 @@ pub fn spawn_for(world: &mut World, root: Entity) {
 /// (`UpdateNetworkGroup` → `OnNetworkGroupChange`), so the root's first snapshot carries their links
 /// and their own Spawn sends reach no one. Else [`spawn_for`] after `first_update`.
 /// TODO(exact): roots with nested children (vehicles) still spawn their ServerInit children late.
+#[crate::probe::hit]
 pub fn spawn_with_first_update(world: &mut World, root: Entity, first_update: impl FnOnce(&mut World)) {
     let prefab = crate::entity::spawn::template_id(world, root);
     let defs = prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p));
@@ -178,6 +179,7 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
 
 /// port: BaseNetworkable.OnNetworkGroupChange — the groupless children of `made[i]` join `group`, each
 /// before its own children and queued to the viewers after them (Networkable.SwitchGroup's order).
+#[crate::probe::hit]
 fn inherit_group(world: &mut World, made: &[Option<Made>], kids: &[Vec<usize>], i: usize, group: u32) {
     for &j in &kids[i] {
         let Some(m) = made[j] else { continue };
