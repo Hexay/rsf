@@ -153,6 +153,11 @@ pub fn init(world: &mut World) {
             world.entity_mut(e).insert(LimitNetworking);
         }
     }
+    for c in npcs.iter().filter(|c| c.parent != 0 && c.ahead) {
+        if let Some(e) = entity(world, c.uid) {
+            world.entity_mut(e).insert(crate::npc::AheadOfParent);
+        }
+    }
     let mut list = Vec::new();
     let roots = npcs.iter().filter(|n| n.parent == 0).map(|n| AnimalPin {
         uid: n.uid,
