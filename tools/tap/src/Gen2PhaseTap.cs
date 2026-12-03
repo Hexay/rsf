@@ -15,6 +15,8 @@ namespace Rsf.Tap
     /// "checks": [[declaring state, last check's Time.time (f32 bits; 0 = never evaluated), noPlayersInRange]]
     /// over every state reachable from the current one (rsf_server animal::brain::restore_ticks);
     /// critters: "interest" = TimeSinceLastInterest's Time.time (f32 bits).
+    /// "mark_pos"/"mark_rot" (rot as euler), "prefab", "health" (f32 bits): the animal at the mark, so a
+    /// replay can spawn one that predates the window, unsaved and never client-seen (wild Gen2 animals aren't saved).
     /// </summary>
     internal static class Gen2PhaseTap
     {
@@ -40,6 +42,10 @@ namespace Rsf.Tap
             if (fsm == null || fsm.CurrentState == null) return line;
             var sb = new StringBuilder(line, 0, line.Length - 1, line.Length + 128);
             sb.Append(",\"fsm\":[").Append(Bits(Next(fsm))).Append(',').Append(Bits(Last(fsm) ?? -1.0)).Append(']');
+            var t = npc.transform;
+            sb.Vec("mark_pos", t.position).Vec("mark_rot", t.rotation.eulerAngles)
+                .Append(",\"prefab\":").Append(npc.prefabID.ToString(CultureInfo.InvariantCulture))
+                .Append(",\"health\":").Append(((uint)BitConverter.SingleToInt32Bits(npc.health)).ToString(CultureInfo.InvariantCulture));
             if (fsm is CritterAnimalFSM critter)
             {
                 // TimeSinceLastInterest: set at InitShared, NonSerialized; gates Trans_IsInterestingLocationInRange
