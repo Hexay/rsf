@@ -33,8 +33,10 @@ fn pose(world: &World, e: Entity) -> Option<(Vec3, Vec3)> {
 /// before the fill was already invalidated by it).
 /// port: BaseEntity.TransformChanged — a pose change, also by ours' moves that bypass
 /// `transform_changed`; a rewrite of the same pose is no change.
-/// TODO(exact): vanilla waits for the `NetworkPositionTick`'s `hasChanged`; waiting here too
-/// (tried) sends dropped items' and corpses' stale poses, as ours' body steps land after the sends.
+/// TODO(exact): vanilla waits for the `NetworkPositionTick`'s `hasChanged` (FixedUpdate moves the
+/// body, the frame's snapshots send the cache, the tick invalidates: clocks3-loot-w8 corpse
+/// 35029); waiting here too needs ours' tick on vanilla's invoke phase (34763 ticked a frame
+/// late: stale snapshots), else it loses to this rule.
 #[crate::probe::hit]
 fn moved_or_dirty(world: &World, e: Entity, c: &NetCache) -> bool {
     let queued = world
