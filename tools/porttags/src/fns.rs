@@ -18,6 +18,8 @@ pub struct FnItem {
     pub sig_line: usize,
     /// Carries `#[hit]` or `#[port]`.
     pub instrumented: bool,
+    /// Carries `#[port]`: its calls are probe records named by the tag.
+    pub port: bool,
     /// const, or a trait declaration without a body: can't carry `#[hit]`.
     pub exempt: bool,
     /// Last path segments of the calls, method calls and paths in the body.
@@ -154,6 +156,7 @@ impl FileFns {
             lines: lines(span),
             sig_line,
             instrumented: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "hit" || s.ident == "port")),
+            port: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "port")),
             exempt: sig.constness.is_some() || body.is_none(),
             refs: refs.0,
             owner: self.owners.last().cloned().flatten(),

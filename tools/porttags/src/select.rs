@@ -15,6 +15,8 @@ use crate::{fns, graph, io};
 const ENTRIES: &str = "data/regress";
 const STORE: &str = "out/regress";
 const SERVER_SRC: &str = "crates/rsf-server/src/";
+/// The regress replays' probe config (tools/replay/src/probe_report.rs DEFAULT).
+const PROBES: &str = "data/probes.toml";
 const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
 const TOOLS_ONLY: &[&str] = &[crate::pins::MAP, "data/systems.toml", crate::census::UNOBSERVABLE];
 /// data/ paths no replay opens (its header has the proof); also left out of the regress cache key.
@@ -236,6 +238,29 @@ fn owner_reach(g: &graph::Graph, o: &str, path: &str) -> BTreeSet<String> {
     if t.is_empty() { g.up_any(o) } else { t }
 }
 
+/// A fn's `#[hit]` attribute or `/// port:` doc line (single-line forms; anything else maps as code).
+fn probe_line(t: &str) -> bool {
+    t.starts_with("/// port:") || t == "#[hit]" || t == "#[crate::probe::hit]" || t.starts_with("#[hit(\"") || t.starts_with("#[crate::probe::hit(\"")
+}
+
+/// A changed `#[hit]` or `/// port:` line of `f`. Gotcha: `#[hit]`'s tag reaches the replay's bytes only as a probe
+/// record's name (`#[port]` fns) or through a `PROBES` spec naming it (`within`, `stack`); `#[hit]` alone opens a
+/// `+rsf.trace` record (off in regress), the coverage bit and the vector invoker (crates/rsf-port/src/lib.rs `wrap`).
+fn probe_tag_line(sel: &mut Sel, path: &str, rev: Option<&str>, f: &fns::FnItem) -> Result<(), String> {
+    let Some(tag) = f.tag.as_deref() else { return Ok(()) };
+    if tag_line_moves(f.port, diff::content(rev, PROBES).as_deref(), tag) {
+        sel.tags.insert(tag.to_owned());
+    } else {
+        sel.why.push(format!("{path}: fn {}'s probe tag line only (#[hit], not in {PROBES})", f.ident));
+    }
+    Ok(())
+}
+
+/// Whether a tag line can move bytes: a `#[port]` fn's, or one the probe config names (unreadable: assume it does).
+fn tag_line_moves(port: bool, probes: Option<&str>, tag: &str) -> bool {
+    port || probes.is_none_or(|p| p.contains(tag))
+}
+
 /// A fn is new when its name or its impl's self type is.
 fn fn_names(f: &fns::FnItem) -> Vec<&str> {
     std::iter::once(f.ident.as_str()).chain(f.owner.as_deref()).collect()
@@ -264,7 +289,16 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
     for &(a, b) in if whole { &all_lines[..] } else { ranges } {
         for line in a..=b.min(text.len()) {
             let t = text[line - 1].trim();
-            if ff.inert(line) || t.is_empty() || t.starts_with("//") {
+            if ff.inert(line) {
+                continue;
+            }
+            if probe_line(t)
+                && let Some(f) = ff.enclosing(line, |f| f.sig_line > line)
+            {
+                probe_tag_line(sel, path, rev, f)?;
+                continue;
+            }
+            if t.is_empty() || t.starts_with("//") {
                 continue;
             }
             if let Some(t) = ff.enclosing(line, |f| f.hit_tag().is_some()).and_then(fns::FnItem::hit_tag) {
@@ -373,6 +407,16 @@ mod tests {
         assert!(s.all.is_empty() && s.tags.contains("A.B"), "a use line maps to its file's tags");
         assert!(!sel_of("use a::b;\n")?.all.is_empty(), "no fn or item in the file: everything");
         Ok(())
+    }
+
+    #[test]
+    fn a_hit_tag_line_moves_bytes_only_for_port_fns_or_probed_tags() {
+        let probes = Some("[[probe]]\nf = \"A.B\"\nwithin = \"V.Fixed\"\n");
+        assert!(!super::tag_line_moves(false, probes, "P.Remove"), "#[hit] only: coverage, trace, invoker");
+        assert!(super::tag_line_moves(true, probes, "P.Remove"), "#[port]: probe records carry the tag");
+        assert!(super::tag_line_moves(false, probes, "V.Fixed"), "a `within` tag");
+        assert!(super::tag_line_moves(false, None, "P.Remove"), "no probe config: assume it");
+        assert!(super::probe_line("#[crate::probe::hit]") && super::probe_line("/// port: A.B") && !super::probe_line("#[hit(tag = \"x\", vector = y)]"));
     }
 
     #[test]
