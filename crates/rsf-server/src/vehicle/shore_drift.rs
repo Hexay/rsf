@@ -64,10 +64,11 @@ crate::probe::inventory::submit! {
 #[derive(Resource, Debug)]
 pub struct ShoreMap(pub Shore);
 
-/// `shoreDriftTimer` as the invoke clock's time it last read 0.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct ShoreDrift {
-    zero: f32,
+/// Sets `shoreDriftTimer` to read 0 at `zero` (the invoke clock's time): `Vehicle::shore_drift_zero`.
+fn set_zero(world: &mut World, e: Entity, zero: f32) {
+    if let Some(mut v) = world.get_mut::<super::Vehicle>(e) {
+        v.shore_drift_zero = zero;
+    }
 }
 
 /// Loads the world's shore map from the truth dir; without one boats never drift.
@@ -91,16 +92,16 @@ pub fn server_init(world: &mut World, e: Entity) {
     let now = crate::determinism::start::time(world);
     if world.contains_resource::<crate::stability::LoadingSave>() {
         let saved = world.get::<Restored>(e).and_then(|r| r.0.base_boat.as_ref()).map_or(0.0, |b| b.shore_drift_timer_value);
-        world.entity_mut(e).insert(ShoreDrift { zero: now - saved });
+        set_zero(world, e, now - saved);
         return;
     }
-    world.entity_mut(e).insert(ShoreDrift { zero: now });
+    set_zero(world, e, now);
     let s = seconds(world);
     invoke_randomized(world, e, CHECK, s.until as f32, s.between as f32, s.between as f32 * 0.1);
 }
 
 fn timer(world: &World, e: Entity, now: f32) -> f32 {
-    world.get::<ShoreDrift>(e).map_or(0.0, |d| now - d.zero)
+    world.get::<super::Vehicle>(e).map_or(0.0, |v| now - v.shore_drift_zero)
 }
 
 /// port: BaseBoat.Save — `baseBoat.shoreDriftTimerValue = shoreDriftTimer.PassedSince(cachedTime.Time)`.
@@ -114,7 +115,7 @@ pub fn save(world: &World, e: Entity, time: f32, msg: &mut rsf_proto::generated:
 }
 
 fn reset_timer(world: &mut World, e: Entity, now: f32) {
-    world.entity_mut(e).insert(ShoreDrift { zero: now });
+    set_zero(world, e, now);
 }
 
 /// port: BaseEntity.WaterFactor — `WaterLevel.Factor(WorldSpaceBounds().ToBounds())` over the
