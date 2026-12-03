@@ -22,7 +22,7 @@ pub use console::{
     VoiceDataS2C,
 };
 pub use entities::{
-    DestroyMode, Effect, Entities, EntityDestroy, EntityFlags, EntityPosition, GroupChange,
+    CachedEntities, DestroyMode, Effect, Entities, EntityDestroy, EntityFlags, EntityPosition, GroupChange,
     GroupDestroy, GroupEnter, GroupLeave, PackedSyncVar, RpcMessage, SyncVar, UNORDERED,
 };
 pub use game_read::{BYTES_MAX, SEGMENT_MAX};

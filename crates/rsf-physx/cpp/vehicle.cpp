@@ -22,6 +22,7 @@ struct RsfWheelOut {
     uint32_t in_air;
     float point[3], normal[3];
     float start[3], dir[3], length;
+    float long_dir[3], lat_dir[3];  // WheelHit.forwardDir / sidewaysDir
 };
 
 struct RsfVehicleOut {
@@ -40,9 +41,10 @@ struct RsfVehicle {
     uint32_t n = 0;
 };
 
-// Query word0 = the shape's Unity layer bit; word1 = 1 on the vehicle's own shapes (never hit).
+// Query word0 = the shape's Unity layer (low 5 bits); word1 = body id + 1 on a vehicle's own shapes, which its
+// wheels (query word1 the same) never hit.
 static PxQueryHitType::Enum wheel_filter(PxFilterData q, PxFilterData o, const void*, PxU32, PxHitFlags&) {
-    if (o.word1 == 1 || !(q.word0 & (1u << o.word0))) return PxQueryHitType::eNONE;
+    if ((o.word1 != 0 && o.word1 == q.word1) || !(q.word0 & (1u << (o.word0 & 31)))) return PxQueryHitType::eNONE;
     return PxQueryHitType::eBLOCK;
 }
 
@@ -70,7 +72,7 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
     PxRigidDynamic* actor = w->bodies[body];
     std::vector<PxShape*> shapes(actor->getNbShapes());
     actor->getShapes(shapes.data(), (PxU32)shapes.size());
-    for (PxShape* s : shapes) s->setQueryFilterData(PxFilterData(s->getSimulationFilterData().word0, 1, 0, 0));
+    for (PxShape* s : shapes) s->setQueryFilterData(PxFilterData(s->getQueryFilterData().word0, body + 1, 0, 0));
     PxVehicleWheelsSimData* sim = PxVehicleWheelsSimData::allocate(n);
     for (uint32_t i = 0; i < n; i++) {
         const RsfWheel& x = wh[i];
@@ -88,7 +90,7 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
         sim->setWheelCentreOffset(i, v3(x.centre));
         sim->setSuspForceAppPointOffset(i, v3(x.susp_app));
         sim->setTireForceAppPointOffset(i, v3(x.tire_app));
-        sim->setSceneQueryFilterData(i, PxFilterData(x.layer_mask, 0, 0, 0));
+        sim->setSceneQueryFilterData(i, PxFilterData(x.layer_mask, body + 1, 0, 0));
         sim->setWheelShapeMapping(i, -1);
     }
     sim->setSubStepCount(1000.0f, 1, 1);
@@ -185,6 +187,7 @@ void rsfpx_vehicle_step(RsfWorld*, RsfVehicle* v, float dt, const float* gravity
         o.in_air = r.isInAir;
         put(o.point, r.tireContactPoint); put(o.normal, r.tireContactNormal);
         put(o.start, r.suspLineStart); put(o.dir, r.suspLineDir); o.length = r.suspLineLength;
+        put(o.long_dir, r.tireLongitudinalDir); put(o.lat_dir, r.tireLateralDir);
     }
 }
 

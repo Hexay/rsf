@@ -37,6 +37,8 @@ pub struct WheelOut {
     pub start: [f32; 3],
     pub dir: [f32; 3],
     pub length: f32,
+    pub long_dir: [f32; 3],
+    pub lat_dir: [f32; 3],
 }
 
 /// The update's result for the actor: in velocity-change mode the new velocities.

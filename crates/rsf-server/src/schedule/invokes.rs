@@ -15,6 +15,7 @@ pub fn run_invokes(world: &mut World) {
 pub fn run_late_invokes(world: &mut World) {
     crate::item_physics::pose_sync::resume(world);
     run(world, true);
+    crate::item_physics::net_position::run_late(world);
     // TODO(exact): InvokeHandler runs its curList in add order; bites go after the other late kinds
     crate::animal::puppet::land_late_bites(world);
     crate::animal::brain::land_due_bites(world);
@@ -64,6 +65,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
             Invoke::Event(t) => crate::events::run_timer(world, e, t),
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),
+            Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::update_network(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::SpinConditionLoss => {

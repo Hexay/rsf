@@ -5,6 +5,8 @@
 
 mod bodies;
 mod buoyancy;
+pub mod car_shapes;
+pub mod cars;
 mod cells;
 mod grid;
 mod ids;
@@ -35,7 +37,11 @@ pub enum PhysxBody {
 
 /// The scene and what feeds it.
 pub struct Scene {
-    world: rsf_physx::World,
+    /// Gotcha: before `world`: a car's vehicle must drop first.
+    pub cars: Vec<cars::CarPx>,
+    pub world: rsf_physx::World,
+    /// Unity's layer collision matrix (a wheel's raycast mask is its layer's row).
+    collides: crate::truth::layers::Matrix,
     /// Item world models' colliders (`task physics:worldmodels`).
     models: ColliderLibrary,
     /// `itemid` → world model prefab id (`bodies::item_models`).
@@ -69,19 +75,14 @@ fn init(world: &mut World) -> Result<(), String> {
     ids::keep_apart(&mut px);
     let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
     tracing::info!("physx: scene up ({} world models, {} item models)", models.prefab_count(), item_models.len());
-    world.insert_non_send(Scene { world: px, models, item_models, cells, bodies: Vec::new() });
+    world.insert_non_send(Scene { cars: Vec::new(), world: px, collides, models, item_models, cells, bodies: Vec::new() });
     Ok(())
 }
 
 /// One fixed step ending at physics time `now`: new bodies in, gone ones out, the statics
 /// around them loaded, the scene stepped, poses written back.
 pub fn simulate(world: &mut World, now: f32) {
-    buoyancy::pinned_wakes(world);
-    let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
-    if !world.query::<&PhysxBody>().iter(world).any(awake) {
-        bodies::remove_gone(world);
-        return;
-    }
+    // vanilla's scene exists from boot: the first fixed step makes ours, whatever the save holds
     if world.get_non_send::<Scene>().is_none()
         && let Err(e) = init(world)
     {
@@ -91,16 +92,27 @@ pub fn simulate(world: &mut World, now: f32) {
         }
         return;
     }
+    buoyancy::pinned_wakes(world);
+    let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
+    if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() {
+        bodies::remove_gone(world);
+        cars::sync(world);
+        return;
+    }
     bodies::remove_gone(world);
     cells::load_around_bodies(world);
     bodies::adopt_saved(world);
     bodies::add_pending(world, now);
+    cars::sync(world);
     cells::sync_entities(world);
+    cars::follow_transforms(world);
+    cars::vehicle_updates(world, super::FIXED_DT);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);
         ids::keep_apart(&mut s.world);
     }
     bodies::write_back(world, now);
+    cars::write_back(world);
     on_touches(world);
 }
 

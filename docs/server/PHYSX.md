@@ -9,6 +9,9 @@ One PxFoundation per process: a second live `rsf_physx::World` is `None`. rsf-ph
 build a World hold `one_world()` (they segfaulted when run in parallel before it). The scene's
 layer matrix is truth `layers.json` (`truth::layers`).
 
+Modular cars join the same scene with a PxVehicleNoDrive (`physx::cars`): research/vehicles/wheelcollider.md
+§ Wiring.
+
 With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
 (docs/server/METABOLISM.md § Dropped items), with vanilla's Rigidbody and colliders (`kinds`):
 - a `WorldItem` launch: `DroppedItem.SetupRigidbody` over the item's world model, layer 31;

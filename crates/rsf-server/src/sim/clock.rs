@@ -43,3 +43,8 @@ pub fn real_time(world: &World, time: f32) -> f32 {
 pub fn realtime(world: &World) -> f32 {
     real_time(world, crate::determinism::start::time(world))
 }
+
+/// `Time.unscaledTime`: the frame's realtime (tools/tap DetClock rewrites it to the same clock).
+pub fn unscaled_time(world: &World) -> f32 {
+    realtime(world)
+}
