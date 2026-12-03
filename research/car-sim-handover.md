@@ -28,9 +28,12 @@ Doc: research/vehicles/car-sim.md (§ d2 (b)–(e), § Next). This file: state f
 ## Open
 - Known residual: active vehicle-constraint steps ≤ 512 ulp (wheelcollider.md § Open). Check 1D batch formation,
   island constraint order, joint vs contact path before disassembling the 1D prep/solve.
-- Wire into the server behind `physx` (one full A/B).
-- Integration with forces and contacts: accumulated forces in the step, WheelCollider suspension (PhysX vehicle
-  SDK), chassis contacts, sleeping; then wiring (Car::body pose) and IsGrounded in GetCOMMultiplier.
+- Wired (fix-car-sim7, physx off by default). Physx-on A/B (A′ a25a43cd8 vs C 86843d1e6, out/car-sim/pxab2;
+  scratchpad pxcar.py/pxrest.py): 15 cars closer, 11 entries farther; itemphys s10/s40 items shift with cars.
+  In order: (1) boot-scene state moving 7 no-car entries (ids3-spoil physx_trace A vs A′, out/car-sim/st);
+  (2) estvel-tickdt's 2.14 m jump at add (`physx-car-add … body-vs-transform`); (3) carshove car–car contacts.
+- Car actor damping/sleep/iterations are constants: read components.json's Rigidbody record (extend the
+  `"Rigidbody"` arm of truth/components.rs; tell fix-noclip). IsGrounded in GetCOMMultiplier.
 - Moved-child shape re-pose (a loaded camper's bbq hood), RefreshModulesExcept/UpdateMountFlags on removal.
 - ModularCar.ModuleHurt / BaseVehicleModule.Hurt: not claimed until integration.
 
