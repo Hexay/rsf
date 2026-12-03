@@ -31,6 +31,8 @@ while read -r at d; do
   n=$((n + 1))
   [ "$n" -le "$keep" ] && continue
   k=${d#out/bin/} why=
+  # archived may be fractional (python stamps); an unreadable stamp keeps the archive, never prunes it
+  at=${at%%.*}; [[ $at =~ ^[0-9]+$ ]] || at=$now
   used=$(stat -c %Y "$d/.used" 2>/dev/null || echo 0)
   if [ $((now - (at > used ? at : used))) -lt "$grace" ]; then why="archived or handed out within $grace s"
   elif grep -qxF "${k%%+*}" <<<"$heads"; then why="a head of the last $waves waves"
