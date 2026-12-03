@@ -6,6 +6,7 @@
 //! Replies log as vanilla's `[rsf-tap] scenario` lines.
 
 mod bot;
+pub mod player;
 mod rpc_arg;
 mod tag;
 
@@ -22,6 +23,7 @@ pub struct Scenario {
     next: usize,
     frame: u32,
     tags: HashMap<String, Entity>,
+    replies: Vec<(u32, String, String)>,
 }
 
 pub fn load(world: &mut World, path: &std::path::Path) -> Result<(), String> {
@@ -58,6 +60,11 @@ impl Scenario {
         self.steps.extend(merged.into_iter().map(|(f, _, c)| (f, c)));
     }
 
+    /// Each run step's `(frame, command, reply)`, for a world check.
+    pub fn replies(&self) -> &[(u32, String, String)] {
+        &self.replies
+    }
+
     /// The tagged entities, by tag; `frame`: the scenario frame now running.
     pub fn tags(&self) -> (&HashMap<String, Entity>, u32) {
         (&self.tags, self.frame.saturating_sub(1))
@@ -75,6 +82,9 @@ pub fn frame(world: &mut World) {
         s.next += 1;
         let reply = run(world, &cmd);
         tracing::info!("scenario f{f} (step {at}): {cmd} -> {reply}");
+        if let Some(mut s) = world.get_resource_mut::<Scenario>() {
+            s.replies.push((f, cmd, reply));
+        }
     }
 }
 
@@ -109,6 +119,7 @@ fn run(world: &mut World, cmd: &str) -> String {
             "rsf.wire ok".into()
         }
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::request(world)),
+        "rsf.dumpplayer" => format!("rsf.dumpplayer {}", player::dump(world)),
         "rsf.dumpnpc" => format!("rsf.dumpnpc {}", crate::npc::brain::dump::dump(world)),
         "rsf.tag" => tag::tag(world, a(1), a(2), (args.len() >= 6).then(|| crate::math::Vec3::new(num(3), num(4), num(5)))),
         "rsf.hit" => crate::combat::hit::scenario_hit(world, find(world, a(1)), find(world, a(2)), num(3), a(4), a(5), a(6) == "gather"),
@@ -224,6 +235,9 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
     let Some(e) = find(world, tag) else { return format!("rsf.call: no {tag}") };
     let Some(id) = net_id(world, e) else { return format!("rsf.call: no net id {tag}") };
     let flag_arg = |i: usize| args.get(i).is_some_and(|a| a.eq_ignore_ascii_case("true"));
+    if let Some(reply) = player::call(world, e, method, args) {
+        return if reply.is_empty() { format!("rsf.call {method}") } else { format!("rsf.call {method} -> {reply}") };
+    }
     let player = args.first().and_then(|t| find(world, t));
     if let Some(reply) = crate::deployable::signs::scenario::call(world, e, method, player) {
         return format!("rsf.call {method} -> {reply}");
