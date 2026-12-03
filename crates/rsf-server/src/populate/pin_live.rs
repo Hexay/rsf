@@ -3,8 +3,10 @@
 //! barricades, sharks, snakes, junkyard trucks, survey craters, pool table seats …), and the
 //! parented descendants of unsaved pins (a dive site's crates and buoy). They stand in for spawns
 //! before the window (`DeepSeaManager.SpawnEntrancePortals`, spawn groups, players' RPCs); none is
-//! saved, as vanilla's were not. One ours already made at boot (a map marker under an aside id:
-//! same prefab, same place) is not placed again.
+//! saved, as vanilla's were not.
+//!
+//! An explicit list, not every unsaved snapshot pin: the general rule (tried, fix-prewin-ents
+//! 937c83ea7) made 20 of 21 targeted entries' send counts worse and 8 FAIL.
 
 use bevy_ecs::prelude::*;
 
@@ -12,32 +14,28 @@ use crate::entity::{NetId, NetIndex};
 use crate::gather::pins::{ChildPin, WorldPin};
 use crate::truth::Prefabs;
 
+/// Types placed from their snapshot when no population has them. Not the map markers: ours
+/// spawns its own. A pool table's seat is a player's (`Pooltable.MountPlayerAtTable`), left from
+/// before the window.
+const ROOTS: &[&str] = &["DeepSeaPortal", "Barricade", "SimpleShark", "SnakeHazard", "SurveyCrater", "PooltableMountable", "CollectibleEntity"];
+/// Prefabs placed so too, their type being too broad to list: junkyard_1's ShredableSpawner trucks
+/// (BaseCombatEntity; rolled at vanilla's boot, `shouldBlockSpawnedEntitySaving`).
+const ROOT_PREFABS: &[&str] = &["assets/content/vehicles/crane_magnet/shreddable_pickuptruck.prefab"];
 /// Placed pins whose recorded children are placed too: their spawn groups' (ours spawns none).
 const HOSTS: &[&str] = &["DiveSite"];
-/// How far ours' own boot entity may sit from a pin's pose and still be that entity.
-const SAME_PLACE: f32 = 0.01;
 
 fn is_a(world: &World, prefab: u32, types: &[&str]) -> bool {
     world.resource::<Prefabs>().get(prefab).is_some_and(|i| types.iter().any(|t| i.is(t)))
 }
 
-/// Types whose unsaved pins ours spawns elsewhere: animals (populations, puppets) and NPC players
-/// (npc pins); placing them here too would double them.
-const SPAWNED_ELSEWHERE: &[&str] = &["BaseNPC2", "BaseNpc", "BasePlayer"];
+fn listed(world: &World, prefab: u32) -> bool {
+    let prefabs = world.resource::<Prefabs>();
+    is_a(world, prefab, ROOTS) || ROOT_PREFABS.iter().any(|p| prefabs.id_of(p) == Some(prefab))
+}
 
 /// Whether `p` is placed here rather than by a population.
 pub(super) fn is_root(world: &World, p: &WorldPin) -> bool {
-    p.unsaved && !p.snapshot.is_empty() && !is_a(world, p.prefab, SPAWNED_ELSEWHERE)
-}
-
-/// Whether ours already has an entity of `p`'s prefab at `p`'s pose (made at boot, own id).
-fn made_by_ours(world: &mut World, p: &WorldPin) -> bool {
-    let (at, _) = p.pose();
-    let near = |q: crate::math::Vec3| (q.x - at.x).abs().max((q.y - at.y).abs()).max((q.z - at.z).abs()) <= SAME_PLACE;
-    world
-        .query::<(&crate::entity::Networkable, &crate::entity::Transform)>()
-        .iter(world)
-        .any(|(n, t)| n.prefab_id == p.prefab && near(t.position))
+    p.unsaved && !p.snapshot.is_empty() && listed(world, p.prefab)
 }
 
 /// Whether the pins place a `type_name` root: then ours' boot must not spawn its own (a window's
@@ -48,15 +46,12 @@ pub fn seeds(world: &World, type_name: &str) -> bool {
 }
 
 /// Places root pin `p` from its snapshot, under its parent when the snapshot names a loaded one
-/// (a pool table's seat); false when it is undecodable or ours made it already.
+/// (a pool table's seat); false when it is undecodable.
 pub(super) fn place_root(world: &mut World, p: &WorldPin) -> bool {
     let Some(msg) = crate::npc::decode(&p.snapshot) else {
         tracing::warn!("pins: live {} snapshot undecodable", p.uid);
         return false;
     };
-    if made_by_ours(world, p) {
-        return false;
-    }
     let parent = msg.parent.as_deref().map(|i| NetId(i.uid.0)).filter(|id| id.0 != 0);
     let parent = parent.and_then(|id| world.resource::<NetIndex>().0.get(&id).copied());
     let e = crate::entity::snapshot_spawn::spawn(world, p.uid, p.prefab, msg, parent, true);
