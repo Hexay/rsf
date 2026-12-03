@@ -59,8 +59,8 @@ pub struct PrefabInfo {
     pub io: Option<std::sync::Arc<serde_json::Map<String, serde_json::Value>>>,
     /// Components besides the entity (components.json).
     pub components: super::components::Components,
-    /// Its trigger reference fields, resolved against `components` (`truth::trigger_refs`).
-    pub trigger_refs: super::trigger_refs::TriggerRefs,
+    /// Its trigger reference fields, resolved against `components` (`PrefabInfo::trigger_ref`).
+    pub trigger_refs: super::triggers::TriggerRefs,
 }
 
 /// `HeldEntity.HolsterInfo.HolsterSlot`.
@@ -116,6 +116,8 @@ pub struct Prefabs {
     pub attributes: std::sync::Arc<super::prefab_attributes::PrefabAttributes>,
     /// fieldposes.json; empty = no file.
     pub field_poses: std::sync::Arc<super::field_poses::FieldPoses>,
+    /// monumenttriggers.json (required by `truth::load`).
+    pub monument_triggers: std::sync::Arc<super::triggers::MonumentTriggers>,
     /// scriptables.json (required by `truth::load`).
     pub scriptables: std::sync::Arc<super::scriptables::Scriptables>,
 }
@@ -213,7 +215,7 @@ impl Prefabs {
                     .map(|m| std::sync::Arc::new(m.clone())),
                 flags: r.flags,
                 components: Default::default(),
-                trigger_refs: super::trigger_refs::TriggerRefs::parse(&r.fields),
+                trigger_refs: super::triggers::TriggerRefs::parse(&r.fields),
                 type_name: r.type_name,
                 chain: r.chain,
                 start_health: fields.start_health.as_ref().and_then(float),

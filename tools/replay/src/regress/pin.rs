@@ -19,7 +19,7 @@ const FILES: [&str; 9] = [
     crate::statediff::VANILLA_END,
     crate::server::CLANS_DB,
     "window.clans.db-wal",
-    run::WINDOW_NAVMESH,
+    super::spawn::WINDOW_NAVMESH,
     super::kicks::VANILLA_LOG,
 ];
 

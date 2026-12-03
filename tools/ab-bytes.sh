@@ -139,6 +139,8 @@ if [ $# -gt 12 ] && [ -n "$ca" ] && [ -x "out/bin/$ca/replay" ] && ! cmp -s "$a"
 fi
 # one gate hold for the whole compare, small class up to 12 entries (tools/locked.sh header)
 if [ -z "${AB_HELD:-}" ]; then
+  # inside someone's gate hold: its wait is over, so A/B would be pinned too late (locked.sh refuses a direct wrap)
+  [ -z "${RSF_GATE_HELD:-}" ] || { echo "ab-bytes: run unwrapped, not inside a gate hold: it queues itself and pins A/B at queue time" >&2; exit 2; }
   # refused before queueing, not after hours for the gate (fix-car-sim's entry "6")
   bad=$(for e in "$@"; do [ -f "data/regress/$e.toml" ] || printf ' %s' "$e"; done)
   [ -z "$bad" ] || { echo "ab-bytes: no data/regress/<name>.toml for:$bad" >&2; exit 2; }
