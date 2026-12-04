@@ -87,6 +87,7 @@ impl Sources<'_> {
                 entity: 0,
                 door: 0,
                 key: (Vec::new(), u8::MAX),
+                order: Default::default(),
             });
             out.1.push(name);
         }

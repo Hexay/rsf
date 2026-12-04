@@ -42,13 +42,14 @@ pub(super) struct TriggerBake {
 }
 
 impl TriggerBake {
-    pub fn add(&mut self, sources: &Sources<'_>, raw: RawPart) {
+    /// False when its mesh is broken (the part is dropped).
+    pub fn add(&mut self, sources: &Sources<'_>, raw: RawPart) -> bool {
         let shape = match (raw.shape, raw.mesh) {
             (PartShape::Mesh { convex, .. }, Some(site)) => {
                 let mut cache = MeshCache { index: &mut self.index, meshes: &mut self.set.meshes };
                 let Some(mesh) = cache.get(sources, site) else {
                     self.broken_meshes += 1;
-                    return;
+                    return false;
                 };
                 PartShape::Mesh { mesh, convex }
             }
@@ -56,6 +57,7 @@ impl TriggerBake {
         };
         self.parts.push(Part { layer: raw.layer, exclude_layers: raw.exclude_layers, chain: raw.chain, shape });
         self.raw_destroyers.push(raw.destroyers);
+        true
     }
 
     /// Files the parts added since the last call under prefab `id`; `destroyers` is the prefab's

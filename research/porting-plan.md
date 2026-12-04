@@ -62,6 +62,16 @@ Round log (moved from coordinator memory 2026-11-24); standing decisions stay in
   query-order parity (Vis.Entities + NoClip, from native PhysX); captures 3 (Spawnable.Population, SetParent stack,
   mortar, NoClip trace, age-up); livestock carries on; car rigidbody sim once vehicles stops. Speed-up landed first.
 
+## Filed
+
+- Static collider creation ranks as truth (fix-truth-extract, after the L26 bush triggers). The bake rule
+  (`library/creation_order.rs`: post-order, EnvironmentVolume triggers last) matches vanilla's rids in 30 of 40 census
+  placements fully and 12,996 of the 13,054 it could pair by sibling path (99.6%; library order: 0 placements, 0.8%;
+  3,289 vanilla colliders didn't pair, mostly nested prefabs and biome variants). The rest are scripted:
+  70 late solids (snow/arid road, cliff and rock variants: per prefab *and* biome) and `Trigger`-script colliders.
+  Truth: per map prefab, each static collider's rid rank keyed by sibling path + component index (PxOrderTap's
+  `order` lines, out/car-sim/census/order) into the `.ordr` sidecar, which takes the ranks unchanged.
+
 ## System order
 
 Value = live-server behaviour gained. Test = how exactly we can prove it.

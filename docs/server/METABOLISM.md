@@ -92,11 +92,16 @@ rigid-body sim (PhysX bodies: § Dropped items with PhysX), so:
   inside a `TerrainCollisionTrigger` volume
   (`PhysicsWorld::terrain_ignored`, docs/physics/PHYSICS.md) neither the terrain nor the floor
   holds it.
-- The body is a sphere of radius 0.1 (generic_world.prefab's bounds extent) centred on the
-  transform (`item_physics::Shape`; a player corpse's is r 0.14, drag 0.5, launched at the mean
-  (0, 1, 0) of `BaseCorpse.SetupRigidBody`'s draws, its pose sent every 0.05 s on `Time.time`; a
-  dropped bag's (item_drop/item_drop_backpack) is its root BoxCollider's half-height, centred at
-  the box centre, with its root Rigidbody's drag: `drop_container::bag`); no rotation, rolling or tumbling, no water
+- The body is a sphere (`item_physics::Shape`) over its colliders' joint bounds at an unrotated
+  pose: half their height, centred at their centre's height (`world_model::sphere_of`). A dropped
+  item's colliders are its world model's (worldmodels.bin): `Item.GetWorldModel`, else
+  generic_world.prefab's `itemModel`, the burlap sack (entities.json; `world_model::item_model`);
+  `SettleOnGround` puts the pivot the sphere's bottom depth above the ground. A model without
+  colliders (rockingchair3's) touches nothing and falls until the bounds kill it. A dropped bag's
+  (item_drop/item_drop_backpack) are its own prefab's, with its root Rigidbody's drag
+  (`drop_container::bag`). A player corpse's is r 0.14, drag 0.5, launched at the mean
+  (0, 1, 0) of `BaseCorpse.SetupRigidBody`'s draws, its pose sent every 0.05 s on `Time.time`.
+  No rotation, rolling or tumbling, no water
   drag/buoyancy, no waking once asleep (a body sleeps after 0.4 s in contact below the 0.05
   energy threshold and loses its `ItemBody`).
 - **Poses pinned in a replay** (`track`, tools/replay `item_tracks.rs`, `rsf.pins`

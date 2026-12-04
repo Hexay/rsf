@@ -89,5 +89,6 @@ pub fn physics(pool: &HashMap<String, u32>, rocks: &[([f32; 3], [f32; 3])]) -> P
             statics,
         )),
         library: Arc::new(library),
+        world_models: Arc::default(),
     }
 }

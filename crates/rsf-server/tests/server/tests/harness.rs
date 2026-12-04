@@ -83,6 +83,12 @@ impl Harness {
     ) -> Self {
         let mut cfg = ServerConfig::new("synthetic.map");
         f(&mut cfg);
+        let mut content = content;
+        let mut physics = content.physics.take().unwrap_or_else(crate::physics::Physics::empty);
+        if physics.world_models.prefab_count() == 0 {
+            physics.world_models = std::sync::Arc::new(crate::testing::synthetic_world_models());
+        }
+        content.physics = Some(physics);
         let mut sim = Sim::new(cfg, map, auth, content);
         // The first Network/Housekeeping runs are due at 0: get them out of the way.
         sim.step(Duration::ZERO, Vec::new());

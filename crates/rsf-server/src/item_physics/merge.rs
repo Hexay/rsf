@@ -95,18 +95,26 @@ pub fn on_contacts(world: &mut World, moved: &[(Entity, f32)]) {
     if crate::populate::pinned::active(world) {
         return;
     }
-    for &(e, radius) in moved {
-        let Some(p) = world.get::<Transform>(e).map(|t| PVec3::from(t.position)) else { continue };
-        if world.get::<WorldItem>(e).is_none_or(|w| w.0.stackable <= 1) {
+    // a world model without colliders touches nothing (`world_model::item_sphere`)
+    let centre = |world: &World, w: &WorldItem, t: &Transform| {
+        let (radius, offset) = super::world_model::item_sphere(world, w.0.itemid, w.0.amount)?;
+        Some((PVec3::from(t.position) + rsf_physics::v3(0.0, offset, 0.0), radius))
+    };
+    for &(e, _) in moved {
+        let (Some(t), Some(w)) = (world.get::<Transform>(e), world.get::<WorldItem>(e)) else { continue };
+        if w.0.stackable <= 1 {
             continue;
         }
-        let reach = radius + super::ITEM_RADIUS + CONTACT_SKIN;
-        let mut q = world.query_filtered::<(Entity, &Transform), With<WorldItem>>();
+        let Some((p, radius)) = centre(world, w, t) else { continue };
+        let mut q = world.query::<(Entity, &Transform, &WorldItem)>();
         let mut touching: Vec<(f32, Entity)> = q
             .iter(world)
-            .filter(|&(o, _)| o != e)
-            .map(|(o, t)| ((PVec3::from(t.position) - p).length(), o))
-            .filter(|&(d, _)| d <= reach)
+            .filter(|&(o, ..)| o != e)
+            .filter_map(|(o, t, w)| {
+                let (c, r) = centre(world, w, t)?;
+                Some(((c - p).length() - r, o))
+            })
+            .filter(|&(d, _)| d <= radius + CONTACT_SKIN)
             .collect();
         touching.sort_by(|x, y| x.0.total_cmp(&y.0));
         for (_, o) in touching {

@@ -39,7 +39,7 @@ fn builder_with(edit: impl FnOnce(&mut ColliderLibrary)) -> Builder {
     let p = c.physics.take().unwrap();
     let mut lib = Arc::try_unwrap(p.library).ok().expect("the fixture's library has one owner");
     edit(&mut lib);
-    c.physics = Some(Physics { world: p.world, library: Arc::new(lib) });
+    c.physics = Some(Physics { world: p.world, library: Arc::new(lib), world_models: p.world_models });
     let spawn = [0.0, h(0.0), 0.0];
     Builder::new(Harness::with_content(|c| c.spawn_point = Some((spawn, Some(0.0))), c))
 }

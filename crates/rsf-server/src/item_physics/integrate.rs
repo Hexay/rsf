@@ -74,9 +74,7 @@ pub fn step(
     } else {
         filter
     };
-    let mut v = body.velocity;
-    v.y += GRAVITY * dt;
-    v = v * (1.0 / (1.0 + dt * body.drag));
+    let mut v = accelerate(body, dt);
     let mut contact = None;
     let mut impact = PVec3::ZERO;
     // A hit spends only part of the step: the rest moves on with the responded velocity, so a
@@ -118,4 +116,18 @@ pub fn step(
     }
     body.velocity = v;
     Step { contact, impact }
+}
+
+/// Gravity, then `drag`'s damping, on the body's velocity.
+fn accelerate(body: &Body, dt: f32) -> PVec3 {
+    let mut v = body.velocity;
+    v.y += GRAVITY * dt;
+    v * (1.0 / (1.0 + dt * body.drag))
+}
+
+/// [`step`] for a body without colliders: it moves through everything.
+pub fn fall(body: &mut Body, dt: f32) -> Step {
+    body.velocity = accelerate(body, dt);
+    body.position = body.position + body.velocity * dt;
+    Step { contact: None, impact: PVec3::ZERO }
 }
