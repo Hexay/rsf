@@ -248,7 +248,7 @@ impl PhysicsWorld {
 
     fn cast_static(&self, i: u32, filter: &QueryFilter, radius: f32, origin: Vec3, dir: Vec3, sink: &mut Sink) -> Option<f32> {
         let c = &self.statics[i as usize];
-        if !filter.accepts(c.layer, c.owner) {
+        if !filter.accepts(c.layer, c.owner) || !self.static_live(i) {
             return None;
         }
         let hit = narrow(c, radius, origin, dir, sink.reach, sink.backfaces);

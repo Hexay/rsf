@@ -27,3 +27,13 @@ check "trailers: Regress-Retire of an entry that never existed fails" 1 tr_
 retire "Regress-Retire: old: gone"
 gr commit -q --allow-empty -m y -m "Regress-Retire: old: replaced by twin"
 check "trailers: a malformed Regress-Retire superseded by a well-formed one passes" 0 tr_
+ab() { # ab <msg body>...: one empty commit per body on base
+  gr reset -q --hard "$base"
+  for m in "$@"; do gr commit -q --allow-empty -m x -m "$m"; done
+}
+ab "AB-Entries: 252 selected, 0 changed"
+check "trailers: AB-Entries without ab-bytes' trailing colon fails" 1 tr_
+ab "AB-Entries: 252 selected, 0 changed" "AB-Entries: 252 selected, 0 changed:"
+check "trailers: a malformed AB-Entries superseded by a well-formed one passes" 0 tr_
+ab "AB-Entries: 3 selected, 2 changed: a"
+check "trailers: AB-Entries whose list misses a changed entry fails" 1 tr_

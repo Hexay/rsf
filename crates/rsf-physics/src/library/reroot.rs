@@ -17,14 +17,6 @@ impl ColliderLibrary {
         self.reroots.get(&id).and_then(|l| l.get(index)).copied().unwrap_or(0)
     }
 
-    /// Whether `part` (one of prefab `id`'s, e.g. a `PlacedPart::part`) hangs under a map-nested
-    /// entity: vanilla's `SaveRestore.ClearMapEntities` kills it at a save load and the save's own
-    /// entity brings its colliders back. TODO(exact): the `DisableSave` ones it keeps (map_entities.rs).
-    pub fn map_entity_part(&self, id: u32, part: &Part) -> bool {
-        let parts = self.prefab(id).unwrap_or_default();
-        parts.iter().position(|p| std::ptr::eq(p, part)).is_some_and(|i| self.reroot_level(id, i) != 0)
-    }
-
     /// Prefab `id`'s part `index` under `root`, re-rooted at its map-nested entity (`None`: none).
     pub(super) fn rerooted(&self, id: u32, index: usize, part: &Part, root: &Trs) -> Option<(Part, Trs)> {
         reroot(part, root, self.reroot_level(id, index))
