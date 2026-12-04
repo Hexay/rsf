@@ -40,6 +40,7 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
     let unredacted = info.for_disk || viewer_admin || p.owner == Some(info.for_connection);
     if let Some(bp) = msg.base_player.as_deref_mut() {
         bp.current_team = crate::teams::saved_current_team(world, p.userid, unredacted);
+        save_persisted(world, e, p, info, bp);
     }
     crate::clans::save(world, e, info, msg);
     if let Some(bp) = msg.base_player.as_mut()
@@ -51,6 +52,19 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
         && bp.modifiers.is_some()
     {
         bp.modifiers = Some(Box::new(crate::modifiers::save(world, e, info.for_disk)));
+    }
+}
+
+/// port: BasePlayer.Save — `reputation` (kept from BasePlayer.Load: the loaded save's); the owner's
+/// `persistantData`, `cachedPersistantPlayer` from PlayerInit's `GetPlayerInfo`: an empty
+/// PersistantPlayer, as for a user with no blueprints row.
+/// TODO(exact): a real user's unlocked blueprints (the blueprints DB is not captured).
+#[crate::probe::hit]
+fn save_persisted(world: &World, e: Entity, p: &Player, info: SaveInfo, bp: &mut BasePlayer) {
+    let loaded = world.get::<crate::persist::disk::DiskOnly>(e).and_then(|d| d.0.base_player.as_deref());
+    bp.reputation = loaded.map_or(0, |l| l.reputation);
+    if !info.for_disk && p.owner == Some(info.for_connection) {
+        bp.persistant_data = Some(Box::default());
     }
 }
 
