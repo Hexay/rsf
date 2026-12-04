@@ -21,7 +21,7 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 40
+max_differ = 38
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -228,6 +228,8 @@ absent = [
     "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy marketterminal @ -: -",
     "ConsoleCommand missing destroy marketterminal @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing spawn pooltable.mountable @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -241,8 +243,6 @@ causes = [
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing spawn pooltable.mountable @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc broadcastsignalfromclient missing effect handcuffs-break @ metal_detector.entity: -",
     "rpc doimmediatedemolish missing destroy cupboard.tool.deployed @ cupboard.tool.deployed: -",
     "rpc moveitem extra destroy building_planner.entity @ -: -",

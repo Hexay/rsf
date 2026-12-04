@@ -26,12 +26,15 @@ console = false
 "window.sav" = "ead1bf0e7d5b5ad3116acab38dd899cc79e0e87d389b255889fa33b827451bbe"
 
 [expect]
-max_differ = 18
+max_differ = 16
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 64
-absent = []
+absent = [
+    "ConsoleCommand missing spawn survey_crater @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_reqforcemountnearest missing spawn survey_crater @ player: -",
+]
 causes = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra spawn woodbox_deployed @ -: -",
@@ -42,8 +45,6 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn survey_crater @ -: player hurt: # type # health # [player #]",
     "rpc moveitem extra rpc updateloot @ -: -",
-    "rpc rpc_reqforcemountnearest missing spawn survey_crater @ player: -",
     "rpc server_requesttrees extra destroy torch.entity @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]

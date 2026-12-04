@@ -172,7 +172,7 @@ tasks:
     desc: 'the last hunts'' windows re-measured with this build, no vanilla (docs/net/BOTFARM-RUN.md § Rebank), e.g. task rebank -- --last 3 (background)'
     cmds:
       - tools/locked.sh build cargo build -q -j 4 --profile sim -p botfarm -p replay
-      - tools/locked.sh gate target/sim/botfarm rebank --probes data/probes.auto.toml {{.CLI_ARGS}}
+      - LOCK_CLASS=full tools/locked.sh gate target/sim/botfarm rebank --probes data/probes.auto.toml {{.CLI_ARGS}}
 
   repro:up:
     desc: 'warm vanilla for botfarm repro (docs/net/REPRO.md), e.g. task repro:up -- --probes data/probes.toml (background)'

@@ -33,7 +33,7 @@ pub fn on_disable(all_resets: &mut Vec<Entity>, sender: Entity) {
 pub fn players_within_distance(world: &mut World, cfg: &Cfg, include_sleepers: bool) -> bool {
     // TODO(exact): a null playerDetectionOrigin throws in vanilla; ours falls back to the reset's position
     let origin = cfg.origin.unwrap_or(cfg.position);
-    super::puzzle_tick::any_players_within(world, origin, cfg.radius, cfg.min_height, include_sleepers)
+    super::puzzle_tick::any_players_within(world, origin, cfg.radius, cfg.min_height, cfg.ignore_above_ground, include_sleepers)
 }
 
 /// port: PuzzleReset.GetAIZone — `zone` is the cached zone (an index into the AI zones).

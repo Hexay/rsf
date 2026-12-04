@@ -201,7 +201,7 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
         c.mind.last_interest = f32::from_bits(b);
     }
     walk(h, e, saved);
-    mark_pose(h, rec);
+    mark_pose(h, e);
 }
 
 /// Entry `last`'s rewrite at the window's start mark, when the capture has one: its sense and FSM
@@ -210,13 +210,16 @@ fn start_rewrite<'a>(q: &'a VecDeque<Tick>, last: &'a Tick) -> &'a Tick {
     q.iter().find(|t| t.start && t.tt == last.tt && t.state == last.state).unwrap_or(last)
 }
 
-/// The start mark's pose (where vanilla's stood as the window opened) over the seeded or walked
-/// one: an entry's row has the pose at the entry, not at the save.
-fn mark_pose(h: &mut Host, rec: &Tick) {
+/// The start mark's pose (where vanilla's stood as the window opened) over the seeded one: an
+/// entry's row has the pose at the entry. Gotcha: the mark comes after the save (ai14: 0.7 s), so an
+/// agent that walked vanilla's frames up to the save keeps that position (the mark's would lead it).
+fn mark_pose(h: &mut Host, e: &Entry) {
+    let rec = &e.rec;
     let (true, Some(p), Some(r)) = (rec.start, rec.mark_pos, rec.mark_rot) else { return };
     let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) else { return };
+    let walked = a.following && !e.after && !e.frames.is_empty();
     let p = bits(p);
-    if !rsf_ai::math::approx_eq(a.position, p) {
+    if !walked && !rsf_ai::math::approx_eq(a.position, p) {
         a.relocate(nav, p, h.now as f32);
     }
     let e = bits(r);
@@ -274,7 +277,7 @@ pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut s
     clock(fsm, e, entered);
     super::restore_ticks::apply_mark_clock(fsm, rec);
     walk(&mut p.host, e, saved);
-    mark_pose(&mut p.host, rec);
+    mark_pose(&mut p.host, e);
 }
 
 /// An entry re-paths to vanilla's recorded destination where ours' pick can't match it: a Roam

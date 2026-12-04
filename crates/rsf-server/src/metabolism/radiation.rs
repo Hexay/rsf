@@ -173,13 +173,13 @@ fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> 
     axis(0).min(axis(1).min(axis(2)))
 }
 
-/// port: TriggerRadiation.GetRadiationForPosition — TODO `IgnoreAboveGroundPlayers` (no
-/// `IsUnderground` here: every player counts as above ground).
+/// port: TriggerRadiation.GetRadiationForPosition — `for_entity`'s `IsUnderground` only when the
+/// height check passes and `IgnoreAboveGroundPlayers` is set (its 5 s cache refreshes on reads).
 #[crate::probe::hit]
-pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protection: f32) -> f32 {
+pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protection: f32, for_entity: Entity) -> f32 {
     let v = &z.v;
     if v.min_local_height.is_some_and(|h| scale_inv(z.rotation.rotate_inv(position - z.position), z.lossy_scale).y < h)
-        || v.ignore_above_ground
+        || (v.ignore_above_ground && !crate::entity::underground::is_underground(world, for_entity, true))
     {
         return 0.0;
     }
@@ -227,7 +227,7 @@ pub fn radiation_level(world: &World, e: Entity) -> f32 {
         return 0.0;
     }
     let protection = radiation_protection(world, e);
-    near.into_iter().map(|z| radiation_for_position(world, z, pos, protection)).fold(0.0, f32::max)
+    near.into_iter().map(|z| radiation_for_position(world, z, pos, protection, e)).fold(0.0, f32::max)
 }
 
 /// A bound on how far from its position a zone doses.

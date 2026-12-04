@@ -103,6 +103,9 @@ pub enum Invoke {
     ForceUpdateTriggers,
     /// `TrainEngine.ResetEngineToNormal` (`vehicle::engine::train_damage`)
     ResetEngineToNormal,
+    /// `BasePlayer.InflictRadsFromContainer` / `CheckRadsInContainer`, repeating (`entity::loot_rads`)
+    InflictRads,
+    CheckRads,
 }
 
 impl Invoke {
@@ -128,6 +131,7 @@ impl Invoke {
                 | Self::FlameTick
                 | Self::StopFlameState
                 | Self::ClearRecentDriver
+                | Self::EnvSyncUpdateNetwork
         )
     }
 }

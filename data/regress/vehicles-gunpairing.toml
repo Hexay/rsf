@@ -24,7 +24,7 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 128
+max_differ = 127
 max_unmapped = 14
 max_kicked = 0
 max_unequal_probes = 3223
@@ -181,6 +181,9 @@ absent = [
     "rpc moveitem missing destroy bear @ -: SERVER_ReloadStart: attribute guard",
     'rpc doplace extra effect survey_charge_stick @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem extra effect survey_charge_stick @ -: -",
+    'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
+    'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem missing spawn pooltable.mountable @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -242,6 +245,7 @@ causes = [
     "rpc doplace extra destroy bear @ building_planner.entity: -",
     'rpc doplace extra destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: no target entity",
+    'rpc doplace extra spawn mortar.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc doplace extra spawn pistol_revolver.entity @ building_planner.entity: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -253,14 +257,13 @@ causes = [
     "rpc doplace missing note.inv @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     'rpc doplace missing rpc cl_addpredatorhuntingplayer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Ore"))',
-    'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
-    'rpc doplace missing spawn pooltable.mountable @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc dothrow extra destroy @ survey_charge: -",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc moveitem extra destroy sickle.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra effect mortar_explosion_he @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra spawn mortar.entity @ -: -",
     "rpc moveitem missing console chat.add @ -: eat → #: no corpse there",
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
@@ -273,7 +276,6 @@ causes = [
     "rpc moveitem missing destroy sickle.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc moveitem missing destroy wolf2 @ -: -",
     "rpc moveitem missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc moveitem missing spawn pooltable.mountable @ -: -",
     "rpc rpc_use missing effect bounce @ 1module_cockpit: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc rpc_wantsdismount missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc rpc_wantsmount missing console echo @ mortar.entity: player hurt: # type # health #.# [player #]",
