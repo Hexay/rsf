@@ -16,11 +16,9 @@ case " $* " in
     case ${RSF_RUSTC_SLOT:-} in
     "") RSF_RUSTC_SLOT=held REMOTE_SLOTS=0 LOCK_REMOTE_OK= LOCK_SAME_TREE=$PWD exec "$(dirname "$0")/locked.sh" build "$0" "$rustc" "$@" ;;
     held)
-        # a check/clippy (metadata only) shares the last heavy slot (research/speed/build-memory.md § Budget)
+        # a check/clippy (metadata only, up to 13.5 GB) takes a heavy slot too, never a thin one (research/speed/build-memory.md § Budget)
         case " $* " in *" --emit=dep-info,metadata "*)
-            n=${HEAVY_SLOTS:-2}
-            [ "$n" -gt 1 ] || n=
-            RSF_RUSTC_SLOT=heavy exec flock -s "$(dirname "$0")/../out/.heavy$n.lock" "$0" "$rustc" "$@" ;; esac
+            RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;; esac
         # thin rustcs take a `thin` slot first, so at most 2 heavy slots run one (tools/locked.sh header)
         [ "${RSF_LTO:-}" = thin ] && RSF_RUSTC_SLOT=thin LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" thin "$0" "$rustc" "$@"
         RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;;

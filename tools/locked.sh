@@ -3,7 +3,7 @@
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
-# heavy (HEAVY_SLOTS, default 2; rsf_server checks/clippy share the last one; a thin rustc first takes one of 2 `thin`
+# heavy (HEAVY_SLOTS, default 2; rsf_server checks/clippy take one too; a thin rustc first takes one of 2 `thin`
 # slots; budget: research/speed/build-memory.md § Budget) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).

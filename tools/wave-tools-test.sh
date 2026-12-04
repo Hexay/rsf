@@ -465,13 +465,17 @@ wait
 hv sleep 3 & hv sleep 3 & sleep 0.5
 check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
 wait
-# default 2 slots: an rsf_server check shares the last one with other checks, never with a codegen holder
+# default 2 slots: an rsf_server check takes one like a codegen rustc, never a thin slot
 unset HEAVY_SLOTS
 ck() { (cd "$m" && RSF_RUSTC_SLOT=held LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server --emit=dep-info,metadata); }
 ck 'sleep 3' & sleep 0.5
 check "rustc-wrap check: a second check runs beside it" 0 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
-hv sleep 3 & sleep 0.5
-check "locked.sh heavy: 1 holder + a check: a second holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
+wait
+ck 'sleep 3' & hv sleep 3 & sleep 0.5
+check "rustc-wrap check: 1 holder + a check: a second check waits (124)" 124 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
+wait
+(cd "$m" && flock out/.thin.lock sleep 3) & (cd "$m" && flock out/.thin2.lock sleep 3) & sleep 0.5
+check "rustc-wrap check: RSF_LTO=thin with both thin slots held still runs" 0 timeout 1.5 env RSF_LTO=thin bash -c "$(declare -f ck); m=$m; ck true"
 wait
 (cd "$m" && flock out/.heavy.lock sleep 3) & (cd "$m" && flock out/.heavy2.lock sleep 3) & sleep 0.5
 check "rustc-wrap check: both heavy slots held: it waits (124)" 124 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"

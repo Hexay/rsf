@@ -7,10 +7,11 @@ Goal: local lock budget fits the session scope (MemoryHigh 46 GiB) after the 04:
 - Cause (out/.locks.log): not thin slots. Three lto=off rsf_server rustcs (rf-clocks, rf-car-sim,
   rf-livestock-tapA) took all 3 heavy slots at 04:38 and held them 14064–14203 s, beside a med-65 gate hold and a
   small-lane hold. rf-bisect's thin rustc sat in `.thin.lock` waiting for heavy the whole time (no memory).
-- Change: HEAVY_SLOTS default 3 → 2 (tools/locked.sh); an rsf_server check/clippy now holds the last heavy slot
-  shared (tools/rustc-wrap.sh), so the box runs 2 codegen rustcs or 1 + checks. Budget table and rejected options:
-  research/speed/build-memory.md § Budget.
-- Tests: tools/wave-tools-test.sh (HEAVY_SLOTS=3 thin cases kept under an explicit export; 3 new check cases).
+- 09:36 (main's measurement): four prepush clippy rsf_server rustcs at 13.5/8.2/7.5/5.3 GB, none in heavy.
+- Change: HEAVY_SLOTS default 3 → 2 (tools/locked.sh); an rsf_server check/clippy now takes a heavy slot like a
+  codegen rustc, never a thin slot (tools/rustc-wrap.sh): at most 2 rsf_server rustcs of any kind. Budget table and
+  rejected options: research/speed/build-memory.md § Budget.
+- Tests: tools/wave-tools-test.sh (HEAVY_SLOTS=3 thin cases kept under an explicit export; 4 new check cases).
 
 ## Facts
 
@@ -21,5 +22,6 @@ Goal: local lock budget fits the session scope (MemoryHigh 46 GiB) after the 04:
 ## Rollout
 
 Worktrees run their own tools/ copy until they merge master; old copies still see 3 heavy slots and free
-checks. A shared placeholder hold on out/.heavy3.lock (`flock -s`) limits old copies to heavy 1–2 without
-blocking their thin rustcs (those take heavy 3 shared too). An exclusive hold would block old thin rustcs.
+clippy. A shared placeholder hold on out/.heavy3.lock (`flock -s`) limits old copies to heavy 1–2 without
+blocking their thin rustcs (those take heavy 3 shared too); an exclusive hold would block old thin rustcs. Old
+copies' clippy stays unlimited until each worktree merges master.
