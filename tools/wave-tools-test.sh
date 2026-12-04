@@ -452,7 +452,8 @@ th sleep 3 & th sleep 3 & sleep 0.5
 check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
 wait
 check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
-# heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
+# HEAVY_SLOTS=3: heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
+export HEAVY_SLOTS=3
 cp "$wt/tools/rustc-wrap.sh" "$m/tools/"
 tw() { (cd "$m" && RSF_RUSTC_SLOT=thin LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server); }
 hv() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh heavy "$@"); }
@@ -463,6 +464,21 @@ check "locked.sh heavy: a thin rustc + 1 holder: a third waits (124)" 124 timeou
 wait
 hv sleep 3 & hv sleep 3 & sleep 0.5
 check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
+wait
+# default 2 slots: an rsf_server check takes one like a codegen rustc, never a thin slot
+unset HEAVY_SLOTS
+ck() { (cd "$m" && RSF_RUSTC_SLOT=held LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server --emit=dep-info,metadata); }
+ck 'sleep 3' & sleep 0.5
+check "rustc-wrap check: a second check runs beside it" 0 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
+wait
+ck 'sleep 3' & hv sleep 3 & sleep 0.5
+check "rustc-wrap check: 1 holder + a check: a second check waits (124)" 124 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
+wait
+(cd "$m" && flock out/.thin.lock sleep 3) & (cd "$m" && flock out/.thin2.lock sleep 3) & sleep 0.5
+check "rustc-wrap check: RSF_LTO=thin with both thin slots held still runs" 0 timeout 1.5 env RSF_LTO=thin bash -c "$(declare -f ck); m=$m; ck true"
+wait
+(cd "$m" && flock out/.heavy.lock sleep 3) & (cd "$m" && flock out/.heavy2.lock sleep 3) & sleep 0.5
+check "rustc-wrap check: both heavy slots held: it waits (124)" 124 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
 wait
 
 # remote routing: a cargo command goes to buildbox (stub remote-build.sh) unless it brings its own --message-format
