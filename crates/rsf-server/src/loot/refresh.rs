@@ -40,7 +40,7 @@ impl Countdown {
 }
 
 pub fn running(world: &World, e: Entity) -> Option<Countdown> {
-    world.get::<Invokes>(e)?.0.iter().find_map(|(_, k)| match k {
+    world.get::<Invokes>(e)?.0.iter().find_map(|(_, k, _)| match k {
         Invoke::SpawnLoot(c) => Some(*c),
         _ => None,
     })

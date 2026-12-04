@@ -49,7 +49,7 @@ fn amount(p: &Player, e: Entity) -> Option<i32> {
 
 fn idle_destroy_at(p: &Player, e: Entity) -> f32 {
     let inv = p.h.sim.world().get::<Invokes>(e).unwrap();
-    inv.0.iter().find(|(_, k)| *k == Invoke::IdleDestroy).unwrap().0
+    inv.0.iter().find(|(_, k, _)| *k == Invoke::IdleDestroy).unwrap().0
 }
 
 #[test]
