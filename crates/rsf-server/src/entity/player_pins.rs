@@ -52,14 +52,14 @@ fn pins(world: &World) -> Option<&PlayerStatePins> {
     world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| &p.players)
 }
 
-/// Startup, after the save loaded: each pinned awake player takes its pinned view angles, and the
-/// identity `transform.rotation` its earlier ticks left (a sleeper's rot is its transform's).
+/// Startup, after the save loaded: each pinned player takes its pinned view angles, and the
+/// identity `transform.rotation` its earlier ticks left.
 pub fn apply_view_angles(world: &mut World) {
     let Some(view) = pins(world).map(|p| p.view_angles.clone()) else { return };
     let mut set = 0;
     for (uid, [x, y, z]) in view {
         let Some(e) = super::id_pins::pinned_entity(world, uid) else { continue };
-        if let Some(mut p) = world.get_mut::<Player>(e).filter(|p| !p.has(super::player::flags::SLEEPING)) {
+        if let Some(mut p) = world.get_mut::<Player>(e) {
             p.view_angles = Vec3::new(x, y, z);
             p.transform_yaw = 0.0;
             set += 1;
