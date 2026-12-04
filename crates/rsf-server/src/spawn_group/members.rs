@@ -56,18 +56,7 @@ pub fn adopt_window(world: &mut World, groups: &[usize]) {
             if found.len() as i32 >= def.max_population || !def.prefabs.iter().any(|p| p.0 == Some(prefab)) {
                 continue;
             }
-            let at = def.points.iter().enumerate().position(|(i, p)| {
-                let (dx, dz, dy) = (pos.x - p.position.x, pos.z - p.position.z, pos.y - p.position.y);
-                let flat = (dx * dx + dz * dz).sqrt();
-                let taken = p.kind != PointKind::Radial && found.iter().any(|&(_, _, q)| q == i);
-                !taken
-                    && match p.kind {
-                        PointKind::Radial => flat <= p.radius + 0.01,
-                        _ if p.drop_to_ground => flat <= 0.05 && (-20.5..=0.3).contains(&dy),
-                        _ => flat <= 0.05 && dy.abs() <= 0.05,
-                    }
-            });
-            if let Some(i) = at {
+            if let Some(i) = standing_at(&def, pos, |i| found.iter().any(|&(_, _, q)| q == i)) {
                 found.push((e, prefab, i));
             }
         }
@@ -75,12 +64,47 @@ pub fn adopt_window(world: &mut World, groups: &[usize]) {
             tracing::debug!("spawn group {}: {} window members adopted", def.place, found.len());
         }
         for &(e, prefab, point) in &found {
-            world.entity_mut(e).insert(Instance { group: g, point });
-            let mut s = world.resource_mut::<SpawnGroups>();
-            if s.live[g].def.points[point].kind != PointKind::Radial {
-                s.live[g].free[point] = false;
-            }
-            s.live[g].spawned.push((e, prefab));
+            join(world, e, g, prefab, point);
         }
     }
+}
+
+/// A pinned spawn ours placed at vanilla's pose joins the registered, active group of `prefab`
+/// with room whose free point is nearest it: a mobile spawn's first snapshot can be off its point.
+pub fn adopt(world: &mut World, e: Entity, prefab: u32, pos: crate::math::Vec3) -> bool {
+    let Some(s) = world.get_resource::<SpawnGroups>() else { return false };
+    let hit = s
+        .live
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.def.registered && l.def.active && (l.spawned.len() as i32) < l.def.max_population && l.def.prefabs.iter().any(|p| p.0 == Some(prefab)))
+        .flat_map(|(g, l)| l.def.points.iter().enumerate().filter(|(i, p)| p.kind == PointKind::Radial || l.free[*i]).map(move |(i, p)| (g, i, (p.position.x - pos.x).powi(2) + (p.position.y - pos.y).powi(2) + (p.position.z - pos.z).powi(2))))
+        .min_by(|a, b| a.2.total_cmp(&b.2));
+    let Some((g, point, _)) = hit else { return false };
+    join(world, e, g, prefab, point);
+    true
+}
+
+/// The point of `def` that `pos` stands at: within a radial point's radius, else on the point
+/// (a dropped one anywhere below it); `taken` points other than radial ones are skipped.
+fn standing_at(def: &super::data::Group, pos: crate::math::Vec3, taken: impl Fn(usize) -> bool) -> Option<usize> {
+    def.points.iter().enumerate().position(|(i, p)| {
+        let (dx, dz, dy) = (pos.x - p.position.x, pos.z - p.position.z, pos.y - p.position.y);
+        let flat = (dx * dx + dz * dz).sqrt();
+        !(p.kind != PointKind::Radial && taken(i))
+            && match p.kind {
+                PointKind::Radial => flat <= p.radius + 0.01,
+                _ if p.drop_to_ground => flat <= 0.05 && (-20.5..=0.3).contains(&dy),
+                _ => flat <= 0.05 && dy.abs() <= 0.05,
+            }
+    })
+}
+
+fn join(world: &mut World, e: Entity, g: usize, prefab: u32, point: usize) {
+    world.entity_mut(e).insert(Instance { group: g, point });
+    let mut s = world.resource_mut::<SpawnGroups>();
+    if s.live[g].def.points[point].kind != PointKind::Radial {
+        s.live[g].free[point] = false;
+    }
+    s.live[g].spawned.push((e, prefab));
 }

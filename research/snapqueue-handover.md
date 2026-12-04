@@ -138,9 +138,25 @@
 - Accepted: drops-backpack-s21 and inv2-sash-s28 differ +1 each (corpse gap below); hang-spread-s29
   and netvis-reconnect have the same differ but a cause relabel (too_far gap below).
 
+## Round 9i (fix-trucks: junkyard trucks, dropped pins)
+- ramleave's lost ram updates were never the truck stand-in: vanilla has 8 trucks, 4 pre-window and
+  4 timed (`at` 6.02 s, ShredableSpawner's SpawnRepeating). Ours dropped timed pins with no
+  population silently; 4 of 8 changed the junkyard groups' counts that the budgeted
+  UpdateSubscriptions remove pass spends.
+- `spawn_group::pinned::POSED`: boot ones from their snapshot (pin_live), timed ones fresh at their
+  pose (`spawn_at`), both joining the group (`members::adopt`, nearest free point). Ours runs no
+  SpawnGroup tick under pins (`determinism::start::install_free`), so nothing extra spawns.
+- Full A/B vs a5f9b7dce: L1 861 → 23. ramleave and parent-balloon accepted: entity sets now equal
+  vanilla's; conn 2's remove passes part from step 33 on both sides (A passed by offsetting errors).
+- `pins: dropped <uid> <prefab> at <at>: <reason>` per pin not placed; census script
+  (`dropcensus.py`: missing = vanilla sent the uid, ours sent neither it nor idmap's): 824 of 10968
+  missing in 140 entries, magnetcrane.entity in 62.
+
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above (round 9d).
-- Junkyard trucks: fix the stand-in, then add them to ROOTS (round 9h).
+- Remove-pass divergence: vehicles2-ramleave conn 2 from step 33 (`replay groups --steps`, round 9i).
+- Dropped pins (round 9i): magnetcrane.entity, timed snakes/barricades/sharks (ROOTS is boot-only),
+  corpses, map markers unpaired in 18 entries.
 - siege-s7: 3 collectables fail `place()` silently ("pins: 2488/2503 placed"); then the 2 unsent
   children (auto-s12 flashlight 31476, world-paint ptboat 50cal 38101).
 - Vanilla destroys 2 chicken corpses that ours doesn't (drops-backpack-s21, inv2-sash-s28); main routes it.

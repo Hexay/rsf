@@ -28,15 +28,14 @@ console = false
 "window.sav" = "9da7089877b9f7a9934805633e72cf62c70cce2ad1f8229ed9839aee27d3ad7a"
 
 [expect]
-max_differ = 85
+max_differ = 84
 max_unmapped = 3
 max_kicked = 4
 max_unequal_probes = 1610
 max_state_diffs = 245
-absent = []
+absent = ["ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]"]
 causes = [
     "ConsoleCommand extra destroy chair.deployed @ -: -",
-    "ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand extra destroy torch.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
