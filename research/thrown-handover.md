@@ -26,8 +26,8 @@
 - Interpolated thrown bodies (m_Interpolate 1) send the step pose; flare/firecracker misses may be that.
 - Hit body/car collider unknown (bone falls back to `closest`); stuck body's later same-step reports skipped;
   IgnoreCollision for refused sticks; two fixed steps per frame order.
-- fix-car-sim13 (4dc9d989c) puts trigger shapes into `Actor::Statics`/kinematic compounds: after it lands,
-  `Cells::part_bounds` (entity_actors.rs) must index `placed_all` and skip `part_actor` None like the builders.
+- `Cells::part_bounds` (entity_actors.rs) indexes car-sim13's `placed_all` space (solids, then triggers) as
+  the builders do; a trigger never resolves. Keep it in step if the builders' indexing changes.
 - Recorder (DeployedRecorder) and NPC/loaded unparented explosives keep the sphere stand-in.
 
 ## Item 2 (RHIB 32086, pilot-s2-r2) — not started

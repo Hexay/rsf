@@ -142,14 +142,14 @@ pub(super) fn owner(cells: &Cells, a: rsf_physx::reports::Actor, shape: u32) -> 
 
 impl Cells {
     /// World bounds (`Collider.bounds`) of `owned`, a shape of `prefab`'s actor at `pos`, `q`,
-    /// `scale`, indexed as `statics` / `kinematic` build them.
+    /// `scale`, indexed as `statics` / `kinematic` build them; None for a trigger (never a contact).
     pub(super) fn part_bounds(&self, prefab: u32, (pos, q, scale): (Vec3, Quat, Vec3), owned: Owned) -> Option<rsf_physics::Aabb> {
-        let parts = self.library.placed_parts(prefab, pos, q, scale);
+        let parts = placed_all(&self.library, prefab, pos, q, scale);
         let part = match owned {
             Owned::Part(k) => parts.get(k),
-            Owned::Kept(i) => parts.iter().filter(|pp| keeps(self.dropped_row, pp.part.layer)).nth(i),
+            Owned::Kept(i) => parts.iter().filter(|(pp, t)| part_actor(self.dropped_row, pp, *t).is_some()).nth(i),
         };
-        part.map(|pp| pp.geom.aabb())
+        part.filter(|(_, trigger)| !trigger).map(|(pp, _)| pp.geom.aabb())
     }
 }
 
