@@ -3,7 +3,6 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::ColliderLibrary;
-use rsf_physics::rigid::bounds::world_bounds;
 use rsf_physics::{Quat, Vec3};
 
 use crate::entity::world_item::GENERIC_WORLD_PREFAB;
@@ -14,10 +13,7 @@ use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 /// colliders.
 pub fn sphere_of(lib: &ColliderLibrary, prefab: u32) -> Option<(f32, f32)> {
     let parts = lib.placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
-    let (lo, hi) = parts
-        .iter()
-        .filter_map(|p| world_bounds(&p.geom, p.rotation, p.position, 1.0))
-        .reduce(|(a, b), (c, d)| (a.min(c), b.max(d)))?;
+    let (lo, hi) = parts.iter().map(|p| p.geom.aabb()).map(|b| (b.min, b.max)).reduce(|(a, b), (c, d)| (a.min(c), b.max(d)))?;
     Some(((hi.y - lo.y) * 0.5, (hi.y + lo.y) * 0.5))
 }
 
