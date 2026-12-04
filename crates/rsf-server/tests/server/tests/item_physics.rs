@@ -10,13 +10,18 @@ use super::harness::*;
 use crate::entity::Transform;
 use crate::entity::world_item::{WorldItem, drop, drop_moving};
 use crate::gather::give::create;
-use crate::item_physics::{ITEM_RADIUS, ItemBody};
+use crate::item_physics::ItemBody;
 use crate::math::Vec3;
 use crate::world::WorldInfo;
 
 const SCRAP: i32 = -932_201_673;
-/// The resting centre above the ground: radius plus the contact skin.
-const REST: f32 = ITEM_RADIUS + crate::item_physics::integrate::SKIN;
+/// The resting pivot above the ground: the burlap sack's sphere (radius less offset) plus the
+/// contact skin.
+fn rest() -> f32 {
+    let lib = crate::testing::synthetic_world_models();
+    let (radius, offset) = crate::item_physics::world_model::sphere_of(&lib, 764_921_758).unwrap();
+    radius - offset + crate::item_physics::integrate::SKIN
+}
 
 fn at(p: &Player, e: Entity) -> Vec3 {
     p.h.sim.world().get::<Transform>(e).unwrap().position
@@ -47,7 +52,7 @@ fn a_dropped_item_falls_to_the_terrain_and_sleeps() {
     assert!((fallen - euler).abs() < 0.05, "{fallen} vs {euler}");
     wait(&mut p, 2.0);
     let rest = at(&p, e);
-    assert!((rest.y - (ground(&p, rest) + REST)).abs() < 0.02, "{rest:?}");
+    assert!((rest.y - (ground(&p, rest) + self::rest())).abs() < 0.02, "{rest:?}");
     let w = p.h.sim.world();
     assert!(w.get::<ItemBody>(e).is_none(), "asleep: no longer simulated");
 }

@@ -5,7 +5,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{ColliderLibrary, codec, codec_triggers, crane_poses, door_groups, door_sweeps, part_bones, roots, target_poses};
+use super::{ColliderLibrary, codec, codec_triggers, crane_poses, creation_order, door_groups, door_sweeps, part_bones, roots, target_poses};
 
 impl ColliderLibrary {
     /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
@@ -30,6 +30,13 @@ impl ColliderLibrary {
                 return Err(codec::bad(&format!("triggers sidecar is build {build}, colliders {}", lib.build)));
             }
             lib.triggers = triggers;
+        }
+        if let Ok(bytes) = std::fs::read(Self::creation_path(path)) {
+            let (build, creation) = creation_order::decode(&bytes)?;
+            if build != lib.build {
+                return Err(codec::bad(&format!("creation-order sidecar is build {build}, colliders {}", lib.build)));
+            }
+            lib.creation = creation;
         }
         if let Ok(bytes) = std::fs::read(Self::roots_path(path)) {
             let (build, scales) = roots::decode(&bytes)?;
@@ -101,6 +108,9 @@ impl ColliderLibrary {
         std::fs::write(path, codec::encode(self))?;
         if self.trigger_count() > 0 {
             std::fs::write(Self::triggers_path(path), codec_triggers::encode(&self.build, &self.triggers))?;
+        }
+        if !self.creation.is_empty() {
+            std::fs::write(Self::creation_path(path), creation_order::encode(&self.build, &self.creation))?;
         }
         if !self.root_scales.is_empty() {
             std::fs::write(Self::roots_path(path), roots::encode(&self.build, &self.root_scales))?;

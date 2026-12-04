@@ -28,6 +28,7 @@ const CHILDREN: [u32; 3] = [167_149_050, 875_142_383, 362_963_830];
 fn content() -> Content {
     let d: Value = serde_json::from_str(DATA).unwrap();
     let mut files = truth_files();
+    super::base_fixture::pool_names(&mut files, &d["pool"]);
     let mut ents: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     ents.extend(d["entities"].as_array().unwrap().iter().cloned());
     files[1] = Value::Array(ents).to_string();

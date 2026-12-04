@@ -54,6 +54,9 @@ pub struct Rec {
     /// gen2_state at a mark: the senses' `Target` (net id, 0 = none) and `lastTargetTime` (f64 bits).
     #[serde(default)]
     pub mark_target: Option<[u64; 2]>,
+    /// gen2_state at a mark: the animal's `health` (f32 bits).
+    #[serde(default)]
+    pub health: Option<u32>,
     /// gen2_state at a mark: the FSM's tick phase and critter checks (tools/tap Gen2PhaseTap.cs).
     #[serde(default)]
     pub fsm: Option<[u64; 2]>,
@@ -263,6 +266,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
                 home: r.home,
                 sense: r.sense,
                 mark_target: r.mark_target,
+                health: r.health,
                 fsm: r.fsm,
                 start: starts.contains(&std::ptr::from_ref::<Rec>(*r)),
                 mark_pos: r.mark_pos,

@@ -71,7 +71,7 @@ pub fn synthetic_truth_json() -> (String, String, String) {
         r#"[
  {{"prefabID":3940068399,"path":"assets/prefabs/weapons/rock/rock.entity.prefab","type":"BaseMelee","typeChain":["BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{rock}}},
  {{"prefabID":1543342082,"path":"assets/prefabs/weapons/torch/torch.entity.prefab","type":"TorchWeapon","typeChain":["TorchWeapon","ToggleableLightWeapon","BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{{"handBone":"r_prop"}}}},
- {{"prefabID":3255145925,"path":"assets/prefabs/misc/burlap sack/generic_world.prefab","type":"DroppedItem","typeChain":["DroppedItem","WorldItem","BaseEntity"],"fields":{{}}}},
+ {{"prefabID":3255145925,"path":"assets/prefabs/misc/burlap sack/generic_world.prefab","type":"DroppedItem","typeChain":["DroppedItem","WorldItem","BaseEntity"],"fields":{{"itemModel":"assets/prefabs/misc/burlap sack/burlapsack.prefab"}}}},
  {{"prefabID":1308421945,"path":"assets/bundled/prefabs/system/tree_manager.prefab","type":"TreeManager","typeChain":["TreeManager","BaseEntity"],"fields":{{}}}},
  {{"prefabID":3337594668,"path":"assets/bundled/prefabs/system/net_global.prefab","type":"GlobalNetworkHandler","typeChain":["GlobalNetworkHandler","BaseEntity"],"fields":{{}}}},
  {{"prefabID":1817273498,"path":"assets/bundled/prefabs/system/server/clan_manager.prefab","type":"ClanManager","typeChain":["ClanManager","BaseEntity"],"fields":{{}}}},
@@ -123,6 +123,15 @@ pub fn synthetic_truth_json() -> (String, String, String) {
         synthetic::pool_entries()
     );
     (format!("[{}]", items.join(",")), entities, pool)
+}
+
+/// worldmodels.bin's burlap sack (`DroppedItem.itemModel`, every synthetic item's world model).
+pub fn synthetic_world_models() -> rsf_physics::library::ColliderLibrary {
+    use rsf_physics::library::{Part, PartShape};
+    let shape = PartShape::Box { center: rsf_physics::v3(0.001_199_767, 0.170_368_94, 0.005_998_954), size: rsf_physics::v3(0.241_738_41, 0.330_522_24, 0.239_338_9) };
+    let mut lib = rsf_physics::library::ColliderLibrary::default();
+    lib.insert_prefab(764_921_758, vec![Part { layer: 9, exclude_layers: 0, chain: Vec::new(), shape }]);
+    lib
 }
 
 /// The synthetic dump as `truth::FILES` texts.

@@ -17,6 +17,10 @@ const PERIOD: f64 = 0.125;
 const FRAME: f64 = 0.004;
 /// Half-width of the peak window, ms. TODO(exact): a histogram window with no vanilla source.
 const PEAK: i32 = 2;
+/// Sends this close to the peak are its frames'. TODO(exact): fitted by hold-out, no vanilla source.
+const NEAR: f64 = 0.004;
+/// Quantile of those sends taken as the frames' start. TODO(exact): fitted by hold-out.
+const EDGE: f64 = 0.1;
 /// Fewest send frames to trust a chunk's peak.
 const MIN_FRAMES: usize = 8;
 /// Seconds per segment.
@@ -68,8 +72,11 @@ fn segments(plan: &Plan, from: f64, to: f64, shift: f64) -> Vec<[f64; 2]> {
     out
 }
 
-/// The peak phase (seconds in `[0, PERIOD)`) of send times, refined by the median of the sends
-/// near it; `None` with too few.
+/// The phase (seconds in `[0, PERIOD)`) of the frames that admit the player: the peak of the send
+/// times, at the `EDGE` quantile of the sends within `NEAR` of it (a frame's sends trail its
+/// start, so the cluster's early edge is the grid); `None` with too few. Held out against
+/// `update_frames_by_user` (16 gather entries, research/subs-handover.md § Round 3): 77.9% of
+/// admissions on the exact frame vs 70.1% for the median less 2 ms.
 fn phase(frames: &[f64]) -> Option<f64> {
     if frames.len() < MIN_FRAMES {
         return None;
@@ -82,8 +89,8 @@ fn phase(frames: &[f64]) -> Option<f64> {
     let around = |b: i32| (-PEAK..=PEAK).map(|d| hist[(b + d).rem_euclid(125) as usize]).sum::<usize>();
     let peak = (0..125).max_by_key(|&b| (around(b), -b))?;
     let off = |t: f64| (t.rem_euclid(PERIOD) - f64::from(peak) / 1000.0 + PERIOD / 2.0).rem_euclid(PERIOD) - PERIOD / 2.0;
-    let mut near: Vec<f64> = frames.iter().map(|&t| off(t)).filter(|d| d.abs() <= f64::from(PEAK + 1) / 1000.0).collect();
+    let mut near: Vec<f64> = frames.iter().map(|&t| off(t)).filter(|d| d.abs() <= NEAR).collect();
     near.sort_by(f64::total_cmp);
-    let median = near.get(near.len() / 2).copied()?;
-    Some((f64::from(peak) / 1000.0 + median).rem_euclid(PERIOD))
+    let edge = near.get((near.len() as f64 * EDGE) as usize).copied()?;
+    Some((f64::from(peak) / 1000.0 + edge).rem_euclid(PERIOD))
 }
