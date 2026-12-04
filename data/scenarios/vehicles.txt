@@ -11,6 +11,8 @@
 # 25 m: its landing's `DelayedImpactDamage` (the impact sum is physics: replayed from ClockTap).
 # `rsf.dumpveh` every frame: the world check (`task vehicles:world`).
 # Capture: SYSTEM=vehicles FRAMES=3200 TAP_BIN=out/tap-bin/veh9 RSF_DET_RANDLOG=1 RSF_PROBE_MAX_MB=3000 tools/locked.sh vanilla sh tools/vectors-run.sh
+# World check: OUT=out/vectors/vehicles FRAMES=3200 TAP_BIN=out/tap-bin/clocks10 RSF_DET_RANDLOG=1
+# RSF_SCENARIO=$PWD/data/scenarios/vehicles.txt tools/locked.sh vanilla sh tools/determinism-run.sh
 1 ai.think false
 32 rsf.spawn c1 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -50 -40
 32 rsf.spawn c2 assets/content/vehicles/modularcar/2module_car_spawned.entity.prefab -36 -40

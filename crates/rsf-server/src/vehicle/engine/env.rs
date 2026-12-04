@@ -129,7 +129,7 @@ impl Env for WorldEnv<'_> {
     }
 
     fn pinned_track_speed(&mut self, _ent: u64) -> Option<f32> {
-        Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt::speed(self.world, self.e)))
+        Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e)))
     }
 
     fn any_players_on_train(&mut self, ent: u64) -> bool {
@@ -154,7 +154,7 @@ impl Env for WorldEnv<'_> {
     }
 
     fn speed(&mut self, _ent: u64) -> f32 {
-        super::dump::pinned_speed(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt::speed(self.world, self.e))
+        super::dump::pinned_speed(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e))
     }
 
     fn engine_hook(&mut self, hook: rsf_vehicle::engine::EngineHook, _ent: u64, player: Option<u64>) -> bool {

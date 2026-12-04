@@ -64,13 +64,24 @@ pub fn drop_as(
     world.entity_mut(e).insert((owner, LootInventory(c)));
     crate::lifecycle::server_init(world, e);
     network::send_network_update_immediate(world, e);
-    crate::item_physics::settle(world, e, (rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO), BAG,crate::item_physics::net_position::RATE);
+    let shape = bag(world, prefab);
+    crate::item_physics::settle(world, e, (rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO), shape, crate::item_physics::net_position::RATE);
     Some(e)
 }
 
-/// item_drop(_backpack).prefab's bounds (centre 0.257 above the pivot, half-height 0.304) as the
-/// bag's sphere; its prefab Rigidbody's drag is not in the truth dump [inferred: Unity's 0].
-const BAG: crate::item_physics::Shape = crate::item_physics::Shape { radius: 0.304, offset: 0.257, drag: 0.0 };
+/// The bag's `item_physics` sphere (see docs/server/METABOLISM.md § Dropped items); a missing root
+/// BoxCollider or root Rigidbody drag panics.
+fn bag(world: &World, prefab: u32) -> crate::item_physics::Shape {
+    let lib = &world.resource::<crate::physics::Physics>().library;
+    let root_box = lib.prefab(prefab).unwrap_or_default().iter().find_map(|p| match p.shape {
+        rsf_physics::library::PartShape::Box { center, size } if p.chain.is_empty() => Some((center, size)),
+        _ => None,
+    });
+    let (center, size) = root_box.unwrap_or_else(|| panic!("colliders library: prefab {prefab} has no root BoxCollider"));
+    let drag = world.resource::<Prefabs>().get(prefab).and_then(|p| p.components.root_body()?.drag);
+    let drag = drag.unwrap_or_else(|| panic!("components.json: prefab {prefab} has no root Rigidbody drag (truth predates truthdata7)"));
+    crate::item_physics::Shape { radius: size.y * 0.5, offset: center.y, drag }
+}
 
 const REMOVE_FRACTION: &str = "ItemContainer.RemoveFractionOfContainer";
 

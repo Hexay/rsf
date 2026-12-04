@@ -13,7 +13,9 @@ host=${RGATE_HOST:-buildbox}
 here=$(cd "$(dirname "$0")" && pwd)
 cm=${XDG_RUNTIME_DIR:-/tmp}/rgate-%C
 r() { ssh -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPath="$cm" -o ControlPersist=120 "$host" "$@"; }
-rs() { rsync -z --compress-choice=zstd --compress-level=1 -e "ssh -o ConnectTimeout=5 -o BatchMode=yes -o ControlPath=$cm" "$@"; }
+# rsync 24 (a source file vanished: another run's ab-cache temp, renamed away) isn't a failed sync; the key
+# re-check after the sync catches an input that changed meanwhile
+rs() { rsync -z --compress-choice=zstd --compress-level=1 -e "ssh -o ConnectTimeout=5 -o BatchMode=yes -o ControlPath=$cm" "$@"; local rc=$?; [ $rc = 24 ] && rc=0; return $rc; }
 top=$(git -C "$here" rev-parse --show-toplevel) || exit 2
 ll=$(realpath -m "$top/out/.locks.log")
 # unavailable <reason>: logged as `rgate-down <epoch> <tree> <reason>`
@@ -56,7 +58,7 @@ sync() {
     # run dirs (last-*) are the remote's own: excluded, so --delete keeps them
     (cd out/regress && rs -a --delete --exclude='last-*' --exclude=cache --exclude=.lease --exclude='coverage.json.*' \
       --stats "$@" "$host:$T/out/regress/") >>"$tmp/up" &&
-    { [ ${#cached[@]} = 0 ] || (cd out/ab-cache && rs -a --delete --stats "${cached[@]}" "$host:$T/out/ab-cache/") >>"$tmp/up"; } &&
+    { [ ${#cached[@]} = 0 ] || (cd out/ab-cache && rs -a --delete --exclude='.*' --stats "${cached[@]}" "$host:$T/out/ab-cache/") >>"$tmp/up"; } &&
     rs -a "$tmp/keys/" "$host:$G/jobs/$id.keys/" &&
     echo "$G/bin/$sa/replay $G/bin/$sb/replay" >"$tmp/bins"
 }

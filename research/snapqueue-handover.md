@@ -102,12 +102,23 @@
   equal. Ours spawns nearly all warm uids (≤8 per entry unsent; fix-livestock's pre-window pins).
 - Bytes: unchanged (ordering only). Every warm first send differs from vanilla's cached copy in
   BaseEntity.time; createdThisFrame (100) too where the cache dates from the spawn frame (herdjoin3-r4
-  238/278). Next (fix-chain7): send vanilla's cached payload for the first send only, dropped on any
-  invalidation of ours.
+  238/278).
+
+## Round 9f (fix-chain7: warm cache bytes)
+- `warm_caches` now maps uid → vanilla's first unordered `Entities.entity` (re-encoded from the tap's
+  decode; the round trip is byte-exact). `warm_cache::install` (first in the frame) fills an ordinary
+  NetCache with it: reused until ours' invalidations drop it, as vanilla's (InvalidateNetworkCache,
+  BaseNetworkable.cs:946, clears both caches and logs, like `net_cache::invalidated`). Rejected: first
+  send only, since the extra serialization runs OnEntitySaved where vanilla sends the cache.
+- Gotcha: under `Full`'s `#[serde(flatten)]` JSON map keys stay strings (no `HashMap<u64, _>`).
+- Targeted 10 vs chain6: warm first sends byte-equal 0 → 14724 of 14971 (29 unsent). Full A/B vs
+  4fad15a9c (249): verdicts, L1 and orderdist equal. Left (fix-chain8): ~17 per entry are map markers
+  ours makes aside (`NetIds::aside`, ids 2^40+n) so the vanilla-keyed pin misses them; one per entry
+  spawned after the frame's install (gather8-auto-s6 26391).
 
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above (round 9d).
-- Warm first sends' bytes: fix-chain7 (round 9e).
+- Warm first sends of aside entities / late spawns: fix-chain8 (round 9f).
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: the phase-path update frame; needs a gather-tap
   recapture (net-handover.md § Update-frame gap).
 
