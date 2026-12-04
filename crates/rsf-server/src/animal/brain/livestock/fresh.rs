@@ -1,6 +1,7 @@
 //! A livestock animal no window record restores (a spawn; on a server, every one): its
 //! `LivestockAnimalFSM` from `InitShared`, live from its first tick, its draws the world's. In a
-//! replay, a puppet or a herd-pinned animal stays pinned.
+//! replay, a puppet or a herd-pinned animal stays pinned unless `rsf.ai.live` with `rsf.livestock`
+//! hands it over (its pins then go).
 
 use std::cell::Cell;
 
@@ -22,14 +23,14 @@ thread_local! {
 /// in `WaitForNavMesh` and joins defaultWorkQueue; whether it did (`brain::attach`).
 #[crate::probe::hit]
 pub fn attach(world: &mut World, e: Entity) -> bool {
-    let Some(id) = eligible(world, e) else { return false };
+    let Some((id, handed)) = eligible(world, e) else { return false };
     if !opened(world) {
         return false;
     }
     let now = crate::clocks::vanilla::time(world);
     let built = SHADOW.with_borrow_mut(|s| {
         let (_, sh) = s.as_mut().filter(|(w, _)| *w == world.id())?;
-        if sh.animals.iter().any(|a| a.ls.entity == e) {
+        if !takes(sh, e, id, handed) {
             return None;
         }
         let p = class_of(world, &sh.prefabs, e)?;
@@ -46,7 +47,10 @@ pub fn attach(world: &mut World, e: Entity) -> bool {
     if built.is_none() {
         return false;
     }
-    tracing::debug!("livestock {id}: fresh LivestockAnimalFSM, live");
+    if handed {
+        hand_over(world, id);
+    }
+    tracing::debug!("livestock {id}: fresh LivestockAnimalFSM, live{}", if handed { ", its pins dropped" } else { "" });
     join_queue(world, e);
     true
 }
@@ -69,24 +73,45 @@ pub(super) fn with_world_rand<R>(world: &mut World, a: &mut Animal, f: impl FnOn
 
 /// Whether [`attach`] would take `e` (read-only, per frame: `scan::attachable`).
 pub fn attachable(world: &World, e: Entity) -> bool {
-    if eligible(world, e).is_none() {
-        return false;
-    }
-    let id = world.id();
-    SHADOW.with_borrow(|s| match s.as_ref().filter(|(w, _)| *w == id) {
-        Some((_, sh)) => class_of(world, &sh.prefabs, e).is_some() && !sh.animals.iter().any(|a| a.ls.entity == e),
-        None => TRIED.get() != Some(id),
+    let Some((id, handed)) = eligible(world, e) else { return false };
+    let wid = world.id();
+    SHADOW.with_borrow(|s| match s.as_ref().filter(|(w, _)| *w == wid) {
+        Some((_, sh)) => class_of(world, &sh.prefabs, e).is_some() && takes(sh, e, id, handed),
+        None => TRIED.get() != Some(wid),
     })
 }
 
-/// A live, unpinned livestock animal's net id.
-fn eligible(world: &World, e: Entity) -> Option<u64> {
+/// Not the shadow's already; a handed-over one only without a window record (a spawn in it: the
+/// recorded herd is the restoring shadow's, `rsf.livestock.live`).
+fn takes(sh: &super::Shadow, e: Entity, id: u64, handed: bool) -> bool {
+    !sh.animals.iter().any(|a| a.ls.entity == e) && !(handed && sh.recs.start.contains_key(&id))
+}
+
+/// A live livestock animal's net id, and whether it is pinned (then handed over).
+fn eligible(world: &World, e: Entity) -> Option<(u64, bool)> {
     let id = world.get::<Networkable>(e).filter(|n| is_livestock(world, n.prefab_id))?.id.0;
     if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
         return None;
     }
     let pinned = crate::animal::puppet::holds(world, id) || herd_pinned(world, id);
-    (!pinned).then_some(id)
+    (!pinned || hands_over(world)).then_some((id, pinned))
+}
+
+/// `rsf.ai.live` with `rsf.livestock`: a pinned fresh animal runs live instead.
+fn hands_over(world: &World) -> bool {
+    let ai = &world.resource::<crate::config::ServerConfig>().ai;
+    ai.live && ai.livestock.is_some()
+}
+
+/// Its FSM's outputs (live.rs `drop_pins`, for one animal): wire pins and herd state/flag pins.
+// TODO(exact): its familiarity credits and grazes stay pinned (the pins don't name the grazer)
+fn hand_over(world: &mut World, id: u64) {
+    crate::animal::puppet::release(world, id);
+    if let Some(mut p) = world.get_resource_mut::<crate::gather::pins::SpawnPins>() {
+        let k = id.to_string();
+        p.clocks.herd_state.remove(&k);
+        p.clocks.herd_flag.remove(&k);
+    }
 }
 
 fn is_livestock(world: &World, prefab_id: u32) -> bool {
