@@ -95,12 +95,15 @@ pub fn pre_window(world: &[Value], saved: &HashSet<u64>, clocks: &[Rec], origin:
     out
 }
 
-/// Each Gen2 entity's latest `gen2_state` row rewritten at a mark at or before `origin` (its pose then).
+/// Each Gen2 entity's `gen2_state` row rewritten at the start mark (its pose then); without one
+/// placed by file order, its latest rewrite whose entry is at or before `origin`.
 fn start_marks(clocks: &[Rec], origin: f64) -> HashMap<u64, &Rec> {
+    let starts = crate::clock_ticks::start_rewrites(clocks, origin);
     let mut mark: HashMap<u64, &Rec> = HashMap::new();
     for r in clocks.iter().filter(|r| r.clock == "gen2_state" && r.t <= origin && r.mark_pos.is_some()) {
         if let Some(e) = r.ent {
-            mark.entry(e).and_modify(|m| if r.t > m.t { *m = r }).or_insert(r);
+            let start = starts.contains(&std::ptr::from_ref(r));
+            mark.entry(e).and_modify(|m| if start || (r.t > m.t && !starts.contains(&std::ptr::from_ref(*m))) { *m = r }).or_insert(r);
         }
     }
     mark
