@@ -62,13 +62,14 @@ pub fn land_due(world: &mut World) {
     if due.is_empty() {
         return;
     }
-    let Some(ai) = world.remove_resource::<super::Ai>() else { return };
     for (e, uid, senses, b, pose) in due {
         crate::rand::with_scope(world, uid, |w| {
-            if let Some(t) = super::sight::target_facts(w, e, &ai, &senses).map(|f| f.id) {
+            let Some(ai) = w.remove_resource::<super::Ai>() else { return };
+            let t = super::sight::target_facts(w, e, &ai, &senses).map(|f| f.id);
+            w.insert_resource(ai);
+            if let Some(t) = t {
                 do_damage(w, e, t, &b, pose);
             }
         });
     }
-    world.insert_resource(ai);
 }
