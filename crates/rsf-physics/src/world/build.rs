@@ -112,8 +112,14 @@ impl PhysicsWorld {
             seeded,
             ..MapBuild::default()
         };
+        let mut nested = Vec::new();
         for MapPlacement { id, position, rotation, scale, gone } in placements {
             let before = (statics.len(), ignores.len(), prevent.len(), triggers.len());
+            for n in library.nested_entities(id, position, rotation, scale) {
+                // a kept part's static index: the placement's first plus the kept parts before it
+                let idx = n.parts.iter().filter(|p| gone.solids.binary_search(p).is_err()).map(|&p| (before.0 + p as usize - gone.solids.partition_point(|&g| g < p)) as u32).collect();
+                nested.push((id, n, idx));
+            }
             library.instantiate_static(id, position, rotation, scale, &mut statics, &mut excludes);
             library.instantiate_ignores(id, position, rotation, scale, &mut ignores);
             library.instantiate_prevent(id, position, rotation, scale, &mut prevent);
@@ -142,6 +148,7 @@ impl PhysicsWorld {
         world.set_terrain_ignores(ignores);
         world.set_prevent_building(prevent);
         world.set_static_triggers(triggers);
+        nested.into_iter().for_each(|(id, n, idx)| world.map_entities.push(id, n, idx));
         world.set_ocean(crate::water::Ocean::from_map(map));
         Ok((world, report))
     }

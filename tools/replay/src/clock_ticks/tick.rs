@@ -112,4 +112,9 @@ impl<'a> ClockTicks<'a> {
     pub fn kind(&self, key: &str) -> Value {
         self.kinds.get(key).map_or(Value::Null, |k| serde_json::to_value(k).unwrap_or(Value::Null))
     }
+
+    /// A key [`set`](Self::set) stored (`frames`, `frame_runs`, …), if any.
+    pub fn extra(&self, key: &str) -> Option<&Value> {
+        self.extra.get(key)
+    }
 }

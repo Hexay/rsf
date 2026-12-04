@@ -64,6 +64,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         window.1 = Some(window.1.map_or(g.origin() + u, |e| e.min(g.origin() + u)));
         g = group::build(&recs, &conns, window, &saved, cx.names)?;
     }
+    let seen_tts: Vec<f32> = recs.iter().flat_map(|r| [r.frame.map(|f| f.time), r.send.map(|s| s.time)]).flatten().collect();
     // freed before the boot, the replay's memory peak (research/speed/agent-time.md § Replay memory)
     drop(recs);
     let mut text = String::new();
@@ -164,6 +165,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         }
         let clocks = crate::decay_ticks::anchor(&all_clocks, start_clocks.time, g.origin(), save_at);
         let mut ct = crate::clock_ticks::clock_ticks(&clocks, g.origin());
+        let shift = ct.extra("frames").zip(ct.extra("frame_runs")).map_or_else(Vec::new, |(f, r)| crate::clock_ticks::run_shift::fit_pinned(f, r, seen_tts));
+        if !shift.is_empty() {
+            ct.set("frame_run_shift", serde_json::json!(shift));
+        }
         crate::probe_relations::pin(&mut ct, recs, g.origin());
         let cond = crate::clock_ticks::livestock::at_mark(&all_clocks, sel.from);
         if !cond.is_empty() {

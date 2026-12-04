@@ -15,14 +15,14 @@ use crate::gather::pins::SpawnPins;
 /// stamps; vanilla's shortest frames are ~3.9 ms).
 pub const REACH: Duration = Duration::from_micros(500);
 
-/// Each recorded frame as (its `Time.time`, its `deltaTime`): a run's first frame at its `tt`,
-/// each later one the previous plus its own dt.
+/// Each recorded frame as (its `Time.time`, its `deltaTime`): a run's first frame at its `tt` plus
+/// its `frame_run_shift`, each later one the previous plus its own dt.
 pub fn recorded(c: &ClockPins) -> Vec<(f64, f32)> {
     let dts: Vec<f32> = c.frames.iter().map(|&d| f32::from_bits(d)).collect();
     let mut out = Vec::with_capacity(dts.len());
     for (i, &[at, tt]) in c.frame_runs.iter().enumerate() {
         let end = c.frame_runs.get(i + 1).map_or(dts.len(), |r| r[0] as usize).min(dts.len());
-        let mut t = f64::from(f32::from_bits(tt));
+        let mut t = f64::from(f32::from_bits(tt)) + c.frame_run_shift.get(i).copied().unwrap_or(0.0);
         for (k, &dt) in dts.iter().enumerate().take(end).skip(at as usize) {
             if k > at as usize {
                 t += f64::from(dt);
@@ -161,6 +161,20 @@ pub fn reached(world: &World, time: f32) -> Option<bool> {
     let g = world.get_resource::<FrameGrid>()?;
     let now = world.resource::<crate::sim::SimTime>().now;
     Some((now + REACH).as_secs_f64() >= g.shift + f64::from(time))
+}
+
+/// Whether an invoke due at `due` (`Time.time`) runs this step: InvokeHandler tests `Time.time >= due` on
+/// vanilla's frames only, so on the grid it waits for the step reaching the first frame whose f32
+/// `Time.time` is at or past `due`; a free step between vanilla frames is too early. "Reaching" is
+/// admission's test (`puppet::frame_started`), so a frame's pinned updates run before its late invokes.
+/// Without a grid, or with no recorded frame before `due` (the window's opening), any step at or past `due`.
+pub fn invoke_frame_reached(world: &World, due: f32) -> bool {
+    let Some(g) = world.get_resource::<FrameGrid>() else { return true };
+    let k = g.at.partition_point(|a| ((a.as_secs_f64() - g.shift) as f32) < due);
+    match (k, g.at.get(k)) {
+        (1.., Some(&f)) => crate::animal::puppet::frame_started(world, f),
+        _ => true,
+    }
 }
 
 /// Whether a step at `now` is a split inside the stepping grid (a joining member's handshake,

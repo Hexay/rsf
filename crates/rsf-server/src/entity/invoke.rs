@@ -113,6 +113,12 @@ impl Invoke {
     pub fn keeps_first(self) -> bool {
         matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate)
     }
+
+    /// Due only on vanilla's frames ([`crate::clocks::grid::invoke_frame_reached`]), not on a free step
+    /// between them. TODO: every InvokeHandler kind (out/clocks/earlyinv.txt).
+    pub fn on_vanilla_frame(self) -> bool {
+        matches!(self, Self::EnvSyncUpdateNetwork)
+    }
 }
 
 /// Pending calls as `(due, kind, seq)`; `seq` is the scheduling order ([`take_due`]'s run order).
@@ -194,6 +200,9 @@ pub fn take_due(world: &mut World) -> Vec<(f32, Entity, Invoke)> {
         q.iter(world).filter(|(_, inv)| inv.1.0 <= now).map(|(e, _)| e).collect()
     });
     for e in maybe {
+        let held: Vec<f32> = world.get::<Invokes>(e).map_or(Vec::new(), |inv| {
+            inv.0.iter().filter(|&&(at, kind, _)| kind.on_vanilla_frame() && at <= now && !crate::clocks::grid::invoke_frame_reached(world, at)).map(|&(at, _, _)| at).collect()
+        });
         let Some(mut inv) = world.get_mut::<Invokes>(e) else { continue };
         if inv.0.iter().all(|&(at, _, _)| at > now) {
             inv.bypass_change_detection().refresh();
@@ -201,7 +210,7 @@ pub fn take_due(world: &mut World) -> Vec<(f32, Entity, Invoke)> {
         }
         let mut fired = Vec::new();
         inv.0.retain(|&(at, kind, seq)| {
-            let fire = at <= now;
+            let fire = at <= now && !(kind.on_vanilla_frame() && held.contains(&at));
             if fire {
                 due.push((seq, at, e, kind));
                 fired.push((kind, at));

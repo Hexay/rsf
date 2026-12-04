@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 
 use super::Spawner;
-use super::pin_spawn::{placeable, spawn};
+use super::pin_spawn::{places, spawn};
 use crate::entity::player::{Player, flags};
 use crate::entity::invoke::Invoke;
 use crate::entity::{NetId, NetIds, NetIndex, Transform, kill};
@@ -41,7 +41,7 @@ pub fn init(world: &mut World) {
         world.resource_mut::<NetIds>().register(NetId(max));
     }
     if let Some(s) = world.remove_resource::<Spawner>() {
-        let placed = |w: &World, p: &WorldPin| p.group_spawn || placeable(w, &s, p).is_some() || super::pin_live::is_root(w, p);
+        let placed = |w: &World, p: &WorldPin| places(w, &s, p);
         crate::entity::id_pins::reserve(world, &pinned, placed, &s.skipped_prefabs);
         world.insert_resource(s);
     }

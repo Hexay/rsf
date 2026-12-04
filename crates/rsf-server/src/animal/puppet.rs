@@ -561,6 +561,9 @@ fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
         tf.position = vec3(s.pos);
         tf.rotation = vec3(s.rot);
     }
+    if let (Some(look), Some(swim)) = (s.look, s.swim) {
+        crate::npc::networking::pin_target_state(world, e, look, swim);
+    }
     colliders::move_colliders(world, e);
     let group = s.group.unwrap_or_else(|| grid_group(world, e));
     if hidden {

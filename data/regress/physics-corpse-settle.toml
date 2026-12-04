@@ -22,7 +22,7 @@ console = false
 
 [expect]
 max_differ = 57
-max_unmapped = 20
+max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 574
@@ -324,6 +324,7 @@ absent = [
     "ConsoleCommand extra rpc cl_stopmontage @ -: ResearchTable.DoResearch: no item in slot #",
     "rpc issuepetcommand missing destroy @ player: player hurt: #.# type # health # [player #]",
     "rpc sv_requestfile extra rpc cl_stopmontage @ researchtable_deployed: -",
+    "ConsoleCommand missing spawn pooltable.mountable @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -331,6 +332,7 @@ causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra spawn generic_world @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy @ -: -",
@@ -349,7 +351,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
-    "ConsoleCommand missing spawn pooltable.mountable @ -: player hurt: #.# type # health #.# [player #]",
     "EAC missing rpc signalfromserverex @ -: -",
     "World missing effect fleshbloodimpact @ -: player hurt: #.# type # health # [player #]",
     "rpc droprpc missing rpc signalfromserverex @ community: player hurt: #.# type # health #.# [player #]",
