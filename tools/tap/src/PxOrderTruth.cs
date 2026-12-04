@@ -45,6 +45,7 @@ namespace Rsf.Tap
                 if (root != null) roots.Add(root);
             }
             var assets = new Dictionary<string, GameObject>(StringComparer.Ordinal);
+            var noRid = 0;
             foreach (var root in roots)
             {
                 var cols = PxOrderTap.Statics(root);
@@ -52,7 +53,8 @@ namespace Rsf.Tap
                 if (!assets.TryGetValue(root.name, out var asset)) assets[root.name] = asset = FileSystem.LoadPrefab(root.name);
                 var rows = new List<Row>();
                 foreach (var c in cols.OrderBy(PxIds.Rid))
-                    rows.Add(Map(c, root, asset, rows.Count));
+                    if (PxIds.Rid(c) < 0) noRid++;
+                    else rows.Add(Map(c, root, asset, rows.Count));
                 rows.Sort((a, b) => string.CompareOrdinal(SortKey(a), SortKey(b)));
                 if (!byPath.TryGetValue(root.name, out var list)) byPath[root.name] = list = new List<Placement>();
                 list.Add(new Placement { Root = root, At = root.position, Rows = rows });
@@ -89,7 +91,7 @@ namespace Rsf.Tap
             File.WriteAllText(Path.Combine(dir, "pxorder.tsv"), agree.ToString());
             File.WriteAllText(Path.Combine(dir, "pxorder-runtime.tsv"), runtime.ToString());
             File.WriteAllText(Path.Combine(dir, "pxorder-variants.tsv"), vary.ToString());
-            Debug.Log($"[rsf-tap] pxorder: {roots.Count} placements; prefabs: {nAgree} agree, {nSubset} differ only in which colliders exist, {nRuntime} runtime-keyed, {nConflict} conflict");
+            Debug.Log($"[rsf-tap] pxorder: {roots.Count} placements; prefabs: {nAgree} agree, {nSubset} differ only in which colliders exist, {nRuntime} runtime-keyed, {nConflict} conflict; {noRid} colliders without a RigidSim ID left out");
         }
 
         // One order over every placement's keys, from each placement's rid order (Kahn, ties by key); null on a cycle.
