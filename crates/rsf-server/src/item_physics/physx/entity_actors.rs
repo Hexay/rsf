@@ -121,6 +121,36 @@ impl Cells {
     }
 }
 
+/// A reported shape of an entity's actor: a static's library part index, or a kinematic actor's
+/// shape index (its kept parts in order).
+pub(super) enum Owned {
+    Part(usize),
+    Kept(usize),
+}
+
+/// The entity whose actor `a` is, and which of its shapes `shape` is.
+pub(super) fn owner(cells: &Cells, a: rsf_physx::reports::Actor, shape: u32) -> Option<(Entity, Owned)> {
+    use rsf_physx::reports::Actor as Px;
+    cells.entities.iter().find_map(|(e, p)| match (&p.actor, a) {
+        (Actor::Statics(ids), Px::Static(id)) => ids.iter().find(|x| x.1 == id).map(|&(k, _)| (*e, Owned::Part(k))),
+        (Actor::Kinematic(k), Px::Dynamic(id)) if *k == id => Some((*e, Owned::Kept(shape as usize))),
+        _ => None,
+    })
+}
+
+impl Cells {
+    /// World bounds (`Collider.bounds`) of `owned`, a shape of `prefab`'s actor at `pos`, `q`,
+    /// `scale`, indexed as `statics` / `kinematic` build them.
+    pub(super) fn part_bounds(&self, prefab: u32, (pos, q, scale): (Vec3, Quat, Vec3), owned: Owned) -> Option<rsf_physics::Aabb> {
+        let parts = self.library.placed_parts(prefab, pos, q, scale);
+        let part = match owned {
+            Owned::Part(k) => parts.get(k),
+            Owned::Kept(i) => parts.iter().filter(|pp| keeps(self.dropped_row, pp.part.layer)).nth(i),
+        };
+        part.map(|pp| pp.geom.aabb())
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Kind {
     Statics,

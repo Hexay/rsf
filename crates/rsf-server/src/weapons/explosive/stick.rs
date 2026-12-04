@@ -46,6 +46,8 @@ pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, en
     if let Some(mut b) = world.get_mut::<Body>(e) {
         b.stop();
     }
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::thrown::set_motion(world, e, false);
     if is_own_child(world, e, target) {
         return;
     }
@@ -113,6 +115,14 @@ const BOUNCE_SPACING: f32 = 0.2;
 /// entity: no stick), a contact explosion 15 ms later, else the bounce effect.
 #[crate::probe::hit]
 pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: Option<Entity>, speed: f32, last_bounce: f32) {
+    let c = HitCollider::of(world, h.collider);
+    on_contact(world, e, (h.point, h.normal, c), target, speed, last_bounce);
+}
+
+/// [`on_collision`] at a contact (point, normal out of the surface hit, its collider); `speed`:
+/// the body's speed for the bounce effect. Motion off for a contact explosion
+/// (`SetMotionEnabled(false)`; a stick's is `do_stick`'s).
+pub fn on_contact(world: &mut World, e: Entity, (point, normal, collider): (PVec3, PVec3, Option<HitCollider>), target: Option<Entity>, speed: f32, last_bounce: f32) {
     let Some(f) = fields(world, e) else {
         return;
     };
@@ -120,18 +130,19 @@ pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: 
         && world.get::<Parented>(e).is_none()
         && let Some(t) = target.filter(|&t| can_stick_to(world, e, t))
     {
-        let c = HitCollider::of(world, h.collider);
-        do_stick(world, e, h.point, h.normal, t, c);
+        do_stick(world, e, point, normal, t, collider);
     }
     if f.explode_on_contact {
         let fuse_now = crate::determinism::start::time(world);
         if let Some(mut x) = world.get_mut::<Explosive>(e) {
-            x.hit_normal = Some(h.normal);
+            x.hit_normal = Some(normal);
             x.explode_at = Some(fuse_now + 0.015);
         }
+        #[cfg(feature = "physx")]
+        crate::item_physics::physx::thrown::set_motion(world, e, false);
         return;
     }
-    bounce(world, e, f, h.point, speed, last_bounce);
+    bounce(world, e, f, point, speed, last_bounce);
 }
 
 /// port: TimedExplosive.OnCollision — its bounce effect alone: a recorded fall's first contact
@@ -234,5 +245,7 @@ pub fn unstick(world: &mut World, e: Entity) {
         b.resume();
         b.next_step = next;
     }
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::thrown::set_motion(world, e, true);
     world.entity_mut(e).insert(NetworkDirty);
 }

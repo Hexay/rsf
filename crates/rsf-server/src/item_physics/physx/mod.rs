@@ -15,6 +15,7 @@ pub mod interp;
 mod kinds;
 mod reference;
 mod saved;
+pub mod thrown;
 
 use std::collections::HashMap;
 
@@ -116,6 +117,7 @@ pub fn simulate(world: &mut World, now: f32) {
     bodies::write_back(world, now);
     cars::write_back(world);
     on_touches(world);
+    thrown::on_reports(world);
 }
 
 /// port: EntityCollisionMessage.OnCollisionEnter — each pair of bodies that began touching calls

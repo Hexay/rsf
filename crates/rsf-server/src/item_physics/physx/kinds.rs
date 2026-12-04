@@ -30,6 +30,8 @@ pub enum Kind {
     /// `ServerGib.PhysicsInit`: the prefab's gib source piece `index` (worldmodels.bin), `group`'s
     /// pieces ignored (`item_physics::gib`).
     Gib { prefab: u32, index: u16, group: u32 },
+    /// A thrown `TimedExplosive`'s own Rigidbody (`thrown`), while it has one.
+    Thrown { prefab: u32, rb: crate::weapons::data::RigidbodyDef },
 }
 
 pub fn kind(world: &World, e: Entity) -> Option<Kind> {
@@ -37,6 +39,9 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
         return Some(Kind::Item(w.0.itemid, w.0.amount));
     }
     let prefab = world.get::<Networkable>(e)?.prefab_id;
+    if let Some(b) = world.get::<crate::weapons::flight::Body>(e) {
+        return super::thrown::rigidbody(world, e, b).map(|rb| Kind::Thrown { prefab, rb });
+    }
     if let Some(g) = world.get::<crate::item_physics::gib::GibPiece>(e) {
         return Some(Kind::Gib { prefab, index: g.index, group: g.group });
     }
@@ -93,6 +98,10 @@ pub struct Built {
     _buffers: Vec<StaticActor>,
     pub shapes: Vec<Shape>,
     pub body: Body,
+    /// `PxRigidDynamicLockFlags` (`Rigidbody.constraints`).
+    pub lock: u8,
+    /// A script hears its collisions (`thrown::on_reports`).
+    pub reports: bool,
 }
 
 /// `kind`'s body at pose `p`, `q` launched at `v`, `w`.
@@ -139,11 +148,42 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             (sh.static_friction, sh.dynamic_friction) = (0.4, 0.4);
             sh.layer = u32::from(b.layer);
             let body = rigidbody(10.0, (0.5, 0.5), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w);
-            return Ok(Built { _buffers: Vec::new(), shapes: vec![sh], body });
+            return Ok(Built { _buffers: Vec::new(), shapes: vec![sh], body, lock: 0, reports: false });
+        }
+        Kind::Thrown { prefab, rb } => {
+            let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            let mut actors = body_parts(&parts, p, q, 0);
+            for (a, pp) in actors.iter_mut().zip(&parts) {
+                a.shape.layer = u32::from(pp.part.layer);
+            }
+            // sleepThreshold = physics.sleepthreshold (no script sets it)
+            let body = rigidbody(rb.mass, (rb.drag, rb.angular_drag), 0.01, ccd_flags(rb.collision), v, w);
+            if actors.is_empty() {
+                return Err("no colliders".into());
+            }
+            return Ok(Built { shapes: body_shapes(&actors), _buffers: actors, body, lock: lock_flags(rb.constraints), reports: true });
         }
     };
     if actors.is_empty() {
         return Err("no colliders".into());
     }
-    Ok(Built { shapes: body_shapes(&actors), _buffers: actors, body })
+    Ok(Built { shapes: body_shapes(&actors), _buffers: actors, body, lock: 0, reports: false })
+}
+
+/// `CollisionDetectionMode` → body flags, as the kinds above map theirs: ContinuousDynamic CCD,
+/// ContinuousSpeculative speculative CCD, Discrete none.
+fn ccd_flags(mode: u32) -> u32 {
+    match mode {
+        // TODO(exact): Continuous (1) taken as ContinuousDynamic; no explosive prefab uses it
+        1 | 2 => body_flag::ENABLE_CCD,
+        3 => body_flag::ENABLE_SPECULATIVE_CCD,
+        _ => 0,
+    }
+}
+
+/// `RigidbodyConstraints` (FreezePosition X/Y/Z 2/4/8, FreezeRotation 16/32/64) → PhysX lock
+/// flags (linear 1/2/4, angular 8/16/32).
+/// TODO(exact): Unity's constraints setter not read in UnityPlayer.so; taken as the lock flags
+fn lock_flags(constraints: u32) -> u8 {
+    ((constraints >> 1) & 0x3f) as u8
 }
