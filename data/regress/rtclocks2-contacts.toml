@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "25c033f00215a2f06a1f5180c472e7b4a8c082f747b3cbbde36f9575d7b98e42"
 
 [expect]
-max_differ = 69
+max_differ = 64
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -59,42 +59,44 @@ absent = [
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: -",
     "rpc rpc_requestchangecolor missing destroy sam_site_turret_deployed @ wiretool.entity: -",
     "rpc server_requestcast missing destroy sam_site_turret_deployed @ fishing_rod.entity: -",
+    "ConsoleCommand extra destroy flamethrower_fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy flamethrower_fireball @ -: -",
+    "ConsoleCommand missing spawn flamethrower_fireball @ -: -",
+    "rpc doimmediatedemolish missing spawn flamethrower_fireball @ spray.decal: -",
+    "rpc moveitem missing destroy flamethrower_fireball @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
+    "rpc rpc_openloot missing destroy flamethrower_fireball @ torchholder.deployed: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy flamethrower_fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy metalshield.entity @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand extra spawn metalshield.entity @ -: -",
     "ConsoleCommand missing destroy @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "ConsoleCommand missing destroy flamethrower_fireball @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "ConsoleCommand missing spawn flamethrower_fireball @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc beginfreehandspray missing rpc updateditemcontainer @ spraycan.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient extra spawn flamethrower_fireball @ flamethrower.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc rpc_triggeralarm @ fishing_rod.entity: -",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc dodemolish missing rpc updateditemcontainer @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
-    "rpc doimmediatedemolish missing spawn flamethrower_fireball @ spray.decal: -",
     "rpc editboat missing rpc client_resetline @ boatbuildingstation.deployed: BoatBuildingStation.EditBoat: IsVisible(#.#)",
     "rpc itemcmd missing destroy @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc itemcmd missing rpc client_resetline @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
-    "rpc moveitem missing destroy flamethrower_fireball @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing rpc client_resetline @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_assist missing rpc client_resetline @ player: -",
     "rpc rpc_makeconnection missing rpc client_resetline @ hosetool.entity: -",
     "rpc rpc_makeconnection missing rpc client_resetline @ wiretool.entity: -",
-    "rpc rpc_openloot missing destroy flamethrower_fireball @ torchholder.deployed: -",
     "rpc rpc_openstorage missing update @ scraptransporthelicopter: flareStoragePrefab loot RPC: vehicle refused",
+    "rpc rpc_reqforcemountnearest extra destroy flamethrower_fireball @ player: -",
     "rpc rpc_reqremovehood missing rpc client_resetline @ player: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc rpc_requestchangecolor missing rpc client_resetline @ wiretool.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",

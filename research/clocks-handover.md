@@ -71,6 +71,10 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
   and `lastWoundedStartTime` match vanilla there.
 - Recorded loot countdowns (`start_recorded`, `resume_recorded`) compare vanilla's recorded
   `Time.time` with `SimTime` (pins' clock). Parked: replay-pin paths, no det run reaches them.
+- Loaded `TimeSince`s (e.g. `baseBoat.shoreDriftTimerValue`) sit one constant per entry off vanilla
+  in entries without ClockTap `tt` or `window.end.sav` (75 in the clocks11 A/B): the load is anchored
+  exactly (`+rsf.clock`), but no end save = no preroll (sends early, reads low) and no `tt` = no warp
+  (sends late, reads high). Not recoverable from those captures; only a re-capture fixes them.
 - `teamLifetime` after the anchor drifts by vanilla's per-frame realtime (unpinned: our realtime is
   `Time.time` + a constant skew; rand.jsonl `frames` `rt`/`drts` hold vanilla's).
 
@@ -136,6 +140,15 @@ Tests: tests/server/unit/loot_countdown_clock.rs, tests/server/unit/clock_domain
 - Retirement rule: twin's coverage.json ⊇ old's (or the loss is hit by another entry) and replays
   at least as close. Twins mostly lose world-state fns (turrets, mounts) other entries hit; mutate-r2/r3/r5
   windows came out 3–4× shorter. Scratch covcmp.py prints both per pair.
+
+## Round 6 (MotorRowboat.Save, mb= captures)
+
+- fix-clocks10 (landed 51f4324c4): `motorBoat` for spawned boats, `rsf.dumpveh`'s `mb=` token.
+  out/vectors/{boats,vehicles-vendor,vehicles2,vehicles} were swapped (2026-12-03) for re-captures with
+  the mb= tap (out/tap-bin/clocks10, `tools/determinism-run.sh`; the scenarios' `# World check` / vehicles2's `# Capture` lines).
+  The old boats/vehicles dirs' probe.jsonl (vector sources, already in data/vectors) went with them.
+- fix-clocks11: `BaseBoat.Save` (`baseBoat.shoreDriftTimerValue`); a spawned boat sent none, a loaded
+  one its record's, frozen.
 
 ## Proof
 

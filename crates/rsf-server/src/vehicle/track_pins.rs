@@ -43,7 +43,7 @@ pub struct SpeedPins(pub(super) VecDeque<(f64, f32)>);
 const HALF_STEP: f64 = 0.03125;
 
 /// The pinned `GetSpeed` at pins-clock `now`: the latest record by then, held (vanilla records
-/// changes only). None before the first: `hurt::speed` falls back to the track's velocity.
+/// changes only). None before the first: `hurt_tick::speed` falls back to the track's velocity.
 pub fn pinned_speed(world: &World, e: Entity) -> Option<f32> {
     let now = crate::populate::pinned::clock(world)?;
     let pins = world.get::<SpeedPins>(e)?;

@@ -50,6 +50,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),
         Invoke::ForceUpdateTriggers => Some(super::force_triggers::ACTION),
         Invoke::ResetEngineToNormal => Some(crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL),
+        Invoke::InflictRads => Some(super::loot_rads::INFLICT),
+        Invoke::CheckRads => Some(super::loot_rads::CHECK),
         _ => None,
     }
 }
@@ -60,6 +62,8 @@ fn repeat(kind: Invoke) -> f32 {
         Invoke::Event(t) => crate::events::lockstep::repeat(t),
         Invoke::SpinConditionLoss => 1.0,
         Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::PERIOD,
+        Invoke::InflictRads => super::loot_rads::INFLICT_PERIOD,
+        Invoke::CheckRads => super::loot_rads::CHECK_PERIOD,
         _ => -1.0,
     }
 }
@@ -104,8 +108,7 @@ pub fn saved_delay(world: &World, e: Entity, method: &str) -> Option<f32> {
     let id = world.get::<super::Networkable>(e)?.id.0;
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
     let pin = pins.clocks.invoke_at.get(&format!("default/{id}/{method}"))?;
-    let now = crate::clocks::vanilla::time(world) as f32;
-    pin.at.map(|at| f32::from_bits(at) - now).or(pin.initial.map(f32::from_bits))
+    let now = crate::clocks::vanilla::time(world) as f32;    pin.at.map(|at| f32::from_bits(at) - now).or(pin.initial.map(f32::from_bits))
 }
 
 /// `InvokeRepeating(kind, delay, repeat)`: one repeating action on lockstep's handler (or the
@@ -118,10 +121,15 @@ pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, delay: f32, 
 }
 
 /// An [`invoke_repeating`] kind's next run, from its run: ours' clock only (the handler repeats).
+/// On the fired due's phase, as `InvokeHandlerBase.DoTick`'s `time + repeat - (time - due) % repeat`.
 pub fn rearm(world: &mut World, e: Entity, kind: Invoke, repeat: f32) {
-    if method(kind).filter(|_| world.contains_resource::<InvokeHandler>()).is_none() {
-        invoke::schedule(world, e, kind, repeat);
+    if method(kind).filter(|_| world.contains_resource::<InvokeHandler>()).is_some() {
+        return;
     }
+    let late = invoke::fired_at(world, e, kind).map_or(0.0, |due| world.resource::<crate::sim::SimTime>().seconds() - due);
+    // repeat 0 runs every frame (vanilla's `% 0` is NaN, which never holds a due back)
+    let delay = if repeat > 0.0 { repeat - late % repeat } else { repeat };
+    invoke::schedule(world, e, kind, delay);
 }
 
 /// `CancelInvoke(kind)` on the running clock.
@@ -171,7 +179,7 @@ pub fn take_start_rows(world: &mut World) -> Vec<Row> {
     let pending: Vec<(Entity, f32, Invoke, &'static str)> = world
         .query::<(Entity, &Invokes)>()
         .iter(world)
-        .flat_map(|(e, inv)| inv.0.iter().filter_map(move |&(at, k)| Some((e, at, k, method(k)?))))
+        .flat_map(|(e, inv)| inv.0.iter().filter_map(move |&(at, k, _)| Some((e, at, k, method(k)?))))
         .collect();
     let mut rows = Vec::new();
     for (e, at, kind, method) in pending {

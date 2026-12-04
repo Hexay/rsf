@@ -26,12 +26,12 @@ console = false
 "window.sav" = "98c429da7510b6607b389f980d3bc49099b6281bcd23d3b6cb3d5b510ed2a9de"
 
 [expect]
-max_differ = 10
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1841
 max_state_diffs = 30
-absent = []
+absent = ['ConsoleCommand missing spawn survey_crater @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))']
 causes = [
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -39,7 +39,6 @@ causes = [
     "ConsoleCommand missing destroy grenade.beancan.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing spawn survey_crater @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem extra destroy building_planner.entity @ -: -",
 ]

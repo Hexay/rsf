@@ -65,6 +65,7 @@ run() { # run <entry> <pid> <randlog line> <det line> <ours> <coverage>
   echo "{\"at\":\"crates/rsf-server/src/a.rs:$3\",\"v\":1}" >"$r/randlog.jsonl"
   echo "{\"ev\":\"uid\",\"site\":\"crates/rsf-server/src/b.rs:$4\"}" >"$r/det-spawns.jsonl"
   echo "$5" >"$r/ours.jsonl"; echo "$6" >"$r/coverage.json"; echo "$2" >"$r/report.json"; echo log >"$r/server.log"
+  echo "{\"fns\":[\"$2\"]}" >"$r/probe.fns.json"
   echo "PASS    $1   0/1 differ [1.0s] out/regress/$1/last-x-$2"
 }
 { run a 1 10 20 o '[1]'; run b 1 10 20 o '[1]'; run c 1 10 20 o '[1]'; } >"$d/w1.txt"
@@ -72,7 +73,10 @@ run() { # run <entry> <pid> <randlog line> <det line> <ours> <coverage>
 echo "ERROR   b   timed out (see out/regress/b/last-x-3.log)" >"$d/w2-retry.txt"
 wh store out/h1 w1.txt && wh store out/h2 w2.txt w2-retry.txt
 check "hashes: one .sums per entry with a run dir" 0 test "$(ls "$d/out/h2" | tr '\n' ' ')" = "a.sums b.sums c.sums "
-check "hashes: coverage.json and report.json not hashed" 1 grep -qE 'coverage|report' "$d/out/h2/c.sums"
+check "hashes: coverage.json, report.json and probe.fns.json not hashed" 1 grep -qE 'coverage|report|probe\.fns' "$d/out/h2/c.sums"
+# sums stored before probe.fns.json was skipped still list it (b3946d452's): diff ignores it
+cp -r "$d/out/h1" "$d/out/h1old" && echo "probe.fns.json 0000" >>"$d/out/h1old/a.sums"
+check "hashes: an old stored probe.fns.json line is no change" 0 test "$(wh diff out/h1old out/h1)" = "bytes: 0 of 3 entries changed"
 wh diff out/h1 out/h2 >"$d/diff.txt"
 check "hashes: only b changed, in ours.jsonl" 0 test "$(cat "$d/diff.txt" | tr '\n' '|')" = "changed b: ours.jsonl|bytes: 1 of 3 entries changed|"
 check "hashes: diff exits 1 on a change" 1 wh diff out/h1 out/h2
@@ -211,6 +215,8 @@ ba() { (cd "$d" && DIRTY=${1:-false} tools/bin-archive.sh rep); }
 check "bin-archive: a dirty build is not archived (2)" 2 ba true
 check "bin-archive: a clean build is archived (0)" 0 ba
 check "bin-archive: ... as out/bin/<commit>/replay" 0 test -x "$d/out/bin/c99/replay"
+printf '#!/bin/sh\necho rebuilt\n' >"$d/out/bin/c99/replay"
+check "bin-archive: a different replay-at rebuild of the commit is replaced" 0 bash -c "$(declare -f ba); d=$d; ba && cmp -s '$d/rep' '$d/out/bin/c99/replay'"
 mv "$d/tools/bin-prune.sh" "$d/bin-prune.sh" && printf '#!/bin/sh\nexit 1\n' >"$d/tools/bin-prune.sh" && chmod +x "$d/tools/bin-prune.sh"
 check "bin-archive: a failing prune exits 3" 3 ba
 mv "$d/bin-prune.sh" "$d/tools/bin-prune.sh"
@@ -283,6 +289,25 @@ check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat 
 (cd "$d" && "$d/repA" regress run y >"$d/seed2.log" && RSF_LTO=thin tools/ab-bytes.sh --seed "$d/repA" "$d/seed2.log" >/dev/null 2>&1)
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab11" "$d/repA" "$d/repB" y >/dev/null 2>&1)
 check "ab-bytes: a seed taken under RSF_LTO hits an A/B without it" 0 test "$(cat "$d/ab11/summary.txt")" = "cached y"
+# remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
+printf '#!/bin/sh\nexit $RG_RC\n' >"$d/tools/remote-gate.sh" && chmod +x "$d/tools/remote-gate.sh"
+abremote() { rm -rf "$d/abrg" && mkdir -p "$d/abrg/bin" && cp "$d/repA" "$d/abrg/bin/a" && cp "$d/repB" "$d/abrg/bin/b" &&
+  (cd "$d" && RG_RC=$1 AB_HELD=1 AB_REMOTE=1 tools/ab-bytes.sh --out "$d/abrg" "$d/abrg/bin/a" "$d/abrg/bin/b" x >/dev/null 2>&1); }
+check "ab-bytes remote: 74 passes through" 74 abremote 74
+check "ab-bytes remote: ... and keeps <out>/bin for the local rerun" 0 test -x "$d/abrg/bin/a" -a -x "$d/abrg/bin/b"
+check "ab-bytes remote: a finished remote run drops the pins" 0 bash -c "$(declare -f abremote); d='$d'; abremote 0 && test ! -e '$d/abrg/bin'"
+rm -f "$d/tools/remote-gate.sh"
+# remote-gate's sync (stub ssh/rsync on PATH): a vanished file (rsync 24) is not a failed sync; ab-cache dot-temps excluded
+rg=$d-rgate; mkdir -p "$rg"
+printf '#!/bin/sh\ncase "$*" in *remote-gate-host.sh*start*) echo nostart; exit 1 ;; esac\nexit 0\n' >"$rg/ssh"
+printf '#!/bin/sh\necho "$*" >>"%s/rsync.args"\nexit ${RSYNC_RC:-0}\n' "$rg" >"$rg/rsync"
+chmod +x "$rg/ssh" "$rg/rsync"; cp "$wt/tools/remote-gate.sh" "$d/tools/"; mkdir -p "$d/out/ab-cache/x"
+rgs() { : >"$rg/rsync.args"; (cd "$d" && PATH=$rg:$PATH RSYNC_RC=$1 AB_CACHE=0 AB_OUT=$d/abrg2 tools/remote-gate.sh "$d/repA" "$d/repB" x >/dev/null 2>&1); tail -n 1 "$d/out/.locks.log"; }
+check "remote-gate: rsync 24 (a file vanished) gets past the sync" 0 bash -c "$(declare -f rgs); rg='$rg' d='$d'; rgs 24 | grep -q 'rgate-down .* start: nostart'"
+check "remote-gate: another rsync failure is a failed sync" 0 bash -c "$(declare -f rgs); rg='$rg' d='$d'; rgs 23 | grep -q 'rgate-down .* sync failed'"
+rgs 0 >/dev/null
+check "remote-gate: the ab-cache sync excludes dot-temps" 0 grep -qF -- '--exclude=.* --stats x ' "$rg/rsync.args"
+rm -f "$d/tools/remote-gate.sh"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
 check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
 # queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare
@@ -424,7 +449,7 @@ reporters() { local p n=0; for p in /proc/[0-9]*; do case $(readlink "$p/cwd" 2>
   [ "$(tr '\0' ' ' <"$p/cmdline" 2>/dev/null)" = "sleep 3600 " ] && n=$((n + 1)) ;; esac; done; [ $n = 0 ]; }
 gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do "$@" && return 0; sleep 0.2; done; return 1; }
 check "locked.sh: no reporter sleep outlives its call (an orphan keeps the cwd)" 0 gone reporters
-held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
+held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_CLASS=full LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 # thin: 2 slots (rsf_server thin rustcs, tools/rustc-wrap.sh); a third waits, and thin under heavy is refused
@@ -433,7 +458,8 @@ th sleep 3 & th sleep 3 & sleep 0.5
 check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
 wait
 check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
-# heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
+# HEAVY_SLOTS=3: heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
+export HEAVY_SLOTS=3
 cp "$wt/tools/rustc-wrap.sh" "$m/tools/"
 tw() { (cd "$m" && RSF_RUSTC_SLOT=thin LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server); }
 hv() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh heavy "$@"); }
@@ -444,6 +470,21 @@ check "locked.sh heavy: a thin rustc + 1 holder: a third waits (124)" 124 timeou
 wait
 hv sleep 3 & hv sleep 3 & sleep 0.5
 check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
+wait
+# default 2 slots: an rsf_server check takes one like a codegen rustc, never a thin slot
+unset HEAVY_SLOTS
+ck() { (cd "$m" && RSF_RUSTC_SLOT=held LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server --emit=dep-info,metadata); }
+ck 'sleep 3' & sleep 0.5
+check "rustc-wrap check: a second check runs beside it" 0 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
+wait
+ck 'sleep 3' & hv sleep 3 & sleep 0.5
+check "rustc-wrap check: 1 holder + a check: a second check waits (124)" 124 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
+wait
+(cd "$m" && flock out/.thin.lock sleep 3) & (cd "$m" && flock out/.thin2.lock sleep 3) & sleep 0.5
+check "rustc-wrap check: RSF_LTO=thin with both thin slots held still runs" 0 timeout 1.5 env RSF_LTO=thin bash -c "$(declare -f ck); m=$m; ck true"
+wait
+(cd "$m" && flock out/.heavy.lock sleep 3) & (cd "$m" && flock out/.heavy2.lock sleep 3) & sleep 0.5
+check "rustc-wrap check: both heavy slots held: it waits (124)" 124 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
 wait
 
 # remote routing: a cargo command goes to buildbox (stub remote-build.sh) unless it brings its own --message-format
@@ -473,7 +514,7 @@ rm -rf "${RSF_CARGO_CACHE:?}"; mkdir -p "$RSF_CARGO_CACHE"
 old() { mkdir -p "$DF_MARK" && touch -d '2 days ago' "$DF_MARK"; }
 dg() { # dg <free> <after> <lock|guard threshold> → locked.sh <lock> true, or disk-guard.sh <threshold>
   local f=$1 a=$2 w=$3; shift 3
-  case $w in [0-9]*) set -- tools/disk-guard.sh "$w" ;; *) set -- env LOCK_REPORT_S=3600 tools/locked.sh "$w" true ;; esac
+  case $w in [0-9]*) set -- tools/disk-guard.sh "$w" ;; *) set -- env LOCK_CLASS=full LOCK_REPORT_S=3600 tools/locked.sh "$w" true ;; esac
   (cd "$m" && PATH=$fb:$PATH DF_FREE=$f DF_AFTER=$a "$@")
 }
 old; check "disk guard: 50G free, gate runs, nothing pruned" 0 dg 50 50 gate
@@ -504,6 +545,8 @@ kill "$hp" 2>/dev/null
 DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
+# a syntax error ends a sourced file early with no FAIL line (gate-class-test.sh, 2026-12-04)
+for t in out-guard remote-build lock-order gate-class trailers; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/lock-order-test.sh"

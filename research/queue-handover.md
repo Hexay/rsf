@@ -158,14 +158,46 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
 - Monument ladders (world/monument_ladders.rs): monumenttriggers.json records placed by the map's
   prefabs (`HostFrame`, map scale over `$rootScale`), cached by `net_cached::key_cached`; `$entity`
   records are left to the entity's own. Tests: tests/server/tests/ladder_count.rs.
-- Follow-up: split vehicle/hurt.rs (over 300 lines before push 10; not split there to keep its A/B narrow).
+- vehicle/hurt.rs split (fix-hurtsplit): OnTick + GetSpeed in vehicle/hurt_tick.rs.
+
+## Push 11 (branch fix-queue11)
+
+- NPCSpawner.PostSpawnProcess (spawn_group/spawn.rs): `AdditionalLOSBlockingLayer` from spawngroups.json
+  (`Group::los_blocking_layer`), read through `Instance` (`members::los_blocking_layer`) into
+  HumanNPC.CanSeeTarget's mask (npc/brain/zones.rs). Open: `VirtualInfoZone` (cargo/junkpile zones in
+  npcs.json `entityZones`; Gen1 brains don't read them), the navigator's `Path` / `AStarGraph`.
+  A/B: no regress entry exercises it (unproven; parity-only).
+- Gotcha: det-spawns.jsonl's `site` is file:line, so a line shift in spawn.rs is a false DIFF (push 11's
+  events28-keycard). If it bites again, propose keying it by fn name.
+
+## Push 12
+
+- ConvarControlledSpawnPointPopulation.Initialize/GetSpawnPosOverride (spawn/spawn_point_pop.rs,
+  populate/spawn_points.rs): points from truth spawnpoints.<size>.<seed>.json (2000.2026: 21 Motorbike,
+  no Bicycle); SpaceCheckingSpawnPoint.IsAvailableTo on the live world via `populate::env::Live`.
+  Open: `spawningActive` (assumed true), RadialSpawnPoint's GetLocation. A/B: 0 of 251 changed.
+
+## Push 13–14
+
+- 13: RoomOcclusionManager.OnEntitySpawned/OnFillerChanged (base/room_occlusion.rs): no-ops while
+  `subscribed` is false (no partition).
+- 14: EnvironmentManager.Check (world/env_volumes.rs) over truth envvolumes.<size>.<seed>.json (both
+  regress files checked against their world's spawngroups); BaseEntity.IsUnderground (entity/underground.rs,
+  5 s cache on `Player::underground`, sim::realtime) read by TriggerRadiation and PuzzleReset's
+  ignoreAboveGroundPlayers paths. Open: convex MeshCollider volumes (underwater labs, oilrig tubes: no
+  meshes), entity volumes (`$entity`), a non-player's cache, radiation zones ours evaluates by reach
+  (vanilla: trigger membership) so the cache can refresh on other frames. No corpus entry reaches it.
+- Next: IsEffectVisibleTo + EnvironmentVolumeCheck (push 15), DeepSeaManager.IsInsidePortal.
 
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
   fresh boats' snapshots — vehicles' call. DisableTransferProtection: no Nexus transfers (unreachable).
 - ConvarControlledSpawnPopulationRail.GetSpawnPosOverride/SubFill: needs TrainTrackSpline.SidingSplines
-  and HasAnyUsersOfType; still `rejecting_override`.
+  and HasAnyUsersOfType; still `rejecting_override` (spawn-point populations: push 12).
+  TODO: above-ground rail — procedural rails (TerrainMeta.Path.Rails, Hierarchy 2), GenerateRailMeshes'
+  sidings, the Rail override/SubFill. Truth `sidings` is empty on both regress maps (vanilla rejects too),
+  so it needs a corpus world with above-ground rail (3000+ maps usually have the ring).
 - Vectors for push-1's unreached ports: none cheap. CH47 states need the bench's heli lending plus new
   probes and a vanilla recapture of ch47.txt; GetPlayerOrSleeper takes a ConsoleSystem.Arg (no bench
   builder); GetEntity callers / seat clipping / door bounds are inside spawn/physics paths no scenario reaches.

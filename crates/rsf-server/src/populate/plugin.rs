@@ -102,7 +102,7 @@ fn set_fields(d: &mut PopulationDef, v: &Value) {
 pub(super) fn excess(world: &mut World, force_all: bool, players: u32) -> Vec<(u32, i32)> {
     let Some(s) = world.remove_resource::<Spawner>() else { return Vec::new() };
     let phys = world.resource::<Physics>().clone();
-    let w = Env { phys: &phys, layers: &s.layers, brains: None };
+    let w = Env { phys: &phys, layers: &s.layers, live: None };
     let mut rng = s.rng.clone();
     let ctx = SpawnContext { world: &w, rng: &mut rng, handler: &s.handler.settings, convars: &SpawnConvars::default(), players };
     let out = s.handler.enforce_limits(&ctx, force_all).into_iter().map(|(p, n)| (s.handler.populations[p].def.filename_string_id, n)).collect();

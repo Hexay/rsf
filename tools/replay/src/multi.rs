@@ -64,6 +64,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         window.1 = Some(window.1.map_or(g.origin() + u, |e| e.min(g.origin() + u)));
         g = group::build(&recs, &conns, window, &saved, cx.names)?;
     }
+    let seen_tts: Vec<f32> = recs.iter().flat_map(|r| [r.frame.map(|f| f.time), r.send.map(|s| s.time)]).flatten().collect();
     // freed before the boot, the replay's memory peak (research/speed/agent-time.md § Replay memory)
     drop(recs);
     let mut text = String::new();
@@ -149,6 +150,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
                 world.extend(pre.iter().filter_map(|p| serde_json::to_value(p).ok()));
                 world.sort_by_key(|p| p["uid"].as_u64().unwrap_or(0));
             }
+            let moved = crate::tap_spawns::seen_at_mark(world, &saved, &all_clocks, g.origin());
+            if moved > 0 {
+                tracing::info!("tap spawns: {moved} seen unsaved Gen2 animals booted at their start-mark pose");
+            }
             crate::group_spawns::merge(world, cx.spawns, g.origin(), base, cx.names);
             multi_pins::bound_by_later_uids(world);
         }        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
@@ -160,6 +165,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         }
         let clocks = crate::decay_ticks::anchor(&all_clocks, start_clocks.time, g.origin(), save_at);
         let mut ct = crate::clock_ticks::clock_ticks(&clocks, g.origin());
+        let shift = ct.extra("frames").zip(ct.extra("frame_runs")).map_or_else(Vec::new, |(f, r)| crate::clock_ticks::run_shift::fit_pinned(f, r, seen_tts));
+        if !shift.is_empty() {
+            ct.set("frame_run_shift", serde_json::json!(shift));
+        }
         crate::probe_relations::pin(&mut ct, recs, g.origin());
         let cond = crate::clock_ticks::livestock::at_mark(&all_clocks, sel.from);
         if !cond.is_empty() {
@@ -183,6 +192,12 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet()?)));
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
+        let engine_times = crate::clock_ticks::engine_times(sent());
+        let steps = crate::clock_ticks::rt_steps(&all_clocks, &engine_times, start_clocks.time);
+        if !steps.is_empty() {
+            ct.set("rt_steps", serde_json::json!(steps));
+        }
+        ct.set("engine_times", serde_json::json!(engine_times));
         ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, g.origin())));
         ct.set("terrain_frames", serde_json::json!(crate::terrain_gate::frames(&all_clocks)));
         for k in ["draw_tags", "draw_tag_times"] {

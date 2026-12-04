@@ -84,6 +84,7 @@ pub mod convex_hulls;
 pub mod env_volumes;
 pub mod spawn_points;
 pub mod field_poses;
+pub mod rigidbody;
 pub mod scriptables;
 pub mod clothing_movement;
 pub mod prefab_base;

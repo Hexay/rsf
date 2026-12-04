@@ -95,8 +95,8 @@ rigid-body sim (PhysX bodies: § Dropped items with PhysX), so:
 - The body is a sphere of radius 0.1 (generic_world.prefab's bounds extent) centred on the
   transform (`item_physics::Shape`; a player corpse's is r 0.14, drag 0.5, launched at the mean
   (0, 1, 0) of `BaseCorpse.SetupRigidBody`'s draws, its pose sent every 0.05 s on `Time.time`; a
-  dropped bag's (item_drop/item_drop_backpack) r 0.304 centred 0.257 above its pivot, the
-  prefab bounds); no rotation, rolling or tumbling, no water
+  dropped bag's (item_drop/item_drop_backpack) is its root BoxCollider's half-height, centred at
+  the box centre, with its root Rigidbody's drag: `drop_container::bag`); no rotation, rolling or tumbling, no water
   drag/buoyancy, no waking once asleep (a body sleeps after 0.4 s in contact below the 0.05
   energy threshold and loses its `ItemBody`).
 - **Poses pinned in a replay** (`track`, tools/replay `item_tracks.rs`, `rsf.pins`

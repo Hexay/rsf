@@ -5,7 +5,7 @@
 mod clock;
 mod rng;
 
-pub use clock::{BootClock, RealTimeSkew, SimTime, real_time, realtime, unscaled_time};
+pub use clock::{BootClock, RealTimeSkew, SimTime, pin_real_skew, real_time, realtime, unscaled_time};
 pub use rng::{SIM_GAMMA, SimRng};
 
 use std::time::Duration;
@@ -103,6 +103,7 @@ impl Sim {
         if let Some(sav) = &content.save {
             let report = saved::load(&mut world, sav, &content.truth.prefabs);
             log_load(&report);
+            crate::physics::map_entities::release(&mut world);
             world.insert_resource(report);
         }
         world.insert_resource(content.truth.items);

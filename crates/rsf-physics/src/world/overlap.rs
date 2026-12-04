@@ -109,7 +109,7 @@ impl PhysicsWorld {
         if filter.mask & self.static_layers != 0 {
             self.static_bvh.query(&query, |i| {
                 let c = &self.statics[i as usize];
-                if !stop && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) {
+                if !stop && filter.accepts(c.layer, c.owner) && self.static_live(i) && c.geom.overlaps(volume) {
                     stop = found(ColliderRef::Static(i));
                 }
             });

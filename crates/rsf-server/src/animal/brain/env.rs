@@ -104,12 +104,18 @@ impl AnimalEnv for Host {
         }
     }
 
+    fn recorded(&mut self, site: &'static str) -> bool {
+        crate::rand::recorded(&self.rand.0, site)
+    }
+
     fn position(&mut self) -> V3 {
         self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position)
     }
 
+    /// No `Blackboard.Clear`: the basic and critter graphs keep no blackboard.
     fn roam_reset(&mut self) {
         self.parts.senses.clear_target();
+        rsf_ai::fsm::states::generic::roam_heal(self, rsf_ai::fsm::states::generic::HEALS_WHEN_UNDISTURBED);
     }
 
     fn nav_position(&mut self) -> V3 {

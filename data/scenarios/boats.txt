@@ -8,6 +8,8 @@
 # Capture: SYSTEM=boats FRAMES=3400 TAP_BIN=out/tap-bin/veh8 RSF_DET_RANDLOG=1
 # VEC_OUT=out/vectors/boats-vec tools/locked.sh vanilla sh tools/vectors-run.sh (then copy the
 # MotorRowboat.* / RHIB.* vectors into data/vectors; the fuel ones' probe set differs)
+# World check: OUT=out/vectors/boats FRAMES=3400 TAP_BIN=out/tap-bin/clocks10 RSF_DET_RANDLOG=1
+# RSF_SCENARIO=$PWD/data/scenarios/boats.txt tools/locked.sh vanilla sh tools/determinism-run.sh
 1 ai.think false
 1 weather.ocean_scale 0
 32 rsf.spawn bt assets/content/vehicles/boats/rowboat/rowboat.prefab -112 -228 0 2.24

@@ -172,7 +172,7 @@ tasks:
     desc: 'the last hunts'' windows re-measured with this build, no vanilla (docs/net/BOTFARM-RUN.md § Rebank), e.g. task rebank -- --last 3 (background)'
     cmds:
       - tools/locked.sh build cargo build -q -j 4 --profile sim -p botfarm -p replay
-      - tools/locked.sh gate target/sim/botfarm rebank --probes data/probes.auto.toml {{.CLI_ARGS}}
+      - LOCK_CLASS=full tools/locked.sh gate target/sim/botfarm rebank --probes data/probes.auto.toml {{.CLI_ARGS}}
 
   repro:up:
     desc: 'warm vanilla for botfarm repro (docs/net/REPRO.md), e.g. task repro:up -- --probes data/probes.toml (background)'
@@ -403,7 +403,7 @@ tasks:
 
   physics:worldmodels:
     desc: bake every item world model's colliders and the ServerGib pieces to worldmodels.bin (rsf-server `physx` feature; docs/server/PHYSX.md)
-    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/worldmodels.bin --no-map-prefabs --entity-suffixes ".worldmodel.prefab,/generic_world.prefab" --gib-sources "/servergibs_"']
+    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/worldmodels.bin --no-map-prefabs --item-world-models out/truth/{{.PROTO_BUILD}}/items.json --entity-suffixes "/generic_world.prefab,/burlap sack/burlapsack.prefab" --gib-sources "/servergibs_"']
 
   occlusion:grid:
     desc: boot staging on the test map to write vanilla's server-occlusion grid to out/occlusion/<build>/ (docs/server/OCCLUSION.md; background)
