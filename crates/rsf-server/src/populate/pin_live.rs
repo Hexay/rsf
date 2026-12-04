@@ -9,7 +9,7 @@
 //! 937c83ea7) made 20 of 21 targeted entries' send counts worse and 8 FAIL.
 //! TODO(exact): junkyard_1's ShredableSpawner trucks (shreddable_pickuptruck, unsaved, rolled at
 //! vanilla's boot) are left out: placed from their snapshot they broke vehicles2-ramleave's ram
-//! and hang-spread-s29's antihack (the Restored stand-in's collider/pose is suspect).
+//! and parent-balloon (the Restored stand-in's collider/pose is suspect).
 
 use bevy_ecs::prelude::*;
 
