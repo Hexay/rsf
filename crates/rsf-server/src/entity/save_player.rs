@@ -13,7 +13,8 @@ use super::save::SaveInfo;
 /// `BaseCombatEntity.Save` → `BasePlayer.Save` and the parts that hang off a player.
 pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
     if !info.for_disk && let Some(b) = msg.base_entity.as_deref_mut() {
-        b.rot = p.network_rotation().proto();
+        let pinned = world.get::<super::player_pins::PreWindowView>(e).map(|v| v.0);
+        b.rot = pinned.unwrap_or_else(|| p.network_rotation()).proto();
     }
     // port: BaseEntity.Save's `localPosition` and `ParentInfo`; the disk form keeps the world
     // pose (our loader does not re-parent players).

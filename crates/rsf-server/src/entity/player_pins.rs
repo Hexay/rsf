@@ -52,16 +52,20 @@ fn pins(world: &World) -> Option<&PlayerStatePins> {
     world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| &p.players)
 }
 
-/// Startup, after the save loaded: each pinned player takes its pinned view angles, and the
-/// identity `transform.rotation` its earlier ticks left.
+/// A player's pinned `GetNetworkRotation().eulerAngles` until its first tick turns it: wire only.
+/// Gotcha: setting `view_angles` instead moves ours' tick path (the first tick no longer turns),
+/// which made 4 of 6 entries FAIL (fix-playersave 4e6b1bd80).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct PreWindowView(pub Vec3);
+
+/// Startup, after the save loaded: each pinned player's snapshots carry its pinned rotation.
 pub fn apply_view_angles(world: &mut World) {
     let Some(view) = pins(world).map(|p| p.view_angles.clone()) else { return };
     let mut set = 0;
     for (uid, [x, y, z]) in view {
         let Some(e) = super::id_pins::pinned_entity(world, uid) else { continue };
-        if let Some(mut p) = world.get_mut::<Player>(e) {
-            p.view_angles = Vec3::new(x, y, z);
-            p.transform_yaw = 0.0;
+        if world.get::<Player>(e).is_some() {
+            world.entity_mut(e).insert(PreWindowView(Vec3::new(x, y, z)));
             set += 1;
         }
     }
