@@ -176,3 +176,21 @@ fn a_snapshot_step_names_its_viewer_and_whether_it_was_cached() {
     assert_eq!(s.map(|s| (s.viewer, s.cached)), Some((0, true)));
 }
 
+#[test]
+fn a_mode0_destroy_pair_is_a_kill_and_a_single_one_a_leave() {
+    let destroy = |t: f64, id: u64| pkt(t, Packet::EntityDestroy(Box::new(EntityDestroy { id, mode: DestroyMode::NONE })));
+    let packets = vec![ent(1.0, 10, BEAR, 0.0), ent(1.0, 12, BEAR, 9.0), destroy(8.0, 12), destroy(10.0, 10), destroy(10.00001, 10)];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned())]);
+    let a = animals(&plan, &life, &names);
+    let leaves = |uid: u64| a.pins.iter().find(|p| p.uid == uid).map(|p| p.leaves.clone());
+    assert_eq!(leaves(12), Some(vec![3.0]), "one destroy: a group switch");
+    assert_eq!(leaves(10), Some(Vec::new()), "Kill's TerminateOnClient + OnNetworkSubscribersLeave pair");
+}
+
