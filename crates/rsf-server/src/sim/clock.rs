@@ -43,16 +43,6 @@ pub fn real_time(world: &World, time: f32) -> f32 {
     }
 }
 
-/// The sim time at which [`real_time`] reads `real` (realtime only runs ahead, so the steps' starts
-/// on the realtime axis keep their order).
-pub fn time_at_real(world: &World, real: f32) -> f32 {
-    let steps = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.clocks.rt_steps.as_slice()).unwrap_or_default();
-    match steps.partition_point(|&(t, s)| f32::from_bits(t) + s <= real) {
-        0 => real - world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0),
-        k => real - steps[k - 1].1,
-    }
-}
-
 /// Pins the skew `realtimeSinceStartup` reads from now on (a replay's end save), past any steps.
 pub fn pin_real_skew(world: &mut World, skew: f32) {
     world.insert_resource(RealTimeSkew(skew));

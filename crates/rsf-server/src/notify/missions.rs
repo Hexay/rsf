@@ -42,6 +42,8 @@ pub struct Missions {
     pending: Vec<usize>,
     waiters: Vec<Entity>,
     last_queue: f32,
+    /// `Time.time` at `last_queue`, what the pins' clock maps through (realtime's steps don't invert).
+    queued_at: f32,
 }
 
 impl Missions {
@@ -57,7 +59,7 @@ impl Missions {
     fn new(catalog: Vec<State>) -> Option<Self> {
         // Gotcha: vanilla's server ran long before anyone joined, so the first request always
         // starts the queue; 0 (the C# default) would answer it from an empty table.
-        (!catalog.is_empty()).then(|| Self { catalog, states: Vec::new(), pending: Vec::new(), waiters: Vec::new(), last_queue: f32::NEG_INFINITY })
+        (!catalog.is_empty()).then(|| Self { catalog, states: Vec::new(), pending: Vec::new(), waiters: Vec::new(), last_queue: f32::NEG_INFINITY, queued_at: f32::NEG_INFINITY })
     }
 
     /// The world's providers (saved NPCs of a provider prefab, in net id order as the save spawns
@@ -97,7 +99,7 @@ pub fn rpc_request(world: &mut World, player: Entity) {
 /// current states at once.
 #[crate::probe::hit]
 pub fn player_requested_update(world: &mut World, player: Entity) {
-    let now = crate::sim::realtime(world);
+    let (now, time) = (crate::sim::realtime(world), crate::determinism::start::time(world));
     if !world.contains_resource::<Missions>() {
         let pins = world.get_resource::<SpawnPins>().map(|p| p.missions.clone()).unwrap_or_default();
         if let Some(m) = Missions::from_world(world, &pins).or_else(|| Missions::from_pins(&pins)) {
@@ -108,7 +110,7 @@ pub fn player_requested_update(world: &mut World, player: Entity) {
         return;
     };
     if !m.pending.is_empty() {
-        if answered_at_once(world, player, m.last_queue) {
+        if answered_at_once(world, player, m.queued_at) {
             finish_queue(world);
             send_valid_states(world, player);
         } else {
@@ -122,6 +124,7 @@ pub fn player_requested_update(world: &mut World, player: Entity) {
     let mut m = world.resource_mut::<Missions>();
     if now - m.last_queue > QUEUE_COOLDOWN {
         m.last_queue = now;
+        m.queued_at = time;
         if !m.waiters.contains(&player) {
             m.waiters.push(player);
         }
@@ -159,7 +162,7 @@ pub fn frame(world: &mut World) {
     if m.pending.is_empty() {
         return;
     }
-    let (waiters, started) = (m.waiters.clone(), m.last_queue);
+    let (waiters, started) = (m.waiters.clone(), m.queued_at);
     if pinned_completion(world, &waiters, started).is_some_and(|at| now < at) {
         return;
     }
@@ -210,10 +213,10 @@ fn answered_at_once(world: &World, player: Entity, started: f32) -> bool {
     pins.notify.mission_at_once_of(p.userid).iter().any(|&t| t >= from && t <= from + QUEUE_REACH)
 }
 
-/// The pins' clock (now `clock`) when realtime read `real`: through `Time.time`, which the pins'
-/// clock keeps pace with (realtime runs ahead through vanilla's stalls, `sim::real_time`).
-fn pins_clock_at(world: &World, clock: f64, real: f32) -> f64 {
-    clock - f64::from(crate::determinism::start::time(world) - crate::sim::time_at_real(world, real))
+/// The pins' clock (now `clock`) at `Time.time` `time`: the pins' clock keeps pace with `Time.time`,
+/// not realtime (which runs ahead through vanilla's stalls, `sim::real_time`).
+fn pins_clock_at(world: &World, clock: f64, time: f32) -> f64 {
+    clock - f64::from(crate::determinism::start::time(world) - time)
 }
 
 /// In a replay: when vanilla's queue finished — its first recorded send to a waiter within
