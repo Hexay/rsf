@@ -30,6 +30,13 @@ pub struct Tick {
     pub sense: Option<[u64; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fsm: Option<[u64; 2]>,
+    /// gen2_state: rewritten at the window's start mark ([`super::start_rewrites`]), with the pose then.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub start: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark_pos: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark_rot: Option<[u32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interest: Option<u32>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
