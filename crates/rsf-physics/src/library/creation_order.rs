@@ -173,12 +173,13 @@ mod tests {
 
     // the climbable powerline pole's shape: children before their parent, siblings in order, volumes last
     #[test]
-    fn post_order_then_late() {
+    fn post_order_then_late() -> io::Result<()> {
         let solids = [CreationKey::new(&[1], 1, false), CreationKey::new(&[1, 0], 1, false), CreationKey::new(&[0], 2, false)];
         let triggers = [CreationKey::new(&[0], 1, true), CreationKey::new(&[1, 1], 1, false)];
         let c = Creation::rank(&solids, &triggers);
         assert_eq!(c.order(), vec![(false, 2), (false, 1), (true, 1), (false, 0), (true, 0)]);
-        let (build, back) = decode(&encode("b", &HashMap::from([(7, c.clone())]))).unwrap();
+        let (build, back) = decode(&encode("b", &HashMap::from([(7, c.clone())])))?;
         assert_eq!((build.as_str(), &back[&7]), ("b", &c));
+        Ok(())
     }
 }
