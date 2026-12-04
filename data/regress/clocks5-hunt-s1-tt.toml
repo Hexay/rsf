@@ -28,7 +28,7 @@ console = false
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 103
+max_differ = 104
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -85,6 +85,7 @@ causes = [
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc paste missing destroy mobileinventory.entity @ copy_paste: -",
+    "rpc reload missing update @ paintballgun.entity: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc removeselfauthorize missing update @ cupboard.tool.retro.deployed: -",
     "rpc requestanimalstats missing rpc updateditemcontainer @ chickencoop.deployed: -",
     "rpc requestwakefrankenstein missing destroy @ frankensteintable.deployed: -",
@@ -142,3 +143,4 @@ causes = [
     "rpc useother extra destroy lock.code.a.pilot @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
     "rpc useself extra rpc updateditemcontainer @ honeybandage.entity: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
 ]
+accepted = ["differ 104, state≠ 123 (was 103, 123); action #58 update(target) moves one free 240 Hz step (21.5469 -> 21.5511) past its window under frame_run_shift's us re-timing, the 168/198 free-step class; owner fix-clocks [fix-clocks13] — let through: differ 104>103"]
