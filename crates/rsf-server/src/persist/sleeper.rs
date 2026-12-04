@@ -85,8 +85,8 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
     e
 }
 
-/// port: BasePlayer.Load (fromDisk) — combat state, inventory, metabolism, life stories and the
-/// crafting queue; then `StartSleeping` (the fall lands), not Connected. A wounded one dies at
+/// port: BasePlayer.Load (fromDisk) — combat state, reputation, inventory, metabolism, life stories
+/// and the crafting queue; then `StartSleeping` (the fall lands), not Connected. A wounded one dies at
 /// the end of the load (`post_load`).
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
@@ -113,6 +113,7 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
             ..Default::default()
         }),
     };
+    world.entity_mut(e).insert(crate::notify::relationship_port::Reputation { value: bp.reputation, requesting_update: false });
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.lifestate = lifestate;
         p.health = health;

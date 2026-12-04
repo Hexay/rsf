@@ -102,7 +102,6 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     // Kept by BasePlayer.Load, not run here; `persistantData` (cached) only while unowned.
     if let Some(l) = loaded {
         bp.respawn_id = respawned.or_else(|| l.respawn_id.clone());
-        bp.reputation = l.reputation;
         bp.current_team = l.current_team;
         bp.paintball_color = l.paintball_color;
         bp.tutorial_allowance = l.tutorial_allowance;
