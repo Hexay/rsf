@@ -204,18 +204,22 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
 }
 
 /// A restored montage loop (Idle, Sleep) less the `OnStateUpdate` dts vanilla ran between the entry
-/// and the save: each simulated tick's, else the mark's last tick as one. Its clip stays at its
-/// start: a clip vanilla ended before the save re-picked by an unrecorded draw (counted).
+/// and the FSM's last tick (the mark's `_lastTickTime`; ours' first tick's dt covers the rest from
+/// there): each simulated tick's up to it. Its clip stays at its start: a clip vanilla ended before
+/// the save re-picked by an unrecorded draw (counted).
 fn elapse_montage(h: &mut Host, last_tick: Option<f64>, ticks: Option<&[(f64, rsf_ai::fsm::StateId)]>, name: &str, entered: f64) {
-    let mut prev = entered;
-    let dts: Vec<f32> = match ticks {
-        Some(t) => t.iter().filter(|r| r.0 > entered).map(|r| (r.0 - std::mem::replace(&mut prev, r.0)) as f32).collect(),
-        None => last_tick.filter(|&l| l > entered).map(|l| vec![(l - entered) as f32]).unwrap_or_default(),
+    let dts: Vec<f32> = match last_tick.filter(|&l| l > entered) {
+        Some(last) => {
+            let between = ticks.unwrap_or_default().iter().map(|r| r.0).filter(|&t| t > entered && t < last);
+            let stops: Vec<f64> = std::iter::once(entered).chain(between).chain(std::iter::once(last)).collect();
+            stops.windows(2).map(|w| (w[1] - w[0]) as f32).collect()
+        }
+        None => Vec::new(),
     };
     if !h.parts.bodies.elapse(name, &dts) {
         return;
     }
-    let spent = dts.iter().sum::<f32>();
+    let spent = (h.now - entered) as f32;
     let clip = h.parts.current.map(|i| &h.parts.clips[i].m).filter(|m| m.speed > 0.0 && spent > m.length / m.speed);
     if let Some(m) = clip {
         tracing::warn!(target: "rsf_server::validate", "ai restore: montage {name} clip ({}s) ended {spent}s after its entry: re-pick draw unrecorded, clip restarts", m.length / m.speed);
