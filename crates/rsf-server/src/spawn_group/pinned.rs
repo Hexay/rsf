@@ -6,6 +6,33 @@ use bevy_ecs::prelude::*;
 
 use super::SpawnGroups;
 use crate::entity::NetId;
+use crate::truth::Prefabs;
+
+/// Group spawns placed at vanilla's recorded pose, at boot (unsaved, from their snapshot:
+/// `populate::pin_live`) and in the window ([`spawn_at`]): junkyard_1's ShredableSpawner trucks.
+/// Neither is seedable: `forceInitialSpawn` ran before the window, and its SpawnRepeating runs on
+/// a LocalClock rolled then and never saved.
+const POSED: &[&str] = &["assets/content/vehicles/crane_magnet/shreddable_pickuptruck.prefab"];
+
+pub fn posed(world: &World, prefab: u32) -> bool {
+    let prefabs = world.resource::<Prefabs>();
+    POSED.iter().any(|p| prefabs.id_of(p) == Some(prefab))
+}
+
+/// port: SpawnGroup.Spawn(int) of a pinned in-window spawn at its recorded pose (`pos`, euler
+/// `rot`): created fresh with uid `uid`, unsaved as its group's `shouldBlockSpawnedEntitySaving`,
+/// then a member of the group ([`super::members::adopt`]).
+#[crate::probe::hit]
+pub fn spawn_at(world: &mut World, prefab: u32, uid: u64, pos: crate::math::Vec3, rot: crate::math::Vec3) -> bool {
+    let unsaved = world.get_resource::<SpawnGroups>().is_some_and(|s| s.live.iter().any(|l| l.def.block_saving && l.def.prefabs.iter().any(|p| p.0 == Some(prefab))));
+    let Some(e) = super::create::create_in_as(world, Some(NetId(uid)), prefab, pos, crate::spawn::quat::Quat::euler(rot), unsaved, None) else {
+        return false;
+    };
+    if !super::members::adopt(world, e, prefab, pos) {
+        tracing::warn!(target: "rsf_server::spawn_group", "pinned spawn {uid}: no group of prefab {prefab} has room");
+    }
+    true
+}
 
 /// port: SpawnGroup.Spawn(int) of a pinned spawn: the first registered, active group (SpawnHandler's
 /// `$handlerIndex` walk) of `prefab` with room places it at a free point with uid `uid`.

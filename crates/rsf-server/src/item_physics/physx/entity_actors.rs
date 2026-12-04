@@ -3,8 +3,8 @@
 //! `load_order`'s file order, afterwards net id order (a live spawn's net id is its spawn order).
 //! Kills release in net id order too (RigidSim IDs, docs/physics/PHYSICS.md). A prefab without a
 //! Rigidbody is one static per collider; one with a root Rigidbody is one kinematic actor holding
-//! all its colliders. Bodies' own entities are skipped. A save load first releases the map-nested
-//! entities' map statics (`ColliderLibrary::map_entity_part`), as `ClearMapEntities` kills them.
+//! all its colliders. Bodies' own entities are skipped. A save load first releases the map statics of
+//! each map-nested entity the save respawns (`ColliderLibrary::pair_saved`), as `ClearMapEntities` does.
 
 use bevy_ecs::entity::{EntityHashMap, EntityHashSet};
 use bevy_ecs::prelude::*;
@@ -153,7 +153,7 @@ pub fn sync_entities(world: &mut World) {
     let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (With<EntityColliders>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
     let mut seen: Vec<(Entity, u32, Vec3, Vec3, u64)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into(), n.id.0)).collect();
     let Some(first) = world.get_non_send::<Scene>().map(|s| !s.cells.synced) else { return };
-    let save_loaded = world.contains_resource::<crate::entity::map_entities::MapEntityBase>();
+    let saved = (first && world.contains_resource::<crate::entity::map_entities::MapEntityBase>()).then(|| crate::physics::map_entities::saved_entities(world));
     if first {
         let rank: EntityHashMap<usize> = crate::vehicle::attached_modules::load_order(world).into_iter().enumerate().map(|(i, e)| (e, i)).collect();
         seen.sort_by_key(|x| (rank.get(&x.0).copied().unwrap_or(usize::MAX), x.4));
@@ -194,9 +194,18 @@ pub fn sync_entities(world: &mut World) {
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cells: c, .. } = &mut *s;
     c.synced = true;
-    if first && save_loaded {
+    if let Some(saved) = saved {
+        let nested: Vec<_> = c.map_entities.iter().map(|(_, n, _)| n.clone()).collect();
+        let pairs = c.library.pair_saved(&nested, &saved);
+        let mut report = rsf_physics::library::PairReport::default();
         // TODO(exact): ClearMapEntities kills in reverse FindObjectsByType order, taken as map order
-        c.map_entities.drain(..).rev().for_each(|id| px.remove_static(id));
+        for ((placement, n, ids), pair) in c.map_entities.drain(..).zip(pairs).rev() {
+            if pair.is_some() {
+                ids.into_iter().rev().for_each(|id| px.remove_static(id));
+            }
+            report.add(placement, &n, pair, &saved);
+        }
+        crate::physics::map_entities::log_pairing("physx", &report, &saved);
     }
     for e in taken {
         if let Some(p) = c.entities.get_mut(&e) {
