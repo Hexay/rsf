@@ -133,7 +133,11 @@ impl Invoke {
 }
 
 #[derive(Component, Debug, Clone, Default)]
-pub struct Invokes(pub Vec<(f32, Invoke)>, Next);
+pub struct Invokes(pub Vec<(f32, Invoke)>, Next, Fired);
+
+/// The due times of the kinds `take_due` last fired on the entity (`invoke_lockstep::rearm`'s phase).
+#[derive(Debug, Clone, Default)]
+struct Fired(Vec<(Invoke, f32)>);
 
 /// Per [`Invoke::late`] class, a lower bound on the earliest due time (`take_due` skips the
 /// entity while it is later than now); NaN times never fire, so `refresh` drops them.
@@ -193,6 +197,11 @@ pub fn due_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
     world.get::<Invokes>(e)?.0.iter().find(|(_, k)| *k == kind).map(|(at, _)| *at)
 }
 
+/// The due `kind` last fired at on `e`, while its run re-arms it.
+pub fn fired_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
+    world.get::<Invokes>(e)?.2.0.iter().find(|(k, _)| *k == kind).map(|&(_, at)| at)
+}
+
 /// Takes every invoke due at `now` whose [`Invoke::late`] is `late`: `(net id, due time, entity,
 /// kind)` in entity-id then time order.
 pub fn take_due(world: &mut World, late: bool) -> Vec<(u64, f32, Entity, Invoke)> {
@@ -207,13 +216,16 @@ pub fn take_due(world: &mut World, late: bool) -> Vec<(u64, f32, Entity, Invoke)
             inv.bypass_change_detection().refresh();
             continue;
         }
+        let mut fired = Vec::new();
         inv.0.retain(|&(at, kind)| {
             let fire = at <= now && kind.late() == late;
             if fire {
                 due.push((id, at, e, kind));
+                fired.push((kind, at));
             }
             !fire
         });
+        inv.2 = Fired(fired);
         inv.refresh();
     }
     // Entities are unique per net id, so the query's order does not reach the result.

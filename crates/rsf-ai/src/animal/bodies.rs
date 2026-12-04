@@ -149,6 +149,16 @@ impl Bodies {
         &mut self.loops[i].1
     }
 
+    /// Montage loop `name`'s `OnStateUpdate` time spent before ours restored it (one `remaining -= dt`
+    /// per vanilla tick); false when `name` is no montage loop.
+    pub fn elapse(&mut self, name: &str, dts: &[f32]) -> bool {
+        let Some((_, l)) = self.loops.iter_mut().find(|l| l.0 == name) else { return false };
+        for d in dts {
+            l.remaining -= d;
+        }
+        true
+    }
+
     /// Sets the roam's home (`State_Roam.spawnPosition`) of an animal that roamed before ours runs it.
     pub fn set_home(&mut self, r: &Rec, home: V3) {
         self.roam.get_or_insert_with(|| roam(r)).spawn = Some(home);
