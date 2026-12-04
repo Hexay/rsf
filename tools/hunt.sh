@@ -12,12 +12,12 @@ pc=$(grep -o '"commit": *"[0-9a-f]*"' "out/botfarm/hunt-$p/run.json" | grep -o '
 [ -x "out/bin/$pc/replay" ] || { echo "hunt-$p's binary out/bin/$pc/replay is not archived"; exit 1; }
 flags=("$@")
 [ ${#flags[@]} -gt 0 ] || flags=(--vanillas 3 --scenarios gaps,auto,mutate,siege,reach --probes data/probes.auto.toml --max-scenarios 40)
-tools/locked.sh vanilla tools/locked.sh gate task botfarm -- --run "hunt-$n" --vs-bin "$pc" "${flags[@]}" \
+tools/locked.sh vanilla env LOCK_CLASS=full tools/locked.sh gate task botfarm -- --run "hunt-$n" --vs-bin "$pc" "${flags[@]}" \
   >"out/botfarm/hunt-$n.console.log" 2>&1 || { echo "HUNT-FAILED"; tail -5 "out/botfarm/hunt-$n.console.log"; exit 1; }
 stamp "played + replayed"
 c=$(git rev-parse HEAD); mkdir -p "out/bin/$c" && cp -n target/sim/replay "out/bin/$c/replay"
 target/sim/botfarm triage "hunt-$n" >/dev/null
-tools/locked.sh gate target/sim/botfarm triage "hunt-$n" --vs "hunt-$p" --vs-bin "$pc" --jobs 3 >"out/botfarm/hunt-$n.vs.log" 2>&1
+LOCK_CLASS=full tools/locked.sh gate target/sim/botfarm triage "hunt-$n" --vs "hunt-$p" --vs-bin "$pc" --jobs 3 >"out/botfarm/hunt-$n.vs.log" 2>&1
 stamp "triage + --vs"
 awk -F'|' '/^\| \[s[0-9]+\]/{t+=$8; a+=$9} END{printf "actions differ %d/%d (%.1f%%)\n", a, t, 100*a/t}' "out/botfarm/hunt-$n/report.md"
 awk -F'|' '/^\| [0-9]+ \| [0-9]+ \| state:/{s+=$3} END{print "state total", s}' "out/botfarm/hunt-$n/triage.md"

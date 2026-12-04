@@ -340,8 +340,10 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     let now = crate::clocks::vanilla::time(world);
     let ((fsm, handles), part) = match &prefab.critter {
         Some(c) => {
-            // TimeSinceLastInterest = 0 at InitShared
-            let mind = critter_fsm::Mind { location: None, last_interest: now as f32 };
+            // TimeSinceLastInterest = 0 at InitShared; a saved critter's ran at vanilla's load, whose Time.time no
+            // capture records: TODO(exact) ~0, so its first 60 s interest timeout has passed by any window
+            let born = if world.get::<crate::entity::saved::Restored>(e).is_some() { 0.0 } else { now as f32 };
+            let mind = critter_fsm::Mind { location: None, last_interest: born };
             let (mut fsm, handles) = critter_fsm::build::<Host>(c);
             rsf_ai::animal::critter_fsm::init_no_players(&mut fsm, now as f32);
             let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };

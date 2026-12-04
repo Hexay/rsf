@@ -67,6 +67,7 @@ pub struct Player {
     pub parent_triggers: crate::parent::trigger::Contacts,
     pub safe_zones: crate::world::safe_zone_trigger::Contacts,
     pub ladders: super::player_triggers::Ladders,
+    pub underground: super::underground::Cache,
     /// The `ServerFall` invoke while it runs (`super::server_fall`).
     pub fall: Option<super::server_fall::Fall>,
     /// Its `PlayerGrid` cell (`super::player_grid`); `None` = not in the grid.
