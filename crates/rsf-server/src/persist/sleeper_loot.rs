@@ -58,6 +58,7 @@ pub fn rpc_loot_player(world: &mut World, looter: Entity, target: Entity) -> boo
     }
     crate::plugins::world_hooks::loot_player(world, target, looter);
     crate::loot::panel::send_update(world, looter);
+    crate::entity::loot_rads::radioactive_loot_check(world, looter);
     crate::loot::panel::open_panel(world, looter, "player_corpse");
     true
 }

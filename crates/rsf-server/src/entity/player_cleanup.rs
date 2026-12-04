@@ -18,17 +18,6 @@ pub fn clear_fired_projectiles(world: &mut World, player: Entity) {
     }
 }
 
-/// `hasOpenedLoot`.
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct OpenedLoot(pub bool);
-
-/// port: BasePlayer.HasClosedLoot — cancels `InflictRadsFromContainer`, `hasOpenedLoot = false`.
-#[crate::probe::hit]
-pub fn has_closed_loot(world: &mut World, player: Entity) {
-    // TODO(exact): needs the InflictRadsFromContainer invoke (not modelled).
-    world.entity_mut(player).insert(OpenedLoot(false));
-}
-
 /// port: BasePlayer.FreeUnoccludedSubscribers — returns the list to the pool.
 #[crate::probe::hit]
 pub fn free_unoccluded_subscribers(_world: &mut World, _player: Entity) {
