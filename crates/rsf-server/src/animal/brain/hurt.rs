@@ -11,10 +11,21 @@ use super::{Ai, Brain, Graph};
 use crate::combat::hit::HitInfo;
 use crate::entity::{Networkable, Transform};
 
+/// port: BaseCombatEntity.Hurt — `Components[j].Hurt(info)` for an animal, brained or restored:
+/// after `ScaleDamage` and the melee/bleeding scales, before the damage, so a hit carries the scaled total.
+pub fn components_hurt(world: &mut World, e: Entity, info: &HitInfo) {
+    if world.get::<Brain>(e).is_some() {
+        on_hurt(world, e, info);
+    } else {
+        super::livestock::hurt::on_hurt(world, e, info);
+    }
+}
+
 /// port: Rust.Ai.Gen2.BaseNPC2.Hurt
 /// (with `SenseComponent.Hurt` and the FSM's `Hurt`.)
+// TODO(exact): NoteAttacker belongs before BaseCombatEntity.Hurt (and its OnEntityTakeDamage hook)
 #[crate::probe::hit]
-pub fn on_hurt(world: &mut World, e: Entity, info: &HitInfo) {
+fn on_hurt(world: &mut World, e: Entity, info: &HitInfo) {
     let Some(aid) = info.initiator.and_then(|a| world.get::<Networkable>(a)).map(|n| n.id.0) else { return };
     let Some(ai) = world.remove_resource::<Ai>() else { return };
     if let Some(mut brain) = world.entity_mut(e).take::<Brain>() {
