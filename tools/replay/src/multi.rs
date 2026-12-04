@@ -193,7 +193,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
         let engine_times = crate::clock_ticks::engine_times(sent());
-        ct.set("rt_steps", serde_json::json!(crate::clock_ticks::rt_steps(&all_clocks, &engine_times, start_clocks.time)));
+        let steps = crate::clock_ticks::rt_steps(&all_clocks, &engine_times, start_clocks.time);
+        if !steps.is_empty() {
+            ct.set("rt_steps", serde_json::json!(steps));
+        }
         ct.set("engine_times", serde_json::json!(engine_times));
         ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, g.origin())));
         ct.set("terrain_frames", serde_json::json!(crate::terrain_gate::frames(&all_clocks)));
