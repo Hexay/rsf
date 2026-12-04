@@ -15,7 +15,7 @@ use std::path::Path;
 use serde::Deserialize;
 use serde_json::{Value, json};
 pub use tick::{ClockTicks, Kinds, Tick};
-pub use tod::{tod_samples, tod_times};
+pub use tod::{engine_times, tod_samples, tod_times};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Rec {

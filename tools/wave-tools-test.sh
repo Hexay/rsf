@@ -283,6 +283,25 @@ check "ab-bytes: a control on a seeded A replays once and passes" 0 test "$(cat 
 (cd "$d" && "$d/repA" regress run y >"$d/seed2.log" && RSF_LTO=thin tools/ab-bytes.sh --seed "$d/repA" "$d/seed2.log" >/dev/null 2>&1)
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab11" "$d/repA" "$d/repB" y >/dev/null 2>&1)
 check "ab-bytes: a seed taken under RSF_LTO hits an A/B without it" 0 test "$(cat "$d/ab11/summary.txt")" = "cached y"
+# remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
+printf '#!/bin/sh\nexit $RG_RC\n' >"$d/tools/remote-gate.sh" && chmod +x "$d/tools/remote-gate.sh"
+abremote() { rm -rf "$d/abrg" && mkdir -p "$d/abrg/bin" && cp "$d/repA" "$d/abrg/bin/a" && cp "$d/repB" "$d/abrg/bin/b" &&
+  (cd "$d" && RG_RC=$1 AB_HELD=1 AB_REMOTE=1 tools/ab-bytes.sh --out "$d/abrg" "$d/abrg/bin/a" "$d/abrg/bin/b" x >/dev/null 2>&1); }
+check "ab-bytes remote: 74 passes through" 74 abremote 74
+check "ab-bytes remote: ... and keeps <out>/bin for the local rerun" 0 test -x "$d/abrg/bin/a" -a -x "$d/abrg/bin/b"
+check "ab-bytes remote: a finished remote run drops the pins" 0 bash -c "$(declare -f abremote); d='$d'; abremote 0 && test ! -e '$d/abrg/bin'"
+rm -f "$d/tools/remote-gate.sh"
+# remote-gate's sync (stub ssh/rsync on PATH): a vanished file (rsync 24) is not a failed sync; ab-cache dot-temps excluded
+rg=$d-rgate; mkdir -p "$rg"
+printf '#!/bin/sh\ncase "$*" in *remote-gate-host.sh*start*) echo nostart; exit 1 ;; esac\nexit 0\n' >"$rg/ssh"
+printf '#!/bin/sh\necho "$*" >>"%s/rsync.args"\nexit ${RSYNC_RC:-0}\n' "$rg" >"$rg/rsync"
+chmod +x "$rg/ssh" "$rg/rsync"; cp "$wt/tools/remote-gate.sh" "$d/tools/"; mkdir -p "$d/out/ab-cache/x"
+rgs() { : >"$rg/rsync.args"; (cd "$d" && PATH=$rg:$PATH RSYNC_RC=$1 AB_CACHE=0 AB_OUT=$d/abrg2 tools/remote-gate.sh "$d/repA" "$d/repB" x >/dev/null 2>&1); tail -n 1 "$d/out/.locks.log"; }
+check "remote-gate: rsync 24 (a file vanished) gets past the sync" 0 bash -c "$(declare -f rgs); rg='$rg' d='$d'; rgs 24 | grep -q 'rgate-down .* start: nostart'"
+check "remote-gate: another rsync failure is a failed sync" 0 bash -c "$(declare -f rgs); rg='$rg' d='$d'; rgs 23 | grep -q 'rgate-down .* sync failed'"
+rgs 0 >/dev/null
+check "remote-gate: the ab-cache sync excludes dot-temps" 0 grep -qF -- '--exclude=.* --stats x ' "$rg/rsync.args"
+rm -f "$d/tools/remote-gate.sh"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
 check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
 # queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare

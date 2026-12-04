@@ -116,9 +116,22 @@
   ours makes aside (`NetIds::aside`, ids 2^40+n) so the vanilla-keyed pin misses them; one per entry
   spawned after the frame's install (gather8-auto-s6 26391).
 
+## Round 9g (fix-chain8: aside entities' warm caches)
+- `warm_cache::match_aside` (first frame): a pin no entity of ours holds moves to the aside entity
+  (id > `NetIds::ASIDE`) of the same prefab within 0.01 of the bytes' position, uid rewritten.
+  One-to-one only: 0 or several candidates, or two pins on one entity, install nothing (warned,
+  counted in server.log "warm caches aside"). `install_one` also runs at a pending entity's send.
+- Targeted 10 vs chain7: 15-16 matched per entry, 0 ambiguous; L1 302 → 0; first sends equal 14724 +
+  152 equal but ours' id, of 14971. Full A/B vs dd26b09f1 (251): verdicts equal, L1 5366 → 270
+  (170 better, 0 worse), orderdist 309280 → 309234.
+- 26391 was not a late spawn: like the other ~67 left, ours' pose differed from vanilla's cached one
+  by the first send (BaseEntity.pos), so ours' own invalidation dropped the cache (as intended).
+- The 29 unsent are entities ours lacks (junkyard trucks, pool seats, survey crater, collectables,
+  ptboat turret, an NPC's flashlight): fix-prewin-ents.
+
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above (round 9d).
-- Warm first sends of aside entities / late spawns: fix-chain8 (round 9f).
+- Unsaved pre-window entities ours lacks: fix-prewin-ents (round 9g).
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: the phase-path update frame; needs a gather-tap
   recapture (net-handover.md § Update-frame gap).
 
