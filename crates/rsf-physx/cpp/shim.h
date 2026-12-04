@@ -44,6 +44,7 @@ struct RsfShape {
     uint32_t layer;       // Unity layer (filter word0)
     uint64_t mesh_key;    // ≠ 0: shapes with the same key share one cooked mesh
     uint32_t ignores;     // ≠ 0: no contact with this ignore group (filter word1)
+    uint32_t trigger;     // ≠ 0: a trigger shape (isTrigger)
 };
 
 struct RsfBody {

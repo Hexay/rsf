@@ -19,6 +19,23 @@ bit for bit, and what does Unity add on top? Notes on Unity's native code are de
 - Codegen: no FMA/vfmadd in the vehicle code region (0x1e00000–0x1e30000); scalar SSE (mulss/addss), as our
   build (`-msse2 -mno-fma -ffp-contract=off`).
 
+### Query filter
+
+- The suspension raycasts go through a PxBatchQuery (createBatchQuery, scene vtable +0x270, at 0x15c41cd).
+  Its preFilterShader is 0x15bd0c0: the vehicle manager's constructor 0x15c3850 gets it from 0x15bcc00 and
+  stores it at +0xe8. There is no postFilter. Filter data offsets are bytes; hi16 is word2's upper half.
+- Rule order. eNONE if the query and object word3 lo16 are equal and not 0xffff (the car's own shapes). eNONE
+  if the object's hi16 has 0x4000. eNONE if either hi16 has 0x2000. Then the layer test (word0/word1 both ways,
+  with override bit 0x1000 and the 7-bit rank at hi16 >> 5). Then the IgnoreCollision pair set (word3 hi16).
+  Otherwise eBLOCK.
+- Object 0x4000 is the trigger flag. The only other reader is ControllerContactFilter::preFilter (0x15c0c90,
+  RTTI `PhysicsCommands::PhysX::ControllerContactFilter`), which drops 0x2000|0x4000, and CharacterControllers
+  ignore triggers. The sim shader never reads it; it uses PxFilterObjectIsTrigger. Unity's other queries
+  (e.g. BroadPhaseQueryFilterCallback 0x15b9090) test the shape's eTRIGGER_SHAPE flag against hitTriggers.
+- So wheels never hit triggers, and `Physics.queriesHitTriggers` (1 in globalgamemanagers) is not consulted.
+  Ours: query word2 ≠ 0 marks a trigger and `wheel_filter` skips it.
+- Not found: the code that writes 0x4000. The trigger reading comes from these readers, not from a writer.
+
 ## Rust side (CarPhysics)
 
 - CarPhysics sets every WheelCollider's forward and sideways friction to stiffness 0 and calls
