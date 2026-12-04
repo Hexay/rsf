@@ -4,7 +4,7 @@
 use std::sync::OnceLock;
 
 use super::PhysicsWorld;
-use crate::library::{ColliderLibrary, NestedEntity};
+use crate::library::{ColliderLibrary, NestedEntity, PairReport};
 use crate::math::Vec3;
 
 #[derive(Default)]
@@ -28,20 +28,19 @@ impl PhysicsWorld {
     }
 
     /// Releases the statics of every map-nested entity paired with one of the save's entities
-    /// `saved` (prefab, position); once per world. Returns the unpaired ones (placement prefab,
-    /// entity), kept.
-    pub fn release_map_entities(&self, library: &ColliderLibrary, saved: &[(u32, Vec3)]) -> Vec<(u32, NestedEntity)> {
+    /// `saved` (prefab, position); once per world.
+    pub fn release_map_entities(&self, library: &ColliderLibrary, saved: &[(u32, Vec3)]) -> PairReport {
         let nested: Vec<NestedEntity> = self.map_entities.nested.iter().map(|(_, n, _)| n.clone()).collect();
         let pairs = library.pair_saved(&nested, saved);
         let mut bits = vec![0u64; self.statics.len().div_ceil(64)];
-        let mut unpaired = Vec::new();
+        let mut report = PairReport::default();
         for ((placement, n, statics), pair) in self.map_entities.nested.iter().zip(pairs) {
-            match pair {
-                Some(_) => statics.iter().for_each(|&i| bits[i as usize / 64] |= 1 << (i % 64)),
-                None => unpaired.push((*placement, n.clone())),
+            if pair.is_some() {
+                statics.iter().for_each(|&i| bits[i as usize / 64] |= 1 << (i % 64));
             }
+            report.add(*placement, n, pair, saved);
         }
         let _ = self.map_entities.released.set(bits);
-        unpaired
+        report
     }
 }

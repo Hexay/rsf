@@ -42,7 +42,7 @@ pub use destroy::{DestroyKind, Destroyed, Destroyer, drop_indices, position_seed
 pub use door_groups::DoorGroups;
 pub use door_poses::{DoorPose, DoorState};
 pub use door_sweeps::{DoorSweep, DoorSweeps};
-pub use map_entities::{NestedEntity, PAIR_DISTANCE};
+pub use map_entities::{NestedEntity, PAIR_DISTANCE, Pair, PairReport};
 pub use names::read_stringpool;
 pub use part_bones::{BUSY_ROOT, CLOSED_ROOT, PartBones};
 pub use place::static_capsule_axis;

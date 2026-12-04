@@ -197,16 +197,15 @@ pub fn sync_entities(world: &mut World) {
     if let Some(saved) = saved {
         let nested: Vec<_> = c.map_entities.iter().map(|(_, n, _)| n.clone()).collect();
         let pairs = c.library.pair_saved(&nested, &saved);
-        let mut unpaired = Vec::new();
+        let mut report = rsf_physics::library::PairReport::default();
         // TODO(exact): ClearMapEntities kills in reverse FindObjectsByType order, taken as map order
         for ((placement, n, ids), pair) in c.map_entities.drain(..).zip(pairs).rev() {
-            match pair {
-                Some(_) => ids.into_iter().rev().for_each(|id| px.remove_static(id)),
-                None => unpaired.push((placement, n)),
+            if pair.is_some() {
+                ids.into_iter().rev().for_each(|id| px.remove_static(id));
             }
+            report.add(placement, &n, pair, &saved);
         }
-        unpaired.reverse();
-        crate::physics::map_entities::log_unpaired("physx", &unpaired);
+        crate::physics::map_entities::log_pairing("physx", &report, &saved);
     }
     for e in taken {
         if let Some(p) = c.entities.get_mut(&e) {
