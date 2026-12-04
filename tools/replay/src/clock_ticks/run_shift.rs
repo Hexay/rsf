@@ -10,9 +10,8 @@ use serde_json::Value;
 
 /// The f64 range that rounds to `v` as an f32 (round to nearest; ties count as in).
 fn rounds_to(v: f32) -> (f64, f64) {
-    let below = f32::from_bits(if v > 0.0 { v.to_bits() - 1 } else { v.to_bits() + 1 });
-    let above = f32::from_bits(if v > 0.0 { v.to_bits() + 1 } else { v.to_bits() - 1 });
-    let (v, below, above) = (f64::from(v), f64::from(below.min(above)), f64::from(below.max(above)));
+    let (below, above) = (f64::from(v.next_down()), f64::from(v.next_up()));
+    let v = f64::from(v);
     ((v + below) / 2.0, (v + above) / 2.0)
 }
 
@@ -32,7 +31,7 @@ pub fn fit(frames: &[u32], runs: &[[u32; 2]], seen: impl IntoIterator<Item = f32
     }
     at.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut bounds: BTreeMap<usize, (f64, f64)> = BTreeMap::new();
-    for v in seen {
+    for v in seen.into_iter().filter(|v| v.is_finite()) {
         let (lo, hi) = rounds_to(v);
         let k = at.partition_point(|a| a.0 < f64::from(v));
         let Some(&(t, run)) = [k.checked_sub(1), Some(k)].into_iter().flatten().filter_map(|j| at.get(j)).min_by(|a, b| (a.0 - f64::from(v)).abs().total_cmp(&(b.0 - f64::from(v)).abs())) else { continue };
@@ -90,6 +89,11 @@ mod tests {
             }
             assert_eq!(t as f32, v, "frame {k}");
         }
+    }
+
+    #[test]
+    fn a_zero_seen_time_fits_like_any_other() {
+        assert_eq!(fit(&[0x3b80_0000], &[[0, 0.0_f32.to_bits()]], [0.0]), vec![0.0]);
     }
 
     #[test]
