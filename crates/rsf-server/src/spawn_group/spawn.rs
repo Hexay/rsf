@@ -108,6 +108,22 @@ fn group_spawn(world: &mut World, i: usize, g: &Group, n: i32) {
     }
 }
 
+/// port: NPCSpawner.PostSpawnProcess
+/// `SetParent(attachToParent, worldPositionStays)` (JunkPileWaterSpawner's too). A HumanNPC's
+/// `AdditionalLosBlockingLayer` is its group's, read through `Instance` ([`super::members::los_blocking_layer`]).
+/// TODO(exact): `VirtualInfoZone` (Gen1 brains don't read npc::entity_zones) and the navigator's
+/// `Path` / `AStarGraph`; 26139947's spawners set no `Loadouts` and no `UseStatModifiers`.
+#[crate::probe::hit]
+fn post_spawn_process(world: &mut World, e: Entity, attach: Option<Entity>) {
+    attach_to_parent(world, e, attach);
+}
+
+fn attach_to_parent(world: &mut World, e: Entity, attach: Option<Entity>) {
+    if let Some(p) = attach.filter(|&p| world.get_entity(p).is_ok()) {
+        crate::children::parenting::set_parent(world, e, Some(p), 0, true, false);
+    }
+}
+
 /// One spawn of `group_spawn`'s loop from the point roll on; `id`: vanilla's recorded uid.
 pub(super) fn spawn_one(world: &mut World, i: usize, g: &Group, prefab: u32, id: Option<crate::entity::NetId>) -> Option<Entity> {
     let (anchor, attach) = {
@@ -120,9 +136,10 @@ pub(super) fn spawn_one(world: &mut World, i: usize, g: &Group, prefab: u32, id:
     if let Some(a) = anchor {
         super::anchored::parent(world, a, e, pos, rot);
     }
-    // NPCSpawner / JunkPileWaterSpawner.PostSpawnProcess: SetParent(attachToParent, worldPositionStays)
-    if let Some(p) = attach.filter(|&p| world.get_entity(p).is_ok()) {
-        crate::children::parenting::set_parent(world, e, Some(p), 0, true, false);
+    if g.type_name.ends_with("NPCSpawner") {
+        post_spawn_process(world, e, attach);
+    } else {
+        attach_to_parent(world, e, attach);
     }
     world.entity_mut(e).insert(super::members::Instance { group: i, point: p });
     let mut s = world.resource_mut::<SpawnGroups>();

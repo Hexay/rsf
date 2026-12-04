@@ -149,6 +149,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
                 world.extend(pre.iter().filter_map(|p| serde_json::to_value(p).ok()));
                 world.sort_by_key(|p| p["uid"].as_u64().unwrap_or(0));
             }
+            let moved = crate::tap_spawns::seen_at_mark(world, &saved, &all_clocks, g.origin());
+            if moved > 0 {
+                tracing::info!("tap spawns: {moved} seen unsaved Gen2 animals booted at their start-mark pose");
+            }
             crate::group_spawns::merge(world, cx.spawns, g.origin(), base, cx.names);
             multi_pins::bound_by_later_uids(world);
         }        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
@@ -183,6 +187,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet()?)));
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
+        ct.set("engine_times", serde_json::json!(crate::clock_ticks::engine_times(sent())));
         ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, g.origin())));
         ct.set("terrain_frames", serde_json::json!(crate::terrain_gate::frames(&all_clocks)));
         for k in ["draw_tags", "draw_tag_times"] {

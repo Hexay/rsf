@@ -99,6 +99,11 @@ pub fn truth_files() -> Vec<String> {
         "type": "DroppedItemContainer", "typeChain": ["DroppedItemContainer", "BaseCombatEntity",
         "BaseEntity"], "fields": {"ItemBasedDespawn": true}}));
     files[1] = Value::Array(e).to_string();
+    let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
+    comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": BACKPACK, "$rootScale": {"x": 1.0, "y": 1.0, "z": 1.0},
+        "bounds": {"center": {"x": 0.0, "y": 0.2569186, "z": 0.0}, "extents": {"x": 0.406, "y": 0.303942442, "z": 0.515}},
+        "components": [{"$type": "Rigidbody", "$path": "", "drag": "3f800000", "angularDrag": "40400000", "mass": "3f800000"}]}));
+    files[2] = comps.to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
     items.push(wearable(
         HELMET,
@@ -129,10 +134,21 @@ pub fn truth_files() -> Vec<String> {
 }
 
 pub fn content() -> Content {
+    let mut lib = rsf_physics::library::ColliderLibrary::default();
+    lib.insert_prefab(BACKPACK, vec![backpack_box()]);
+    let physics = crate::physics::Physics { library: std::sync::Arc::new(lib), ..crate::physics::Physics::empty() };
     Content {
         truth: crate::truth::parse(&truth_files()).unwrap(),
+        physics: Some(physics),
         ..Default::default()
     }
+}
+
+/// item_drop_backpack.prefab's root BoxCollider (baked library), which `drop_container::bag` reads.
+fn backpack_box() -> rsf_physics::library::Part {
+    use rsf_physics::library::{Part, PartShape};
+    let shape = PartShape::Box { center: rsf_physics::v3(0.0, 0.125, 0.0), size: rsf_physics::v3(0.5, 0.25, 0.6) };
+    Part { layer: 9, exclude_layers: 0, chain: Vec::new(), shape }
 }
 
 /// Two joined, awake players holding their rocks past the deploy cooldown; B stands 1 m east of A.
