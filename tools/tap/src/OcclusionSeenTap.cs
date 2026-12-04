@@ -13,9 +13,12 @@ namespace Rsf.Tap
     /// </summary>
     internal static class OcclusionSeenTap
     {
+        private static readonly bool On = Environment.GetEnvironmentVariable("RSF_TAP_OCCLSEEN") == "1";
+
+        /// RSF_TAP_OCCLSEEN=1 only, until a det A/B clears it for the default capture.
         public static void Mark()
         {
-            if (!RandTap.OnMain) return;
+            if (!On || !RandTap.OnMain) return;
             foreach (var p in BasePlayer.activePlayerList) Write(p);
             foreach (var p in BasePlayer.sleepingPlayerList) Write(p);
         }
