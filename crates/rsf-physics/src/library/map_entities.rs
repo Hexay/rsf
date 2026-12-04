@@ -14,12 +14,13 @@ use crate::math::{Quat, Vec3};
 /// How far a saved entity may sit from its nested entity's detached GameObject.
 pub const PAIR_DISTANCE: f32 = 0.01;
 
-/// One map-nested entity: its detached GameObject's world position and its solid parts' indices in
-/// the placement's prefab, in part order.
+/// One map-nested entity: its detached GameObject's world position, its solid parts' and trigger
+/// parts' indices in the placement's prefab (`prefab`, `triggers` order).
 #[derive(Debug, Clone)]
 pub struct NestedEntity {
     pub position: Vec3,
     pub parts: Vec<u32>,
+    pub triggers: Vec<u32>,
 }
 
 /// A nested entity's saved counterpart; `same_parts` false: the only one at its position, its
@@ -66,7 +67,12 @@ impl ColliderLibrary {
             let chain = &part.chain[..usize::from(level)];
             match out.iter_mut().find(|(c, _)| *c == chain) {
                 Some((_, n)) => n.parts.push(i as u32),
-                None => out.push((chain, NestedEntity { position: at.position, parts: vec![i as u32] })),
+                None => out.push((chain, NestedEntity { position: at.position, parts: vec![i as u32], triggers: Vec::new() })),
+            }
+        }
+        for (k, t) in self.triggers(id).iter().enumerate() {
+            if let Some((_, n)) = out.iter_mut().find(|(c, _)| t.chain.starts_with(c)) {
+                n.triggers.push(k as u32);
             }
         }
         out.into_iter().map(|(_, n)| n).collect()

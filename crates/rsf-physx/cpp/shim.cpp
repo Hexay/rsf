@@ -139,7 +139,11 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
     shape->setContactOffset(s.contact_offset);
     shape->setRestOffset(s.rest_offset);
     shape->setSimulationFilterData(PxFilterData(s.layer, s.ignores, 0, 0));
-    shape->setQueryFilterData(PxFilterData(s.layer, 0, 0, 0));
+    shape->setQueryFilterData(PxFilterData(s.layer, 0, s.trigger, 0));
+    if (s.trigger) {
+        shape->setFlag(PxShapeFlag::eSIMULATION_SHAPE, false);
+        shape->setFlag(PxShapeFlag::eTRIGGER_SHAPE, true);
+    }
     return shape;
 }
 
