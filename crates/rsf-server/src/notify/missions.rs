@@ -206,8 +206,14 @@ fn answered_at_once(world: &World, player: Entity, started: f32) -> bool {
     ) else {
         return false;
     };
-    let from = f64::from(started) - (f64::from(crate::sim::realtime(world)) - clock);
+    let from = pins_clock_at(world, clock, started);
     pins.notify.mission_at_once_of(p.userid).iter().any(|&t| t >= from && t <= from + QUEUE_REACH)
+}
+
+/// The pins' clock (now `clock`) when realtime read `real`: through `Time.time`, which the pins'
+/// clock keeps pace with (realtime runs ahead through vanilla's stalls, `sim::real_time`).
+fn pins_clock_at(world: &World, clock: f64, real: f32) -> f64 {
+    clock - f64::from(crate::determinism::start::time(world) - crate::sim::time_at_real(world, real))
 }
 
 /// In a replay: when vanilla's queue finished — its first recorded send to a waiter within
@@ -216,15 +222,15 @@ fn answered_at_once(world: &World, player: Entity, started: f32) -> bool {
 fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<f32> {
     let clock = crate::populate::pinned::clock(world)?;
     let pins = world.get_resource::<SpawnPins>()?;
-    let offset = f64::from(crate::sim::realtime(world)) - clock;
-    let from = f64::from(started) - offset;
+    let from = pins_clock_at(world, clock, started);
+    let now = crate::determinism::start::time(world);
     waiters
         .iter()
         .filter_map(|&p| world.get::<Player>(p))
         .flat_map(|p| pins.notify.mission_sends_of(p.userid).iter().copied())
         .filter(|&t| t >= from && t <= from + QUEUE_REACH)
         .min_by(f64::total_cmp)
-        .map(|t| (t + offset) as f32 - 0.002)
+        .map(|t| crate::sim::real_time(world, now + (t - clock) as f32) - 0.002)
 }
 
 /// port: BasePlayer.Server_SendValidMissionStates
