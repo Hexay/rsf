@@ -33,6 +33,18 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   `IgnoreCollision`; `gib::IgnoresGibs`, filter word1 = the ignored group): without it two heli
   gibs rest on fireballs that vanilla's fall through (heli main 2072/2366, fix-events34).
 
+- a thrown `TimedExplosive` (`Kind::Thrown`, `thrown`): explosives.json's Rigidbody (mass, drags,
+  ContinuousDynamic, `m_Constraints` as lock flags: the survey charge's frozen rotation) over the
+  prefab's library colliders, launched at `DoThrowImpl`; `SetMotionEnabled(false)` (`DoStick`, a
+  contact explosion) takes it out of the scene, `UnStick` puts a fresh one in at rest without
+  constraints. Its shapes report touches (filter word2 bit 0, statics included,
+  `rsf_physx::reports`): each calls `TimedExplosive.OnCollision` with the hit entity
+  (`entity_actors::owner`), the first contact point and PhysX's normal turned out of the other
+  shape. `flight::tick` sends its pose as `NetworkPositionTick` does; `Client_BodyVelocity`
+  carries PhysX's velocities. A replay's `thrown_bodies` pins are only a reference: `physx-rest
+  … vanilla thrown` at its sleep. Open: interpolation, a hit car or body's collider, two fixed
+  steps in one frame (TODO(exact) in `physx/thrown.rs`).
+
 A body sphere-simulated in PhysX mode (`ItemBody`: crates) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
 
