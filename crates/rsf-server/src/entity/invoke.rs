@@ -114,6 +114,12 @@ impl Invoke {
         matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate)
     }
 
+    /// Due only on vanilla's frames ([`crate::clocks::grid::invoke_frame_reached`]), not on a free step
+    /// between them. TODO: every InvokeHandler kind, with the late-slot migration (out/clocks/earlyinv.txt).
+    pub fn on_vanilla_frame(self) -> bool {
+        matches!(self, Self::EnvSyncUpdateNetwork)
+    }
+
     /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
     /// frame's Update work, as vanilla's are; the rest still run early in the frame.
     pub fn late(self) -> bool {
@@ -215,6 +221,9 @@ pub fn take_due(world: &mut World, late: bool) -> Vec<(u64, f32, Entity, Invoke)
         q.iter(world).filter(|(_, _, inv)| inv.1.0[late as usize] <= now).map(|(e, net, _)| (e, net.id.0)).collect()
     });
     for (e, id) in maybe {
+        let held: Vec<f32> = world.get::<Invokes>(e).map_or(Vec::new(), |inv| {
+            inv.0.iter().filter(|&&(at, kind)| kind.on_vanilla_frame() && at <= now && !crate::clocks::grid::invoke_frame_reached(world, at)).map(|&(at, _)| at).collect()
+        });
         let Some(mut inv) = world.get_mut::<Invokes>(e) else { continue };
         if inv.0.iter().all(|&(at, kind)| at > now || kind.late() != late) {
             inv.bypass_change_detection().refresh();
@@ -222,7 +231,7 @@ pub fn take_due(world: &mut World, late: bool) -> Vec<(u64, f32, Entity, Invoke)
         }
         let mut fired = Vec::new();
         inv.0.retain(|&(at, kind)| {
-            let fire = at <= now && kind.late() == late;
+            let fire = at <= now && kind.late() == late && !(kind.on_vanilla_frame() && held.contains(&at));
             if fire {
                 due.push((id, at, e, kind));
                 fired.push((kind, at));

@@ -163,6 +163,20 @@ pub fn reached(world: &World, time: f32) -> Option<bool> {
     Some((now + REACH).as_secs_f64() >= g.shift + f64::from(time))
 }
 
+/// Whether an invoke due at `due` (`Time.time`) runs this step: InvokeHandler tests `Time.time >= due` on
+/// vanilla's frames only, so on the grid it waits for the step reaching the first frame whose f32
+/// `Time.time` is at or past `due`; a free step between vanilla frames is too early. "Reaching" is
+/// admission's test (`puppet::frame_started`), so a frame's pinned updates run before its late invokes.
+/// Without a grid, or with no recorded frame before `due` (the window's opening), any step at or past `due`.
+pub fn invoke_frame_reached(world: &World, due: f32) -> bool {
+    let Some(g) = world.get_resource::<FrameGrid>() else { return true };
+    let k = g.at.partition_point(|a| ((a.as_secs_f64() - g.shift) as f32) < due);
+    match (k, g.at.get(k)) {
+        (1.., Some(&f)) => crate::animal::puppet::frame_started(world, f),
+        _ => true,
+    }
+}
+
 /// Whether a step at `now` is a split inside the stepping grid (a joining member's handshake,
 /// replay `multi_drive::next_step`): no vanilla frame (`Sim::step` runs only the handshake).
 pub fn split(world: &World, now: Duration) -> bool {
