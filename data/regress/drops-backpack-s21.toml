@@ -21,8 +21,8 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 65
-max_unmapped = 6
+max_differ = 66
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 693
@@ -337,6 +337,7 @@ causes = [
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_takeclone missing rpc signalfromserverex @ corn.entity: -",
     "rpc rpc_takelock missing rpc signalfromserverex @ lock.key: player hurt: # type # health #.# [player #]",
+    "rpc rpc_updatesplinedistance missing destroy chicken.corpse @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
     "rpc server_cancelinvitation missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_openammo missing update @ catapult.entity: -",
@@ -365,4 +366,5 @@ accepted = [
     "parented mount pin: the PT boat seat rider is placed through the seat frame, not at the map origin; vanilla 50cal destroy churn master matched by accident — let through: cause back: ConsoleCommand missing destroy 50cal.left.entity @ -: DismountPlayer: invalid dismount point, killing the player; cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: DismountPlayer: invalid dismount point, killing the player; cause back: rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 797>793",
     "PopulateLoot spans in windows (37b7b4e5a): same 8 wrong containers, rolled from different calls (trash-pile contents) — let through: state≠ 714>685",
+    "differ 66 (was 65), unmapped 0 (was 6); pool seats map, exposing vanilla's 2 chicken-corpse destroys ours doesn't do; owner fix-snapqueue [fix-prewin-ents] — let through: differ 66>65",
 ]

@@ -197,6 +197,10 @@ pub struct ClockPins {
     /// Each `frames` run as [its first index in `frames`, its first frame's `Time.time` bits].
     #[serde(default)]
     pub frame_runs: Vec<[u32; 2]>,
+    /// Per `frame_runs` entry, seconds added to its first frame's `Time.time`: vanilla's clock under
+    /// that f32 (replay `clock_ticks::run_shift`). Absent (older pins): 0.
+    #[serde(default)]
+    pub frame_run_shift: Vec<f64>,
     /// Vanilla's `Time.time` at the pins' clock origin: frames run on the pins' clock, as packets.
     #[serde(default)]
     pub frame_origin: Option<f64>,

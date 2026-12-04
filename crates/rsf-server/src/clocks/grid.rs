@@ -15,14 +15,14 @@ use crate::gather::pins::SpawnPins;
 /// stamps; vanilla's shortest frames are ~3.9 ms).
 pub const REACH: Duration = Duration::from_micros(500);
 
-/// Each recorded frame as (its `Time.time`, its `deltaTime`): a run's first frame at its `tt`,
-/// each later one the previous plus its own dt.
+/// Each recorded frame as (its `Time.time`, its `deltaTime`): a run's first frame at its `tt` plus
+/// its `frame_run_shift`, each later one the previous plus its own dt.
 pub fn recorded(c: &ClockPins) -> Vec<(f64, f32)> {
     let dts: Vec<f32> = c.frames.iter().map(|&d| f32::from_bits(d)).collect();
     let mut out = Vec::with_capacity(dts.len());
     for (i, &[at, tt]) in c.frame_runs.iter().enumerate() {
         let end = c.frame_runs.get(i + 1).map_or(dts.len(), |r| r[0] as usize).min(dts.len());
-        let mut t = f64::from(f32::from_bits(tt));
+        let mut t = f64::from(f32::from_bits(tt)) + c.frame_run_shift.get(i).copied().unwrap_or(0.0);
         for (k, &dt) in dts.iter().enumerate().take(end).skip(at as usize) {
             if k > at as usize {
                 t += f64::from(dt);

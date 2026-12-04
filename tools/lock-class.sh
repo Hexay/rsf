@@ -65,8 +65,8 @@ lane2_cmd() {
   return 0
 }
 
-# command_entries <cmd…>: the entries a gate command replays, from ab-bytes.sh, det-twice.sh and
-# `replay regress run|pin` command lines (after nice/env prefixes); empty when unknown.
+# command_entries <cmd…>: the entries a gate command replays, from ab-bytes.sh, det-twice.sh, `replay regress
+# run|pin`, `task regress --`, `botfarm repro` and `task repro:*` command lines (after nice/env prefixes); empty when unknown.
 command_entries() {
   local c x n=0 skip=
   bare "$@"
@@ -83,12 +83,18 @@ command_entries() {
         case $x in --seed) return ;; --out | --trial-truth) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
       done
       [ "$n" -gt 2 ] && echo $((n - 2)) ;;
+    # a repro capture replays its one window
+    */botfarm | botfarm) [ "${c[1]:-}" = repro ] && echo 1 ;;
     *replay*)
       case ${c[1]:-}/${c[2]:-} in
         regress/run) regress_names "${c[@]:3}" ;;
         regress/pin) echo 1 ;;
       esac ;;
-    task) [ "${c[1]:-}/${c[2]:-}" = regress/-- ] && regress_names "${c[@]:3}" ;;
+    task)
+      case ${c[1]:-} in
+        regress) [ "${c[2]:-}" = -- ] && regress_names "${c[@]:3}" ;;
+        repro:*) echo 1 ;;
+      esac ;;
   esac
 }
 
