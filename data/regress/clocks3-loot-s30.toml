@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f91c7d2906e4101817aabc5556a8a6079b042f7c3a4f058ecc7579a632710ba4"
 
 [expect]
-max_differ = 51
+max_differ = 50
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -97,6 +97,7 @@ absent = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc clientongamestarted @ -: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "ConsoleCommand extra spawn spear_wooden.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -107,7 +108,6 @@ causes = [
     "ConsoleCommand extra rpc forceresetrotation @ -: SeatClippedWorld: seat clipping [vehicle #v#]",
     "ConsoleCommand extra rpc snowmobileupdate @ -: SeatClippedWorld: seat clipping [vehicle #v#]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-    "ConsoleCommand extra spawn spear_wooden.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
