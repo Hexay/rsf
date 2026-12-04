@@ -15,6 +15,10 @@
   Item rest medians: attacked-fireball 0.318→0.321, dropmove 0.563→0.496, clocks5 0.0209→0.0212, rest same.
   Script: scratchpad thrown/pxrest.py `<abdir> <entries>`.
 
+- Default full A/B (A = 4be8a32e7, B = 43e3c2f9a, out/thrown/ab-full2): 252 entries, 24 DIFF, every one only
+  det-spawns `site` weapons/thrown.rs:291→293 (use_item_amount's kill, shifted by create's two new lines);
+  ours.jsonl, saves, randlog, probes same, statediff 0.
+
 ## Open (TODO(exact) in physx/thrown.rs, kinds.rs)
 - Constraints → lock flags (`constraints >> 1`) not read natively in UnityPlayer.so. Vtable offsets of
   PxRigidDynamic (setRigidDynamicLockFlags 0x238) don't match calls near the Rigidbody handlers
