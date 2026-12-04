@@ -1,8 +1,15 @@
 //! Unsaved world pins no population of ours places, placed as vanilla's first snapshot of them:
 //! entities alive when the window opened that its save left out (deep sea portals, door
-//! barricades, sharks, snakes), and the parented descendants of unsaved pins (a dive site's crates and
-//! buoy). They stand in for spawns before the window (`DeepSeaManager.SpawnEntrancePortals`,
-//! spawn groups); none is saved, as vanilla's were not.
+//! barricades, sharks, snakes, survey craters, pool table seats, collectables), and the
+//! parented descendants of unsaved pins (a dive site's crates and buoy). They stand in for spawns
+//! before the window (`DeepSeaManager.SpawnEntrancePortals`, spawn groups, players' RPCs); none is
+//! saved, as vanilla's were not.
+//!
+//! An explicit list, not every unsaved snapshot pin: the general rule (tried, fix-prewin-ents
+//! 937c83ea7) made 20 of 21 targeted entries' send counts worse and 8 FAIL.
+//! TODO(exact): junkyard_1's ShredableSpawner trucks (shreddable_pickuptruck, unsaved, rolled at
+//! vanilla's boot) are left out: placed from their snapshot they broke vehicles2-ramleave's ram
+//! and parent-balloon (the Restored stand-in's collider/pose is suspect).
 
 use bevy_ecs::prelude::*;
 
@@ -11,8 +18,9 @@ use crate::gather::pins::{ChildPin, WorldPin};
 use crate::truth::Prefabs;
 
 /// Types placed from their snapshot when no population has them. Not the map markers: ours
-/// spawns its own.
-const ROOTS: &[&str] = &["DeepSeaPortal", "Barricade", "SimpleShark", "SnakeHazard"];
+/// spawns its own. A pool table's seat is a player's (`Pooltable.MountPlayerAtTable`), left from
+/// before the window.
+const ROOTS: &[&str] = &["DeepSeaPortal", "Barricade", "SimpleShark", "SnakeHazard", "SurveyCrater", "PooltableMountable", "CollectibleEntity"];
 /// Placed pins whose recorded children are placed too: their spawn groups' (ours spawns none).
 const HOSTS: &[&str] = &["DiveSite"];
 
@@ -32,13 +40,16 @@ pub fn seeds(world: &World, type_name: &str) -> bool {
     pins.world.iter().any(|p| is_root(world, p) && is_a(world, p.prefab, &[type_name]))
 }
 
-/// Places root pin `p` from its snapshot; false when it is undecodable.
+/// Places root pin `p` from its snapshot, under its parent when the snapshot names a loaded one
+/// (a pool table's seat); false when it is undecodable.
 pub(super) fn place_root(world: &mut World, p: &WorldPin) -> bool {
     let Some(msg) = crate::npc::decode(&p.snapshot) else {
         tracing::warn!("pins: live {} snapshot undecodable", p.uid);
         return false;
     };
-    let e = crate::entity::snapshot_spawn::spawn(world, p.uid, p.prefab, msg, None, true);
+    let parent = msg.parent.as_deref().map(|i| NetId(i.uid.0)).filter(|id| id.0 != 0);
+    let parent = parent.and_then(|id| world.resource::<NetIndex>().0.get(&id).copied());
+    let e = crate::entity::snapshot_spawn::spawn(world, p.uid, p.prefab, msg, parent, true);
     crate::deep_sea_portals::adopt(world, e);
     true
 }
