@@ -161,8 +161,10 @@ fn invoke_body(world: &mut World, e: Entity, state: usize, action: &'static str)
                 let (parts, left) = tick::give_back(world, &mut ai, &mut layers, h);
                 brain.parts = Some(Excl(parts));
                 world.entity_mut(e).insert(brain);
-                predator_tick::land(world, e, w);
-                tick::land(world, e, left, false);
+                super::with_ai(world, &mut ai, |world| {
+                    predator_tick::land(world, e, w);
+                    tick::land(world, e, left, false);
+                });
             }
             (parts, _, _) => {
                 if parts.is_some() {
