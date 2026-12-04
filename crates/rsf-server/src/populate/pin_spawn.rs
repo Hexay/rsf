@@ -21,7 +21,7 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
     let w = Env {
         phys: &phys,
         layers: &s.layers,
-        brains: None,
+        live: None,
     };
     let mut placed = 0;
     for p in pins {

@@ -383,6 +383,15 @@ pub(crate) fn with_parts<R>(world: &mut World, e: Entity, f: impl FnOnce(&World,
     Some(r)
 }
 
+/// `f` with a lent-out `ai` back in the world: a brain's hit lands while it holds `ai` (a tick's
+/// bite, an invoke's `DoDamage`), and the target brain's `on_hurt` needs it to react.
+pub(super) fn with_ai<R>(world: &mut World, ai: &mut Ai, f: impl FnOnce(&mut World) -> R) -> R {
+    world.insert_resource(std::mem::take(ai));
+    let r = f(world);
+    *ai = world.remove_resource::<Ai>().unwrap_or_default();
+    r
+}
+
 /// The vanilla time of the last brain pass; while a pass holds `Ai`, its managers (hazards.rs).
 #[derive(Resource)]
 struct Pass {

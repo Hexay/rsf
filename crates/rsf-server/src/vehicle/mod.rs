@@ -156,6 +156,8 @@ pub struct Vehicle {
     /// A boat's `lastDriftCheckStatus` once a check set one (`shore_drift`); kept here so the
     /// first check inserts no component (an archetype move reorders queries).
     pub drift_status: Option<String>,
+    /// A boat's `shoreDriftTimer` as the invoke clock's time it read 0 (`shore_drift`), here for the same reason.
+    pub shore_drift_zero: f32,
     /// A `VehicleModuleStorage`'s `lastExplosionSpawned`: the Time.time it was zeroed at
     /// (`crude_explosion`), here for the same reason.
     pub last_explosion_spawned: f32,
@@ -189,12 +191,12 @@ pub fn server_init(world: &mut World, e: Entity) {
     engine::rockets::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let rowboat = info.is("MotorRowboat");
-    let fresh_boat = info.is("BaseBoat") && world.get::<crate::entity::saved::Restored>(e).is_none();
+    let boat = info.is("BaseBoat");
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new() });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new() });
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }
@@ -202,7 +204,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             engine::horse::server_init(world, e);
         }
     }
-    if fresh_boat {
+    if boat {
         shore_drift::server_init(world, e);
     }
     if rowboat {

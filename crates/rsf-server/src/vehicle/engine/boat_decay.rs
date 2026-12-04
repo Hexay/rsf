@@ -21,7 +21,7 @@ fn rowboat(world: &World, e: Entity) -> Option<&Vehicle> {
 /// `determinism::start`'s table.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World) {
-    crate::rand::unpinned_range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
+    crate::rand::range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
 }
 
 /// port: MotorRowboat.BoatDecay — none while `IsDying` (Broken), else `WaterVehicleDecay(this, 60,

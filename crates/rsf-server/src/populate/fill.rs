@@ -84,8 +84,7 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
     let phys = world.borrow().resource::<Physics>().clone();
     let players = world.borrow().resource::<crate::entity::groups::SubscriberIndex>().0.len() as u32;
     let layers = s.layers.clone();
-    let brains = |pos, radius| super::env::brains_in_sphere(&mut world.borrow_mut(), pos, radius);
-    let w = Env { phys: &phys, layers: &layers, brains: Some(&brains) };
+    let w = Env { phys: &phys, layers: &layers, live: Some(world) };
     let settings = s.handler.settings.clone();
     let convars = SpawnConvars::default();
     let mut ctx = SpawnContext { world: &w, rng, handler: &settings, convars: &convars, players };

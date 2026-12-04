@@ -117,16 +117,15 @@ pub fn invoke_repeating(world: &mut World, e: Entity, kind: Invoke, delay: f32, 
 }
 
 /// An [`invoke_repeating`] kind's next run, from its run: ours' clock only (the handler repeats).
+/// On the fired due's phase, as `InvokeHandlerBase.DoTick`'s `time + repeat - (time - due) % repeat`.
 pub fn rearm(world: &mut World, e: Entity, kind: Invoke, repeat: f32) {
-    if method(kind).filter(|_| world.contains_resource::<InvokeHandler>()).is_none() {
-        invoke::schedule(world, e, kind, repeat);
+    if method(kind).filter(|_| world.contains_resource::<InvokeHandler>()).is_some() {
+        return;
     }
-}
-
-/// [`rearm`] on the run's phase: `InvokeHandlerBase.DoTick`'s `time + repeat - (time - due) % repeat`.
-pub fn rearm_from(world: &mut World, e: Entity, kind: Invoke, repeat: f32, due: f32) {
-    let late = world.resource::<crate::sim::SimTime>().seconds() - due;
-    rearm(world, e, kind, repeat - late % repeat);
+    let late = invoke::fired_at(world, e, kind).map_or(0.0, |due| world.resource::<crate::sim::SimTime>().seconds() - due);
+    // repeat 0 runs every frame (vanilla's `% 0` is NaN, which never holds a due back)
+    let delay = if repeat > 0.0 { repeat - late % repeat } else { repeat };
+    invoke::schedule(world, e, kind, delay);
 }
 
 /// `CancelInvoke(kind)` on the running clock.
