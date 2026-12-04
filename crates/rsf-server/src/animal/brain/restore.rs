@@ -9,7 +9,7 @@
 //! vanilla's recorded frames up to the save (the `frames` clock); without them it jumps to the
 //! saved pose and re-paths. Unrecorded animals start fresh. docs/server/AI.md § Trace and mid-life restore.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::tick::Frame;
@@ -113,7 +113,7 @@ pub fn install(world: &mut World) {
     let mut p = Pending::default();
     for (k, q) in &c.gen2_state {
         let Ok(id) = k.parse::<u64>() else { continue };
-        let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)) else {
+        let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)).map(|l| start_rewrite(q, l)) else {
             if let Some(first) = q.iter().find(|t| t.tt.is_some() && t.state.as_deref() != Some("Dead")) {
                 // the mark's rewrite of this entry carries its sense and FSM clocks (ai9-bears 26185)
                 // TODO(exact): those are the mark's; a sense tick between the entry and the mark is skipped
@@ -189,7 +189,7 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
     fsm.set_state(h, id, (), None);
     h.forced = None;
     h.parts.entry_pins = e.later.clone();
-    pin_roam_destination(h, rec, name, entered);
+    pin_destination(h, rec, name, entered);
     h.now = now;
     let clocked = clock(fsm, e, entered);
     if let Some((hist, ticks)) = &clocked {
@@ -201,6 +201,27 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
         c.mind.last_interest = f32::from_bits(b);
     }
     walk(h, e, saved);
+    mark_pose(h, rec);
+}
+
+/// Entry `last`'s rewrite at the window's start mark, when the capture has one: its sense and FSM
+/// clocks and pose are the window's (the last rewrite of an entry still current is the end mark's).
+fn start_rewrite<'a>(q: &'a VecDeque<Tick>, last: &'a Tick) -> &'a Tick {
+    q.iter().find(|t| t.start && t.tt == last.tt && t.state == last.state).unwrap_or(last)
+}
+
+/// The start mark's pose (where vanilla's stood as the window opened) over the seeded or walked
+/// one: an entry's row has the pose at the entry, not at the save.
+fn mark_pose(h: &mut Host, rec: &Tick) {
+    let (true, Some(p), Some(r)) = (rec.start, rec.mark_pos, rec.mark_rot) else { return };
+    let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) else { return };
+    let p = bits(p);
+    if !rsf_ai::math::approx_eq(a.position, p) {
+        a.relocate(nav, p, h.now as f32);
+    }
+    let e = bits(r);
+    let q = crate::math::unity::euler(rsf_physics::v3(e[0], e[1], e[2]));
+    a.rotation = [q.x, q.y, q.z, q.w];
 }
 
 /// A restored montage loop (Idle, Sleep) less the `OnStateUpdate` dts vanilla ran between the entry
@@ -247,18 +268,25 @@ pub(super) fn enter_predator(fsm: &mut Fsm<super::predator::Predator>, p: &mut s
     fsm.set_state(p, id, Default::default(), None);
     p.host.forced = None;
     p.host.parts.entry_pins = e.later.clone();
-    pin_roam_destination(&mut p.host, rec, name, entered);
+    pin_destination(&mut p.host, rec, name, entered);
     p.host.now = now;
     step_clip(&mut p.host, e);
     clock(fsm, e, entered);
     super::restore_ticks::apply_mark_clock(fsm, rec);
     walk(&mut p.host, e, saved);
+    mark_pose(&mut p.host, rec);
 }
 
-/// A Roam entry recorded without `home` (captures before HerdTap's) re-paths to vanilla's
-/// recorded destination: ours' pick lacks the away-from-home scoring.
-fn pin_roam_destination(h: &mut Host, rec: &Tick,name: &str, entered: f64) {
-    if let (None, Some(t), "Roam", Some(a), Some(nav)) = (rec.home, rec.target, name, &mut h.parts.agent, &h.nav)
+/// An entry re-paths to vanilla's recorded destination where ours' pick can't match it: a Roam
+/// recorded without `home` (captures before HerdTap's: ours lacks the away-from-home scoring), a
+/// Flee (its threat's pose at the entry, before the window, is unknown to ours).
+fn pin_destination(h: &mut Host, rec: &Tick,name: &str, entered: f64) {
+    let pinned = match name {
+        "Roam" => rec.home.is_none(),
+        "Flee" => true,
+        _ => false,
+    };
+    if let (true, Some(t), Some(a), Some(nav)) = (pinned, rec.target, &mut h.parts.agent, &h.nav)
         && a.following
         && !rsf_ai::math::approx_eq(a.destination(), bits(t))
     {
