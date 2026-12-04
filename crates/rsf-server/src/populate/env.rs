@@ -1,19 +1,53 @@
 //! The physics world and heightmap as the spawn populations see them (`spawn::SpawnWorld`).
 
+use std::cell::RefCell;
+
 use bevy_ecs::prelude::*;
 
 use crate::entity::Transform;
 use crate::entity::spawn::Spawnable;
 use crate::math::Vec3;
 use crate::physics::Physics;
-use crate::spawn::SpawnWorld;
+use crate::spawn::{Quat, SpawnWorld};
+use crate::truth::spawn_points::SpawnPoint;
 use crate::world::layers::TerrainLayers;
 
 pub struct Env<'a> {
     pub phys: &'a Physics,
     pub layers: &'a TerrainLayers,
-    /// The live world's [`brains_in_sphere`] (`None`: no brains).
-    pub brains: Option<&'a dyn Fn(Vec3, f32) -> Vec<Option<u32>>>,
+    /// The live world (`None`: no brains, no spawn point available).
+    pub live: Option<&'a dyn Live>,
+}
+
+/// What a fill reads off the live world, between its spawns.
+pub trait Live {
+    fn brains_in_sphere(&self, pos: Vec3, radius: f32) -> Vec<Option<u32>>;
+    fn spawn_point_available(&self, p: &SpawnPoint, prefab: u32, handler_mask: u32) -> bool;
+    fn drop_to_ground(&self, pos: &mut Vec3, rot: &mut Quat);
+}
+
+impl Live for RefCell<&mut World> {
+    fn brains_in_sphere(&self, pos: Vec3, radius: f32) -> Vec<Option<u32>> {
+        brains_in_sphere(&mut self.borrow_mut(), pos, radius)
+    }
+
+    fn spawn_point_available(&self, p: &SpawnPoint, prefab: u32, handler_mask: u32) -> bool {
+        space_checking_available(&self.borrow(), p, prefab, handler_mask)
+    }
+
+    fn drop_to_ground(&self, pos: &mut Vec3, rot: &mut Quat) {
+        crate::spawn_group::spawn::drop_to_ground(&self.borrow(), pos, rot);
+    }
+}
+
+/// port: SpaceCheckingSpawnPoint.IsAvailableTo — the prefab's bounds, scaled, clear at the point's
+/// pose. TODO(exact): `spawningActive` (a population's points are no spawn group's).
+#[crate::probe::hit]
+fn space_checking_available(world: &World, p: &SpawnPoint, prefab: u32, handler_mask: u32) -> bool {
+    let Some((custom, mask, scale)) = p.bounds_check else { return true };
+    let rot = Quat { x: p.rotation.x, y: p.rotation.y, z: p.rotation.z, w: p.rotation.w };
+    let mask = if custom { mask } else { handler_mask as i32 };
+    scale == 0.0 || crate::spawn_group::spawn::bounds_free(world, prefab, p.position.into(), rot, scale, mask)
 }
 
 /// `GetBrainsInSphere<BaseNPC2>`: every `BaseNPC2` whose position is within `radius` of `pos`,
@@ -32,7 +66,17 @@ pub fn brains_in_sphere(world: &mut World, pos: Vec3, radius: f32) -> Vec<Option
 
 impl SpawnWorld for Env<'_> {
     fn brains_in_sphere(&self, pos: Vec3, radius: f32) -> Vec<Option<u32>> {
-        self.brains.map_or_else(Vec::new, |f| f(pos, radius))
+        self.live.map_or_else(Vec::new, |l| l.brains_in_sphere(pos, radius))
+    }
+
+    fn spawn_point_available(&self, p: &SpawnPoint, prefab: u32, handler_mask: u32) -> bool {
+        self.live.is_some_and(|l| l.spawn_point_available(p, prefab, handler_mask))
+    }
+
+    fn drop_to_ground(&self, pos: &mut Vec3, rot: &mut Quat) {
+        if let Some(l) = self.live {
+            l.drop_to_ground(pos, rot);
+        }
     }
 
     fn layers(&self) -> &TerrainLayers {
