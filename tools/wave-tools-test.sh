@@ -443,7 +443,7 @@ reporters() { local p n=0; for p in /proc/[0-9]*; do case $(readlink "$p/cwd" 2>
   [ "$(tr '\0' ' ' <"$p/cmdline" 2>/dev/null)" = "sleep 3600 " ] && n=$((n + 1)) ;; esac; done; [ $n = 0 ]; }
 gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do "$@" && return 0; sleep 0.2; done; return 1; }
 check "locked.sh: no reporter sleep outlives its call (an orphan keeps the cwd)" 0 gone reporters
-held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
+held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_CLASS=full LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 # thin: 2 slots (rsf_server thin rustcs, tools/rustc-wrap.sh); a third waits, and thin under heavy is refused
@@ -492,7 +492,7 @@ rm -rf "${RSF_CARGO_CACHE:?}"; mkdir -p "$RSF_CARGO_CACHE"
 old() { mkdir -p "$DF_MARK" && touch -d '2 days ago' "$DF_MARK"; }
 dg() { # dg <free> <after> <lock|guard threshold> → locked.sh <lock> true, or disk-guard.sh <threshold>
   local f=$1 a=$2 w=$3; shift 3
-  case $w in [0-9]*) set -- tools/disk-guard.sh "$w" ;; *) set -- env LOCK_REPORT_S=3600 tools/locked.sh "$w" true ;; esac
+  case $w in [0-9]*) set -- tools/disk-guard.sh "$w" ;; *) set -- env LOCK_CLASS=full LOCK_REPORT_S=3600 tools/locked.sh "$w" true ;; esac
   (cd "$m" && PATH=$fb:$PATH DF_FREE=$f DF_AFTER=$a "$@")
 }
 old; check "disk guard: 50G free, gate runs, nothing pruned" 0 dg 50 50 gate
@@ -523,6 +523,8 @@ kill "$hp" 2>/dev/null
 DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
+# a syntax error ends a sourced file early with no FAIL line (gate-class-test.sh, 2026-12-04)
+for t in out-guard remote-build lock-order gate-class trailers; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/lock-order-test.sh"
