@@ -7,6 +7,7 @@ pub mod graze;
 pub mod livestock;
 mod pre_roll;
 pub mod realtime;
+mod rt_steps;
 pub mod run_shift;
 mod tick;
 mod tod;
@@ -15,6 +16,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
+pub use rt_steps::rt_steps;
 pub use tick::{ClockTicks, Kinds, Tick};
 pub use tod::{engine_times, tod_samples, tod_times};
 
@@ -49,6 +51,9 @@ pub struct Rec {
     /// gen2_state at a mark: the senses' `nextRefreshTime`, `LastTickTime` (f64 bits).
     #[serde(default)]
     pub sense: Option<[u64; 2]>,
+    /// gen2_state at a mark: the senses' `Target` (net id, 0 = none) and `lastTargetTime` (f64 bits).
+    #[serde(default)]
+    pub mark_target: Option<[u64; 2]>,
     /// gen2_state at a mark: the FSM's tick phase and critter checks (tools/tap Gen2PhaseTap.cs).
     #[serde(default)]
     pub fsm: Option<[u64; 2]>,
@@ -257,6 +262,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
                 target: r.target,
                 home: r.home,
                 sense: r.sense,
+                mark_target: r.mark_target,
                 fsm: r.fsm,
                 start: starts.contains(&std::ptr::from_ref::<Rec>(*r)),
                 mark_pos: r.mark_pos,
