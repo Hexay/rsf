@@ -114,14 +114,14 @@ impl Invoke {
         matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate)
     }
 
-    /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
-    /// frame's Update work, as vanilla's are; the rest still run early in the frame.
     /// Due only on vanilla's frames ([`crate::clocks::grid::invoke_frame_reached`]), not on a free step
     /// between them. TODO: every InvokeHandler kind, with the late-slot migration (out/clocks/earlyinv.txt).
     pub fn on_vanilla_frame(self) -> bool {
         matches!(self, Self::EnvSyncUpdateNetwork)
     }
 
+    /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
+    /// frame's Update work, as vanilla's are; the rest still run early in the frame.
     pub fn late(self) -> bool {
         matches!(
             self,
