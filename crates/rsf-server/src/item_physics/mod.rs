@@ -17,6 +17,7 @@ pub mod rest_pins;
 pub mod physx;
 pub mod track;
 pub mod velocity;
+pub mod world_model;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{QueryFilter, Vec3 as PVec3};
@@ -29,7 +30,8 @@ use crate::world::WorldInfo;
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct ItemBody {
     pub velocity: PVec3,
-    pub radius: f32,
+    /// `None`: no colliders; the body falls through everything (`world_model::item_sphere`).
+    pub radius: Option<f32>,
     /// The sphere's centre above the transform (a model whose pivot is not its centre).
     pub offset: f32,
     /// `Rigidbody.drag` (`DroppedItem.AIR_DRAG`).
@@ -63,7 +65,8 @@ const SLEEP_AFTER: f32 = 0.4;
 /// The mask `DroppedItem.SettleOnGround` traces: Default, Deployed, Vehicle World, World,
 /// Construction, Terrain, Vehicle Large, Tree.
 pub const MASK: i32 = 1_218_511_105;
-/// `generic_world.prefab`'s bounds extent: the sphere standing in for the world model.
+/// A launched non-item's sphere (a fireball): `generic_world.prefab`'s bounds extent. TODO(exact):
+/// the prefab's own collider (`world_model::sphere_of`).
 pub const ITEM_RADIUS: f32 = 0.1;
 /// `DroppedItem.AIR_DRAG`.
 pub const AIR_DRAG: f32 = 0.1;
@@ -96,10 +99,15 @@ pub fn launch_spinning(world: &mut World, e: Entity, velocity: PVec3, spin: PVec
     } else {
         // every FireBall prefab's Rigidbody has m_LinearDamping 0 (rsf-assets-scan --prefab)
         let drag = if world.get::<crate::weapons::fireball::FireBall>(e).is_some() { 0.0 } else { AIR_DRAG };
+        let sphere = match world.get::<crate::entity::world_item::WorldItem>(e) {
+            Some(w) => world_model::item_sphere(world, w.0.itemid, w.0.amount),
+            None => Some((ITEM_RADIUS, 0.0)),
+        };
+        let (radius, offset) = sphere.map_or((None, 0.0), |(r, o)| (Some(r), o));
         world.entity_mut(e).insert(ItemBody {
             velocity,
-            radius: ITEM_RADIUS,
-            offset: 0.0,
+            radius,
+            offset,
             drag,
             resting: 0.0,
             touching: false,
@@ -149,7 +157,7 @@ pub fn settle(world: &mut World, e: Entity, (velocity, spin): (PVec3, PVec3), sh
     }
     let Shape { radius, offset, drag } = shape;
     let velocity = world.entity_mut(e).take::<VelocityChange>().map_or(velocity, |dv| velocity + dv.0);
-    world.entity_mut(e).insert(ItemBody { velocity, radius, offset, drag, resting: 0.0, touching: false });
+    world.entity_mut(e).insert(ItemBody { velocity, radius: Some(radius), offset, drag, resting: 0.0, touching: false });
     net_position::start_with(world, e, tick_rate, false);
     track::claim_fresh(world, e);
 }
@@ -209,15 +217,18 @@ fn simulate(world: &mut World, now: f32) {
             let mut body = integrate::Body {
                 position: PVec3::from(tf.position) + lift,
                 velocity: b.velocity,
-                radius: b.radius,
+                radius: b.radius.unwrap_or(0.0),
                 drag: b.drag,
             };
             // A rigidbody never collides with its own colliders, which follow it.
             let filter = net.map_or(filter, |n| filter.ignoring(crate::entity::colliders::owner(n.id)));
-            let step = integrate::step(&physics.world, &filter, floor, &mut body, FIXED_DT);
+            let step = match b.radius {
+                Some(_) => integrate::step(&physics.world, &filter, floor, &mut body, FIXED_DT),
+                None => integrate::fall(&mut body, FIXED_DT),
+            };
             tf.position = (body.position - lift).into();
             b.velocity = body.velocity;
-            moved.push((e, b.radius));
+            moved.extend(b.radius.map(|r| (e, r)));
             if step.contact.is_some() && !b.touching {
                 entered.push(e);
             }

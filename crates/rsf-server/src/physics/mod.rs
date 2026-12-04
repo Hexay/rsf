@@ -20,6 +20,8 @@ pub mod game_port;
 pub struct Physics {
     pub world: Arc<PhysicsWorld>,
     pub library: Arc<ColliderLibrary>,
+    /// Item world models' colliders (worldmodels.bin, `task physics:worldmodels`).
+    pub world_models: Arc<ColliderLibrary>,
 }
 
 impl Physics {
@@ -28,6 +30,7 @@ impl Physics {
         Self {
             world: Arc::new(PhysicsWorld::new(None, Vec::new())),
             library: Arc::new(ColliderLibrary::default()),
+            world_models: Arc::default(),
         }
     }
 
@@ -46,6 +49,7 @@ impl Physics {
         Ok(Self {
             world: Arc::new(world),
             library: Arc::new(library),
+            world_models: Arc::default(),
         })
     }
 
@@ -55,6 +59,7 @@ impl Physics {
         Self {
             world: Arc::new(PhysicsWorld::new(terrain, Vec::new())),
             library: Arc::new(library),
+            world_models: Arc::default(),
         }
     }
 
@@ -106,6 +111,24 @@ pub fn load(map: &rsf_map::Map, colliders: Option<&Path>) -> Result<Physics, Err
             ColliderLibrary::default()
         }
     };
+    let world_models = match colliders {
+        Some(c) => {
+            let p = world_models_path(c);
+            ColliderLibrary::load(&p).map_err(|e| format!("{}: {e} (run `task physics:worldmodels`)", p.display()))?
+        }
+        None => ColliderLibrary::default(),
+    };
+    let mut physics = terrain_or_map(map, library)?;
+    physics.world_models = Arc::new(world_models);
+    Ok(physics)
+}
+
+/// worldmodels.bin beside `colliders`; `RSF_PX_WORLDMODELS`: a staged bake in its place.
+fn world_models_path(colliders: &Path) -> std::path::PathBuf {
+    std::env::var_os("RSF_PX_WORLDMODELS").map_or_else(|| colliders.with_file_name("worldmodels.bin"), Into::into)
+}
+
+fn terrain_or_map(map: &rsf_map::Map, library: ColliderLibrary) -> Result<Physics, Error> {
     if map.layer("terrain").is_none() {
         let heights = map
             .layer("height")

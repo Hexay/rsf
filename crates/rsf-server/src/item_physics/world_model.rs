@@ -1,0 +1,46 @@
+//! A dropped body's colliders as the sphere integrator's stand-in (docs/server/METABOLISM.md
+//! § Dropped items): dropped items through their world model, bags through their own prefab.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::library::ColliderLibrary;
+use rsf_physics::rigid::bounds::world_bounds;
+use rsf_physics::{Quat, Vec3};
+
+use crate::entity::world_item::GENERIC_WORLD_PREFAB;
+use crate::truth::{ItemDefinitions, Prefabs, StringPool};
+
+/// The sphere over `prefab`'s colliders in `lib`: their joint bounds at an unrotated pose, as
+/// `(radius, offset)` = half their height and their centre's height above the pivot. `None`: no
+/// colliders.
+pub fn sphere_of(lib: &ColliderLibrary, prefab: u32) -> Option<(f32, f32)> {
+    let parts = lib.placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+    let (lo, hi) = parts
+        .iter()
+        .filter_map(|p| world_bounds(&p.geom, p.rotation, p.position, 1.0))
+        .reduce(|(a, b), (c, d)| (a.min(c), b.max(d)))?;
+    Some(((hi.y - lo.y) * 0.5, (hi.y + lo.y) * 0.5))
+}
+
+/// port: DroppedItem.PostInitShared — the world model `itemid` × `amount` drops as:
+/// `Item.GetWorldModel`, or the DroppedItem prefab's `itemModel` when that is invalid.
+#[crate::probe::hit]
+pub fn item_model(world: &World, itemid: i32, amount: i32) -> u32 {
+    let own = world.resource::<ItemDefinitions>().get(itemid).map_or(0, |d| d.world_model_at(amount));
+    if own != 0 {
+        return own;
+    }
+    let prefabs = world.resource::<Prefabs>();
+    let path = prefabs.id_of(GENERIC_WORLD_PREFAB).and_then(|id| prefabs.get(id)?.fields.item_model.as_deref());
+    let path = path.unwrap_or_else(|| panic!("entities.json: {GENERIC_WORLD_PREFAB} has no DroppedItem itemModel"));
+    match world.resource::<StringPool>().get(path) {
+        0 => panic!("stringpool.json: DroppedItem itemModel {path} is not pooled"),
+        id => id,
+    }
+}
+
+/// `itemid` × `amount`'s sphere (`sphere_of` its `item_model` in the world models library).
+/// `None`: a model without colliders (rockingchair3's); vanilla's body then touches nothing.
+pub fn item_sphere(world: &World, itemid: i32, amount: i32) -> Option<(f32, f32)> {
+    let model = item_model(world, itemid, amount);
+    sphere_of(&world.resource::<crate::physics::Physics>().world_models, model)
+}

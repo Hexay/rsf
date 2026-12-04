@@ -77,6 +77,7 @@ pub fn ground(at: Vec3, top: f32, extra: &[([f32; 3], [f32; 3])]) -> Physics {
     Physics {
         world: Arc::new(PhysicsWorld::new(None, statics)),
         library: Arc::new(Default::default()),
+        world_models: Arc::default(),
     }
 }
 
