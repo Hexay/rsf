@@ -115,9 +115,10 @@ pub fn install(world: &mut World) {
         let Ok(id) = k.parse::<u64>() else { continue };
         let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)).map(|l| start_rewrite(q, l)) else {
             if let Some(first) = q.iter().find(|t| t.tt.is_some() && t.state.as_deref() != Some("Dead")) {
-                // the mark's rewrite of this entry carries its sense and FSM clocks (ai9-bears 26185)
+                // the start mark's rewrite of this entry carries its sense and FSM clocks and target
+                // (ai9-bears 26185); an entry still current at the end mark has a later one too
                 // TODO(exact): those are the mark's; a sense tick between the entry and the mark is skipped
-                let first = q.iter().rfind(|t| t.tt == first.tt && t.state == first.state).unwrap_or(first);
+                let first = q.iter().find(|t| t.tt == first.tt && t.state == first.state && t.sense.is_some()).unwrap_or(first);
                 let later = first.tt.map(|tt| entry_pins::after(q, tt)).unwrap_or_default();
                 p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), clip: Some(Vec::new()), after: true, nav_ready: None, hist: Vec::new(), pre: Vec::new(), later });
             }
