@@ -209,6 +209,9 @@ pub struct ClockPins {
     /// EnvSync's networked `engineTime` by its snapshot's `time` (f32 bits) (`entity::save`).
     #[serde(default)]
     pub engine_times: Vec<(u32, u32)>,
+    /// Vanilla's realtime − `Time.time` from each `Time.time` (f32 bits) on (`sim::real_time`).
+    #[serde(default)]
+    pub rt_steps: Vec<(u32, f32)>,
     /// Each disk save's `TOD_Time.timeFraction` (f32 bits) with the `dateTime` it saved (ClockTap `tod_frac`).
     #[serde(default)]
     pub tod_frac: Vec<(u32, i64)>,

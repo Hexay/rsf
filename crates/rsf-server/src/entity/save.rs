@@ -146,22 +146,11 @@ fn stamp_times(msg: &mut ProtoEntity, time: f32, engine_time: f32) {
 }
 
 /// EnvSync.Save's `engineTime`, a wall clock (`cachedTime.RealTimeSinceStartup`): vanilla's for
-/// its snapshot at the same `time` (`clock_ticks.engine_times`), else `time` plus the skew of its
-/// latest one before (frames over `maximumDeltaTime` grow it), else `real`.
-/// TODO(exact): ours' other realtime readers keep the save's skew (`sim::RealTimeSkew`).
+/// its snapshot at the same `time` (`clock_ticks.engine_times`; the read's place in the frame),
+/// else `real` (`sim::real_time`'s per-frame skew).
 fn engine_time(world: &World, time: f32, real: f32) -> f32 {
     let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else { return real };
-    let mut before: Option<(f32, f32)> = None;
-    for &(t, v) in &pins.clocks.engine_times {
-        if t == time.to_bits() {
-            return f32::from_bits(v);
-        }
-        let (t, v) = (f32::from_bits(t), f32::from_bits(v));
-        if t < time && before.is_none_or(|(b, _)| t > b) {
-            before = Some((t, v));
-        }
-    }
-    before.map_or(real, |(t, v)| time + (v - t))
+    pins.clocks.engine_times.iter().find(|&&(t, _)| t == time.to_bits()).map_or(real, |&(_, v)| f32::from_bits(v))
 }
 
 /// The fidelity director's fixed `environment.engineTime` (the client's cloud-scroll clock).
