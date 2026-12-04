@@ -76,6 +76,7 @@ pub fn rpc_loot_corpse(world: &mut World, looter: Entity, corpse: Entity) -> boo
         add_container(world, looter, LootRef::Corpse(corpse, i));
     }
     send_update(world, looter);
+    crate::entity::loot_rads::radioactive_loot_check(world, looter);
     let (Some(conn), Some(id)) = (
         world.get::<Player>(looter).and_then(|p| p.owner),
         world.get::<Networkable>(corpse).map(|n| n.id),
