@@ -30,9 +30,7 @@ namespace Rsf.Tap
             {
                 if (done >= max) break;
                 var root = roots[path];
-                var cols = new List<Collider>();
-                foreach (var c in root.GetComponentsInChildren<Collider>(false))
-                    if (c.enabled && c.attachedRigidbody == null && c.GetComponentInParent<BaseEntity>() == null) cols.Add(c);
+                var cols = Statics(root);
                 int trig = 0;
                 foreach (var c in cols) if (c.isTrigger) trig++;
                 if (cols.Count < 3 || trig == 0 || trig == cols.Count) continue;
@@ -56,8 +54,17 @@ namespace Rsf.Tap
             }
         }
 
+        /// <summary>The placement's enabled static colliders, in GetComponentsInChildren order.</summary>
+        public static List<Collider> Statics(Transform root)
+        {
+            var cols = new List<Collider>();
+            foreach (var c in root.GetComponentsInChildren<Collider>(false))
+                if (c.enabled && c.attachedRigidbody == null && c.GetComponentInParent<BaseEntity>() == null) cols.Add(c);
+            return cols;
+        }
+
         // Rust names a spawned prefab instance by its asset path.
-        private static Transform PlacementRoot(Transform t)
+        public static Transform PlacementRoot(Transform t)
         {
             for (; t != null; t = t.parent)
                 if (t.name.StartsWith("assets/", StringComparison.Ordinal)) return t;
