@@ -74,6 +74,7 @@ namespace Rsf.Tap
             InvokeRegLog.Arm(h, _dir);
             HeliRotTap.Arm(h);
             FireBallTap.Arm(h);
+            OcclusionTap.Arm(h);
             InvokeOrder.Arm(h);
             SpawnOrder.Arm(h);
             RandIsolate.Arm(h);
