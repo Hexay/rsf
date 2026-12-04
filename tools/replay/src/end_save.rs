@@ -69,7 +69,7 @@ impl EndSave {
         if !self.pending() {
             return Ok(());
         }
-        world.insert_resource(rsf_server::sim::RealTimeSkew(self.real_skew.unwrap_or(0.0) as f32));
+        rsf_server::sim::pin_real_skew(world, self.real_skew.unwrap_or(0.0) as f32);
         rsf_server::livestock::save_pose::pin_save_poses(world);
         let (bytes, n) = rsf_server::persist::write::to_bytes(world);
         crate::write_bytes(&self.ours, &bytes)?;
