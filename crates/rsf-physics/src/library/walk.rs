@@ -61,6 +61,7 @@ pub(super) struct RawPart {
     /// collider's place among the GameObject's kept colliders in `m_Component` order (`u8::MAX`:
     /// not a collider component of its own).
     pub key: (Vec<Level>, u8),
+    pub order: super::creation_order::CreationKey,
 }
 
 /// A GameObject's name, how many earlier siblings share it, and how many siblings share it in all
