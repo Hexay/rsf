@@ -92,10 +92,11 @@ fn gate_last(world: &World, e: Entity, segs: Option<&[[f64; 2]]>, now: f64, i: f
     let on_clock = segs.is_some() && crate::populate::pinned::clock(world).is_some();
     let tick = world.get::<UpdateTick>(e).map(|t| (t.last, t.pinned));
     let last = tick.map_or(f64::NEG_INFINITY, |t| t.0);
-    if on_clock && tick.is_some_and(|t| !t.1) {
-        if let Some(g) = segs.and_then(|s| grid_after(world, e, s, now - i / 2.0)) {
-            return (g - i, true);
-        }
+    if on_clock
+        && tick.is_some_and(|t| !t.1)
+        && let Some(g) = segs.and_then(|s| grid_after(world, e, s, now - i / 2.0))
+    {
+        return (g - i, true);
     }
     (last, false)
 }
