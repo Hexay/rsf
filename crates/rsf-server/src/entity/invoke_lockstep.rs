@@ -179,7 +179,7 @@ pub fn take_start_rows(world: &mut World) -> Vec<Row> {
     let pending: Vec<(Entity, f32, Invoke, &'static str)> = world
         .query::<(Entity, &Invokes)>()
         .iter(world)
-        .flat_map(|(e, inv)| inv.0.iter().filter_map(move |&(at, k)| Some((e, at, k, method(k)?))))
+        .flat_map(|(e, inv)| inv.0.iter().filter_map(move |&(at, k, _)| Some((e, at, k, method(k)?))))
         .collect();
     let mut rows = Vec::new();
     for (e, at, kind, method) in pending {
