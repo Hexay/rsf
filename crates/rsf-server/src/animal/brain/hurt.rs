@@ -13,6 +13,7 @@ use crate::entity::{Networkable, Transform};
 
 /// port: BaseCombatEntity.Hurt — `Components[j].Hurt(info)` for an animal, brained or restored:
 /// after `ScaleDamage` and the melee/bleeding scales, before the damage, so a hit carries the scaled total.
+#[crate::probe::hit]
 pub fn components_hurt(world: &mut World, e: Entity, info: &HitInfo) {
     if world.get::<Brain>(e).is_some() {
         on_hurt(world, e, info);
