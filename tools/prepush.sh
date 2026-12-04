@@ -10,6 +10,12 @@ set -uo pipefail
 root=$(git rev-parse --show-toplevel) || exit 2
 
 # Each line of a commit body that names a trailer key must parse the way merge-wave.sh / porttags read it.
+# as ab-bytes prints it; tools/wave-declared.sh reads the list after `changed:`
+ab_entries_ok() {
+  [[ $1 =~ ^AB-Entries:\ [0-9]+\ selected,\ ([0-9]+)\ changed:\ ?([^[:space:]]*)$ ]] &&
+    [ "${BASH_REMATCH[1]}" = "$(tr ',' '\n' <<<"${BASH_REMATCH[2]}" | grep -c .)" ]
+}
+
 check_trailers() {
   local range=$1 bad=0 n
   n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
@@ -24,15 +30,20 @@ check_trailers() {
       Regress-Retire:*) [[ $l =~ $retire ]] ;;
       Vector-Skip:*) [[ $l =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
       Pin-Add:*) [[ $l =~ ^Pin-Add:\ $method:\ .+ ]] ;;
-      # as ab-bytes prints it; tools/wave-declared.sh reads the list after `changed:`
-      AB-Entries:*) [[ $l =~ ^AB-Entries:\ [0-9]+\ selected,\ ([0-9]+)\ changed:\ ?([^[:space:]]*)$ ]] &&
-        [ "${BASH_REMATCH[1]}" = "$(tr ',' '\n' <<<"${BASH_REMATCH[2]}" | grep -c .)" ] ;;
+      AB-Entries:*) ab_entries_ok "$l" ;;
       *) true ;;
     esac && continue
     # A pushed commit can't be reworded: a malformed line is only a warning once a well-formed one for the same key follows.
     local key=${l%%:*} name want; name=${l#*: }; name=${name%%[ :]*}
     want=": .+"; [ "$key" = Regress-Retire ] && want=": replaced by [^:[:space:]]+( .*)?$"
-    if grep -qE "^$key: ${name//./\\.}$want" <<<"$lines"; then
+    local superseded=false
+    if [ "$key" = AB-Entries ]; then
+      # AB-Entries names no entry: any well-formed one supersedes
+      while IFS= read -r o; do [[ $o == AB-Entries:* ]] && ab_entries_ok "$o" && superseded=true; done <<<"$lines"
+    elif grep -qE "^$key: ${name//./\\.}$want" <<<"$lines"; then
+      superseded=true
+    fi
+    if $superseded; then
       echo "trailers warning (superseded): ${l:0:120}"
     else
       echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; AB-Entries: ab-bytes' trailer line): ${l:0:120}"; bad=1
