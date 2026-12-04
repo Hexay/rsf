@@ -183,6 +183,9 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   fresh boats' snapshots — vehicles' call. DisableTransferProtection: no Nexus transfers (unreachable).
 - ConvarControlledSpawnPopulationRail.GetSpawnPosOverride/SubFill: needs TrainTrackSpline.SidingSplines
   and HasAnyUsersOfType; still `rejecting_override` (spawn-point populations: push 12).
+  TODO: above-ground rail — procedural rails (TerrainMeta.Path.Rails, Hierarchy 2), GenerateRailMeshes'
+  sidings, the Rail override/SubFill. Truth `sidings` is empty on both regress maps (vanilla rejects too),
+  so it needs a corpus world with above-ground rail (3000+ maps usually have the ring).
 - Vectors for push-1's unreached ports: none cheap. CH47 states need the bench's heli lending plus new
   probes and a vanilla recapture of ch47.txt; GetPlayerOrSleeper takes a ConsoleSystem.Arg (no bench
   builder); GetEntity callers / seat clipping / door bounds are inside spawn/physics paths no scenario reaches.
