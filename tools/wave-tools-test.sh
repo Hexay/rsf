@@ -65,6 +65,7 @@ run() { # run <entry> <pid> <randlog line> <det line> <ours> <coverage>
   echo "{\"at\":\"crates/rsf-server/src/a.rs:$3\",\"v\":1}" >"$r/randlog.jsonl"
   echo "{\"ev\":\"uid\",\"site\":\"crates/rsf-server/src/b.rs:$4\"}" >"$r/det-spawns.jsonl"
   echo "$5" >"$r/ours.jsonl"; echo "$6" >"$r/coverage.json"; echo "$2" >"$r/report.json"; echo log >"$r/server.log"
+  echo "{\"fns\":[\"$2\"]}" >"$r/probe.fns.json"
   echo "PASS    $1   0/1 differ [1.0s] out/regress/$1/last-x-$2"
 }
 { run a 1 10 20 o '[1]'; run b 1 10 20 o '[1]'; run c 1 10 20 o '[1]'; } >"$d/w1.txt"
@@ -72,7 +73,10 @@ run() { # run <entry> <pid> <randlog line> <det line> <ours> <coverage>
 echo "ERROR   b   timed out (see out/regress/b/last-x-3.log)" >"$d/w2-retry.txt"
 wh store out/h1 w1.txt && wh store out/h2 w2.txt w2-retry.txt
 check "hashes: one .sums per entry with a run dir" 0 test "$(ls "$d/out/h2" | tr '\n' ' ')" = "a.sums b.sums c.sums "
-check "hashes: coverage.json and report.json not hashed" 1 grep -qE 'coverage|report' "$d/out/h2/c.sums"
+check "hashes: coverage.json, report.json and probe.fns.json not hashed" 1 grep -qE 'coverage|report|probe\.fns' "$d/out/h2/c.sums"
+# sums stored before probe.fns.json was skipped still list it (b3946d452's): diff ignores it
+cp -r "$d/out/h1" "$d/out/h1old" && echo "probe.fns.json 0000" >>"$d/out/h1old/a.sums"
+check "hashes: an old stored probe.fns.json line is no change" 0 test "$(wh diff out/h1old out/h1)" = "bytes: 0 of 3 entries changed"
 wh diff out/h1 out/h2 >"$d/diff.txt"
 check "hashes: only b changed, in ours.jsonl" 0 test "$(cat "$d/diff.txt" | tr '\n' '|')" = "changed b: ours.jsonl|bytes: 1 of 3 entries changed|"
 check "hashes: diff exits 1 on a change" 1 wh diff out/h1 out/h2

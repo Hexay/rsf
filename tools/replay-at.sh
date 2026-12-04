@@ -11,8 +11,10 @@ set -uo pipefail
 [ $# = 1 ] || { sed -n '5p' "$0" >&2; exit 2; }
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
-sha=$(git rev-parse "$1^{commit}") || exit 2
 BIN_PATHS=(crates tools/replay tools/capdiff Cargo.lock Cargo.toml rust-toolchain.toml)
+# --inputs: the binary's input paths, for callers that compare two commits' binaries (ab-bytes.sh)
+[ "$1" = --inputs ] && { echo "${BIN_PATHS[*]}"; exit 0; }
+sha=$(git rev-parse "$1^{commit}") || exit 2
 feat=${REPLAY_AT_FEATURES:-}
 sfx=${feat:++${feat//\//_}}
 
