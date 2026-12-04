@@ -124,6 +124,8 @@ pub struct Shape {
     /// ≠ 0: no contact with shapes of this ignore group (`Physics.IgnoreCollision` of one body
     /// against a `CreateGibs` call's pieces); filter word1.
     pub ignores: u32,
+    /// ≠ 0: a trigger shape (`Collider.isTrigger`): trigger pairs, no contacts.
+    pub trigger: u32,
 }
 
 impl Shape {
@@ -159,6 +161,7 @@ impl Shape {
             layer: 0,
             mesh_key: 0,
             ignores: 0,
+            trigger: 0,
         }
     }
 }
