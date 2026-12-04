@@ -171,7 +171,7 @@ mode (VEHICLES-FAMILIES.md § Terrain). Known diffs, physics only:
 
 Invoke order: vanilla runs `Invoke` one-shots in
 `InvokeHandler.LateUpdate`, after the Update-phase scenario step and dump, so
-`FinishStartingEngine` runs in a late phase (`Invoke::late`, `schedule::invokes::run_late_invokes`,
+`FinishStartingEngine` runs in a late phase (every `entity::invoke` kind: `schedule::invokes::run_late_invokes`,
 before `invoke_handler::late_update`); `CheckInvalidBoat` / `BoatActualDeath` too (both are
 `Invoke`s, and `InvokeHandlerBase.LateUpdate` is `DoTick`'s only caller). `ServerMgr.DoHeartbeat`
 (an `InvokeRepeating`: DoRemoves) runs after FixedUpdate, before `ServerMgr.Update`
