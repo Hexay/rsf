@@ -9,9 +9,9 @@
 use bevy_ecs::entity::{EntityHashMap, EntityHashSet};
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3};
-use rsf_physx::dropped::{body_parts, body_shapes, static_actor};
+use rsf_physx::dropped::{body_parts, body_shapes};
 
-use super::cells::{Cells, keeps};
+use super::cells::{Cells, part_actor, placed_all};
 use super::{PhysxBody, Scene};
 use crate::entity::colliders::EntityColliders;
 use crate::entity::{Networkable, Transform};
@@ -48,13 +48,15 @@ impl Cells {
     /// `e`'s kinematic actor: its prefab's kept parts as one compound at `pos`, `q`.
     fn kinematic(&mut self, px: &mut rsf_physx::World, prefab: u32, (pos, q, scale): (Vec3, Quat, Vec3)) -> Actor {
         let row = self.dropped_row;
-        let parts: Vec<_> = self.library.placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, scale).into_iter().filter(|pp| keeps(row, pp.part.layer)).collect();
+        let all = placed_all(&self.library, prefab, Vec3::ZERO, Quat::IDENTITY, scale);
+        let (parts, trigger): (Vec<_>, Vec<_>) = all.into_iter().filter(|(pp, t)| part_actor(row, pp, *t).is_some()).unzip();
         if parts.is_empty() {
             return Actor::None;
         }
         let mut actors = body_parts(&parts, [pos.x, pos.y, pos.z], [q.x, q.y, q.z, q.w], 0);
-        for (a, pp) in actors.iter_mut().zip(&parts) {
+        for ((a, pp), t) in actors.iter_mut().zip(&parts).zip(trigger) {
             a.shape.layer = u32::from(pp.part.layer);
+            a.shape.trigger = u32::from(t);
         }
         match px.add_dynamic(pose7(pos, q), &body_shapes(&actors), &rsf_physx::Body::kinematic()) {
             Ok(id) => Actor::Kinematic(id),
@@ -70,8 +72,8 @@ impl Cells {
     fn statics(&mut self, px: &mut rsf_physx::World, prefab: u32, (pos, q, scale): (Vec3, Quat, Vec3)) -> Actor {
         let row = self.dropped_row;
         let mut ids = Vec::new();
-        for (k, pp) in self.library.placed_parts(prefab, pos, q, scale).iter().enumerate().filter(|(_, pp)| keeps(row, pp.part.layer)) {
-            let a = static_actor(pp, String::new());
+        for (k, (pp, t)) in placed_all(&self.library, prefab, pos, q, scale).iter().enumerate() {
+            let Some(a) = part_actor(row, pp, *t) else { continue };
             match px.add_static(a.pose, &[a.shape()]) {
                 Ok(id) => ids.push((k, id)),
                 Err(err) if self.failed.insert(prefab) => tracing::warn!("physx: entity prefab {prefab} at {pos:?}, part {:?}: {err}", pp.geom.aabb()),
@@ -90,8 +92,8 @@ impl Cells {
                 Actor::Kinematic(id) => px.set_body_pose(*id, pose7(pos, q), false),
                 Actor::None => {}
                 Actor::Statics(ids) => {
-                    let parts = self.library.placed_parts(prefab, pos, q, scale);
-                    if !ids.iter().all(|&(k, _)| parts.get(k).is_some_and(|pp| keeps(row, pp.part.layer))) {
+                    let parts = placed_all(&self.library, prefab, pos, q, scale);
+                    if !ids.iter().all(|&(k, _)| parts.get(k).is_some_and(|(pp, t)| part_actor(row, pp, *t).is_some())) {
                         if let Some(old) = self.entities.remove(&e) {
                             remove(px, old.actor);
                         }
@@ -100,7 +102,7 @@ impl Cells {
                         return;
                     }
                     for &(k, id) in ids {
-                        px.set_static_pose(id, rsf_physx::statics::pose(&parts[k]));
+                        px.set_static_pose(id, rsf_physx::statics::pose(&parts[k].0));
                     }
                 }
             }

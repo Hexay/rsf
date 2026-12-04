@@ -39,6 +39,13 @@ pub fn static_actor(pp: &PlacedPart, what: String) -> StaticActor {
     a
 }
 
+/// `pp` (a trigger collider) as a trigger static; `None` for a concave mesh, which Unity refuses as a trigger.
+pub fn trigger_actor(pp: &PlacedPart) -> Option<StaticActor> {
+    let mut a = static_actor(pp, String::new());
+    a.shape.trigger = 1;
+    (a.shape.kind != Shape::TRIMESH).then_some(a)
+}
+
 /// A body's shapes: the world model's parts placed at the origin, each shape's local position
 /// rounded through the body's world pose `at`, `q` as Unity derives it (`local_pose::unity`). The
 /// actors own the mesh buffers `Shape`s point into: keep them alive until the body is added.
