@@ -126,7 +126,7 @@ fn match_aside(world: &mut World) {
         return;
     }
     let index = world.get_resource::<super::NetIndex>().map(|ix| ix.0.keys().map(|k| k.0).collect::<HashSet<_>>()).unwrap_or_default();
-    let p = pins(world).expect("pins above");
+    let Some(p) = pins(world) else { return };
     let unheld: Vec<(u64, Arc<[u8]>)> = p.warm_caches.iter().filter(|(id, _)| !index.contains(id)).map(|(&id, b)| (id, b.clone())).collect();
     // Only a one-to-one match moves a pin: never a pick among several candidates or pins.
     let mut found: Vec<(u64, u64, ProtoEntity)> = Vec::new();
