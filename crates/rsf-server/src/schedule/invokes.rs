@@ -7,14 +7,10 @@ use crate::entity::{kill, torch, world_item};
 use crate::gather::{ore, stage, tree};
 use crate::sim::SimTime;
 
-pub fn run_invokes(world: &mut World) {
-    run(world, false);
-}
-
-/// The [`Invoke::late`] kinds, in `InvokeHandler.LateUpdate`'s slot of the frame.
+/// Every due `entity::invoke` call, in `InvokeHandler.LateUpdate`'s slot of the frame.
 pub fn run_late_invokes(world: &mut World) {
     crate::item_physics::pose_sync::resume(world);
-    run(world, true);
+    run(world);
     crate::item_physics::net_position::run_late(world);
     // TODO(exact): InvokeHandler runs its curList in add order; bites go after the other late kinds
     crate::animal::puppet::land_late_bites(world);
@@ -24,8 +20,8 @@ pub fn run_late_invokes(world: &mut World) {
     crate::events::bradley::spawner::frame(world);
 }
 
-fn run(world: &mut World, late: bool) {
-    for (_, at, e, kind) in take_due(world, late) {
+fn run(world: &mut World) {
+    for (at, e, kind) in take_due(world) {
         if world.get_entity(e).is_err() {
             continue;
         }

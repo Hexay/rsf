@@ -185,6 +185,7 @@ struct Seen {
     group: u32,
     observed: bool,
     killed: bool,
+    destroyed_at: f64,
 }
 
 /// The nearest animal in sight other than `not` within `range` of `p`, by last pose seen.
@@ -276,10 +277,16 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             }
             Packet::EntityDestroy(d) => {
                 let Some(s) = seen.get_mut(&d.id).filter(|s| !s.killed) else { continue };
+                // A Kill sends a pair (TerminateOnClient, then OnNetworkSubscribersLeave's mode 0),
+                // a group switch one; a gib's mode marks a kill on its own (`entid kill`, replayed).
+                let pair = !s.observed && p.t - s.destroyed_at < SAME_FRAME;
                 s.observed = false;
-                // A gib and its mode-0 follow-up are a kill (`entid kill`, replayed), not a leave.
-                s.killed = d.mode != rsf_net::DestroyMode::NONE;
+                s.killed = d.mode != rsf_net::DestroyMode::NONE || pair;
+                s.destroyed_at = p.t;
                 if let Some(a) = out.get_mut(&d.id) {
+                    if pair {
+                        a.leaves.pop_if(|t| *t + t0 + SAME_FRAME > p.t);
+                    }
                     if p.t <= t0 {
                         a.start = None;
                     } else if in_life(p.t) && !s.killed {

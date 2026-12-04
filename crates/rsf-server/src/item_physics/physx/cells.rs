@@ -9,9 +9,9 @@ use std::sync::Arc;
 
 use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::prelude::*;
-use rsf_physics::Vec3;
-use rsf_physics::library::ColliderLibrary;
-use rsf_physx::dropped::{DROPPED_LAYER, static_actor};
+use rsf_physics::library::{ColliderLibrary, PlacedPart};
+use rsf_physics::{Quat, Vec3};
+use rsf_physx::dropped::{DROPPED_LAYER, static_actor, trigger_actor};
 
 use super::entity_actors::Placed;
 use super::{PhysxBody, Scene};
@@ -42,6 +42,20 @@ pub(super) fn keeps(dropped_row: u32, layer: u8) -> bool {
     layer != TERRAIN_LAYER && dropped_row & (1 << layer) != 0
 }
 
+/// `pp`'s actor when kept: a trigger (`trigger_actor`) or a solid static.
+pub(super) fn part_actor(dropped_row: u32, pp: &PlacedPart, trigger: bool) -> Option<rsf_physx::statics::StaticActor> {
+    if !keeps(dropped_row, pp.part.layer) {
+        return None;
+    }
+    if trigger { trigger_actor(pp) } else { Some(static_actor(pp, String::new())) }
+}
+
+/// Prefab `prefab`'s solid parts, then its trigger parts (`true`), placed: one index space.
+pub(super) fn placed_all(library: &ColliderLibrary, prefab: u32, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(PlacedPart<'_>, bool)> {
+    let solid = library.placed_parts(prefab, pos, q, scale).into_iter().map(|pp| (pp, false));
+    solid.chain(library.placed_triggers(prefab, pos, q, scale).into_iter().map(|pp| (pp, true))).collect()
+}
+
 fn cell_of(x: f32, z: f32) -> Cell {
     ((x / CELL).floor() as i32, (z / CELL).floor() as i32)
 }
@@ -68,8 +82,17 @@ impl Cells {
                     Err(e) => tracing::warn!("physx: placement {i} part {k}: {e}"),
                 }
             }
+            // TODO(exact): Unity creates a GameObject's solids and triggers in hierarchy order, not solids first
+            let triggers = library.placed_triggers(p.id, p.position, p.rotation, p.scale);
+            let mut tids = vec![None; triggers.len()];
+            for (k, pp) in triggers.iter().enumerate().filter(|&(k, _)| p.gone.triggers.binary_search(&(k as u32)).is_err()) {
+                if let Some(a) = part_actor(row, pp, true) {
+                    tids[k] = px.add_static(a.pose, &[a.shape()]).ok();
+                }
+            }
             for n in library.nested_entities(p.id, p.position, p.rotation, p.scale) {
-                let own = n.parts.iter().filter_map(|&k| ids.get(k as usize).copied().flatten()).collect();
+                let solid = n.parts.iter().filter_map(|&k| ids.get(k as usize).copied().flatten());
+                let own = solid.chain(n.triggers.iter().filter_map(|&k| tids.get(k as usize).copied().flatten())).collect();
                 map_entities.push((p.id, n, own));
             }
         }
