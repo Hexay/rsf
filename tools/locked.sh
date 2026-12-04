@@ -215,8 +215,9 @@ if [ "$name" = gate ]; then
     [ -n "${AB_HELD:-}" ] || { echo "locked.sh: run tools/ab-bytes.sh unwrapped: it queues itself and pins its binaries at queue time" >&2; exit 2; }
     "${c[0]}" --preflight "${c[@]:1}" || exit ;;
   esac
+  # this hold's size, not its nested gate calls'; a vanilla/build hold passes a caller's on to its inner gate call
+  unset LOCK_CLASS LOCK_ENTRIES
 fi
-unset LOCK_CLASS LOCK_ENTRIES
 prio=2
 case ${cls%% *} in small | med) prio=1 ;; esac
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }

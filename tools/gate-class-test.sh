@@ -65,6 +65,12 @@ check "gate lane2: a med takes a free main slot, not the lane" 0 test "$(med_fre
 check "gate class: an unreadable count is refused at once (2)" 2 timeout 1 "$q/tools/locked.sh" gate sh -c 'exit 0'
 check "gate class: ... and says how to declare it" 0 grep -q 'declare LOCK_ENTRIES=<n>' <("$q/tools/locked.sh" gate true 2>&1)
 check "gate class: a wave's unreadable count is let through" 0 env LOCK_PRIO=1 LOCK_REPORT_S=600 "$q/tools/locked.sh" gate true
+nest() { env LOCK_ENTRIES=1 LOCK_REPORT_S=600 "$q/tools/locked.sh" vanilla "$q/tools/locked.sh" gate sh -c 'exit 0'; }
+check "gate class: LOCK_ENTRIES passes through a vanilla hold to its inner gate call" 0 nest
+check "gate class: ... which logs it as small 1" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[small 1\] sh -c' "$q/out/.locks.log"
+check "gate class: a botfarm repro capture is small 1" 0 bash -c ". '$q/tools/lock-class.sh' && test \"\$(gate_class nice -n 10 target/sim/botfarm repro run --probes p)\" = 'small 1'"
+check "gate class: task repro:run is small 1" 0 bash -c ". '$q/tools/lock-class.sh' && test \"\$(gate_class task repro:run -- x)\" = 'small 1'"
+check "gate class: an undeclared botfarm triage is refused (2)" 2 bash -c ". '$q/tools/lock-class.sh' && gate_class target/sim/botfarm triage hunt-2 2>/dev/null"
 # `task regress -- <names>` (a stub task on PATH records its args): small ones use lane2 with -j 3 after `--`
 mkdir -p "$q/bin" && printf '#!/bin/sh\necho "$*" >>"%s/lane"\n' "$q" >"$q/bin/task" && chmod +x "$q/bin/task"
 check "gate lane2: task regress -- e1 e2 --fresh runs beside a full hold, -j 3" 0 \

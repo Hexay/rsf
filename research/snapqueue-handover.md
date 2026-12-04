@@ -129,9 +129,24 @@
 - The 29 unsent are entities ours lacks (junkyard trucks, pool seats, survey crater, collectables,
   ptboat turret, an NPC's flashlight): fix-prewin-ents.
 
+## Round 9h (fix-prewin-ents: pre-window entities)
+- `populate/pin_live.rs` ROOTS adds SurveyCrater, PooltableMountable, CollectibleEntity: placed from
+  vanilla's first snapshot. Every unsaved snapshot pin (937c83ea7) made 20 of 21 entries worse, 8 FAIL.
+- Targeted 21: unsent first sends 29 → 5. Split build vs b3946d452 (112 entries): L1 426 → 15.
+- Junkyard trucks (shreddable_pickuptruck) left out: they broke vehicles2-ramleave (no
+  client_batteringramupdate) and parent-balloon. The suspect is the Restored stand-in's collider/pose.
+- Accepted: drops-backpack-s21 and inv2-sash-s28 differ +1 each (corpse gap below); hang-spread-s29
+  and netvis-reconnect have the same differ but a cause relabel (too_far gap below).
+
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above (round 9d).
-- Unsaved pre-window entities ours lacks: fix-prewin-ents (round 9g).
+- Junkyard trucks: fix the stand-in, then add them to ROOTS (round 9h).
+- siege-s7: 3 collectables fail `place()` silently ("pins: 2488/2503 placed"); then the 2 unsent
+  children (auto-s12 flashlight 31476, world-paint ptboat 50cal 38101).
+- Vanilla destroys 2 chicken corpses that ours doesn't (drops-backpack-s21, inv2-sash-s28); main routes it.
+- AntiHack too_far rejects, on both sides, now name the divergence left at hang-spread-s29 action #24
+  (extra client_setjustattacked) and netvis-reconnect action #20 (extra generic1/strike_wood-soft
+  effects); main routes it.
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: the phase-path update frame; needs a gather-tap
   recapture (net-handover.md § Update-frame gap).
 

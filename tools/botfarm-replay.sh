@@ -38,4 +38,4 @@ fi
 map=$(ls $dir/vanilla-1/*.map 2>/dev/null | head -1)
 list=${*:-$(for d in $dir/s[0-9]*; do [ -f $d/tap.jsonl ] && basename $d; done)}
 for s in $list; do rm -f $dir/$s/$out/report.json; done
-printf '%s\n' $list | "$(dirname "$0")/locked.sh" gate xargs -P "${JOBS:-2}" -I{} sh "$0" --one "$dir" {} "$BIN" "$map" "$out" | sort -V
+printf '%s\n' $list | LOCK_ENTRIES=$(echo $list | wc -w) "$(dirname "$0")/locked.sh" gate xargs -P "${JOBS:-2}" -I{} sh "$0" --one "$dir" {} "$BIN" "$map" "$out" | sort -V
