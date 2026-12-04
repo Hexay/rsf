@@ -56,6 +56,13 @@ fn frames(recs: &[Rec]) -> Vec<Frame> {
 fn from_pairs(frames: &[Frame], pairs: &[(u32, u32)]) -> Vec<(f32, f32)> {
     let mut ps: Vec<(f32, f32)> = pairs.iter().map(|&(t, e)| (f32::from_bits(t), f32::from_bits(e) - f32::from_bits(t))).collect();
     ps.sort_by(|a, b| a.0.total_cmp(&b.0));
+    // Gotcha: engineTime is read mid-frame, so a pair's skew is the frame's plus noise (deaths4: ±6 ms,
+    // a 5 s respawn wait read 4.9997 s); the frame's only grows, so it is the minimum from then on.
+    let mut low = f32::INFINITY;
+    for p in ps.iter_mut().rev() {
+        low = low.min(p.1);
+        p.1 = low;
+    }
     let mut out = Vec::new();
     let mut prev: Option<(f32, f32)> = None;
     for (t, skew) in ps {
@@ -88,6 +95,14 @@ mod tests {
         assert_eq!(steps.len(), 3, "{steps:?}");
         assert_eq!(steps[0], (9.0f32.to_bits(), 61.0));
         assert!((steps[1].1 - 61.1).abs() < 1e-3 && (steps[2].1 - 61.2).abs() < 1e-3, "{steps:?}");
+    }
+
+    #[test]
+    fn a_pairs_read_noise_above_a_later_pair_is_dropped() {
+        let pairs = [(9.0f32, 70.006f32), (10.0, 71.0), (11.0, 72.003), (12.0, 73.0)].map(|(t, e)| (t.to_bits(), e.to_bits()));
+        let steps = rt_steps(&[], &pairs, None);
+        assert_eq!(steps.len(), 1, "{steps:?}");
+        assert!((steps[0].1 - 61.0).abs() < 1e-4, "{steps:?}");
     }
 
     #[test]
