@@ -113,12 +113,6 @@ impl Invoke {
     pub fn keeps_first(self) -> bool {
         matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate)
     }
-
-    /// Due only on vanilla's frames ([`crate::clocks::grid::invoke_frame_reached`]), not on a free step
-    /// between them. TODO: every InvokeHandler kind (out/clocks/earlyinv.txt).
-    pub fn on_vanilla_frame(self) -> bool {
-        matches!(self, Self::EnvSyncUpdateNetwork)
-    }
 }
 
 /// Pending calls as `(due, kind, seq)`; `seq` is the scheduling order ([`take_due`]'s run order).
@@ -190,7 +184,8 @@ pub fn fired_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
     world.get::<Invokes>(e)?.2.0.iter().find(|(k, _)| *k == kind).map(|&(_, at)| at)
 }
 
-/// Takes every invoke due at `now`: `(due time, entity, kind)` in scheduling order. Vanilla's
+/// Takes every invoke due at `now` whose vanilla frame this step reaches
+/// ([`crate::clocks::grid::invoke_frame_reached`]): `(due time, entity, kind)` in scheduling order. Vanilla's
 /// DoTick runs its `curList` in slot order, which is add order until a swap-remove moves the
 /// last slot; ours lacks vanilla's other invokes, so add order is as close as it gets.
 pub fn take_due(world: &mut World) -> Vec<(f32, Entity, Invoke)> {
@@ -201,7 +196,7 @@ pub fn take_due(world: &mut World) -> Vec<(f32, Entity, Invoke)> {
     });
     for e in maybe {
         let held: Vec<f32> = world.get::<Invokes>(e).map_or(Vec::new(), |inv| {
-            inv.0.iter().filter(|&&(at, kind, _)| kind.on_vanilla_frame() && at <= now && !crate::clocks::grid::invoke_frame_reached(world, at)).map(|&(at, _, _)| at).collect()
+            inv.0.iter().filter(|&&(at, _, _)| at <= now && !crate::clocks::grid::invoke_frame_reached(world, at)).map(|&(at, _, _)| at).collect()
         });
         let Some(mut inv) = world.get_mut::<Invokes>(e) else { continue };
         if inv.0.iter().all(|&(at, _, _)| at > now) {
@@ -210,14 +205,17 @@ pub fn take_due(world: &mut World) -> Vec<(f32, Entity, Invoke)> {
         }
         let mut fired = Vec::new();
         inv.0.retain(|&(at, kind, seq)| {
-            let fire = at <= now && !(kind.on_vanilla_frame() && held.contains(&at));
+            let fire = at <= now && !held.contains(&at);
             if fire {
                 due.push((seq, at, e, kind));
                 fired.push((kind, at));
             }
             !fire
         });
-        inv.2 = Fired(fired);
+        // Gotcha: a step whose due calls are all held fires nothing; keep the last firing's phase.
+        if !fired.is_empty() {
+            inv.2 = Fired(fired);
+        }
         inv.refresh();
     }
     due.sort_by_key(|d| d.0);
