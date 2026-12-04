@@ -14,6 +14,11 @@ const JITTER: f32 = 5e-4;
 /// `Time.time` `save` (its frame keeps the save's own skew, which the disk clocks advance from).
 pub fn rt_steps(recs: &[Rec], pairs: &[(u32, u32)], save: Option<f64>) -> Vec<(u32, f32)> {
     let frames = frames(recs);
+    // Gotcha: with no frames recorded, a stall's place between two pairs (5 s apart) is unknown;
+    // landing it on either pair misjudged combat4's and social-relationships' respawn waits.
+    if frames.is_empty() {
+        return Vec::new();
+    }
     let points: Vec<(f32, f32)> = if frames.iter().any(|f| f.rt.is_some()) {
         frames.iter().filter_map(|f| Some((f.tt, f.rt? - f.tt))).collect()
     } else {
@@ -100,9 +105,10 @@ mod tests {
     #[test]
     fn a_pairs_read_noise_above_a_later_pair_is_dropped() {
         let pairs = [(9.0f32, 70.006f32), (10.0, 71.0), (11.0, 72.003), (12.0, 73.0)].map(|(t, e)| (t.to_bits(), e.to_bits()));
-        let steps = rt_steps(&[], &pairs, None);
+        let steps = rt_steps(&[frames_rec(9.5, &[0.01, 0.01], None, &[])], &pairs, None);
         assert_eq!(steps.len(), 1, "{steps:?}");
         assert!((steps[0].1 - 61.0).abs() < 1e-4, "{steps:?}");
+        assert_eq!(rt_steps(&[], &pairs, None), vec![], "no frames: the save's skew throughout");
     }
 
     #[test]
