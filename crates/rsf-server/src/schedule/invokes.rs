@@ -65,10 +65,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
             Invoke::Event(t) => crate::events::run_timer(world, e, t),
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),
-            Invoke::EnvSyncUpdateNetwork => {
-                crate::entity::invoke_lockstep::rearm_from(world, e, kind, crate::metabolism::env_sync::PERIOD, at);
-                crate::metabolism::env_sync::update_network(world, e);
-            }
+            Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::update_network(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::SpinConditionLoss => {
