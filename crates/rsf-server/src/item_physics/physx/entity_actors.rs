@@ -207,6 +207,11 @@ pub fn sync_entities(world: &mut World) {
         let (e, prefab, pos, rot, uid) = seen[i];
         c.place(px, e, (prefab, pos, rot, uid), (q, scale), k);
     }
+    if first {
+        // compare: the vanilla census's `pool` line (tools/tap/src/PxCensusTap.cs)
+        let p = px.rigid_pool(1 << 17);
+        tracing::debug!(target: "physx_trace", "boot pool current {} free {} pending {}", p.current.saturating_sub(rsf_physx::ids::UNFORCED_BASE), p.free.len(), p.pending);
+    }
     let alive: EntityHashSet = seen.iter().map(|x| x.0).collect();
     let mut gone: Vec<(u64, Entity)> = c.entities.iter().filter(|&(e, _)| !alive.contains(e)).map(|(e, p)| (p.uid, *e)).collect();
     gone.sort_unstable();
