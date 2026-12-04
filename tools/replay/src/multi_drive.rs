@@ -190,8 +190,14 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
                 s.connected = true;
                 wire.push(d, NetEvent::Connected { conn: s.conn, addr });
             } else if s.next < s.queue.len() {
+                let vanilla = s.arrival();
                 if let Some(raw) = s.c.bytes(s.queue[s.next].0, s.injects, ls.unix()) {
-                    wire.push(d + LATENCY, NetEvent::Message { conn: s.conn, data: Bytes::from(raw) });
+                    let ev = NetEvent::Message { conn: s.conn, data: Bytes::from(raw) };
+                    if vanilla.is_finite() {
+                        wire.push_vanilla(d + LATENCY, vanilla, ev);
+                    } else {
+                        wire.push(d + LATENCY, ev);
+                    }
                 }
                 s.next += 1;
             } else {
@@ -213,12 +219,20 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
         }
         ls.now = step_at;
         let reach = if grid == Some(step_at) { rsf_server::clocks::grid::REACH } else { Duration::ZERO };
-        let (inbound, closed) = ls.step(sink, wire.take_until(step_at + reach));
+        let events = if reach.is_zero() { wire.take_until(step_at) } else { wire.take_frame(step_at + reach) };
+        let (inbound, closed) = ls.step(sink, events);
         let arrive = step_at + LATENCY;
         for (conn, b) in inbound {
             let Some(s) = seats.iter_mut().find(|s| s.conn == conn) else { continue };
+            let ready_before = s.c.ready_at;
             if let Some(reply) = s.c.on_packet(&b, arrive.as_secs_f64())? {
-                wire.push(arrive + LATENCY, NetEvent::Message { conn, data: Bytes::from(reply) });
+                let ev = NetEvent::Message { conn, data: Bytes::from(reply) };
+                // the Ready (Approved's reply) keeps its place among its frame's packets
+                if s.c.ready_at != ready_before {
+                    wire.push_vanilla(arrive + LATENCY, s.m.plan.session.start + s.m.plan.ready, ev);
+                } else {
+                    wire.push(arrive + LATENCY, ev);
+                }
             }
         }
         for s in seats.iter_mut() {

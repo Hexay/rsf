@@ -152,28 +152,55 @@ pub fn run(
     r
 }
 
-/// Packets on their way to the server, delivered in send order.
+/// Packets on their way to the server, delivered in send order; a frame's ([`InFlight::take_frame`])
+/// vanilla packets in vanilla's arrival order.
 #[derive(Default)]
-pub struct InFlight(Vec<(Duration, NetEvent)>);
+pub struct InFlight(Vec<(Duration, Option<f64>, NetEvent)>);
 
 impl InFlight {
     pub fn push(&mut self, at: Duration, ev: NetEvent) {
-        let i = self.0.partition_point(|(t, _)| *t <= at);
-        self.0.insert(i, (at, ev));
+        self.insert(at, None, ev);
+    }
+
+    /// A packet vanilla received at unix `vanilla`.
+    pub fn push_vanilla(&mut self, at: Duration, vanilla: f64, ev: NetEvent) {
+        self.insert(at, Some(vanilla), ev);
+    }
+
+    fn insert(&mut self, at: Duration, vanilla: Option<f64>, ev: NetEvent) {
+        let i = self.0.partition_point(|(t, _, _)| *t <= at);
+        self.0.insert(i, (at, vanilla, ev));
+    }
+
+    /// What arrives by `now` for one vanilla frame's step: its Net.sv.Cycle reads the vanilla
+    /// packets in vanilla's arrival order, which ours' times can swap (a Ready lands on its frame's
+    /// instant, ahead of packets vanilla received before it: deaths3-prevlives-s3's kick before
+    /// a join's broadcast); other events keep their places.
+    pub fn take_frame(&mut self, now: Duration) -> Vec<NetEvent> {
+        let n = self.0.partition_point(|(t, _, _)| *t <= now);
+        let mut taken: Vec<_> = self.0.drain(..n).map(|(_, v, ev)| (v, ev)).collect();
+        let slots: Vec<usize> = taken.iter().enumerate().filter(|(_, (v, _))| v.is_some()).map(|(i, _)| i).collect();
+        let mut keyed: Vec<(f64, NetEvent)> = slots.iter().rev().map(|&i| taken.remove(i)).map(|(v, ev)| (v.unwrap_or(f64::INFINITY), ev)).collect();
+        keyed.reverse();
+        keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (&i, (v, ev)) in slots.iter().zip(keyed) {
+            taken.insert(i, (Some(v), ev));
+        }
+        taken.into_iter().map(|(_, ev)| ev).collect()
     }
 
     pub fn next(&self) -> Option<Duration> {
-        self.0.first().map(|(t, _)| *t)
+        self.0.first().map(|(t, _, _)| *t)
     }
 
     /// When the first event for a connection `of` picks arrives.
     pub fn next_for(&self, of: impl Fn(ConnId) -> bool) -> Option<Duration> {
-        self.0.iter().find(|(_, ev)| of(conn_of(ev))).map(|(t, _)| *t)
+        self.0.iter().find(|(_, _, ev)| of(conn_of(ev))).map(|(t, _, _)| *t)
     }
 
     pub fn take_until(&mut self, now: Duration) -> Vec<NetEvent> {
-        let n = self.0.partition_point(|(t, _)| *t <= now);
-        self.0.drain(..n).map(|(_, ev)| ev).collect()
+        let n = self.0.partition_point(|(t, _, _)| *t <= now);
+        self.0.drain(..n).map(|(_, _, ev)| ev).collect()
     }
 }
 
