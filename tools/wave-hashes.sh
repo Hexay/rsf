@@ -6,14 +6,17 @@
 #        tools/wave-hashes.sh diff <old dir> <new dir>     `changed <entry>: <files>` per entry; exit 1 if any changed
 #        tools/wave-hashes.sh prev <sha>                    out/wave-hashes/<s>, s = the nearest first-parent ancestor-or-self having one
 #        tools/wave-hashes.sh sums <run dir>                one run dir's `<file> <sha256>` lines
-# Hashed: a run dir's *.jsonl/*.sav/*.json except report.json (paths, timings) and coverage.json (hit lists move
-# with new tags, not bytes); randlog "at" and det-spawns "site" lose their line numbers (any edit above moves them).
+# Hashed: a run dir's *.jsonl/*.sav/*.json except UNHASHED: report.json (paths, timings), coverage.json (hit lists move
+# with new tags, not bytes), probe.fns.json (the configured and instrumented fn lists: a probes.toml or #[port] change
+# moves it in every entry; wave 20261204-102212 held two branches for it); randlog "at" and det-spawns "site" lose
+# their line numbers (any edit above moves them).
 set -uo pipefail
 root=out/wave-hashes
+UNHASHED='report.json coverage.json probe.fns.json'
 
 sums() {
   local f
-  for f in $(cd "$1" && ls | grep -E '\.(jsonl|sav|json)$' | grep -vxE 'report\.json|coverage\.json'); do
+  for f in $(cd "$1" && ls | grep -E '\.(jsonl|sav|json)$' | grep -vxF -f <(tr ' ' '\n' <<<"$UNHASHED")); do
     case $f in
       randlog.jsonl) echo "$f $(sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1/$f" | sha256sum | cut -c1-64)" ;;
       det-spawns.jsonl) echo "$f $(sed -E 's/("site":"[^":]*):[0-9]+"/\1"/g' "$1/$f" | sha256sum | cut -c1-64)" ;;
@@ -46,7 +49,9 @@ case ${1:-} in
       [ -e "$f" ] || continue
       e=${f##*/}; e=${e%.sums}; n=$((n + 1))
       [ -f "$old/$e.sums" ] || { echo "new $e"; continue; }
-      files=$(awk 'NR == FNR { a[$1] = $2; next } { seen[$1] = 1; if (a[$1] != $2) print $1 (a[$1] == "" ? "(added)" : "") }
+      # stored sums from before a file joined UNHASHED still list it
+      files=$(awk -v u="$UNHASHED" 'BEGIN { split(u, l, " "); for (i in l) skip[l[i]] = 1 } $1 in skip { next }
+                   NR == FNR { a[$1] = $2; next } { seen[$1] = 1; if (a[$1] != $2) print $1 (a[$1] == "" ? "(added)" : "") }
                    END { for (k in a) if (!seen[k]) print k "(removed)" }' "$old/$e.sums" "$f" | sort | tr '\n' ' ')
       [ -n "$files" ] && { echo "changed $e: ${files% }"; c=$((c + 1)); }
     done

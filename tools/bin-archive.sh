@@ -12,11 +12,12 @@ info=$("$exe" --build-info 2>/dev/null) || { echo "bin-archive: $exe --build-inf
 sha=$(jq -r '.commit // empty' <<<"$info")
 [ -n "$sha" ] && [ "$(jq -r .dirty <<<"$info")" = false ] || { echo "bin-archive: $exe is a dirty or unstamped build: not archived" >&2; exit 2; }
 d=out/bin/$sha
-if [ ! -x "$d/replay" ]; then
+# a replay-at rebuild of this commit (thin builds aren't byte-reproducible) gives way: the wave seeds are keyed by these bytes
+if ! cmp -s "$exe" "$d/replay"; then
   mkdir -p "$d" || exit 1
   lib=$(dirname "$exe")/libsteam_api.so
   if readelf -d "$exe" 2>/dev/null | grep -q 'NEEDED.*libsteam_api' && [ -f "$lib" ]; then cp "$lib" "$d/" || exit 1; fi
-  cp "$exe" "$d/replay.tmp" && mv "$d/replay.tmp" "$d/replay" || exit 1
+  cp "$exe" "$d/replay.tmp.$$" && mv "$d/replay.tmp.$$" "$d/replay" || exit 1
   printf '{"commit":"%s","profile":"%s","archived":%s,"from":"%s"}' "$sha" "$(jq -r '.profile // "sim"' <<<"$info")" "$(date +%s)" "$exe" >"$d/build.json"
   echo "bin-archive: $d/replay"
 fi
