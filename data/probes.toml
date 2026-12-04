@@ -296,3 +296,10 @@ args = []
 ret = true
 within = "BaseVehicle.VehicleFixedUpdate"
 changes = true
+
+# Critter Idle → Interested (research/gen2fsm-handover.md § live critters): no capture has it yet.
+[[probe]]
+fn = "Rust.Ai.Gen2.CritterAnimalFSM+Trans_IsInterestingLocationInRange.EvaluateInternal"
+args = []
+watch = ["Owner.net.ID.Value", "Owner.transform.position"]
+ret = true

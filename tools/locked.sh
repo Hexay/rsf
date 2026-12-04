@@ -39,10 +39,11 @@
 # over LOCK_AGE_S (default 3600) ranks with small/med by request time, so later ones can't pass it (60 min
 # kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full delay stayed
 # +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
-# Small lane: gate has a second slot, out/regress/.gate-small.lock, for small ab-bytes.sh/det-twice.sh/`replay regress
-# run|pin`/`task regress --` holds only (not waves, med or full holds, or other small commands), at most 3 replays (LOCK_GATE_JMAX=3, a
-# regress run's -j capped: tools/lock-class.sh lane2_cmd; logged `[lane2]`). Small
-# holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md).
+# Small lane: gate has a second slot, out/regress/.gate-small.lock, for small and med ab-bytes.sh/det-twice.sh/`replay
+# regress run|pin`/`task regress --` holds only (not waves or full holds, or other commands), at most 3 replays (LOCK_GATE_JMAX=3, a
+# regress run's -j capped: tools/lock-class.sh lane2_cmd; logged `[lane2]`); a med uses it only while the main slot is
+# busy. Small holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md);
+# meds 9.3 h per 24 h with the lane 94% idle (research/speed/iteration-2026-12-04.md).
 # Remote lane: gate's out/regress/.gate-remote.lock runs a full ab-bytes.sh hold on buildbox (tools/remote-gate.sh)
 # as overflow when the main slot is busy, like build's remote slots (probe cached in out/.rgate.state; refusals
 # logged `rgate-down`; GATE_REMOTE=0 opts out).
@@ -220,7 +221,7 @@ prio=2
 case ${cls%% *} in small | med) prio=1 ;; esac
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
-[ $prio = 1 ] && [ "${cls%% *}" = small ] && small_lane "$@" && lane2=${xlocks[0]:-}
+[ $prio = 1 ] && small_lane "$@" && lane2=${xlocks[0]:-}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
   touch "${rall[0]}" || exit 2
@@ -313,8 +314,11 @@ while [ -z "$got" ]; do
     slots=("${locks[@]}")
     [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
   fi
-  # the small lane first, leaving the main slot to the full holds behind
-  [ -n "$lane2" ] && [ -z "$yielding" ] && [ "$(small_head)" = "$ticket" ] && slots=("$lane2" "${slots[@]}")
+  # a small takes the small lane first, leaving the main slot to the holds behind; a med takes it only when the
+  # main slot is busy (-j 3 there runs it ~2x slower than main's -j 7)
+  if [ -n "$lane2" ] && [ -z "$yielding" ] && [ "$(small_head)" = "$ticket" ]; then
+    case $cls in med*) slots+=("$lane2") ;; *) slots=("$lane2" "${slots[@]}") ;; esac
+  fi
   # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
   if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; } &&
     { [ "${RBUILD_REMOTE_AHEAD:-0}" -le 0 ] || [ -n "$yielding" ] || [ "$(lane_ahead local)" -ge "$RBUILD_REMOTE_AHEAD" ]; }; then
