@@ -13,6 +13,10 @@ Measurement and ranked table: research/speed/iteration-2026-12-04.md (scripts be
 - Tests: tools/gate-class-test.sh (via tools/wave-tools-test.sh): med on lane2, med prefers a free main slot,
   101 entries wait, undeclared refused, a wave's undeclared let through.
 
+- Follow-up (A-side misses, iteration-2026-12-04.md § A-side misses): merge-wave.sh / merge-verify.sh archive
+  before the push; bin-archive.sh replaces a differing replay-at rebuild of the same commit. Test in
+  wave-tools-test.sh.
+
 ## Facts
 
 - out/.locks.log 12-03 10:02 → 12-04 10:03: lane2 held 1.4 h (6%); main gate held ~21 h.

@@ -211,6 +211,8 @@ ba() { (cd "$d" && DIRTY=${1:-false} tools/bin-archive.sh rep); }
 check "bin-archive: a dirty build is not archived (2)" 2 ba true
 check "bin-archive: a clean build is archived (0)" 0 ba
 check "bin-archive: ... as out/bin/<commit>/replay" 0 test -x "$d/out/bin/c99/replay"
+printf '#!/bin/sh\necho rebuilt\n' >"$d/out/bin/c99/replay"
+check "bin-archive: a different replay-at rebuild of the commit is replaced" 0 bash -c "$(declare -f ba); d=$d; ba && cmp -s '$d/rep' '$d/out/bin/c99/replay'"
 mv "$d/tools/bin-prune.sh" "$d/bin-prune.sh" && printf '#!/bin/sh\nexit 1\n' >"$d/tools/bin-prune.sh" && chmod +x "$d/tools/bin-prune.sh"
 check "bin-archive: a failing prune exits 3" 3 ba
 mv "$d/bin-prune.sh" "$d/tools/bin-prune.sh"

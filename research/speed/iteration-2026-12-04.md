@@ -74,6 +74,31 @@ holds the lane.
 - **A-side cache:** 16 of 32 full A/Bs replayed A (3.9 h of gate hold); misses after truth installs, measured in
   gate-throughput.md § A-side cache.
 
+## A-side misses (follow-up)
+
+15 of the 32 full A/Bs in the window replayed A (11,950 s of A side). From each report's `a: N of M … (K had A's
+outputs)` line, the A sha in the agent's log, the wave logs and bake mtimes:
+
+| cause | runs | A s | status |
+|---|---:|---:|---|
+| agent's tools/ copy predated the 12-03 cache fixes (20873182f: judge equivalences; RSF_LTO key) | 4 | 4416 | fixed on master; gone once worktrees merge |
+| B moved every entry: A replayed for its statediff (key hit, sums differ) | 4 | 3561 | by design (decisions 2026-11-24) |
+| A wasn't a wave archive: an agent's branch commit (2fafad222 as a proof's A; rearm vs 1da5a45cd) | 2 | 2239 | agent choice; the brief already says A = merge base |
+| out/physics/26139947/worldmodels.{bin,root} rewritten in place 22:25:03, after the bases' seeds | 3 | 1880 | no wave installed then; writer unknown (rf-wmbake's prepush ran 22:19–22:38); the brief forbids in-place writes |
+| wave archive missing: bin-archive.sh not executable (waves 11:23, 12:03) | 1 | 835 | fixed (mode-bit test) |
+| replay-at rebuilt the new master 32 s after its push, before the wave archived it | 1 | 546 | **fixed here** |
+
+The key mechanism works: from a worktree at master b3946d452 (archive 1b8c778fc), all 252 entries' keys hit the
+cache (`replay regress key` against out/ab-cache, 2026-12-04 10:40).
+
+**Push-to-archive race.** merge-wave.sh and merge-verify.sh pushed first and archived second (~60 s later at
+b3946d452). A replay-at of the new head in between finds no archive, builds a thin binary that isn't
+byte-reproducible, and keeps it: bin-archive skipped an existing `out/bin/<sha>/replay`, and for a ratchet head the
+rebuild sits at the exact key, so replay-at never walks to the wave's merge archive. Every A/B on that base then
+misses. rf-bisect builds started within 180 s of 8 of the 23 pushes; at 51f4324c4 (a ratchet) the rebuild is
+certain: abbb2 took A = out/bin/51f4324c4, not the wave's 21482aa1a. Fix: both scripts archive before the push
+(a failure is still reported after it); bin-archive replaces an archive whose bytes differ.
+
 ## How measured
 
 - `mine-transcripts.py --hours 24 --rules research/iteration-speed-2026-11-21/mine-rules.json --json
