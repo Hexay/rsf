@@ -79,7 +79,7 @@ pub fn take_start_metabolism(world: &mut World, userid: u64) -> Option<[f32; 2]>
 pub fn wounded_before(world: &World, userid: u64) -> Option<f32> {
     let at = *world.get_resource::<SpawnPins>()?.combat.wounded_before.get(&userid.to_string())?;
     let clock = crate::populate::pinned::clock(world).unwrap_or(0.0);
-    Some(crate::sim::realtime(world) - (clock - at) as f32)
+    Some(crate::sim::real_time(world, crate::determinism::start::time(world) - (clock - at) as f32))
 }
 
 /// The pinned pre-recording `unHostileTimestamp` of `userid`, on the sim clock.

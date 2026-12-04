@@ -257,6 +257,8 @@ pub fn base_hurt(
         d.scale(t, convars::MELEE_DAMAGE);
     }
     d.scale(damage::BLEEDING, convars::BLEEDING_DAMAGE);
+    crate::animal::brain::components_hurt(world, e, info);
+    let d = &mut info.damage_types;
     if world.get::<Player>(e).is_none() {
         d.scale(damage::FUN_WATER, 0.0);
     }

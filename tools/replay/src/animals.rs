@@ -42,18 +42,27 @@ pub struct Step {
     /// A snapshot's send frame `Time.time` (`Pkt::send_time`): ours delivers it on that frame.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tt: Option<f32>,
+    /// A snapshot's `NPCTargetState` (`LookDirection`, `DesiredSwimDepth`): a puppet has no brain
+    /// to compute them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub look: Option<[f32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub swim: Option<f32>,
 }
 
 impl Step {
     /// An `EntityPosition` pose (no viewer: `SendNetworkUpdate_Position` reaches every subscriber).
     pub fn position(t: f64, pos: [f32; 3], rot: [f32; 3]) -> Step {
-        Step { t, pos, rot, group: None, viewer: 0, cached: false, join: false, tt: None }
+        Step { t, pos, rot, group: None, viewer: 0, cached: false, join: false, tt: None, look: None, swim: None }
     }
 
     /// A snapshot pose `p` delivered (`users`: `capdiff::session::users`).
     pub fn snapshot(t: f64, e: &rsf_net::Entities, p: &Pkt, users: &HashMap<u64, u64>) -> Option<Step> {
         let (n, b) = (e.entity.base_networkable.as_ref()?, e.entity.base_entity.as_deref()?);
+        let target = e.entity.npc_target_state.as_deref();
         Some(Step {
+            look: target.map(|s| [s.look_direction.x, s.look_direction.y, s.look_direction.z]),
+            swim: target.map(|s| s.desired_swim_depth),
             t,
             pos: [b.pos.x, b.pos.y, b.pos.z],
             rot: [b.rot.x, b.rot.y, b.rot.z],
@@ -176,6 +185,7 @@ struct Seen {
     group: u32,
     observed: bool,
     killed: bool,
+    destroyed_at: f64,
 }
 
 /// The nearest animal in sight other than `not` within `range` of `p`, by last pose seen.
@@ -267,10 +277,16 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             }
             Packet::EntityDestroy(d) => {
                 let Some(s) = seen.get_mut(&d.id).filter(|s| !s.killed) else { continue };
+                // A Kill sends a pair (TerminateOnClient, then OnNetworkSubscribersLeave's mode 0),
+                // a group switch one; a gib's mode marks a kill on its own (`entid kill`, replayed).
+                let pair = !s.observed && p.t - s.destroyed_at < SAME_FRAME;
                 s.observed = false;
-                // A gib and its mode-0 follow-up are a kill (`entid kill`, replayed), not a leave.
-                s.killed = d.mode != rsf_net::DestroyMode::NONE;
+                s.killed = d.mode != rsf_net::DestroyMode::NONE || pair;
+                s.destroyed_at = p.t;
                 if let Some(a) = out.get_mut(&d.id) {
+                    if pair {
+                        a.leaves.pop_if(|t| *t + t0 + SAME_FRAME > p.t);
+                    }
                     if p.t <= t0 {
                         a.start = None;
                     } else if in_life(p.t) && !s.killed {

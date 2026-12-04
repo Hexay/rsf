@@ -29,7 +29,16 @@ pub struct Tick {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sense: Option<[u64; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark_target: Option<[u64; 2]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub fsm: Option<[u64; 2]>,
+    /// gen2_state: rewritten at the window's start mark ([`super::start_rewrites`]), with the pose then.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub start: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark_pos: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark_rot: Option<[u32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub interest: Option<u32>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -104,5 +113,10 @@ impl<'a> ClockTicks<'a> {
     /// `key`'s ticks as JSON (null when there are none).
     pub fn kind(&self, key: &str) -> Value {
         self.kinds.get(key).map_or(Value::Null, |k| serde_json::to_value(k).unwrap_or(Value::Null))
+    }
+
+    /// A key [`set`](Self::set) stored (`frames`, `frame_runs`, …), if any.
+    pub fn extra(&self, key: &str) -> Option<&Value> {
+        self.extra.get(key)
     }
 }

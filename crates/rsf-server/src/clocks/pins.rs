@@ -197,6 +197,10 @@ pub struct ClockPins {
     /// Each `frames` run as [its first index in `frames`, its first frame's `Time.time` bits].
     #[serde(default)]
     pub frame_runs: Vec<[u32; 2]>,
+    /// Per `frame_runs` entry, seconds added to its first frame's `Time.time`: vanilla's clock under
+    /// that f32 (replay `clock_ticks::run_shift`). Absent (older pins): 0.
+    #[serde(default)]
+    pub frame_run_shift: Vec<f64>,
     /// Vanilla's `Time.time` at the pins' clock origin: frames run on the pins' clock, as packets.
     #[serde(default)]
     pub frame_origin: Option<f64>,
@@ -206,6 +210,12 @@ pub struct ClockPins {
     /// The same as (send time on the pins' clock, value), for captures without `frames`.
     #[serde(default)]
     pub tod_t: Vec<(f64, i64)>,
+    /// EnvSync's networked `engineTime` by its snapshot's `time` (f32 bits) (`entity::save`).
+    #[serde(default)]
+    pub engine_times: Vec<(u32, u32)>,
+    /// Vanilla's realtime − `Time.time` from each `Time.time` (f32 bits) on (`sim::real_time`).
+    #[serde(default)]
+    pub rt_steps: Vec<(u32, f32)>,
     /// Each disk save's `TOD_Time.timeFraction` (f32 bits) with the `dateTime` it saved (ClockTap `tod_frac`).
     #[serde(default)]
     pub tod_frac: Vec<(u32, i64)>,

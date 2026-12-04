@@ -154,12 +154,14 @@ impl Convars {
     }
 }
 
-/// port: PuzzleReset.AnyPlayersWithinDistance (`isInvisible`, `IsUnderground`: none here).
+/// port: PuzzleReset.AnyPlayersWithinDistance (`isInvisible`: none here). With
+/// `ignoreAboveGroundPlayers` an underground player is skipped (vanilla's test, as written).
 #[crate::probe::hit]
-pub fn any_players_within(world: &mut World, origin: Vec3, radius: f32, height_offset: f32, include_sleepers: bool) -> bool {
+pub fn any_players_within(world: &mut World, origin: Vec3, radius: f32, height_offset: f32, ignore_above_ground: bool, include_sleepers: bool) -> bool {
     let floor = origin.y - radius + height_offset;
-    let mut q = world.query::<(&Player, &Transform)>();
-    q.iter(world).any(|(p, t)| {
+    let mut q = world.query::<(Entity, &Player, &Transform)>();
+    let w = &*world;
+    q.iter(w).any(|(e, p, t)| {
         let sleeping = p.flags & flags::SLEEPING != 0;
         let listed = if include_sleepers { p.flags & flags::CONNECTED != 0 || sleeping } else { p.flags & flags::CONNECTED != 0 };
         listed
@@ -167,6 +169,7 @@ pub fn any_players_within(world: &mut World, origin: Vec3, radius: f32, height_o
             && (include_sleepers || !sleeping)
             && t.position.y >= floor
             && crate::events::heli::flight::distance(t.position.into(), origin.into()) < radius
+            && !(ignore_above_ground && crate::entity::underground::is_underground(w, e, true))
     })
 }
 
@@ -185,7 +188,7 @@ fn passes_reset_check(world: &mut World, cfg: &Cfg) -> bool {
         return sleeping;
     }
     let origin = cfg.origin.unwrap_or(cfg.position);
-    !any_players_within(world, origin, cfg.radius, cfg.min_height, false)
+    !any_players_within(world, origin, cfg.radius, cfg.min_height, cfg.ignore_above_ground, false)
 }
 
 /// `server.drawpuzzleresets` (default off; not settable here).

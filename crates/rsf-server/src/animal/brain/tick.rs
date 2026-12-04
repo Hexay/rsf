@@ -27,24 +27,29 @@ pub(super) struct Left {
     pub bite: Option<(u64, super::bite::BiteParams)>,
     pub ragdoll: bool,
     pub montage_invokes: Vec<bool>,
+    pub heal: bool,
 }
 
 /// `h`'s navmesh, layers and draws back to `ai`, `layers` and the world; its parts and writes.
 pub(super) fn give_back(world: &mut World, ai: &mut Ai, layers: &mut Option<TerrainLayers>, h: Host) -> (Parts, Left) {
-    let Host { parts, nav, layers: l, rand, pose, target, bite_now, ragdoll_now, sends, flags, montage_invokes, .. } = h;
+    let Host { parts, nav, layers: l, rand, pose, target, bite_now, ragdoll_now, sends, flags, montage_invokes, heal, .. } = h;
     ai.nav = nav.map(Excl);
     *layers = l;
     give_back_detached(world, rand);
     let at = parts.agent.as_ref().map_or(pose, |a| (a.position, a.rotation));
     let bite = bite_now.then(|| target.as_ref().map(|f: &Facts| f.id)).flatten().map(|t| (t, super::bite::params(&parts.prefab)));
     let moved = parts.agent.is_some();
-    (parts, Left { moved, pose: at, sends, flags, bite, ragdoll: ragdoll_now, montage_invokes })
+    (parts, Left { moved, pose: at, sends, flags, bite, ragdoll: ragdoll_now, montage_invokes, heal })
 }
 
 /// `l`'s writes, its brain back on `e`; `place` = the agent's pose goes to the transform.
 pub(super) fn land(world: &mut World, e: Entity, l: Left, place_pose: bool) {
     if place_pose && l.moved {
         place(world, e, l.pose);
+    }
+    if l.heal {
+        let max = crate::combat::health_port::max_health(world, e);
+        crate::combat::health_port::set_health_and_send(world, e, max);
     }
     for (flag, on) in l.flags {
         super::critter::set_networked_flag(world, e, flag, on);
@@ -125,10 +130,12 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     let (parts, left) = give_back(world, ai, layers, h);
     brain.parts = Some(Excl(parts));
     world.entity_mut(e).insert(brain);
-    land(world, e, left, true);
-    if let Some(w) = writes {
-        super::predator_tick::land(world, e, w);
-    }
+    super::with_ai(world, ai, |world| {
+        land(world, e, left, true);
+        if let Some(w) = writes {
+            super::predator_tick::land(world, e, w);
+        }
+    });
     // TODO(exact): vanilla's agent moves after the whole FSM queue, so this send precedes `place`
     if let Some(i) = net {
         crate::npc::networking::tick(world, e, &i);

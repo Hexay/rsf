@@ -176,8 +176,9 @@ namespace Rsf.Truth
         }
 
         /// Every enabled collider and Rigidbody of the world, counted per owner kind, with the ID range.
-        internal static void Census(StringBuilder sb)
+        internal static void Census(StringBuilder sb, bool layers = false)
         {
+            string L(Component c) => layers ? " L" + c.gameObject.layer : "";
             var groups = new SortedDictionary<string, long[]>(StringComparer.Ordinal);
             void Add(string key, long rid)
             {
@@ -189,14 +190,14 @@ namespace Rsf.Truth
             foreach (var rb in UnityEngine.Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
             {
                 var ent = rb.GetComponentInParent<BaseEntity>();
-                Add("rb " + (rb.isKinematic ? "kin " : "dyn ") + (ent != null ? ent.GetType().Name : "-"), Rid(rb));
+                Add("rb " + (rb.isKinematic ? "kin " : "dyn ") + (ent != null ? ent.GetType().Name : "-") + L(rb), Rid(rb));
                 if (scene == 0) Body(new StringBuilder(), rb);
             }
             foreach (var c in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsSortMode.None))
             {
                 if (!c.enabled || c.attachedRigidbody != null) continue;
                 var ent = c.GetComponentInParent<BaseEntity>();
-                Add("static " + (c.isTrigger ? "trigger " : "") + (ent != null ? ent.GetType().Name : "map"), Rid(c));
+                Add("static " + (c.isTrigger ? "trigger " : "") + (ent != null ? ent.GetType().Name : "map") + L(c), Rid(c));
                 if (scene == 0) Body(new StringBuilder(), c);
             }
             foreach (var g in groups)

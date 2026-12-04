@@ -2,6 +2,7 @@
 //! with `room.occlusion` > 0 (default 0).
 
 use bevy_ecs::prelude::*;
+use bevy_ecs::world::DeferredWorld;
 
 use crate::building::BuildingManager;
 use crate::probe::{V, inventory};
@@ -14,9 +15,26 @@ pub fn on_portal_state_changed(world: &mut World, portal: Entity, opened: bool) 
     let _ = (portal, opened);
 }
 
-// Constant: vanilla only subscribes with an active partition.
+/// `RoomOcclusionManager.subscribed`: vanilla subscribes only with an active partition.
+const SUBSCRIBED: bool = false;
+
+/// port: RoomOcclusionManager.OnEntitySpawned (BaseEntity.ServerInit's, on `Networkable` insert).
+#[crate::probe::hit]
+pub fn on_entity_spawned(world: &mut DeferredWorld, e: Entity) {
+    on_filler_changed(world, e);
+}
+
+/// port: RoomOcclusionManager.OnFillerChanged — a vision-blocking filler dirties the portals.
+/// TODO: `RoomEntityBridge.IsVisionBlockingFiller` (RoomVisionBlocker) and `portalsDirty`, with a partition.
+#[crate::probe::hit]
+fn on_filler_changed(world: &mut DeferredWorld, _filler: Entity) {
+    if SUBSCRIBED && let Some(mut m) = world.get_resource_mut::<BuildingManager>() {
+        m.portal_state_version += 1;
+    }
+}
+
 inventory::submit! {
-    crate::watch::Static { path: "RoomOcclusionManager.subscribed", read: |_| V::Bool(false), set: None }
+    crate::watch::Static { path: "RoomOcclusionManager.subscribed", read: |_| V::Bool(SUBSCRIBED), set: None }
 }
 
 inventory::submit! {

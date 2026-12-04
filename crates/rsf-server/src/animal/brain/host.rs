@@ -55,6 +55,8 @@ pub struct Host {
     pub(super) target_mounted: bool,
     /// `InvokeRepeating(PlayServerTickAction, 0, 0)` (true) / `CancelInvoke` (false), in call order.
     pub(super) montage_invokes: Vec<bool>,
+    /// `State_Roam.Reset`'s `SetHealth(MaxHealth())`, landed after the tick (tick.rs `land`).
+    pub(super) heal: bool,
 }
 
 /// [`Host::target_mounted`] for `target`.
@@ -143,6 +145,7 @@ impl Host {
             state_pause: false,
             target_mounted,
             montage_invokes: Vec::new(),
+            heal: false,
         }
     }
 
@@ -218,6 +221,23 @@ impl Host {
             // critter_guard's
             _ => false,
         }
+    }
+}
+
+/// Health in fractions of `MaxHealth()`: [`Host::health`] is one; the heal itself lands after the tick.
+impl rsf_ai::fsm::states::generic::HealEnv for Host {
+    fn combat_health(&mut self) -> Option<(f32, f32)> {
+        let since = if self.last_attacked > 0.0 { self.now as f32 - self.last_attacked } else { f32::INFINITY };
+        Some((self.health, since))
+    }
+
+    fn max_health(&mut self) -> f32 {
+        1.0
+    }
+
+    fn set_health(&mut self, v: f32) {
+        self.health = v;
+        self.heal = true;
     }
 }
 

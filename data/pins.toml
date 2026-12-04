@@ -134,8 +134,10 @@
 "clock_ticks.tod" = ["TOD_Time.Update"]
 "clock_ticks.tod_t" = ["TOD_Time.Update"]
 "clock_ticks.tod_frac" = ["EnvSync.Save", "TOD_Time.Update"]
+"clock_ticks.engine_times" = ["EnvSync.Save"]
 
 [none]
+"clock_ticks.rt_steps" = "vanilla's wall clock (realtimeSinceStartup per frame), not a method: ours' frames don't stall, so its skew over Time.time is taken from the capture"
 "draws" = "seeding, not a stand-in: vanilla's Random.State per call of RandTap.cs's sites; the methods run as ours"
 "gone" = "pre-window kills (the save predates them), applied at startup"
 "signals.red_start" = "unseen tunnel track users (unsaved workcarts / barricades alive before the window, in no save and seen by no client), known only by the signals Red in the start save; RefreshLightState runs as ours (vehicle::engine::train_phantom)"
@@ -164,7 +166,7 @@
 "team_ids" = "lastTeamIndex from relationship.289.db, not in the save; ported CreateTeam continues from it"
 "team_first_lifetimes" = "pre-window state: teamStartTime, not saved"
 "modifiers_unsent_users" = "pre-window state: vanilla had already sent a sleeper's modifiers"
-"warm_caches" = "pre-window state: which entities held a valid _NetworkCache filled by pre-capture connections' sends, not saved; ToStreamForNetwork and InvalidateNetworkCache run as ours"
+"warm_caches" = "pre-window state: the _NetworkCache contents pre-capture connections' sends filled, not saved; ToStreamForNetwork and InvalidateNetworkCache run as ours"
 "enter_games_by_user" = "read by `replay joins` diagnostics only since the join rephase was reverted"
 "start_health" = "seeding: vanilla's Random draw in ported BasePlayer.StartHealth"
 "start_metabolism" = "seeding: vanilla's Random rolls in ported PlayerMetabolism.Reset"
@@ -180,6 +182,7 @@
 "clock_ticks.wall" = "Time.time to wall-clock offset for save epochs: engine/OS time"
 "clock_ticks.frame_lag" = "replay plumbing: packet delivery lag shifting the frame grid"
 "clock_ticks.frame_runs" = "replay plumbing: index and Time.time of each recorded frame run"
+"clock_ticks.frame_run_shift" = "replay plumbing: each frame run's start under its f32 Time.time, fitted to the tap's tts"
 "clock_ticks.frame_origin" = "replay plumbing: vanilla Time.time at the pins' clock origin"
 "clock_ticks.draw_tags" = "seeding plumbing: tags draw-site calls with their loot container"
 "clock_ticks.draw_tag_times" = "seeding plumbing: SpawnLoot times matching ours' containers to tags"

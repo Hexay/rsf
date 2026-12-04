@@ -21,26 +21,43 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
     let w = Env {
         phys: &phys,
         layers: &s.layers,
-        brains: None,
+        live: None,
     };
     let mut placed = 0;
     for p in pins {
         let taken = world.resource::<NetIndex>().0.contains_key(&NetId(p.uid));
+        if taken {
+            dropped(world, p, "uid taken");
+            continue;
+        }
         if p.group_spawn {
-            placed += usize::from(!taken && crate::spawn_group::pinned::spawn(world, p.prefab, p.uid));
+            if crate::spawn_group::pinned::spawn(world, p.prefab, p.uid) {
+                placed += 1;
+            } else {
+                dropped(world, p, "no spawn group with room");
+            }
             continue;
         }
         let Some((pop, pickup)) = placeable(world, &s, p) else {
-            if !taken && super::pin_live::is_root(world, p) && super::pin_live::place_root(world, p) {
-                super::pin_live::place_children(world, p);
-                placed += 1;
+            if super::pin_live::is_root(world, p) {
+                if super::pin_live::place_root(world, p) {
+                    super::pin_live::place_children(world, p);
+                    placed += 1;
+                } else {
+                    dropped(world, p, "snapshot undecodable");
+                }
+            } else if p.at.is_some() && crate::spawn_group::pinned::posed(world, p.prefab) {
+                let (pos, rot) = p.pose();
+                if crate::spawn_group::pinned::spawn_at(world, p.prefab, p.uid, pos, rot) {
+                    placed += 1;
+                } else {
+                    dropped(world, p, "posed spawn not created");
+                }
+            } else {
+                dropped(world, p, "no population, spawn group or live root places it");
             }
             continue;
         };
-        if taken {
-            tracing::warn!("pins: uid {} is taken; not placed", p.uid);
-            continue;
-        }
         let (position, rotation) = p.pose();
         let tf = Transform { position, rotation };
         let pops = &s.handler.populations;
@@ -64,10 +81,23 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
             }
             super::pin_live::place_children(world, p);
             placed += 1;
+        } else {
+            dropped(world, p, "place failed");
         }
     }
     world.insert_resource(s);
     placed
+}
+
+/// A pin this doesn't place, by prefab and reason: grep `pins: dropped` for a run's census.
+fn dropped(world: &World, p: &WorldPin, why: &str) {
+    let name = world.resource::<crate::truth::StringPool>().name(p.prefab).rsplit('/').next().unwrap_or_default().to_owned();
+    tracing::warn!("pins: dropped {} {name} at {:?}: {why}", p.uid, p.at);
+}
+
+/// Whether [`spawn`] places pin `p` (its uid is reserved for it).
+pub(super) fn places(world: &World, s: &Spawner, p: &WorldPin) -> bool {
+    p.group_spawn || placeable(world, s, p).is_some() || super::pin_live::is_root(world, p) || (p.at.is_some() && crate::spawn_group::pinned::posed(world, p.prefab))
 }
 
 /// Whether this places pin `p`: as its population's (index), else as loot / an item pickup

@@ -7,6 +7,8 @@ pub mod graze;
 pub mod livestock;
 mod pre_roll;
 pub mod realtime;
+mod rt_steps;
+pub mod run_shift;
 mod tick;
 mod tod;
 
@@ -14,8 +16,9 @@ use std::path::Path;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
+pub use rt_steps::rt_steps;
 pub use tick::{ClockTicks, Kinds, Tick};
-pub use tod::{tod_samples, tod_times};
+pub use tod::{engine_times, tod_samples, tod_times};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Rec {
@@ -48,6 +51,9 @@ pub struct Rec {
     /// gen2_state at a mark: the senses' `nextRefreshTime`, `LastTickTime` (f64 bits).
     #[serde(default)]
     pub sense: Option<[u64; 2]>,
+    /// gen2_state at a mark: the senses' `Target` (net id, 0 = none) and `lastTargetTime` (f64 bits).
+    #[serde(default)]
+    pub mark_target: Option<[u64; 2]>,
     /// gen2_state at a mark: the FSM's tick phase and critter checks (tools/tap Gen2PhaseTap.cs).
     #[serde(default)]
     pub fsm: Option<[u64; 2]>,
@@ -199,6 +205,7 @@ pub fn time_at(frames: &[(f64, f32)], t: f64) -> Option<f32> {
 /// join into one `frames` list (rsf_server::clocks::frame_dts), each `save_rt` marked with its
 /// place in it (`fi`).
 pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
+    let starts = start_rewrites(recs, origin);
     let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && !["terrain", "subs", "gather", livestock::KIND, graze::KIND].contains(&r.clock.as_str())).collect();
     let mut out = Kinds::new();
     let mut frames: Vec<u32> = Vec::new();
@@ -255,7 +262,11 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
                 target: r.target,
                 home: r.home,
                 sense: r.sense,
+                mark_target: r.mark_target,
                 fsm: r.fsm,
+                start: starts.contains(&std::ptr::from_ref::<Rec>(*r)),
+                mark_pos: r.mark_pos,
+                mark_rot: r.mark_rot,
                 interest: r.interest,
                 checks: r.checks.clone(),
                 max: r.max,
@@ -329,6 +340,22 @@ fn join_seen<'a>(out: &mut Kinds<'a>, r: &Rec) {
 
 /// `save_rt` of each replayed player keyed by its SteamID: a player the window created has
 /// another net id in ours (`rsf_server::clocks::save_clock::player_save_realtime`).
+/// The `gen2_state` rows rewritten at the window's start mark. A rewrite keeps its entry's `t`, so
+/// only file order places it: a mark writes its rewrites, then its labelled rows (`label`, a body
+/// `mark`), so each rewrite belongs to the next labelled row's mark.
+pub(crate) fn start_rewrites(recs: &[Rec], origin: f64) -> std::collections::HashSet<*const Rec> {
+    let mut next_mark: Option<f64> = None;
+    let mut out = std::collections::HashSet::new();
+    for r in recs.iter().rev() {
+        if r.label.is_some() || (r.clock == "body" && r.state.as_deref() == Some("mark")) {
+            next_mark = Some(r.t);
+        } else if r.clock == "gen2_state" && r.mark_pos.is_some() && next_mark.is_some_and(|t| (t - origin).abs() < 1.0) {
+            out.insert(std::ptr::from_ref(r));
+        }
+    }
+    out
+}
+
 pub fn by_user(save_rt: &Value, own: impl Iterator<Item = (u64, u64)>) -> Value {
     let mut out = serde_json::Map::new();
     for (net, user) in own {

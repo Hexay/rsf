@@ -50,8 +50,7 @@ pub use bite::land_due as land_due_bites;
 pub use montage::{PLAY_SERVER_TICK, land_due as land_due_montages, run as run_montage};
 pub use predator_invoke::{is_method as is_predator_invoke, land_due as land_due_predator_invokes, run as run_predator_invoke};
 pub use death::on_died;
-pub use hurt::on_hurt;
-pub use livestock::hurt::on_hurt as on_livestock_hurt;
+pub use hurt::components_hurt;
 pub use livestock::save_cache as livestock_save_cache;
 pub use livestock::tick_frailty as livestock_tick_frailty;
 pub(crate) use nav_ready::BoundAgent;
@@ -340,8 +339,10 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     let now = crate::clocks::vanilla::time(world);
     let ((fsm, handles), part) = match &prefab.critter {
         Some(c) => {
-            // TimeSinceLastInterest = 0 at InitShared
-            let mind = critter_fsm::Mind { location: None, last_interest: now as f32 };
+            // TimeSinceLastInterest = 0 at InitShared; a saved critter's ran at vanilla's load, whose Time.time no
+            // capture records: TODO(exact) ~0, so its first 60 s interest timeout has passed by any window
+            let born = if world.get::<crate::entity::saved::Restored>(e).is_some() { 0.0 } else { now as f32 };
+            let mind = critter_fsm::Mind { location: None, last_interest: born };
             let (mut fsm, handles) = critter_fsm::build::<Host>(c);
             rsf_ai::animal::critter_fsm::init_no_players(&mut fsm, now as f32);
             let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };
@@ -381,6 +382,15 @@ pub(crate) fn with_parts<R>(world: &mut World, e: Entity, f: impl FnOnce(&World,
         b.parts = Some(parts);
     }
     Some(r)
+}
+
+/// `f` with a lent-out `ai` back in the world: a brain's hit lands while it holds `ai` (a tick's
+/// bite, an invoke's `DoDamage`), and the target brain's `on_hurt` needs it to react.
+pub(super) fn with_ai<R>(world: &mut World, ai: &mut Ai, f: impl FnOnce(&mut World) -> R) -> R {
+    world.insert_resource(std::mem::take(ai));
+    let r = f(world);
+    *ai = world.remove_resource::<Ai>().unwrap_or_default();
+    r
 }
 
 /// The vanilla time of the last brain pass; while a pass holds `Ai`, its managers (hazards.rs).

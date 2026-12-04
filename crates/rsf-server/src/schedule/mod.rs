@@ -78,6 +78,7 @@ pub fn add_schedules(world: &mut World) {
             // A step holds the messages of vanilla's next frame, so its ServerCycle runs before them (a
             // RespawnAt's frame doesn't count); a lockstep step is one vanilla frame: Net.sv.Cycle first.
             (
+                crate::entity::warm_cache::install,
                 crate::item_physics::pose_sync::frame_start,
                 life_story::update.run_if(not(resource_exists::<StartFrame>)),
                 crate::metabolism::tod::update,
@@ -113,7 +114,6 @@ pub fn add_schedules(world: &mut World) {
                 crate::weapons::fixed_step,
                 crate::physics::after_sync_steps,
                 crate::vehicle::mount::player_sync_cycle,
-                invokes::run_invokes,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 crate::metabolism::offline::run,
                 crate::populate::collider_pins::frame,

@@ -171,7 +171,7 @@ tick sends EntityPosition, no full update), Save/Load, kill cascade (floor below
 top, floors above gib). The floor's two server-side `EntityFlag_Toggle`s on colliders
 (`colliders.rs`): `elevator_shaft_top` only on the top floor (else a rider clips the floor
 below's top cap and unparents), the shaft section's MeshCollider off while Busy. ClearBusy /
-ClearDirection run in InvokeHandler.LateUpdate's slot (`Invoke::late`): due in a player-update
+ClearDirection run in InvokeHandler.LateUpdate's slot (as every `entity::invoke` kind): due in a player-update
 frame, their update waits for the next one (vanilla's ride-1 third `update`; whether ours
 matches depends on the replay's derived frame grid, ±1 frame). The lift's triggers
 (`triggers.rs`, boxes from the prefab dump): `VehicleTrigger` → `CanMove` (only truth's

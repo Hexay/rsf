@@ -96,11 +96,10 @@ pub fn set_amount(world: &mut World, sender: Entity, cfg: &Cfg, can_rad: bool, a
     if n < 1.0 || !z.active {
         return;
     }
-    // IsUnderground: not modelled, every player is above ground
-    if cfg.ignore_above_ground {
-        return;
-    }
     for p in contents(world, &z.inner) {
+        if cfg.ignore_above_ground && !crate::entity::underground::is_underground(world, p, true) {
+            continue;
+        }
         crate::combat::hurt_call::hurt_amount(world, p, FULL_HURT, crate::combat::damage::RADIATION, None, false);
     }
 }
@@ -111,13 +110,11 @@ pub fn set_amount(world: &mut World, sender: Entity, cfg: &Cfg, can_rad: bool, a
 pub fn notify(world: &mut World, sender: Entity, cfg: &Cfg) {
     let enabled = world.get_resource::<Convars>().copied().unwrap_or_default().warnings;
     let Some(z) = world.get::<RadiationZone>(sender).filter(|z| z.active && enabled).cloned() else { return };
-    if cfg.ignore_above_ground {
-        return;
-    }
     let mut sent: Vec<Entity> = Vec::new();
     for t in [&z.inner, &z.outer] {
         for p in contents(world, t) {
-            if !crate::npc::is(world, p) && !sent.contains(&p) {
+            let shown = !cfg.ignore_above_ground || crate::entity::underground::is_underground(world, p, true);
+            if !crate::npc::is(world, p) && !sent.contains(&p) && shown {
                 sent.push(p);
                 crate::building::errors::show_toast(world, p, BLOCKED_WARNING, &[]);
             }
