@@ -114,7 +114,6 @@ pub fn add_schedules(world: &mut World) {
                 crate::weapons::fixed_step,
                 crate::physics::after_sync_steps,
                 crate::vehicle::mount::player_sync_cycle,
-                invokes::run_invokes,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 crate::metabolism::offline::run,
                 crate::populate::collider_pins::frame,
