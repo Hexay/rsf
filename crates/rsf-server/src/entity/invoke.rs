@@ -128,6 +128,7 @@ impl Invoke {
                 | Self::FlameTick
                 | Self::StopFlameState
                 | Self::ClearRecentDriver
+                | Self::EnvSyncUpdateNetwork
         )
     }
 }
