@@ -11,7 +11,8 @@ namespace Rsf.Tap
     /// <summary>
     /// RSF_TAP_OCCL=1: for a player whose Ready was handled this frame (and the next two), logs
     /// what its server occlusion sees: (a) OcclusionSubscribedTo's additions to its OcclusionGroup,
-    /// (b) its group and each member's lastSeen status as GatherPairs starts, (c) the found pairs
+    /// (b) as the occlusion pass starts, whether it is in the pass's players, its group and each
+    /// member's lastSeen status, (c) the found pairs
     /// OcclusionGatherFoundPairsToSend queues for it. Ours sends a joiner occlusion snapshots in its
     /// join frame that vanilla never does (out/clocks/ready-frame-check.txt); this names the step.
     /// </summary>
@@ -27,7 +28,8 @@ namespace Rsf.Tap
             h.Patch(AccessTools.Method(typeof(ServerMgr), "ClientReady"), postfix: new HarmonyMethod(typeof(OcclusionTap), nameof(Ready)));
             h.Patch(AccessTools.Method(typeof(BaseNetworkable), nameof(BaseNetworkable.OcclusionSubscribedTo)),
                 prefix: new HarmonyMethod(typeof(OcclusionTap), nameof(PreSubscribed)), postfix: new HarmonyMethod(typeof(OcclusionTap), nameof(Subscribed)));
-            h.Patch(AccessTools.Method(typeof(BasePlayer), "GatherPairs"), prefix: new HarmonyMethod(typeof(OcclusionTap), nameof(Gather)));
+            h.Patch(AccessTools.Method(typeof(BasePlayer), "ServerUpdateOcclusionParallel"), prefix: new HarmonyMethod(typeof(OcclusionTap), nameof(Gather)));
+            _networkTo = AccessTools.MethodDelegate<Func<BasePlayer, BasePlayer, bool>>(AccessTools.Method(typeof(BasePlayer), "CustomShouldNetworkTo"));
             h.Patch(AccessTools.Method(typeof(BasePlayer), "OcclusionGatherFoundPairsToSend"), postfix: new HarmonyMethod(typeof(OcclusionTap), nameof(Found)));
         }
 
@@ -63,23 +65,32 @@ namespace Rsf.Tap
             Log($"a subscribed player={Id(__instance)} netgroup={group?.ID} before={__state} after={Group(__instance)}");
         }
 
-        /// (b) Gotcha: no span parameters (Harmony cannot box `ReadOnlySpan`); the watched joiners are read directly.
-        private static void Gather()
+        private static Func<BasePlayer, BasePlayer, bool> _networkTo;
+
+        /// (b) As the pass starts, before either GatherPairs path: whether the joiner is in the pass's
+        /// player cache, its group, and per member (from) the lastSeen status and CustomShouldNetworkTo.
+        private static void Gather(ref BasePlayer.PlayerServerStates.ReadOnly playerStates, float networkTime)
         {
+            if (_watch.Count == 0) return;
+            // Gotcha: `Objects` is a span, which this assembly's mscorlib lacks.
+            var cache = playerStates.PlayerCache.UnsafeObjects;
+            var count = playerStates.PlayerCache.Count;
             foreach (var p in _watch.Keys.ToList())
             {
                 if (!Watched(p)) continue;
+                var inCache = Array.IndexOf(cache, p, 0, count) >= 0;
                 var seen = p.OcclusionGroup == null ? "" : string.Join(",", p.OcclusionGroup.OfType<BasePlayer>().Where(o => o != p)
-                    .Select(o => $"{Id(o)}:{Seen(p, o)}"));
-                Log($"b gather player={Id(p)} spectating={p.IsSpectating()} subgrid={p.SubGrid.Equals(default(ServerOcclusion.SubGrid))} group={Group(p)} seen=[{seen}]");
+                    .Select(o => $"{Id(o)}:{Seen(p, o, networkTime)}:{(o.IsConnected ? _networkTo(o, p) ? "net" : "nonet" : "sleeper")}"));
+                Log($"b gather player={Id(p)} incache={inCache} cache={count} jobs={ConVar.Server.UsePlayerUpdateJobs} spectating={p.IsSpectating()} " +
+                    $"nosubgrid={p.SubGrid.Equals(default(ServerOcclusion.SubGrid))} group={Group(p)} seen=[{seen}]");
             }
         }
 
-        /// `OcclusionGetRecentlySeen`'s status with the pass's `networkTime` (`Time.time`).
-        private static string Seen(BasePlayer to, BasePlayer from)
+        /// `OcclusionGetRecentlySeen`.
+        private static string Seen(BasePlayer to, BasePlayer from, float networkTime)
         {
             if (!to.lastPlayerVisibility.TryGetValue(from.net.ID.Value, out var at)) return "none";
-            return Time.time - at < ServerOcclusion.OcclusionPollRate ? "valid" : "expired";
+            return networkTime - at < ServerOcclusion.OcclusionPollRate ? "valid" : "expired";
         }
 
         /// (c) `toSendPairs`: `BufferList<(BaseEntity, BasePlayer)>`.
