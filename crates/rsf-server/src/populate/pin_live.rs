@@ -1,12 +1,15 @@
 //! Unsaved world pins no population of ours places, placed as vanilla's first snapshot of them:
 //! entities alive when the window opened that its save left out (deep sea portals, door
-//! barricades, sharks, snakes, junkyard trucks, survey craters, pool table seats …), and the
+//! barricades, sharks, snakes, survey craters, pool table seats, collectables), and the
 //! parented descendants of unsaved pins (a dive site's crates and buoy). They stand in for spawns
 //! before the window (`DeepSeaManager.SpawnEntrancePortals`, spawn groups, players' RPCs); none is
 //! saved, as vanilla's were not.
 //!
 //! An explicit list, not every unsaved snapshot pin: the general rule (tried, fix-prewin-ents
 //! 937c83ea7) made 20 of 21 targeted entries' send counts worse and 8 FAIL.
+//! TODO(exact): junkyard_1's ShredableSpawner trucks (shreddable_pickuptruck, unsaved, rolled at
+//! vanilla's boot) are left out: placed from their snapshot they broke vehicles2-ramleave's ram
+//! and hang-spread-s29's antihack (the Restored stand-in's collider/pose is suspect).
 
 use bevy_ecs::prelude::*;
 
@@ -18,9 +21,6 @@ use crate::truth::Prefabs;
 /// spawns its own. A pool table's seat is a player's (`Pooltable.MountPlayerAtTable`), left from
 /// before the window.
 const ROOTS: &[&str] = &["DeepSeaPortal", "Barricade", "SimpleShark", "SnakeHazard", "SurveyCrater", "PooltableMountable", "CollectibleEntity"];
-/// Prefabs placed so too, their type being too broad to list: junkyard_1's ShredableSpawner trucks
-/// (BaseCombatEntity; rolled at vanilla's boot, `shouldBlockSpawnedEntitySaving`).
-const ROOT_PREFABS: &[&str] = &["assets/content/vehicles/crane_magnet/shreddable_pickuptruck.prefab"];
 /// Placed pins whose recorded children are placed too: their spawn groups' (ours spawns none).
 const HOSTS: &[&str] = &["DiveSite"];
 
@@ -28,14 +28,9 @@ fn is_a(world: &World, prefab: u32, types: &[&str]) -> bool {
     world.resource::<Prefabs>().get(prefab).is_some_and(|i| types.iter().any(|t| i.is(t)))
 }
 
-fn listed(world: &World, prefab: u32) -> bool {
-    let prefabs = world.resource::<Prefabs>();
-    is_a(world, prefab, ROOTS) || ROOT_PREFABS.iter().any(|p| prefabs.id_of(p) == Some(prefab))
-}
-
 /// Whether `p` is placed here rather than by a population.
 pub(super) fn is_root(world: &World, p: &WorldPin) -> bool {
-    p.unsaved && !p.snapshot.is_empty() && listed(world, p.prefab)
+    p.unsaved && !p.snapshot.is_empty() && is_a(world, p.prefab, ROOTS)
 }
 
 /// Whether the pins place a `type_name` root: then ours' boot must not spawn its own (a window's
