@@ -106,12 +106,19 @@ pub fn run(
 /// When `s` connects, sim seconds: at once for the lead and players already in game, else its
 /// vanilla Ready's frame start's offset from the reference Ready `(ours, vanilla unix)` once that
 /// is known, so the Ready lands one packet delay after it as every client packet does (earlier,
-/// LifeStoryUpdate counted the frame before the join).
-fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool) -> Option<f64> {
+/// LifeStoryUpdate counted the frame before the join). On vanilla's frame grid the Ready lands on
+/// the frame that handled it instead: `frame_t` is an arrival stamp, up to a frame before that
+/// frame, and a Ready a hair early misses its pinned admit (pilot-s2-r2's 115.54 net_env send).
+fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool, w: &bevy_ecs::world::World) -> Option<f64> {
     if s.m.preconnected || (lead && !g.windowed) {
         return Some(0.0);
     }
     let (ours, van) = reference?;
+    let grid = w.get_resource::<rsf_server::clocks::grid::FrameGrid>();
+    if let Some(f) = s.m.plan.ready_time().and_then(|tt| grid?.at_time(tt)) {
+        // Gotcha: 2 ns covers the f64 round trips here and in `puppet::frame_started`.
+        return Some((f + Duration::from_nanos(2)).as_secs_f64() - HANDSHAKE);
+    }
     Some((ours + s.m.plan.session.start + s.m.plan.ready_frame() - van - HANDSHAKE + LATENCY.as_secs_f64()).max(0.0))
 }
 
@@ -135,7 +142,7 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
         let mut due: Option<(usize, bool, f64)> = None;
         for (i, s) in seats.iter().enumerate() {
             let d = if !s.connected {
-                connect_at(s, g, reference, i == 0).map(|d| (i, true, d))
+                connect_at(s, g, reference, i == 0, ls.sim.world()).map(|d| (i, true, d))
             } else if s.gone {
                 None
             } else if s.next < s.queue.len() {
