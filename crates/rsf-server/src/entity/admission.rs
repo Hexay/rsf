@@ -53,15 +53,9 @@ pub fn gather_players_to_update(world: &mut World) {
         }
         let segs = phases(world, e).map(<[_]>::to_vec);
         let on_clock = segs.is_some() && crate::populate::pinned::clock(world).is_some();
-        let tick = world.get::<UpdateTick>(e).map(|t| (t.last, t.pinned));
-        let mut last = tick.map_or(f64::NEG_INFINITY, |t| t.0);
-        if on_clock && tick.is_some_and(|t| !t.1) {
-            // Updated before the pins' clock (a window's rejoins): onto the grid from the first
-            // point at most half an interval back.
-            if let Some(g) = segs.as_deref().and_then(|s| grid_after(world, e, s, now - i / 2.0)) {
-                last = g - i;
-                world.entity_mut(e).insert(UpdateTick { last, pinned: true });
-            }
+        let (last, snapped) = gate_last(world, e, segs.as_deref(), now, i);
+        if snapped {
+            world.entity_mut(e).insert(UpdateTick { last, pinned: true });
         }
         // TODO(exact): without frames a client packet vanilla read in the update's frame can land after it (frame_lag; multi_drive in_frame).
         if now < last + i {
@@ -89,6 +83,30 @@ pub fn gather_players_to_update(world: &mut World) {
         update_subscriptions_of(world, e);
     }
     world.insert_resource(Admitted(admitted));
+}
+
+/// `e`'s `lastPlayerTick` for this step's gate, and whether it was just snapped: a player updated
+/// before the pins' clock (a window's rejoins) goes onto the grid from the first point at most half
+/// an interval back.
+fn gate_last(world: &World, e: Entity, segs: Option<&[[f64; 2]]>, now: f64, i: f64) -> (f64, bool) {
+    let on_clock = segs.is_some() && crate::populate::pinned::clock(world).is_some();
+    let tick = world.get::<UpdateTick>(e).map(|t| (t.last, t.pinned));
+    let last = tick.map_or(f64::NEG_INFINITY, |t| t.0);
+    if on_clock
+        && tick.is_some_and(|t| !t.1)
+        && let Some(g) = segs.and_then(|s| grid_after(world, e, s, now - i / 2.0))
+    {
+        return (g - i, true);
+    }
+    (last, false)
+}
+
+/// Whether this step's gather admits `e` off pinned frames (the phase grid or the drawn phase),
+/// read before it runs.
+pub fn grid_admits_now(world: &World, e: Entity) -> bool {
+    let now = f64::from(world.resource::<SimTime>().seconds());
+    let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
+    now >= gate_last(world, e, phases(world, e), now, i).0 + i
 }
 
 /// Per userid, the index of its next pinned update frame not yet reached.
@@ -124,7 +142,8 @@ pub fn pinned_admits_now(world: &World, e: Entity) -> Option<bool> {
     pinned_due(world, e).map(|(_, _, n)| n > 0)
 }
 
-/// The pinned grid's first point after sim time `t`; `None` before the pins' clock. Vanilla's
+/// The pinned grid's first point after sim time `t`; `None` before the pins' clock. The pinned
+/// phase is already the admitting frames' start (tools/replay `phases.rs`), so no `SEND_LAG`. Vanilla's
 /// next update is `(now + i, now + 2i]` on its grid, so `t = now + i/2` absorbs frame jitter and
 /// a first update off the grid. The phase is the segment's in effect now, or at `t` for a player
 /// joining dead: a dead rejoin's segment starts at its first FinishLoading send, after the join
@@ -137,7 +156,7 @@ fn grid_after(world: &World, e: Entity, segs: &[[f64; 2]], t: f64) -> Option<f64
     let joining = world.get::<Player>(e).is_some_and(|p| p.has(flags::RECEIVING_SNAPSHOT) && p.lifestate != life::ALIVE);
     let at = if joining { clock + (t - now) } else { clock };
     let phase = segs.iter().rev().find(|s| s[0] <= at).or(segs.first())?[1];
-    let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
+    let (period, base) = (2.0 * i, now - clock + phase);
     let k = ((t - base) / period).floor() + 1.0;
     Some(base + k * period)
 }

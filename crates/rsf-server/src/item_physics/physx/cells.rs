@@ -50,10 +50,18 @@ pub(super) fn part_actor(dropped_row: u32, pp: &PlacedPart, trigger: bool) -> Op
     if trigger { trigger_actor(pp) } else { Some(static_actor(pp, String::new())) }
 }
 
-/// Prefab `prefab`'s solid parts, then its trigger parts (`true`), placed: one index space.
+/// Prefab `prefab`'s solid and trigger (`true`) parts, placed, in creation order: one index space.
 pub(super) fn placed_all(library: &ColliderLibrary, prefab: u32, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(PlacedPart<'_>, bool)> {
-    let solid = library.placed_parts(prefab, pos, q, scale).into_iter().map(|pp| (pp, false));
-    solid.chain(library.placed_triggers(prefab, pos, q, scale).into_iter().map(|pp| (pp, true))).collect()
+    let mut solids: Vec<Option<PlacedPart<'_>>> = library.placed_parts(prefab, pos, q, scale).into_iter().map(Some).collect();
+    let mut triggers: Vec<Option<PlacedPart<'_>>> = library.placed_triggers(prefab, pos, q, scale).into_iter().map(Some).collect();
+    library
+        .creation_order(prefab)
+        .into_iter()
+        .filter_map(|(t, k)| {
+            let list = if t { &mut triggers } else { &mut solids };
+            list.get_mut(k as usize).and_then(Option::take).map(|pp| (pp, t))
+        })
+        .collect()
 }
 
 fn cell_of(x: f32, z: f32) -> Cell {
@@ -74,20 +82,22 @@ impl Cells {
         }
         for (i, p) in rsf_physics::map_placements(map, &library).0.into_iter().enumerate() {
             let parts = library.placed_parts(p.id, p.position, p.rotation, p.scale);
-            let mut ids = vec![None; parts.len()];
-            for (k, pp) in parts.iter().enumerate().filter(|&(k, pp)| keeps(row, pp.part.layer) && p.keeps(k)) {
+            let triggers = library.placed_triggers(p.id, p.position, p.rotation, p.scale);
+            let (mut ids, mut tids) = (vec![None; parts.len()], vec![None; triggers.len()]);
+            for (trigger, k) in library.creation_order(p.id) {
+                let k = k as usize;
+                if trigger {
+                    let Some(pp) = triggers.get(k).filter(|_| p.gone.triggers.binary_search(&(k as u32)).is_err()) else { continue };
+                    if let Some(a) = part_actor(row, pp, true) {
+                        tids[k] = px.add_static(a.pose, &[a.shape()]).ok();
+                    }
+                    continue;
+                }
+                let Some(pp) = parts.get(k).filter(|pp| keeps(row, pp.part.layer) && p.keeps(k)) else { continue };
                 let a = static_actor(pp, String::new());
                 match px.add_static(a.pose, &[a.shape()]) {
                     Ok(id) => ids[k] = Some(id),
                     Err(e) => tracing::warn!("physx: placement {i} part {k}: {e}"),
-                }
-            }
-            // TODO(exact): Unity creates a GameObject's solids and triggers in hierarchy order, not solids first
-            let triggers = library.placed_triggers(p.id, p.position, p.rotation, p.scale);
-            let mut tids = vec![None; triggers.len()];
-            for (k, pp) in triggers.iter().enumerate().filter(|&(k, _)| p.gone.triggers.binary_search(&(k as u32)).is_err()) {
-                if let Some(a) = part_actor(row, pp, true) {
-                    tids[k] = px.add_static(a.pose, &[a.shape()]).ok();
                 }
             }
             for n in library.nested_entities(p.id, p.position, p.rotation, p.scale) {

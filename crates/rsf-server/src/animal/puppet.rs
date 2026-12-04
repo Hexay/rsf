@@ -435,6 +435,11 @@ fn step(world: &mut World, e: Entity, s: &Step) {
         // Off the viewer's update frames vanilla's send was no flush (SendNetworkUpdateImmediate,
         // a spawn): direct, whatever ours' queues hold.
         Some(false) => return deliver(world, e, v, conn, s.cached),
+        // Gotcha: on the viewer's grid update the flush's subscriptions may queue `e` (entering its
+        // group), which vanilla's send was; a direct send now would precede that flush's copy.
+        None if crate::entity::admission::grid_admits_now(world, v) => {
+            return world.get_resource_or_insert_with(HeldSteps::default).0.push((e, v, conn, s.cached));
+        }
         None => {}
     }
     if queued {

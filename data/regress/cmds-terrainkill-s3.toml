@@ -24,7 +24,7 @@ console = false
 "window.sav" = "da23652dad6c524579a4ed93aa98c6fc29466102fa8462c90ce2115775b0c804"
 
 [expect]
-max_differ = 18
+max_differ = 19
 max_unmapped = 1
 max_kicked = 2
 max_unequal_probes = 0
@@ -97,7 +97,9 @@ causes = [
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc broadcastsignalfromclient extra update @ bandage.entity: -",
     "rpc clearplayer missing destroy @ wantedposter.wantedposter2: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc rpc_wantsmount missing effect confetticannon blast @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #))  part None at None, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
 ]
+accepted = ["differ 19, state≠ 137 (was 18, 137); moveitem #15 destroys building_planner tagged held instead of other: its held/other class at destroy follows the moved update frame; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 19>18"]

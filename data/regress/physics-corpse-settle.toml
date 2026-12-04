@@ -312,7 +312,6 @@ absent = [
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: player hurt: # type # health #.# [player #]",
     "rpc addselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
     "rpc removeselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateloot @ -: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
@@ -325,6 +324,7 @@ absent = [
     "rpc issuepetcommand missing destroy @ player: player hurt: #.# type # health # [player #]",
     "rpc sv_requestfile extra rpc cl_stopmontage @ researchtable_deployed: -",
     "ConsoleCommand missing spawn pooltable.mountable @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -367,7 +367,7 @@ causes = [
     "rpc server_addping extra rpc client_currentclanchanged @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "rpc server_getclan missing rpc directionaldamage @ clan_manager: player hurt: #.# type # health #.# [player #]",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: player hurt: #.# type # health #.# [player #]",
-    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+    "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
 ]
 accepted = [
     "corpses now fall and settle; statediff re-pairs same-player corpses by rest position, moving content fields between pairs (34710/34744/34752/34588 re-paired on the fix-uids base) — let through: state≠ 1985>1698",
@@ -380,4 +380,5 @@ accepted = [
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (fleshbloodimpact now labelled player hurt; differ 77->75) [fix-metab] — let through: cause back: ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "exact probed NPC hit amounts (DirectionalDamage is whole hp): players live/die as vanilla's, more calls pair; causes shift — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]; cause back: ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "state≠ up from pairing: missing/extra 11/13→7/11; squirrel 34324 at 6.428 s (vanilla InitEntityLinks 6.4288) [fix-subs6] — let through: state≠ 574>571",
+    "differ 57, state≠ 574 (was 57, 574); cause swap in server_requesttrees' window: signalfromserverex now misses, client_receivevalidmissionstates now lands (EnterGame frame); owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: cause back: rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
 ]

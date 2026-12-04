@@ -25,6 +25,7 @@
     <!-- BufferStream (NetRead/NetWrite.GetBuffer return types). -->
     <!-- ConsoleSystem: rsf.* commands, client console coverage. -->
     <Reference Include="Facepunch.Console"><HintPath>$(RustManagedDir)\Facepunch.Console.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Rust.FileSystem"><HintPath>$(RustManagedDir)\Rust.FileSystem.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Rust.Data"><HintPath>$(RustManagedDir)\Rust.Data.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Facepunch.System"><HintPath>$(RustManagedDir)\Facepunch.System.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Facepunch.UnityEngine"><HintPath>$(RustManagedDir)\Facepunch.UnityEngine.dll</HintPath><Private>false</Private></Reference>
