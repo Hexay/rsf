@@ -34,7 +34,7 @@ Rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - `tools/locked.sh build|gate|vanilla <cmd>`; no raw flock; one hold per job. Cargo on rsf-server or replay:
   `tools/locked.sh build nice -n 10 cargo … -j 4`.
 - `gate`: full regress, pins, replay batches, sweeps (not a filtered regress). `vanilla`: servers, truth, repro.
-  A gate command other than ab-bytes/det-twice/`regress run|pin` declares `LOCK_ENTRIES=<replays>` (≤100 queue
+  A gate command other than ab-bytes/det-twice/`regress run|pin`/`botfarm repro` declares `LOCK_ENTRIES=<replays>` (≤100 queue
   ahead of fulls) or `LOCK_CLASS=full`; undeclared it's refused.
 - One heavy job at a time (§ 6), logged, backgrounded past 60 s. Wait on files (§ 6); never Monitor,
   `tail --pid`, pgrep or `echo waiting`.

@@ -8,6 +8,7 @@ pub mod livestock;
 mod pre_roll;
 pub mod realtime;
 mod rt_steps;
+pub mod run_shift;
 mod tick;
 mod tod;
 

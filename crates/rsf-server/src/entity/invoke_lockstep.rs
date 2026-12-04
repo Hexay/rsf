@@ -50,6 +50,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::SpinConditionLoss => Some(crate::autoturret::spin::UPDATE_CONDITION_LOSS),
         Invoke::ForceUpdateTriggers => Some(super::force_triggers::ACTION),
         Invoke::ResetEngineToNormal => Some(crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL),
+        Invoke::InflictRads => Some(super::loot_rads::INFLICT),
+        Invoke::CheckRads => Some(super::loot_rads::CHECK),
         _ => None,
     }
 }
@@ -60,6 +62,8 @@ fn repeat(kind: Invoke) -> f32 {
         Invoke::Event(t) => crate::events::lockstep::repeat(t),
         Invoke::SpinConditionLoss => 1.0,
         Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::PERIOD,
+        Invoke::InflictRads => super::loot_rads::INFLICT_PERIOD,
+        Invoke::CheckRads => super::loot_rads::CHECK_PERIOD,
         _ => -1.0,
     }
 }

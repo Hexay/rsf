@@ -26,7 +26,7 @@ console = false
 "window.sav" = "8de818ec0ff8b859b9df567b3e9b882a23732b699263ea6f877af54858cc991b"
 
 [expect]
-max_differ = 83
+max_differ = 80
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 374
@@ -41,6 +41,9 @@ absent = [
     "rpc server_getscoreevents missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc startreload extra spawn scrapframe.ioent.small @ pistol_revolver.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
     "rpc startreload extra spawn scrapframe.ioent.small @ pistol_revolver.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing spawn survey_crater @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing spawn survey_crater @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestserveremoji missing spawn survey_crater @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -63,8 +66,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: #.# }, max: Vec# { x: #.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn cowbell.weapon @ -: -",
-    "ConsoleCommand missing spawn survey_crater @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "ConsoleCommand missing spawn survey_crater @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn tool_camera @ -: -",
     "ConsoleCommand missing spawn woodbox_deployed @ -: -",
     "rpc broadcastsignalfromclient missing console echo @ submarineduo.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
@@ -96,7 +97,6 @@ causes = [
     "rpc reload missing update @ pistol_revolver.entity: -",
     "rpc requestjoingesture missing rpc updateditemcontainer @ player: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc requestrespawninformation missing rpc client_bodyvelocity @ -: -",
-    "rpc requestserveremoji missing spawn survey_crater @ -: player hurt: # type # health # [player #]",
     "rpc rpc_changecode missing spawn cowbell.weapon @ lock.code: -",
     "rpc rpc_pickupstart missing destroy cowbell.weapon @ 1module_rear_seats: -",
     "rpc rpc_pickupstart missing rpc client_bodyvelocity @ electric.seismicsensor.deployed: -",
