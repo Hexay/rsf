@@ -7,7 +7,7 @@
 # lights): a FORWARD press starts it, steer/rise, reverse/dive, lights, it runs dry, the rider leaves.
 # `rsf.dumpveh` every frame (a DPV: `d=UpDownInput:timeSinceLastUsed`; a pedal bike:
 # `k=SprintPercentRemaining:fuelFraction`): `task vehicles2:world`.
-# Capture: OUT=out/vectors/vehicles2 FRAMES=1600 TAP_BIN=out/tap-bin/veh11 RSF_DET_RANDLOG=1
+# Capture: OUT=out/vectors/vehicles2 FRAMES=1600 TAP_BIN=out/tap-bin/clocks10 RSF_DET_RANDLOG=1
 # RSF_DET_INVOKES=0-1600 RSF_SCENARIO=$PWD/data/scenarios/vehicles2.txt
 # tools/locked.sh vanilla sh tools/determinism-run.sh
 1 ai.think false

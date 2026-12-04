@@ -104,8 +104,7 @@ pub fn saved_delay(world: &World, e: Entity, method: &str) -> Option<f32> {
     let id = world.get::<super::Networkable>(e)?.id.0;
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
     let pin = pins.clocks.invoke_at.get(&format!("default/{id}/{method}"))?;
-    let now = crate::clocks::vanilla::time(world) as f32;
-    pin.at.map(|at| f32::from_bits(at) - now).or(pin.initial.map(f32::from_bits))
+    let now = crate::clocks::vanilla::time(world) as f32;    pin.at.map(|at| f32::from_bits(at) - now).or(pin.initial.map(f32::from_bits))
 }
 
 /// `InvokeRepeating(kind, delay, repeat)`: one repeating action on lockstep's handler (or the
@@ -122,6 +121,12 @@ pub fn rearm(world: &mut World, e: Entity, kind: Invoke, repeat: f32) {
     if method(kind).filter(|_| world.contains_resource::<InvokeHandler>()).is_none() {
         invoke::schedule(world, e, kind, repeat);
     }
+}
+
+/// [`rearm`] on the run's phase: `InvokeHandlerBase.DoTick`'s `time + repeat - (time - due) % repeat`.
+pub fn rearm_from(world: &mut World, e: Entity, kind: Invoke, repeat: f32, due: f32) {
+    let late = world.resource::<crate::sim::SimTime>().seconds() - due;
+    rearm(world, e, kind, repeat - late % repeat);
 }
 
 /// `CancelInvoke(kind)` on the running clock.
