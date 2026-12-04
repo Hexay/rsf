@@ -38,6 +38,22 @@ pub fn tod_times<'a>(packets: impl Iterator<Item = (f64, &'a rsf_net::Packet)>, 
     out
 }
 
+/// EnvSync's `engineTime` (`realtimeSinceStartup` at the snapshot, a wall clock) by its
+/// snapshot's `time`, as f32 bits, each pair once. Pins `clock_ticks.engine_times`
+/// (rsf_server::entity::save's `engine_time`).
+pub fn engine_times<'a>(packets: impl Iterator<Item = (f64, &'a rsf_net::Packet)>) -> Vec<(u32, u32)> {
+    let mut out: Vec<(u32, u32)> = Vec::new();
+    for (_, p) in packets {
+        let rsf_net::Packet::Entities(e) = p else { continue };
+        let (Some(env), Some(b)) = (e.entity.environment.as_ref(), e.entity.base_entity.as_deref()) else { continue };
+        let pair = (b.time.to_bits(), env.engine_time.to_bits());
+        if !out.contains(&pair) {
+            out.push(pair);
+        }
+    }
+    out
+}
+
 fn date_times<'a>(packets: impl Iterator<Item = (f64, &'a rsf_net::Packet)>) -> impl Iterator<Item = (f64, i64)> {
     packets.filter_map(|(t, p)| match p {
         rsf_net::Packet::Entities(e) => e.entity.environment.as_ref().map(|env| (t, env.date_time)),
