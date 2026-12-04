@@ -321,6 +321,14 @@ fn step_clip(h: &mut Host, e: &Entry) {
     h.dt = dt;
 }
 
+/// The animal's health at the window's start mark, which a spawn after the save (or damage between
+/// the save and the mark) leaves unsaved: r27 wolf 28966 at 120/150, so a bite crosses half-health.
+pub(super) fn seed_health(world: &mut World, e: Entity, entry: &Entry) {
+    if let (true, Some(h)) = (entry.rec.start, entry.rec.health) {
+        crate::combat::hurt::set_health(world, e, f32::from_bits(h));
+    }
+}
+
 /// The senses target at the mark (`mark_target`), else the entry's (`other`), on `senses`, set
 /// before the tick's target facts are read (tick.rs), so the restored state's `FindTarget` sees it.
 pub(super) fn seed_target(senses: &mut rsf_ai::senses::Senses, e: &Entry) {
