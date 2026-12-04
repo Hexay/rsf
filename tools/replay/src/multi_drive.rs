@@ -109,6 +109,8 @@ pub fn run(
 /// LifeStoryUpdate counted the frame before the join). On vanilla's frame grid the Ready lands on
 /// the frame that handled it instead: `frame_t` is an arrival stamp, up to a frame before that
 /// frame, and a Ready a hair early misses its pinned admit (pilot-s2-r2's 115.54 net_env send).
+/// It lands on that frame's step itself, so Net.sv.Cycle's ClientReady precedes the frame's work
+/// as in vanilla; a hair late gets its own step after it (clocks5-hunt-s3-tt's relations run).
 fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool, w: &bevy_ecs::world::World) -> Option<f64> {
     if s.m.preconnected || (lead && !g.windowed) {
         return Some(0.0);
@@ -116,8 +118,9 @@ fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool, w:
     let (ours, van) = reference?;
     let grid = w.get_resource::<rsf_server::clocks::grid::FrameGrid>();
     if let Some(f) = s.m.plan.ready_time().and_then(|tt| grid?.at_time(tt)) {
-        // Gotcha: 2 ns covers the f64 round trips here and in `puppet::frame_started`.
-        return Some((f + Duration::from_nanos(2)).as_secs_f64() - HANDSHAKE);
+        // Gotcha: the handshake's hops add whole Durations to `secs` of this, which round-trips
+        // exactly here (f64 resolves ~1e-14 s), so the Ready arrives at `f` to the nanosecond.
+        return f.checked_sub(Duration::from_secs_f64(HANDSHAKE)).map(|c| c.as_secs_f64());
     }
     Some((ours + s.m.plan.session.start + s.m.plan.ready_frame() - van - HANDSHAKE + LATENCY.as_secs_f64()).max(0.0))
 }
