@@ -1,5 +1,6 @@
 //! A replay's metabolism pins (`rsf.pins` `metabolism_ticks_by_user`, tools/replay
-//! `probe_metabolism`): when vanilla's `BaseMetabolism.ServerUpdate` ran each user's tick.
+//! `probe_metabolism`; unprobed users `metabolism_rpc_ticks_by_user`, `metab_cadence`): when
+//! vanilla's `BaseMetabolism.ServerUpdate` ran each user's tick.
 
 use std::collections::HashMap;
 
@@ -17,6 +18,10 @@ pub struct MetabolismPins {
     /// Per userid (string keys: see `gather::pins::Full`): `[t, delta]`, pins' clock seconds.
     #[serde(default)]
     metabolism_ticks_by_user: HashMap<String, Vec<[f64; 2]>>,
+    /// Per userid not probed: the online ticks read off its `UpdateMetabolism` sends (tools/replay
+    /// `metab_cadence`), which miss ticks outside a send chain: see [`pinned_tick`].
+    #[serde(default)]
+    metabolism_rpc_ticks_by_user: HashMap<String, Vec<[f64; 2]>>,
     /// Per userid: vanilla's moving `UpdateEstimatedVelocity` calls, `(t, from, to, deltaTime)`
     /// (f32 bits, pins' clock), from its probe: see [`velocity_dt`].
     #[serde(default)]
@@ -86,14 +91,25 @@ pub fn run_deferred(world: &mut World) {
     }
 }
 
+/// Ticks of one player's update cadence: 17 admissions (`update::update_metabolism`).
+const CADENCE: f64 = 2.125;
+
 /// In a replay whose pins hold `e`'s user (`None` otherwise): the latest pinned tick after `upto`
 /// due by this per-player update (at most `half` ahead, at most `STALE` behind) as `(t, delta)`.
+/// RPC-read ticks hold only up to a cadence before each pinned tick; elsewhere (after a chain's
+/// last tick, a send-less stretch) the player's own count runs (`None`).
 pub fn pinned_tick(world: &World, e: Entity, half: f32, upto: f64) -> Option<Option<(f64, f32)>> {
     let clock = crate::populate::pinned::clock(world)?;
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
-    let user = world.get::<Player>(e)?.userid;
-    let ticks = pins.metabolism.metabolism_ticks_by_user.get(&user.to_string())?;
+    let user = world.get::<Player>(e)?.userid.to_string();
+    let (probed, ticks) = match pins.metabolism.metabolism_ticks_by_user.get(&user) {
+        Some(ticks) => (true, ticks),
+        None => (false, pins.metabolism.metabolism_rpc_ticks_by_user.get(&user)?),
+    };
     let end = ticks.partition_point(|t| t[0] <= clock + f64::from(half));
     let due = ticks[..end].last().filter(|t| t[0] > upto && t[0] >= clock - STALE);
-    Some(due.map(|t| (t[0], t[1] as f32)))
+    if due.is_some() || probed || ticks.get(end).is_some_and(|t| t[0] - clock <= CADENCE) {
+        return Some(due.map(|t| (t[0], t[1] as f32)));
+    }
+    None
 }
