@@ -98,7 +98,7 @@ pub fn force_reset(world: &mut World, entity: Entity) {
     let Some(PuzzleOf(sender)) = world.get::<PuzzleOf>(entity).copied() else { return };
     let Some(cfg) = world.get::<super::puzzle_tick::Timer>(sender).map(|t| t.cfg.clone()) else { return };
     if let Some(origin) = cfg.origin
-        && super::puzzle_tick::any_players_within(world, origin, cfg.radius, cfg.min_height, true)
+        && super::puzzle_tick::any_players_within(world, origin, cfg.radius, cfg.min_height, cfg.ignore_above_ground, true)
     {
         if should_restart_radiation(world, entity) {
             let spheres: Vec<Entity> = world.get::<ResetObjects>(sender).map_or_else(Vec::new, |o| {
@@ -171,7 +171,7 @@ pub fn do_reset(world: &mut World, sender: Entity, cfg: &super::puzzle_tick::Cfg
         t.last_rad = 0.0;
     }
     if let Some(origin) = cfg.origin {
-        cleanup_sleepers(world, origin, cfg.radius);
+        cleanup_sleepers(world, origin, cfg.radius, cfg.ignore_above_ground);
     }
     let carrier = world.query::<(Entity, &PuzzleOf)>().iter(world).find(|(_, p)| p.0 == sender).map(|(e, _)| e);
     super::puzzle_io::reset_io(world, carrier, &cfg.reset_world);
@@ -194,15 +194,17 @@ pub fn do_reset(world: &mut World, sender: Entity, cfg: &super::puzzle_tick::Cfg
     on_puzzle_reset(world, sender, skip_alerts);
 }
 
-/// port: PuzzleReset.CleanupSleepers — sleepers within the radius die (Hurt 1000, Suicide, no
-/// protection).
+/// port: PuzzleReset.CleanupSleepers — sleepers within the radius (underground ones only with
+/// `ignoreAboveGroundPlayers`) die (Hurt 1000, Suicide, no protection).
 #[crate::probe::hit]
-fn cleanup_sleepers(world: &mut World, origin: crate::math::Vec3, radius: f32) {
+fn cleanup_sleepers(world: &mut World, origin: crate::math::Vec3, radius: f32, ignore_above_ground: bool) {
     use crate::entity::player::{Player, flags};
     let mut q = world.query::<(Entity, &Player, &crate::entity::Transform)>();
+    let w = &*world;
+    let under = |e| !ignore_above_ground || crate::entity::underground::is_underground(w, e, true);
     let sleepers: Vec<Entity> = q
-        .iter(world)
-        .filter(|(_, p, t)| p.flags & flags::SLEEPING != 0 && crate::events::heli::flight::distance(t.position.into(), origin.into()) <= radius)
+        .iter(w)
+        .filter(|(e, p, t)| p.flags & flags::SLEEPING != 0 && crate::events::heli::flight::distance(t.position.into(), origin.into()) <= radius && under(*e))
         .map(|(e, ..)| e)
         .collect();
     for e in sleepers.into_iter().rev() {

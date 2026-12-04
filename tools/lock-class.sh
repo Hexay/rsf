@@ -27,7 +27,7 @@ bare() {
   done
 }
 
-# small_lane <cmd…>: true for the commands the small gate slot may run: ab-bytes.sh, det-twice.sh (they cap their
+# small_lane <cmd…>: true for the commands the small gate slot may run (small or med class): ab-bytes.sh, det-twice.sh (they cap their
 # -j at LOCK_GATE_JMAX there), `replay regress run|pin` and `task regress -- …` (lane2_cmd caps their -j)
 small_lane() {
   local c
@@ -76,7 +76,7 @@ command_entries() {
         if [ -n "$skip" ]; then skip=; continue; fi
         case $x in -j) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
       done
-      [ "$n" -gt 2 ] && echo $((n - 2)) ;;
+      echo $((n > 2 ? n - 2 : 0)) ;;
     */ab-bytes.sh | ab-bytes.sh)
       for x in "${c[@]:1}"; do
         if [ -n "$skip" ]; then skip=; continue; fi
@@ -93,11 +93,17 @@ command_entries() {
 }
 
 # gate_class <cmd…>: `small <n>` (1-LOCK_SMALL_MAX entries), `med <n>` (to LOCK_MED_MAX), `full <n>` or `full`
-# (count unknown or the whole set), from LOCK_CLASS/LOCK_ENTRIES or the command line; LOCK_CLASS=full forces full. A
-# declared small over LOCK_SMALL_MAX entries (or without a count) fails with the reason on stderr.
+# (the whole set, or LOCK_CLASS=full without a count), from LOCK_CLASS/LOCK_ENTRIES or the command line; LOCK_CLASS=full
+# forces full. Fails with the reason on stderr for a declared small over LOCK_SMALL_MAX entries (or without a count),
+# and for a command whose count it can't read with neither declared nor LOCK_PRIO (a wave) set: queued as full, a
+# few-replay script waited 5 h for a 1-min hold (research/speed/iteration-2026-12-04.md).
 gate_class() {
   local n=${LOCK_ENTRIES:-}
   [ -n "$n" ] || n=$(command_entries "$@")
+  if [ -z "$n" ] && [ -z "${LOCK_CLASS:-}" ] && [ -z "${LOCK_PRIO:-}" ]; then
+    echo "locked.sh: refused: can't tell how many entries this gate hold replays; declare LOCK_ENTRIES=<n> (1-$LOCK_SMALL_MAX small, to $LOCK_MED_MAX med: both queue ahead of fulls) or LOCK_CLASS=full: $(echo "$*" | cut -c1-100)" >&2
+    return 2
+  fi
   if [ "${LOCK_CLASS:-}" = small ] && ! { [ -n "$n" ] && [ "$n" -ge 1 ] && [ "$n" -le $LOCK_SMALL_MAX ]; }; then
     echo "locked.sh: refused: LOCK_CLASS=small needs LOCK_ENTRIES of 1-$LOCK_SMALL_MAX (got '${n}')" >&2
     return 2

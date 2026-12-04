@@ -63,6 +63,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         parent_triggers: Default::default(),
         safe_zones: Default::default(),
         ladders: Default::default(),
+        underground: Default::default(),
         fall: None,
         grid_cell: Some(crate::entity::player_grid::cell(pos)),
         heavy_landing: false,

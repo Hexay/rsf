@@ -65,6 +65,7 @@ run() { # run <entry> <pid> <randlog line> <det line> <ours> <coverage>
   echo "{\"at\":\"crates/rsf-server/src/a.rs:$3\",\"v\":1}" >"$r/randlog.jsonl"
   echo "{\"ev\":\"uid\",\"site\":\"crates/rsf-server/src/b.rs:$4\"}" >"$r/det-spawns.jsonl"
   echo "$5" >"$r/ours.jsonl"; echo "$6" >"$r/coverage.json"; echo "$2" >"$r/report.json"; echo log >"$r/server.log"
+  echo "{\"fns\":[\"$2\"]}" >"$r/probe.fns.json"
   echo "PASS    $1   0/1 differ [1.0s] out/regress/$1/last-x-$2"
 }
 { run a 1 10 20 o '[1]'; run b 1 10 20 o '[1]'; run c 1 10 20 o '[1]'; } >"$d/w1.txt"
@@ -72,7 +73,10 @@ run() { # run <entry> <pid> <randlog line> <det line> <ours> <coverage>
 echo "ERROR   b   timed out (see out/regress/b/last-x-3.log)" >"$d/w2-retry.txt"
 wh store out/h1 w1.txt && wh store out/h2 w2.txt w2-retry.txt
 check "hashes: one .sums per entry with a run dir" 0 test "$(ls "$d/out/h2" | tr '\n' ' ')" = "a.sums b.sums c.sums "
-check "hashes: coverage.json and report.json not hashed" 1 grep -qE 'coverage|report' "$d/out/h2/c.sums"
+check "hashes: coverage.json, report.json and probe.fns.json not hashed" 1 grep -qE 'coverage|report|probe\.fns' "$d/out/h2/c.sums"
+# sums stored before probe.fns.json was skipped still list it (b3946d452's): diff ignores it
+cp -r "$d/out/h1" "$d/out/h1old" && echo "probe.fns.json 0000" >>"$d/out/h1old/a.sums"
+check "hashes: an old stored probe.fns.json line is no change" 0 test "$(wh diff out/h1old out/h1)" = "bytes: 0 of 3 entries changed"
 wh diff out/h1 out/h2 >"$d/diff.txt"
 check "hashes: only b changed, in ours.jsonl" 0 test "$(cat "$d/diff.txt" | tr '\n' '|')" = "changed b: ours.jsonl|bytes: 1 of 3 entries changed|"
 check "hashes: diff exits 1 on a change" 1 wh diff out/h1 out/h2
@@ -211,6 +215,8 @@ ba() { (cd "$d" && DIRTY=${1:-false} tools/bin-archive.sh rep); }
 check "bin-archive: a dirty build is not archived (2)" 2 ba true
 check "bin-archive: a clean build is archived (0)" 0 ba
 check "bin-archive: ... as out/bin/<commit>/replay" 0 test -x "$d/out/bin/c99/replay"
+printf '#!/bin/sh\necho rebuilt\n' >"$d/out/bin/c99/replay"
+check "bin-archive: a different replay-at rebuild of the commit is replaced" 0 bash -c "$(declare -f ba); d=$d; ba && cmp -s '$d/rep' '$d/out/bin/c99/replay'"
 mv "$d/tools/bin-prune.sh" "$d/bin-prune.sh" && printf '#!/bin/sh\nexit 1\n' >"$d/tools/bin-prune.sh" && chmod +x "$d/tools/bin-prune.sh"
 check "bin-archive: a failing prune exits 3" 3 ba
 mv "$d/bin-prune.sh" "$d/tools/bin-prune.sh"
@@ -443,7 +449,7 @@ reporters() { local p n=0; for p in /proc/[0-9]*; do case $(readlink "$p/cwd" 2>
   [ "$(tr '\0' ' ' <"$p/cmdline" 2>/dev/null)" = "sleep 3600 " ] && n=$((n + 1)) ;; esac; done; [ $n = 0 ]; }
 gone() { local i; for i in 1 2 3 4 5 6 7 8 9 10; do "$@" && return 0; sleep 0.2; done; return 1; }
 check "locked.sh: no reporter sleep outlives its call (an orphan keeps the cwd)" 0 gone reporters
-held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
+held() { (cd "$m" && env -u RSF_GATE_HELD LOCK_CLASS=full LOCK_REPORT_S=3600 tools/locked.sh "$1" sh -c 'test "$RSF_GATE_HELD" = 1'); }
 check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered slot)" 0 held gate
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 # thin: 2 slots (rsf_server thin rustcs, tools/rustc-wrap.sh); a third waits, and thin under heavy is refused
@@ -508,7 +514,7 @@ rm -rf "${RSF_CARGO_CACHE:?}"; mkdir -p "$RSF_CARGO_CACHE"
 old() { mkdir -p "$DF_MARK" && touch -d '2 days ago' "$DF_MARK"; }
 dg() { # dg <free> <after> <lock|guard threshold> → locked.sh <lock> true, or disk-guard.sh <threshold>
   local f=$1 a=$2 w=$3; shift 3
-  case $w in [0-9]*) set -- tools/disk-guard.sh "$w" ;; *) set -- env LOCK_REPORT_S=3600 tools/locked.sh "$w" true ;; esac
+  case $w in [0-9]*) set -- tools/disk-guard.sh "$w" ;; *) set -- env LOCK_CLASS=full LOCK_REPORT_S=3600 tools/locked.sh "$w" true ;; esac
   (cd "$m" && PATH=$fb:$PATH DF_FREE=$f DF_AFTER=$a "$@")
 }
 old; check "disk guard: 50G free, gate runs, nothing pruned" 0 dg 50 50 gate
@@ -539,6 +545,8 @@ kill "$hp" 2>/dev/null
 DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
+# a syntax error ends a sourced file early with no FAIL line (gate-class-test.sh, 2026-12-04)
+for t in out-guard remote-build lock-order gate-class trailers; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/lock-order-test.sh"
