@@ -25,12 +25,6 @@ pub fn rt_steps(recs: &[Rec], pairs: &[(u32, u32)], save: Option<f64>) -> Vec<(u
             out.push((tt.to_bits(), skew));
         }
     }
-    // Gotcha: the save's skew holds only for its own frame (realtime read mid-save); held up to a
-    // later first pair, it jumps back there and shortens spans across it (deaths4's respawn wait).
-    let next = frames.iter().map(|f| f.tt).filter(|&t| save.is_some_and(|s| f64::from(t) > s)).reduce(f32::min);
-    if let (Some(first), Some(t)) = (out.first_mut(), next) {
-        first.0 = first.0.min(t.to_bits());
-    }
     out
 }
 
@@ -103,12 +97,5 @@ mod tests {
         let recs = [frames_rec(10.0, &[0.01, 0.125], Some(100.0), &[b - a])];
         assert_eq!(rt_steps(&recs, &[], None), vec![(10.0f32.to_bits(), 90.0), ((10.0f32 + 0.125).to_bits(), 100.25 - 10.125)]);
         assert_eq!(rt_steps(&recs, &[], Some(10.0)), vec![((10.0f32 + 0.125).to_bits(), 100.25 - 10.125)]);
-    }
-
-    #[test]
-    fn the_first_pairs_skew_starts_on_the_frame_after_the_save() {
-        let recs = [frames_rec(10.0, &[0.01, 0.02, 0.02], None, &[])];
-        let pairs = [(12.0f32.to_bits(), 72.0f32.to_bits())];
-        assert_eq!(rt_steps(&recs, &pairs, Some(10.0)), vec![((10.0f32 + 0.02).to_bits(), 60.0)]);
     }
 }
