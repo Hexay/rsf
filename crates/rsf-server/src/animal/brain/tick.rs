@@ -91,6 +91,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     }
     if let Some(r) = &restore {
         super::restore::seed_target(&mut parts.senses, r);
+        super::restore::seed_health(world, e, r);
     }
     let target = super::sight::target_facts(world, e, ai, &parts.senses);
     let is_critter = parts.critter.is_some();

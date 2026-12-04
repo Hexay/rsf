@@ -85,6 +85,9 @@ pub struct TickData {
     /// `lastTargetTime` (f64 bits).
     #[serde(default)]
     pub mark_target: Option<[u64; 2]>,
+    /// gen2_state rewritten at a mark: the animal's `health` then (f32 bits).
+    #[serde(default)]
+    pub health: Option<u32>,
     /// gen2_state rewritten at a mark: the FSM's `nextRefreshTime`, `_lastTickTime` (f64 bits; -1 =
     /// none) and each `Trans_NoPlayerConnectionsInRange` as (declaring state, last check's
     /// `Time.time` f32 bits with 0 = never evaluated, `noPlayersInRange`) (tools/tap Gen2PhaseTap.cs).
