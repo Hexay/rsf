@@ -206,6 +206,9 @@ pub struct ClockPins {
     /// The same as (send time on the pins' clock, value), for captures without `frames`.
     #[serde(default)]
     pub tod_t: Vec<(f64, i64)>,
+    /// EnvSync's networked `engineTime` by its snapshot's `time` (f32 bits) (`entity::save`).
+    #[serde(default)]
+    pub engine_times: Vec<(u32, u32)>,
     /// Each disk save's `TOD_Time.timeFraction` (f32 bits) with the `dateTime` it saved (ClockTap `tod_frac`).
     #[serde(default)]
     pub tod_frac: Vec<(u32, i64)>,
