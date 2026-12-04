@@ -1,6 +1,5 @@
 //! Vector state paths of a horse loot call (`crate::watch::Field`): the horse's prefab constants,
-//! and the looter's `hasOpenedLoot` (ours has no `Radiation.water_loot_damage`, off by default:
-//! it stays false).
+//! and the looter's `hasOpenedLoot` (`entity::loot_rads`).
 
 use crate::probe::V;
 use crate::watch::Field;
@@ -24,7 +23,7 @@ crate::probe::inventory::submit! {
 crate::probe::inventory::submit! {
     Field {
         path: "hasOpenedLoot",
-        read: |w, e| w.get::<crate::entity::player::Player>(e).map(|_| V::Bool(false)),
+        read: |w, e| w.get::<crate::entity::player::Player>(e).map(|p| V::Bool(p.loot_rads.opened)),
         set: None,
     }
 }

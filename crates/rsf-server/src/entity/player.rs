@@ -68,6 +68,7 @@ pub struct Player {
     pub safe_zones: crate::world::safe_zone_trigger::Contacts,
     pub ladders: super::player_triggers::Ladders,
     pub underground: super::underground::Cache,
+    pub loot_rads: super::loot_rads::LootRads,
     /// The `ServerFall` invoke while it runs (`super::server_fall`).
     pub fall: Option<super::server_fall::Fall>,
     /// Its `PlayerGrid` cell (`super::player_grid`); `None` = not in the grid.
@@ -105,9 +106,7 @@ impl Player {
 /// any case, whitespace trimmed — `ServerSetGod`'s "1" reads false).
 #[crate::probe::hit]
 pub fn is_god(world: &World, e: Entity) -> bool {
-    let Some(p) = world.get::<Player>(e) else {
-        return false;
-    };
+    let Some(p) = world.get::<Player>(e) else { return false };
     if !(super::player_flags::is_admin(world, e) || super::player_flags::is_developer(world, e)) {
         return false;
     }

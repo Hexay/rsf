@@ -80,6 +80,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }
+        super::loot_rads::INFLICT => super::loot_rads::inflict_rads_from_container(world, e),
+        super::loot_rads::CHECK => super::loot_rads::check_rads_in_container(world, e),
         "NPCVendingMachine.Refill" | "NPCVendingMachine.HourCheck" => crate::deployable::display::run_npc_invoke(world, e, a.key.method),
         m => {
             if !crate::deployable::sam::run_invoke(world, e, m) {

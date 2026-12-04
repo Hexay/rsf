@@ -7,6 +7,7 @@ pub mod graze;
 pub mod livestock;
 mod pre_roll;
 pub mod realtime;
+pub mod run_shift;
 mod tick;
 mod tod;
 
