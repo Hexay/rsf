@@ -90,6 +90,14 @@ pub struct TickData {
     /// `Time.time` f32 bits with 0 = never evaluated, `noPlayersInRange`) (tools/tap Gen2PhaseTap.cs).
     #[serde(default)]
     pub fsm: Option<[u64; 2]>,
+    /// gen2_state: rewritten at the window's start mark, with the animal's pose then (f32 bits; the
+    /// rotation as euler degrees).
+    #[serde(default)]
+    pub start: bool,
+    #[serde(default)]
+    pub mark_pos: Option<[u32; 3]>,
+    #[serde(default)]
+    pub mark_rot: Option<[u32; 3]>,
     /// A critter's `TimeSinceLastInterest` (the `Time.time` it counts from, f32 bits).
     #[serde(default)]
     pub interest: Option<u32>,

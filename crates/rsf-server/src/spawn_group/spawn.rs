@@ -217,10 +217,14 @@ fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, V
 /// mask (triggers too) in the prefab's bounds, scaled, at the point's own pose. TODO: anchored
 /// points (cargo).
 fn space_free(world: &World, p: &Point, prefab: u32) -> bool {
-    let Some((mask, scale)) = p.bounds_check else { return true };
+    p.bounds_check.is_none_or(|(mask, scale)| bounds_free(world, prefab, p.position, p.rotation, scale, mask))
+}
+
+/// `SpawnHandler.CheckBounds` with triggers (the spawn point callers' `UseGlobal`).
+pub(crate) fn bounds_free(world: &World, prefab: u32, pos: Vec3, rot: Quat, scale: f32, mask: i32) -> bool {
     let Some(b) = world.resource::<Prefabs>().get(prefab).and_then(|i| i.bounds) else { return true };
-    let rot = rsf_physics::Quat { x: p.rotation.x, y: p.rotation.y, z: p.rotation.z, w: p.rotation.w };
-    let center = v3(p.position.x, p.position.y, p.position.z) + crate::math::unity::rotate(rot, b.center * scale);
+    let rot = rsf_physics::Quat { x: rot.x, y: rot.y, z: rot.z, w: rot.w };
+    let center = v3(pos.x, pos.y, pos.z) + crate::math::unity::rotate(rot, b.center * scale);
     let filter = QueryFilter { hit_triggers: true, ..QueryFilter::mask(mask) };
     !world.resource::<crate::physics::Physics>().world.check_box(center, b.extents * scale, rot, &filter)
 }
@@ -258,7 +262,7 @@ fn location(world: &mut World, p: &Point) -> (Vec3, Quat) {
 #[crate::probe::hit]
 /// port: BaseSpawnPoint.DropToGround — up to the terrain (outside terrain-ignore volumes: tunnels,
 /// labs), then the ground ray.
-fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
+pub(crate) fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
     let phys = world.resource::<crate::physics::Physics>();
     if phys.world.terrain().is_some() && !phys.world.terrain_ignored(v3(pos.x, pos.y, pos.z), 0.01) {
         pos.y = pos.y.max(phys.world.terrain_height(pos.x, pos.z));

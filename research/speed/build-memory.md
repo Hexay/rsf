@@ -80,4 +80,29 @@ Final config (debug = false; meas.tsv labels `final`, `final-thin`):
 | lto=off, cold | 11.8 | 421 | 1090 |
 | thin, cold | 12.1 | 542 | 1473 |
 
-So HEAVY_SLOTS defaults to 3: 3 × 12 + 8.5 + 3 ≈ 48 of 50 GB worst case, and ≈ 35 with edits.
+HEAVY_SLOTS was 3 from here until 2026-12-04; see § Budget.
+
+## Budget (2026-12-04)
+
+Session scope: MemoryHigh 46 GiB, MemoryMax 50. Everything below is charged to it (GiB):
+
+| consumer | GiB | source |
+|---|---:|---|
+| /tmp tmpfs (shmem: scratchpads) + agents, cargo | 6.5 | scope memory.stat, 12-04 09:05 |
+| rsf_server rustc: lto=off edit / lto=off cold / thin cold | 7.7 / 11.8 / 12.1–13.1 | § lto; 12-04 09:03 ps |
+| rsf_server clippy (prepush, metadata only) / check | 4.7–13.5 / 3.4 | 12-04 09:03 + 09:36 ps; 12-01 |
+| gate main slot (-j 7) / small lane (-j 3) | 8.5 / 5.7 | § Decision; 12-04 replays ~1.9 each |
+
+What thrashed (scope swap full, pressure full avg300 ~45%, 04:37–08:35): three lto=off rsf_server rustcs
+(rf-clocks, rf-car-sim, rf-livestock-tapA) took all 3 heavy slots at 04:38 and held them 14064–14203 s instead of
+~400, beside a med-65 gate hold and a small-lane hold: 3 × 11.8 + 8.5 + 5.7 + 6.5 ≈ 56. No thin rustc ran then
+(rf-bisect's waited in its thin slot for heavy). At 09:03, 2 thin + 2 clippy + a gate hold: 13.1 + 10.6 + 9.4 +
+7.6 + 6.5 ≈ 47. At 09:36 (pressure full avg300 57%), four prepush clippy rsf_server rustcs, one per build slot and
+none in heavy: 13.5 + 8.2 + 7.5 + 5.3 ≈ 35 beside a -j 7 gate A/B. In out/.locks.log 12-01 16:00 → 12-04 09:00,
+3 heavy at once totalled 4.4 h, ~0.5 h of it outside the thrash, so the third slot bought almost nothing.
+
+So HEAVY_SLOTS = 2, and an rsf_server check/clippy takes a heavy slot like a codegen rustc (never a thin one;
+tools/rustc-wrap.sh): at most 2 rsf_server rustcs of any kind. Worst, every peak at once:
+2 × 13.5 + 8.5 + 5.7 + 6.5 ≈ 48 (High 46, Max 50); typical (thin cold + lto=off edit) ≈ 41.
+Not done: one `thin` slot (thin cold ≈ lto=off cold, so it doesn't change the sum, and the 12-04 event had no thin
+rustc); remote-first thin builds (remote is ~1.7× slower, and the cap above already fits).
