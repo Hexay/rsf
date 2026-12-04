@@ -2,6 +2,8 @@
 //! per frame from `frames` `rt`/`drts` when recorded, else from EnvSync's `engineTime` pairs with
 //! each change on the frames capped at `maximumDeltaTime` between them (only those run longer on
 //! the wall clock). Pins `clock_ticks.rt_steps` (rsf_server::sim::real_time).
+//! Frameless taps keep the save's skew: without frames a stall can't be placed between two pairs
+//! 5 s apart (combat4's +0.18 s at 1991.48 landed inside a respawn wait vanilla measured under 5 s).
 
 use super::Rec;
 
@@ -14,8 +16,6 @@ const JITTER: f32 = 5e-4;
 /// `Time.time` `save` (its frame keeps the save's own skew, which the disk clocks advance from).
 pub fn rt_steps(recs: &[Rec], pairs: &[(u32, u32)], save: Option<f64>) -> Vec<(u32, f32)> {
     let frames = frames(recs);
-    // Gotcha: with no frames recorded, a stall's place between two pairs (5 s apart) is unknown;
-    // landing it on either pair misjudged combat4's and social-relationships' respawn waits.
     if frames.is_empty() {
         return Vec::new();
     }
