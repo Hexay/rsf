@@ -90,6 +90,10 @@ pub struct ItemDefinition {
     pub drop_align: Option<[f32; 3]>,
     /// `worldModelOverrides[].minStackSize`, in order.
     pub world_model_sizes: Vec<i32>,
+    /// `worldModelPrefab`'s pooled id (0: invalid).
+    pub world_model: u32,
+    /// `worldModelOverrides[].worldModel` pooled ids, as `world_model_sizes`.
+    pub world_model_overrides: Vec<u32>,
     /// `Traits` has `TraitFlag.Meat` (`NpcFoodManager.IsFood`).
     pub meat: bool,
 }
@@ -104,5 +108,11 @@ impl ItemDefinition {
     #[crate::probe::hit]
     pub fn world_model_index(&self, amount: i32) -> i32 {
         self.world_model_sizes.iter().rposition(|&m| amount >= m).map_or(-1, |i| i as i32)
+    }
+
+    /// port: ItemDefinition.GetWorldModel — the pooled id of the model `amount` reaches (0: invalid).
+    #[crate::probe::hit]
+    pub fn world_model_at(&self, amount: i32) -> u32 {
+        usize::try_from(self.world_model_index(amount)).map_or(self.world_model, |i| self.world_model_overrides[i])
     }
 }

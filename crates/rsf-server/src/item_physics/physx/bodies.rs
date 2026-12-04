@@ -1,9 +1,6 @@
 //! Body life: a launch (`launch`, `settle`) or a saved body at rest (`adopt_saved`) joins the
 //! scene at the next step as its `kinds` body; poses go back into `Transform`.
 
-use std::collections::HashMap;
-use std::path::Path;
-
 use bevy_ecs::prelude::*;
 use rsf_physics::quat;
 
@@ -15,45 +12,6 @@ use crate::entity::saved::Restored;
 use crate::item_physics::ItemBody;
 use crate::item_physics::net_position::{self, PositionTick};
 use crate::math::unity::euler_angles;
-
-/// `itemid` → world model prefab ids from `minStackSize` up: items.json's `worldModelPrefab`
-/// (from `i32::MIN`), then each `worldModelOverrides` entry, through stringpool.json (world
-/// models are not entity prefabs, so `Prefabs` lacks them). Key `GENERIC`: the fallback,
-/// generic_world.prefab.
-pub fn item_models(truth: &Path) -> Result<HashMap<i32, Vec<(i32, u32)>>, String> {
-    let read = |name: &str| {
-        let p = truth.join(name);
-        std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
-    };
-    let pool = rsf_physics::library::read_stringpool(&read("stringpool.json")?).map_err(|e| e.to_string())?;
-    let by_path: HashMap<&str, u32> = pool.iter().map(|(id, p)| (p.as_str(), *id)).collect();
-    let list: Vec<serde_json::Value> = serde_json::from_str(&read("items.json")?).map_err(|e| format!("items.json: {e}"))?;
-    let generic = by_path.get(crate::entity::world_item::GENERIC_WORLD_PREFAB).map(|&id| (GENERIC, vec![(i32::MIN, id)]));
-    Ok(list
-        .iter()
-        .filter_map(|i| {
-            let id = i.get("itemid")?.as_i64()? as i32;
-            let path = i.get("worldModelPrefab")?.as_str()?;
-            let mut models = vec![(i32::MIN, *by_path.get(path)?)];
-            for o in i.get("worldModelOverrides").and_then(|o| o.as_array()).into_iter().flatten() {
-                let min = o.get("minStackSize")?.as_i64()? as i32;
-                models.push((min, *by_path.get(o.get("worldModel")?.as_str()?)?));
-            }
-            Some((id, models))
-        })
-        .chain(generic)
-        .collect())
-}
-
-/// port: ItemDefinition.GetWorldModel — of `item_models`' list, the last whose size `amount`
-/// reaches.
-#[crate::probe::hit]
-pub fn world_model(models: &[(i32, u32)], amount: i32) -> Option<u32> {
-    models.iter().rev().find(|&&(min, _)| amount >= min).map(|&(_, id)| id)
-}
-
-/// `item_models` key of the fallback model (no item has id 0).
-pub const GENERIC: i32 = 0;
 
 /// A launch (`item_physics::launch_spinning`, `settle`) in PhysX mode: the body joins at the next step.
 pub fn launch_spinning(world: &mut World, e: Entity, v: rsf_physics::Vec3, w: rsf_physics::Vec3) {

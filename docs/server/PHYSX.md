@@ -76,11 +76,10 @@ fixed step that has a body. It holds:
 Only layers that collide with layer 31 are added: Unity suppresses every other pair, so those
 neither touch nor count toward sleep.
 
-World models come from `out/physics/<build>/worldmodels.bin`, baked from every world model
-items.json names and generic_world.prefab (`task physics:worldmodels`), looked up through
-items.json's `worldModelPrefab`, or the `worldModelOverrides` entry its amount reaches at
-launch (`Item.GetWorldModel`). An item without a world model uses generic_world.prefab; one
-without colliders is left where it is (`PhysxBody::Left`). The scene steps at `FIXED_DT` on
+World models come from `out/physics/<build>/worldmodels.bin` (`Physics::world_models`), baked
+from every world model items.json names and the burlap sack (`task physics:worldmodels`); the
+model is the sphere path's (`item_physics::world_model::item_model`, docs/server/METABOLISM.md
+§ Dropped items). One without colliders is left where it is (`PhysxBody::Left`). The scene steps at `FIXED_DT` on
 `PhysicsClock`. An awake body's pose goes into `Transform` (rotation through
 `Quaternion.eulerAngles`), and its position tick sends it.
 

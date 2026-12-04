@@ -170,8 +170,8 @@ const SETTLE_TRACE: f32 = 4.0;
 
 /// port: DroppedItem.SettleOnGround — a ray from 0.5 m above down `0.5 + traceDistance`
 /// (`item_physics::MASK`); on a hit the pivot goes the collider's bounds-bottom depth above it
-/// (ours: the stand-in sphere's radius), the body stops (`BecomeInactive`: kinematic, so no
-/// position ticks) and `SendSettledPosition` sends the pose. No hit: it keeps falling.
+/// (ours: the stand-in sphere's bottom, `world_model::item_sphere`), the body stops (`BecomeInactive`: kinematic, so no
+/// position ticks) and `SendSettledPosition` sends the pose. No collider or no hit: it keeps falling.
 #[crate::probe::hit]
 fn settle_on_ground(world: &mut World, e: Entity, rest: Option<Vec3>) -> bool {
     let Some(from) = world.get::<Transform>(e).map(|t| t.position) else {
@@ -183,7 +183,14 @@ fn settle_on_ground(world: &mut World, e: Entity, rest: Option<Vec3>) -> bool {
     let Some(hit) = game.trace(origin, down, 0.0, 0.5 + SETTLE_TRACE, crate::item_physics::MASK, None) else {
         return false;
     };
-    let at = rest.unwrap_or_else(|| Vec3::new(hit.point.x, hit.point.y + crate::item_physics::ITEM_RADIUS, hit.point.z));
+    let depth = match world.get::<WorldItem>(e) {
+        Some(w) => crate::item_physics::world_model::item_sphere(world, w.0.itemid, w.0.amount).map(|(radius, offset)| radius - offset),
+        None => Some(crate::item_physics::ITEM_RADIUS),
+    };
+    let Some(depth) = depth else {
+        return false;
+    };
+    let at = rest.unwrap_or_else(|| Vec3::new(hit.point.x, hit.point.y + depth, hit.point.z));
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = at;
     }
