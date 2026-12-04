@@ -26,12 +26,15 @@ console = false
 "window.sav" = "5e45c5ce22a4ad2250ef0db728b730aa8d9759fe3fad9ed5f12acda325c8f4b3"
 
 [expect]
-max_differ = 28
+max_differ = 26
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 0
 max_state_diffs = 58
-absent = []
+absent = [
+    "VoiceData missing spawn survey_crater @ -: -",
+    "rpc rpc_lootplayer missing spawn survey_crater @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -41,14 +44,12 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "VoiceData missing spawn survey_crater @ -: -",
     "World extra rpc client_recievelocalrelationships @ -: -",
     "rpc itemcmd extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc requestparachutedeploy missing destroy @ -: -",
     "rpc rpc_equip extra destroy player @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_lootplayer missing spawn survey_crater @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc rpc_reqremovecuffs missing effect decal_bullet_flesh_entry_01 @ player: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
