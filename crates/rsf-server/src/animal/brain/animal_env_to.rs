@@ -12,6 +12,7 @@ macro_rules! animal_env_to_host {
                 draw_range(site: &'static str, min: f32, max: f32) -> f32;
                 draw_int(site: &'static str, min: i32, max: i32) -> i32;
                 draw_value(site: &'static str) -> f32;
+                recorded(site: &'static str) -> bool;
                 position() -> rsf_ai::math::V3;
                 roam_reset() -> ();
                 nav_position() -> rsf_ai::math::V3;
