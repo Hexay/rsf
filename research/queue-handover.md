@@ -177,6 +177,18 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   no Bicycle); SpaceCheckingSpawnPoint.IsAvailableTo on the live world via `populate::env::Live`.
   Open: `spawningActive` (assumed true), RadialSpawnPoint's GetLocation. A/B: 0 of 251 changed.
 
+## Push 13–14
+
+- 13: RoomOcclusionManager.OnEntitySpawned/OnFillerChanged (base/room_occlusion.rs): no-ops while
+  `subscribed` is false (no partition).
+- 14: EnvironmentManager.Check (world/env_volumes.rs) over truth envvolumes.<size>.<seed>.json (both
+  regress files checked against their world's spawngroups); BaseEntity.IsUnderground (entity/underground.rs,
+  5 s cache on `Player::underground`, sim::realtime) read by TriggerRadiation and PuzzleReset's
+  ignoreAboveGroundPlayers paths. Open: convex MeshCollider volumes (underwater labs, oilrig tubes: no
+  meshes), entity volumes (`$entity`), a non-player's cache, radiation zones ours evaluates by reach
+  (vanilla: trigger membership) so the cache can refresh on other frames. No corpus entry reaches it.
+- Next: IsEffectVisibleTo + EnvironmentVolumeCheck (push 15), DeepSeaManager.IsInsidePortal.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
