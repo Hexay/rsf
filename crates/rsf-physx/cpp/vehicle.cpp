@@ -42,9 +42,9 @@ struct RsfVehicle {
 };
 
 // Query word0 = the shape's Unity layer (low 5 bits); word1 = body id + 1 on a vehicle's own shapes, which its
-// wheels (query word1 the same) never hit.
+// wheels (query word1 the same) never hit; word2 ≠ 0 = a trigger shape (TODO(exact): WheelCollider assumed to skip triggers).
 static PxQueryHitType::Enum wheel_filter(PxFilterData q, PxFilterData o, const void*, PxU32, PxHitFlags&) {
-    if ((o.word1 != 0 && o.word1 == q.word1) || !(q.word0 & (1u << (o.word0 & 31)))) return PxQueryHitType::eNONE;
+    if (o.word2 != 0 || (o.word1 != 0 && o.word1 == q.word1) || !(q.word0 & (1u << (o.word0 & 31)))) return PxQueryHitType::eNONE;
     return PxQueryHitType::eBLOCK;
 }
 
