@@ -25,7 +25,7 @@ console = false
 "window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
 
 [expect]
-max_differ = 32
+max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -50,6 +50,7 @@ absent = [
     "rpc server_requestlootcountdowns extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc startdurationplace extra rpc forcepositiontoparentoffset @ building_planner.entity: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ bow_hunting.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -65,7 +66,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ bow_hunting.entity: player hurt: #.# type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
