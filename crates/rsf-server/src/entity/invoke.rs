@@ -135,8 +135,9 @@ impl Invoke {
     }
 }
 
+/// Pending calls as `(due, kind, seq)`; `seq` is the scheduling order ([`take_due`]'s run order).
 #[derive(Component, Debug, Clone, Default)]
-pub struct Invokes(pub Vec<(f32, Invoke)>, Next, Fired);
+pub struct Invokes(pub Vec<(f32, Invoke, u64)>, Next, Fired);
 
 /// The due times of the kinds `take_due` last fired on the entity (`invoke_lockstep::rearm`'s phase).
 #[derive(Debug, Clone, Default)]
@@ -156,13 +157,16 @@ impl Default for Next {
 impl Invokes {
     fn refresh(&mut self) {
         let mut next = [f32::INFINITY; 2];
-        for &(at, kind) in &self.0 {
+        for &(at, kind, _) in &self.0 {
             let n = &mut next[kind.late() as usize];
             *n = n.min(at);
         }
         self.1 = Next(next);
     }
 }
+
+/// Scheduling order across entities: vanilla's `curList` slot order, approximated (see [`take_due`]).
+static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// `Invoke(action, delay)`. The callers that `CancelInvoke` first (`DelayedBonusSpawn`,
 /// `StartBonusGame`) replace a pending call.
@@ -179,11 +183,11 @@ pub fn schedule_from(world: &mut World, e: Entity, kind: Invoke, now: f32, delay
 
 fn schedule_at(world: &mut World, e: Entity, kind: Invoke, at: f32) {
     let mut inv = world.get::<Invokes>(e).cloned().unwrap_or_default();
-    if kind.keeps_first() && inv.0.iter().any(|(_, k)| *k == kind) {
+    if kind.keeps_first() && inv.0.iter().any(|(_, k, _)| *k == kind) {
         return;
     }
-    inv.0.retain(|(_, k)| *k != kind);
-    inv.0.push((at, kind));
+    inv.0.retain(|(_, k, _)| *k != kind);
+    inv.0.push((at, kind, SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     inv.refresh();
     world.entity_mut(e).insert(inv);
 }
@@ -191,13 +195,13 @@ fn schedule_at(world: &mut World, e: Entity, kind: Invoke, at: f32) {
 /// `CancelInvoke(action)`.
 pub fn cancel(world: &mut World, e: Entity, kind: Invoke) {
     if let Some(mut inv) = world.get_mut::<Invokes>(e) {
-        inv.0.retain(|(_, k)| *k != kind);
+        inv.0.retain(|(_, k, _)| *k != kind);
     }
 }
 
 /// When `kind` is next due on `e` (`IsInvoking`), if pending.
 pub fn due_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
-    world.get::<Invokes>(e)?.0.iter().find(|(_, k)| *k == kind).map(|(at, _)| *at)
+    world.get::<Invokes>(e)?.0.iter().find(|(_, k, _)| *k == kind).map(|(at, _, _)| *at)
 }
 
 /// The due `kind` last fired at on `e`, while its run re-arms it.
@@ -205,25 +209,27 @@ pub fn fired_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
     world.get::<Invokes>(e)?.2.0.iter().find(|(k, _)| *k == kind).map(|&(_, at)| at)
 }
 
-/// Takes every invoke due at `now` whose [`Invoke::late`] is `late`: `(net id, due time, entity,
-/// kind)` in entity-id then time order.
+/// Takes every invoke due at `now` whose [`Invoke::late`] is `late`: `(seq, due time, entity,
+/// kind)` in scheduling order. Vanilla's DoTick runs its `curList` in slot order, which is add
+/// order until a swap-remove moves the last slot; ours lacks vanilla's other invokes, so add
+/// order is as close as it gets.
 pub fn take_due(world: &mut World, late: bool) -> Vec<(u64, f32, Entity, Invoke)> {
     let now = world.resource::<SimTime>().seconds();
     let mut due = Vec::new();
-    let maybe: Vec<(Entity, u64)> = with_query::<(Entity, &super::Networkable, &Invokes), (), _>(world, |q, world| {
-        q.iter(world).filter(|(_, _, inv)| inv.1.0[late as usize] <= now).map(|(e, net, _)| (e, net.id.0)).collect()
+    let maybe: Vec<Entity> = with_query::<(Entity, &Invokes), With<super::Networkable>, _>(world, |q, world| {
+        q.iter(world).filter(|(_, inv)| inv.1.0[late as usize] <= now).map(|(e, _)| e).collect()
     });
-    for (e, id) in maybe {
+    for e in maybe {
         let Some(mut inv) = world.get_mut::<Invokes>(e) else { continue };
-        if inv.0.iter().all(|&(at, kind)| at > now || kind.late() != late) {
+        if inv.0.iter().all(|&(at, kind, _)| at > now || kind.late() != late) {
             inv.bypass_change_detection().refresh();
             continue;
         }
         let mut fired = Vec::new();
-        inv.0.retain(|&(at, kind)| {
+        inv.0.retain(|&(at, kind, seq)| {
             let fire = at <= now && kind.late() == late;
             if fire {
-                due.push((id, at, e, kind));
+                due.push((seq, at, e, kind));
                 fired.push((kind, at));
             }
             !fire
@@ -231,7 +237,6 @@ pub fn take_due(world: &mut World, late: bool) -> Vec<(u64, f32, Entity, Invoke)
         inv.2 = Fired(fired);
         inv.refresh();
     }
-    // Entities are unique per net id, so the query's order does not reach the result.
-    due.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    due.sort_by_key(|d| d.0);
     due
 }
