@@ -10,7 +10,7 @@ use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
 /// The sphere over `prefab`'s colliders in `lib`: their joint bounds at an unrotated pose, as
 /// `(radius, offset)` = half their height and their centre's height above the pivot. `None`: no
-/// colliders.
+/// colliders. TODO(exact): vanilla simulates a Rigidbody on the real colliders (`childCollider`).
 pub fn sphere_of(lib: &ColliderLibrary, prefab: u32) -> Option<(f32, f32)> {
     let parts = lib.placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
     let (lo, hi) = parts.iter().map(|p| p.geom.aabb()).map(|b| (b.min, b.max)).reduce(|(a, b), (c, d)| (a.min(c), b.max(d)))?;
