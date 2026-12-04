@@ -33,8 +33,9 @@ pub struct Cells {
     pub(super) failed: HashSet<u32>,
     /// The layers a dropped item collides with (its row of the layer matrix).
     pub(super) dropped_row: u32,
-    /// Map-nested entities' statics in map order, until a save load releases them (`entity_actors`).
-    pub(super) map_entities: Vec<u32>,
+    /// Map-nested entities (placement prefab, entity, its statics) in map order, until a save load
+    /// releases the paired ones (`entity_actors`).
+    pub(super) map_entities: Vec<(u32, rsf_physics::library::NestedEntity, Vec<u32>)>,
 }
 
 pub(super) fn keeps(dropped_row: u32, layer: u8) -> bool {
@@ -59,13 +60,17 @@ impl Cells {
         }
         for (i, p) in rsf_physics::map_placements(map, &library).0.into_iter().enumerate() {
             let parts = library.placed_parts(p.id, p.position, p.rotation, p.scale);
+            let mut ids = vec![None; parts.len()];
             for (k, pp) in parts.iter().enumerate().filter(|&(k, pp)| keeps(row, pp.part.layer) && p.keeps(k)) {
                 let a = static_actor(pp, String::new());
                 match px.add_static(a.pose, &[a.shape()]) {
-                    Ok(id) if library.map_entity_part(p.id, pp.part) => map_entities.push(id),
-                    Ok(_) => {}
+                    Ok(id) => ids[k] = Some(id),
                     Err(e) => tracing::warn!("physx: placement {i} part {k}: {e}"),
                 }
+            }
+            for n in library.nested_entities(p.id, p.position, p.rotation, p.scale) {
+                let own = n.parts.iter().filter_map(|&k| ids.get(k as usize).copied().flatten()).collect();
+                map_entities.push((p.id, n, own));
             }
         }
         Ok(Cells { library, loaded_cells: HashSet::new(), entities: EntityHashMap::default(), synced: false, failed: HashSet::new(), dropped_row: row, map_entities })
