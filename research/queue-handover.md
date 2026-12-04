@@ -170,12 +170,19 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
 - Gotcha: det-spawns.jsonl's `site` is file:line, so a line shift in spawn.rs is a false DIFF (push 11's
   events28-keycard). If it bites again, propose keying it by fn name.
 
+## Push 12
+
+- ConvarControlledSpawnPointPopulation.Initialize/GetSpawnPosOverride (spawn/spawn_point_pop.rs,
+  populate/spawn_points.rs): points from truth spawnpoints.<size>.<seed>.json (2000.2026: 21 Motorbike,
+  no Bicycle); SpaceCheckingSpawnPoint.IsAvailableTo on the live world via `populate::env::Live`.
+  Open: `spawningActive` (assumed true), RadialSpawnPoint's GetLocation. A/B: 0 of 251 changed.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
   fresh boats' snapshots — vehicles' call. DisableTransferProtection: no Nexus transfers (unreachable).
 - ConvarControlledSpawnPopulationRail.GetSpawnPosOverride/SubFill: needs TrainTrackSpline.SidingSplines
-  and HasAnyUsersOfType; still `rejecting_override`.
+  and HasAnyUsersOfType; still `rejecting_override` (spawn-point populations: push 12).
 - Vectors for push-1's unreached ports: none cheap. CH47 states need the bench's heli lending plus new
   probes and a vanilla recapture of ch47.txt; GetPlayerOrSleeper takes a ConsoleSystem.Arg (no bench
   builder); GetEntity callers / seat clipping / door bounds are inside spawn/physics paths no scenario reaches.
