@@ -155,7 +155,7 @@ fn start_queue(m: &mut Missions, now: f32) {
 /// replay waits for vanilla's recorded finish, [`pinned_completion`]), then [`finish_queue`].
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
-    let now = crate::sim::realtime(world);
+    let now = crate::determinism::start::time(world);
     let Some(m) = world.get_resource::<Missions>() else {
         return;
     };
@@ -221,7 +221,8 @@ fn pins_clock_at(world: &World, clock: f64, time: f32) -> f64 {
 
 /// In a replay: when vanilla's queue finished — its first recorded send to a waiter within
 /// `QUEUE_REACH` of the start (the queue's 0.1 ms per frame budget is CPU time, so vanilla's
-/// takes 0–0.35 s and a player asleep by then hears nothing), realtime (vanilla's queue clock throughout).
+/// takes 0–0.35 s and a player asleep by then hears nothing), in `Time.time`: the pins' clock keeps
+/// its pace, and realtime's recorded steps jitter back by up to 0.12 s (pilot-s1-r2 answered at once).
 fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<f32> {
     let clock = crate::populate::pinned::clock(world)?;
     let pins = world.get_resource::<SpawnPins>()?;
@@ -233,7 +234,7 @@ fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<
         .flat_map(|p| pins.notify.mission_sends_of(p.userid).iter().copied())
         .filter(|&t| t >= from && t <= from + QUEUE_REACH)
         .min_by(f64::total_cmp)
-        .map(|t| crate::sim::real_time(world, now + (t - clock) as f32) - 0.002)
+        .map(|t| now + (t - clock) as f32 - 0.002)
 }
 
 /// port: BasePlayer.Server_SendValidMissionStates
