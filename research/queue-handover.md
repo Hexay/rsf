@@ -158,7 +158,17 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
 - Monument ladders (world/monument_ladders.rs): monumenttriggers.json records placed by the map's
   prefabs (`HostFrame`, map scale over `$rootScale`), cached by `net_cached::key_cached`; `$entity`
   records are left to the entity's own. Tests: tests/server/tests/ladder_count.rs.
-- Follow-up: split vehicle/hurt.rs (over 300 lines before push 10; not split there to keep its A/B narrow).
+- vehicle/hurt.rs split (fix-hurtsplit): OnTick + GetSpeed in vehicle/hurt_tick.rs.
+
+## Push 11 (branch fix-queue11)
+
+- NPCSpawner.PostSpawnProcess (spawn_group/spawn.rs): `AdditionalLOSBlockingLayer` from spawngroups.json
+  (`Group::los_blocking_layer`), read through `Instance` (`members::los_blocking_layer`) into
+  HumanNPC.CanSeeTarget's mask (npc/brain/zones.rs). Open: `VirtualInfoZone` (cargo/junkpile zones in
+  npcs.json `entityZones`; Gen1 brains don't read them), the navigator's `Path` / `AStarGraph`.
+  A/B: no regress entry exercises it (unproven; parity-only).
+- Gotcha: det-spawns.jsonl's `site` is file:line, so a line shift in spawn.rs is a false DIFF (push 11's
+  events28-keycard). If it bites again, propose keying it by fn name.
 
 ## Skipped (with reason)
 

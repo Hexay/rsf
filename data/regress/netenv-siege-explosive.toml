@@ -1,4 +1,4 @@
-note = ""
+note = "repro siege-explosive on the widened JitterTap: EnvSync's invoke_at phase (net_env's 5 s UpdateNetwork) and engineTime across the save frame's stall"
 source = "out/botfarm/netenv-repro2/r1"
 
 [replay]
@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"

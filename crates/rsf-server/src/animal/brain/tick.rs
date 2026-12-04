@@ -125,10 +125,12 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     let (parts, left) = give_back(world, ai, layers, h);
     brain.parts = Some(Excl(parts));
     world.entity_mut(e).insert(brain);
-    land(world, e, left, true);
-    if let Some(w) = writes {
-        super::predator_tick::land(world, e, w);
-    }
+    super::with_ai(world, ai, |world| {
+        land(world, e, left, true);
+        if let Some(w) = writes {
+            super::predator_tick::land(world, e, w);
+        }
+    });
     // TODO(exact): vanilla's agent moves after the whole FSM queue, so this send precedes `place`
     if let Some(i) = net {
         crate::npc::networking::tick(world, e, &i);

@@ -14,6 +14,12 @@ pub struct Instance {
     pub point: usize,
 }
 
+/// `HumanNPC.AdditionalLosBlockingLayer`: what its NPCSpawner's PostSpawnProcess set (0 outside one).
+pub fn los_blocking_layer(world: &World, e: Entity) -> i32 {
+    let Some(&Instance { group, .. }) = world.get::<Instance>(e) else { return 0 };
+    world.get_resource::<SpawnGroups>().and_then(|s| s.live.get(group)).map_or(0, |l| l.def.los_blocking_layer)
+}
+
 #[crate::probe::hit]
 /// port: SpawnPointInstance.Retire — `SpawnGroup.ObjectRetired`, then the point's
 /// (`GenericSpawnPoint.ObjectRetired`: spawning active again; a radial point does nothing).

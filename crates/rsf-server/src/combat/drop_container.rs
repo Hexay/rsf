@@ -69,15 +69,18 @@ pub fn drop_as(
     Some(e)
 }
 
-/// The bag's `item_physics` sphere: its prefab's `bounds` (centre height, half-height) and root
-/// Rigidbody `drag` (components.json; item_drop 0, item_drop_backpack 1). Either missing is a truth
-/// older than truthdata7: panics.
+/// The bag's `item_physics` sphere (see docs/server/METABOLISM.md § Dropped items); a missing root
+/// BoxCollider or root Rigidbody drag panics.
 fn bag(world: &World, prefab: u32) -> crate::item_physics::Shape {
-    let info = world.resource::<Prefabs>().get(prefab);
-    let b = info.and_then(|p| p.bounds).unwrap_or_else(|| panic!("components.json: prefab {prefab} has no bounds"));
-    let drag = info.and_then(|p| p.components.root_body()?.drag);
+    let lib = &world.resource::<crate::physics::Physics>().library;
+    let root_box = lib.prefab(prefab).unwrap_or_default().iter().find_map(|p| match p.shape {
+        rsf_physics::library::PartShape::Box { center, size } if p.chain.is_empty() => Some((center, size)),
+        _ => None,
+    });
+    let (center, size) = root_box.unwrap_or_else(|| panic!("colliders library: prefab {prefab} has no root BoxCollider"));
+    let drag = world.resource::<Prefabs>().get(prefab).and_then(|p| p.components.root_body()?.drag);
     let drag = drag.unwrap_or_else(|| panic!("components.json: prefab {prefab} has no root Rigidbody drag (truth predates truthdata7)"));
-    crate::item_physics::Shape { radius: b.extents.y, offset: b.center.y, drag }
+    crate::item_physics::Shape { radius: size.y * 0.5, offset: center.y, drag }
 }
 
 const REMOVE_FRACTION: &str = "ItemContainer.RemoveFractionOfContainer";
