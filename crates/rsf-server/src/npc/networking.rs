@@ -82,6 +82,15 @@ fn save_component(n: &NpcNetworking, info: SaveInfo, msg: &mut ProtoEntity) {
     msg.npc_target_state = Some(Box::new(NPCTargetState { look_direction: Vector3 { x, y, z }, desired_swim_depth: n.desired_swim_depth }));
 }
 
+/// A puppet's `NPCTargetState` as vanilla's snapshot carried it: its brain's `Tick` wrote them.
+pub fn pin_target_state(world: &mut World, e: Entity, look: [f32; 3], swim: f32) {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
+    if let Some(s) = world.resource_mut::<NetIndex>().into_inner().2.get_mut(&id) {
+        s.look_direction = look;
+        s.desired_swim_depth = swim;
+    }
+}
+
 fn state(w: &World, e: Entity) -> Option<&NpcNetworking> {
     w.resource::<NetIndex>().2.get(&w.get::<Networkable>(e)?.id)
 }

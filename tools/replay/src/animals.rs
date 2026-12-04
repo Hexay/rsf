@@ -42,18 +42,27 @@ pub struct Step {
     /// A snapshot's send frame `Time.time` (`Pkt::send_time`): ours delivers it on that frame.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tt: Option<f32>,
+    /// A snapshot's `NPCTargetState` (`LookDirection`, `DesiredSwimDepth`): a puppet has no brain
+    /// to compute them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub look: Option<[f32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub swim: Option<f32>,
 }
 
 impl Step {
     /// An `EntityPosition` pose (no viewer: `SendNetworkUpdate_Position` reaches every subscriber).
     pub fn position(t: f64, pos: [f32; 3], rot: [f32; 3]) -> Step {
-        Step { t, pos, rot, group: None, viewer: 0, cached: false, join: false, tt: None }
+        Step { t, pos, rot, group: None, viewer: 0, cached: false, join: false, tt: None, look: None, swim: None }
     }
 
     /// A snapshot pose `p` delivered (`users`: `capdiff::session::users`).
     pub fn snapshot(t: f64, e: &rsf_net::Entities, p: &Pkt, users: &HashMap<u64, u64>) -> Option<Step> {
         let (n, b) = (e.entity.base_networkable.as_ref()?, e.entity.base_entity.as_deref()?);
+        let target = e.entity.npc_target_state.as_deref();
         Some(Step {
+            look: target.map(|s| [s.look_direction.x, s.look_direction.y, s.look_direction.z]),
+            swim: target.map(|s| s.desired_swim_depth),
             t,
             pos: [b.pos.x, b.pos.y, b.pos.z],
             rot: [b.rot.x, b.rot.y, b.rot.z],
