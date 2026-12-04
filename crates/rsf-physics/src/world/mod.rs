@@ -4,6 +4,7 @@
 mod box_cast;
 mod build;
 mod dynamic;
+mod map_entities;
 mod filter;
 mod ignores;
 mod margin;
@@ -78,6 +79,7 @@ pub struct PhysicsWorld {
     ignores: ignores::TerrainIgnores,
     prevent: prevent::PreventVolumes,
     triggers: triggers::Triggers,
+    map_entities: map_entities::MapEntities,
     dynamic: RwLock<DynamicSet>,
     ocean: Option<crate::water::Ocean>,
     /// `GamePhysics::outer_bounds` for every `GamePhysics::new` on this world.
@@ -111,6 +113,7 @@ impl PhysicsWorld {
             ignores: ignores::TerrainIgnores::new(Vec::new()),
             prevent: Default::default(),
             triggers: Default::default(),
+            map_entities: Default::default(),
             dynamic: RwLock::default(),
             ocean: None,
             outer_bounds: None,

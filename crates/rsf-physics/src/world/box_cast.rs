@@ -53,6 +53,7 @@ impl PhysicsWorld {
             self.static_bvh.query(&query, |i| {
                 let c = &self.statics[i as usize];
                 if filter.accepts(c.layer, c.owner)
+                    && self.static_live(i)
                     && let Some(h) = c.geom.sweep_box(&obb, dir, max)
                 {
                     out.push(to_hit(h, ColliderRef::Static(i), c.layer, c.owner));

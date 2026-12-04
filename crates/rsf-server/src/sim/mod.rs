@@ -103,6 +103,7 @@ impl Sim {
         if let Some(sav) = &content.save {
             let report = saved::load(&mut world, sav, &content.truth.prefabs);
             log_load(&report);
+            crate::physics::map_entities::release(&mut world);
             world.insert_resource(report);
         }
         world.insert_resource(content.truth.items);

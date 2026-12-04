@@ -46,6 +46,11 @@ pub struct Step {
     /// A snapshot's send frame `Time.time` (captures since fix-tapframes): delivered on that frame.
     #[serde(default)]
     pub tt: Option<f32>,
+    /// A snapshot's `NPCTargetState`: vanilla's brain-computed look direction and swim depth.
+    #[serde(default)]
+    pub look: Option<[f32; 3]>,
+    #[serde(default)]
+    pub swim: Option<f32>,
 }
 
 /// A `GroupChange` vanilla sent, to no viewer too (tools/replay `Regroup`): a switch without a
