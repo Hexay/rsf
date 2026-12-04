@@ -47,12 +47,14 @@ fi
 tools/locked.sh build cargo build -q -j 4 --profile sim -p replay -p botfarm || { stamp "NOT-PUSHED: build"; exit 1; }
 tools/locked.sh gate target/sim/replay regress run --update -j "${REGRESS_J:-7}" | tail -n 1
 [ -n "$(git status --porcelain data/regress)" ] && git commit -q -m "regress: ratchet after $b" data/regress && stamp "ratcheted"
+# regress bisect's binaries (out/bin/<commit>/; tools/bin-prune.sh keeps them); before the push (merge-wave.sh § pass_push)
+arc=0
+tools/bin-archive.sh target/sim/replay || arc=1
 for r in "${refs[@]}"; do
   git push -q origin "HEAD:$r" || git push -q origin "HEAD:$r" || { stamp "PUSH-FAILED $r"; exit 1; }
 done
 stamp "PUSHED to ${refs[*]}"
-# regress bisect's binaries (out/bin/<commit>/; tools/bin-prune.sh keeps them)
-tools/bin-archive.sh target/sim/replay || { stamp "ARCHIVE-FAILED: rerun tools/bin-archive.sh target/sim/replay"; exit 1; }
+[ $arc = 0 ] || { stamp "ARCHIVE-FAILED: rerun tools/bin-archive.sh target/sim/replay"; exit 1; }
 w=$(git worktree list --porcelain | awk -v b="refs/heads/$b" '/^worktree /{p=$2} $0=="branch "b{print p}')
 # agents keep working in their worktree after pushing: only a clean one goes, never --force
 [ -n "$w" ] && git merge-base --is-ancestor "$(git -C "$w" rev-parse HEAD)" HEAD && [ -z "$(git -C "$w" status --porcelain --untracked-files=no)" ] || exit 0

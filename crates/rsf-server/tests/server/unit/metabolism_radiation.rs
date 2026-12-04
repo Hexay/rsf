@@ -32,7 +32,7 @@ fn sphere(r: f32, falloff: f32, amount: f32) -> Zone {
 fn sphere_fades_in_over_the_falloff_and_protection_subtracts() {
     let world = World::new();
     let z = sphere(60.0, 0.2, 2.0);
-    let at = |d: f32, prot: f32| radiation_for_position(&world, &z, v3(d, 0.0, 0.0), prot);
+    let at = |d: f32, prot: f32| radiation_for_position(&world, &z, v3(d, 0.0, 0.0), prot, Entity::PLACEHOLDER);
     assert_eq!(at(61.0, 0.0), 0.0);
     assert_eq!(at(30.0, 0.0), 2.0);
     assert!((at(54.0, 0.0) - 1.0).abs() < 1e-5);

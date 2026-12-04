@@ -3,7 +3,8 @@
 //! `load_order`'s file order, afterwards net id order (a live spawn's net id is its spawn order).
 //! Kills release in net id order too (RigidSim IDs, docs/physics/PHYSICS.md). A prefab without a
 //! Rigidbody is one static per collider; one with a root Rigidbody is one kinematic actor holding
-//! all its colliders. Bodies' own entities are skipped.
+//! all its colliders. Bodies' own entities are skipped. A save load first releases the map-nested
+//! entities' map statics (`ColliderLibrary::map_entity_part`), as `ClearMapEntities` kills them.
 
 use bevy_ecs::entity::{EntityHashMap, EntityHashSet};
 use bevy_ecs::prelude::*;
@@ -152,6 +153,7 @@ pub fn sync_entities(world: &mut World) {
     let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (With<EntityColliders>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
     let mut seen: Vec<(Entity, u32, Vec3, Vec3, u64)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into(), n.id.0)).collect();
     let Some(first) = world.get_non_send::<Scene>().map(|s| !s.cells.synced) else { return };
+    let save_loaded = world.contains_resource::<crate::entity::map_entities::MapEntityBase>();
     if first {
         let rank: EntityHashMap<usize> = crate::vehicle::attached_modules::load_order(world).into_iter().enumerate().map(|(i, e)| (e, i)).collect();
         seen.sort_by_key(|x| (rank.get(&x.0).copied().unwrap_or(usize::MAX), x.4));
@@ -192,6 +194,10 @@ pub fn sync_entities(world: &mut World) {
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cells: c, .. } = &mut *s;
     c.synced = true;
+    if first && save_loaded {
+        // TODO(exact): ClearMapEntities kills in reverse FindObjectsByType order, taken as map order
+        c.map_entities.drain(..).rev().for_each(|id| px.remove_static(id));
+    }
     for e in taken {
         if let Some(p) = c.entities.get_mut(&e) {
             remove(px, std::mem::replace(&mut p.actor, Actor::None));
@@ -200,6 +206,11 @@ pub fn sync_entities(world: &mut World) {
     for (i, q, scale, k) in todo {
         let (e, prefab, pos, rot, uid) = seen[i];
         c.place(px, e, (prefab, pos, rot, uid), (q, scale), k);
+    }
+    if first {
+        // compare: the vanilla census's `pool` line (tools/tap/src/PxCensusTap.cs)
+        let p = px.rigid_pool(1 << 17);
+        tracing::debug!(target: "physx_trace", "boot pool current {} free {} pending {}", p.current.saturating_sub(rsf_physx::ids::UNFORCED_BASE), p.free.len(), p.pending);
     }
     let alive: EntityHashSet = seen.iter().map(|x| x.0).collect();
     let mut gone: Vec<(u64, Entity)> = c.entities.iter().filter(|&(e, _)| !alive.contains(e)).map(|(e, p)| (p.uid, *e)).collect();

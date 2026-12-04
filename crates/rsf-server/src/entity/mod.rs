@@ -75,6 +75,7 @@ pub mod player_net;
 pub mod player_stall;
 pub mod player_state;
 pub mod player_triggers;
+pub mod underground;
 pub mod player_grid;
 pub mod player_held;
 pub mod player_inv_events;
@@ -163,6 +164,9 @@ impl Default for NetIds {
 const ISSUED_SPAN: u64 = 1 << 16;
 
 impl NetIds {
+    /// [`aside`](Self::aside)'s ids start past this.
+    pub const ASIDE: u64 = 1 << 40;
+
     /// port: Network.Server.TakeUID
     #[crate::probe::hit]
     #[track_caller]
@@ -244,12 +248,11 @@ impl NetIds {
     /// Runs `f` with takes far past any id vanilla gives in a window, then resumes where they
     /// were: entities vanilla had made before the window that ours makes at startup.
     pub fn aside<R>(world: &mut World, f: impl FnOnce(&mut World) -> R) -> R {
-        const ASIDE: u64 = 1 << 40;
-        let last = std::mem::replace(&mut world.resource_mut::<NetIds>().last, ASIDE);
+        let last = std::mem::replace(&mut world.resource_mut::<NetIds>().last, Self::ASIDE);
         let r = f(world);
         let mut ids = world.resource_mut::<NetIds>();
         let taken = ids.last;
-        ids.known.extend(ASIDE + 1..=taken);
+        ids.known.extend(Self::ASIDE + 1..=taken);
         ids.last = last;
         r
     }
@@ -303,6 +306,7 @@ fn networkable_added(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::l
     global::note_spawning(&mut world, ctx.entity);
     crate::npc::navbuild::hooks::on_spawn(&mut world, ctx.entity);
     regroup::insert_prefab_global_broadcast(&mut world, ctx.entity);
+    crate::base::room_occlusion::on_entity_spawned(&mut world, ctx.entity);
     crate::persist::save_list::on_add(world, ctx);
 }
 

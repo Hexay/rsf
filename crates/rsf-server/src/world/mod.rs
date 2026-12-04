@@ -3,6 +3,7 @@
 //! `TerrainMeta.HeightMap`.
 
 pub mod checksum;
+pub mod env_volumes;
 pub mod height;
 pub mod map_helper_port;
 pub mod game_mode_port;

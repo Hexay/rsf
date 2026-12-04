@@ -3,17 +3,15 @@
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
-# heavy (HEAVY_SLOTS, default 3: rsf_server peaks 7.7 GiB on an lto=off edit, 11.8 cold, 12.1 cold thin; a thin
-# rustc (RSF_LTO=thin: waves, archives, full-A/B B, mostly cold) first takes one of 2 `thin` slots, then heavy 1–2
-# only, holding heavy 3+ shared (rustc-wrap.sh): with a thin rustc in, 2 × 12.1 + both gate slots 12.5 ≈ 37 GB;
-# without, 3 edits ≈ 36, 3 lto=off colds ≈ 48 (MemoryHigh 46); research/speed/build-memory.md § lto) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
+# heavy (HEAVY_SLOTS, default 2; rsf_server checks/clippy take one too; a thin rustc first takes one of 2 `thin`
+# slots; budget: research/speed/build-memory.md § Budget) is taken only by tools/rustc-wrap.sh, per local rsf_server rustc, after
 # its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
 # Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
 # Lock order is build → thin → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
 # gate request under a held heavy exits 78 unless an ancestor already holds it (re-entry). Heavy-then-build
 # deadlocked the box ~1.5 h (2026-11-28: `locked.sh heavy tools/prepush.sh` waited for build while the
 # build holders' rustcs waited for heavy).
-# build has BUILD_SLOTS (default 4; checks skip heavy, so 2 heavy + 2 checks fit 50 GB) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
+# build has BUILD_SLOTS (default 4) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
 # install clone + port). Waiters queue in class order (below) in two lanes: the oldest waiter that
 # may use a local slot takes the next free local one, the oldest remote-capable waiter the next free
 # remote one, so a remote-only head (prepush, replay-at) no longer idles the local slots behind it.
@@ -41,10 +39,11 @@
 # over LOCK_AGE_S (default 3600) ranks with small/med by request time, so later ones can't pass it (60 min
 # kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full delay stayed
 # +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
-# Small lane: gate has a second slot, out/regress/.gate-small.lock, for small ab-bytes.sh/det-twice.sh/`replay regress
-# run|pin`/`task regress --` holds only (not waves, med or full holds, or other small commands), at most 3 replays (LOCK_GATE_JMAX=3, a
-# regress run's -j capped: tools/lock-class.sh lane2_cmd; logged `[lane2]`). Small
-# holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md).
+# Small lane: gate has a second slot, out/regress/.gate-small.lock, for small and med ab-bytes.sh/det-twice.sh/`replay
+# regress run|pin`/`task regress --` holds only (not waves or full holds, or other commands), at most 3 replays (LOCK_GATE_JMAX=3, a
+# regress run's -j capped: tools/lock-class.sh lane2_cmd; logged `[lane2]`); a med uses it only while the main slot is
+# busy. Small holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md);
+# meds 9.3 h per 24 h with the lane 94% idle (research/speed/iteration-2026-12-04.md).
 # Remote lane: gate's out/regress/.gate-remote.lock runs a full ab-bytes.sh hold on buildbox (tools/remote-gate.sh)
 # as overflow when the main slot is busy, like build's remote slots (probe cached in out/.rgate.state; refusals
 # logged `rgate-down`; GATE_REMOTE=0 opts out).
@@ -61,7 +60,7 @@ fi
 xrels=()
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-4}; i++)); do rels+=("out/.build$i.lock"); done ;;
-  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-3}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
+  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-2}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
   thin) rels=(out/.thin.lock out/.thin2.lock) ;;
   # .gate-small.lock: the small lane, only for small ab-bytes/det-twice holds (rule: header)
   gate) rels=(out/regress/.gate.lock) xrels=(out/regress/.gate-small.lock) ;;
@@ -222,7 +221,7 @@ prio=2
 case ${cls%% *} in small | med) prio=1 ;; esac
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
-[ $prio = 1 ] && [ "${cls%% *}" = small ] && small_lane "$@" && lane2=${xlocks[0]:-}
+[ $prio = 1 ] && small_lane "$@" && lane2=${xlocks[0]:-}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
   touch "${rall[0]}" || exit 2
@@ -315,8 +314,11 @@ while [ -z "$got" ]; do
     slots=("${locks[@]}")
     [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
   fi
-  # the small lane first, leaving the main slot to the full holds behind
-  [ -n "$lane2" ] && [ -z "$yielding" ] && [ "$(small_head)" = "$ticket" ] && slots=("$lane2" "${slots[@]}")
+  # a small takes the small lane first, leaving the main slot to the holds behind; a med takes it only when the
+  # main slot is busy (-j 3 there runs it ~2x slower than main's -j 7)
+  if [ -n "$lane2" ] && [ -z "$yielding" ] && [ "$(small_head)" = "$ticket" ]; then
+    case $cls in med*) slots+=("$lane2") ;; *) slots=("$lane2" "${slots[@]}") ;; esac
+  fi
   # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
   if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; } &&
     { [ "${RBUILD_REMOTE_AHEAD:-0}" -le 0 ] || [ -n "$yielding" ] || [ "$(lane_ahead local)" -ge "$RBUILD_REMOTE_AHEAD" ]; }; then

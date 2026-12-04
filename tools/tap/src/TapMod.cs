@@ -68,6 +68,7 @@ namespace Rsf.Tap
                 Scenario.Arm();
                 DetMode.Arm(_harmony, _dir);
                 CarShapesTap.Arm(_harmony, _dir);
+                PxCensusTap.Arm(_harmony, _dir);
                 // Last: it patches every Assembly-CSharp method, the hooks above included.
                 CensusTap.Arm(_harmony, _dir);
                 Debug.Log("[rsf-tap] armed -> " + _dir);
