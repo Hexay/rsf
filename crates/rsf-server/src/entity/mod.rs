@@ -75,6 +75,7 @@ pub mod player_net;
 pub mod player_stall;
 pub mod player_state;
 pub mod player_triggers;
+pub mod underground;
 pub mod player_grid;
 pub mod player_held;
 pub mod player_inv_events;
@@ -305,6 +306,7 @@ fn networkable_added(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::l
     global::note_spawning(&mut world, ctx.entity);
     crate::npc::navbuild::hooks::on_spawn(&mut world, ctx.entity);
     regroup::insert_prefab_global_broadcast(&mut world, ctx.entity);
+    crate::base::room_occlusion::on_entity_spawned(&mut world, ctx.entity);
     crate::persist::save_list::on_add(world, ctx);
 }
 
