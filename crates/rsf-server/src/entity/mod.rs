@@ -75,6 +75,7 @@ pub mod player_net;
 pub mod player_stall;
 pub mod player_state;
 pub mod player_triggers;
+pub mod underground;
 pub mod player_grid;
 pub mod player_held;
 pub mod player_inv_events;
