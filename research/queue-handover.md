@@ -170,12 +170,34 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
 - Gotcha: det-spawns.jsonl's `site` is file:line, so a line shift in spawn.rs is a false DIFF (push 11's
   events28-keycard). If it bites again, propose keying it by fn name.
 
+## Push 12
+
+- ConvarControlledSpawnPointPopulation.Initialize/GetSpawnPosOverride (spawn/spawn_point_pop.rs,
+  populate/spawn_points.rs): points from truth spawnpoints.<size>.<seed>.json (2000.2026: 21 Motorbike,
+  no Bicycle); SpaceCheckingSpawnPoint.IsAvailableTo on the live world via `populate::env::Live`.
+  Open: `spawningActive` (assumed true), RadialSpawnPoint's GetLocation. A/B: 0 of 251 changed.
+
+## Push 13–14
+
+- 13: RoomOcclusionManager.OnEntitySpawned/OnFillerChanged (base/room_occlusion.rs): no-ops while
+  `subscribed` is false (no partition).
+- 14: EnvironmentManager.Check (world/env_volumes.rs) over truth envvolumes.<size>.<seed>.json (both
+  regress files checked against their world's spawngroups); BaseEntity.IsUnderground (entity/underground.rs,
+  5 s cache on `Player::underground`, sim::realtime) read by TriggerRadiation and PuzzleReset's
+  ignoreAboveGroundPlayers paths. Open: convex MeshCollider volumes (underwater labs, oilrig tubes: no
+  meshes), entity volumes (`$entity`), a non-player's cache, radiation zones ours evaluates by reach
+  (vanilla: trigger membership) so the cache can refresh on other frames. No corpus entry reaches it.
+- Next: IsEffectVisibleTo + EnvironmentVolumeCheck (push 15), DeepSeaManager.IsInsidePortal.
+
 ## Skipped (with reason)
 
 - MotorRowboat.Save: ours writes no `motorBoat` (restored boats keep the loaded one); adding it changes
   fresh boats' snapshots — vehicles' call. DisableTransferProtection: no Nexus transfers (unreachable).
 - ConvarControlledSpawnPopulationRail.GetSpawnPosOverride/SubFill: needs TrainTrackSpline.SidingSplines
-  and HasAnyUsersOfType; still `rejecting_override`.
+  and HasAnyUsersOfType; still `rejecting_override` (spawn-point populations: push 12).
+  TODO: above-ground rail — procedural rails (TerrainMeta.Path.Rails, Hierarchy 2), GenerateRailMeshes'
+  sidings, the Rail override/SubFill. Truth `sidings` is empty on both regress maps (vanilla rejects too),
+  so it needs a corpus world with above-ground rail (3000+ maps usually have the ring).
 - Vectors for push-1's unreached ports: none cheap. CH47 states need the bench's heli lending plus new
   probes and a vanilla recapture of ch47.txt; GetPlayerOrSleeper takes a ConsoleSystem.Arg (no bench
   builder); GetEntity callers / seat clipping / door bounds are inside spawn/physics paths no scenario reaches.

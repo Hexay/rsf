@@ -16,6 +16,7 @@ pub mod player_spawn;
 pub mod plugin;
 pub mod rejoin;
 mod rng;
+mod spawn_points;
 pub mod tick;
 mod validate;
 
@@ -151,6 +152,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
     for (name, t) in &skipped {
         tracing::debug!("spawn: skipped {name} ({t})");
     }
+    spawn_points::initialize(world, &mut handler);
     let seed = world.resource::<WorldInfo>().seed;
     let slots = names.iter().map(|n| handler.populations.iter().position(|p| &p.def.name == n)).collect();
     let mut spawner = Spawner {
@@ -195,7 +197,7 @@ pub fn initial_fill(world: &mut World) {
 #[crate::probe::hit]
 pub fn apply_restored_scale(world: &mut World, layers: &TerrainLayers) {
     let (Some(seed), Some(phys)) = (world.get_resource::<WorldInfo>().map(|w| w.seed), world.get_resource::<Physics>().cloned()) else { return };
-    let w = Env { phys: &phys, layers, brains: None };
+    let w = Env { phys: &phys, layers, live: None };
     let mut q = world.query::<(Entity, &Networkable, &Transform)>();
     let list: Vec<_> = q
         .iter(world)
@@ -229,7 +231,7 @@ pub fn apply_spawned_scale(world: &mut World, e: Entity) {
         return;
     }
     let scale = world.resource_scope(|world, layers: Mut<TerrainLayers>| {
-        decor_scale(world, n, tf.position, tf.rotation, seed, &Env { phys: &phys, layers: &layers, brains: None })
+        decor_scale(world, n, tf.position, tf.rotation, seed, &Env { phys: &phys, layers: &layers, live: None })
     });
     if let Some(scale) = scale {
         world.entity_mut(e).insert(EntityScale(scale.into()));

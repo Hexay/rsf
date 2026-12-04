@@ -198,6 +198,8 @@ struct RawPopulation {
     filter_out_tutorial_islands: bool,
     filter_out_monuments: Vec<Value>,
     population_convar: Option<String>,
+    #[serde(rename = "spawnPointType")]
+    spawn_point_type: Option<String>,
     #[serde(rename = "prefabWeights")]
     prefab_weights: Option<Vec<RawPrefabWeight>>,
 }
@@ -239,6 +241,7 @@ impl Default for RawPopulation {
             filter_out_tutorial_islands: d.filter_out_tutorial_islands,
             filter_out_monuments: Vec::new(),
             population_convar: d.population_convar,
+            spawn_point_type: None,
             prefab_weights: None,
         }
     }
@@ -251,10 +254,7 @@ impl RawPopulation {
             .iter()
             .map(|n| ids.get(n).copied().ok_or_else(|| format!("{}: NpcRadiusCheckPopulations {n}", self.name)))
             .collect::<Result<_, _>>()?;
-        let filter = self
-            .filter
-            .into_filter()
-            .map_err(|e| format!("{}: {e}", self.name))?;
+        let filter = self.filter.into_filter().map_err(|e| format!("{}: {e}", self.name))?;
         Ok(PopulationDef {
             name: self.name,
             type_name: self.type_name,
@@ -292,6 +292,7 @@ impl RawPopulation {
                 .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_owned))
                 .collect(),
             population_convar: self.population_convar,
+            spawn_point_type: self.spawn_point_type,
             prefab_weights: self.prefab_weights.into_iter().flatten().map(|w| (w.name.to_lowercase(), (w.count, w.scale))).collect(),
         })
     }

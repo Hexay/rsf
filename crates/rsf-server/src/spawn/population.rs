@@ -5,6 +5,7 @@ use super::prefabs::PrefabEntry;
 use super::{SpawnContext, SpawnConvars, SpawnDistribution, round_to_int};
 use crate::math::Vec3;
 use crate::spawn::quat::Quat;
+use crate::truth::spawn_points::SpawnPoint;
 use crate::world::layers::TerrainLayers;
 
 /// One spawn the population wants; the caller validates and spawns it.
@@ -28,6 +29,8 @@ pub struct Population {
     pub def: PopulationDef,
     pub prefabs: Vec<PrefabEntry>,
     pub distribution: SpawnDistribution,
+    /// `ConvarControlledSpawnPointPopulation.spawnPoints` (`Initialize`'s `TryGetSpawnPoints`).
+    pub spawn_points: Vec<Option<SpawnPoint>>,
     num_to_spawn: Vec<i32>,
     sum_to_spawn: i32,
     pub failed_fills_in_a_row: i32,
@@ -54,6 +57,7 @@ impl Population {
             def,
             prefabs,
             distribution,
+            spawn_points: Vec::new(),
             sum_to_spawn: 0,
             failed_fills_in_a_row: 0,
             spawn_counts: [0; 10],
@@ -218,17 +222,10 @@ impl Population {
         try_spawn: &mut TrySpawn,
     ) -> Vec<SpawnDecision> {
         let def = &self.def;
-        let max_per_cell = (def.cluster_size_max as f32).max(
-            self.distribution.grid_cell_area()
-                * def.maximum_spawn_density(ctx.convars, ctx.players),
-        );
+        let max_per_cell = (def.cluster_size_max as f32).max(self.distribution.grid_cell_area() * def.maximum_spawn_density(ctx.convars, ctx.players));
         let target = self.target_count(ctx.world.layers().size, ctx.convars, ctx.players);
         self.update_weights(target);
-        let per = if initial {
-            self.def.spawn_attempts_initial
-        } else {
-            self.def.spawn_attempts_repeating
-        };
+        let per = if initial { self.def.spawn_attempts_initial } else { self.def.spawn_attempts_repeating };
         let mut budget = num_to_fill * per;
         let mut out = Vec::new();
         ctx.rng.enter("DensitySpawnPopulation.SubFill");
@@ -237,9 +234,7 @@ impl Population {
         while num_to_fill >= self.def.cluster_size_max && budget > 0 && self.sum_to_spawn > 0 {
             let node = self.distribution.sample_node(ctx.rng);
             ctx.rng.site("DensitySpawnPopulation.SubFill");
-            let cluster = ctx
-                .rng
-                .range_i(self.def.cluster_size_min, self.def.cluster_size_max + 1);
+            let cluster = ctx.rng.range_i(self.def.cluster_size_min, self.def.cluster_size_max + 1);
             let cluster = cluster.min(budget).min(num_to_fill).min(self.sum_to_spawn);
             for _ in 0..cluster {
                 budget -= 1;
@@ -249,17 +244,11 @@ impl Population {
                 let Some(i) = self.try_take_random_prefab(ctx) else {
                     continue;
                 };
-                // GetSpawnPosOverride's InvalidSpawnPosOverride (spawn-point/rail populations)
-                if self.def.rejecting_override() {
+                let Some((pos, rot)) = super::spawn_point_pop::spawn_pos_override(ctx, &self.def, &self.spawn_points, &self.prefabs, pos, rot) else {
                     self.return_prefab(i);
                     continue;
-                }
-                let decision = SpawnDecision {
-                    population: self.index,
-                    prefab_id: self.prefabs[i].id,
-                    position: pos,
-                    rotation: rot,
                 };
+                let decision = SpawnDecision { population: self.index, prefab_id: self.prefabs[i].id, position: pos, rotation: rot };
                 if (self.distribution.count_at(pos) as f32) < max_per_cell && try_spawn(&decision) {
                     num_to_fill -= 1;
                     self.distribution.add_instance(decision.prefab_id, pos);

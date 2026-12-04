@@ -16,15 +16,15 @@ case " $* " in
     case ${RSF_RUSTC_SLOT:-} in
     "") RSF_RUSTC_SLOT=held REMOTE_SLOTS=0 LOCK_REMOTE_OK= LOCK_SAME_TREE=$PWD exec "$(dirname "$0")/locked.sh" build "$0" "$rustc" "$@" ;;
     held)
-        # a check (metadata only) peaks at 3.4 GB vs 12–14 GB (2026-12-01): slot yes, heavy no
-        case " $* " in *" --emit=dep-info,metadata "*) RSF_RUSTC_SLOT=heavy exec "$0" "$rustc" "$@" ;; esac
-        # thin rustcs take a `thin` slot first, so at most 2 of the 3 heavy slots run one (tools/locked.sh header)
+        # a check/clippy (metadata only, up to 13.5 GB) takes a heavy slot too, never a thin one (research/speed/build-memory.md § Budget)
+        case " $* " in *" --emit=dep-info,metadata "*)
+            RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;; esac
+        # thin rustcs take a `thin` slot first, so at most 2 heavy slots run one (tools/locked.sh header)
         [ "${RSF_LTO:-}" = thin ] && RSF_RUSTC_SLOT=thin LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" thin "$0" "$rustc" "$@"
         RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;;
     thin)
-        # with a thin rustc in heavy, heavy admits 2: it takes slots 1–2 only and holds slots 3+ shared, so no
-        # other rustc can take them (2 thin cold + 1 + both gate slots was ≈ 47 GB vs MemoryHigh 46)
-        n=${HEAVY_SLOTS:-3}
+        # HEAVY_SLOTS>2 only: a thin rustc takes slots 1–2 and holds slots 3+ shared, so no other rustc can take them
+        n=${HEAVY_SLOTS:-2}
         set -- env HEAVY_SLOTS=$((n < 2 ? n : 2)) RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@"
         while [ "$n" -gt 2 ]; do set -- flock -s "$(dirname "$0")/../out/.heavy$n.lock" "$@"; n=$((n - 1)); done
         exec "$@" ;;

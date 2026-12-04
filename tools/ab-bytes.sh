@@ -3,7 +3,8 @@
 # usage: [AB_J=7] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] [--trial-truth STAGED_DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 #        tools/ab-bytes.sh --seed <replay> <regress-log>…   (in the checkout the logged runs ran in; no gate lock)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs. Not DIFFs, as in wave-hashes.sh:
-# randlog "at" and det-spawns "site" line numbers (a site moving to another fn is one) and coverage.json (its +/- fns are listed).
+# randlog "at" and det-spawns "site" line numbers (a site moving to another fn is one) and coverage.json (its +/- fns are listed);
+# probe.fns.json isn't compared.
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
 # this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
 # Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
@@ -72,7 +73,8 @@ same_fns() {
   local x y
   [ -n "$rev_a" ] && [ -n "$rev_b" ] && x=$(fn_sites "$1" "$rev_a") && y=$(fn_sites "$2" "$rev_b") && [ "$x" = "$y" ]
 }
-outputs() { (cd "$1" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vx 'report.json'; }
+# probe.fns.json: configured/instrumented fn lists, not replay output (UNHASHED in tools/wave-hashes.sh)
+outputs() { (cd "$1" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vxE 'report\.json|probe\.fns\.json'; }
 # `<file> <sha256>` per compared output of run dir $1, then randlog's without "at" line numbers as `randlog.jsonl@`
 # and, given a site_map $2, det-spawns' with sites as fns as `det-spawns.jsonl@`: the judge's own equivalences
 sums() {
@@ -156,6 +158,13 @@ if [ -z "${AB_HELD:-}" ]; then
       [ "${FULL_AGAIN:-}" = 1 ] || exit 2
       [ -n "$preflight" ] || echo "full-again $(date +%s) $(basename "$top") $br $sha prev=$(cut -d' ' -f2- "$AB_FULL_REC")" >>out/.locks.log
     fi
+    # an A built from another commit misses the wave's cached A outputs and isn't the proof's base (2 of 15 A-side
+    # replays, 2026-12-04: research/speed/iteration-2026-12-04.md § A-side misses)
+    mb=$(git merge-base HEAD origin/master 2>/dev/null) ins=$(tools/replay-at.sh --inputs 2>/dev/null)
+    # shellcheck disable=SC2086
+    if [ -z "$preflight" ] && [ -n "$ca" ] && [ -n "$mb" ] && [ -n "$ins" ] && ! git diff --quiet "$ca" "$mb" -- $ins 2>/dev/null; then
+      echo "ab-bytes: warning: A is ${ca:0:9}'s binary, not the merge base's (${mb:0:9}); a proof's A is \`tools/replay-at.sh $mb\`" >&2
+    fi
   fi
   [ -n "$preflight" ] && exit 0
   # pinned while queued: out/bin's pruner deleted a waiting A/B's A (fix-subsorder, 2026-12-03)
@@ -228,7 +237,7 @@ same_lines() {
   local at ds
   at=$(awk '$1 == "randlog.jsonl@" { print $2 }' "$1") ds=$(awk '$1 == "det-spawns.jsonl@" { print $2 }' "$1")
   awk -v at="$at" -v ds="$ds" 'NR == FNR { b[$1] = $2; next }
-       $1 ~ /@$/ { next }
+       $1 ~ /@$/ || $1 == "probe.fns.json" { next }
        b[$1] != "" && b[$1] == $2 { print "  same " $1; next }
        $1 == "randlog.jsonl" && at != "" && b["randlog.jsonl@"] == at { print "  same " $1 " (except \"at\" line numbers)"; next }
        $1 == "det-spawns.jsonl" && ds != "" && b["det-spawns.jsonl@"] == ds { print "  same " $1 " (except \"site\" line numbers; same fns)"; next }

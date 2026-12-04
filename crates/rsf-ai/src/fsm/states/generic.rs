@@ -89,7 +89,7 @@ impl MontageLoop {
     /// port: Rust.Ai.Gen2.State_AnimalMontage.OnStateEnter
     /// The base (no loop timer; `State_AnimalMontageLoop` overrides it).
     pub fn enter_once(&mut self, env: &mut impl AnimalEnv) -> Status {
-        let clip = self.animation(env);
+        let clip = self.animation(env, crate::animal::states::GET_RANDOM);
         self.play(env, clip);
         Status::NONE
     }

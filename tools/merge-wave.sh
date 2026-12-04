@@ -297,8 +297,12 @@ if [ ${#fails[@]} -eq 0 ]; then
   [ -n "$test" ] && [ -s "$vs" ] && mkdir -p out/vectors-baseline &&
     cp "$vs" "out/vectors-baseline/.$h.$$" && mv "out/vectors-baseline/.$h.$$" "out/vectors-baseline/$h.json"
   ls -t out/vectors-baseline/*.json 2>/dev/null | tail -n +201 | xargs -r rm -f
+  # archived before the push: a replay-at of the new master in between rebuilt it, and that rebuild's bytes miss
+  # every wave seed (51f4324c4, built 32 s after its push, 2026-12-03)
+  arc=0
+  [ -n "$push" ] && { tools/bin-archive.sh "$bin" || arc=1; }
   pass_push
-  if [ -n "$push" ] && ! tools/bin-archive.sh "$bin"; then
+  if [ $arc = 1 ]; then
     stamp "ARCHIVE-FAILED: out/bin/$h (A for queued A/Bs, the A-cache's wave seeds); rerun tools/bin-archive.sh $bin"
     exit 1
   fi

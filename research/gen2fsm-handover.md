@@ -47,7 +47,21 @@ puts it back). r27: ours had 0 SenseComponent.Hurt draws; vanilla hurts bear 288
 r27 28967's 7 s divergence is its target, bear 28849: (1) boot pose (fix-seenpose, landed); (2) the Hurt
 above; (3) restore seeds the entry row's rot (90.8), not mark_rot (274.3), so the bear faces away and attacks
 at 1.5 s not 0.1 (fix-livestock owns it, after fix-montage; mark_pos/rot must reach pins.json first).
-The -mt items' "ours not hit" (ai8-hunt-mt 31753) are likely this bug: re-check after push 40 lands.
+-mt after push 40 (master bf3a94d25, out/gen2fsm/wolflive2): unchanged. The wolves' vanilla hurts are kicks from
+in-window Cows (12636/12635, bot-spawned at 0.4 s, pinned puppets with no herd_blow rows in the r5-r8 captures):
+31753 hurt 4.46 → howl 8.1 wakes hunt-mt 31754 at 9.25; roam2-mt 31752 hurt 8.96 → howl 13.49 → 31754 at 14.58.
+Recapture item: the -mt sources with probes-herdkick (herd_blow pins land kicks via livestock/kick.rs; mark_pos
+rows also fix roam2-mt 31752, booted at its save pose 3.6 m from vanilla's window pose).
+Taken as (a') 2026-12-04: recapture r31-r35 didn't reproduce the cow-wolf fights, so the -mt kicks stay unpinned;
+(b) live in-window livestock is queued with fix-livestock. r31, r33-r35 deleted; r32 pinned as `ai14-wolfpack`
+(staged in rf-gen2fsm-pin: data/regress/ai14-wolfpack.toml + out/regress/ai14-wolfpack; store install, WORKFLOWS § 5).
+On bf3a94d25: 0/14 differ, 0 probes≠, 60 state≠ (ceiling 60, others 0). Gap it shows: ours' wolves 26442-26444
+loop Charge→Approach (elapsed 5 s) and never Attack; vanilla attacks at 5.5-6.3 s, 26358 hurt 3× vs 0 in ours
+(out/gen2fsm/aicmp-wolfpack.txt). Cause: the wolves' target until 5.9 s is 26347, a restored Flee animal ours boots
+at its save pose (3.6, 2.2, 366.6), 90 m from its start-2 mark_pos (-60.0, 20.3, 306.4); vanilla's flees past
+26358, so the pack retargets and bites it at 6.1 s. Ours' wolves chase 26347 east. Restore-pose (fix-livestock)
+should close it; ai14-wolfpack is its check (out/gen2fsm/senspos.py <entry-dir> <run-dir> <mark-t> <uid>…: vanilla poses from wolfsense rows).
+Next: re-pin r27/r29 once fix-montage + restore-pose land.
 
 CircleDynamic pose compare (<scratchpad>/gen2fsm/circlepose.py <capture> <run>): not yet possible.
 - r10/r11: captures predate gen2_state prefab/mark_pos rows, so pre_window has no source; wolves absent in ours.
@@ -59,6 +73,12 @@ Next:
    (r29 28969/28970: 117 rows; r10/r11).
 2. Wolf target acquisition on the -mt entries: ai8-roam2-mt 31752 at 0.7 s and 31754 at 14.5 s, ai8-hunt-mt
    31754 at 9.3 s; check the targets for the same pre-window timing first.
-3. fix-subs' rows: ai12-hunt bear 28866 / boar 28891, ai9-bears 26111, ai8-herd boar 26222.
+3. fix-subs' rows, triaged 2026-12-04 on bf3a94d25: 26111 dies at vanilla's 19.69 s (only GroupChange 1/5 left);
+   26204 no longer flagged. Parked: ai12-hunt 28866/28891 (restored Idle timing → re-run after fix-montage);
+   ai8-herd 26222 (unsaved pre-window boar; ours' walk() ends on its Roam target → Idle, vanilla stands 10.6 m
+   short at (-61.33, 22.0, 299.0) in Roam all window; needs restore-pose + a recapture with mark_pos).
 4. rsf-ai predator/mod.rs:6: the tiger graph's gen2.json state `_Name`s.
-5. Basic animals' Roam heal (env.rs `roam_reset` has no world). 6. ai6-roam recapture.
+5. Basic animals' Roam heal: ported on fix-gen2fsm8 f4cf0f047 (`Host.heal`, landed in tick.rs `land`); full A/B
+   vs 638b2da3d 0/251 changed (no live basic animal roams hurt > 120 s after a hit). ai6-roam rabbit 12669
+   (vanilla heals 10 → 100) is a pinned puppet critter (brain/mod.rs `live_class`): needs puppet Steps with the
+   snapshot's baseCombat.health, or live critters. 6. ai6-roam recapture.

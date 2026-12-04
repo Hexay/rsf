@@ -65,6 +65,10 @@ pub struct Bite {
     pub anim: Option<MontageId>,
 }
 
+pub(crate) const GET_RANDOM: &str = "ArrayEx.GetRandom";
+/// The re-pick's call, when the capture's RandTap recorded it (else its draw stays unpinned).
+const REPICK: &str = "State_AnimalMontageLoop.OnStateUpdate";
+
 fn stop(env: &mut impl AnimalEnv, anim: &mut Option<MontageId>, interrupt: bool) {
     if let Some(a) = anim.take() {
         env.stop_montage(a, interrupt);
@@ -74,14 +78,14 @@ fn stop(env: &mut impl AnimalEnv, anim: &mut Option<MontageId>, interrupt: bool)
 impl MontageLoop {
     /// port: Rust.Ai.Gen2.State_AnimalIdle.GetAnimation
     /// port: Rust.Ai.Gen2.State_AnimalSleep.GetAnimation
-    pub(crate) fn animation(&self, env: &mut impl AnimalEnv) -> Option<Clip> {
+    pub(crate) fn animation(&self, env: &mut impl AnimalEnv, site: &'static str) -> Option<Clip> {
         if !self.random {
             return self.clips.first().cloned();
         }
         if self.clips.is_empty() {
             return None;
         }
-        let i = env.draw_int("ArrayEx.GetRandom", 0, self.clips.len() as i32);
+        let i = env.draw_int(site, 0, self.clips.len() as i32);
         self.clips.get(i as usize).cloned()
     }
 
@@ -100,7 +104,7 @@ impl MontageLoop {
     /// port: Rust.Ai.Gen2.State_AnimalMontageLoop.OnStateEnter
     pub fn enter(&mut self, env: &mut impl AnimalEnv) -> Status {
         self.remaining = env.draw_range("State_AnimalMontageLoop.OnStateEnter", self.min, self.max);
-        let clip = self.animation(env);
+        let clip = self.animation(env, GET_RANDOM);
         self.play(env, clip);
         Status::NONE
     }
@@ -112,7 +116,8 @@ impl MontageLoop {
             return Status::SUCCESS;
         }
         if self.anim.is_some_and(|a| !env.montage_playing(a)) {
-            let clip = self.animation(env);
+            let site = if env.recorded(REPICK) { REPICK } else { GET_RANDOM };
+            let clip = self.animation(env, site);
             self.play(env, clip);
         }
         Status::NONE
