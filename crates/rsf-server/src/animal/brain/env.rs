@@ -108,8 +108,10 @@ impl AnimalEnv for Host {
         self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position)
     }
 
+    /// No `Blackboard.Clear`: the basic and critter graphs keep no blackboard.
     fn roam_reset(&mut self) {
         self.parts.senses.clear_target();
+        rsf_ai::fsm::states::generic::roam_heal(self, rsf_ai::fsm::states::generic::HEALS_WHEN_UNDISTURBED);
     }
 
     fn nav_position(&mut self) -> V3 {
