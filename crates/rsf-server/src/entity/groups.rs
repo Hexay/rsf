@@ -118,6 +118,9 @@ pub struct Subscriber {
     pub entity_updates: u32,
     /// `BasePlayer.lastSubscriptionTick`, seconds.
     pub last_subscription_tick: f32,
+    /// When (sim time) this player's last `SendEntityUpdates` ran and what it sent
+    /// (`animal::puppet::step`).
+    pub flushed: Option<(std::time::Duration, Vec<Entity>)>,
 }
 
 impl Subscriber {
@@ -130,6 +133,7 @@ impl Subscriber {
             update_queue: NetworkQueue::default(),
             entity_updates: 0,
             last_subscription_tick: f32::NEG_INFINITY,
+            flushed: None,
         }
     }
 
