@@ -1,0 +1,46 @@
+note = "mutate-scenario window r3 (RPC error parity); tier-1 re-capture (ClockTap, frames, occl_seen) of mutate-r3"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-mutate-r3/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "60def5ef031a384f3f0ebc9cea763a1a48f7c8e31b2fde87170253b608f7e831"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d06f12d67cff69e337b6462ff3ee19639c268ae11477d894997870e320814196"
+"tap.jsonl" = "4ea00fd958392d05b6a6f2653fdc1619378f1553f22e34915baa9d3a1130fd51"
+"vanilla.log" = "3914870e987181b4ffa1c104ca9a43c75b76268ca5c0bb102771fd67eb72ddc4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "8f9bb11194cdfe68e7ce044879c60034a1ebabf0e3bf47ee910ff7d899d6ce2a"
+"window.end.sav" = "8bd77a113bb372982cd7482df36f3dd43239d6997ba35f5fb9d3a258c257b121"
+"window.navmesh" = "5eec04952e8c6c79675c76ba5d92577953fc89d462ee7eaca874e44dd112c211"
+"window.sav" = "96c9b89fac45e879d0b4ff33de0781cb1250cc9a5a04242517edbf7983ea9c44"
+
+[expect]
+max_differ = 12
+max_unmapped = 2
+max_kicked = 1
+max_unequal_probes = 4
+max_state_diffs = 47
+absent = []
+causes = [
+    "ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy @ -: MoveItem: no item #",
+    "rpc notifydebugcameraended extra rpc client_domugshot @ player: -",
+    "rpc rpc_lootplayer missing update @ player: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_reqdorestrainedpush missing destroy @ -: -",
+    "rpc server_setlogo extra rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+]

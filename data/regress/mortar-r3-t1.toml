@@ -1,0 +1,41 @@
+note = "repro siege: mortar deploy, mount, aim, ammo switch, reload, fire; tier-1 re-capture (ClockTap, frames, occl_seen) of mortar-r3"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-mortar-r3/s1"
+area = "siege"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "607789fdf21edeabc7ef899d539a16e35bc5a056a408e19f7afcc3fe608999ee"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "1d7b55716a949f76e49f9953cc3d119e593a89c1aaa2cca86fdb0e35734431c9"
+"tap.jsonl" = "22db5725592664888bb889f51719437f278cd10e0b58b0b5794d6bbe0dc4c723"
+"vanilla.log" = "751b56ed6d4748935fda46b66e415cc7fd0a1eacc602f79863127b788b0e32f9"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "9ec92fb933962f0efe31d00764124e39af7c9c4f6ce1bd658561fa7fac92f3a2"
+"window.end.sav" = "a07ba7ff8291c030e23ab002429755967b208573de3913c73231d5db84621044"
+"window.navmesh" = "0f5d8238087617cdac4891e616c1ec645a1d54c0f688348fec70c9252f560ea3"
+"window.sav" = "97af44a6ec42910b1fe052ca79f7a763ce6c8177d660dad388afb599b1f50e4b"
+
+[expect]
+max_differ = 5
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 6166
+max_state_diffs = 41
+absent = []
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc moveitem extra destroy bear @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+]
