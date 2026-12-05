@@ -1,6 +1,8 @@
-//! `MagnetCrane.UpdateParams`: a crane's snapshot goes out every 0.1 s, driven or idle.
+//! `MagnetCrane.UpdateParams`: a crane's snapshot goes out every 0.1 s, driven or idle; and its
+//! `Save` (`msg.crane`).
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{Crane, Entity as ProtoEntity};
 
 use crate::entity::invoke::Invoke;
 use crate::entity::{NetworkDirty, Networkable, invoke_lockstep};
@@ -23,6 +25,24 @@ pub fn server_init(world: &mut World, e: Entity) {
         let delay = invoke_lockstep::saved_delay(world, e, UPDATE_PARAMS).unwrap_or(0.0);
         invoke_lockstep::invoke_repeating(world, e, Invoke::CraneUpdateParams, delay, PERIOD);
     }
+}
+
+/// `MagnetCrane.Save`'s `treadInput` at zero tank throttle: `(0 + 1) * 7` in each nibble.
+const IDLE_TREAD_INPUT: i32 = 7 + (7 << 4);
+
+/// port: MagnetCrane.Save — a crane ours created has no record to carry its arm state, so it
+/// saves the field defaults (`yawState = 1`); a restored crane's record keeps its own.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
+    if !is_crane(world, e) || msg.crane.is_some() {
+        return;
+    }
+    msg.crane = Some(Box::new(Crane {
+        yaw: 1.0,
+        time: info.game_time(world),
+        tread_input: IDLE_TREAD_INPUT,
+        ..Default::default()
+    }));
 }
 
 /// port: MagnetCrane.UpdateParams — `SendNetworkUpdate`.
