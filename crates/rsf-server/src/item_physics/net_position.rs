@@ -26,9 +26,7 @@ pub struct PositionTick {
     pub rate: f32,
     /// `GetNetworkTime` is `Time.fixedTime` (a `DroppedItem`'s), not `Time.time`.
     pub fixed_time: bool,
-    /// `TransformChanged` schedules `UpdateNetworkGroup`; off for an animal, which
-    /// `animal::brain::place` regroups at once.
-    /// TODO(exact): an animal's 5 s group invoke (navwire's group timing).
+    /// `TransformChanged` schedules `UpdateNetworkGroup` (5 s after a move).
     pub group: bool,
 }
 
@@ -67,7 +65,8 @@ pub fn start_synced(world: &mut World, e: Entity) {
 /// table walk).
 /// Its first due, stop count and `hasChanged` are the window save's (JitterTap `invoke_at`: `at`, or
 /// `initial` after the save), else one `rate` from now (vanilla's clock, [`run_late`]), past the tail.
-/// TODO(exact): vanilla sends an in-window spawned animal's tail (no invoke_at for it).
+/// TODO(exact): vanilla sends an in-window spawned animal's tail (no invoke_at for it); a saved
+/// animal's `UpdateNetworkGroup` invoke pending at the save is unrecorded (none assumed).
 pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
     let net = world.get::<crate::entity::Networkable>(e)?;
     let (rate, fixed_time) = world.resource::<crate::truth::Prefabs>().get(net.prefab_id)?.position_tick.filter(|t| t.0 >= 0.0)?;
@@ -81,7 +80,7 @@ pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
     };
     let stopped = pin.and_then(|p| p.stopped).unwrap_or(crate::entity::position_tick::TICKS_AFTER_STOP);
     let changed = pin.and_then(|p| p.changed).unwrap_or(false);
-    Some(PositionTick { next, stopped, changed, rate, fixed_time, group: false })
+    Some(PositionTick { next, stopped, changed, rate, fixed_time, group: true })
 }
 
 /// `transform.hasChanged = true` on a ticker; false when `e` has no tick.
