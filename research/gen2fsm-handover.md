@@ -52,6 +52,24 @@ in-window Cows (12636/12635, bot-spawned at 0.4 s, pinned puppets with no herd_b
 31753 hurt 4.46 → howl 8.1 wakes hunt-mt 31754 at 9.25; roam2-mt 31752 hurt 8.96 → howl 13.49 → 31754 at 14.58.
 Recapture item: the -mt sources with probes-herdkick (herd_blow pins land kicks via livestock/kick.rs; mark_pos
 rows also fix roam2-mt 31752, booted at its save pose 3.6 m from vanilla's window pose).
+  Rechecked 2026-12-05 on 173578452 (fix-livestock, out/livestock/wolflive). roam2-mt 31752 at 0.7 s: vanilla's
+  Charge at cow 12636 (from -4.37) times out after 5 s (wolf.rs Charge→Approach, elapsed 5.0) with the wolf 2.3 m
+  from the cow. Ours boots it 0.3 m away and Attacks at 0.2. The capture has no mark_pos, so this is a missing
+  input. 31754 at 14.5 s (roam2) and 9.3 s (hunt): the howl from the unpinned kicks above. No code fix; both
+  wait on this recapture. The recapture also picks up gen2_state `speed`/`damp` (HerdTap, fix-wolfacq): a
+  restored moving animal (ai14 26443, -mt wolves) starts at vanilla's currentSpeed, not from rest.
+ai14-wolfpack on 173578452 (restore-pose, montage in): the wolves Attack now. 26442/26444 match vanilla within
+0.1 s to Flee; 0 strays. With `via` (rsf.ai.trace, fix-wolfacq 8f2e40baf): Combo circle → Flee comes through
+unconditional end/fail transitions (Combo circle ends → Charge fails to path → GoLast → Flee). Vanilla's 26443
+does it at 7.64 too. Ours' 26443 Attacks 0.5 s late (6.63 vs 6.13), so its circle ends at 8.65 and its Charge
+paths. Cause: at t=0 it is 3.4 m (≈0.38 s at speed 9) short of its start mark_pos (-49.81, 12.88, 323.37).
+restore.rs `mark_pose` keeps a walked agent's pose (the mark is 0.7 s after the save).
+Cause (2026-12-05): speed 0 at restore. walk() replays 551 frames (125.057 → save 127.248) and covers 15.7 m
+(avg 7.2 m/s) from the warp at speed 0. Vanilla covers entry → mark (25.6 m in 2.89 s, 8.9 m/s), so it
+entered Charge already at ~9. The save → mark live ticks run at 9 and are fine. Missing input: HerdTap's
+gen2_state rows had no agent speed. fix-wolfacq adds optional `speed`/`damp` (currentSpeed, dampVelocity) to
+HerdTap's gen2_state; restore.rs `seed` sets them after the warp when present. Old captures are unchanged
+(26443 stays 0.5 s late until the recapture).
 Taken as (a') 2026-12-04: recapture r31-r35 didn't reproduce the cow-wolf fights, so the -mt kicks stay unpinned;
 (b) live in-window livestock is queued with fix-livestock. r31, r33-r35 deleted; r32 pinned as `ai14-wolfpack`
 (staged in rf-gen2fsm-pin: data/regress/ai14-wolfpack.toml + out/regress/ai14-wolfpack; store install, WORKFLOWS § 5).
