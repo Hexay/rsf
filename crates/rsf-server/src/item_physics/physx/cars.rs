@@ -78,16 +78,24 @@ pub fn sync(world: &mut World) {
             let old = s.cars.remove(i);
             let st = s.world.state(old.id);
             s.world.remove_dynamic(old.id);
-            kept_vel.push((e, st.v, st.w));
+            kept_vel.push((e, st.v, st.w, st.sleeping == 1));
         }
-        let vel = kept_vel.iter().find(|k| k.0 == e).map_or(([0.0; 3], [0.0; 3]), |k| (k.1, k.2));
-        if let Err(why) = add(world, e, vel) {
+        let kept = kept_vel.iter().find(|k| k.0 == e);
+        let vel = kept.map_or(([0.0; 3], [0.0; 3]), |k| (k.1, k.2));
+        let asleep = kept.map_or_else(|| saved_asleep(world, e), |k| k.3);
+        if let Err(why) = add(world, e, vel, asleep) {
             tracing::debug!("physx car: {why}");
         }
     }
 }
 
-fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3])) -> Result<(), String> {
+/// A live snapshot's car vanilla had at rest: `Reserved7` is ModularCar.DetermineIfStationary (the body's pose
+/// unchanged over the last step), the save's only trace of `IsSleeping`; a booted save's bodies start awake.
+fn saved_asleep(world: &World, e: Entity) -> bool {
+    world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) && crate::base::flags::has(world, e, crate::base::flags::RESERVED7)
+}
+
+fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool) -> Result<(), String> {
     let body = world.get::<Engine>(e).ok_or("no engine")?.0.car.body.clone();
     let info = crate::vehicle::car_px::fields(world, e).ok_or("no car fields")?;
     let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id).ok_or("no networkable")?;
@@ -119,6 +127,9 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3])) -> Result<(),
     };
     let id = s.world.add_dynamic(pose7(body.global_pose()), &shapes, &px_body)?;
     s.world.set_body2world(id, qp7(body.body2world), Some(qp7(body.cmass)));
+    if asleep {
+        s.world.sleep(id);
+    }
     let n = wheels.len();
     let sprung = wheels.iter().map(|w| w.sprung_mass).collect();
     let Some(veh) = s.world.vehicle(id, &wheels, 0, 0) else {
