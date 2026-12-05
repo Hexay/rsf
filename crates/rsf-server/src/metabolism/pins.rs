@@ -91,13 +91,15 @@ pub fn run_deferred(world: &mut World) {
     }
 }
 
-/// Ticks of one player's update cadence: 17 admissions (`update::update_metabolism`).
-const CADENCE: f64 = 2.125;
+/// Before an RPC-read tick the own count holds this long: its cadence (17 admissions,
+/// `update::update_metabolism`) less half an admission, so the count still runs a silent tick one
+/// cadence after the last pinned one.
+const RPC_HOLD: f64 = 2.125 - 0.0625;
 
 /// In a replay whose pins hold `e`'s user (`None` otherwise): the latest pinned tick after `upto`
 /// due by this per-player update (at most `half` ahead, at most `STALE` behind) as `(t, delta)`.
-/// RPC-read ticks hold only up to a cadence before each pinned tick; elsewhere (after a chain's
-/// last tick, a send-less stretch) the player's own count runs (`None`).
+/// RPC-read ticks hold only `RPC_HOLD` before each pinned tick; elsewhere (a tick that sent
+/// nothing, after a chain's last tick) the player's own count runs (`None`).
 pub fn pinned_tick(world: &World, e: Entity, half: f32, upto: f64) -> Option<Option<(f64, f32)>> {
     let clock = crate::populate::pinned::clock(world)?;
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
@@ -108,7 +110,7 @@ pub fn pinned_tick(world: &World, e: Entity, half: f32, upto: f64) -> Option<Opt
     };
     let end = ticks.partition_point(|t| t[0] <= clock + f64::from(half));
     let due = ticks[..end].last().filter(|t| t[0] > upto && t[0] >= clock - STALE);
-    if due.is_some() || probed || ticks.get(end).is_some_and(|t| t[0] - clock <= CADENCE) {
+    if due.is_some() || probed || ticks.get(end).is_some_and(|t| t[0] - clock < RPC_HOLD) {
         return Some(due.map(|t| (t[0], t[1] as f32)));
     }
     None

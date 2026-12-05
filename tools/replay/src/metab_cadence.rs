@@ -53,7 +53,7 @@ pub fn ticks(g: &Group, names: &Names, probed: &HashSet<String>) -> BTreeMap<Str
 
 /// The sends on the tick cadence: chains of [`LINKS`] (each send's nearest-fitting successor, kept when
 /// that successor has no earlier claim) of 2+ sends; where chains overlap the longest wins. A double
-/// link gets its silent middle tick.
+/// link's silent middle tick is left to the player's own count (rsf_server::metabolism::pins).
 fn chained(ts: &[f64]) -> Vec<f64> {
     let fit = |gap: f64| LINKS.iter().map(|l| (gap - l).abs()).filter(|r| *r <= TOL).reduce(f64::min);
     let succ: Vec<Option<usize>> = (0..ts.len())
@@ -90,11 +90,6 @@ fn chained(ts: &[f64]) -> Vec<f64> {
             continue;
         }
         taken.push((lo, hi));
-        for w in c.windows(2) {
-            if ts[w[1]] - ts[w[0]] > LINKS[0] + TOL {
-                out.push((ts[w[0]] + ts[w[1]]) / 2.0);
-            }
-        }
         out.extend(c.iter().map(|&i| ts[i]));
     }
     out.sort_by(f64::total_cmp);
@@ -112,10 +107,8 @@ mod tests {
     }
 
     #[test]
-    fn silent_tick_is_filled() {
-        let out = chained(&[1.0, 3.125, 7.375]);
-        assert_eq!(out.len(), 4);
-        assert!((out[2] - 5.25).abs() < 1e-9);
+    fn a_silent_tick_keeps_the_chain() {
+        assert_eq!(chained(&[1.0, 3.125, 7.375]), vec![1.0, 3.125, 7.375]);
     }
 
     #[test]
