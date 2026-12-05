@@ -50,11 +50,16 @@ pub fn bite(world: &mut World, b: &BitePin) {
     crate::melee::on_attacked(world, t, &mut info);
 }
 
-/// A livestock blow (`Blunt`) by an animal with `herd_blow` records: `livestock::kick` lands those,
-/// so the probed hit pinned as a bite would land it twice (siege-wire-s2-t1 wolf 26453).
-fn herd_blown(world: &World, b: &BitePin) -> bool {
-    b.damage_type == crate::combat::damage::BLUNT
-        && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.herd_blow.contains_key(&b.attacker.to_string()))
+/// A livestock attacker with `herd_blow` records: `livestock::kick` lands its blows, so its probed
+/// hit pinned here would land twice (siege-wire-s2-t1 wolf 26453). `LivestockAnimalFSM` has no
+/// `State_AnimalBite`; its only hits are kick/kickBehind/headbutt `DoDamage`, all kick's.
+fn herd_blown(world: &mut World, b: &BitePin) -> bool {
+    let recorded = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.herd_blow.contains_key(&b.attacker.to_string()));
+    recorded
+        && crate::entity::id_pins::pinned_entity(world, b.attacker)
+            .and_then(|e| world.get::<Networkable>(e))
+            .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+            .is_some_and(|p| p.is("LivestockAnimal"))
 }
 
 /// How far from the recording's corpse position a corpse of ours (no ragdoll physics) may lie.
