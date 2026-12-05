@@ -220,6 +220,12 @@ Details: docs/archive/physx/physx-stage14.md.
 - Vehicles are not bodies. Entity colliders under a kinematic Rigidbody are statics here.
 - A degenerate convex part fails to cook and is left out. Build 26139947's scrap heli has one.
 - A resting item can lose its terrain contact on waking and fall through. Details: § Open: sack through terrain.
+- itemact-throw-s31, physx mode: state≠ 224 against the ratchet's 223. Against default mode, the
+  end save pairs one entity fewer (10 missing, 1 extra): an overgrazedarea (vanilla 38513) that
+  default mode pairs goes unpaired, and the item_drop contents UID group goes away. Both modes drop
+  38513's pin identically ("no population, spawn group or live root"), so the pairing differs at
+  the end save. Pin drops at uids 38263/38265/38295/38356/38367 also flip between "uid taken" and
+  "no population". Physx mode spawns or kills something that shifts uid allocation. Not traced.
 
 ## Open: sack through terrain (rotport-canrotate-s36, 2026-12-05)
 
