@@ -1,0 +1,142 @@
+//! A dry `BaseBoat` as a PhysX body: `BaseBoat.ServerInit` makes its Rigidbody non-kinematic, so a
+//! fresh unparented boat falls and settles on its own colliders. Buoyancy, thrust and correction
+//! forces all need water; TODO(exact): a boat spawned in water, a loaded one and a released one
+//! (`RHIB.Server_Release`) stay kinematic actors, and its children's colliders (which vanilla adds
+//! to its body) are left out. In a replay its recorded track (`vehicle_tracks`) is a reference only.
+
+use bevy_ecs::entity::EntityHashSet;
+use bevy_ecs::prelude::*;
+
+use super::PhysxBody;
+use crate::entity::Networkable;
+use crate::item_physics::net_position;
+use crate::truth::Prefabs;
+
+/// The boat's Rigidbody (components.json) with `ServerInit`'s `centerOfMass`.
+#[derive(Debug, Clone, Copy)]
+pub struct BoatRb {
+    pub mass: f32,
+    pub drag: f32,
+    pub angular_drag: f32,
+    pub sleep: f32,
+    pub max_angular: f32,
+    pub iters: (u32, u32),
+    /// `CollisionDetectionMode` as `kinds::ccd_flags` takes it.
+    pub collision: u32,
+    pub com: [f32; 3],
+}
+
+/// `e`'s Rigidbody if it is a free boat: a root `BaseBoat` with a dumped Rigidbody and `centerOfMass`.
+fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
+    let info = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?;
+    if !info.is("BaseBoat") || crate::entity::bounds::parent_entity(world, e).is_some() {
+        return None;
+    }
+    let rb = info.components.root_body()?;
+    let collision = match rb.collision.as_deref()? {
+        "Discrete" => 0,
+        "Continuous" => 1,
+        "ContinuousDynamic" => 2,
+        "ContinuousSpeculative" => 3,
+        _ => return None,
+    };
+    let com = crate::deployable::ctx::field_point(world, e, "centerOfMass")?;
+    Some(BoatRb {
+        mass: rb.mass?,
+        drag: rb.drag?,
+        angular_drag: rb.angular_drag?,
+        sleep: rb.sleep_threshold?,
+        max_angular: rb.max_angular_velocity?,
+        iters: rb.solver_iterations?,
+        collision,
+        com: [com.x, com.y, com.z],
+    })
+}
+
+/// [`rigidbody`] for a boat PhysX holds (`kinds::kind`).
+pub(super) fn held(world: &World, e: Entity) -> Option<BoatRb> {
+    world.get::<PhysxBody>(e)?;
+    rigidbody(world, e)
+}
+
+/// port: BaseBoat.ServerInit — `rigidBody.isKinematic = false` on a PhysX scene, for a fresh boat
+/// out of the water (`WaterFactor` 0): it joins at the next step at rest, its `syncPosition` tick
+/// run by the fixed step.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if !super::enabled(world) || world.contains_resource::<crate::stability::LoadingSave>() || rigidbody(world, e).is_none() {
+        return;
+    }
+    if crate::vehicle::shore_drift::water_factor(world, e) > 0.0 {
+        return;
+    }
+    world.entity_mut(e).insert(PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: false });
+    let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
+    if let Some((rate, _)) = world.resource::<Prefabs>().get(prefab).and_then(|p| p.position_tick) {
+        net_position::start_fixed_step(world, e, rate);
+    }
+}
+
+/// The boats PhysX holds.
+pub(super) fn bodies(world: &mut World) -> EntityHashSet {
+    let mut q = world.query::<(Entity, &PhysxBody)>();
+    let all: Vec<Entity> = q.iter(world).map(|(e, _)| e).collect();
+    all.into_iter().filter(|&e| rigidbody(world, e).is_some()).collect()
+}
+
+/// Whether `e` hangs (at any depth) under one of `boats`.
+pub(super) fn carried(world: &World, boats: &EntityHashSet, e: Entity) -> bool {
+    let mut at = e;
+    while let Some(p) = crate::entity::bounds::parent_entity(world, at) {
+        if boats.contains(&p) {
+            return true;
+        }
+        at = p;
+    }
+    false
+}
+
+/// port: BaseEntity.NetworkPositionTick — each boat body's fixed-time tick, before the step
+/// (`FixedUpdate` runs before the simulation).
+pub(super) fn position_ticks(world: &mut World) {
+    let mut boats: Vec<(u64, Entity)> = bodies(world).into_iter().filter_map(|e| Some((world.get::<Networkable>(e)?.id.0, e))).collect();
+    boats.sort_unstable();
+    for (_, e) in boats {
+        net_position::fixed_step(world, e);
+    }
+}
+
+/// After a step (`bodies::write_back`): a boat's fresh sleep is logged against the unclaimed
+/// recorded track of its prefab ending nearest. False for any other body.
+pub(super) fn after_step(world: &World, e: Entity, p: [f32; 3], fell_asleep: bool) -> bool {
+    if rigidbody(world, e).is_none() {
+        return false;
+    }
+    if !fell_asleep {
+        return true;
+    }
+    let (uid, prefab) = world.get::<Networkable>(e).map_or((0, 0), |n| (n.id.0, n.prefab_id));
+    let d = |q: [f32; 3]| (0..3).map(|i| (p[i] - q[i]).powi(2)).sum::<f32>().sqrt();
+    let last = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|pins| {
+        let tracks = pins.vehicles.vehicle_tracks.iter().filter(|k| k.prefab == prefab);
+        tracks.filter_map(|k| k.steps.back().map(|s| s.pos)).min_by(|a, b| d(*a).total_cmp(&d(*b)))
+    });
+    match last {
+        Some(v) => tracing::info!("physx-boat-rest uid {uid} prefab {prefab} dpos {:.3e} pos {p:?} vanilla {v:?}", d(v)),
+        None => tracing::info!("physx-boat-rest uid {uid} prefab {prefab} pos {p:?} (no recorded track)"),
+    }
+    true
+}
+
+/// A replay's pinned pose for a boat PhysX simulates: not applied but logged against ours
+/// (`physx-boat` lines). True when it took the pose.
+pub fn reference(world: &World, e: Entity, t: f64, pos: [f32; 3]) -> bool {
+    if !matches!(world.get::<PhysxBody>(e), Some(PhysxBody::Pending { .. } | PhysxBody::Live { .. })) || rigidbody(world, e).is_none() {
+        return false;
+    }
+    let Some(tf) = world.get::<crate::entity::Transform>(e) else { return false };
+    let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    let d = rsf_physics::Vec3::from(tf.position) - rsf_physics::v3(pos[0], pos[1], pos[2]);
+    tracing::info!("physx-boat uid {uid} t {t:.3} dpos {:.4}", d.length());
+    true
+}

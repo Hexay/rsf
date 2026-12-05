@@ -206,6 +206,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     if boat {
         shore_drift::server_init(world, e);
+        #[cfg(feature = "physx")]
+        crate::item_physics::physx::boat::server_init(world, e);
     }
     if rowboat {
         engine::boat_decay::server_init(world);
