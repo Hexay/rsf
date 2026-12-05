@@ -80,6 +80,13 @@ at its save pose (3.6, 2.2, 366.6), 90 m from its start-2 mark_pos (-60.0, 20.3,
 26358, so the pack retargets and bites it at 6.1 s. Ours' wolves chase 26347 east. Restore-pose (fix-livestock)
 should close it; ai14-wolfpack is its check (out/gen2fsm/senspos.py <entry-dir> <run-dir> <mark-t> <uid>…: vanilla poses from wolfsense rows).
 Next: re-pin r27/r29 once fix-montage + restore-pose land.
+Done 2026-12-05 on 173578452 (out/livestock/wolfpin.sh; r29's marks are start-4/end-4):
+- r27: 28967 matches to 10.5 s (was 7 s). 28966 matches to 5.6 s, then ours runs 0.6 s early (Attack 7.1 vs 7.7).
+  Bear 28849 matches to 4.1 s, then its Chase/Attack cycle runs 1.5 s early (Attack 6.1 vs 7.6) and it never takes
+  vanilla's Flee at 12.8.
+- r29: 28969/28970 acquire 28855 on time (Approach 12.6/17.9 vs 12.7/18.0; was 8 s late). After a ~30 s Approach,
+  ours' Bark/Charge come 0.7 s late (28969 Charge 47.1 vs 46.4).
+- Next is CircleDynamic poses on r29.
 
 CircleDynamic pose compare (<scratchpad>/gen2fsm/circlepose.py <capture> <run>): not yet possible.
 - r10/r11: captures predate gen2_state prefab/mark_pos rows, so pre_window has no source; wolves absent in ours.
