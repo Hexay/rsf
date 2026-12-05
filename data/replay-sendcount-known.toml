@@ -141,14 +141,6 @@ owner = "livestock"
 reason = "animal EntityPosition: vanilla sends poses ours does not (1 entries: turret-flap-s12)"
 
 [[row]]
-prefab = "assets/rust.ai/agents/wolf/wolf2.prefab"
-message = "Entities"
-more = "vanilla"
-worst = 3.3
-owner = "livestock"
-reason = "Entities: vanilla sends more (1 entries: siege-wire-s2-t1)"
-
-[[row]]
 prefab = "assets/prefabs/player/player.prefab"
 message = "RPC onmodelstate"
 more = "vanilla"
@@ -491,3 +483,19 @@ more = "vanilla"
 worst = 5.3
 owner = "livestock"
 reason = "Entities: vanilla sends more (1 entries: build2-portal)"
+
+[[row]]
+prefab = "assets/content/vehicles/boats/rhib/rhib.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 78.0
+owner = "thrown"
+reason = "default mode doesn't simulate dry boats; physx does (1 entries: thrown-rhib-s2)"
+
+[[row]]
+prefab = "assets/prefabs/weapons/waterbucket/waterball.prefab"
+message = "EntityPosition"
+more = "vanilla"
+worst = 54.0
+owner = "thrown"
+reason = "thrown waterball: vanilla sends its flight poses, ours none (1 entries: thrown-rhib-s2)"

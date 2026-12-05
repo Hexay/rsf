@@ -10,6 +10,12 @@ pub struct Body {
     pub mass: Option<f32>,
     pub drag: Option<f32>,
     pub angular_drag: Option<f32>,
+    pub sleep_threshold: Option<f32>,
+    pub max_angular_velocity: Option<f32>,
+    /// `solverIterations`, `solverVelocityIterations`.
+    pub solver_iterations: Option<(u32, u32)>,
+    /// `collisionDetectionMode` by name ("Discrete", "ContinuousSpeculative", …).
+    pub collision: Option<String>,
 }
 
 fn bits(c: &Value, k: &str) -> Option<f32> {
@@ -17,11 +23,16 @@ fn bits(c: &Value, k: &str) -> Option<f32> {
 }
 
 pub fn parse(c: &Value) -> Option<Body> {
+    let int = |k: &str| c.get(k).and_then(Value::as_u64).map(|v| v as u32);
     Some(Body {
         path: c.get("$path")?.as_str()?.to_owned(),
         mass: bits(c, "mass"),
         drag: bits(c, "drag"),
         angular_drag: bits(c, "angularDrag"),
+        sleep_threshold: bits(c, "sleepThreshold"),
+        max_angular_velocity: bits(c, "maxAngularVelocity"),
+        solver_iterations: int("solverIterations").zip(int("solverVelocityIterations")),
+        collision: c.get("collisionDetectionMode").and_then(Value::as_str).map(str::to_owned),
     })
 }
 
