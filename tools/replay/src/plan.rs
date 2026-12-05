@@ -179,10 +179,19 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
 }
 
 impl Plan {
-    /// The vanilla frame start whose `Net.sv.Cycle` handled the Ready (`ready` without frame stamps).
+    /// The first client packet's arrival in the frame whose `Net.sv.Cycle` handled the Ready
+    /// (`ready` without frame stamps): before that frame's start, by up to a frame.
     pub fn ready_frame(&self) -> f64 {
-        let ready = self.session.packets.iter().find(|p| matches!(p.packet(), Some(Packet::Ready(_))));
-        ready.and_then(|p| p.frame_t).unwrap_or(self.ready)
+        self.ready_packet().and_then(|p| p.frame_t).unwrap_or(self.ready)
+    }
+
+    /// `Time.time` of the frame that handled the Ready, in captures with frame stamps.
+    pub fn ready_time(&self) -> Option<f32> {
+        self.ready_packet()?.frame_time
+    }
+
+    fn ready_packet(&self) -> Option<&Pkt> {
+        self.session.packets.iter().find(|p| matches!(p.packet(), Some(Packet::Ready(_))))
     }
 
     /// Client packets of a life after its FinishLoading, up to `until` (session seconds).
