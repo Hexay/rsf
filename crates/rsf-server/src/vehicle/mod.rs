@@ -206,8 +206,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     if boat {
         shore_drift::server_init(world, e);
-        #[cfg(feature = "physx")]
-        crate::item_physics::physx::boat::server_init(world, e);
     }
     if rowboat {
         engine::boat_decay::server_init(world);
@@ -219,6 +217,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     vine::server_init(world, e);
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
+    #[cfg(feature = "physx")]
+    if boat {
+        crate::item_physics::physx::boat::server_init(world, e);
+    }
 }
 
 /// Per frame (Inbound): due `UpdateClients` invokes (a replay's pinned runs in place of a pinned

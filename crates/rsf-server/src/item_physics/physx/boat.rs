@@ -2,7 +2,8 @@
 //! fresh unparented boat falls and settles on its own colliders. Buoyancy, thrust and correction
 //! forces all need water; TODO(exact): a boat spawned in water, a loaded one and a released one
 //! (`RHIB.Server_Release`) stay kinematic actors, and its children's colliders (which vanilla adds
-//! to its body) are left out. In a replay its recorded track (`vehicle_tracks`) is a reference only.
+//! to its body) are left out. In a replay a boat with a recorded track (`vehicle::track`) follows
+//! it: players push and drive boats on land, which no force here models (thrown-rhib-s2's PT boat).
 
 use bevy_ecs::entity::EntityHashSet;
 use bevy_ecs::prelude::*;
@@ -26,10 +27,11 @@ pub struct BoatRb {
     pub com: [f32; 3],
 }
 
-/// `e`'s Rigidbody if it is a free boat: a root `BaseBoat` with a dumped Rigidbody and `centerOfMass`.
+/// `e`'s Rigidbody if it is a free boat: an untracked root `BaseBoat` with a dumped Rigidbody and
+/// `centerOfMass`.
 fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let info = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?;
-    if !info.is("BaseBoat") || crate::entity::bounds::parent_entity(world, e).is_some() {
+    if !info.is("BaseBoat") || crate::entity::bounds::parent_entity(world, e).is_some() || world.get::<crate::vehicle::track::Track>(e).is_some() {
         return None;
     }
     let rb = info.components.root_body()?;
@@ -125,18 +127,5 @@ pub(super) fn after_step(world: &World, e: Entity, p: [f32; 3], fell_asleep: boo
         Some(v) => tracing::info!("physx-boat-rest uid {uid} prefab {prefab} dpos {:.3e} pos {p:?} vanilla {v:?}", d(v)),
         None => tracing::info!("physx-boat-rest uid {uid} prefab {prefab} pos {p:?} (no recorded track)"),
     }
-    true
-}
-
-/// A replay's pinned pose for a boat PhysX simulates: not applied but logged against ours
-/// (`physx-boat` lines). True when it took the pose.
-pub fn reference(world: &World, e: Entity, t: f64, pos: [f32; 3]) -> bool {
-    if !matches!(world.get::<PhysxBody>(e), Some(PhysxBody::Pending { .. } | PhysxBody::Live { .. })) || rigidbody(world, e).is_none() {
-        return false;
-    }
-    let Some(tf) = world.get::<crate::entity::Transform>(e) else { return false };
-    let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-    let d = rsf_physics::Vec3::from(tf.position) - rsf_physics::v3(pos[0], pos[1], pos[2]);
-    tracing::info!("physx-boat uid {uid} t {t:.3} dpos {:.4}", d.length());
     true
 }
