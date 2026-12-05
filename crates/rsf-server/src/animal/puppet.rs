@@ -430,6 +430,12 @@ fn step(world: &mut World, e: Entity, s: &Step) {
     if spawn_sent(world, e, v, conn, s) {
         return count(world, |c| c.spawn += 1);
     }
+    if flushed_in_frame(world, e, v) {
+        if !s.cached {
+            crate::entity::net_cache::invalidate(world, e);
+        }
+        return count(world, |c| c.queued += 1);
+    }
     match crate::entity::admission::pinned_admits_now(world, v) {
         Some(true) => return world.get_resource_or_insert_with(HeldSteps::default).0.push((e, v, conn, s.cached)),
         // Off the viewer's update frames vanilla's send was no flush (SendNetworkUpdateImmediate,
@@ -458,6 +464,19 @@ fn spawn_sent(world: &World, e: Entity, v: Entity, conn: crate::net::ConnId, s: 
     let subscribed = net.group.is_some_and(|g| world.get::<crate::entity::groups::Subscriber>(v).is_some_and(|sub| sub.subscribed.contains(&g)));
     spawn_step(world, e, s) && subscribed && crate::entity::net_cache::cached_for(world, e, v, conn)
 }
+
+/// Whether `v`'s update flushed `e` at most [`FLUSH_SPREAD`] before this step: ours steps vanilla's
+/// sends at their stamps, after the admitting step, so vanilla's flush copy (sent from worker
+/// threads, stamps spread after the frame's start) is the one ours' flush sent (life-seconds-s2
+/// conn 3, 26284–26305 at 58.370 s, else a direct copy follows it), as in [`deliver_held`].
+fn flushed_in_frame(world: &World, e: Entity, v: Entity) -> bool {
+    let now = world.resource::<SimTime>().now;
+    let flushed = world.get::<crate::entity::groups::Subscriber>(v).and_then(|sub| sub.flushed.as_ref());
+    flushed.is_some_and(|(at, sent)| now.saturating_sub(*at) <= FLUSH_SPREAD && sent.contains(&e))
+}
+
+/// Sends trail their admitting frame's start by 0–4 ms (research/subs-handover.md § Round 3).
+const FLUSH_SPREAD: Duration = Duration::from_millis(4);
 
 /// A serialized step on an in-window spawn's first snapshot frame.
 fn spawn_step(world: &World, e: Entity, s: &Step) -> bool {
