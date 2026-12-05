@@ -98,6 +98,7 @@ mod probe_hurt;
 mod probe_held;
 mod probe_sinks;
 mod probe_metabolism;
+mod metab_cadence;
 mod probe_npc_hits;
 mod probe_npc_shots;
 mod probe_relations;
