@@ -2,7 +2,7 @@
 //! `probe_metabolism`; unprobed users `metabolism_rpc_ticks_by_user`, `metab_cadence`): when
 //! vanilla's `BaseMetabolism.ServerUpdate` ran each user's tick.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bevy_ecs::prelude::*;
 use serde::Deserialize;
@@ -26,6 +26,33 @@ pub struct MetabolismPins {
     /// (f32 bits, pins' clock), from its probe: see [`velocity_dt`].
     #[serde(default)]
     velocity_dts_by_user: HashMap<String, Vec<VelocityCall>>,
+    /// Userids whose first `UpdateMetabolism` in the window was a delta: vanilla had sent their
+    /// full snapshot before it (tools/replay `metab_cadence::sent_users`); see [`take_sent`].
+    #[serde(default)]
+    metabolism_sent_users: HashSet<String>,
+}
+
+/// In a replay, at `e`'s first EnterGame in the window: when vanilla had already sent its
+/// metabolism, ours takes it as sent too. Vanilla marks a full snapshot only at `ServerInit` and
+/// `RespawnAt`, and its player lived through the window's save: no full snapshot on a reconnect.
+/// The loaded one is dirty from its `Reset` and would send `Save` on its first tick. Gotcha: the
+/// changed-mask baselines become the loaded values, not vanilla's last-sent ones (unsaved), so an
+/// attribute that drifted under 0.01 since its last send can flag a tick late.
+pub fn take_sent(world: &mut World, e: Entity) {
+    let Some(p) = world.get::<Player>(e) else { return };
+    let (user, health) = (p.userid.to_string(), p.health);
+    let taken = world.get_resource_mut::<crate::gather::pins::SpawnPins>().is_some_and(|mut p| p.metabolism.metabolism_sent_users.remove(&user));
+    if !taken || world.get::<Metabolism>(e).is_none() {
+        return;
+    }
+    let mut m = super::get_mut(world, e);
+    m.needs_full_snapshot = false;
+    m.dirty = false;
+    m.sent_health = health;
+    for a in m.all_mut() {
+        a.last_value = a.value;
+        a.last_great_fraction = a.great_fraction();
+    }
 }
 
 /// `(t, from, to, deltaTime)`.
