@@ -104,6 +104,8 @@ struct Full {
     standing: super::standing::StandingPins,
     #[serde(flatten)]
     warm: crate::entity::warm_cache::WarmPins,
+    #[serde(flatten)]
+    players: crate::entity::player_pins::PlayerStatePins,
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -193,6 +195,8 @@ pub struct SpawnPins {
     pub standing: super::standing::StandingPins,
     /// Caches vanilla held from before the capture (`entity::warm_cache`).
     pub warm: crate::entity::warm_cache::WarmPins,
+    /// Players' state from earlier sessions (`entity::player_pins`).
+    pub players: crate::entity::player_pins::PlayerStatePins,
 }
 
 pub use super::action_pins::{
@@ -274,6 +278,7 @@ impl SpawnPins {
             conveyors: f.conveyors,
             standing: f.standing,
             warm: f.warm,
+            players: f.players,
         })
     }
 
