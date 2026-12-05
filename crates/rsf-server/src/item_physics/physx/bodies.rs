@@ -97,6 +97,9 @@ pub fn add_pending(world: &mut World, now: f32) {
         }
         let rid = super::ids::vanilla(world, e);
         let kids = if matches!(kind, Kind::Boat { .. }) { super::boat::child_parts(world, e) } else { Vec::new() };
+        if !kids.is_empty() {
+            tracing::debug!(target: "physx_trace", "boat children {:?}", kids.iter().map(|k| (k.0, k.1)).collect::<Vec<_>>());
+        }
         let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, &kids, rid)) else { return };
         match added {
             Ok(id) => {
