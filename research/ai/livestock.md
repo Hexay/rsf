@@ -98,6 +98,9 @@ Before the team data: 27/17, 7/4, 14/5.
 5. Seen (puppet) animals: branch `fix-livespawn-handover-wip` (d76fc79fe, not for merging) hands a pinned
    animal to its fresh FSM under `rsf.ai.live` + `rsf.livestock`; it skips recorded ones, which the flip
    must restore live instead (the -mt cows 12631-12636 are saved, recorded, seen).
+   Unsaved in-window livestock get a fresh FSM (`livestock/fresh.rs`), but no regress entry exercises it:
+   in-window livestock spawns occur only in entries without live animals. A live_animals capture with a
+   console-spawned cow next to a wolf would cover it.
 6. Then main retires the pins.
 
 ### Input pins kept (they stay after the flip until their sources are ported)

@@ -163,7 +163,7 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 /// (`net.StartSubscriber`: own group, then the near ring), own snapshot, `net_global`'s
 /// snapshot, RPC StartLoading, the admin UI commands, the craft queue (`SendToOwner`);
 /// `previousLifeStory` from the user's persistence (`combat::persistence`), the StatSave invoke's
-/// draws (the save itself is not ported). No ocean patrol path
+/// draws (the save itself is not ported), `requestingReputationUpdate`. No ocean patrol path
 /// yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath). Harmony patches
 /// run first (`plugins::route_server`).
 #[crate::probe::hit]
@@ -207,6 +207,7 @@ fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &Player
     }
     crate::craft::crafter::send_to_owner(world, e);
     crate::teams::update::on_player_init(world, e);
+    crate::notify::relationship_port::set_requesting_reputation_update(world, e, true);
     crate::plugins::player_connected(world, e);
 }
 
