@@ -202,13 +202,13 @@
   fix-readyflood (conn/flood.rs).
 
 ### Needs FrameGrid capture
-s7/s38 have ClockTap records; frames derive only between adjacent ones (`frames.rs`), so a better
-derivation may do instead of a recapture (fix-clocks owns that question).
+s7/s38 have no `frames` records but an unbroken `needs` chain, so fix-clocks' derived grid covers
+them (out/clocks/needschain.py); combat-kill-s3 has neither and needs a recapture.
 
 | Entry | Capture source | ClockTap | Divergence |
 |---|---|---|---|
-| alloweditems-crateuid-s7 | out/botfarm/hunt-9/s7 | yes (72021 clock recs) | turn invoke chain ~13 ms off (round 9m) |
-| combat4-climate-s38 | out/botfarm/hunt-6/s38 | yes (65961 clock recs) | chicken switch vs conn 8's leave (round 9m) |
+| alloweditems-crateuid-s7 | out/botfarm/hunt-9/s7 | yes (72021 clock recs, needs chain) | turn invoke chain ~13 ms off (round 9m) |
+| combat4-climate-s38 | out/botfarm/hunt-6/s38 | yes (65961 clock recs, needs chain) | chicken switch vs conn 8's leave (round 9m) |
 | combat-kill-s3 | out/botfarm/hunt-1/s3 | no | 3 ticks in 0.7 ms finalized in 3 frames: EV dt 0.0007 s, vy -30 → fall death at disconnect (44.46), +4 uid shift |
 
 ## Open (from research/net-handover.md)

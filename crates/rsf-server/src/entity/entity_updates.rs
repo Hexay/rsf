@@ -43,6 +43,13 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
             classify(world, viewer, &targets, with_children.as_ref().unwrap_or(&HashSet::new()), &mut pairs);
         }
     }
+    let now = world.resource::<crate::sim::SimTime>().now;
+    for &viewer in admitted {
+        let sent = pairs.iter().filter(|p| p.0 == viewer).map(|p| p.1).collect();
+        if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
+            sub.flushed = Some((now, sent));
+        }
+    }
     for (viewer, target, unordered) in pairs {
         send_asked_snapshot(world, viewer, target, !unordered);
     }

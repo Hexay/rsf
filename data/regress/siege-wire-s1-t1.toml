@@ -25,7 +25,7 @@ console = false
 "window.sav" = "05ea8fe3dc1910894fdb16cea5c750a139571d7bc0e100dedf641306410ce12e"
 
 [expect]
-max_differ = 39
+max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -38,12 +38,15 @@ absent = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: no free seat",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
-]
-causes = [
-    "ConsoleCommand extra destroy fuel_storage @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
+    "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ chainsaw.entity: -",
+    "rpc dodemolish extra rpc client_setjustattacked @ laserlight.deployed: DoDemolish rejected: CanDemolish",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy fuel_storage @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy crate_underwater_advanced @ -: RPC_StartClimb: not mounted",
@@ -51,9 +54,7 @@ causes = [
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
     "ConsoleCommand missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (mace.baseballbat)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ chainsaw.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc dodemolish extra rpc client_setjustattacked @ laserlight.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish missing effect generic1 @ laserlight.deployed: -",
     "rpc doimmediatedemolish missing effect handcuffs-break @ drone.storage: -",
@@ -66,7 +67,6 @@ causes = [
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_startclimb missing destroy crate_underwater_advanced @ -: RPC_StartClimb: not mounted",
     "rpc rpc_wantsdismount missing update @ dpv.deployed: -",
-    "rpc rpc_wantsmount extra rpc client_setjustattacked @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_changerelationship missing destroy fuel_storage @ relationship_manager: RPC # rejected: MaxDistance(#)",
     "rpc server_changerelationship missing effect electric-spotlight-reorient @ relationship_manager: -",
     "rpc server_clearmapmarkers missing effect handcuffs-break @ -: -",
