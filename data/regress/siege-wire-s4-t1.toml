@@ -1,0 +1,41 @@
+note = "botfarm siege-wire scenario 4 (6 bots): mortar deploy, mounts; tier-1 re-capture (ClockTap, frames, occl_seen) of siege-wire-s4"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-siege-wire-s4/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "2c261ff64f82d9755c9981974ed052145b41d83b5a8590b4af655143e9709043"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "8d7c55adfebbfaa3b5e56dfb725cbe3f3f952cd21a9f9dd3de87813ea796f8bf"
+"tap.jsonl" = "07c772835c31274eaa40b4719377aa7d43173fffa5ed23aed01ed78288c22744"
+"vanilla.log" = "95536dc50196646a9f2dda98be1293bc2da5b8b1b6a5bbc998bd3355647da848"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "7272bf5bf813295632885bac478f3368e0cb6c6c3bf465b65e85b0149175e451"
+"window.end.sav" = "9d812d1443064c266fa4d0884c0c30bccb316dceca388895d458ecabe9bb3dac"
+"window.navmesh" = "c85bc281b887db2c58d6c2047397fd87e142bee4888c08d4676e0b4bb0077a70"
+"window.sav" = "d41247c6d2ab704acd7bfbed07bf4dfadaee369625caa34c625df764a92da85b"
+
+[expect]
+max_differ = 7
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 2733
+max_state_diffs = 45
+absent = []
+causes = [
+    "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing effect explosion_underwater_surface_medium @ syringe_medical.entity: -",
+    "rpc doplace extra spawn creosote_bush_d @ building_planner.entity: -",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ ballistagun.static.entity: -",
+]
