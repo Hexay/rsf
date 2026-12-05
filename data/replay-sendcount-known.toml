@@ -141,6 +141,14 @@ owner = "livestock"
 reason = "animal EntityPosition: vanilla sends poses ours does not (1 entries: turret-flap-s12)"
 
 [[row]]
+prefab = "assets/rust.ai/agents/wolf/wolf2.prefab"
+message = "Entities"
+more = "vanilla"
+worst = 3.3
+owner = "livestock"
+reason = "Entities: vanilla sends more (1 entries: siege-wire-s2-t1)"
+
+[[row]]
 prefab = "assets/prefabs/player/player.prefab"
 message = "RPC onmodelstate"
 more = "vanilla"
