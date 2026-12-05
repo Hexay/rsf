@@ -69,18 +69,15 @@ pub fn drop_as(
     Some(e)
 }
 
-/// The bag's `item_physics` sphere (see docs/server/METABOLISM.md § Dropped items); a missing root
-/// BoxCollider or root Rigidbody drag panics.
+/// The bag's `item_physics` sphere (`world_model::sphere_of` its prefab's colliders) with its root
+/// Rigidbody's drag; either missing panics.
 fn bag(world: &World, prefab: u32) -> crate::item_physics::Shape {
     let lib = &world.resource::<crate::physics::Physics>().library;
-    let root_box = lib.prefab(prefab).unwrap_or_default().iter().find_map(|p| match p.shape {
-        rsf_physics::library::PartShape::Box { center, size } if p.chain.is_empty() => Some((center, size)),
-        _ => None,
-    });
-    let (center, size) = root_box.unwrap_or_else(|| panic!("colliders library: prefab {prefab} has no root BoxCollider"));
+    let sphere = crate::item_physics::world_model::sphere_of(lib, prefab);
+    let (radius, offset) = sphere.unwrap_or_else(|| panic!("colliders library: prefab {prefab} has no colliders"));
     let drag = world.resource::<Prefabs>().get(prefab).and_then(|p| p.components.root_body()?.drag);
     let drag = drag.unwrap_or_else(|| panic!("components.json: prefab {prefab} has no root Rigidbody drag (truth predates truthdata7)"));
-    crate::item_physics::Shape { radius: size.y * 0.5, offset: center.y, drag }
+    crate::item_physics::Shape { radius, offset, drag }
 }
 
 const REMOVE_FRACTION: &str = "ItemContainer.RemoveFractionOfContainer";

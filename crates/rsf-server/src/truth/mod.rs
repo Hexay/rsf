@@ -240,7 +240,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
     let mut prefabs = Prefabs::from_json(entities, &pool)?;
     let bypass = components::apply(comps, &mut prefabs)?;
     triggers::resolve_refs(&mut prefabs)?;
-    let mut items = ItemDefinitions::from_json(items, &prefabs)?;
+    let mut items = ItemDefinitions::from_json(items, &prefabs, &pool)?;
     items.hotspot_bypass = gather_items::HotspotBypass::parse(bypass.as_ref(), &items);
     let protection = Protections::from_json(protection)?;
     Ok(Truth {

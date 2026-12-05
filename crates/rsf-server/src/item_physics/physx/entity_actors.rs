@@ -13,7 +13,7 @@ use rsf_physx::dropped::{body_parts, body_shapes};
 
 use super::cells::{Cells, part_actor, placed_all};
 use super::{PhysxBody, Scene};
-use crate::entity::colliders::EntityColliders;
+use crate::entity::colliders::{EntityColliders, EntityTriggers};
 use crate::entity::{Networkable, Transform};
 
 pub(super) enum Actor {
@@ -152,7 +152,8 @@ fn in_simulated_car(s: &Scene, car: Option<Entity>) -> bool {
 /// See the module doc.
 pub fn sync_entities(world: &mut World) {
     // a sphere body (`ItemBody`: a crate, a fireball) is a Rigidbody in vanilla, simulated by ours
-    let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (With<EntityColliders>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
+    // a trigger-only prefab (every BushEntity) has EntityTriggers and no EntityColliders
+    let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (Or<(With<EntityColliders>, With<EntityTriggers>)>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
     let mut seen: Vec<(Entity, u32, Vec3, Vec3, u64)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into(), n.id.0)).collect();
     let Some(first) = world.get_non_send::<Scene>().map(|s| !s.cells.synced) else { return };
     let saved = (first && world.contains_resource::<crate::entity::map_entities::MapEntityBase>()).then(|| crate::physics::map_entities::saved_entities(world));

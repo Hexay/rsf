@@ -58,6 +58,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     // per prefab, each part's `RawPart::key` (only with door poses to pair)
     let mut door_keys = HashMap::new();
     let mut triggers = TriggerBake::default();
+    let mut creation = super::creation_order::CreationBake::default();
     for (id, full, stem) in &keys {
         // The full path is unambiguous; a stem can name several prefabs in different folders.
         let Some(sites) = by_name.get(full).or_else(|| by_name.get(stem)) else {
@@ -119,8 +120,11 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut door = DoorGroups::default();
         let pieces = best.len();
         for raw in best {
+            let order = raw.order.clone();
             if raw.kind == RawKind::Trigger {
-                triggers.add(&sources, raw);
+                if triggers.add(&sources, raw) {
+                    creation.trigger(order);
+                }
                 continue;
             }
             let shape = match (raw.shape, raw.mesh) {
@@ -175,6 +179,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             part_reroots.push(raw.entity);
             part_keys.push(raw.key);
             note(&raw.destroyers, |d| &mut d.solids, parts.len());
+            creation.solid(order);
             parts.push(Part {
                 layer: raw.layer,
                 exclude_layers: raw.exclude_layers,
@@ -183,6 +188,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             });
         }
         triggers.finish(*id, &destroyers);
+        creation.finish(*id);
         // a gib's part index is its piece's: an undecodable mesh would shift the rest
         if input.gib_sources.contains(id) && parts.len() != pieces {
             if let Some(last) = report.gibs.last_mut() {
@@ -275,6 +281,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     report.triggers = triggers.count();
     report.broken_meshes += triggers.broken_meshes;
     lib.triggers = triggers.set;
+    lib.creation = creation.done()?;
     Ok((lib, report))
 }
 

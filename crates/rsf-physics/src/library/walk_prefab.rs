@@ -9,6 +9,7 @@ use super::Trs;
 use super::behaviours::{
     self, IgnoreTrigger, TerrainVolume, destroy_kind, monument_name, monument_tag, realmed_server_collider,
 };
+use super::creation_order::CreationKey;
 use super::destroy::DestroyKind;
 use super::components::{
     CLASS_BOX_COLLIDER, CLASS_CAPSULE_COLLIDER, CLASS_GAMEOBJECT, CLASS_MESH_COLLIDER,
@@ -33,6 +34,8 @@ struct Node {
     door: u8,
     /// `RawPart::key`'s levels from the root down.
     names: Vec<super::walk::Level>,
+    /// Sibling indices from the root down (`CreationKey`).
+    sib: Vec<u16>,
 }
 
 impl Sources<'_> {
@@ -44,10 +47,10 @@ impl Sources<'_> {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
         let mut destroyers = Vec::new();
-        let mut stack = vec![Node { id: root.path_id(), chain: Vec::new(), depth: 0, inherited: Vec::new(), entity: 0, door: 0, names: Vec::new() }];
+        let mut stack = vec![Node { id: root.path_id(), chain: Vec::new(), depth: 0, inherited: Vec::new(), entity: 0, door: 0, names: Vec::new(), sib: Vec::new() }];
         let mut seen = HashSet::new();
         let mut door_roots: Option<(HashSet<i64>, HashSet<i64>)> = None;
-        while let Some(Node { id, chain, depth, mut inherited, mut entity, door, names }) = stack.pop() {
+        while let Some(Node { id, chain, depth, mut inherited, mut entity, door, names, sib }) = stack.pop() {
             if depth > MAX_DEPTH || !seen.insert(id) {
                 continue;
             }
@@ -83,7 +86,7 @@ impl Sources<'_> {
             let mut tag = None;
             let mut kinds = Vec::new();
             let mut is_entity = false;
-            for comp in components {
+            for &comp in &components {
                 let Some((class, v)) = self.read(root.with_path_id(comp)) else {
                     continue;
                 };
@@ -94,18 +97,18 @@ impl Sources<'_> {
                         }
                         let mut named: HashMap<String, u16> = HashMap::new();
                         let start = children.len();
-                        for child in v.get("m_Children").and_then(Value::as_array).unwrap_or(&[]) {
+                        for (at, child) in v.get("m_Children").and_then(Value::as_array).unwrap_or(&[]).iter().enumerate() {
                             let Value::Pptr(0, t) = child else { continue };
                             if let Some((_, tv)) = self.read(root.with_path_id(*t))
                                 && let Some(Value::Pptr(0, child_go)) = tv.get("m_GameObject")
                             {
                                 let name = self.name(root.with_path_id(*child_go));
                                 let n = named.entry(name.clone()).or_default();
-                                children.push(((name, *n, 0), *child_go));
+                                children.push(((name, *n, 0), *child_go, at as u16));
                                 *n += 1;
                             }
                         }
-                        for ((name, _, all), _) in &mut children[start..] {
+                        for ((name, _, all), _, _) in &mut children[start..] {
                             *all = named[name.as_str()];
                         }
                     }
@@ -132,7 +135,8 @@ impl Sources<'_> {
                 inherited.push(destroyers.len() as u16);
                 destroyers.push((kind, own_chain.clone()));
             }
-            stack.extend(children.into_iter().map(|(level, c)| Node {
+            stack.extend(children.into_iter().map(|(level, c, at)| Node {
+                sib: sib.iter().copied().chain([at]).collect(),
                 id: c,
                 chain: own_chain.clone(),
                 depth: depth + 1,
@@ -141,7 +145,15 @@ impl Sources<'_> {
                 door,
                 names: names.iter().cloned().chain([level.clone()]).collect(),
             }));
-            let part = |shape, mesh, exclude_layers, kind| RawPart {
+            // an added collider (comp 0) lands after the GameObject's components
+            let first_collider = colliders.first().map(|c| c.0);
+            let order = |comp: i64| {
+                let at = components.iter().position(|&c| c == comp).unwrap_or(components.len());
+                let late = volume.takes_trigger() && (comp == 0 || Some(comp) == first_collider);
+                CreationKey::new(&sib, at as u16, late)
+            };
+            let part = |shape, mesh, exclude_layers, kind, comp| RawPart {
+                order: order(comp),
                 layer,
                 exclude_layers,
                 chain: own_chain.clone(),
@@ -156,8 +168,8 @@ impl Sources<'_> {
             };
             // EnvironmentVolume's collider is a trigger: each volume is in the trigger set too.
             let mut volume_part = |comp, shape, mesh| {
-                out.push((comp, part(shape, mesh, 0, RawKind::TerrainIgnore)));
-                out.push((comp, part(shape, mesh, 0, RawKind::Trigger)));
+                out.push((comp, part(shape, mesh, 0, RawKind::TerrainIgnore, comp)));
+                out.push((comp, part(shape, mesh, 0, RawKind::Trigger, comp)));
             };
             let trigger = volume.trigger(colliders.first().map(|(c, k, _)| (*c, *k)));
             let trigger_comp = match trigger {
@@ -204,11 +216,11 @@ impl Sources<'_> {
                 };
                 // Solid Prevent_Building colliders also carry the tag: they go in both lists.
                 if layer == PREVENT_BUILDING {
-                    out.push((comp, part(shape, mesh, 0, RawKind::PreventBuilding(monument.clone()))));
+                    out.push((comp, part(shape, mesh, 0, RawKind::PreventBuilding(monument.clone()), comp)));
                 }
                 if is_trigger {
                     skipped.triggers += 1;
-                    out.push((comp, part(shape, mesh, 0, RawKind::Trigger)));
+                    out.push((comp, part(shape, mesh, 0, RawKind::Trigger, comp)));
                     continue;
                 }
                 let exclude_layers = v
@@ -218,7 +230,7 @@ impl Sources<'_> {
                     .unwrap_or(0) as i32;
                 let material = v.get("m_Material").and_then(Value::as_asset_ref).and_then(|r| self.locate(go_site, r));
                 let key = (names.clone(), ordinal);
-                out.push((comp, RawPart { material, key, ..part(shape, mesh, exclude_layers, RawKind::Solid) }));
+                out.push((comp, RawPart { material, key, ..part(shape, mesh, exclude_layers, RawKind::Solid, comp) }));
             }
         }
         let before = out.len();

@@ -33,8 +33,10 @@ namespace Rsf.Tap
                 PxIds.Census(sb, layers: true);
                 PxIds.Pool(sb);
                 sb.Append('\n');
+                PxOrderTap.Append(sb);
                 File.WriteAllText(_path, sb.ToString());
                 Debug.Log("[rsf-tap] pxcensus -> " + _path);
+                PxOrderTruth.Write(Path.GetDirectoryName(_path));
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] pxcensus failed: " + ex); }
         }

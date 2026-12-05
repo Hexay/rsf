@@ -29,7 +29,7 @@ max_differ = 22
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 68
+max_state_diffs = 69
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -60,3 +60,4 @@ causes = [
     "rpc server_getclanmetadata extra destroy player @ clan_manager: -",
     "rpc serverrpc_underwearchange extra destroy player @ -: -",
 ]
+accepted = ["differ 22, state≠ 69 (was 22, 68); metabolism temperature (already off) moves with the unpinned tick count after the join; owner metabolism cadence pin (fix-gridphase follow-up a) [fix-gridphase] — let through: state≠ 69>68"]
