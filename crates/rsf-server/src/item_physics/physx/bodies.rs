@@ -52,6 +52,12 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
     let built = kinds::build(s, kind, p, [r.x, r.y, r.z, r.w], v, w)?;
     super::ids::force(&mut s.world, rid);
     let id = s.world.add_dynamic([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes, &built.body)?;
+    if built.lock != 0 {
+        s.world.set_lock_flags(id, built.lock);
+    }
+    if built.reports {
+        s.world.set_reports(id);
+    }
     if asleep {
         s.world.sleep(id);
     }
@@ -160,17 +166,22 @@ pub fn write_back(world: &mut World, now: f32) {
         }
         let pos = crate::math::Vec3::new(st.p[0], st.p[1], st.p[2]);
         let rot: crate::math::Vec3 = euler_angles(quat(st.q[0], st.q[1], st.q[2], st.q[3])).into();
+        let mut changed = false;
         if let Some(mut tf) = world.get_mut::<Transform>(e)
             && (tf.position != pos || tf.rotation != rot)
         {
             tf.position = pos;
             tf.rotation = rot;
             moved.push(e);
+            changed = true;
             if let Some(mut tick) = world.get_mut::<PositionTick>(e) {
                 tick.changed = true;
             }
         }
         world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
+        if super::thrown::after_step(world, e, &st, changed, asleep && !was_asleep) {
+            continue;
+        }
         super::reference::record(world, e, st.p);
         if asleep && !was_asleep {
             super::reference::report(world, e, now, &st);

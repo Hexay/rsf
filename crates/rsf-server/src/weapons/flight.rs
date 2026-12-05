@@ -1,8 +1,8 @@
 //! How explosives move, one `Time.fixedDeltaTime` step at a time: a rocket's or shell's
 //! `ServerProjectile.DoMovement` (`weapons::server_projectile`), and a thrown satchel/C4/grenade's
 //! `Rigidbody` — a swept sphere under gravity and drag that sticks to the entity it meets
-//! (`TimedExplosive.OnCollision`) or comes to rest (TODO W4: bounces, rolling and settling belong
-//! to the dropped-item physics).
+//! (`TimedExplosive.OnCollision`) or comes to rest; with `+rsf.physx 1` that Rigidbody is a PhysX
+//! body (`item_physics::physx::thrown`).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -62,6 +62,8 @@ pub struct Body {
     pub lateral: Option<(PVec3, f32)>,
     /// `TimedExplosive.hadRB`: `SetMotionEnabled(false)` took its Rigidbody away once.
     pub had_rb: bool,
+    /// `transform.hasChanged` since its last position tick (a PhysX body's, `physx::thrown`).
+    pub changed: bool,
 }
 
 /// `NetworkPositionTick` keeps calling `TransformChanged` this many ticks after a stop.
@@ -95,6 +97,7 @@ impl Body {
             unstuck: false,
             lateral: None,
             had_rb: false,
+            changed: false,
         }
     }
 
@@ -150,6 +153,10 @@ pub fn tick(world: &mut World) {
                 super::body_pins::advance(world, e);
                 moved(world, e);
             } else if b.moving {
+                #[cfg(feature = "physx")]
+                if crate::item_physics::physx::thrown::position_tick(world, e) {
+                    continue;
+                }
                 step(world, e);
             } else if b.stopped_ticks < STOPPED_TICKS {
                 if let Some(mut b) = world.get_mut::<Body>(e) {
@@ -256,7 +263,7 @@ pub(super) fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option
 /// stuck one's Rigidbody is destroyed (`DoStick` → `SetMotionEnabled(false)`) and `UnStick`'s
 /// new one becomes it again.
 #[crate::probe::hit]
-fn moved(world: &mut World, e: Entity) {
+pub(crate) fn moved(world: &mut World, e: Entity) {
     // a thrown non-fixed-time prefab (cassette recorder): its own 0.1 s invoke sends (`thrown::create`)
     if let Some(mut tick) = world.get_mut::<crate::item_physics::net_position::PositionTick>(e) {
         tick.changed = true;

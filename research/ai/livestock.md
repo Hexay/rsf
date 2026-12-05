@@ -95,7 +95,10 @@ Before the team data: 27/17, 7/4, 14/5.
 3. Output pins, one push each, scored against the pins: TickCondition/needs (`clocks/queues.rs`
    `tick_needs`) → overgraze/depleted_kill → `herd_pose` save cache.
 4. NPCNetworking: InitShared claimed (c920066f7); Tick and SaveComponent blocked (§ NPCNetworking).
-5. Then main retires the pins.
+5. Seen (puppet) animals: branch `fix-livespawn-handover-wip` (d76fc79fe, not for merging) hands a pinned
+   animal to its fresh FSM under `rsf.ai.live` + `rsf.livestock`; it skips recorded ones, which the flip
+   must restore live instead (the -mt cows 12631-12636 are saved, recorded, seen).
+6. Then main retires the pins.
 
 ### Input pins kept (they stay after the flip until their sources are ported)
 

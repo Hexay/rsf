@@ -14,6 +14,7 @@ pub mod oracle;
 pub mod pile;
 pub mod query;
 pub mod replay;
+pub mod reports;
 pub mod statics;
 mod touches;
 pub mod vehicle;

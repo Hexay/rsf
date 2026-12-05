@@ -139,6 +139,10 @@ fn stamp_times(msg: &mut ProtoEntity, time: f32, engine_time: f32) {
     if let Some(env) = msg.environment.as_mut() {
         env.engine_time = engine_time;
     }
+    // MagnetCrane.Save: `crane.time = GetNetworkTime`.
+    if let Some(c) = msg.crane.as_mut() {
+        c.time = time;
+    }
     // TrainCar.Save: `baseTrain.time = GetNetworkTime`, disk saves too.
     if let Some(t) = msg.base_train.as_mut() {
         t.time = time;
