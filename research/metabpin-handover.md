@@ -55,5 +55,27 @@ Worktree /srv/agents/work/rf-metabpin, branch fix-metabpin. Scripts: out/metabpi
   metab-lifestory-s3 and deaths4-corpseorder-s8. All their users are probed, so this isn't a tick-cadence
   cause. Queued after (b) and (c).
 
-## Leads
-- (b) split-frame double flush and (c) IO createdThisFrame: out/subs2/handover-gridphase.md.
+## (b) Split-frame double flush (fix-splitflush, pushed)
+- Cause: ours replays an animal's per-viewer sends (`animal::puppet::step`) at vanilla's stamps. A step
+  0–4 ms after the viewer's SendEntityUpdates that already sent the entity (vanilla's worker-thread
+  flush copies trail the frame start) delivered a second copy. life-seconds-s2 conn 3, uids 26284–26305 at
+  58.370 s: flush copy (unordered, cached), then a direct copy.
+- Fix: `Subscriber.flushed` records each flush (time, entities sent); a step within `FLUSH_SPREAD` (4 ms) of
+  a flush that sent the entity only poses (queued count), no direct copy.
+- A FrameGrid frame-identity version did nothing: life-seconds-s2 has no frame grid.
+- Full A/B (out/metabpin/full4; A = ed5f08f1a, B = c5ec6b811): 139 moved ours.jsonl, regress lines identical
+  on all. Same-frame dups (dups.py) 5617 → 3885 (vanilla 1993). Per conn-uid Entities send counts
+  (scripts/sendcounts.py): Σ|count − vanilla| 203628 → 198829, keys closer 4534 / farther 266; entries
+  133 better, 6 worse by 1–5 (ai11-critters, ai6-roam, mutate-r3, rocket-spawn-ground, io-devices-s10,
+  clocks4-playerclocks-s2): vanilla's own same-frame repeats now suppressed.
+
+## (c) IO child createdThisFrame (lead)
+- scripts/iomiss.py `<ab dir> <prefab ids>` (ids: out/subs2/grid/ioids.txt) lists the misses; 35 in
+  out/subs2/grid/ab2 = 12 entries × one uid, every conn. scripts/around.py shows one conn's messages
+  around a uid's first send.
+- siege-wire-s2 uid 31814 (twitch desk ioent, root 31813 spawned by conn 1's `entity.spawn`): vanilla's
+  conn 5 flush 0.6 ms after the spawn (same frame) sent root (cached) + child (ordered, fills the child's
+  cache with createdThisFrame). Every other conn's later flush resends those cached bytes. Ours' conn 5
+  flush 6 ms after the spawn has neither: root and child reach the update queues later, so the child's
+  cache fills a frame late. Next: find what queues root + child in the spawn frame in vanilla
+  (SendNetworkUpdate in ComputerStation/IOEntity ServerInit or the child's group join) vs ours.
