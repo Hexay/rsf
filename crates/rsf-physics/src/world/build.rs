@@ -41,6 +41,11 @@ pub struct MapPlacement {
     pub rotation: Quat,
     pub scale: Vec3,
     pub gone: Destroyed,
+    /// The `BiomeVisuals` variants it woke (`ColliderLibrary::biome_pick`), whose solids follow
+    /// the library's (`placed_variants`).
+    pub woken: Vec<(u16, u8)>,
+    /// The part of `gone` the `BiomeVisuals` choice destroyed (created first, then destroyed).
+    pub swapped: Destroyed,
 }
 
 impl MapPlacement {
@@ -62,11 +67,13 @@ pub fn map_placements(map: &rsf_map::Map, library: &ColliderLibrary) -> (Vec<Map
         .enumerate()
         .map(|(i, p)| {
             let (position, rotation, scale) = placement(p);
-            let gone = match seed {
+            let mut gone = match seed {
                 Some(seed) => library.destroyed(p.id, position, rotation, scale, seed, |at| blocked_by_monument(&volumes, i, at)),
                 None => Destroyed::default(),
             };
-            MapPlacement { id: p.id, position, rotation, scale, gone }
+            let pick = library.biome_pick(p.id, position, rotation, scale, |at| rsf_map::biome_max_type(map, at.x, at.z));
+            gone.merge(pick.gone.clone());
+            MapPlacement { id: p.id, position, rotation, scale, gone, woken: pick.added, swapped: pick.gone }
         })
         .collect();
     (list, seed.is_some())
@@ -113,7 +120,7 @@ impl PhysicsWorld {
             ..MapBuild::default()
         };
         let mut nested = Vec::new();
-        for MapPlacement { id, position, rotation, scale, gone } in placements {
+        for MapPlacement { id, position, rotation, scale, gone, woken, .. } in placements {
             let before = (statics.len(), ignores.len(), prevent.len(), triggers.len());
             for n in library.nested_entities(id, position, rotation, scale) {
                 // a kept part's static index: the placement's first plus the kept parts before it
@@ -121,6 +128,7 @@ impl PhysicsWorld {
                 nested.push((id, n, idx));
             }
             library.instantiate_static(id, position, rotation, scale, &mut statics, &mut excludes);
+            library.instantiate_variants(id, &woken, position, rotation, scale, &mut statics, &mut excludes);
             library.instantiate_ignores(id, position, rotation, scale, &mut ignores);
             library.instantiate_prevent(id, position, rotation, scale, &mut prevent);
             library.instantiate_triggers(id, position, rotation, scale, 0, &mut triggers);
