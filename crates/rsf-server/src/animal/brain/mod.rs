@@ -194,6 +194,14 @@ impl Graph {
             Self::Predator(g) => g.fsm.current_name(),
         }
     }
+
+    /// The last transition taken, described (`rsf.ai.trace`'s `via`).
+    fn taken(&self) -> Option<String> {
+        match self {
+            Self::Animal(f) => f.taken.map(|t| f.describe(t)),
+            Self::Predator(g) => g.fsm.taken.map(|t| g.fsm.describe(t)),
+        }
+    }
 }
 
 #[derive(Component)]

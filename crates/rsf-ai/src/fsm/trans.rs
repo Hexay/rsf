@@ -215,6 +215,28 @@ impl<H: Host> Fsm<H> {
     }
 }
 
+impl<H: Host> Fsm<H> {
+    /// Transition `t` as a guard expression of vanilla class names (`And(ElapsedTime,!TargetInRange)`).
+    pub fn describe(&self, t: TransId) -> String {
+        let tr = &self.trans[t.0 as usize];
+        let list = |ts: &[TransId]| ts.iter().map(|&c| self.describe(c)).collect::<Vec<_>>().join(",");
+        let body = match &tr.kind {
+            TransKind::And(ts) => format!("And({})", list(ts)),
+            TransKind::Or(ts) => format!("Or({})", list(ts)),
+            TransKind::RandomChance { .. } => "RandomChance".into(),
+            TransKind::ElapsedTime { .. } => "ElapsedTime".into(),
+            TransKind::ElapsedTimeRandomized { .. } => "ElapsedTimeRandomized".into(),
+            TransKind::Cooldown { .. } => "Cooldown".into(),
+            TransKind::Triggerable { .. } => format!("Triggerable#{}", t.0),
+            TransKind::TriggeredWithin { .. } => "TriggeredWithin".into(),
+            TransKind::Dead => "Dead".into(),
+            TransKind::AlwaysValid => "AlwaysValid".into(),
+            TransKind::Leaf(l) | TransKind::Slow { leaf: l, .. } => H::leaf_class(l).replace("Trans_", ""),
+        };
+        format!("{}{body}", if tr.inverted { "!" } else { "" })
+    }
+}
+
 /// port: Rust.Ai.Gen2.FSMTransitionBase.GetName
 /// `class` = the type name (`GetGenericTypeName`, `Trans_` stripped).
 pub fn trans_name(inverted: bool, class: &str) -> String {

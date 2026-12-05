@@ -87,6 +87,7 @@ impl<H: Host> Fsm<H> {
     fn set_state_body(&mut self, host: &mut H, new: StateId, payload: H::Payload, taken_by: Option<TransId>) {
         let new = host.redirect(new);
         self.pending = None;
+        self.taken = taken_by;
         self.history.push(new);
         if self.history.len() > MAX_STATE_CHANGES {
             self.pending = Some((new, payload, taken_by));
