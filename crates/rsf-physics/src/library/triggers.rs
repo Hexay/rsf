@@ -82,6 +82,11 @@ impl TriggerBake {
         self.set.parts.insert(id, parts);
     }
 
+    /// The current prefab's trigger count so far: the next one's index.
+    pub fn pending(&self) -> usize {
+        self.parts.len()
+    }
+
     pub fn count(&self) -> usize {
         self.set.parts.values().map(Vec::len).sum()
     }

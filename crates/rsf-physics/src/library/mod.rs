@@ -4,9 +4,13 @@
 
 mod actors;
 mod bake;
+mod bake_attach;
 mod bake_io;
 mod behaviours;
+mod biome_bake;
+mod biome_visuals;
 mod codec;
+mod codec_biome;
 mod codec_sections;
 mod codec_triggers;
 mod components;
@@ -38,6 +42,7 @@ mod walk_prefab;
 
 pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
+pub use biome_visuals::{BiomePick, BiomeSwitch, BiomeVariant};
 pub use crane_poses::CranePoses;
 pub use creation_order::Creation;
 pub use destroy::{DestroyKind, Destroyed, Destroyer, drop_indices, position_seed, seed_value};
@@ -150,6 +155,8 @@ pub struct ColliderLibrary {
     cranes: HashMap<u32, crane_poses::CranePoses>,
     /// Static collider creation ranks, from the `.ordr` sidecar (`creation_order`).
     creation: HashMap<u32, creation_order::Creation>,
+    /// `BiomeVisuals` switches, from the `.biom` sidecar (`biome_visuals`).
+    biomes: biome_visuals::BiomeSet,
 }
 
 impl ColliderLibrary {

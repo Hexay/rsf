@@ -115,7 +115,7 @@ impl ColliderLibrary {
         self.placed_in(&self.meshes, stored, part, root, material)
     }
 
-    fn placed_in<'a>(&'a self, meshes: &[std::sync::Arc<crate::mesh::TriMesh>], stored: &'a Part, part: &Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {
+    pub(super) fn placed_in<'a>(&'a self, meshes: &[std::sync::Arc<crate::mesh::TriMesh>], stored: &'a Part, part: &Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {
         let geom = place::place(meshes, part, root, None, place::Form::Static)?;
         let (position, rotation, lossy) = place::transform(part, root);
         Some(PlacedPart { position, rotation, lossy, part: stored, material, geom })
