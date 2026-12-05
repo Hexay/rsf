@@ -4,6 +4,7 @@
 //! load per cell around the bodies (`cells`). Design and limits: docs/server/PHYSX.md.
 
 mod bodies;
+pub mod boat;
 mod buoyancy;
 pub mod car_shapes;
 pub mod cars;
@@ -91,6 +92,7 @@ pub fn simulate(world: &mut World, now: f32) {
         return;
     }
     buoyancy::pinned_wakes(world);
+    boat::position_ticks(world);
     let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
     if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() {
         bodies::remove_gone(world);
