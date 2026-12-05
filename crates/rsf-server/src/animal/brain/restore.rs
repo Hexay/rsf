@@ -395,7 +395,11 @@ fn walk(h: &mut Host, e: &Entry, saved: Option<rsf_ai::math::V3>) {
         }
         return;
     }
+    let from = a.position;
     for &(t, dt) in &e.frames {
         a.tick(nav, Frame { dt, smooth_dt: dt, time: t as f32 });
     }
+    // TODO(remove): restore-timing probe (fix-wolfacq)
+    let (first, last) = (e.frames.first().map(|f| f.0), e.frames.last().map(|f| f.0 + f64::from(f.1)));
+    tracing::info!(target: "rsf_server::validate", "ai walk: tt {:?} frames {} {first:?}..{last:?} from {from:?} to {:?} speed {} desired {} dest {:?}", e.rec.tt.map(f32::from_bits), e.frames.len(), a.position, a.speed, a.desired, a.destination());
 }
