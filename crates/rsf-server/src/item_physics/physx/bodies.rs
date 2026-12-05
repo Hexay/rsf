@@ -123,17 +123,23 @@ pub fn add_pending(world: &mut World, now: f32) {
     }
 }
 
-/// Bodies whose entity was killed, picked up or emptied leave the scene.
+/// Bodies whose entity was killed, picked up or emptied leave the scene; one still alive (a boat
+/// parented: `SetToKinematic`) loses its `PhysxBody`, so its colliders become an actor again.
 pub fn remove_gone(world: &mut World) {
     let Some(live) = world.get_non_send_mut::<Scene>().map(|mut s| std::mem::take(&mut s.bodies)) else { return };
     let mut q = world.query::<(Entity, &PhysxBody)>();
-    let kept: Vec<u32> = q
-        .iter(world)
-        .filter_map(|(e, b)| match *b {
-            PhysxBody::Live { id, .. } => kinds::kind(world, e).map(|_| id),
-            _ => None,
-        })
-        .collect();
+    let (mut kept, mut left) = (Vec::new(), Vec::new());
+    for (e, b) in q.iter(world) {
+        if let PhysxBody::Live { id, .. } = *b {
+            match kinds::kind(world, e) {
+                Some(_) => kept.push(id),
+                None => left.push(e),
+            }
+        }
+    }
+    for e in left {
+        world.entity_mut(e).remove::<PhysxBody>();
+    }
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     for id in live.into_iter().filter(|id| !kept.contains(id)) {
         s.world.remove_dynamic(id);
@@ -179,7 +185,7 @@ pub fn write_back(world: &mut World, now: f32) {
             }
         }
         world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
-        if super::thrown::after_step(world, e, &st, changed, asleep && !was_asleep) {
+        if super::thrown::after_step(world, e, &st, changed, asleep && !was_asleep) || super::boat::after_step(world, e, st.p, asleep && !was_asleep) {
             continue;
         }
         super::reference::record(world, e, st.p);

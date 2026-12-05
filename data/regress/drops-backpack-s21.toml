@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 66
+max_differ = 61
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 693
+max_state_diffs = 691
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -304,11 +304,13 @@ absent = [
     "ConsoleCommand extra destroy lock.key @ -: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc milkcow extra update @ cow: -",
+    "ConsoleCommand missing destroy chicken.corpse @ -: -",
+    "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_updatesplinedistance missing destroy chicken.corpse @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc server_startarming missing destroy chicken.corpse @ tincan.alarm.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spinner.wheel.deployed @ -: -",
-    "ConsoleCommand missing destroy chicken.corpse @ -: -",
-    "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy spinner.wheel.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -337,12 +339,10 @@ causes = [
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_takeclone missing rpc signalfromserverex @ corn.entity: -",
     "rpc rpc_takelock missing rpc signalfromserverex @ lock.key: player hurt: # type # health #.# [player #]",
-    "rpc rpc_updatesplinedistance missing destroy chicken.corpse @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
     "rpc server_cancelinvitation missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_openammo missing update @ catapult.entity: -",
     "rpc server_setentitycolour missing rpc signalfromserverex @ spraycan.weapon: -",
-    "rpc server_startarming missing destroy chicken.corpse @ tincan.alarm.deployed: -",
     "rpc server_startengine missing update @ chainsaw.entity: -",
     "rpc server_startpulling missing rpc signalfromserverex @ catapult.entity: player hurt: # type # health #.# [player #]",
     "rpc setmode missing destroy mobileinventory.entity @ microphonestand.deployed: player hurt: #.# type # health #.# [player #]",

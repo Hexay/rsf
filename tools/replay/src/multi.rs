@@ -146,6 +146,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         }
         let probed: HashSet<String> = pins["metabolism_ticks_by_user"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
         pins["metabolism_rpc_ticks_by_user"] = serde_json::json!(crate::metab_cadence::ticks(&g, cx.names, &probed));
+        pins["metabolism_sent_users"] = serde_json::json!(crate::metab_cadence::sent_users(&g, cx.names));
         if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
             crate::tap_spawns::merge(world, cx.spawns, &all_clocks, g.origin(), base, cx.names);
             let pre = crate::tap_spawns::pre_window(world, &saved, &all_clocks, g.origin(), cx.names);
