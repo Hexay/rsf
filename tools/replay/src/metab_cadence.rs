@@ -51,15 +51,15 @@ pub fn ticks(g: &Group, names: &Names, probed: &HashSet<String>) -> BTreeMap<Str
     out
 }
 
-/// The sends on the tick cadence: chains of [`LINKS`] (each send's nearest-fitting successor, kept when
-/// that successor has no earlier claim) of 2+ sends; where chains overlap the longest wins. A double
+/// The sends on the tick cadence: chains of [`LINKS`] (each send's successor one cadence on, else two;
+/// kept when that successor has no earlier claim) of 2+ sends; where chains overlap the longest wins. A double
 /// link's silent middle tick is left to the player's own count (rsf_server::metabolism::pins).
 fn chained(ts: &[f64]) -> Vec<f64> {
-    let fit = |gap: f64| LINKS.iter().map(|l| (gap - l).abs()).filter(|r| *r <= TOL).reduce(f64::min);
     let succ: Vec<Option<usize>> = (0..ts.len())
         .map(|i| {
             let reach = ts[i] + LINKS[1] + TOL;
-            (i + 1..ts.len()).take_while(|&j| ts[j] <= reach).filter_map(|j| fit(ts[j] - ts[i]).map(|r| (j, r))).min_by(|a, b| a.1.total_cmp(&b.1)).map(|(j, _)| j)
+            let near = |link: f64| (i + 1..ts.len()).take_while(|&j| ts[j] <= reach).filter(|&j| (ts[j] - ts[i] - link).abs() <= TOL).min_by(|&a, &b| (ts[a] - ts[i] - link).abs().total_cmp(&(ts[b] - ts[i] - link).abs()));
+            near(LINKS[0]).or_else(|| near(LINKS[1]))
         })
         .collect();
     let mut pred: Vec<Option<usize>> = vec![None; ts.len()];
@@ -104,6 +104,11 @@ mod tests {
     fn keeps_cadence_drops_dirty_sends() {
         let ts = [0.09, 1.2, 2.1, 3.0, 4.224, 6.348, 6.9];
         assert_eq!(chained(&ts), vec![2.1, 4.224, 6.348]);
+    }
+
+    #[test]
+    fn a_single_link_beats_a_closer_double() {
+        assert_eq!(chained(&[0.0, 2.11, 4.25, 6.36]), vec![0.0, 2.11, 4.25, 6.36]);
     }
 
     #[test]
