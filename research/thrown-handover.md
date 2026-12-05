@@ -44,9 +44,8 @@
 - Targeted check: thrown-rhib-s2 = pilot-s2-r2 re-pinned privately (store out/thrown/pin, toml
   out/thrown/pin/data/regress). PhysX A = 1032f10c6, B = 0f8c8a6cc: 82/775 differ and 367 state≠ both;
   the RHIB 32086 EntityPosition cause (vanilla 78, ours 0) is gone (ours 27). Rest dpos 0.93 m vs
-  vanilla's last pose. Not a permanent entry: default mode still trips that sendcount group, so adding it
-  needs a sendcount-known row (main's call); store copies sit in out/regress/thrown-rhib-s2 and the
-  regress-store backup.
+  vanilla's last pose. Permanent entry (data/regress/thrown-rhib-s2.toml): default mode keeps the rhib and
+  waterball EntityPosition sendcount-known rows (owner thrown).
 - PhysX A/B (out/thrown/pxab3, 84 entries: pxab2's 80 + boat-spawning ones): 0 changed (no other entry
   has an untracked dry boat). Default full A/B (out/thrown/ab-full4): only det-spawns kill-site line
   shifts in net_position.rs; fixed by moving the new fns below, then 5 entries vs 1edd9cba0: 0 changed.
@@ -54,6 +53,8 @@
 ## Open (boat, TODO(exact) in physx/boat.rs)
 - Vanilla's RHIB tumbles ~4.8 s after spawn (rises 1.2 m, yaws 50°); ours settles in ~0.6 s, 0.87 m off in x.
   Likely its children's colliders (drybox, fuel storage, seats) joining its body, absent here.
+- Thrown waterball (thrown-rhib-s2 32018): vanilla sends 54 EntityPosition, ours none (sendcount-known
+  row, owner thrown). Next after the child colliders.
 - Buoyancy: boats in water, loaded boats and RHIB.Server_Release stay kinematic actors.
 - Unity's centerOfMass setter taken as rsf-physx compute_mass 2 (inertia from the implicit fit).
 - Vehicle tracks claim within 1 m of spawn; vanilla's first recorded RHIB pose is 1.37 m from the spawn
