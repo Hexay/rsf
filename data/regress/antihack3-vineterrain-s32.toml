@@ -28,7 +28,7 @@ max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 185
+max_state_diffs = 186
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -83,4 +83,5 @@ causes = [
 accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 320>319",
     "frame batching: a window now starting at its frame's first packet shows one more generic_world spawn — let through: differ 14>13",
+    "differ 11, state≠ 186 (was 11, 185); metabolism temperature 1 ulp from the tick count crossing a grid point after the join; owner metabolism cadence pin (fix-gridphase follow-up a) [fix-gridphase] — let through: state≠ 186>185",
 ]

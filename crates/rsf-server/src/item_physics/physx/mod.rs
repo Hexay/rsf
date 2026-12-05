@@ -17,6 +17,7 @@ mod reference;
 mod saved;
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::ColliderLibrary;
@@ -43,10 +44,8 @@ pub struct Scene {
     pub world: rsf_physx::World,
     /// Unity's layer collision matrix (a wheel's raycast mask is its layer's row).
     collides: crate::truth::layers::Matrix,
-    /// Item world models' colliders (`task physics:worldmodels`).
-    models: ColliderLibrary,
-    /// `itemid` → world model prefab id (`bodies::item_models`).
-    item_models: HashMap<i32, Vec<(i32, u32)>>,
+    /// `Physics::world_models`.
+    models: Arc<ColliderLibrary>,
     cells: cells::Cells,
     /// Live body ids as of the last step (`bodies::remove_gone`).
     bodies: Vec<u32>,
@@ -64,19 +63,16 @@ pub fn takes(world: &World, e: Entity) -> bool {
 
 fn init(world: &mut World) -> Result<(), String> {
     let cfg = world.resource::<ServerConfig>().clone();
-    let colliders = cfg.colliders.clone().ok_or("rsf.physx needs rsf.colliders")?;
-    // RSF_PX_WORLDMODELS: a staged bake (out/physics-stage/…) in place of the shared one
-    let models_path = std::env::var_os("RSF_PX_WORLDMODELS").map_or_else(|| colliders.with_file_name("worldmodels.bin"), Into::into);
-    let models = ColliderLibrary::load(&models_path).map_err(|e| format!("{}: {e}", models_path.display()))?;
-    let item_models = bodies::item_models(&cfg.truth)?;
+    cfg.colliders.as_ref().ok_or("rsf.physx needs rsf.colliders")?;
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| format!("{e:?}"))?;
-    let library = world.resource::<crate::physics::Physics>().library.clone();
+    let physics = world.resource::<crate::physics::Physics>();
+    let (library, models) = (physics.library.clone(), physics.world_models.clone());
     let collides = crate::truth::layers::load(&cfg.truth)?;
     let mut px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg(collides)).ok_or("PhysX scene creation failed")?;
     ids::keep_apart(&mut px);
     let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
-    tracing::info!("physx: scene up ({} world models, {} item models)", models.prefab_count(), item_models.len());
-    world.insert_non_send(Scene { cars: Vec::new(), world: px, collides, models, item_models, cells, bodies: Vec::new() });
+    tracing::info!("physx: scene up ({} world models)", models.prefab_count());
+    world.insert_non_send(Scene { cars: Vec::new(), world: px, collides, models, cells, bodies: Vec::new() });
     Ok(())
 }
 

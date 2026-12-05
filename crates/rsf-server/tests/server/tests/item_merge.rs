@@ -81,6 +81,7 @@ fn a_merge_crossing_a_world_model_size_redrops_the_stack() {
         .map(|mut d| {
             if d.itemid == SCRAP {
                 d.world_model_sizes = vec![5, 9];
+                d.world_model_overrides = vec![0, 0];
             }
             d
         })

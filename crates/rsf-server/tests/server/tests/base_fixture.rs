@@ -42,15 +42,20 @@ fn replace_by(list: &mut Vec<Value>, key: &str, records: &[Value]) {
     }
 }
 
+/// A fixture's `pool` (lowercase name → pooled id) into truth file 0, stringpool.json.
+pub fn pool_names(files: &mut [String], names: &Value) {
+    let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
+    for (k, v) in names.as_object().unwrap() {
+        pool["byName"][k] = v.clone();
+    }
+    files[0] = pool.to_string();
+}
+
 /// The real entity, bounds, item and pooled-name records over the synthetic ones.
 pub fn patch_truth(files: &mut [String]) {
     let d = data();
-    let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
-    for (k, v) in d["pool"].as_object().unwrap() {
-        pool["byName"][k] = v.clone();
-    }
-    pool["byName"]["gametip.showtoast_translated"] = json!(0x7100_0001u32);
-    files[0] = pool.to_string();
+    pool_names(files, &d["pool"]);
+    pool_names(files, &json!({"gametip.showtoast_translated": 0x7100_0001u32}));
     let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     replace_by(&mut e, "prefabID", d["entities"].as_array().unwrap());
     files[1] = Value::Array(e).to_string();

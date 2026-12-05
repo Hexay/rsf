@@ -11,6 +11,7 @@ mod codec_sections;
 mod codec_triggers;
 mod components;
 mod crane_poses;
+mod creation_order;
 mod destroy;
 pub mod diff;
 mod door_groups;
@@ -38,6 +39,7 @@ mod walk_prefab;
 pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
 pub use crane_poses::CranePoses;
+pub use creation_order::Creation;
 pub use destroy::{DestroyKind, Destroyed, Destroyer, drop_indices, position_seed, seed_value};
 pub use door_groups::DoorGroups;
 pub use door_poses::{DoorPose, DoorState};
@@ -146,6 +148,8 @@ pub struct ColliderLibrary {
     sweeps: HashMap<u32, door_sweeps::DoorSweeps>,
     /// Magnet crane fixed-step poses, from the `.crn` sidecar (`crane_poses`).
     cranes: HashMap<u32, crane_poses::CranePoses>,
+    /// Static collider creation ranks, from the `.ordr` sidecar (`creation_order`).
+    creation: HashMap<u32, creation_order::Creation>,
 }
 
 impl ColliderLibrary {

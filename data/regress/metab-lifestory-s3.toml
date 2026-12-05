@@ -28,7 +28,7 @@ max_differ = 15
 max_unmapped = 2
 max_kicked = 2
 max_unequal_probes = 1749
-max_state_diffs = 98
+max_state_diffs = 99
 absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
@@ -66,4 +66,5 @@ causes = [
 accepted = [
     "vanilla kicks RPC_WantsMount user …000 x6, …002 x3 [fix-vehicles34b-pin] — let through: kicked 27>18",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 25>24",
+    "differ 15, state≠ 99 (was 15, 98); metabolism temperature moves with the unpinned tick count after the join; owner metabolism cadence pin (fix-gridphase follow-up a) [fix-gridphase] — let through: state≠ 99>98",
 ]

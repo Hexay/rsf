@@ -23,11 +23,11 @@ console = false
 "window.sav" = "b887bbcea6b30024a86c0d02ec97b600d303053a92d515a7b0110fbb191ee2fa"
 
 [expect]
-max_differ = 38
+max_differ = 39
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 110
+max_state_diffs = 109
 absent = [
     "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -121,6 +121,7 @@ causes = [
     "rpc serverfractionalreloadinsert missing rpc forceresetrotation @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile missing update @ boomboxportable.weapon: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc togglefiremode missing spawn murderer_corpse @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",
 ]
@@ -128,4 +129,5 @@ accepted = [
     "door 1645 (door.hinged.industrial_a_c) leaf now vanilla-exact (restored Open keeps the closed pose, f32 bits 443238ea 40c2b4c2 c4228b33 / bdf53db8 bbff1e4a 3f7e2668 ba762f78; truth doorsettle); ours' metal_detector_source validate raycasts/line_of_sight diverge on them — let through: cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "door 1645 leaf vanilla-exact (restored Open keeps the closed pose, f32 bits 443238ea 40c2b4c2 c4228b33 / bdf53db8 bbff1e4a 3f7e2668 ba762f78, truth doorsettle); ours' metal_detector_source validate raycasts/line_of_sight diverge on them [fix-deploy1-pin] — let through: cause back: rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "differ 40>39: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6855 #15 9.614s ConsoleCommand | missing: -  extra: rpc client_batteringramupdate(other) [fix-gatherfarm34-pin] — let through: differ 40>39",
+    "differ 39, state≠ 109 (was 38, 110); sv_requestfile #62 update(target) goes out at the viewer's next update, past the action window; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 39>38",
 ]

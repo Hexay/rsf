@@ -1,4 +1,12 @@
 {
+ "pool": {
+  "assets/prefabs/resource/crude oil/crude_oil.worldmodel.prefab": 1050797226,
+  "assets/prefabs/resource/hq metal ore/hq_metal_ore.worldmodel.prefab": 801538411,
+  "assets/prefabs/resource/low grade fuel/fuel.lowgrade.worldmodel.prefab": 3880292265,
+  "assets/prefabs/resource/metal ore/metal_ore.worldmodel.prefab": 1905661516,
+  "assets/prefabs/resource/stone/stone.worldmodel.prefab": 2955979378,
+  "assets/prefabs/resource/sulfur ore/sulfur_ore.worldmodel.prefab": 2879498937
+ },
  "components": [
   {
    "bounds": {

@@ -56,6 +56,12 @@ impl TerrainVolume {
     /// port: EnvironmentVolumeTrigger.Awake → EnvironmentVolume.UpdateTrigger — the trigger is the
     /// GameObject's first collider (`first`: component id and class), a box taking the volume's
     /// `Center`/`Size`, else a new box; `None` without a `TerrainCollisionTrigger`.
+    /// Whether the GameObject has an `EnvironmentVolume` or a `TerrainCollisionTrigger`: either
+    /// takes its first collider as a trigger (`creation_order`'s late colliders).
+    pub(super) fn takes_trigger(&self) -> bool {
+        self.volume.is_some() || self.trigger.is_some()
+    }
+
     pub(super) fn trigger(&self, first: Option<(i64, i32)>) -> Option<IgnoreTrigger> {
         let own = self.trigger?;
         let (center, size) = self.volume.unwrap_or(own);
