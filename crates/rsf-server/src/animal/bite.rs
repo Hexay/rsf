@@ -36,6 +36,9 @@ fn target(world: &mut World, b: &BitePin) -> Option<Entity> {
 /// saw (not spawned here) still bites: no initiator, `PointStart` the target's.
 #[crate::probe::hit]
 pub fn bite(world: &mut World, b: &BitePin) {
+    if herd_blown(world, b) {
+        return;
+    }
     let attacker = crate::entity::id_pins::pinned_entity(world, b.attacker);
     let Some(t) = target(world, b) else {
         tracing::debug!(target: "rsf_server::validate", "bite {} → {}: target not spawned", b.attacker, b.target);
@@ -45,6 +48,18 @@ pub fn bite(world: &mut World, b: &BitePin) {
     let from = pos(attacker.unwrap_or(t));
     let mut info = HitInfo::new_damage(attacker, t, b.damage_type, b.damage, pos(t), from);
     crate::melee::on_attacked(world, t, &mut info);
+}
+
+/// A livestock attacker with `herd_blow` records: `livestock::kick` lands its blows, so its probed
+/// hit pinned here would land twice (siege-wire-s2-t1 wolf 26453). `LivestockAnimalFSM` has no
+/// `State_AnimalBite`; its only hits are kick/kickBehind/headbutt `DoDamage`, all kick's.
+fn herd_blown(world: &mut World, b: &BitePin) -> bool {
+    let recorded = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.herd_blow.contains_key(&b.attacker.to_string()));
+    recorded
+        && crate::entity::id_pins::pinned_entity(world, b.attacker)
+            .and_then(|e| world.get::<Networkable>(e))
+            .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+            .is_some_and(|p| p.is("LivestockAnimal"))
 }
 
 /// How far from the recording's corpse position a corpse of ours (no ragdoll physics) may lie.

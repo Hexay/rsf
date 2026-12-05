@@ -20,6 +20,9 @@ use crate::truth::Prefabs;
 /// spawns its own. A pool table's seat is a player's (`Pooltable.MountPlayerAtTable`), left from
 /// before the window.
 const ROOTS: &[&str] = &["DeepSeaPortal", "Barricade", "SimpleShark", "SnakeHazard", "SurveyCrater", "PooltableMountable", "CollectibleEntity"];
+/// The [`ROOTS`] types also placed at their in-window spawn (`at`), from its first snapshot: ours
+/// runs no spawner of theirs under pins (door barricade respawns, `SnakeHazard`/shark spawners).
+const IN_WINDOW: &[&str] = &["Barricade", "SimpleShark", "SnakeHazard"];
 /// Placed pins whose recorded children are placed too: their spawn groups' (ours spawns none).
 const HOSTS: &[&str] = &["DiveSite"];
 
@@ -29,7 +32,13 @@ fn is_a(world: &World, prefab: u32, types: &[&str]) -> bool {
 
 /// Whether `p` is placed here rather than by a population.
 pub(super) fn is_root(world: &World, p: &WorldPin) -> bool {
-    p.unsaved && !p.snapshot.is_empty() && (is_a(world, p.prefab, ROOTS) || crate::spawn_group::pinned::posed(world, p.prefab))
+    if p.snapshot.is_empty() {
+        return false;
+    }
+    if p.at.is_some() {
+        return is_a(world, p.prefab, IN_WINDOW);
+    }
+    p.unsaved && (is_a(world, p.prefab, ROOTS) || crate::spawn_group::pinned::posed(world, p.prefab))
 }
 
 /// Whether the pins place a `type_name` root: then ours' boot must not spawn its own (a window's
