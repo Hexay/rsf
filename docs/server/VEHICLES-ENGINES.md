@@ -228,6 +228,20 @@ balloon's health. Load: `RebuildMaxHealthFromEquipment` and the saved health bac
 `Removed`'s `DelayNextUpgrade` (a killed armor), `Reserved8` (`CanModifyEquipment`, a
 `FixedUpdate` flag), `OnAttacked`'s `IsSafe`.
 
+## Magnet crane
+
+`rsf-vehicle` `crane_port.rs`, `Kind::Crane`; server `engine/crane.rs`. `ServerInit` (`model`):
+`spawnOrigin`, `lastDrivenTime`, tuning from truth entities.json (`truth::vehicle::crane_fields`),
+`Load`'s `yaw`/`arm1`/`arm2` from a restored record. `VehicleFixedUpdate` every fixed step: fuel,
+engine state, the flip and 4 h gib kills, the 110 m leash (hurt, toast, effect; heal after
+600 s), the `Reserved8`/`Reserved10` scope, the arms (`yawState %= 1`: a fresh crane's 1 sends
+as 0 from its first step). `PlayerServerInput` (`crane_input.rs`): any button starts the engine
+(`OnEngineStartFailed` is empty), then SPRINT treads or yaw/raise, FIRE_PRIMARY/SECONDARY extend.
+`Save` (`crane_params.rs`) writes the model's arms. Not ported: RELOAD's magnet toggle and DUCK's
+yaw home, the magnet, `LateUpdate`'s collision rollback, and the physics hooks marked
+`TODO(exact)` in `engine/crane.rs` (CarPhysics, inertia tensor, sleeping collider, animator), so
+`treadInput` is the idle 119.
+
 ## Gaps
 
 Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
