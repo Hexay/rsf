@@ -23,14 +23,38 @@
   PxRigidDynamic (setRigidDynamicLockFlags 0x238) don't match calls near the Rigidbody handlers
   (0x15af93c etc. are other objects); find Unity's Rigidbody::SetConstraints.
 - Interpolated thrown bodies (m_Interpolate 1) send the step pose; flare/firecracker misses may be that.
+- Flare rest 3.23 m off (gather8-auto-s8, flare.deployed 1693887801: mass 0.2, drag 0.01/0.05,
+  ContinuousDynamic, interpolated): ours rests 3.1 m short in z, 0.1 m low. Guess: a long low-drag roll
+  amplifies a first-bounce contact difference; next guess a missed static on its path. Check where
+  ours leaves vanilla's recorded `thrown_bodies` track before changing anything.
 - Hit body/car collider unknown (bone falls back to `closest`); stuck body's later same-step reports skipped;
   IgnoreCollision for refused sticks; two fixed steps per frame order.
 - `Cells::part_bounds` (entity_actors.rs) indexes car-sim13's `placed_all` space (solids, then triggers) as
   the builders do; a trigger never resolves. Keep it in step if the builders' indexing changes.
 - Recorder (DeployedRecorder) and NPC/loaded unparented explosives keep the sphere stand-in.
 
-## Item 2 (RHIB 32086, pilot-s2-r2) — not started
-- Vanilla: BaseBoat.ServerInit sets `rigidBody.isKinematic = false` (BaseBoat.cs:129); BaseVehicle
-  SetToKinematic/SetToNonKinematic (BaseVehicle.cs:1412/1422) called from RHIB (Server_Release, dry dock),
-  PlayerBoat, Tugboat, CargoShip. So boats are simulated unless parented; other root-Rigidbody prefabs keep
-  their prefab m_IsKinematic. Port into entity_actors `kind()` (fix-car-sim's file: message main first).
+## Done (push 2, fix-rhib): dry boats as PhysX bodies
+- `Kind::Boat` (`physx/boat.rs`, docs/server/PHYSX.md): BaseBoat.ServerInit makes a fresh unparented boat
+  non-kinematic (BaseBoat.cs:129; SetToKinematic only from CargoShip/PlayerBoat/Tugboat, Server_Release
+  undoes a dry dock). Out of water (`WaterFactor` 0) and with no recorded track it is components.json's
+  Rigidbody (RHIB: mass 320, drag 1/1, ContinuousSpeculative, solver 6/1) + fieldposes `centerOfMass`.
+  syncPosition tick once per fixed step (vanilla RHIB: 78 sends in 4.8 s). Children's actors released.
+  A boat with a claimed `vehicle_tracks` pin follows it: simulating one (PT boat 32215 in thrown-rhib-s2)
+  left it 7 m from where vanilla's players pushed it (+30 differ, 1 unmapped).
+- Targeted check: thrown-rhib-s2 = pilot-s2-r2 re-pinned privately (store out/thrown/pin, toml
+  out/thrown/pin/data/regress). PhysX A = 1032f10c6, B = 0f8c8a6cc: 82/775 differ and 367 state≠ both;
+  the RHIB 32086 EntityPosition cause (vanilla 78, ours 0) is gone (ours 27). Rest dpos 0.93 m vs
+  vanilla's last pose. Not a permanent entry: default mode still trips that sendcount group, so adding it
+  needs a sendcount-known row (main's call); store copies sit in out/regress/thrown-rhib-s2 and the
+  regress-store backup.
+- PhysX A/B (out/thrown/pxab3, 84 entries: pxab2's 80 + boat-spawning ones): 0 changed (no other entry
+  has an untracked dry boat). Default full A/B (out/thrown/ab-full4): only det-spawns kill-site line
+  shifts in net_position.rs; fixed by moving the new fns below, then 5 entries vs 1edd9cba0: 0 changed.
+
+## Open (boat, TODO(exact) in physx/boat.rs)
+- Vanilla's RHIB tumbles ~4.8 s after spawn (rises 1.2 m, yaws 50°); ours settles in ~0.6 s, 0.87 m off in x.
+  Likely its children's colliders (drybox, fuel storage, seats) joining its body, absent here.
+- Buoyancy: boats in water, loaded boats and RHIB.Server_Release stay kinematic actors.
+- Unity's centerOfMass setter taken as rsf-physx compute_mass 2 (inertia from the implicit fit).
+- Vehicle tracks claim within 1 m of spawn; vanilla's first recorded RHIB pose is 1.37 m from the spawn
+  command's position (depenetration before the first snapshot), so default mode misses 32086's track.
