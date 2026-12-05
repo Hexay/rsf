@@ -177,6 +177,19 @@
   (scratch `subsdiff.py`). Steps from `replay groups --steps` are send clusters, so an ours
   snapshot burst >50 ms after its enter prints as a parted step; read the enter/leave lists.
 
+## Round 9m (fix-chicksubs: chicken group-switch subscriptions)
+- parent-balloon 29136: sleeper 23977 was saved in a stale group (cell z 264, pos in 265); vanilla's
+  pending `UpdateNetworkGroup` ran offline at +2.95 s (multicast GroupChange, join at +6.85). Ours
+  kept the saved group, so conn 3 subscribed round the stale cell and left the chicken's old group
+  late. `group_invokes::loading_switch` pins that run; `group_pins::seed` seeds an offline sleeper.
+- Needs FrameGrid capture (no timing rule; main's call, branch fix-groupsched 670051ee8 unpushed):
+  - alloweditems-crateuid-s7 27953: not an early disconnect (clock offset 1.67 s; both kick at
+    RPC_WantsMount). User 1's 11.18 turn invoke ran +5.013 s in vanilla, after the 16.195 turn's
+    tick; ours ran at +5.000 first, so its chain blocked the 19.307 turn and missed the 24.317
+    switch (to the teleport's cell) and its resubscribe.
+  - combat4-climate-s38 28158: subscriptions equal; vanilla's chicken switch ran 12 ms before conn
+    8's GroupLeave, ours 1 ms after (animal invoke vs frame order).
+
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above (round 9d).
 - Dropped pins (round 9i): timed snakes/barricades/sharks (ROOTS is boot-only), corpses, map
