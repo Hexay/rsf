@@ -74,6 +74,12 @@ pub struct BakeReport {
     pub rerooted: usize,
     /// Trigger colliders (the `.trig` sidecar).
     pub triggers: usize,
+    /// `BiomeVisuals` switches kept (the `.biom` sidecar), their inactive variants' solids, those
+    /// variants' other colliders left out, and switches with `EnvironmentVolumeOverrides`.
+    pub biome_switches: usize,
+    pub biome_parts: usize,
+    pub biome_skipped: usize,
+    pub biome_env_overrides: usize,
     pub skipped: Skipped,
     /// Per gib source prefab, its pieces' renderer names (part order), or why it was left out.
     pub gibs: Vec<(u32, Result<Vec<String>, String>)>,

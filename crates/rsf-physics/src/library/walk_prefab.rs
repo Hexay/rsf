@@ -16,13 +16,15 @@ use super::components::{
     CLASS_MONOBEHAVIOUR, CLASS_RECT_TRANSFORM, CLASS_SPHERE_COLLIDER, CLASS_TRANSFORM, primitive,
     trs,
 };
-use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
+use super::biome_visuals::SwitchWalk;
+use super::walk::{BiomeWalk, RawKind, RawPart, Site, Skipped, Sources};
 use crate::layers::layer::PREVENT_BUILDING;
 
 /// A cycle guard for malformed hierarchies, not a filter (rust-map-explorer's corpus.rs uses 24).
 const MAX_DEPTH: usize = 24;
 
 type Collider<'v> = (i64, i32, Value<'v>);
+type Destroyers = Vec<(DestroyKind, Vec<Trs>)>;
 
 /// A GameObject the walk has yet to visit, with what it inherits from its parents.
 struct Node {
@@ -36,21 +38,24 @@ struct Node {
     names: Vec<super::walk::Level>,
     /// Sibling indices from the root down (`CreationKey`).
     sib: Vec<u16>,
+    biome: Option<(u16, u8)>,
 }
 
 impl Sources<'_> {
     /// Every enabled collider under the GameObject at `root` (triggers as `RawKind::Trigger`), every
     /// `TerrainCollisionTrigger` volume and every enabled Prevent_Building collider (triggers
     /// too), skipping inactive subtrees; and the destroying components (`destroy`) with their
-    /// GameObjects' chains, which `RawPart::destroyers` index.
-    pub(super) fn walk(&self, root: Site, skipped: &mut Skipped) -> (Vec<RawPart>, Vec<(DestroyKind, Vec<Trs>)>) {
+    /// GameObjects' chains, which `RawPart::destroyers` index; and the `BiomeVisuals` switches,
+    /// whose inactive variants it walks too.
+    pub(super) fn walk(&self, root: Site, skipped: &mut Skipped) -> (Vec<RawPart>, Destroyers, BiomeWalk) {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
         let mut destroyers = Vec::new();
-        let mut stack = vec![Node { id: root.path_id(), chain: Vec::new(), depth: 0, inherited: Vec::new(), entity: 0, door: 0, names: Vec::new(), sib: Vec::new() }];
+        let mut switches = SwitchWalk::default();
+        let mut stack = vec![Node { id: root.path_id(), chain: Vec::new(), depth: 0, inherited: Vec::new(), entity: 0, door: 0, names: Vec::new(), sib: Vec::new(), biome: None }];
         let mut seen = HashSet::new();
         let mut door_roots: Option<(HashSet<i64>, HashSet<i64>)> = None;
-        while let Some(Node { id, chain, depth, mut inherited, mut entity, door, names, sib }) = stack.pop() {
+        while let Some(Node { id, chain, depth, mut inherited, mut entity, door, names, sib, biome }) = stack.pop() {
             if depth > MAX_DEPTH || !seen.insert(id) {
                 continue;
             }
@@ -64,10 +69,13 @@ impl Sources<'_> {
                 _ => door,
             };
             // Prefab roots are stored deactivated in the scene bundles; spawning activates them.
-            if depth > 0 && go.get("m_IsActive").and_then(Value::as_i64).unwrap_or(1) == 0 {
+            let active = depth == 0 || go.get("m_IsActive").and_then(Value::as_i64).unwrap_or(1) != 0;
+            let variant = switches.enter(id, active);
+            if !active && variant.is_none() {
                 skipped.inactive_objects += 1;
                 continue;
             }
+            let biome = variant.or(biome);
             let layer = go.get("m_Layer").and_then(Value::as_i64).unwrap_or(0) as u8;
             let components: Vec<i64> = go
                 .get("m_Component")
@@ -121,6 +129,7 @@ impl Sources<'_> {
                         tag = tag.or_else(|| monument_tag(&v));
                         kinds.extend(destroy_kind(&v, || self.script(go_site, &v)));
                         is_entity |= behaviours::is_entity(&v);
+                        switches.note(&v, &own_chain);
                         if depth == 0 && door_roots.is_none() {
                             door_roots = super::door_groups::door_roots(&v);
                         }
@@ -144,6 +153,7 @@ impl Sources<'_> {
                 entity,
                 door,
                 names: names.iter().cloned().chain([level.clone()]).collect(),
+                biome,
             }));
             // an added collider (comp 0) lands after the GameObject's components
             let first_collider = colliders.first().map(|c| c.0);
@@ -165,6 +175,7 @@ impl Sources<'_> {
                 entity,
                 door,
                 key: (names.clone(), u8::MAX),
+                biome,
             };
             // EnvironmentVolume's collider is a trigger: each volume is in the trigger set too.
             let mut volume_part = |comp, shape, mesh| {
@@ -236,7 +247,9 @@ impl Sources<'_> {
         let before = out.len();
         out.retain(|(comp, _)| !removed.contains(comp));
         skipped.realmed += before - out.len();
-        (out.into_iter().map(|(_, part)| part).collect(), destroyers)
+        let asleep = |p: &RawPart| p.biome.is_some_and(|(s, v)| !switches.switches[usize::from(s)].variants[usize::from(v)].active);
+        let (variant_parts, parts): (Vec<RawPart>, Vec<RawPart>) = out.into_iter().map(|(_, part)| part).partition(asleep);
+        (parts, destroyers, BiomeWalk { switches: switches.switches, variant_parts })
     }
 
     /// A collider component's shape: a primitive's own, or a MeshCollider's mesh (by site).

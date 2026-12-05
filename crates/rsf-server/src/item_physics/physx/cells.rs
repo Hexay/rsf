@@ -84,21 +84,32 @@ impl Cells {
             let parts = library.placed_parts(p.id, p.position, p.rotation, p.scale);
             let triggers = library.placed_triggers(p.id, p.position, p.rotation, p.scale);
             let (mut ids, mut tids) = (vec![None; parts.len()], vec![None; triggers.len()]);
+            // BiomeVisuals: the asset's variant spawns with the prefab, the pick wakes after
+            let created = |list: &[u32], swapped: &[u32], k: usize| list.binary_search(&(k as u32)).is_err() || swapped.binary_search(&(k as u32)).is_ok();
             for (trigger, k) in library.creation_order(p.id) {
                 let k = k as usize;
                 if trigger {
-                    let Some(pp) = triggers.get(k).filter(|_| p.gone.triggers.binary_search(&(k as u32)).is_err()) else { continue };
+                    let Some(pp) = triggers.get(k).filter(|_| created(&p.gone.triggers, &p.swapped.triggers, k)) else { continue };
                     if let Some(a) = part_actor(row, pp, true) {
                         tids[k] = px.add_static(a.pose, &[a.shape()]).ok();
                     }
                     continue;
                 }
-                let Some(pp) = parts.get(k).filter(|pp| keeps(row, pp.part.layer) && p.keeps(k)) else { continue };
+                let Some(pp) = parts.get(k).filter(|pp| keeps(row, pp.part.layer) && created(&p.gone.solids, &p.swapped.solids, k)) else { continue };
                 let a = static_actor(pp, String::new());
                 match px.add_static(a.pose, &[a.shape()]) {
                     Ok(id) => ids[k] = Some(id),
                     Err(e) => tracing::warn!("physx: placement {i} part {k}: {e}"),
                 }
+            }
+            for pp in library.placed_variants(p.id, &p.woken, p.position, p.rotation, p.scale).iter().filter(|pp| keeps(row, pp.part.layer)) {
+                let a = static_actor(pp, String::new());
+                if let Err(e) = px.add_static(a.pose, &[a.shape()]) {
+                    tracing::warn!("physx: placement {i} biome variant part: {e}");
+                }
+            }
+            for (list, swapped) in [(&mut ids, &p.swapped.solids), (&mut tids, &p.swapped.triggers)] {
+                swapped.iter().filter_map(|&k| list.get_mut(k as usize)?.take()).for_each(|id| px.remove_static(id));
             }
             for n in library.nested_entities(p.id, p.position, p.rotation, p.scale) {
                 let solid = n.parts.iter().filter_map(|&k| ids.get(k as usize).copied().flatten());
