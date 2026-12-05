@@ -140,25 +140,6 @@ fn run_due<F: bevy_ecs::query::QueryFilter + 'static>(world: &mut World) {
     }
 }
 
-/// `e`'s tick run by its fixed step (`PositionTickFixedTime` with a rate under the step): `run`'s
-/// schedule never takes it.
-pub fn start_fixed_step(world: &mut World, e: Entity, rate: f32) {
-    start_with(world, e, rate, true);
-    if let Some(mut t) = world.get_mut::<PositionTick>(e) {
-        t.next = f32::INFINITY;
-    }
-}
-
-/// One fixed step's run of [`start_fixed_step`]'s tick.
-/// TODO(exact): `InvokeRepeatingFixedTime` taken as once per step (vanilla's RHIB at rate 0.05 sends one per step)
-pub fn fixed_step(world: &mut World, e: Entity) {
-    let Some(mut t) = world.get_mut::<PositionTick>(e) else { return };
-    let (fixed, group) = (t.fixed_time, t.group);
-    if tick(&mut t) {
-        transform_changed(world, e, fixed, group);
-    }
-}
-
 /// port: BaseEntity.NetworkPositionTick — whether `TransformChanged` runs.
 #[crate::probe::hit(vector = skip("one invoker per tag: entity::position_tick_vector"))]
 pub fn tick(t: &mut PositionTick) -> bool {
@@ -187,4 +168,23 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool, group: bool
     let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(now, |c| c.0) } else { now };
     send_position_at(world, e, stamp);
     crate::animal::brain::food::transform_changed(world, e);
+}
+
+/// `e`'s tick run by its fixed step (`PositionTickFixedTime` with a rate under the step): `run`'s
+/// schedule never takes it.
+pub fn start_fixed_step(world: &mut World, e: Entity, rate: f32) {
+    start_with(world, e, rate, true);
+    if let Some(mut t) = world.get_mut::<PositionTick>(e) {
+        t.next = f32::INFINITY;
+    }
+}
+
+/// One fixed step's run of [`start_fixed_step`]'s tick.
+/// TODO(exact): `InvokeRepeatingFixedTime` taken as once per step (vanilla's RHIB at rate 0.05 sends one per step)
+pub fn fixed_step(world: &mut World, e: Entity) {
+    let Some(mut t) = world.get_mut::<PositionTick>(e) else { return };
+    let (fixed, group) = (t.fixed_time, t.group);
+    if tick(&mut t) {
+        transform_changed(world, e, fixed, group);
+    }
 }
