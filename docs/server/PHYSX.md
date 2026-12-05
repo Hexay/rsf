@@ -51,8 +51,10 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   colliders, `centerOfMass` from fieldposes.json. Its `syncPosition` tick runs once per fixed step.
   Its children's actors are released (`entity_actors`); a boat parented later loses its body. A
   replay's boat with a recorded track follows it (push and driving aren't forces here);
-  `physx-boat-rest` logs the rest against the unclaimed track nearest. Open (`physx/boat.rs`):
-  buoyancy (a boat in water, loaded or released stays kinematic), children's colliders on its body.
+  `physx-boat-rest` logs the rest against the unclaimed track nearest. Its direct children's library
+  colliders are its shapes too. Open (`physx/boat.rs`): buoyancy (a boat in water, loaded or released
+  stays kinematic); the seats' MeshColliders (rhibdriver, smallboatpassenger) aren't in the library;
+  no player actors, so a boat spawned on players doesn't get pushed off them (thrown-rhib-s2's tumble).
 
 A body sphere-simulated in PhysX mode (`ItemBody`: crates) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
