@@ -24,6 +24,16 @@ Botfarm regress entries from round 7 (`data/regress/`; the run dirs are the `sou
 - `clocks3-loot-w7`, `-w8`: recaptures of clocks3-loot-s30 with data/probes-windows.toml, where the window closes come from vanilla's own invokes.
 - `livestock-hurtdraw-r14`: a predator's first bite on a livestock animal with no `SenseComponent.Hurt` draw (data/probes-hurt.toml).
 
+Animal recapture (`out/botfarm/livestock/r<n>`; `botfarm repro` with fix-wolfacq's tap, data/probes-animals.toml,
+script out/livestock/recap.sh; all `--live`, `frame_grid = true`):
+- `ai15-wolfpack` (r18, hunt.txt seed 3): wolves Charge/Attack/Leap away on the bot, bears biting sheep and cows.
+- `ai15-hunt` (r16, hunt.txt seed 1): 24 bear bites on livestock, 16 tracking kicks, 4 deaths.
+- `ai15-roam-mt` (r14, animals.txt seed 4) and `ai15-hunt-mt` (r17, hunt.txt seed 2): wolves with `mark_target`
+  and agent `speed`/`damp` at the mark, live (no `+rsf.wolf.live 0`).
+- `ai15-herdkick` (r13, animals.txt seed 3): bull kicks on a bear, bear bites on the bull.
+Every bite's clip is timed (`RootMotionPlayer` Play/Stop; per-frame ticks on bears only). No bear-vs-wolf
+fight in 13 windows (zz-ws-r27 keeps that case).
+
 No spoil records (hunt-2/hunt-3 taps, before ClockTap's `spoil`); recapture with ClockTap if one matters:
 `clocks-s5`, `netvis-dismountkill`, `combat2-deathmarker-s3`, `combat2-eats-s18`, `combat3-groundwatch-s40`,
 `combat3-metabolism-s2`, `drops-backpack-s9`, `drops-backpack-s21`, `hackcrate-hackprogress`, `hackcrate-loot`,
