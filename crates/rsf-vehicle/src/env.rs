@@ -128,6 +128,10 @@ pub trait Env {
     fn any_mounted(&mut self, _ent: u64) -> bool {
         unimplemented!("AnyMounted")
     }
+    /// `BaseVehicle.DismountAllPlayers`.
+    fn dismount_all_players(&mut self, _ent: u64) {
+        unimplemented!("DismountAllPlayers")
+    }
     /// A submarine's `curSubDepthY` after `UpdateWaterInfo` (water surface over its position).
     fn sub_depth(&mut self, _ent: u64) -> f32 {
         unimplemented!("BaseSubmarine.UpdateWaterInfo")
