@@ -61,6 +61,7 @@ pub mod npc_mount;
 pub mod parachute;
 pub mod pins;
 pub mod push;
+pub mod ragdoll;
 mod push_rules;
 pub mod ram_attack;
 mod seats;
@@ -254,6 +255,7 @@ pub fn frame(world: &mut World) {
     engine::rockets::poll(world);
     track::frame(world);
     track_pins::apply_stationary(world);
+    ragdoll::frame(world);
     vine::frame(world);
     mount::sync(world);
     siege::frame(world);
@@ -302,6 +304,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     engine::save(world, e, msg);
     boat_load::save(world, e, msg);
     balloon_equip::save(world, e, msg);
+    ragdoll::save(world, e, info, msg);
 }
 
 /// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — each override.
