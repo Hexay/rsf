@@ -127,7 +127,7 @@ pub fn build(
         "spawns": spawns,
         "hold_clock": true,
         "previous_lives": saved::previous_lives(g),
-        "saved_despawns": saved::saved_despawns(plan, span, saved, names, &probed_despawns),
+        "saved_despawns": saved::with_probed(saved::saved_despawns(plan, span, saved, names), &probed_despawns, span),
         "live_save": live_save,
         "start_health": wounds::start_health(g),
         "start_metabolism": wounds::start_metabolism(g),

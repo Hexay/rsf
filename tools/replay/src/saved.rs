@@ -56,9 +56,20 @@ pub fn probed_despawns(recs: &[Rec], origin: f64, saved: &HashSet<u64>) -> Vec<S
     out
 }
 
+/// `despawns` ([`saved_despawns`]) plus the `probed` ones inside `life` they lack.
+pub fn with_probed(mut despawns: Vec<SavedDespawn>, probed: &[SavedDespawn], life: &Life) -> Vec<SavedDespawn> {
+    let window = life.end - life.finish_loading;
+    for p in probed.iter().filter(|p| p.at < window) {
+        if !despawns.iter().any(|s| s.uid == p.uid) {
+            despawns.push(SavedDespawn { uid: p.uid, at: p.at });
+        }
+    }
+    despawns
+}
+
 /// Each saved timed entity vanilla destroyed inside `life` that no client RPC had targeted
-/// (a pickup, a loot), at its first destroy; then the `probed` ones no client saw go.
-pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names, probed: &[SavedDespawn]) -> Vec<SavedDespawn> {
+/// (a pickup, a loot), at its first destroy.
+pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Vec<SavedDespawn> {
     let mut prefab: HashMap<u64, String> = HashMap::new();
     let mut touched = HashSet::new();
     let mut out: Vec<SavedDespawn> = Vec::new();
@@ -82,12 +93,6 @@ pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Na
                 out.push(SavedDespawn { uid: d.id, at: p.t - life.finish_loading });
             }
             _ => {}
-        }
-    }
-    let window = life.end - life.finish_loading;
-    for p in probed.iter().filter(|p| p.at < window) {
-        if !out.iter().any(|s| s.uid == p.uid) {
-            out.push(SavedDespawn { uid: p.uid, at: p.at });
         }
     }
     out

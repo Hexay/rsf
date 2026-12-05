@@ -29,6 +29,26 @@ fn destroy(t: f64, id: u64) -> Pkt {
 }
 
 #[test]
+fn a_probed_timer_on_a_saved_entity_in_the_window_is_a_despawn() {
+    let rec = |t: f64, f: &str, ent: u64| -> crate::probes::Rec { serde_json::from_value(serde_json::json!({"t": t, "seq": 0, "fn": f, "ent": ent})).unwrap() };
+    let recs = [rec(9.0, "DroppedItem.IdleDestroy", 200), rec(12.0, "DroppedItem.IdleDestroy", 201), rec(13.0, "DroppedItem.IdleDestroy", 202), rec(14.0, "BaseNetworkable.Kill", 203), rec(15.0, "BaseCorpse.RemoveCorpse", 203)];
+    let saved: HashSet<u64> = [200, 201, 203].into();
+    // 200 ran before the origin, 202 is not saved, 203's Kill is no timer.
+    let got = super::probed_despawns(&recs, 10.0, &saved);
+    assert_eq!(got, vec![SavedDespawn { uid: 201, at: 2.0 }, SavedDespawn { uid: 203, at: 5.0 }]);
+}
+
+#[test]
+fn a_probed_despawn_adds_only_what_the_wire_lacks_inside_the_window() {
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let wire = vec![SavedDespawn { uid: 300, at: 3.0 }];
+    let probed = [SavedDespawn { uid: 300, at: 3.5 }, SavedDespawn { uid: 301, at: 4.0 }, SavedDespawn { uid: 302, at: 15.0 }];
+    // 300's wire destroy stands; 302 ran out after the window.
+    let got = super::with_probed(wire, &probed, &life);
+    assert_eq!(got, vec![SavedDespawn { uid: 300, at: 3.0 }, SavedDespawn { uid: 301, at: 4.0 }]);
+}
+
+#[test]
 fn a_saved_dropped_item_destroyed_untouched_in_the_window_is_a_timer_run_out() {
     let pickup = RpcMessage { entity: 102, name_id: 1, args: Vec::new() };
     let packets = vec![
@@ -58,19 +78,7 @@ fn a_saved_dropped_item_destroyed_untouched_in_the_window_is_a_timer_run_out() {
         (ITEM, "assets/prefabs/misc/burlap sack/generic_world.prefab".to_owned()),
         (BARREL, "assets/bundled/prefabs/radtown/loot_barrel_1.prefab".to_owned()),
     ]);
-    // 100's probe is later than its seen destroy; 105 sent no destroy; 106 ran out after the window.
-    let probed = [SavedDespawn { uid: 100, at: 3.5 }, SavedDespawn { uid: 105, at: 4.0 }, SavedDespawn { uid: 106, at: 15.0 }];
-    let got = saved_despawns(&plan, &life, &saved, &names, &probed);
+    let got = saved_despawns(&plan, &life, &saved, &names);
     // 101 went before the window, 102 was picked up, 103 is no timed prefab, 104 is not saved.
-    assert_eq!(got, vec![SavedDespawn { uid: 100, at: 3.0 }, SavedDespawn { uid: 105, at: 4.0 }]);
-}
-
-#[test]
-fn a_probed_timer_on_a_saved_entity_in_the_window_is_a_despawn() {
-    let rec = |t: f64, f: &str, ent: u64| -> crate::probes::Rec { serde_json::from_value(serde_json::json!({"t": t, "seq": 0, "fn": f, "ent": ent})).unwrap() };
-    let recs = [rec(9.0, "DroppedItem.IdleDestroy", 200), rec(12.0, "DroppedItem.IdleDestroy", 201), rec(13.0, "DroppedItem.IdleDestroy", 202), rec(14.0, "BaseNetworkable.Kill", 203), rec(15.0, "BaseCorpse.RemoveCorpse", 203)];
-    let saved: HashSet<u64> = [200, 201, 203].into();
-    // 200 ran before the origin, 202 is not saved, 203's Kill is no timer.
-    let got = super::probed_despawns(&recs, 10.0, &saved);
-    assert_eq!(got, vec![SavedDespawn { uid: 201, at: 2.0 }, SavedDespawn { uid: 203, at: 5.0 }]);
+    assert_eq!(got, vec![SavedDespawn { uid: 100, at: 3.0 }]);
 }
