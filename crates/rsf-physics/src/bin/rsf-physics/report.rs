@@ -17,6 +17,10 @@ pub fn print(r: &BakeReport, paths: &HashMap<u32, String>) {
     println!("meshes        {} ({} triangles), {} undecodable", r.meshes, r.triangles, r.broken_meshes);
     println!("staged        {} prefabs with destruction-stage colliders", r.staged);
     println!("ignores       {} terrain-ignore volumes (TerrainCollisionTrigger)", r.terrain_ignores);
+    println!(
+        "biomes        {} BiomeVisuals switches (.biom sidecar), {} inactive-variant solids, {} other variant colliders left out, {} with EnvironmentVolumeOverrides",
+        r.biome_switches, r.biome_parts, r.biome_skipped, r.biome_env_overrides
+    );
     println!("prevent       {} Prevent_Building colliders (triggers too), {} naming a monument", r.prevent_building, r.prevent_named);
     println!(
         "skipped       {} inactive objects, {} disabled, {} triggers, {} null meshes, {} realmed server colliders",

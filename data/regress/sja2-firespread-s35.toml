@@ -27,7 +27,7 @@ max_differ = 139
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 239
+max_state_diffs = 240
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -313,4 +313,5 @@ accepted = [
     "exact PhysX terrain sweeps: same NoClip rejection at the same tick, only the diagnostic force-cast time/stacked box in the cause text differs; state≠ down — let through: cause back: ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "state≠ 277→278 is pedalbike 11697 baseEntity.flags Reserved7: last observed flip False (pins 91.30), identical pose snapshots from ~95.8 then none; vanilla's end save has it True again (re-slept unobserved); before the Reserved7 pins ours kept the window save's flag and matched by accident (out/evfix-diag) [fix-vehicles27b-pin] — let through: state≠ 278>277",
     "differ 139, state≠ 239 (was 138, 239); broadcastsignalfromclient #110 update(target) goes out at the viewer's next update, past the action window; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 139>138",
+    "differ 139, state≠ 240 (was 139, 239); TickHappiness on vanilla's next frame; chickens 36149/36208 run on ours' load phase (36149 has 2 snapshots, too few for the farm::pins fit; 36208 has none), so their exact-frame ticks still land a few ulps off; thirst 14/13 -> 5/6 ulps, hunger 36149 0 -> 4 (the +1); owner fix-clocks [fix-clocks17] — let through: state≠ 240>239",
 ]
