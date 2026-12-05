@@ -1,0 +1,94 @@
+# Combined animal recapture (research/gen2fsm-handover.md): bite clip timing, target switches, hurts and herd
+# kicks for every Gen2 animal; wolf senses as probes-wolfsense. Repro: data/repro/{animals,hunt,herd}.txt.
+[[probe]]
+fn = "Rust.Ai.Gen2.RootMotionPlayer.PlayServerAndTakeFromPool"
+args = ["data", "playbackSpeed", "pauseAgent"]
+watch = ["data.name", "data.length", "baseEntity.transform.position"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick"
+args = []
+watch = ["currentPlayState.elapsedTime", "currentPlayState.playbackSpeed", "currentPlayState.isPlaying"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RootMotionPlayer.StopServer"
+args = ["interrupt"]
+watch = ["state.elapsedTime", "state.isPlaying"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_AnimalBite.ScheduleDamage"
+args = []
+statics = ["ConVar.AI.defaultInterpolationDelay"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_AnimalBite.DoDamage"
+args = []
+watch = ["Owner.transform.position", "Senses.Target"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.TrySetTarget"
+args = ["newTarget", "bypassCooldown"]
+watch = ["Target", "lastTargetTime"]
+ret = true
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.ClearTarget"
+watch = ["Target"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.TickTargeting"
+args = ["deltaTime"]
+watch = ["Target", "lastTargetTime", "lastTimeSwitchedTargetToFocusAggressor", "_lastTickTime", "nextRefreshTime", "entitiesWeAreAwareOf", "recentAttackers", "baseEntity.transform.position", "baseEntity.transform.rotation"]
+when = { prefab = "wolf2" }
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.UpdateEntityVisibility"
+args = ["entity", "deltaTime"]
+watch = ["entity.transform.position"]
+when = { prefab = "wolf2" }
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.IsInAnyRange"
+args = ["entity"]
+ret = true
+when = { prefab = "wolf2" }
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_CircleDynamic.OnStateUpdate"
+args = ["deltaTime"]
+watch = ["Owner.transform.position", "Owner.transform.rotation", "clockWise", "burstSpeedIndexOffset", "randomAngle", "Agent.desiredSpeed", "Agent.currentSpeed"]
+when = { prefab = "wolf2" }
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.Hurt"
+watch = ["Target", "lastTimeSwitchedTargetToFocusAggressor", "hitInfo.Initiator", "baseEntity.transform.position"]
+
+[[probe]]
+fn = "Rust.Ai.Gen2.BasicAnimalFsm.Hurt"
+args = []
+watch = ["hitInfo.Initiator"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.LivestockAnimalFSM+State_ShovingAttack.DoDamage"
+watch = ["Owner.transform.position", "Senses.Target"]
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_AttackWithTracking.DoDamage"
+watch = ["Owner.transform.position", "Senses.Target"]
+
+[[probe]]
+fn = "BaseCombatEntity.OnAttacked"
+
+[[probe]]
+fn = "BaseCombatEntity.Hurt"
+
+[[probe]]
+fn = "BaseCombatEntity.Die"
