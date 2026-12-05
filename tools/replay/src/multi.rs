@@ -64,7 +64,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         window.1 = Some(window.1.map_or(g.origin() + u, |e| e.min(g.origin() + u)));
         g = group::build(&recs, &conns, window, &saved, cx.names)?;
     }
-    let seen_tts: Vec<f32> = recs.iter().flat_map(|r| [r.frame.map(|f| f.time), r.send.map(|s| s.time)]).flatten().collect();
+    let seen_tts = crate::clock_ticks::run_shift::seen(&recs);
     // freed before the boot, the replay's memory peak (research/speed/agent-time.md § Replay memory)
     drop(recs);
     let mut text = String::new();

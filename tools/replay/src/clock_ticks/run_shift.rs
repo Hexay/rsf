@@ -3,10 +3,26 @@
 //! the run's later frames (start + f64 sum of its dts) then miss vanilla's f32 `Time.time` by that
 //! much. Each run takes the shift that rounds every vanilla frame `Time.time` the tap saw in it
 //! (client packets' `tt`, sends' `stt`) to itself: the midpoint of the shifts that do.
+//!
+//! Not every `stt` is its frame's `Time.time` ([`seen`]): a send from FixedUpdate stamps
+//! `Time.fixedTime` (a multiple of the 1/16 s step), and `Effect` sends stamp up to ±2 ulp off
+//! their frame. Kept, they broke one shift per run in 39 of 161 entries (out/clocks/reanchor_census*.txt;
+//! pilot-s2-r2 runs 54/55); dropped, plus a lone bound off the run's shift, none.
 
 use std::collections::BTreeMap;
 
+use rsf_net::tap::Record;
 use serde_json::Value;
+
+/// 1 / vanilla's `Time.fixedDeltaTime` (0.0625 in every tap's fixed-step stamps).
+const FIXED_STEP_HZ: f32 = 16.0;
+
+/// The frame `Time.time`s the tap recorded: client packets' frames and sends' frames, except
+/// `Effect` sends and any at a whole fixed step (see the module doc).
+pub fn seen(recs: &[Record]) -> Vec<f32> {
+    let sends = recs.iter().filter(|r| r.ty != "Effect").filter_map(|r| r.send.map(|s| s.time));
+    recs.iter().filter_map(|r| r.frame.map(|f| f.time)).chain(sends).filter(|v| v.is_finite() && (v * FIXED_STEP_HZ).fract() != 0.0).collect()
+}
 
 /// The f64 range that rounds to `v` as an f32 (round to nearest; ties count as in).
 fn rounds_to(v: f32) -> (f64, f64) {
@@ -18,7 +34,7 @@ fn rounds_to(v: f32) -> (f64, f64) {
 /// Per run (as `runs`), the shift for its start; 0 for a run no seen `Time.time` falls in or one
 /// no shift fits (both logged).
 pub fn fit(frames: &[u32], runs: &[[u32; 2]], seen: impl IntoIterator<Item = f32>) -> Vec<f64> {
-    let mut at: Vec<(f64, usize)> = Vec::with_capacity(frames.len());
+    let mut at: Vec<(f64, usize, usize)> = Vec::with_capacity(frames.len());
     for (i, &[first, tt]) in runs.iter().enumerate() {
         let end = runs.get(i + 1).map_or(frames.len(), |r| r[0] as usize).min(frames.len());
         let mut t = f64::from(f32::from_bits(tt));
@@ -26,41 +42,61 @@ pub fn fit(frames: &[u32], runs: &[[u32; 2]], seen: impl IntoIterator<Item = f32
             if k > first as usize {
                 t += f64::from(f32::from_bits(dt));
             }
-            at.push((t, i));
+            at.push((t, i, k));
         }
     }
     at.sort_by(|a, b| a.0.total_cmp(&b.0));
-    let mut bounds: BTreeMap<usize, (f64, f64)> = BTreeMap::new();
+    // per run, per frame (in order): the shifts that round that frame to every tt naming it
+    let mut bounds: BTreeMap<usize, BTreeMap<usize, (f64, f64)>> = BTreeMap::new();
     for v in seen.into_iter().filter(|v| v.is_finite()) {
         let (lo, hi) = rounds_to(v);
         let k = at.partition_point(|a| a.0 < f64::from(v));
-        let Some(&(t, run)) = [k.checked_sub(1), Some(k)].into_iter().flatten().filter_map(|j| at.get(j)).min_by(|a, b| (a.0 - f64::from(v)).abs().total_cmp(&(b.0 - f64::from(v)).abs())) else { continue };
+        let Some(&(t, run, frame)) = [k.checked_sub(1), Some(k)].into_iter().flatten().filter_map(|j| at.get(j)).min_by(|a, b| (a.0 - f64::from(v)).abs().total_cmp(&(b.0 - f64::from(v)).abs())) else { continue };
         // gotcha: a frame no packet named can lie nearest; frames are ms apart, the drift under an ulp
         if (t - f64::from(v)).abs() > 2.0 * (hi - lo) {
             continue;
         }
-        let b = bounds.entry(run).or_insert((f64::NEG_INFINITY, f64::INFINITY));
+        let b = bounds.entry(run).or_default().entry(frame).or_insert((f64::NEG_INFINITY, f64::INFINITY));
         *b = (b.0.max(lo - t), b.1.min(hi - t));
     }
-    let mut empty = Vec::new();
-    let mut unseen = Vec::new();
+    let (mut empty, mut unseen, mut dropped) = (Vec::new(), Vec::new(), 0);
     let shifts = (0..runs.len())
-        .map(|i| match bounds.get(&i) {
-            Some(&(lo, hi)) if lo <= hi => (lo + hi) / 2.0,
-            Some(_) => {
+        .map(|i| {
+            let Some(frames) = bounds.get(&i) else {
+                unseen.push(i);
+                return 0.0;
+            };
+            let (shift, n) = run_shift(frames.values().copied().collect());
+            dropped += n;
+            shift.unwrap_or_else(|| {
                 empty.push(i);
                 0.0
-            }
-            None => {
-                unseen.push(i);
-                0.0
-            }
+            })
         })
         .collect();
-    if !empty.is_empty() || !unseen.is_empty() {
-        tracing::info!("frame runs: {} of {} unshifted (no shift fits: {empty:?}; no tt seen: {unseen:?})", empty.len() + unseen.len(), runs.len());
+    if !empty.is_empty() || !unseen.is_empty() || dropped > 0 {
+        tracing::info!("frame runs: {} of {} unshifted (no shift fits: {empty:?}; no tt seen: {unseen:?}); {dropped} lone frame bounds dropped", empty.len() + unseen.len(), runs.len());
     }
     shifts
+}
+
+/// One run's shift from its frames' bounds in frame order, and how many it dropped: a bound that
+/// misses the others' intersection while the next one meets it is a stray stamp, not the clock.
+/// `None` when two bounds in a row miss it.
+fn run_shift(frames: Vec<(f64, f64)>) -> (Option<f64>, usize) {
+    let meets = |a: (f64, f64), b: (f64, f64)| a.0.max(b.0) <= a.1.min(b.1);
+    let mut cur = (f64::NEG_INFINITY, f64::INFINITY);
+    let mut dropped = 0;
+    for (j, &b) in frames.iter().enumerate() {
+        if meets(cur, b) {
+            cur = (cur.0.max(b.0), cur.1.min(b.1));
+        } else if b.0 > b.1 || frames.get(j + 1).is_some_and(|&n| meets(cur, n)) {
+            dropped += 1;
+        } else {
+            return (None, dropped);
+        }
+    }
+    (Some((cur.0 + cur.1) / 2.0), dropped)
 }
 
 /// [`fit`] over pins' `frames` / `frame_runs` values.
@@ -89,6 +125,14 @@ mod tests {
             }
             assert_eq!(t as f32, v, "frame {k}");
         }
+    }
+
+    #[test]
+    fn a_lone_stray_bound_is_dropped_and_two_in_a_row_leave_the_run_unshifted() {
+        let ok = (-0.5, 0.5);
+        let stray = (1.2, 2.2);
+        assert_eq!(run_shift(vec![ok, stray, ok]), (Some(0.0), 1));
+        assert_eq!(run_shift(vec![ok, stray, stray, ok]).0, None);
     }
 
     #[test]

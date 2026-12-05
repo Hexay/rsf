@@ -51,6 +51,7 @@ pub fn init(world: &mut World) {
     let hosted = world.resource::<SpawnPins>().hosted.clone();
     let hosted = super::pin_live::place_all(world, &hosted);
     crate::gather::standing::place(world);
+    crate::entity::player_pins::apply_view_angles(world);
     world.resource_mut::<NetIds>().seal();
     tracing::info!(
         "pins: {placed}/{} recorded entities placed (+{hosted} junk pile children), {} later, {} saved ones removed",

@@ -314,6 +314,9 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
         {
             tracing::info!("rsf.ai.live: {uid} spawned in the window, its pins dropped");
         }
+        if livestock::attach_fresh(world, e) {
+            continue;
+        }
         let Some(prefab) = prefab_of(world, ai, e) else { continue };
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
         let r = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));

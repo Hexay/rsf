@@ -91,6 +91,7 @@ mod regroups;
 mod rest_pins;
 mod sub_passes;
 mod warm_caches;
+mod player_state;
 mod probe_fire;
 mod probe_grid;
 mod probe_hurt;
