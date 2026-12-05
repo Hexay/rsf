@@ -53,6 +53,12 @@
 ## Open (boat, TODO(exact) in physx/boat.rs)
 - Vanilla's RHIB tumbles ~4.8 s after spawn (rises 1.2 m, yaws 50°); ours settles in ~0.6 s, 0.87 m off in x.
   Likely its children's colliders (drybox, fuel storage, seats) joining its body, absent here.
+- Queue (main): boat child colliders → BasePlayer.Ragdoll / player_temp_ragdoll (RidableHorse.RagdollAllRiders:
+  temp ragdoll, EnsureDismounted, AttemptMount, Ragdolling flag, SendNetworkUpdateImmediate; 6 entries:
+  ids3-spoil, mount-dpvshallow, parent-balloon, social2-demolish-s30, vehicles4-helispawn-s27,
+  worlditem-spoil; other callers Bike, Catapult, SwingSeat, ItemModProjectileRagdoll,
+  PhysicsTumblingEntity; mount/flags/snapshot first with pinned poses, BaseRagdoll sim under physx;
+  research/snapqueue-handover.md 4b) → flare.
 - Thrown waterball (thrown-rhib-s2 32018): vanilla sends 54 EntityPosition, ours none (sendcount-known
   row, owner thrown). Next after the child colliders.
 - Buoyancy: boats in water, loaded boats and RHIB.Server_Release stay kinematic actors.
