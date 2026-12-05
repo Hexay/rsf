@@ -14,6 +14,7 @@ use serde::Serialize;
 use crate::events::short;
 use crate::group::Group;
 use crate::plan::{Life, Plan};
+use crate::probes::Rec;
 
 #[cfg(test)]
 #[path = "saved_tests.rs"]
@@ -39,9 +40,25 @@ pub struct SavedDespawn {
     pub at: f64,
 }
 
+/// The despawn timers' own methods, as vanilla's probes name them.
+const TIMER_FNS: &[&str] = &["DroppedItem.IdleDestroy", "BaseCorpse.RemoveCorpse", "DroppedItemContainer.RemoveMe", "HackableLockedCrate.DelayedDestroy"];
+
+/// Each saved entity's despawn timer that vanilla's probes saw run at or after `origin` (the
+/// pins' clock origin, the probes' clock), on the pins' clock: one no client was subscribed to
+/// sends no destroy, yet left its group's member count (vehicles2-ramleave's dropped phone).
+pub fn probed_despawns(recs: &[Rec], origin: f64, saved: &HashSet<u64>) -> Vec<SavedDespawn> {
+    let mut out: Vec<SavedDespawn> = Vec::new();
+    for r in recs.iter().filter(|r| r.t >= origin && TIMER_FNS.contains(&r.f.as_str())) {
+        if let Some(uid) = r.ent.filter(|u| saved.contains(u) && !out.iter().any(|s| s.uid == *u)) {
+            out.push(SavedDespawn { uid, at: r.t - origin });
+        }
+    }
+    out
+}
+
 /// Each saved timed entity vanilla destroyed inside `life` that no client RPC had targeted
-/// (a pickup, a loot), at its first destroy.
-pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Vec<SavedDespawn> {
+/// (a pickup, a loot), at its first destroy; then the `probed` ones no client saw go.
+pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names, probed: &[SavedDespawn]) -> Vec<SavedDespawn> {
     let mut prefab: HashMap<u64, String> = HashMap::new();
     let mut touched = HashSet::new();
     let mut out: Vec<SavedDespawn> = Vec::new();
@@ -65,6 +82,12 @@ pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Na
                 out.push(SavedDespawn { uid: d.id, at: p.t - life.finish_loading });
             }
             _ => {}
+        }
+    }
+    let window = life.end - life.finish_loading;
+    for p in probed.iter().filter(|p| p.at < window) {
+        if !out.iter().any(|s| s.uid == p.uid) {
+            out.push(SavedDespawn { uid: p.uid, at: p.at });
         }
     }
     out
