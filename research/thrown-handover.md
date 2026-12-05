@@ -6,18 +6,17 @@
 - rsf-physx `reports`: touch-found reports for shapes with filter word2 bit 0 (statics included), first
   contact point + normal (shape b → a), shape index per actor; `set_lock_flags`. Tests: `cargo test
   --manifest-path crates/rsf-physx/Cargo.toml --lib reports`.
-- PhysX A/B (A = 67e09e84d+physx, B = b37fe1f13+physx, `RSF_REGRESS_SERVER="+rsf.physx 1"`, out/thrown/pxab):
+- PhysX A/B (A = 641116c20+physx, B = b18b0db71+physx, `RSF_REGRESS_SERVER="+rsf.physx 1"`, out/thrown/pxab2):
   80 entries (car-sim px-entries + thrown/siege entries), 7 changed: attacked-fireball, clocks5-hunt-s1-tt,
   dropmove-holster-s3, gather8-auto-s8, gather8-reach-w1, siege-wire-s4, vehicles-gunpairing. Differ sum
-  526 → 526 (clocks5 104→105, dropmove 63→61, reach-w1 34→35), state≠ unchanged.
-  Thrown rest vs vanilla's recorded fall end (dpos): survey charges 0.013/0.071/0.054/0.062 m, firecrackers
-  0.705 m, flare 3.23 m; median 0.066 m (the stand-in had no rest metric: its pins replay vanilla's fall).
-  Item rest medians: attacked-fireball 0.318→0.321, dropmove 0.563→0.496, clocks5 0.0209→0.0212, rest same.
-  Script: scratchpad thrown/pxrest.py `<abdir> <entries>`.
+  525 → 524 (clocks5 106→107, dropmove 63→60, reach-w1 34→35), state≠ unchanged.
+  Thrown rest vs vanilla's recorded fall end (dpos, first rest): survey charges 0.013/0.071/0.054/0.062 m,
+  firecrackers 0.338 m, flare 3.23 m; median 0.066 m (the stand-in had no rest metric: its pins replay
+  vanilla's fall). Item rest medians: attacked-fireball 0.279→0.320 (firecracker in the pile), dropmove
+  0.422→0.439, clocks5 0.0470→0.0463, rest same. Script: scratchpad thrown/pxrest.py `<abdir> <entries>`.
 
-- Default full A/B (A = 4be8a32e7, B = 43e3c2f9a, out/thrown/ab-full2): 252 entries, 24 DIFF, every one only
-  det-spawns `site` weapons/thrown.rs:291→293 (use_item_amount's kill, shifted by create's two new lines);
-  ours.jsonl, saves, randlog, probes same, statediff 0.
+- Default full A/B (A = a3d4b5bbd, B = ef9458b23, out/thrown/ab-full3): 252 entries, 0 DIFF. (Against
+  4be8a32e7 the only DIFFs were det-spawns' site line shift weapons/thrown.rs:291→293.)
 
 ## Open (TODO(exact) in physx/thrown.rs, kinds.rs)
 - Constraints → lock flags (`constraints >> 1`) not read natively in UnityPlayer.so. Vtable offsets of
