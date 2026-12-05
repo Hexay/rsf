@@ -87,6 +87,16 @@ Done 2026-12-05 on 173578452 (out/livestock/wolfpin.sh; r29's marks are start-4/
 - r29: 28969/28970 acquire 28855 on time (Approach 12.6/17.9 vs 12.7/18.0; was 8 s late). After a ~30 s Approach,
   ours' Bark/Charge come 0.7 s late (28969 Charge 47.1 vs 46.4).
 - Next is CircleDynamic poses on r29.
+r27 drifts traced with `via` (out/livestock/wolfpin/r27via):
+- One root, bear 28849's second bite. Vanilla's Attack lasts 1.47 s (3.11 → Chase 4.58, now targeting 28966); its
+  other bites last 1.0 s (0.09, 7.61, 10.65), as all of ours do (end → Chase at 4.07).
+- Everything later follows from that. Ours re-attacks on the 3 s Cooldown (6.07; vanilla 7.61 after re-chasing
+  28966). Ours' Flee at 12.23 comes via IsHealthBelowPercentage; vanilla's at 12.83, out of Chase. Wolf 28966's
+  early Attack (7.1 vs 7.7) is its Charge reaching a bear that in vanilla was still in that long bite.
+- Ruled out: a hurt on the bear (vanilla probes show none; its bites hit 28966 at 3.11/7.61 and 28967 at 10.65,
+  as ours do) and the FSM budget (fsm_skip pins near 4.1 s are applied).
+- RootMotionPlayer.PlayServerTick is a 0 s InvokeRepeating on Time.deltaTime; InvokeHandler has no budget break.
+- Open: what holds the clip 0.47 s. Next capture: probe RootMotionPlayer.PlayServerTick / StopServer for the bear.
 
 CircleDynamic pose compare (<scratchpad>/gen2fsm/circlepose.py <capture> <run>): not yet possible.
 - r10/r11: captures predate gen2_state prefab/mark_pos rows, so pre_window has no source; wolves absent in ours.
