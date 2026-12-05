@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, HashMap};
 use capdiff::names::Names;
 use rsf_net::{Direction, Packet};
 
-use crate::group::Group;
+use crate::group::{Group, Member};
 
 /// `BaseEntity.TryScheduleUpdateNetworkGroup`'s delay (s).
 const DELAY: f64 = 5.0;
@@ -24,8 +24,8 @@ fn direct(rpc: &str) -> bool {
 }
 
 /// Per userid, each session's `[join, run]` on the pins' clock, in join order: the join, and the
-/// pending invoke's run (its first own GroupChange after FinishLoading with no direct
-/// `UpdateNetworkGroup` cause before it: a respawn or teleport command, [`direct`] RPCs).
+/// pending invoke's run ([`loading_switch`], else its first own GroupChange after FinishLoading
+/// with no direct `UpdateNetworkGroup` cause before it: a respawn or teleport command, [`direct`] RPCs).
 /// siege-wire-s4: a dead joiner's `respawn`. vehicles3-deepsea user 0: session 1's run at +1.15
 /// (after a `teleportpos`), session 5's at 81.81; one entry per user kept only the last.
 pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
@@ -47,7 +47,7 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
             })
             .flatten()
             .next();
-        let first = change.map(|i| m.unix(switch_start(&after[..=i])));
+        let first = loading_switch(g, m, own, joined).or_else(|| change.map(|i| m.unix(switch_start(&after[..=i]))));
         if let Some(t) = first.filter(|&t| t - joined < DELAY) {
             out.entry(s.userid.to_string()).or_default().push([joined - o, t - o]);
         }
@@ -56,6 +56,23 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
         v.sort_by(|a, b| a[0].total_cmp(&b[0]));
     }
     out
+}
+
+/// A woken sleeper's invoke run between its join and FinishLoading (unix s): its session isn't
+/// subscribed yet, so only the capture's GroupChange to the new group's viewers shows it.
+/// parent-balloon user 2: saved in a stale group, vanilla switched at +2.95 s, ours kept it and
+/// subscribed round the stale cell.
+fn loading_switch(g: &Group, m: &Member, own: u64, joined: f64) -> Option<f64> {
+    if crate::plan::new_player_point(&m.plan).is_some() {
+        return None;
+    }
+    let s = &g.merged.session;
+    let loaded = m.unix(m.life.finish_loading);
+    s.packets
+        .iter()
+        .filter(|p| p.dir == Direction::ServerToClient && s.start + p.t > joined && s.start + p.t < loaded)
+        .find(|p| matches!(p.packet(), Some(Packet::GroupChange(c)) if c.id == own))
+        .map(|p| s.start + p.t)
 }
 
 /// A direct cause this long before a switch makes it the cause's, not the invoke's.
