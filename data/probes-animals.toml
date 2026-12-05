@@ -1,5 +1,6 @@
 # Combined animal recapture (research/gen2fsm-handover.md): bite clip timing, target switches, hurts and herd
 # kicks for every Gen2 animal; wolf senses as probes-wolfsense. Repro: data/repro/{animals,hunt,herd}.txt.
+# No SenseComponent.ClearTarget: every targetless animal calls it each sense tick and fills the 1 GB cap in ~2 min.
 [[probe]]
 fn = "Rust.Ai.Gen2.RootMotionPlayer.PlayServerAndTakeFromPool"
 args = ["data", "playbackSpeed", "pauseAgent"]
@@ -35,11 +36,6 @@ fn = "Rust.Ai.Gen2.SenseComponent.TrySetTarget"
 args = ["newTarget", "bypassCooldown"]
 watch = ["Target", "lastTargetTime"]
 ret = true
-clock = true
-
-[[probe]]
-fn = "Rust.Ai.Gen2.SenseComponent.ClearTarget"
-watch = ["Target"]
 clock = true
 
 [[probe]]
