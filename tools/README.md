@@ -13,6 +13,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | `truth-trial.sh <staged> <out>` | installed truth + staged files as a symlink overlay (docs/truth/TRUTH-EXTRACTOR.md § Trial truth) |
 | `ab-classify.py <dir> [<entry> <key> [n]]` | an `ab-bytes.sh` result's ours.jsonl DIFFs by message type/RPC id, or one key's first differing bytes |
 | `entdiff.py <dir> [<entry>…] [--show n]` | an `ab-bytes.sh` result's moved Entities sends, closer to or farther from vanilla's (by prefab); the metric for send-path changes |
+| `dropcensus.py <ab dir>/b <regress dir> [--show S]` | `pins: dropped` warns over an `ab-bytes.sh --keep-runs` side, counting a pin missing only when ours sent no counterpart (uid, idmap, or same prefab within 1 m) |
 | `playerfields.py <regress dir> <run root> <entry>…` | player snapshot field gaps (rot, persistantData, missions, reputation, mounted) on time-paired sends (±50 ms; not k-th, which a missing snapshot shifts) |
 | `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build (2 at once, `REPLAY_AT_SLOTS`) |
 | `vector-drops.py` | vector pass drops over all master waves still present today (research/vector-drops.md) |
