@@ -29,13 +29,17 @@ fn destroy(t: f64, id: u64) -> Pkt {
 }
 
 #[test]
-fn a_probed_timer_on_a_saved_entity_in_the_window_is_a_despawn() {
-    let rec = |t: f64, f: &str, ent: u64| -> crate::probes::Rec { serde_json::from_value(serde_json::json!({"t": t, "seq": 0, "fn": f, "ent": ent})).unwrap() };
-    let recs = [rec(9.0, "DroppedItem.IdleDestroy", 200), rec(12.0, "DroppedItem.IdleDestroy", 201), rec(13.0, "DroppedItem.IdleDestroy", 202), rec(14.0, "BaseNetworkable.Kill", 203), rec(15.0, "BaseCorpse.RemoveCorpse", 203)];
+fn a_probed_timer_on_a_saved_entity_in_the_window_is_a_despawn() -> Result<(), serde_json::Error> {
+    let calls = [(9.0, "DroppedItem.IdleDestroy", 200), (12.0, "DroppedItem.IdleDestroy", 201), (13.0, "DroppedItem.IdleDestroy", 202), (14.0, "BaseNetworkable.Kill", 203), (15.0, "BaseCorpse.RemoveCorpse", 203)];
+    let recs = calls
+        .iter()
+        .map(|&(t, f, ent)| serde_json::from_value::<crate::probes::Rec>(serde_json::json!({"t": t, "seq": 0, "fn": f, "ent": ent})))
+        .collect::<Result<Vec<_>, _>>()?;
     let saved: HashSet<u64> = [200, 201, 203].into();
     // 200 ran before the origin, 202 is not saved, 203's Kill is no timer.
     let got = super::probed_despawns(&recs, 10.0, &saved);
     assert_eq!(got, vec![SavedDespawn { uid: 201, at: 2.0 }, SavedDespawn { uid: 203, at: 5.0 }]);
+    Ok(())
 }
 
 #[test]
