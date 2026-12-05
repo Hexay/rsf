@@ -45,6 +45,15 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   … vanilla thrown` at its sleep. Open: interpolation, a hit car or body's collider, two fixed
   steps in one frame (TODO(exact) in `physx/thrown.rs`).
 
+- a dry boat (`Kind::Boat`, `boat`): `BaseBoat.ServerInit` makes a fresh unparented boat's
+  Rigidbody non-kinematic; out of the water (`WaterFactor` 0) it is components.json's Rigidbody
+  (mass, drags, sleep threshold, solver iterations, collision mode) over the prefab's library
+  colliders, `centerOfMass` from fieldposes.json. Its `syncPosition` tick runs once per fixed step.
+  Its children's actors are released (`entity_actors`); a boat parented later loses its body. A
+  replay's boat with a recorded track follows it (push and driving aren't forces here);
+  `physx-boat-rest` logs the rest against the unclaimed track nearest. Open (`physx/boat.rs`):
+  buoyancy (a boat in water, loaded or released stays kinematic), children's colliders on its body.
+
 A body sphere-simulated in PhysX mode (`ItemBody`: crates) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
 

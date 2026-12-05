@@ -160,11 +160,12 @@ enum Kind {
     None,
 }
 
-/// What vanilla makes of `e`'s colliders: a Rigidbody prefab is a kinematic actor (TODO(exact):
-/// the ones vanilla simulates, step 4); under a car without its own Rigidbody, the car's.
-fn kind(world: &World, s: &Scene, e: Entity, prefab: u32) -> Kind {
+/// What vanilla makes of `e`'s colliders: a Rigidbody prefab is a kinematic actor (a simulated one
+/// is a body: `kinds`, skipped here; TODO(exact): the cars, step 4); under a simulated car or boat
+/// without its own Rigidbody, that body's.
+fn kind(world: &World, s: &Scene, boats: &EntityHashSet, e: Entity, prefab: u32) -> Kind {
     let car = crate::vehicle::car_body_live::car_above(world, e);
-    if in_simulated_car(s, car) {
+    if in_simulated_car(s, car) || super::boat::carried(world, boats, e) {
         return Kind::None;
     }
     let body = world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(|p| p.components.root_body().is_some());
@@ -196,6 +197,7 @@ pub fn sync_entities(world: &mut World) {
     // (index into seen, world rotation, scale, kind) of each entity new or moved since its placement
     let mut todo = Vec::new();
     let mut taken = Vec::new();
+    let boats = super::boat::bodies(world);
     {
         let Some(s) = world.get_non_send::<Scene>() else { return };
         let same = |x: &(Entity, u32, Vec3, Vec3, u64)| s.cells.entities.get(&x.0).is_some_and(|p| p.pos == x.2 && p.rot == x.3);
@@ -203,6 +205,14 @@ pub fn sync_entities(world: &mut World) {
         if !s.cars.is_empty() {
             for (e, p) in &s.cells.entities {
                 if matches!(p.actor, Actor::Kinematic(_)) && in_simulated_car(s, crate::vehicle::car_body_live::car_above(world, *e)) {
+                    taken.push(*e);
+                }
+            }
+        }
+        // a boat body's children: their actors would sit inside it (TODO(exact): vanilla's are its shapes)
+        if !boats.is_empty() {
+            for (e, p) in &s.cells.entities {
+                if !matches!(p.actor, Actor::None) && super::boat::carried(world, &boats, *e) {
                     taken.push(*e);
                 }
             }
@@ -220,7 +230,7 @@ pub fn sync_entities(world: &mut World) {
                     continue;
                 }
             }
-            let k = if s.cells.entities.contains_key(&x.0) { Kind::None } else { kind(world, s, x.0, x.1) };
+            let k = if s.cells.entities.contains_key(&x.0) { Kind::None } else { kind(world, s, &boats, x.0, x.1) };
             todo.push((i, q, crate::entity::bounds::scale_of(world, x.0), k));
         }
     }

@@ -48,6 +48,7 @@
 "sync_sends" = ["DeepSeaManager.ServerTick"]
 "metabolism_ticks_by_user" = ["BaseMetabolism.ServerUpdate"]
 "metabolism_rpc_ticks_by_user" = ["BaseMetabolism.ServerUpdate"]
+"metabolism_sent_users" = ["PlayerMetabolism.SendChanges"]
 "velocity_dts_by_user" = ["BasePlayer.GatherPlayersToFinalize"]
 "plant_ticks" = ["GrowableEntity.RunUpdate"]
 "chicken_ticks" = ["FarmableAnimal.QueueHappinessTick", "FarmableAnimal.TickHappiness"]
