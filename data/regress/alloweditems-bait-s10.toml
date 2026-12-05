@@ -24,7 +24,7 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 41
+max_differ = 35
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -97,6 +97,13 @@ absent = [
     "ConsoleCommand missing destroy pooltable.mountable @ -: -",
     "rpc doimmediatedemolish missing rpc clientongamestarted @ io.table.deployed: -",
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: player hurt: # type # health #.# [player #]",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: player hurt: # type # health #.# [player #]",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
@@ -114,7 +121,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing spawn dartboard.mountable @ -: -",
-    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clentitythrow extra update @ jackhammer.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: -",
     "rpc dodrink extra rpc updateditemcontainer @ waterpistol.entity: -",
@@ -124,22 +130,17 @@ causes = [
     "rpc moveitem extra rpc signalfromserverex @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc moveitem missing destroy player @ -: PartyBalloon.LockBalloon: CanUpdateSign",
-    "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_pickupstart extra destroy boomboxportable.weapon @ woodbox_deployed: -",
     "rpc rpc_pickupstart missing destroy player @ latex_balloon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_pickupstart missing spawn player @ fishtrophy.deployed: -",
-    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_requestqualityupdate extra rpc updateditemcontainer @ blue_berry.entity: -",
     "rpc rpc_useportal missing effect disappear @ halloweenportalentry: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: player hurt: # type # health #.# [player #]",
-    "rpc rpc_wantsmount missing update @ magnetcrane.entity: player hurt: # type # health #.# [player #]",
-    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc rpc_wantsmount extra rpc updateloot @ magnetcrane.entity: player hurt: # type # health #.# [player #]",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_updateradioip extra destroy woodbox_deployed @ boomboxportable.weapon: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc sv_requestfile missing rpc updateitem @ detonator.entity: -",
-    "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
 ]
 accepted = [
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 165>164",

@@ -25,12 +25,20 @@ console = false
 "window.sav" = "05ea8fe3dc1910894fdb16cea5c750a139571d7bc0e100dedf641306410ce12e"
 
 [expect]
-max_differ = 45
+max_differ = 39
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 107
-absent = []
+absent = [
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: no free seat",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -45,7 +53,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ chainsaw.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc dodemolish extra rpc client_setjustattacked @ laserlight.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish missing effect generic1 @ laserlight.deployed: -",
@@ -53,23 +60,18 @@ causes = [
     "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
     "rpc playerattack missing effect generic1 @ crate_normal_2: -",
     "rpc playerrequestedtutorialstart missing destroy crate_underwater_advanced @ -: -",
-    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_startclimb missing destroy crate_underwater_advanced @ -: RPC_StartClimb: not mounted",
     "rpc rpc_wantsdismount missing update @ dpv.deployed: -",
-    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
-    "rpc rpc_wantsmount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: no free seat",
-    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_changerelationship missing destroy fuel_storage @ relationship_manager: RPC # rejected: MaxDistance(#)",
     "rpc server_changerelationship missing effect electric-spotlight-reorient @ relationship_manager: -",
     "rpc server_clearmapmarkers missing effect handcuffs-break @ -: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc updateaccessoryonitem missing rpc updateditemcontainer @ -: -",
 ]
