@@ -235,8 +235,10 @@ balloon's health. Load: `RebuildMaxHealthFromEquipment` and the saved health bac
 `Load`'s `yaw`/`arm1`/`arm2` from a restored record. `VehicleFixedUpdate` every fixed step: fuel,
 engine state, the flip and 4 h gib kills, the 110 m leash (hurt, toast, effect; heal after
 600 s), the `Reserved8`/`Reserved10` scope, the arms (`yawState %= 1`: a fresh crane's 1 sends
-as 0 from its first step). `Save` (`crane_params.rs`) writes the model's arms. Not ported: input
-(`PlayerServerInput`), the magnet, `LateUpdate`'s collision rollback, and the physics hooks marked
+as 0 from its first step). `PlayerServerInput` (`crane_input.rs`): any button starts the engine
+(`OnEngineStartFailed` is empty), then SPRINT treads or yaw/raise, FIRE_PRIMARY/SECONDARY extend.
+`Save` (`crane_params.rs`) writes the model's arms. Not ported: RELOAD's magnet toggle and DUCK's
+yaw home, the magnet, `LateUpdate`'s collision rollback, and the physics hooks marked
 `TODO(exact)` in `engine/crane.rs` (CarPhysics, inertia tensor, sleeping collider, animator), so
 `treadInput` is the idle 119.
 
