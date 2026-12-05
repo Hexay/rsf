@@ -238,11 +238,10 @@ Details: docs/archive/physx/physx-stage14.md.
   38513's pin identically ("no population, spawn group or live root"), so the pairing differs at
   the end save. Pin drops at uids 38263/38265/38295/38356/38367 also flip between "uid taken" and
   "no population". Physx mode spawns or kills something that shifts uid allocation. Not traced.
-- combat4-climate-s38, physx mode: a body or car reaches ±inf (its cell saturated i32 and the
-  neighbour add panicked; `load_around_bodies` now skips cells past i32). What diverges is not traced.
-- Creation order is one rank list per prefab (`.ordr`). The truth (pxorder-variants.tsv) has 4
-  prefabs (198044338, 610633799, 2915130455, 4110266940) whose 6 non-first placements hold the same
-  colliders in a different order than the first. Not biome variants. Not modelled.
+- combat4-climate-s38, physx mode: the modular cars send more EntityPosition updates than vanilla
+  (state≠ 364 against the ratchet's 217). Not traced. The body at x = 1e30 there is vanilla's too:
+  the player is moved to 1e30, dies, and corpse 43282 and backpack 43284 spawn there and die by
+  `OnInvalidPosition`; ours kills the backpack a step or two later (net_position), never networked.
 - `BiomeVisuals` `EnvironmentVolumeOverrides` read the biome map (TODO(exact)); no switch the bake
   keeps has one.
 

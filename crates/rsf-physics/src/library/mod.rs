@@ -38,6 +38,7 @@ mod target_poses;
 mod triggers;
 mod walk;
 mod walk_gibs;
+mod walk_biome;
 mod walk_prefab;
 
 pub use actors::{PhysMaterial, PlacedPart, WorldPart};
