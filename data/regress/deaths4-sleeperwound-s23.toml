@@ -28,7 +28,7 @@ max_differ = 65
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 99
+max_state_diffs = 98
 absent = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health #.# [player #]",
