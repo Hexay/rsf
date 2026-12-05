@@ -11,6 +11,7 @@ use crate::plan::{Life, Plan};
 
 const ITEM: u32 = 7;
 const BARREL: u32 = 8;
+const CHICKEN_CORPSE: u32 = 9;
 
 fn pkt(t: f64, dir: Direction, packet: Packet) -> Pkt {
     Pkt { t, dir, ty: String::new(), len: 0, raw: Vec::new(), decoded: Some(std::sync::Arc::new(packet)), shared: false, label: String::new(), unheard: false, frame_t: None, frame_time: None, send_time: None, conn: 0 }
@@ -37,6 +38,7 @@ fn a_saved_dropped_item_destroyed_untouched_in_the_window_is_a_timer_run_out() {
         ent(1.0, 102, ITEM),
         ent(1.0, 103, BARREL),
         ent(1.0, 104, ITEM),
+        ent(1.0, 105, CHICKEN_CORPSE),
         destroy(2.0, 101),
         pkt(6.0, Direction::ClientToServer, Packet::RpcMessage(Box::new(pickup))),
         destroy(6.1, 102),
@@ -44,6 +46,7 @@ fn a_saved_dropped_item_destroyed_untouched_in_the_window_is_a_timer_run_out() {
         destroy(8.0, 100),
         destroy(8.0, 100),
         destroy(9.0, 104),
+        destroy(10.0, 105),
         destroy(30.0, 100),
     ];
     let plan = Plan {
@@ -53,12 +56,13 @@ fn a_saved_dropped_item_destroyed_untouched_in_the_window_is_a_timer_run_out() {
         lives: Vec::new(),
     };
     let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
-    let saved: HashSet<u64> = [100, 101, 102, 103].into();
+    let saved: HashSet<u64> = [100, 101, 102, 103, 105].into();
     let names = Names::from_pairs([
         (ITEM, "assets/prefabs/misc/burlap sack/generic_world.prefab".to_owned()),
         (BARREL, "assets/bundled/prefabs/radtown/loot_barrel_1.prefab".to_owned()),
+        (CHICKEN_CORPSE, "assets/rust.ai/agents/chicken/chicken.corpse.prefab".to_owned()),
     ]);
     let got = saved_despawns(&plan, &life, &saved, &names);
     // 101 went before the window, 102 was picked up, 103 is no timed prefab, 104 is not saved.
-    assert_eq!(got, vec![SavedDespawn { uid: 100, at: 3.0 }]);
+    assert_eq!(got, vec![SavedDespawn { uid: 100, at: 3.0 }, SavedDespawn { uid: 105, at: 5.0 }]);
 }

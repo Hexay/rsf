@@ -32,6 +32,11 @@ const TIMED: &[&str] = &[
     "codelockedhackablecrate_ghostship",
 ];
 
+/// A `TIMED` prefab or an animal's `BaseCorpse` (`chicken.corpse`, `bear.corpse`, …).
+fn timed(prefab: &str) -> bool {
+    TIMED.contains(&prefab) || prefab.ends_with(".corpse")
+}
+
 #[derive(Debug, Serialize, PartialEq)]
 pub struct SavedDespawn {
     pub uid: u64,
@@ -59,7 +64,7 @@ pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Na
                 if p.t >= life.finish_loading
                     && saved.contains(&d.id)
                     && !touched.contains(&d.id)
-                    && prefab.get(&d.id).is_some_and(|p| TIMED.contains(&p.as_str()))
+                    && prefab.get(&d.id).is_some_and(|p| timed(p))
                     && !out.iter().any(|s| s.uid == d.id) =>
             {
                 out.push(SavedDespawn { uid: d.id, at: p.t - life.finish_loading });
