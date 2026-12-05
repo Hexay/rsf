@@ -88,6 +88,11 @@ pub fn between_frames(world: &World) -> bool {
 }
 
 impl FrameGrid {
+    /// The first frame whose f32 `Time.time` is at or past `due`: the one InvokeHandler runs it in.
+    fn invoke_frame(&self, due: f32) -> usize {
+        self.at.partition_point(|a| ((a.as_secs_f64() - self.shift) as f32) < due)
+    }
+
     /// The first frame after `now`, while the grid lasts.
     pub fn next_after(&self, now: Duration) -> Option<Duration> {
         self.at.get(self.at.partition_point(|&a| a <= now)).copied()
@@ -170,11 +175,19 @@ pub fn reached(world: &World, time: f32) -> Option<bool> {
 /// Without a grid, or with no recorded frame before `due` (the window's opening), any step at or past `due`.
 pub fn invoke_frame_reached(world: &World, due: f32) -> bool {
     let Some(g) = world.get_resource::<FrameGrid>() else { return true };
-    let k = g.at.partition_point(|a| ((a.as_secs_f64() - g.shift) as f32) < due);
+    let k = g.invoke_frame(due);
     match (k, g.at.get(k)) {
         (1.., Some(&f)) => crate::animal::puppet::frame_started(world, f),
         _ => true,
     }
+}
+
+/// Vanilla's `Time.time` `after` frames past the one an invoke due at `due` ran in (as
+/// [`invoke_frame_reached`]); `None` without a grid, before its first frame or past its last.
+pub fn invoke_frame_time(world: &World, due: f32, after: usize) -> Option<f32> {
+    let g = world.get_resource::<FrameGrid>()?;
+    let k = g.invoke_frame(due);
+    (k >= 1).then(|| g.at.get(k + after)).flatten().map(|a| (a.as_secs_f64() - g.shift) as f32)
 }
 
 /// Whether a step at `now` is a split inside the stepping grid (a joining member's handshake,

@@ -21,7 +21,8 @@ fn shift(g: &Group, m: &Member) -> f64 {
 }
 
 /// `live_save`: the `.sav` was copied from the running vanilla server at the window's start.
-/// `probe_bites`: vanilla's probed bites and eats, which replace the wire's (players' included).
+/// `probe_bites`: vanilla's probed bites and eats, which replace the wire's (players' included);
+/// `probed_despawns`: saved entities' timers its probes saw run (`saved::probed_despawns`).
 /// `uid_base`: vanilla's last given uid at the window's start (`world::runtime_world_since`).
 pub fn build(
     g: &Group,
@@ -29,7 +30,7 @@ pub fn build(
     (rand, aim, spawns): (&[draws::Rec], &[aim_ticks::Rec], &[capdiff::session::Spawn]),
     names: &Names,
     (live_save, uid_base): (bool, Option<u64>),
-    probe_bites: Option<Vec<animals::Bite>>,
+    (probe_bites, probed_despawns): (Option<Vec<animals::Bite>>, Vec<saved::SavedDespawn>),
     draws_from: Option<f64>,
 ) -> Value {
     let (plan, span) = (&g.merged, &g.span);
@@ -126,7 +127,7 @@ pub fn build(
         "spawns": spawns,
         "hold_clock": true,
         "previous_lives": saved::previous_lives(g),
-        "saved_despawns": saved::saved_despawns(plan, span, saved, names),
+        "saved_despawns": saved::with_probed(saved::saved_despawns(plan, span, saved, names), &probed_despawns, span),
         "live_save": live_save,
         "start_health": wounds::start_health(g),
         "start_metabolism": wounds::start_metabolism(g),

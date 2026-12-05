@@ -155,6 +155,11 @@ pub fn index(map: &rsf_map::Map, lib: &ColliderLibrary, vols: super::modvol::Mod
             k += 1;
             out.extend(item(lib, part, &root).filter(|_| kept));
         }
+        for (part, _) in lib.variant_parts(p.id, &p.woken) {
+            if lib.place_part(part, &stored, None).is_some() {
+                out.extend(item(lib, part, &root));
+            }
+        }
         for (part, _) in lib.prevent(p.id).iter().filter(|(_, monument)| !monument.is_empty()) {
             out.extend(posed(lib, part, &root, true));
         }

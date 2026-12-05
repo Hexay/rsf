@@ -151,6 +151,7 @@ impl WorldSrc {
         for (i, p) in rsf_physics::map_placements(&self.map, &self.lib).0.into_iter().enumerate() {
             let parts = self.lib.placed_parts(p.id, p.position, p.rotation, p.scale);
             out.extend(parts.into_iter().enumerate().filter(|(k, _)| p.keeps(*k)).map(|(_, pp)| (i, p.id, pp)));
+            out.extend(self.lib.placed_variants(p.id, &p.woken, p.position, p.rotation, p.scale).into_iter().map(|pp| (i, p.id, pp)));
         }
         out
     }

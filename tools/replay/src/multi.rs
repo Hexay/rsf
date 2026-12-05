@@ -110,12 +110,13 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             b.extend(crate::probe_bites::eats(recs, g.origin()));
             b
         });
+        let probed_despawns = recs.as_ref().map_or_else(Vec::new, |r| crate::saved::probed_despawns(r, g.origin(), &saved));
         // Markers without a uid (older captures): the live save's newest uid and any uid a probe
         // record names before the window bound it from below (unsaved spawns follow the save).
         let probed_before = recs.and_then(|r| crate::probe_spawns::last_uid_before(r, g.origin()));
         let uid_base = marks::uid_at(marks_, sel.from).or_else(|| sel.from.and(saved.iter().max().copied().max(probed_before)));
         let draws_from = save_gap::save_unix(&all_clocks, start_clocks).filter(|_| g.windowed);
-        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), probe_bites, draws_from);
+        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), (probe_bites, probed_despawns), draws_from);
         if let Some((end, _)) = sel.save_end {
             multi_pins::spare_survivors(&mut pins, end);
         }
@@ -145,6 +146,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         }
         let probed: HashSet<String> = pins["metabolism_ticks_by_user"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
         pins["metabolism_rpc_ticks_by_user"] = serde_json::json!(crate::metab_cadence::ticks(&g, cx.names, &probed));
+        pins["metabolism_sent_users"] = serde_json::json!(crate::metab_cadence::sent_users(&g, cx.names));
         if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
             crate::tap_spawns::merge(world, cx.spawns, &all_clocks, g.origin(), base, cx.names);
             let pre = crate::tap_spawns::pre_window(world, &saved, &all_clocks, g.origin(), cx.names);

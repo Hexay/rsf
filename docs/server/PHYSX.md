@@ -45,6 +45,15 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   … vanilla thrown` at its sleep. Open: interpolation, a hit car or body's collider, two fixed
   steps in one frame (TODO(exact) in `physx/thrown.rs`).
 
+- a dry boat (`Kind::Boat`, `boat`): `BaseBoat.ServerInit` makes a fresh unparented boat's
+  Rigidbody non-kinematic; out of the water (`WaterFactor` 0) it is components.json's Rigidbody
+  (mass, drags, sleep threshold, solver iterations, collision mode) over the prefab's library
+  colliders, `centerOfMass` from fieldposes.json. Its `syncPosition` tick runs once per fixed step.
+  Its children's actors are released (`entity_actors`); a boat parented later loses its body. A
+  replay's boat with a recorded track follows it (push and driving aren't forces here);
+  `physx-boat-rest` logs the rest against the unclaimed track nearest. Open (`physx/boat.rs`):
+  buoyancy (a boat in water, loaded or released stays kinematic), children's colliders on its body.
+
 A body sphere-simulated in PhysX mode (`ItemBody`: crates) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
 
@@ -238,6 +247,13 @@ Details: docs/archive/physx/physx-stage14.md.
   38513's pin identically ("no population, spawn group or live root"), so the pairing differs at
   the end save. Pin drops at uids 38263/38265/38295/38356/38367 also flip between "uid taken" and
   "no population". Physx mode spawns or kills something that shifts uid allocation. Not traced.
+- combat4-climate-s38, physx mode: a body or car reaches ±inf (its cell saturated i32 and the
+  neighbour add panicked; `load_around_bodies` now skips cells past i32). What diverges is not traced.
+- Creation order is one rank list per prefab (`.ordr`). The truth (pxorder-variants.tsv) has 4
+  prefabs (198044338, 610633799, 2915130455, 4110266940) whose 6 non-first placements hold the same
+  colliders in a different order than the first. Not biome variants. Not modelled.
+- `BiomeVisuals` `EnvironmentVolumeOverrides` read the biome map (TODO(exact)); no switch the bake
+  keeps has one.
 
 ## Open: sack through terrain (rotport-canrotate-s36, 2026-12-05)
 
