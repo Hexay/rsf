@@ -1,6 +1,7 @@
 # Combined animal recapture (research/gen2fsm-handover.md): bite clip timing, target switches, hurts and herd
 # kicks for every Gen2 animal; wolf senses as probes-wolfsense. Repro: data/repro/{animals,hunt,herd}.txt.
 # No SenseComponent.ClearTarget: every targetless animal calls it each sense tick and fills the 1 GB cap in ~2 min.
+# PlayServerTick (every frame per clip, ~150 MB per window map-wide) only on bears; Play/StopServer time all clips.
 [[probe]]
 fn = "Rust.Ai.Gen2.RootMotionPlayer.PlayServerAndTakeFromPool"
 args = ["data", "playbackSpeed", "pauseAgent"]
@@ -12,6 +13,7 @@ fn = "Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick"
 args = []
 watch = ["currentPlayState.elapsedTime", "currentPlayState.playbackSpeed", "currentPlayState.isPlaying"]
 clock = true
+when = { prefab = "bear" }
 
 [[probe]]
 fn = "Rust.Ai.Gen2.RootMotionPlayer.StopServer"
