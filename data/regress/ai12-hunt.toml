@@ -25,7 +25,7 @@ max_differ = 10
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 40
+max_state_diffs = 41
 absent = [
     "rpc clproject extra destroy stag @ pistol_revolver.entity: -",
     "rpc startreload extra destroy bear @ pistol_revolver.entity: -",
@@ -43,4 +43,7 @@ causes = [
     "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
     "rpc startreload extra destroy stag @ pistol_revolver.entity: -",
 ]
-accepted = ["state≠ 42>41: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3338 #96 48.270s ConsoleCommand | missing: -  extra: destroy bear(other) [fix-gatherfarm34-pin] — let through: state≠ 42>41"]
+accepted = [
+    "state≠ 42>41: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3338 #96 48.270s ConsoleCommand | missing: -  extra: destroy bear(other) [fix-gatherfarm34-pin] — let through: state≠ 42>41",
+    "differ 10, state≠ 41 (was 10, 40); fix-livespawn2's 41->40 was unrecorded sheep 12685's fresh FSM drifting into vanilla's group by chance, held as vanilla held it this returns master's pre-livespawn2 count; owner fix-livestock [fix-heldherd] — let through: state≠ 41>40",
+]
