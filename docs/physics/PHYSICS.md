@@ -92,6 +92,11 @@ Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `c
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
 (`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`, `.targ`, `.dswp`, `.crn`) carry
 data older readers ignore, so they add to a format without bumping it (§ Semantics).
+`.biom` (`library/biome_visuals.rs`) holds each `BiomeVisuals`' inactive variants: a placement
+keeps the variant for `TerrainMeta.BiomeMap.GetBiomeMaxType` at the component (or `OverrideBiome`)
+from the map's own biome layer (`rsf_map::biome_max_type`). Its meshes join the library's after
+`colliders5.bin`'s, so the `.bv4` cooked with a `.biom` covers them. No `.biom`: every placement
+keeps the asset's variant.
 
 ### Load-time destroys (`library/destroy.rs`)
 

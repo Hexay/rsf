@@ -1,5 +1,6 @@
 //! Rust `.map` reader; byte layout and layer table in README.md.
 
+mod biome;
 mod error;
 mod lz4stream;
 mod reader;
@@ -8,6 +9,7 @@ mod world;
 #[cfg(test)]
 mod tests;
 
+pub use biome::biome_max_type;
 pub use error::{Error, Result};
 pub use world::{MapLayer, Path, Prefab, Vec3, WorldData};
 
