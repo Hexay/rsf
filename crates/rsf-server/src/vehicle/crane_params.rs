@@ -28,21 +28,22 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// `MagnetCrane.Save`'s `treadInput` at zero tank throttle: `(0 + 1) * 7` in each nibble.
+// TODO(exact): CarPhysics.TankThrottleLeft/Right once the crane's CarPhysics is ported.
 const IDLE_TREAD_INPUT: i32 = 7 + (7 << 4);
 
-/// port: MagnetCrane.Save — a crane ours created has no record to carry its arm state, so it
-/// saves the field defaults (`yawState = 1`); a restored crane's record keeps its own.
+/// port: MagnetCrane.Save — the arms from the model (`vehicle::engine::crane`); a crane without
+/// one (a replay's pinned body) keeps its restored record, else the field defaults (`yawState = 1`).
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
-    if !is_crane(world, e) || msg.crane.is_some() {
+    if !is_crane(world, e) {
         return;
     }
-    msg.crane = Some(Box::new(Crane {
-        yaw: 1.0,
-        time: info.game_time(world),
-        tread_input: IDLE_TREAD_INPUT,
-        ..Default::default()
-    }));
+    let (yaw, arm1, arm2) = match (super::engine::crane::arms(world, e), msg.crane.as_deref()) {
+        (Some(a), _) => a,
+        (None, Some(_)) => return,
+        (None, None) => (1.0, 0.0, 0.0),
+    };
+    msg.crane = Some(Box::new(Crane { yaw, arm1, arm2, time: info.game_time(world), tread_input: IDLE_TREAD_INPUT, ..Default::default() }));
 }
 
 /// port: MagnetCrane.UpdateParams — `SendNetworkUpdate`.

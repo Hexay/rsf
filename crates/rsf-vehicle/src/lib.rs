@@ -131,6 +131,8 @@ pub enum Kind {
     Horse,
     /// `BatteringRam` (`ram`).
     Ram,
+    /// `MagnetCrane` (`crane_port`).
+    Crane,
 }
 
 impl Kind {
@@ -159,6 +161,7 @@ pub struct Vehicle {
     pub terrain: terrain::Terrain,
     pub kayak: kayak::Kayak,
     pub horse: horse::Horse,
+    pub crane: crane_port::Crane,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.
