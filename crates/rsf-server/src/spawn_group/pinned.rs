@@ -9,10 +9,13 @@ use crate::entity::NetId;
 use crate::truth::Prefabs;
 
 /// Group spawns placed at vanilla's recorded pose, at boot (unsaved, from their snapshot:
-/// `populate::pin_live`) and in the window ([`spawn_at`]): junkyard_1's ShredableSpawner trucks.
-/// Neither is seedable: `forceInitialSpawn` ran before the window, and its SpawnRepeating runs on
-/// a LocalClock rolled then and never saved.
-const POSED: &[&str] = &["assets/content/vehicles/crane_magnet/shreddable_pickuptruck.prefab"];
+/// `populate::pin_live`) and in the window ([`spawn_at`]): junkyard_1's ShredableSpawner trucks
+/// and CraneSpawner crane. Neither is seedable: `forceInitialSpawn` ran before the window, and its
+/// SpawnRepeating runs on a LocalClock rolled then and never saved.
+const POSED: &[&str] = &[
+    "assets/content/vehicles/crane_magnet/shreddable_pickuptruck.prefab",
+    "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab",
+];
 
 pub fn posed(world: &World, prefab: u32) -> bool {
     let prefabs = world.resource::<Prefabs>();
