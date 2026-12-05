@@ -26,7 +26,7 @@ console = false
 "window.sav" = "a448962e465b9afd8b163c6edb5d4dbdebd81142693bb2bcaef1d9f92464c39a"
 
 [expect]
-max_differ = 34
+max_differ = 28
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -38,6 +38,13 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc dodemolish missing rpc client_bodyvelocity @ beartrap: DoDemolish rejected: CanDemolish",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -52,24 +59,18 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc addselfauthorize extra rpc updateditemcontainer @ legacy.shelter.wood.small_privilege: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
     "rpc broadcastsignalfromclient missing effect handcuffs-break @ handcuffs.entity: RPC #: IsActiveItem failed",
-    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clearlist missing rpc updateditemcontainer @ legacy.shelter.wood.small_privilege: DoDemolish rejected: CanDemolish",
     "rpc clentitythrow missing rpc updateitem @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc dodemolish missing rpc updateditemcontainer @ beartrap: DoDemolish rejected: CanDemolish",
     "rpc dodrop extra rpc updateditemcontainer @ survey_charge: -",
     "rpc itemcmd missing rpc updateitem @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc repairitem extra rpc updateditemcontainer @ repairbench_deployed: -",
-    "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ repairbench_deployed: DoDemolish rejected: CanDemolish",
-    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
-    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsmount missing update @ magnetcrane.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc rpc_wantsmount extra rpc updateloot @ magnetcrane.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sendfilling extra rpc updateditemcontainer @ smallwaterbottle.entity: -",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc serverfractionalreloadinsert missing effect handcuffs-break @ pistol_revolver.entity: RPC #: IsActiveItem failed",

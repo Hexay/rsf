@@ -27,6 +27,7 @@ pub mod collision_damage;
 pub mod comfort;
 pub mod conditionals;
 pub mod crane_colliders;
+pub mod crane_params;
 pub(crate) mod crude_explosion;
 pub mod death;
 pub mod dismount;
@@ -189,6 +190,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     parachute::server_init(world, e);
     engine::turret::server_init(world, e);
     engine::rockets::server_init(world, e);
+    crane_params::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let rowboat = info.is("MotorRowboat");
     let boat = info.is("BaseBoat");

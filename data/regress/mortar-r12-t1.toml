@@ -1,0 +1,41 @@
+note = "repro template siege: mortar deploy, mount, aim, ammo switch, reload, fire, dismount; tier-1 re-capture (ClockTap, frames, occl_seen) of mortar-r12"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-mortar-r12/s1"
+area = "siege"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "1262e8539239c91b0ffb6804e59434777333dccf97decd0160479eea6718b8e4"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "4f2942f115cb5bf29e91b8f9a227008c1613f057462925f3680cc614a44adfa6"
+"tap.jsonl" = "c49c5cc5ffa14551a87e9728a2af480b15688bf0628424ca31244ce977ca6b3a"
+"vanilla.log" = "66640074b69e6472d7f03fdc75e6a33771b646b21a5b5a5317b43fb0e29a6aa1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "08e9a91bf9edca396f4ee83e8d66265fbd043bc3ba7c76848addff2e17b492fd"
+"window.end.sav" = "e306df480d483a487709d559ead6332486b587850a2dd568c26c1003c7814f08"
+"window.navmesh" = "530e3aff9e4af6fcf960962ec21b510a2fb3fa13ec2df9d4bfa41f2c7ccfcaa8"
+"window.sav" = "3db274f8304e634ba8595ec6c644ec244fbbae13a51c7471067b70c54a2283e9"
+
+[expect]
+max_differ = 5
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1562
+max_state_diffs = 23
+absent = []
+causes = [
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy @ -: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc server_switchammoto extra destroy @ ballistagun.static.entity: -",
+]

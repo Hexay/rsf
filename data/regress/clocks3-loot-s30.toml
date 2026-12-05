@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f91c7d2906e4101817aabc5556a8a6079b042f7c3a4f058ecc7579a632710ba4"
 
 [expect]
-max_differ = 50
+max_differ = 39
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -98,6 +98,16 @@ absent = [
     "ConsoleCommand missing rpc clientongamestarted @ -: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: -",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: no free seat",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: -",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -116,7 +126,6 @@ causes = [
     "rpc addauthorize extra rpc snowmobileupdate @ playerboat_privilege: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc broadcastsignalfromclient extra rpc snowmobileupdate @ snowmobile: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing update @ m249.entity: -",
-    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc clearlist missing rpc forceresetrotation @ playerboat_privilege: VehiclePrivilege.ClearList: MaxDistance { max: #.#, check_parent: false }",
     "rpc clproject missing spawn spear_wooden.entity @ pistol_revolver.entity: -",
     "rpc doimmediatedemolish extra rpc snowmobileupdate @ snowmobilefuelstorage: SeatClippedWorld: seat clipping [vehicle #v#]",
@@ -125,17 +134,9 @@ causes = [
     "rpc moveitem extra destroy metalshield.entity @ -: -",
     "rpc moveitem extra spawn spinner.wheel.deployed @ -: -",
     "rpc removeselfauthorize extra rpc snowmobileupdate @ playerboat_privilege: SeatClippedWorld: seat clipping [vehicle #v#]",
-    "rpc rpc_openfuel missing update @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
     "rpc rpc_pickupstart extra rpc snowmobileupdate @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",
-    "rpc rpc_pickupstart missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc snowmobileupdate @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",
-    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsmount missing rpc forcepositionto @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",
-    "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
-    "rpc rpc_wantsmount missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: no free seat",
-    "rpc rpc_wantspush missing update @ magnetcrane.entity: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestvalidmissionsupdate missing rpc client_resetline @ -: -",
@@ -144,7 +145,6 @@ causes = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc sv_requestfile extra rpc snowmobileupdate @ playerboat_privilege: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc sv_requestfile missing destroy flares_playerheli @ cow: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc updatespectatepositionfromdebugcamera missing rpc client_resetline @ -: -",
 ]
 accepted = [
