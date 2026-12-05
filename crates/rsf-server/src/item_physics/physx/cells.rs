@@ -138,7 +138,10 @@ pub fn load_around_bodies(world: &mut World) {
     for (cx, cz) in cells {
         for dx in -1..=1 {
             for dz in -1..=1 {
-                s.cells.loaded_cells.insert((cx + dx, cz + dz));
+                // a body flung to ±inf saturates its cell: neighbours past i32 hold nothing
+                if let (Some(x), Some(z)) = (cx.checked_add(dx), cz.checked_add(dz)) {
+                    s.cells.loaded_cells.insert((x, z));
+                }
             }
         }
     }
