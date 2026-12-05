@@ -154,6 +154,8 @@ pub(crate) fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3
     }
     let body = Body::new(world, e, velocity);
     world.entity_mut(e).insert(body);
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::thrown::launch(world, e, velocity, PVec3::ZERO);
     if invoked {
         crate::item_physics::net_position::start_synced(world, e);
     }
