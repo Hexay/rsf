@@ -13,7 +13,8 @@ use super::save::SaveInfo;
 /// `BaseCombatEntity.Save` → `BasePlayer.Save` and the parts that hang off a player.
 pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
     if !info.for_disk && let Some(b) = msg.base_entity.as_deref_mut() {
-        b.rot = p.network_rotation().proto();
+        let pinned = world.get::<super::player_pins::PreWindowView>(e).map(|v| v.0);
+        b.rot = pinned.unwrap_or_else(|| p.network_rotation()).proto();
     }
     // port: BaseEntity.Save's `localPosition` and `ParentInfo`; the disk form keeps the world
     // pose (our loader does not re-parent players).
@@ -40,6 +41,7 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
     let unredacted = info.for_disk || viewer_admin || p.owner == Some(info.for_connection);
     if let Some(bp) = msg.base_player.as_deref_mut() {
         bp.current_team = crate::teams::saved_current_team(world, p.userid, unredacted);
+        save_persisted(world, e, p, info, bp);
     }
     crate::clans::save(world, e, info, msg);
     if let Some(bp) = msg.base_player.as_mut()
@@ -51,6 +53,22 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
         && bp.modifiers.is_some()
     {
         bp.modifiers = Some(Box::new(crate::modifiers::save(world, e, info.for_disk)));
+    }
+}
+
+/// port: BasePlayer.Save — `reputation` (BasePlayer.Load's, then UpdateReputations'); the owner's
+/// `persistantData`, `cachedPersistantPlayer` from PlayerInit's `GetPlayerInfo`: an empty
+/// PersistantPlayer, as for a user with no blueprints row; the owner's cached `missions` from
+/// before the window when pinned (`player_pins`).
+/// TODO(exact): a real user's unlocked blueprints (the blueprints DB is not captured).
+#[crate::probe::hit]
+fn save_persisted(world: &World, e: Entity, p: &Player, info: SaveInfo, bp: &mut BasePlayer) {
+    bp.reputation = world.get::<crate::notify::relationship_port::Reputation>(e).map_or(0, |r| r.value);
+    if !info.for_disk && p.owner == Some(info.for_connection) {
+        bp.persistant_data = Some(Box::default());
+        if let Some(m) = super::player_pins::cached_missions(world, p.userid) {
+            bp.missions = Some(Box::new(m));
+        }
     }
 }
 
