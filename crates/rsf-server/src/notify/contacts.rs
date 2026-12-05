@@ -1,8 +1,8 @@
 //! `RelationshipManager`'s contacts: acquaintances made by seeing other players up close
 //! (`contacts_seen`), each owner's list sent to its client (`CLIENT_RecieveLocalRelationships`)
 //! by the manager's 5 s `SendRelationships` invoke when it changed, the contact RPCs
-//! (`contacts_rpc`). Teams, reputation updates, mugshot uploads and old-contact eviction are not
-//! ported.
+//! (`contacts_rpc`), and the `UpdateReputations` invoke (`relationship_port`). Teams, mugshot
+//! uploads and old-contact eviction are not ported.
 
 use std::collections::HashMap;
 
@@ -210,6 +210,7 @@ pub fn frame(world: &mut World) {
         },
         None => f64::from(crate::determinism::start::time(world)),
     };
+    super::relationship_port::reputation_frame(world, now, phase);
     let mut c = world.resource_mut::<Contacts>();
     let next = *c.next_send.get_or_insert_with(|| match phase {
         Some(p) => p + ((now - p) / SEND_PERIOD).ceil() * SEND_PERIOD,
