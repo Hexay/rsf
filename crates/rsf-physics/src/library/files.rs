@@ -1,11 +1,11 @@
 //! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`),
-//! `.trig` (`codec_triggers`), `.root` (`roots`), `.door` and `.dorl` (`door_groups`), `.bone`
+//! `.trig` (`codec_triggers`), `.biom` (`codec_biome`), `.root` (`roots`), `.door` and `.dorl` (`door_groups`), `.bone`
 //! (`part_bones`), `.targ` (`target_poses`), `.dswp` (`door_sweeps`) and `.crn` (`crane_poses`).
 
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{ColliderLibrary, codec, codec_triggers, crane_poses, creation_order, door_groups, door_sweeps, part_bones, roots, target_poses};
+use super::{ColliderLibrary, codec, codec_biome, codec_triggers, crane_poses, creation_order, door_groups, door_sweeps, part_bones, roots, target_poses};
 
 impl ColliderLibrary {
     /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
@@ -13,6 +13,14 @@ impl ColliderLibrary {
     /// triggers (none without it).
     pub fn load(path: &Path) -> io::Result<ColliderLibrary> {
         let mut lib = codec::decode(&std::fs::read(path)?)?;
+        // before the .bv4: its trees index the variant meshes too
+        if let Ok(bytes) = std::fs::read(Self::biomes_path(path)) {
+            let (build, biomes, meshes) = codec_biome::decode(&bytes)?;
+            if build != lib.build {
+                return Err(codec::bad(&format!("biome sidecar is build {build}, colliders {}", lib.build)));
+            }
+            lib.adopt_biomes(biomes, meshes);
+        }
         let bv4 = Self::bv4_path(path);
         if let Ok(mapped) = crate::mesh::bv4_map::Mapped::open(&bv4) {
             let (attached, cooked) = mapped.attach(&lib.meshes).map_err(io::Error::other)?;
@@ -91,6 +99,11 @@ impl ColliderLibrary {
         Ok(lib)
     }
 
+    /// The `BiomeVisuals` sidecar beside a `colliders5.bin`.
+    pub fn biomes_path(colliders: &Path) -> PathBuf {
+        colliders.with_extension("biom")
+    }
+
     pub fn bv4_path(colliders: &Path) -> PathBuf {
         colliders.with_extension("bv4")
     }
@@ -111,6 +124,10 @@ impl ColliderLibrary {
         }
         if !self.creation.is_empty() {
             std::fs::write(Self::creation_path(path), creation_order::encode(&self.build, &self.creation))?;
+        }
+        if !self.biomes.switches.is_empty() {
+            let meshes = if self.biomes.mesh_base.is_some() { &self.meshes[self.own_mesh_count()..] } else { &self.biomes.pending[..] };
+            std::fs::write(Self::biomes_path(path), codec_biome::encode(&self.build, &self.biomes, meshes))?;
         }
         if !self.root_scales.is_empty() {
             std::fs::write(Self::roots_path(path), roots::encode(&self.build, &self.root_scales))?;

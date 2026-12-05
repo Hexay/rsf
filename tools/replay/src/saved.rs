@@ -14,6 +14,7 @@ use serde::Serialize;
 use crate::events::short;
 use crate::group::Group;
 use crate::plan::{Life, Plan};
+use crate::probes::Rec;
 
 #[cfg(test)]
 #[path = "saved_tests.rs"]
@@ -42,6 +43,33 @@ pub struct SavedDespawn {
     pub uid: u64,
     /// Seconds on the pins' clock (after `life.finish_loading`).
     pub at: f64,
+}
+
+/// The despawn timers' own methods, as vanilla's probes name them.
+const TIMER_FNS: &[&str] = &["DroppedItem.IdleDestroy", "BaseCorpse.RemoveCorpse", "DroppedItemContainer.RemoveMe", "HackableLockedCrate.DelayedDestroy"];
+
+/// Each saved entity's despawn timer that vanilla's probes saw run at or after `origin` (the
+/// pins' clock origin, the probes' clock), on the pins' clock: one no client was subscribed to
+/// sends no destroy, yet left its group's member count (vehicles2-ramleave's dropped phone).
+pub fn probed_despawns(recs: &[Rec], origin: f64, saved: &HashSet<u64>) -> Vec<SavedDespawn> {
+    let mut out: Vec<SavedDespawn> = Vec::new();
+    for r in recs.iter().filter(|r| r.t >= origin && TIMER_FNS.contains(&r.f.as_str())) {
+        if let Some(uid) = r.ent.filter(|u| saved.contains(u) && !out.iter().any(|s| s.uid == *u)) {
+            out.push(SavedDespawn { uid, at: r.t - origin });
+        }
+    }
+    out
+}
+
+/// `despawns` ([`saved_despawns`]) plus the `probed` ones inside `life` they lack.
+pub fn with_probed(mut despawns: Vec<SavedDespawn>, probed: &[SavedDespawn], life: &Life) -> Vec<SavedDespawn> {
+    let window = life.end - life.finish_loading;
+    for p in probed.iter().filter(|p| p.at < window) {
+        if !despawns.iter().any(|s| s.uid == p.uid) {
+            despawns.push(SavedDespawn { uid: p.uid, at: p.at });
+        }
+    }
+    despawns
 }
 
 /// Each saved timed entity vanilla destroyed inside `life` that no client RPC had targeted

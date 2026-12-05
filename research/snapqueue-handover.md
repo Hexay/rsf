@@ -152,11 +152,37 @@
   (`dropcensus.py`: missing = vanilla sent the uid, ours sent neither it nor idmap's): 824 of 10968
   missing in 140 entries, magnetcrane.entity in 62.
 
+## Round 9j (fix-playersave: player snapshot fields)
+- `entity::save_player::save_persisted`: owner `persistantData` (empty PersistantPlayer: no
+  blueprints DB row) and `reputation` from the live `Reputation` (sleeper load fills it).
+- Pins `player_view_angles` (pre-window rot) and `player_missions` (PlayerStateManager's cache from
+  an earlier session; uncaptured). The view angle is wire-only (`PreWindowView`, dropped on the
+  first turning tick): setting `view_angles` moved ours' tick path, 4 of 6 FAIL (4e6b1bd80).
+- Left: new in-window players' reputation (`RelationshipManager.UpdateReputations` → -1; main
+  routed it) and rot at mount/dismount (queue 4b).
+
+## Round 9k (fix-magnetcrane)
+- junkyard's CraneSpawner crane is `POSED` (pin_live, from its snapshot). Alone it FAILs sendcount:
+  `MagnetCrane.ServerInit`'s `InvokeRepeating(UpdateParams, 0, 0.1)` sends an idle crane every
+  net tick; `vehicle::crane_params` ports it, `crane.time` stamped per send. rsf-vehicle's crane
+  port is unwired (main routed it to fix-queue).
+
+## Round 9l (fix-ramleave: probed despawns)
+- vehicles2-ramleave's lag of one subscription step (from step 24 with the crane) was a saved
+  dropped phone (34236 + child 34213, group 9094613) vanilla's `DroppedItem.IdleDestroy` removed at
+  +8 s with no client subscribed: no `EntityDestroy`, so no `saved_despawns` pin, and ours kept 2
+  members the add budget spends. `saved::probed_despawns` adds the probes' timer runs the wire lacks.
+- How it was found: a debug line in `network::update_subscriptions_of` logging each budgeted add's
+  members (branch dbg-ramleave, not for merge), against vanilla's per-group sends
+  (scratch `subsdiff.py`). Steps from `replay groups --steps` are send clusters, so an ours
+  snapshot burst >50 ms after its enter prints as a parted step; read the enter/leave lists.
+
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above (round 9d).
-- Remove-pass divergence: vehicles2-ramleave conn 2 from step 33 (`replay groups --steps`, round 9i).
-- Dropped pins (round 9i): magnetcrane.entity, timed snakes/barricades/sharks (ROOTS is boot-only),
-  corpses, map markers unpaired in 18 entries.
+- Dropped pins (round 9i): timed snakes/barricades/sharks (ROOTS is boot-only), corpses, map
+  markers unpaired in 18 entries.
+- Dismount view_angles gap (queue 4b): ours zeroes view_angles at dismount; vanilla's
+  DismountObject / SetMounted path.
 - siege-s7: 3 collectables fail `place()` silently ("pins: 2488/2503 placed"); then the 2 unsent
   children (auto-s12 flashlight 31476, world-paint ptboat 50cal 38101).
 - Vanilla destroys 2 chicken corpses that ours doesn't (drops-backpack-s21, inv2-sash-s28); main routes it.

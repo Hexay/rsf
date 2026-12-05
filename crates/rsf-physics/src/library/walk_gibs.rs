@@ -88,6 +88,7 @@ impl Sources<'_> {
                 door: 0,
                 key: (Vec::new(), u8::MAX),
                 order: Default::default(),
+                biome: None,
             });
             out.1.push(name);
         }

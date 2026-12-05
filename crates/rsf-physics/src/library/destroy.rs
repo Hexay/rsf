@@ -25,7 +25,7 @@ pub struct Destroyer {
 }
 
 /// Part indices a placement loses, per list, sorted and distinct.
-#[derive(Default, Debug, PartialEq)]
+#[derive(Clone, Default, Debug, PartialEq)]
 pub struct Destroyed {
     pub solids: Vec<u32>,
     pub ignores: Vec<u32>,
@@ -112,11 +112,26 @@ impl ColliderLibrary {
                 out.triggers.extend(&d.triggers);
             }
         }
-        for v in [&mut out.solids, &mut out.ignores, &mut out.prevent, &mut out.triggers] {
+        out.normalize();
+        out
+    }
+}
+
+impl Destroyed {
+    /// Adds `other`'s removals, keeping every list sorted and deduplicated.
+    pub fn merge(&mut self, other: Destroyed) {
+        self.solids.extend(other.solids);
+        self.ignores.extend(other.ignores);
+        self.prevent.extend(other.prevent);
+        self.triggers.extend(other.triggers);
+        self.normalize();
+    }
+
+    fn normalize(&mut self) {
+        for v in [&mut self.solids, &mut self.ignores, &mut self.prevent, &mut self.triggers] {
             v.sort_unstable();
             v.dedup();
         }
-        out
     }
 }
 
