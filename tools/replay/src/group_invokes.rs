@@ -7,7 +7,7 @@
 //! invoke that fires without moving the player sends nothing and stays unseen.
 //! itemphys-poses-s40: 37667 and 45529 switch at +4.52 s, ours' first moves +0.41 / +2.89 s.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use capdiff::names::Names;
 use rsf_net::{Direction, Packet};
@@ -31,6 +31,7 @@ fn direct(rpc: &str) -> bool {
 pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
     let o = g.origin();
     let mut out: BTreeMap<String, Vec<[f64; 2]>> = BTreeMap::new();
+    let mut seen = HashSet::new();
     for m in &g.members {
         let s = &m.plan.session;
         let Some(own) = s.own_id else { continue };
@@ -47,8 +48,9 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
             })
             .flatten()
             .next();
-        let first = loading_switch(g, m, own, joined).or_else(|| change.map(|i| m.unix(switch_start(&after[..=i]))));
-        if let Some(t) = first.filter(|&t| t - joined < DELAY) {
+        let from = if seen.insert(s.userid) { o } else { joined };
+        let first = loading_switch(g, m, own, from).or_else(|| change.map(|i| m.unix(switch_start(&after[..=i]))));
+        if let Some(t) = first.filter(|&t| t - if t < joined { o } else { joined } < DELAY) {
             out.entry(s.userid.to_string()).or_default().push([joined - o, t - o]);
         }
     }
@@ -58,11 +60,12 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
     out
 }
 
-/// A woken sleeper's invoke run between its join and FinishLoading (unix s): its session isn't
-/// subscribed yet, so only the capture's GroupChange to the new group's viewers shows it.
-/// parent-balloon user 2: saved in a stale group, vanilla switched at +2.95 s, ours kept it and
-/// subscribed round the stale cell.
-fn loading_switch(g: &Group, m: &Member, own: u64, joined: f64) -> Option<f64> {
+/// A woken sleeper's invoke run between `from` (the window's start for a user's first session,
+/// else its join) and FinishLoading (unix s): its session isn't subscribed yet, so only the
+/// capture's GroupChange to the new group's viewers shows it. parent-balloon user 2: saved in a
+/// stale group, vanilla switched offline at +2.95 s (joined +6.85), ours kept it and subscribed
+/// round the stale cell. A run before the join is seeded at boot (rsf_server::entity::group_pins::seed).
+fn loading_switch(g: &Group, m: &Member, own: u64, from: f64) -> Option<f64> {
     if crate::plan::new_player_point(&m.plan).is_some() {
         return None;
     }
@@ -70,7 +73,7 @@ fn loading_switch(g: &Group, m: &Member, own: u64, joined: f64) -> Option<f64> {
     let loaded = m.unix(m.life.finish_loading);
     s.packets
         .iter()
-        .filter(|p| p.dir == Direction::ServerToClient && s.start + p.t > joined && s.start + p.t < loaded)
+        .filter(|p| p.dir == Direction::ServerToClient && s.start + p.t > from && s.start + p.t < loaded)
         .find(|p| matches!(p.packet(), Some(Packet::GroupChange(c)) if c.id == own))
         .map(|p| s.start + p.t)
 }
