@@ -24,7 +24,7 @@ pub fn seed(world: &mut World) {
         .occl_seen
         .iter()
         .filter_map(|(user, ticks)| {
-            let mark = ticks.iter().filter(|t| t.tt.is_some_and(|tt| f64::from(f32::from_bits(tt)) <= origin)).last()?;
+            let mark = ticks.iter().rev().find(|t| t.tt.is_some_and(|tt| f64::from(f32::from_bits(tt)) <= origin))?;
             Some((user.parse().ok()?, mark.pairs.clone()))
         })
         .collect();
