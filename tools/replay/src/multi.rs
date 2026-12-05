@@ -132,7 +132,8 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             crate::probe_npc_shots::pin(&mut pins, recs, g.origin());
             crate::probe_hurt::pin(&mut pins, recs, g.origin());
             crate::vehicle_speeds::pin(&mut pins, recs, g.origin());
-            crate::probe_grid::pin(&mut pins, recs, g.origin());            if crate::probe_conveyor::probed(recs) {
+            crate::probe_grid::pin(&mut pins, recs, g.origin());
+            if crate::probe_conveyor::probed(recs) {
                 pins["conveyor_frames"] = serde_json::json!(crate::probe_conveyor::stops(recs, g.origin()));
             }
             if let Some(world) = pins["world"].as_array_mut() {
@@ -143,6 +144,8 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
             }
         }
+        let probed: HashSet<String> = pins["metabolism_ticks_by_user"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+        pins["metabolism_rpc_ticks_by_user"] = serde_json::json!(crate::metab_cadence::ticks(&g, cx.names, &probed));
         if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
             crate::tap_spawns::merge(world, cx.spawns, &all_clocks, g.origin(), base, cx.names);
             let pre = crate::tap_spawns::pre_window(world, &saved, &all_clocks, g.origin(), cx.names);

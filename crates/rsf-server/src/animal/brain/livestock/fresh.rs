@@ -1,6 +1,6 @@
 //! A livestock animal no window record restores (a spawn; on a server, every one): its
 //! `LivestockAnimalFSM` from `InitShared`, live from its first tick, its draws the world's. In a
-//! replay, a puppet or a herd-pinned animal stays pinned.
+//! replay, a puppet stays pinned, and so does every animal of a capture that records the herd.
 
 use std::cell::Cell;
 
@@ -85,7 +85,7 @@ fn eligible(world: &World, e: Entity) -> Option<u64> {
     if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
         return None;
     }
-    let pinned = crate::animal::puppet::holds(world, id) || herd_pinned(world, id);
+    let pinned = crate::animal::puppet::holds(world, id) || herd_recorded(world);
     (!pinned).then_some(id)
 }
 
@@ -93,10 +93,11 @@ fn is_livestock(world: &World, prefab_id: u32) -> bool {
     world.resource::<Prefabs>().get(prefab_id).is_some_and(|p| p.is("LivestockAnimal"))
 }
 
-/// The replay's herd pins step it (`livestock::herd`).
-fn herd_pinned(world: &World, id: u64) -> bool {
-    let k = id.to_string();
-    world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.herd_state.contains_key(&k) || p.clocks.herd_flag.contains_key(&k))
+/// The replay records the herd (HerdTap): its pins step each animal (`livestock::herd`), and one
+/// with no state or flag change is vanilla's FSM held in one state all window, mid-run and unknown,
+/// which a fresh FSM can't be (ai10-critters sheep 12685 grazed in ours).
+fn herd_recorded(world: &World) -> bool {
+    world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| !p.clocks.herd_state.is_empty() || !p.clocks.herd_flag.is_empty())
 }
 
 /// The SHADOW for this world, opened on demand the first time.

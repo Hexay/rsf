@@ -30,7 +30,7 @@ max_differ = 15
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 62
+max_state_diffs = 61
 absent = [
     "ConsoleCommand missing spawn survey_crater @ -: player hurt: # type # health # [player #]",
     "rpc rpc_reqforcemountnearest missing spawn survey_crater @ player: -",
