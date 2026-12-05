@@ -62,6 +62,7 @@ fn run(world: &mut World) {
             Invoke::Event(t) => crate::events::run_timer(world, e, t),
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),
             Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::update_network(world, e),
+            Invoke::CraneUpdateParams => crate::vehicle::crane_params::update_params(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::SpinConditionLoss => {

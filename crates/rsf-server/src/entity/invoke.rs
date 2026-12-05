@@ -64,6 +64,8 @@ pub enum Invoke {
     SendSyncVars,
     /// `EnvSync.UpdateNetwork`, repeating (`metabolism::env_sync`)
     EnvSyncUpdateNetwork,
+    /// `MagnetCrane.UpdateParams`, repeating (`vehicle::crane_params`)
+    CraneUpdateParams,
     /// `SpinUpWeapon.SetFullySpun` / `StopMainTrigger` / `UpdateConditionLoss` (repeating every
     /// second while held) (`autoturret::spin`)
     SetFullySpun,
