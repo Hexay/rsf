@@ -30,7 +30,7 @@ max_differ = 25
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 58
+max_state_diffs = 56
 absent = [
     "VoiceData missing spawn survey_crater @ -: -",
     "rpc rpc_lootplayer missing spawn survey_crater @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",

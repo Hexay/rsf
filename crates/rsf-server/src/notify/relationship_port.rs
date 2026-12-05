@@ -1,7 +1,7 @@
 //! `RelationshipManager` reputation, counts and old-contact eviction, and the singleton/DB
 //! plumbing (RelationshipManager.cs:465-483, 673-731, 773-776, 835-862, 956-972, 1027-1034,
 //! 1168-1212, 1291-1298), plus `BasePlayer.reputation` / `requestingReputationUpdate`.
-//! Breadth pass: unwired.
+//! `UpdateReputations` runs from `contacts::frame`; the rest is unwired.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::RelationshipManagerPlayerRelationships;
@@ -34,6 +34,29 @@ pub struct ManagerState {
     pub starting_reputation: i32,
     pub server_instance: Option<Entity>,
     pub database: Option<String>,
+    /// Next `UpdateReputations` run ([`reputation_frame`]'s clock).
+    pub next_reputation: Option<f64>,
+}
+
+/// `InvokeRepeating(UpdateReputations, 0f, 0.05f)`.
+const UPDATE_PERIOD: f64 = 0.05;
+
+/// The `UpdateReputations` invoke when due, on `SendRelationships`' clock and phase (both start in
+/// ServerInit; `contacts::frame`): at most once a frame, then on to the first grid point past `now`
+/// (InvokeHandlerBase.DoTick's repeat).
+pub fn reputation_frame(world: &mut World, now: f64, phase: Option<f64>) {
+    let mut s = world.get_resource::<ManagerState>().cloned().unwrap_or_default();
+    let due = *s.next_reputation.get_or_insert_with(|| match phase {
+        Some(p) => p + ((now - p) / UPDATE_PERIOD).ceil() * UPDATE_PERIOD,
+        None => 0.0,
+    });
+    if now >= due {
+        s.next_reputation = Some(now + UPDATE_PERIOD - (now - due) % UPDATE_PERIOD);
+    }
+    world.insert_resource(s);
+    if now >= due {
+        update_reputations(world);
+    }
 }
 
 /// port: BasePlayer.get_requestingReputationUpdate
