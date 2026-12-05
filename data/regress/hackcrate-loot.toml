@@ -21,11 +21,11 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 14
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 3931
-max_state_diffs = 268
+max_state_diffs = 266
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -162,16 +162,16 @@ absent = [
     "rpc requestanimalstats missing effect damage @ chickencoop.deployed: -",
     "rpc rpc_updatesplinedistance missing rpc client_setjustattacked @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc server_requestmarkers missing effect damage @ -: -",
+    "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc onprojectileattack missing destroy boar.corpse @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc reload missing destroy boar.corpse @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand extra rpc updateloot @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc milkcow missing rpc updateditemcontainer @ cow: -",
-    "rpc onprojectileattack missing destroy boar.corpse @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc reload missing destroy boar.corpse @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc rpc_lead extra rpc updateditemcontainer @ cow: -",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ pooltable.mountable: -",
     "rpc rpc_wantsdismount missing rpc updateloot @ mlrs.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

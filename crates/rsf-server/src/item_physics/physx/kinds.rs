@@ -32,6 +32,8 @@ pub enum Kind {
     Gib { prefab: u32, index: u16, group: u32 },
     /// A thrown `TimedExplosive`'s own Rigidbody (`thrown`), while it has one.
     Thrown { prefab: u32, rb: crate::weapons::data::RigidbodyDef },
+    /// A dry boat's own Rigidbody (`boat`).
+    Boat { prefab: u32, rb: super::boat::BoatRb },
 }
 
 pub fn kind(world: &World, e: Entity) -> Option<Kind> {
@@ -41,6 +43,9 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     let prefab = world.get::<Networkable>(e)?.prefab_id;
     if let Some(b) = world.get::<crate::weapons::flight::Body>(e) {
         return super::thrown::rigidbody(world, e, b).map(|rb| Kind::Thrown { prefab, rb });
+    }
+    if let Some(rb) = super::boat::held(world, e) {
+        return Some(Kind::Boat { prefab, rb });
     }
     if let Some(g) = world.get::<crate::item_physics::gib::GibPiece>(e) {
         return Some(Kind::Gib { prefab, index: g.index, group: g.group });
@@ -160,6 +165,17 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
                 return Err("no colliders".into());
             }
             return Ok(Built { shapes: body_shapes(&actors), _buffers: actors, body, lock: lock_flags(rb.constraints), reports: true });
+        }
+        Kind::Boat { prefab, rb } => {
+            let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            let mut actors = body_parts(&parts, p, q, 0);
+            for (a, pp) in actors.iter_mut().zip(&parts) {
+                a.shape.layer = u32::from(pp.part.layer);
+            }
+            let mut body = rigidbody(rb.mass, (rb.drag, rb.angular_drag), rb.sleep, ccd_flags(rb.collision), v, w);
+            (body.max_angular_velocity, (body.pos_iters, body.vel_iters)) = (rb.max_angular, rb.iters);
+            (body.compute_mass, body.com_pose) = (2, [rb.com[0], rb.com[1], rb.com[2], 0.0, 0.0, 0.0, 1.0]);
+            (actors, body)
         }
     };
     if actors.is_empty() {

@@ -38,8 +38,22 @@ Worktree /srv/agents/work/rf-metabpin, branch fix-metabpin. Scripts: out/metabpi
     its send, the tick runs a frame later. The full snapshot then goes out on its own, one extra send
     (frames-hunt-r11, mutate-r1-tt).
 
+## Window-start full snapshot (fix-metabstart, pushed)
+- The lead above was mostly wrong. deaths4's conns 1–3 are in-window reconnects (EnterGame at clock
+  0.46/2.7/5.3 s), not preconnected. Most window users' first vanilla send is itself a full Save; a Save has
+  no changedMask (field 15).
+- Fixed: when vanilla's first in-window owner send is a delta, its player never needed a full snapshot
+  (vanilla marks one only at ServerInit and RespawnAt). Ours' loaded player was dirty from `Reset`
+  (metabolism/mod.rs:93) and sent Save, shifting every later send.
+  - Pins `metabolism_sent_users` (metab_cadence::sent_users).
+  - EnterGame: metabolism::pins::take_sent clears needs_full/dirty and seeds the mask baselines from the
+    loaded values.
+- Full A/B (out/metabpin/full3; A = a9bc8f734, B = 8b6419cdc): 255 changed (pins.json); 90 moved
+  ours.jsonl. Regress lines are identical on all 255. Metabolism sends over the 90: 9027 → 8894 (vanilla
+  8752), bag-equal 6229 → 6239.
+- Still unexplained: the temperature state≠ behind the gridphase accepts on antihack3-vineterrain-s32,
+  metab-lifestory-s3 and deaths4-corpseorder-s8. All their users are probed, so this isn't a tick-cadence
+  cause. Queued after (b) and (c).
+
 ## Leads
-- Window start: ours sends an extra full UpdateMetabolism to preconnected conns at their first admission.
-  A fresh `Metabolism` has needs_full_snapshot = true (metabolism/mod.rs:86); vanilla's live player already
-  sent it. Every later send shifts by one (deaths4-corpseorder-s8 conns 1–3; metabrpc.py). Next item.
 - (b) split-frame double flush and (c) IO createdThisFrame: out/subs2/handover-gridphase.md.
