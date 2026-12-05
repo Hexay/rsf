@@ -161,7 +161,7 @@ fn hear(world: &mut World, live: &HashMap<u32, Entity>, r: &Report, me: (Actor, 
         return;
     }
     let Some(b) = world.get::<Body>(e).copied() else { return };
-    let hit = world.get_non_send::<Scene>().and_then(|s| other(world, &s, live, them));
+    let hit = world.get_non_send::<Scene>().and_then(|s| other(world, s, live, them));
     let (target, collider) = hit.map_or((None, None), |(t, c)| (Some(t), c));
     if target == Some(e) || target.is_some_and(|t| world.get_entity(t).is_err()) {
         return;
