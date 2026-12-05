@@ -128,17 +128,25 @@ pub(super) fn rephase(world: &mut World, e: Entity, origin: f32, health: Option<
     ctx::invoke(world, e, timer(Timer::HappinessTick), next - now);
 }
 
-/// `QueueHappinessTick` (the needs queue runs the job this frame), then the next repeat.
+/// `QueueHappinessTick`, then the next repeat; the job runs at once, on [`tick_time`]'s clock.
 pub fn queue_happiness_tick(world: &mut World, e: Entity) {
     ctx::invoke(world, e, timer(Timer::HappinessTick), 1.0);
     tick_happiness(world, e);
+}
+
+/// `TickHappiness`' `Time.time`: vanilla's frame after the invoke's, when its frames are recorded
+/// (`NeedsWorkQueue` runs in ServerMgr.Update, which precedes InvokeHandler.LateUpdate); else now.
+fn tick_time(world: &World, e: Entity) -> f32 {
+    crate::entity::invoke::fired_at(world, e, crate::entity::invoke::Invoke::Deployable(timer(Timer::HappinessTick)))
+        .and_then(|due| crate::clocks::grid::invoke_frame_time(world, due, 1))
+        .unwrap_or_else(|| ctx::now(world))
 }
 
 /// port: FarmableAnimal.TickHappiness
 #[crate::probe::hit]
 pub fn tick_happiness(world: &mut World, e: Entity) {
     let f = fields(world, e);
-    let now = ctx::now(world);
+    let now = tick_time(world, e);
     let coop = crate::children::parent_of(world, e).filter(|&c| ctx::is(world, c, "ChickenCoop"));
     let in_sun = coop.is_some_and(|c| super::coop::is_in_sun(world, c));
     let night = crate::metabolism::sun::is_night(world);

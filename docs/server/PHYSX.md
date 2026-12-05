@@ -238,6 +238,13 @@ Details: docs/archive/physx/physx-stage14.md.
   38513's pin identically ("no population, spawn group or live root"), so the pairing differs at
   the end save. Pin drops at uids 38263/38265/38295/38356/38367 also flip between "uid taken" and
   "no population". Physx mode spawns or kills something that shifts uid allocation. Not traced.
+- combat4-climate-s38, physx mode: a body or car reaches ±inf (its cell saturated i32 and the
+  neighbour add panicked; `load_around_bodies` now skips cells past i32). What diverges is not traced.
+- Creation order is one rank list per prefab (`.ordr`). The truth (pxorder-variants.tsv) has 4
+  prefabs (198044338, 610633799, 2915130455, 4110266940) whose 6 non-first placements hold the same
+  colliders in a different order than the first. Not biome variants. Not modelled.
+- `BiomeVisuals` `EnvironmentVolumeOverrides` read the biome map (TODO(exact)); no switch the bake
+  keeps has one.
 
 ## Open: sack through terrain (rotport-canrotate-s36, 2026-12-05)
 
