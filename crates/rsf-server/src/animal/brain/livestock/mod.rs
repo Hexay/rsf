@@ -15,6 +15,7 @@ mod env;
 mod env_owner;
 mod env_trust;
 mod env_world;
+mod fresh;
 mod graze;
 mod herd;
 mod host;
@@ -22,6 +23,7 @@ pub mod hurt;
 mod leaves;
 mod live;
 mod navtiles;
+mod open;
 mod prefab;
 mod reactions;
 mod records;
@@ -40,6 +42,7 @@ use rsf_ai::fsm::Fsm;
 use rsf_ai::livestock::herd::Mate;
 use rsf_nav::NavMesh;
 
+pub(super) use fresh::{attach as attach_fresh, attachable as fresh_attachable};
 use host::Ls;
 use prefab::LsPrefab;
 use trace::Trace;
@@ -57,6 +60,10 @@ struct Animal {
     from: f64,
     /// Its `fsm_skip` frames (records.rs).
     skips: Vec<f32>,
+    /// Its FSM drives it (live.rs): `rsf.livestock.live`'s restored herd, or fresh.rs's.
+    live: bool,
+    /// Its draws are the world's, lent per tick (fresh.rs, no recorded calls).
+    world_rand: bool,
 }
 
 impl Animal {
@@ -88,6 +95,10 @@ struct Shadow {
     grazed: rsf_ai::livestock::overgrazing::GrazedCells,
     /// `rsf.livestock.navtiles`: vanilla's recorded tile landings (navtiles.rs).
     tiles: navtiles::Tiles,
+    /// The class records, the window's records and gait speeds, for fresh.rs's later builds.
+    prefabs: HashMap<String, Arc<LsPrefab>>,
+    recs: records::Records,
+    speeds: HashMap<u32, [f32; 6]>,
 }
 
 thread_local! {
@@ -107,71 +118,23 @@ pub fn install(world: &mut World) {
     save_cache::start(world.id(), &ids);
     live::drop_pins(world, &ids);
     for e in ids.iter().filter_map(|&id| env_owner::entity_of(world, id)).collect::<Vec<_>>() {
-        if let Some(t) = crate::item_physics::net_position::animal_tick(world, e) {
-            world.entity_mut(e).insert((t, crate::item_physics::net_position::LateTick));
-        }
-        // LivestockAnimalFSM.InitShared's SetFsmActive: defaultWorkQueue, in net id order (restore_all)
-        super::queue::activate(world, e, false);
+        // in net id order (open.rs)
+        join_queue(world, e);
     }
+}
+
+/// A live animal's NPCNetworking position tick, then `LivestockAnimalFSM.InitShared`'s
+/// `SetFsmActive`: defaultWorkQueue.
+fn join_queue(world: &mut World, e: Entity) {
+    if let Some(t) = crate::item_physics::net_position::animal_tick(world, e) {
+        world.entity_mut(e).insert((t, crate::item_physics::net_position::LateTick));
+    }
+    super::queue::activate(world, e, false);
 }
 
 /// The SHADOW's install; `Some(ids)` of the animals it drives when live.
 fn restore_all(world: &World) -> Option<Vec<u64>> {
-    let cfg = world.resource::<crate::config::ServerConfig>();
-    let (Some(path), Some(save)) = (cfg.ai.livestock.clone(), cfg.save.clone()) else { return None };
-    let dir = cfg.ai.livestock_shadow.clone();
-    if dir.is_none() && !cfg.ai.livestock_live {
-        return None;
-    }
-    let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
-        Err(e) => {
-            tracing::warn!("rsf.livestock {}: {e}", path.display());
-            return None;
-        }
-    };
-    let prefabs = prefab::load(&text);
-    let opened = world.get_resource::<crate::persist::clocks::LoadedAt>().map_or(0.0, |l| l.time);
-    let recs = records::read(&save, opened);
-    // TODO(exact): vanilla's one navmesh; ours' brains (`rsf.navmesh`) and the herd each load a copy
-    let native = cfg.ai.livestock_native.as_ref().or(cfg.ai.rustnative.as_ref());
-    let mut nav = match (native, cfg.ai.livestock_navmesh.as_ref().or(cfg.ai.navmesh.as_ref())) {
-        (Some(lib), Some(mesh)) => NavMesh::load(lib, mesh, 1).map_err(|e| tracing::warn!("rsf.livestock.navmesh: {e}")).ok(),
-        _ => None,
-    };
-    // pin: a waiting animal's recorded exit (vanilla's async navmesh build, as brain/restore.rs pins it)
-    let nav_ready = |id: u64| recs.entries.get(&id).and_then(|q| q.first()).map_or(f64::INFINITY, |e| f64::from(e.tt));
-    let mut ents: Vec<(u64, Entity)> = world.resource::<crate::entity::NetIndex>().0.iter().map(|(n, e)| (n.0, *e)).collect();
-    ents.sort_unstable();
-    let speeds = std::fs::read_to_string(cfg.truth.join(rsf_ai::motion_curves::FILE)).map_or_else(|_| HashMap::new(), |t| prefab::gait_speeds(&t));
-    let mut animals = Vec::new();
-    for (id, e) in ents {
-        let (Some(p), Some(start)) = (class_of(world, &prefabs, e), recs.start.get(&id)) else { continue };
-        let calls = recs.calls.get(&id).map_or(&[][..], Vec::as_slice);
-        let speeds = world.get::<Networkable>(e).and_then(|n| speeds.get(&n.prefab_id)).copied();
-        if let Some((fsm, ls)) = restore::build(world, e, p, speeds, start, calls, &mut nav, nav_ready(id)) {
-            let skips = recs.skips.get(&id).cloned().unwrap_or_default();
-            animals.push(Animal { fsm, ls, traced: 0, from: f64::from(start.at), skips });
-        }
-    }
-    let entry = save.parent().and_then(|d| d.file_name()).map_or("window".into(), |n| n.to_string_lossy().into_owned());
-    let mut trace = Trace::open(dir.as_deref(), &entry);
-    trace.vanilla(&recs);
-    tracing::info!("rsf.livestock.shadow: opened {opened}, {} marked, {} animals, navmesh {}", recs.start.len(), animals.len(), nav.is_some());
-    let layers = world.get_resource::<TerrainLayers>().cloned();
-    let ai = cfg.ai.livestock_ai.as_ref().or(cfg.ai.prefabs.as_ref()).and_then(|p| {
-        let text = std::fs::read_to_string(p).map_err(|e| tracing::warn!("rsf.livestock.ai {}: {e}", p.display())).ok()?;
-        let prefabs = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, Arc::new(p))).collect();
-        Some(Arc::new(super::Ai { prefabs, ..Default::default() }))
-    });
-    for a in &mut animals {
-        a.ls.ai = ai.clone();
-    }
-    let live = cfg.ai.livestock_live;
-    let ids = live.then(|| animals.iter().map(|a| a.ls.id).collect());
-    let grazed = if live { graze::start_cells(world) } else { Default::default() };
-    let tiles = cfg.ai.livestock_navtiles.as_deref().map_or_else(Default::default, |p| navtiles::Tiles::load(p, opened));
-    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed, tiles };
+    let (sh, ids) = open::open(world, false)?;
     SHADOW.with_borrow_mut(|s| *s = Some((world.id(), sh)));
     ids
 }
@@ -192,17 +155,13 @@ pub fn frame(world: &mut World) {
                 tracing::debug!(target: "rsf_server::npc", "livestock navtiles t{now:.3}: {n} tile changes landed");
             }
         }
-        if sh.live {
-            sh.trace.flush();
-            return;
-        }
         let mut animals = std::mem::take(&mut sh.animals);
         let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
         // TODO(exact): vanilla's brain grid moves as each animal does; this is the pass's start
         let grids = super::sight::Grids::of_read(world);
         for i in 0..animals.len() {
             let a = &mut animals[i];
-            if !a.started(now) {
+            if a.live || !a.started(now) {
                 continue;
             }
             a.ls.herd.clone_from(&mates);
@@ -213,8 +172,11 @@ pub fn frame(world: &mut World) {
             let calls = std::mem::take(&mut a.ls.sensed_calls);
             sensed_calls(world, sh, &mut animals, calls, now, None);
         }
+        // a live animal's queue reads the last pass (`ran_queue` moves it)
+        if !animals.iter().any(|a| a.live) {
+            sh.prev = now;
+        }
         sh.animals = animals;
-        sh.prev = now;
         sh.trace.flush();
     });
 }
@@ -226,10 +188,10 @@ pub fn frame(world: &mut World) {
 pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::Grids, e: Entity, now: f64) -> Option<bool> {
     SHADOW.with_borrow_mut(|s| {
         let (id, sh) = s.as_mut()?;
-        if *id != world.id() || !sh.live {
+        if *id != world.id() {
             return None;
         }
-        let i = sh.animals.iter().position(|a| a.ls.entity == e)?;
+        let i = sh.animals.iter().position(|a| a.ls.entity == e && a.live)?;
         let mut animals = std::mem::take(&mut sh.animals);
         let ran = animals[i].started(now).then(|| {
             // the herd as it stands at this turn: earlier turns this frame have moved
@@ -239,7 +201,8 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
             a.ls.herd = mates;
             a.ls.bodies = bodies;
             let queued = a.queued(sh.prev, now);
-            if let Some(w) = tick(world, sh, grids, a, now, dt, Some(ai)) {
+            let writes = fresh::with_world_rand(world, a, |world, a| tick(world, sh, grids, a, now, dt, Some(ai)));
+            if let Some(w) = writes {
                 live::apply(world, e, w);
             }
             let calls = std::mem::take(&mut a.ls.sensed_calls);
@@ -271,7 +234,7 @@ pub(super) fn ran_queue(world: &World, now: f64) {
     SHADOW.with_borrow_mut(|s| {
         if let Some((id, sh)) = s.as_mut()
             && *id == world.id()
-            && sh.live
+            && sh.animals.iter().any(|a| a.live)
         {
             sh.prev = now;
         }
@@ -281,9 +244,9 @@ pub(super) fn ran_queue(world: &World, now: f64) {
 /// `ai`: the senses' prefabs (the world's `Ai`, else the shadow's own).
 fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Animal, now: f64, dt: f32, ai: Option<&super::Ai>) -> Option<live::Writes> {
     let queued = a.queued(sh.prev, now);
-    let ls = &mut a.ls;
     // before the sense tick: its OnPlayerSensed reads the frame's clock, world and familiarity
-    lend(world, sh, ls, now, dt);
+    lend(world, sh, a, now, dt);
+    let ls = &mut a.ls;
     if let Some(ai) = ai {
         let pose = ls.h.parts.agent.as_ref().map_or(ls.h.pose, |g| (g.position, g.rotation));
         if queued {
@@ -316,7 +279,7 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
     // TODO(exact): livestock steps its clip here, not in PlayServerTick's invoke slot (montage.rs)
     ls.h.montage_tick();
     ls.h.montage_invokes.clear();
-    let marks = if sh.live { graze::tally(world, &mut sh.grazed, now, &mut ls.grazes) } else {
+    let marks = if a.live && !graze::pinned(world, sh.live) { graze::tally(world, &mut sh.grazed, now, &mut ls.grazes) } else {
         ls.grazes.clear();
         Vec::new()
     };
@@ -329,7 +292,7 @@ fn sensed_calls(world: &mut World, sh: &mut Shadow, animals: &mut [Animal], call
     for c in calls {
         let Some(a) = animals.iter_mut().find(|a| a.ls.id == c.mate() && a.started(now)) else { continue };
         let dt = a.ls.h.dt;
-        lend(world, sh, &mut a.ls, now, dt);
+        lend(world, sh, a, now, dt);
         let was = a.ls.h.parts.senses.target;
         defence::mate_call(world, ai.or(world.get_resource::<super::Ai>()).or(sh.ai.as_deref()), &mut a.ls, c);
         if a.ls.h.parts.senses.target != was {
@@ -342,7 +305,8 @@ fn sensed_calls(world: &mut World, sh: &mut Shadow, animals: &mut [Animal], call
 }
 
 /// `ls`'s host gets the frame: clock, pinned needs, the shared navmesh and layers, the world.
-fn lend(world: &World, sh: &mut Shadow, ls: &mut Ls, now: f64, dt: f32) {
+fn lend(world: &World, sh: &mut Shadow, a: &mut Animal, now: f64, dt: f32) {
+    let ls = &mut a.ls;
     ls.h.now = now;
     ls.h.dt = dt;
     ls.own.needs = restore::needs_of(world, ls.entity);
@@ -354,7 +318,7 @@ fn lend(world: &World, sh: &mut Shadow, ls: &mut Ls, now: f64, dt: f32) {
     ls.h.layers = sh.layers.take();
     ls.fam = crate::livestock::familiarity::current(world, ls.entity);
     ls.own.acquaintances = ls.fam.mirror();
-    if sh.live {
+    if a.live {
         // the needs queue's RefreshHusbandryClocks sets it on the world between ticks
         let leadable = crate::base::flags::has(world, ls.entity, rsf_ai::livestock::flags::LEADABLE as i32);
         ls.flags = if leadable { ls.flags | rsf_ai::livestock::flags::LEADABLE } else { ls.flags & !rsf_ai::livestock::flags::LEADABLE };
@@ -369,7 +333,7 @@ fn give_back(sh: &mut Shadow, a: &mut Animal, net: Option<rsf_ai::networking::In
     ls.end();
     sh.nav = ls.h.nav.take();
     sh.layers = ls.h.layers.take();
-    let writes = sh.live.then(|| live::take(ls, net, marks));
+    let writes = a.live.then(|| live::take(ls, net, marks));
     ls.h.sends.clear();
     ls.h.flags.clear();
     ls.flag_changes.clear();
@@ -395,7 +359,7 @@ fn with_animal(world: &World, e: Entity, f: impl FnOnce(&mut Fsm<Ls>, &mut Ls, &
         let mut animals = std::mem::take(&mut sh.animals);
         if let Some(a) = animals.iter_mut().find(|a| a.ls.entity == e && a.started(now)) {
             let dt = a.ls.h.dt;
-            lend(world, sh, &mut a.ls, now, dt);
+            lend(world, sh, a, now, dt);
             f(&mut a.fsm, &mut a.ls, &mut sh.trace, world.get_resource::<super::Ai>().or(sh.ai.as_deref()));
             // TODO(exact): live, the hook's writes (Hurt's additive send) are dropped: it holds `&World`
             give_back(sh, a, None, Vec::new(), now);
