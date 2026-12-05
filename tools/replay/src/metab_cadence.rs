@@ -3,14 +3,17 @@
 //! rsf_server::metabolism::pins). A tick sends in its own frame (`PlayerMetabolism.ServerUpdate` →
 //! `SendChanges`), 17 admissions (2.125 s) after the last; `SendChanges` also sends without one (dirty,
 //! full snapshot) and skips a tick that changed nothing, so only sends chained on that cadence count.
-//! Hold-out against the probe: research/metabpin-handover.md § (a).
+//! Hold-out against the probe: research/metabpin-handover.md § (a). Also which users vanilla had
+//! already sent their metabolism to before the window ([`sent_users`]).
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use capdiff::names::Names;
-use rsf_net::{Direction, Packet};
+use rsf_net::{Direction, NetReader, Packet};
+use rsf_proto::Limits;
+use rsf_proto::generated::protobuf::PlayerMetabolism;
 
-use crate::group::Group;
+use crate::group::{Group, Member};
 
 /// Seconds between a player's ticks: 17 admissions of 0.125 s (rsf_server::metabolism::update).
 const PERIOD: f64 = 2.125;
@@ -34,10 +37,8 @@ pub fn ticks(g: &Group, names: &Names, probed: &HashSet<String>) -> BTreeMap<Str
         let user = s.userid.to_string();
         let Some(own) = s.own_id.filter(|_| !probed.contains(&user)) else { continue };
         let mut sends: Vec<f64> = Vec::new();
-        for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-            let Some(Packet::RpcMessage(r)) = p.packet() else { continue };
-            let t = s.start + p.t - origin;
-            if r.entity == own && names.get(r.name_id) == "updatemetabolism" && sends.last().is_none_or(|&l| t - l >= SAME_FRAME) {
+        for (t, _) in owner_sends(m, own, names, origin) {
+            if sends.last().is_none_or(|&l| t - l >= SAME_FRAME) {
                 sends.push(t);
             }
         }
@@ -49,6 +50,32 @@ pub fn ticks(g: &Group, names: &Names, probed: &HashSet<String>) -> BTreeMap<Str
         v.sort_by(|a, b| a[0].total_cmp(&b[0]));
     }
     out
+}
+
+/// Users whose first `UpdateMetabolism` in the window is a delta (`changedMask` set): vanilla had sent
+/// their full snapshot before it (pins `metabolism_sent_users`, rsf_server::metabolism::pins::take_sent).
+pub fn sent_users(g: &Group, names: &Names) -> BTreeSet<String> {
+    let origin = g.origin();
+    let mut first: BTreeMap<String, (f64, bool)> = BTreeMap::new();
+    for m in &g.members {
+        let Some(own) = m.plan.session.own_id else { continue };
+        let Some((t, args)) = owner_sends(m, own, names, origin).find(|&(t, _)| t >= 0.0) else { continue };
+        let delta = NetReader::new(args).proto::<PlayerMetabolism>(Limits::rpc()).is_ok_and(|p| p.changed_mask != 0);
+        let user = m.plan.session.userid.to_string();
+        if first.get(&user).is_none_or(|f| t < f.0) {
+            first.insert(user, (t, delta));
+        }
+    }
+    first.into_iter().filter(|(_, (_, delta))| *delta).map(|(u, _)| u).collect()
+}
+
+/// A member's `UpdateMetabolism` sends to its own player `own`: (pins' clock, args), in order.
+fn owner_sends<'a>(m: &'a Member, own: u64, names: &'a Names, origin: f64) -> impl Iterator<Item = (f64, &'a [u8])> + 'a {
+    let s = &m.plan.session;
+    s.packets.iter().filter(|p| p.dir == Direction::ServerToClient).filter_map(move |p| match p.packet() {
+        Some(Packet::RpcMessage(r)) if r.entity == own && names.get(r.name_id) == "updatemetabolism" => Some((s.start + p.t - origin, r.args.as_slice())),
+        _ => None,
+    })
 }
 
 /// The sends on the tick cadence: chains of [`LINKS`] (each send's successor one cadence on, else two;

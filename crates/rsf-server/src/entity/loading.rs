@@ -83,6 +83,7 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
         crate::modifiers::reset_ticking(world, e);
         crate::teams::update::on_enter_game(world, e);
         crate::populate::rejoin::on_enter_game(world, e);
+        crate::metabolism::pins::take_sent(world, e);
         crate::notify::missions::player_requested_update(world, e);
         crate::combat::state::send_hostile_on_enter_game(world, e);
         let mut out = world.resource_mut::<Outbox>();
