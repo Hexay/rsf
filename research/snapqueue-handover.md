@@ -190,6 +190,27 @@
   - combat4-climate-s38 28158: subscriptions equal; vanilla's chicken switch ran 12 ms before conn
     8's GroupLeave, ours 1 ms after (animal invoke vs frame order).
 
+## Round 9n (fix-corpsemark: corpses, markers, combat-kill-s3)
+- `tools/dropcensus.py`: a dropped pin is missing only without a counterpart (uid, idmap, same prefab
+  within 1 m). Marker gaps were aside-id artifacts; player_corpse misses 23 → 13 on proof-cs.
+- Uid-shift corpses are downstream of combat-kill-s3's extra death (below).
+- Not done (main's call): the 2 unmatched cratemarker pins per entry (vanilla 23056/23646 cached at
+  (0,0,0)) vs ours' 2 aside cratemarkers; `warm_cache::match_aside` would need a pose-free match.
+- server_clearmapmarkers: vanilla destroys a player marker (destroy(other)) that ours doesn't, in
+  metab-lifestory-s3 (4.971 s) and vehicles-ramupdate (4.782 s, first divergence).
+- Kick reasons: vanilla's OnNetworkMessage flood gate and ClientReady's state-before-read; fixed on
+  fix-readyflood (conn/flood.rs).
+
+### Needs FrameGrid capture
+s7/s38 have ClockTap records; frames derive only between adjacent ones (`frames.rs`), so a better
+derivation may do instead of a recapture (fix-clocks owns that question).
+
+| Entry | Capture source | ClockTap | Divergence |
+|---|---|---|---|
+| alloweditems-crateuid-s7 | out/botfarm/hunt-9/s7 | yes (72021 clock recs) | turn invoke chain ~13 ms off (round 9m) |
+| combat4-climate-s38 | out/botfarm/hunt-6/s38 | yes (65961 clock recs) | chicken switch vs conn 8's leave (round 9m) |
+| combat-kill-s3 | out/botfarm/hunt-1/s3 | no | 3 ticks in 0.7 ms finalized in 3 frames: EV dt 0.0007 s, vy -30 → fall death at disconnect (44.46), +4 uid shift |
+
 ## Open (from research/net-handover.md)
 - Held children of a pinned NPC: above (round 9d).
 - Dropped pins (round 9i): timed snakes/barricades/sharks (ROOTS is boot-only), corpses, map
