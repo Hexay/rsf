@@ -50,6 +50,7 @@ pub(super) fn place_root(world: &mut World, p: &WorldPin) -> bool {
     let parent = parent.and_then(|id| world.resource::<NetIndex>().0.get(&id).copied());
     let e = crate::entity::snapshot_spawn::spawn(world, p.uid, p.prefab, msg, parent, true);
     crate::deep_sea_portals::adopt(world, e);
+    crate::vehicle::crane_params::server_init(world, e);
     if crate::spawn_group::pinned::posed(world, p.prefab) && !crate::spawn_group::members::adopt(world, e, p.prefab, p.pose().0) {
         tracing::warn!("pins: live {} joins no spawn group", p.uid);
     }

@@ -1,0 +1,47 @@
+note = "repro template siege: mortar deploy, mount, aim, ammo switch, reload, fire, dismount; tier-1 re-capture (ClockTap, frames, occl_seen) of mortar-r6"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-mortar-r6/s1"
+area = "siege"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "512e00c728bd7ae63a2f167dd3635c15296e89f912999ff3cda0c15ba3c9f913"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c73a820e1d5085df18c95f345b43ec8ce82ba56c3b3e9fa598d976e26d95ee69"
+"tap.jsonl" = "3df0844762930effc86026bc3fa8f5e8d49e5b64d4e4eaf87c7b4acd35720c63"
+"vanilla.log" = "0e29c8cf24c56520b17d6dd94a0d62e6117b257d6556d2bc3bd330d3e4c66c8b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "cb10dbcc4bc99d9693c5e139c9c3a6afded9dec0a99055aef5ef442fe341a976"
+"window.end.sav" = "741c5d9d4b1ac18729c50659eec3d54915fffb3555dd3531f9084bac9232524b"
+"window.navmesh" = "cce3df2833886a20f7a0630056ed4fdc52eeec5e033ce26451ccddd14348d416"
+"window.sav" = "958b730c3a991cc6436a08a82a8a8ee8f3eb248d176dd3eb69c2a48c0e4d84c3"
+
+[expect]
+max_differ = 12
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1476
+max_state_diffs = 51
+absent = []
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: SERVER_ReloadStart: attribute guard",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing destroy mortar_shell_basic @ building_planner.entity: -",
+    "rpc moveitem extra rpc client_setjustattacked @ -: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc server_reloadstart extra update @ mortar.entity: -",
+]

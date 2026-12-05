@@ -209,6 +209,10 @@ impl Env for WorldEnv<'_> {
         crate::vehicle::mountable_port::is_mounted(self.world, self.e)
     }
 
+    fn dismount_all_players(&mut self, _ent: u64) {
+        crate::vehicle::boat_load::dismount_all_players(self.world, self.e);
+    }
+
     /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else as it is.
     fn body_asleep(&mut self, _ent: u64) -> bool {
         super::dump::pinned_flags(self.world, self.e)

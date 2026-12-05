@@ -220,8 +220,8 @@ pub fn engine_toggle(env: &mut dyn Env, v: &mut Vehicle, wants_on: bool) {
 }
 
 /// port: MotorRowboat.VehicleFixedUpdate (RHIB's gas pedal easing first, then BaseBoat's input
-/// reset) — the steering drift without a driver, `SetFlags`, the fuel burn while on. Transfer
-/// protection and the flipped boat's `DismountAllPlayers` are not ported.
+/// reset, the flipped boat's `DismountAllPlayers`) — the steering drift without a driver, `SetFlags`,
+/// the fuel burn while on. Transfer protection is not ported.
 /// port: RHIB.VehicleFixedUpdate()
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     if v.boat.tug {
@@ -247,6 +247,10 @@ pub fn rowboat_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         // BaseVehicle.VehicleFixedUpdate's own scope
         if let Some(s) = env.stationary(v.id) {
             apply(env, v, &[(RESERVED7, s)]);
+        }
+        // BaseBoat.VehicleFixedUpdate's tail (correction forces and thrust are the engine's)
+        if env.any_mounted(v.id) && is_flipped(env, v.id) {
+            env.dismount_all_players(v.id);
         }
         let since = env.time() - v.boat.last_had_driver;
         if since > 15.0 {
