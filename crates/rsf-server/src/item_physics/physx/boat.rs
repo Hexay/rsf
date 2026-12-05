@@ -98,7 +98,7 @@ pub(super) fn carried(world: &World, boats: &EntityHashSet, e: Entity) -> bool {
     false
 }
 
-/// port: BaseEntity.NetworkPositionTick — each boat body's fixed-time tick, before the step
+/// Each boat body's fixed-time position tick (`net_position::fixed_step`), before the step
 /// (`FixedUpdate` runs before the simulation).
 pub(super) fn position_ticks(world: &mut World) {
     let mut boats: Vec<(u64, Entity)> = bodies(world).into_iter().filter_map(|e| Some((world.get::<Networkable>(e)?.id.0, e))).collect();
