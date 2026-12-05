@@ -219,3 +219,32 @@ Details: docs/archive/physx/physx-stage14.md.
 - Monument entities can be added twice: once as a placement part, once as an entity.
 - Vehicles are not bodies. Entity colliders under a kinematic Rigidbody are statics here.
 - A degenerate convex part fails to cook and is left out. Build 26139947's scrap heli has one.
+- A resting item can lose its terrain contact on waking and fall through. Details: § Open: sack through terrain.
+- itemact-throw-s31, physx mode: state≠ 224 against the ratchet's 223. Against default mode, the
+  end save pairs one entity fewer (10 missing, 1 extra): an overgrazedarea (vanilla 38513) that
+  default mode pairs goes unpaired, and the item_drop contents UID group goes away. Both modes drop
+  38513's pin identically ("no population, spawn group or live root"), so the pairing differs at
+  the end save. Pin drops at uids 38263/38265/38295/38356/38367 also flip between "uid taken" and
+  "no population". Physx mode spawns or kills something that shifts uid allocation. Not traced.
+
+## Open: sack through terrain (rotport-canrotate-s36, 2026-12-05)
+
+This accounts for the entry's physx-mode differ 33 against the ratchet's 30. The 3 extra differs
+are the destroy of one burlap sack (generic_world, ours uid 41464, vanilla 41463) that vanilla
+never destroys. Master does the same (c. a3d4b5bbd), so it is not from creation order.
+
+- The sack lands at about 26 s and sleeps at y 4.146, near (705.53, −678.35). Vanilla's sleeps at
+  y 4.15 and stays there for the window.
+- While it rests, contact reports (`RSF_PX_CONTACTS=1`) show it touching the terrain (static 0):
+  about 6 points at separation −0.009 to +0.011 m. It also has a near pair with a module static
+  at about 0.018 m.
+- At step 1853.6581 (ours 31.1 s), still asleep and unmoved, the terrain pair reports touch lost
+  with no points. The next step the body is awake with v = (0, −0.609, 0), which is gravity less
+  drag 0.1: no contact at all. It passes y −100 and the kill-below-world destroys it at 36.1 s.
+- Ruled out by probe runs, each logging with a backtrace: none of our code calls a mover on the
+  body (`moves.rs`: pose, velocity, force, wake, sleep, kinematic). No static is posed (terrain
+  or within 3 m) and no static near it is removed. Nearby, no dynamic is removed or posed except
+  sack 41478, which is added at 1853.41 and touches 41464 only at 1853.97, after the fall began.
+  The buoyancy wake covers bags and corpses only.
+- So PhysX itself wakes the body and drops the terrain pair. Next: a PhysX-side repro (the sack's
+  shape resting on the heightfield cell at that point, woken), outside the replay.
