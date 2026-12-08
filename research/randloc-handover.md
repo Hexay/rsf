@@ -9,6 +9,8 @@
   tools/ab-bytes.sh's `randlog.jsonl@`/at_file drop "at" too (a stale ab-cache @ hash just replays A).
   What randlog writes is unchanged: `replay randdiff` still shows "at". Draw order, values, `site`, `gen`, `tag` count.
 
+Checked: tools/wave-tools-test.sh's new hashes/bin-archive/bin-prune cases pass; ab-needed: skip (tooling).
+
 ## Ratchet-sha archives
 - replay-at already walks a ratchet sha to its parent's archive (inputs identical); the 3 replay-at builds of ratchet
   shas in 7 days (rf-bisect2 reflog: 51f4324c4, 67e09e84d, 1032f10c6) had no parent archive then. Cause: bin-prune
