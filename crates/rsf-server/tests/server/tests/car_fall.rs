@@ -2,7 +2,7 @@
 //! history (`lv`/`av`/`damp`/`fdt`, data/scenarios/car-fall.txt) stepped with `Body::integrate` from the first dump's
 //! body2World (the px hook's latest `b2w` that gives its gpose), velocities and actor pose against the next dump's,
 //! until the first miss (contact). Report only: `RSF_CAR_HIST=<carshapes.txt> cargo test --profile sim -p rsf-server
-//! --test car_fall -- --ignored --nocapture`.
+//! --test server car_fall_oracle -- --ignored --nocapture`.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::BTreeMap;
