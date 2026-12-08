@@ -5,7 +5,7 @@
 Question: can the vanilla server's Mono load a Rust cdylib from a Harmony mod, at what per-call cost,
 and do panic containment and shadow-copy hot reload work in-process?
 
-Run: `task spike` (`tools/spike-run.ps1`). Code: `bridge/src/InteropSpike.cs`, `crates/rsf-host/src/spike.rs`.
+Ran (runner and task deleted; git history): `task spike` (`tools/spike-run.ps1`). Code: `bridge/src/InteropSpike.cs`, `crates/rsf-host/src/spike.rs`.
 
 ## Result — 2026-10-17, build 25675327, Windows 11, one run
 

@@ -5,8 +5,9 @@
 //! Rule (vanilla's RigidSim IDs over 40 map placements, out/car-sim/census/order): post-order,
 //! children before their parent in `m_Children` order, then `m_Component` order; an
 //! `EnvironmentVolume`'s trigger (`UpdateTrigger`'s collider, made or reused) comes after the
-//! whole placement, in the same order among themselves. TODO(exact): other late colliders (biome
-//! variants' solids, `Trigger` scripts) need truth ranks, which this sidecar takes unchanged.
+//! whole placement, in the same order among themselves. A woken `BiomeVisuals` variant's solids
+//! follow everything (`biome_visuals`). TODO(exact): other late colliders (`Trigger` scripts) need
+//! truth ranks, which this sidecar takes unchanged.
 
 use std::collections::HashMap;
 use std::io;

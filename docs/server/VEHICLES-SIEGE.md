@@ -64,7 +64,7 @@ Known divergences:
   Terrain hits are 1–8 ulps off. The mortar's two tube capsules (layers 13 and 0, a few
   ulps apart in the prefab) often tie exactly; vanilla takes the layer-0 one once the gun has
   turned, the layer-13 one before (rsf-physics `world/dynamic.rs` `part_wins_tie`). See
-  docs/physics/PHYSICS.md § Sphere sweeps.
+  docs/physics/ORACLE.md § Sphere sweeps.
 - `TryRotate`'s `rotation = q` stores `q` unwound by each ancestor's inverse, root first
   (`transform::local_for_world`); inverting the composed parent rotation was an ulp off on every
   mortar pitch write.

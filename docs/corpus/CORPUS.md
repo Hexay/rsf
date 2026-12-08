@@ -4,8 +4,8 @@ Manual sessions with a real `RustClient.exe`, recorded both directions. Captures
 `out/corpus/<date>-<server>-<what>/` (gitignored: real traffic) — `tap.jsonl` (+ `server.log`); this
 index is the tracked record of what each one contains. Never overwrite a session folder; add a row.
 
-Record a vanilla session: `tools/tap-run.ps1 -Seed 12345 -Size 1000 -Save out/m2/proceduralmap.1000.12345.289.sav
--Out out/corpus/<name> -CaptureSeconds 3000 -TimeoutSeconds 3600 -StopFile out/corpus/stop.flag`, join
+Record a vanilla session: `SEED=12345 SIZE=1000 SAVE=out/m2/proceduralmap.1000.12345.289.sav
+OUT=out/corpus/<name> CAPTURE_SECONDS=3000 TIMEOUT=3600 STOP_FILE=out/corpus/stop.flag tools/tap-run.sh`, join
 `127.0.0.1:28945`, then create the stop file. Ours: `rsf-server +rsf.map out/m2/…map +rsf.save out/m2/…sav
 +server.ip 127.0.0.1 +server.port 28015 +rsf.capture out/corpus/<name>/tap.jsonl`, join `127.0.0.1:28015`.
 
@@ -39,8 +39,7 @@ capdiff reference), `out/capdiff/realclient.jsonl` (real client on rsf-server, M
 
 The corpus parts are Windows/corpus only, not runnable on the Linux devbox until copied.
 
-`task gate` skips a corpus replay whose files are absent; on a box with only 26139947 data it
-runs tests, clippy and `task regress`. For all four, copy into `out/` (whole directories):
+`task replay` / `task replay:new` need these sessions; copy into `out/` (whole directories):
 - `out/corpus/2026-10-24-vanilla-build-realclient-1/`, `…-2/` (b1, b2)
 - `out/corpus/2026-10-27-vanilla-m5-realclient-1/` (m5: tap.jsonl + server.log)
 - `out/corpus/2026-10-19-vanilla-gather-realclient/` (gather) and 25675327's data:

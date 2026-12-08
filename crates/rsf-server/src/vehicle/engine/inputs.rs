@@ -21,6 +21,7 @@ pub fn driving_inputs(world: &mut World, e: Entity) -> Option<([f32; 3], bool)> 
         Kind::Train | Kind::Horse => ([0.0; 3], false),
         Kind::Dpv => ([rsf_vehicle::dpv::throttle_input(&v), 0.0, v.sub.rudder], false),
         Kind::Ram => ([rsf_vehicle::ram::throttle_input(&v), v.ride.brake, v.ride.steer], false),
+        Kind::Crane => ([v.crane.throttle_input, v.crane.brake_input, v.crane.steer_input], v.crane.handbrake_on),
         _ => ([rsf_vehicle::ride::throttle_input(&v), v.ride.brake, v.ride.steer], false),
     })
 }

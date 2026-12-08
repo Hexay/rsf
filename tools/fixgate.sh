@@ -4,10 +4,11 @@
 # usage: [FULL=1] tools/fixgate.sh [--no-regress] [--no-clippy] [regress-run args…]   (run inside the checkout to gate)
 # One line per stage: `<stage> ok|FAIL <exit> <s>s`; logs in out/gate/<checkout>-<stamp>/. Exit 0 = all green.
 # Without regress args only the entries `porttags select` picks for the diff against origin/master
-# run (docs/net/replay/REGRESS.md § Selective gate); FULL=1 (merge-verify) runs all and is the only stamped gate.
+# run (docs/net/replay/REGRESS.md § Selective gate); FULL=1 runs all and is the only stamped gate.
 # REGRESS_J (default 7: p90 replay PSS 1.1 GB, research/speed/agent-time.md § Replay memory) = `regress run -j`. PKGS overrides the tested packages.
 set -uo pipefail
 if [ "${1:-}" = --cargo ]; then
+  # clippy: 0 none, 1 clippy (prepush), 2 + the physx,steam pass (wave; it never caught a bug in prepush, 2026-11-24..12-08)
   log=$2; clippy=$3
   pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm -p rsf-io}
   bdir=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
@@ -51,13 +52,13 @@ if [ "${1:-}" = --cargo ]; then
   # shellcheck disable=SC2086
   run test rcargo test -q -j 4 --profile sim --no-default-features $pk
   # shellcheck disable=SC2086
-  [ "$clippy" = 1 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
+  [ "$clippy" != 0 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
   # the opt-in features (physx broke unnoticed once; steam): lint them too, when rsf-server is in the set
-  [ "$clippy" = 1 ] && [[ " $pk " == *" -p rsf-server "* ]] && run clippy-features rcargo clippy -q -j 4 --profile sim -p rsf-server --features physx,steam --all-targets -- -D warnings
+  [ "$clippy" = 2 ] && [[ " $pk " == *" -p rsf-server "* ]] && run clippy-features rcargo clippy -q -j 4 --profile sim -p rsf-server --features physx,steam --all-targets -- -D warnings
   exit 0
 fi
 
-regress=1 clippy=1
+regress=1 clippy=2
 while [ $# -gt 0 ]; do
   case $1 in
     --no-regress) regress=; shift ;;
@@ -74,7 +75,7 @@ echo "gate $(git rev-parse --short HEAD)$dirty → $log"
 # A full green gate of a clean tree stamps (tree, out/ inputs); the same pair again is skipped
 # (replays are deterministic). FORCE=1 re-runs.
 stamp=
-if [ -z "$dirty" ] && [ -n "$regress" ] && [ "$clippy" = 1 ] && [ $# = 0 ] && [ -z "${PKGS:-}" ]; then
+if [ -z "$dirty" ] && [ -n "$regress" ] && [ "$clippy" = 2 ] && [ $# = 0 ] && [ -z "${PKGS:-}" ]; then
   stamp=out/gate/stamps/$(git rev-parse HEAD^{tree})-$(find out/truth/26139947 out/physics/26139947 out/building/26139947 \
     out/combat/26139947 out/climate/26139947 out/occlusion/26139947 out/regress -type f ! -path '*/last-*' \
     ! -path '*/cache/*' ! -name 'coverage.json*' ! -name '*-shm' ! -name '*.lock' ! -name '*.got' -printf '%p %s %T@\n' 2>/dev/null | sort | sha1sum | cut -c1-16)

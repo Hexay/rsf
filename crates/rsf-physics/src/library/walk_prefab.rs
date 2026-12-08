@@ -16,7 +16,6 @@ use super::components::{
     CLASS_MONOBEHAVIOUR, CLASS_RECT_TRANSFORM, CLASS_SPHERE_COLLIDER, CLASS_TRANSFORM, primitive,
     trs,
 };
-use super::biome_visuals::SwitchWalk;
 use super::walk::{BiomeWalk, RawKind, RawPart, Site, Skipped, Sources};
 use crate::layers::layer::PREVENT_BUILDING;
 
@@ -51,7 +50,7 @@ impl Sources<'_> {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
         let mut destroyers = Vec::new();
-        let mut switches = SwitchWalk::default();
+        let mut switches = self.biome_switches(root);
         let mut stack = vec![Node { id: root.path_id(), chain: Vec::new(), depth: 0, inherited: Vec::new(), entity: 0, door: 0, names: Vec::new(), sib: Vec::new(), biome: None }];
         let mut seen = HashSet::new();
         let mut door_roots: Option<(HashSet<i64>, HashSet<i64>)> = None;
@@ -129,7 +128,6 @@ impl Sources<'_> {
                         tag = tag.or_else(|| monument_tag(&v));
                         kinds.extend(destroy_kind(&v, || self.script(go_site, &v)));
                         is_entity |= behaviours::is_entity(&v);
-                        switches.note(&v, &own_chain);
                         if depth == 0 && door_roots.is_none() {
                             door_roots = super::door_groups::door_roots(&v);
                         }
@@ -248,7 +246,8 @@ impl Sources<'_> {
         out.retain(|(comp, _)| !removed.contains(comp));
         skipped.realmed += before - out.len();
         let asleep = |p: &RawPart| p.biome.is_some_and(|(s, v)| !switches.switches[usize::from(s)].variants[usize::from(v)].active);
-        let (variant_parts, parts): (Vec<RawPart>, Vec<RawPart>) = out.into_iter().map(|(_, part)| part).partition(asleep);
+        let (mut variant_parts, parts): (Vec<RawPart>, Vec<RawPart>) = out.into_iter().map(|(_, part)| part).partition(asleep);
+        variant_parts.sort_by(|a, b| a.order.cmp(&b.order));
         (parts, destroyers, BiomeWalk { switches: switches.switches, variant_parts })
     }
 

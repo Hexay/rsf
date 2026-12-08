@@ -70,6 +70,7 @@ pub mod train_port;
 pub mod complete_train_port;
 pub mod complete_train;
 pub mod crane;
+pub mod crane_input;
 pub mod crane_port;
 pub mod magnet_port;
 pub mod pid;
@@ -131,6 +132,8 @@ pub enum Kind {
     Horse,
     /// `BatteringRam` (`ram`).
     Ram,
+    /// `MagnetCrane` (`crane_port`).
+    Crane,
 }
 
 impl Kind {
@@ -159,6 +162,7 @@ pub struct Vehicle {
     pub terrain: terrain::Terrain,
     pub kayak: kayak::Kayak,
     pub horse: horse::Horse,
+    pub crane: crane_port::Crane,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.
@@ -170,6 +174,7 @@ pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
         Kind::Dpv => dpv::meets_engine_requirements(env, v),
         Kind::Train => train::meets_engine_requirements(env, v),
         Kind::Ram => ram::meets_engine_requirements(env, v),
+        Kind::Crane => crane_input::meets_engine_requirements(env, v),
         _ => ride::meets_engine_requirements(env, v),
     }
 }
@@ -181,7 +186,8 @@ pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
         Kind::Heli => heli::on_engine_start_failed(env, v),
         Kind::Submarine => sub::on_engine_start_failed(env, v),
         Kind::Dpv => dpv::on_engine_start_failed(env, v),
-        Kind::Train => {}
+        // MagnetCrane.OnEngineStartFailed is empty.
+        Kind::Train | Kind::Crane => {}
         Kind::Ram => ram::on_engine_start_failed(env, v),
         _ => ride::on_engine_start_failed(env, v),
     }
@@ -223,6 +229,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::In
         Kind::Dpv => dpv::player_server_input(env, v, input, player),
         Kind::Train => train::player_server_input(env, v, input, player),
         Kind::Ram => ram::player_server_input(env, v, input, player),
+        Kind::Crane => crane_input::player_server_input(env, v, input, player),
         _ => ride::player_server_input(env, v, input, player),
     }
 }

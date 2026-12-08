@@ -52,7 +52,12 @@
 
 ## Open (boat, TODO(exact) in physx/boat.rs)
 - Vanilla's RHIB tumbles ~4.8 s after spawn (rises 1.2 m, yaws 50°); ours settles in ~0.6 s, 0.87 m off in x.
-  Likely its children's colliders (drybox, fuel storage, seats) joining its body, absent here.
+  Not its children: fix-boatkids adds them (direct children's library colliders), but only the drybox
+  has one (fuel storage none; the seats' MeshColliders aren't in the library), rest 0.930→0.931 m.
+  Likely cause: it spawned on the bots (ours: several forced to (642, 8.1, -588), inside its hull);
+  vanilla's player capsules push it, our PhysX scene has no player actors. Needs players as kinematic
+  actors (BasePlayer's capsule, layer 17): queued (main) after the ragdoll port, before waterball/flare;
+  physx only, capsule pose from our player transform each step, vanilla's matrix; tell fix-car-sim first.
 - Queue (main): boat child colliders → BasePlayer.Ragdoll / player_temp_ragdoll (RidableHorse.RagdollAllRiders:
   temp ragdoll, EnsureDismounted, AttemptMount, Ragdolling flag, SendNetworkUpdateImmediate; 6 entries:
   ids3-spoil, mount-dpvshallow, parent-balloon, social2-demolish-s30, vehicles4-helispawn-s27,

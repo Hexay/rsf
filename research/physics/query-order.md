@@ -2,7 +2,7 @@
 
 Goal: our overlap/ray results in vanilla PhysX order. Causes: crude Vis.Entities order
 (data/vectors/server/hurt-crude/known.txt), worlditem-spoil NoClip oversend (research/recapture-handover.md § Open).
-Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § Pruner order.
+Static pruner background: research/physx-pruner.md, docs/physics/NATIVE-ORACLE.md § Pruner order.
 
 ## Native facts (UnityPlayer.so 26139947)
 
@@ -197,7 +197,7 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
 
 ## Step 4 (push 239ca7d6d on 90e3ab245): dynamic pruner wired
 
-- Shape: docs/physics/PHYSICS.md § Pruner order, "Dynamic pruner" bullet. Membership:
+- Shape: docs/physics/NATIVE-ORACLE.md § Pruner order, "Dynamic pruner" bullet. Membership:
   `entity::collider_bodies::in_dynamic_pruner`. In-place moves: `move_in_place`. Ordered owners:
   `PhysicsWorld::overlap_owners_ordered`. Unit test `world::dynamic::bodies::tests` replays
   adds/moves/removes/steps against a reference `AabbPruner`.
@@ -258,7 +258,7 @@ Static pruner background: research/physx-pruner.md, docs/physics/PHYSICS.md § P
   test `casts_meet_bodies_in_the_pruners_ray_order` (raycast_all order = reference `cast` order).
   A/B (`<scratchpad>/physorder/ab.sh`, out/physorder/cast-ab*, A = 98fd12833): control 0 DIFF, A/B 0 DIFF
   in all 228 entries, coverage included. Open: nearest-hit keeps strict `<` + the fitted part-tie rule
-  (PHYSICS.md § Exact ties), while PhysX's MultiQueryCallback takes `<=` (NpSceneQueries.cpp:549: the later
+  (docs/physics/ORACLE.md § Exact ties), while PhysX's MultiQueryCallback takes `<=` (NpSceneQueries.cpp:549: the later
   visit wins an exact tie); with the walk order ported, that rule may now be replaceable. Untested.
 - f3cfdc08a: `StaticTree` = `B2Tree::from_nodes` (dump's allocated nodes; the rest on the free list in index
   order, TODO(exact)) + per-node `Leaf`. Each `DynamicSet` holds a copy (`dynamic/statics.rs`); a non-body
