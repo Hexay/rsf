@@ -57,6 +57,12 @@ Index: VEHICLES.md.
   `entity::cast_noclip`), and its velocity feeds `GetSpeed`. Its `PhysicsEffects` `PhysImpact`
   signals (a boat bumping the shore, a heli landing) are sent at vanilla's times (`impacts` →
   `item_physics::effects::PinnedImpacts`): no collision of ours stands for them.
+- Temp ragdolls (`ragdoll.rs`, tools/replay `ragdoll_tracks.rs`): `BasePlayer.Ragdoll` (from
+  `RidableHorse.AdminKill`'s `RagdollAllRiders`) spawns `player_temp_ragdoll` at its track's recorded
+  spawn pose (`spawn_rot`; vanilla's root-bone offset), mounts the player, `Ragdolling`. Its
+  server-side `Ragdoll` sim is not ported: the track's `joints` are vanilla's packed joint states
+  (each `RPCSyncJoints` resent at its time, a snapshot's the `ragdoll` its saves carry), `ends` its
+  `EntityDestroy` (`StopRagdolling`); unpinned, the 10 s invoke stops it.
 - `mounts`: per userid, each `basePlayer.mounted` change vanilla made (time, position, seat prefab,
   `dies`: the player dead within 0.25 s — a destroyed seat's invalid dismount point, which ours
   answers with `ForcePositionTo` in place + `Hurt(1000, Suicide)`): the `HasValidDismountPosition`

@@ -28,7 +28,8 @@ Parts:
 
 ## Cargo ship
 
-`events/cargo/`. Data = truth `cargo.json` (tools/truth `CargoDump.cs`): `OceanPatrolFar`, each
+`events/cargo/`. Data = truth `cargo.<size>.<seed>.json`, per world (tools/truth `CargoDump.cs`,
+`RSF_TRUTH_ONLY=cargo` with the world's `SEED`/`SIZE`; a real dump missing it panics): `OceanPatrolFar`, each
 harbor's approach node and path nodes (`maxVelocityOnApproach`), the FerryAvoid triggers, crate
 spawn chains, the hull's water line, layouts and crate prefabs. The first ServerInit recomputes the
 approach nodes over the physics scene (`CalculateHarborApproachNodes`; a mismatch with the dump
@@ -46,7 +47,7 @@ warns; checked in `a_saved_cargo_ship_restores`).
   the slot's stored world pose and parented keeping it; the horn (`PlayHorn`, repeating 8 s).
 - Invokes go on lockstep's `InvokeHandler` when there is one (LateUpdate order: a 0 s invoke queued
   by a running one waits a frame), else `entity::invoke` (`cargo/timers.rs`).
-- Scientists: the chosen layout's `NPCSpawner`s (cargo.json `spawnGroups`, 13 in layout 0, 15 in
+- Scientists: the chosen layout's `NPCSpawner`s (cargo `spawnGroups`, 13 in layout 0, 15 in
   layout 1) wake with the layout draw as anchored groups (`spawn_group::anchored`: `LocalClock.Add`,
   `SpawnInitial` at 1 s, run in reverse dump order as vanilla's net ids show). Points sit on their
   `$chain` under the ship's pose at spawn time; `DropToGround` hits the hull, the ship's library
