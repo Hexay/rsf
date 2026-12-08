@@ -1,6 +1,6 @@
 //! Weapons shown on the body while holstered: HeldEntity's visibility states and
 //! `PlayerInventory.UpdatedVisibleHolsteredItems` (`server.showHolsteredItems` true, vanilla's
-//! default). Shields and backpacks are not ported: no item here is ever `IsShield`.
+//! default). Backpack contents are not ported.
 
 use bevy_ecs::prelude::*;
 use rsf_deploy::racks::held;
@@ -28,6 +28,9 @@ pub enum Vis {
 
 /// `OnItemAddedOrRemoved`'s `Invoke(UpdatedVisibleHolsteredItems, 0.1f)`.
 const UPDATE_DELAY: f32 = 0.1;
+
+/// `containerWear`'s index in `PlayerInventory::containers`: a shield is shown only from there.
+const WEAR: usize = 2;
 
 /// port: HeldEntity.UpdateVisiblity_Invis — `SetParent(GetOwnerPlayer(), handBone)`,
 /// limitNetworking, Disabled. A dead owner is no `GetOwnerPlayer`: the entity is unparented first,
@@ -120,7 +123,7 @@ pub(crate) fn held_hostile_score(world: &World, player: Entity) -> f32 {
 
 /// port: PlayerInventory.UpdatedVisibleHolsteredItems — every holdable item's held entity that
 /// is a `HeldEntity` (a weapon mod's is not: it would shift the unstable sort) (main, belt, wear
-/// in `itemList` order), most hostile first (`List.Sort`, unstable); per
+/// in `itemList` order; a shield only from wear), most hostile first (`List.Sort`, unstable); per
 /// holster slot the first one not deployed is shown, the rest hidden.
 #[crate::probe::hit]
 pub fn updated_visible_holstered_items(world: &mut World, player: Entity) {
@@ -134,10 +137,12 @@ pub fn updated_visible_holstered_items(world: &mut World, player: Entity) {
         .containers
         .0
         .iter()
-        .flat_map(|c| &c.items)
-        .filter(|i| i.held_entity != 0 && defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
-        .filter_map(|i| index.get(&NetId(i.held_entity)).copied())
-        .filter(|&e| world.get::<Held>(e).is_some() && super::held::is_held_entity(world, e))
+        .enumerate()
+        .flat_map(|(ci, c)| c.items.iter().map(move |i| (ci, i)))
+        .filter(|(_, i)| i.held_entity != 0 && defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
+        .filter_map(|(ci, i)| Some((ci, index.get(&NetId(i.held_entity)).copied()?)))
+        .filter(|&(ci, e)| world.get::<Held>(e).is_some() && super::held::is_held_entity(world, e) && (ci == WEAR || !super::held_port::is_shield(world, e)))
+        .map(|(_, e)| e)
         .map(|e| {
             let score = world
                 .get::<Networkable>(e)

@@ -26,11 +26,11 @@ console = false
 "window.sav" = "8de818ec0ff8b859b9df567b3e9b882a23732b699263ea6f877af54858cc991b"
 
 [expect]
-max_differ = 80
+max_differ = 78
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 374
-max_state_diffs = 384
+max_state_diffs = 387
 absent = [
     "ConsoleCommand missing console chat.add @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -44,6 +44,9 @@ absent = [
     "ConsoleCommand missing spawn survey_crater @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing spawn survey_crater @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc requestserveremoji missing spawn survey_crater @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc dodemolish extra destroy woodenshield.entity @ spraylinedecal: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -52,8 +55,6 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing destroy bear @ -: -",
     "ConsoleCommand missing destroy mace.baseballbat @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -68,13 +69,13 @@ causes = [
     "ConsoleCommand missing spawn cowbell.weapon @ -: -",
     "ConsoleCommand missing spawn tool_camera @ -: -",
     "ConsoleCommand missing spawn woodbox_deployed @ -: -",
+    "ConsoleCommand missing spawn woodenshield.entity @ -: -",
     "rpc broadcastsignalfromclient missing console echo @ submarineduo.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc clproject missing destroy tool_camera @ pistol_revolver.entity: -",
     "rpc clproject missing rpc client_bodyvelocity @ pistol_revolver.entity: -",
     "rpc clproject missing rpc client_bodyvelocity @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc clproject missing rpc signalfromserverex @ pistol_revolver.entity: -",
-    "rpc dodemolish extra destroy woodenshield.entity @ spraylinedecal: -",
     "rpc dodrop missing rpc client_bodyvelocity @ flare.weapon: -",
     "rpc doimmediatedemolish missing rpc client_bodyvelocity @ electric.seismicsensor.deployed: -",
     "rpc doplace missing console chat.add @ building_planner.entity: -",
@@ -124,3 +125,4 @@ causes = [
     "rpc trylock missing rpc client_stopnote @ lock.code: InstrumentTool.Server_StopNote: IsActiveItem",
     "rpc updatespectatepositionfromdebugcamera missing rpc client_bodyvelocity @ -: -",
 ]
+accepted = ["differ 78, state≠ 387 (was 80, 384); woodenshield 34567 flags/bone: vanilla's pickup equips it to invWear@7 (GetIdealPickupContainer equipOnPickup, unported, item/give.rs TODO) and holsters it; ours puts it in invBelt@5 (A too), where the IsShield filter hides it, so master matched only by lacking the filter; owner fix-queue [fix-shieldvis] — let through: state≠ 387>384"]

@@ -27,7 +27,7 @@ console = false
 [expect]
 max_differ = 42
 max_unmapped = 3
-max_kicked = 2
+max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 136
 absent = []
