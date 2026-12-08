@@ -111,7 +111,7 @@ tick; a syringe revives a crawling player (+15, pending 20); a downed player can
 
 ## Capture wishlist (real client)
 
-On local vanilla 26139947 (`tools/tap-run.ps1`), a non-admin real client (god mode off — the
+On local vanilla 26139947 (`tools/tap-run.sh`), a non-admin real client (god mode off — the
 2026-10-24-2 moderator session had no calorie burn):
 
 1. Standing still ≥ 60 s in daylight in a temperate biome, then at night or in snow: the

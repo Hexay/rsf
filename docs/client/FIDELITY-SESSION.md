@@ -28,7 +28,7 @@ rendering convar with its rsf-game equivalent (`--fov`, `--lod-bias`, fixed beha
 
 Do not change anything in the client between scenes. Rust and our server run on this machine
 only (loopback); the server needs no EAC (`docs/server/REAL-CLIENT-JOIN.md`). For a RenderDoc
-session use `tools/fidelity/rdc/vanilla-session.sh` instead (FIDELITY.md § RenderDoc path).
+session use `tools/fidelity/rdc/vanilla-session.sh` instead (FIDELITY-RENDERDOC.md § RenderDoc path).
 
 1. **Checklist** (once per session):
    `task fidelity -- settings data/fidelity/tier1.toml --out out/fidelity/checklist-tier1.md`.

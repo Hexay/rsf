@@ -8,44 +8,39 @@ task regress:pin -- <run-dir> <name> [--map F] [--colliders F] [--note T] [--fro
 task regress -- [name…] [--update | --accept REASON] [-j N] [--keep N]   # = replay regress run; -j 4 default (outside locked.sh gate: one filtered slot, -j 1)
 ```
 Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get worse.
-`pin` copies tap.jsonl, window.sav, rand.jsonl, probe.jsonl and the world's `.map` (default
-`<run-dir>/../vanilla*/*.map`) into `out/regress/<name>/` (reflinks on btrfs), replays it once
-and writes `data/regress/<name>.toml`: the replay flags botfarm used (marks `start-<n>`/`end-<n>`,
-the members as moderators), a blake3 per file, and `[expect]` = today's numbers. `run` replays
-every entry in parallel (output `out/regress/<name>/last-<worktree>-<pid>/`, log `.log` beside it, per checkout and process since `out/` is shared; the verdict line
-ends with it; "the newest run" is always your checkout's: `out/regress/<name>/mine` in firstdiv/statediff/randdiff/joins paths, `firstdiv|statediff out/regress/<name>`,
-`replay regress mine <name>`, none of yours = an error; older `last-<pid>` dirs work passed explicitly; each run ends by pruning every
-entry to its newest 3 runs plus those of live pids and leased runs: `--keep N`, `RSF_REGRESS_KEEP`, or
-`regress prune [--keep N]` alone; a script that reads or copies run dirs after its run exits sets
-`RSF_REGRESS_LEASE=$$`, so each dir gets a `.lease` that holds while that pid lives, ≤ 24 h, as
-ab-bytes.sh, det-twice.sh and regress-keep.sh do: `regress/lease.rs`) and prints one line
-each: `PASS`, `FAIL` (a ceiling exceeded, or an `absent` cause back), `MISSING` (a pinned file
-gone or changed: re-pin, never skipped), `ERROR`; exit 0 only when all pass. Ratchet: `max_differ`,
-`max_unmapped`, `max_kicked`, `max_unequal_probes` only go down (`--update` lowers them to the
-current numbers); `causes` is the list at the last pin/update, and a cause gone by the next
-`--update` (or gone between the capture's own replay and the pin) joins `absent`, matched as a
-substring of `<kind> @ <target>: <reason>`. Loosening is `--accept "<reason>" <name…>` (names
-required): ceilings reset to the current numbers, causes back leave `absent`, and the reason plus
-what it let through is appended to `[expect] accepted` (re-saves drop TOML comments). Use it only
-for a reviewed trade, e.g. a fix that pairs more actions and so exposes other areas' causes.
-`kicked` counts only ours' kicks vanilla's window did not have: each kicked connection pairs with
-an unused in-window kick in the window's `vanilla.log` of the same user and reason (`regress/kicks.rs`);
-paired ones show as `(+N as vanilla)`. The log is pinned with new entries, copied into older
-entries' stores from `source` on their next run; without one every kick counts.
-The first entries were the siege repros (mortar, ballista, console-spawned guns) and siege-wire s1–s4; ~1 GB per replay.
-An entry with a pinned `window.end.sav` replays with
-`--save-end` (STATEDIFF.md § World-state diff). `live_animals = true` under `[replay]` (trial on all:
-`RSF_REGRESS_LIVE_ANIMALS=1`) runs ours' animal AI instead of their pins (docs/server/AI.md § Server).
-Only captures whose `rand.jsonl` has `gen2_state` records (tap since fix-ai5) should carry it:
-elsewhere ours' brains start fresh and an AI fix can only move them away from vanilla's unrecorded
-animals. `run` marks such an entry `WARN` and refuses `--accept` on it (`entry::check_live`); drop
-the flag instead; `regress pin … --live` sets it and refuses such a capture. No entry runs live
-without the records since fix-ai9.
-`RSF_REGRESS_SERVER='+rsf.trace F'` adds server args to every entry's replay (a trace on a
-filtered run; part of the cache key like every `RSF_*` var). An entry's own `server = ["+rsf.wolf.live 1"]`
-under `[replay]` goes after it (ai9-wolves gates its wolves this way).
-`RSF_REGRESS_TRUTH=<dir>` replays every entry on a staged truth dump (a truth run's impact before
-it replaces out/truth). For a data A/B use `ab-bytes.sh --trial-truth` (docs/truth/TRUTH-EXTRACTOR.md § Trial truth).
+
+- **pin** copies tap.jsonl, window.sav, rand.jsonl, probe.jsonl and the world's `.map` (default
+  `<run-dir>/../vanilla*/*.map`) into `out/regress/<name>/` (reflinks), replays it once and writes
+  `data/regress/<name>.toml`: botfarm's replay flags (marks `start-<n>`/`end-<n>`, members as moderators), a
+  blake3 per file, and `[expect]` = today's numbers.
+- **run** replays every entry in parallel into `out/regress/<name>/last-<worktree>-<pid>/` (log `.log` beside
+  it; `out/` is shared, so per checkout and process). "The newest run" is always your checkout's:
+  `out/regress/<name>/mine` in firstdiv/statediff/randdiff/joins paths, or `replay regress mine <name>`; none of
+  yours is an error; older `last-<pid>` dirs work when passed explicitly.
+- **Verdicts**, one line each: `PASS`, `FAIL` (a ceiling exceeded, or an `absent` cause back), `MISSING` (a
+  pinned file gone or changed: re-pin, never skipped), `ERROR`; exit 0 only when all pass.
+- **Prune:** each run keeps every entry's newest 3 runs plus those of live pids and leased runs (`--keep N`,
+  `RSF_REGRESS_KEEP`, or `regress prune [--keep N]`). A script that reads run dirs after its run exits sets
+  `RSF_REGRESS_LEASE=$$`: each dir's `.lease` holds while that pid lives, ≤24 h (`regress/lease.rs`).
+- **Ratchet:** `max_differ`, `max_unmapped`, `max_kicked`, `max_unequal_probes` only go down (`--update` lowers
+  them). `causes` is the list at the last pin/update; a cause gone by the next `--update` (or between the
+  capture's own replay and the pin) joins `absent`, matched as a substring of `<kind> @ <target>: <reason>`.
+- **Loosening** is `--accept "<reason>" <name…>` (names required): ceilings reset to the current numbers,
+  returned causes leave `absent`, and the reason plus what it let through goes into `[expect] accepted`
+  (re-saves drop TOML comments). Only for a reviewed trade, e.g. a fix that pairs more actions and so exposes
+  other areas' causes.
+- **kicked** counts only kicks vanilla's window lacks: each pairs with an unused in-window kick of the same
+  user and reason in the pinned `vanilla.log` (`regress/kicks.rs`), shown as `(+N as vanilla)`. Without a log
+  every kick counts.
+- **End saves:** an entry with a pinned `window.end.sav` replays with `--save-end` (STATEDIFF.md § World-state diff).
+- **Live animals:** `live_animals = true` under `[replay]` (trial on all: `RSF_REGRESS_LIVE_ANIMALS=1`) runs
+  ours' animal AI instead of pins (docs/server/AI.md § Server). Only for captures whose `rand.jsonl` has
+  `gen2_state` records; elsewhere `run` marks the entry `WARN` and refuses `--accept` (`entry::check_live`),
+  and `regress pin … --live` refuses the capture.
+- **Server args:** `RSF_REGRESS_SERVER='+rsf.trace F'` adds them to every entry (part of the cache key like
+  every `RSF_*` var); an entry's own `server = [...]` under `[replay]` goes after it.
+- **Staged truth:** `RSF_REGRESS_TRUTH=<dir>` replays on a staged dump; for a data A/B use `ab-bytes.sh
+  --trial-truth` (docs/truth/TRUTH-EXTRACTOR.md § Trial truth).
 
 ### Outcome cache (`regress/cache.rs`)
 
@@ -86,7 +81,7 @@ Runs the entries of one area plus every `rng_canary = true` entry (the ones a sh
 shift moved before). An entry's area is its `area` field, else
 its name up to the first `-` without trailing digits (`combat2-eats-s18` → `combat`); the
 ballista/mortar repros say `area = "siege"`; `regress pin … --area A` sets it. The inner loop of
-a fix agent; the full set still runs before push and once per wave.
+a fix agent; the full set runs once per wave.
 
 ### Selective gate (`tools/porttags`, `#[hit]`)
 
@@ -125,7 +120,7 @@ working tree plus untracked files without `--head`) to entries:
   entry whose toml changed and every entry without coverage yet. Prints `ALL` or the names.
 
 `tools/fixgate.sh` runs only those (its `select` line names the count); `FULL=1` runs all, and only
-a full green gate is stamped. `tools/merge-verify.sh` (`FULL=1`) and `tools/merge-wave.sh` always
+a full green gate is stamped. `tools/merge-wave.sh` always
 run the full set on master, which catches what the name graph misses (trait dispatch, closures
 stored and called elsewhere, a bare common name used outside its file).
 
@@ -146,23 +141,22 @@ HEAD) that `out/census/*.json` shows vanilla calling and that has no
 `Vector-Skip: <T.M>: <why>` (reason required) in a commit message since the merge-base. Without a
 census the check is skipped with a note.
 
-**Perf-only changes**: the bar is byte-identical run dirs, not regress PASS. An order change inside a
-frame (sends, draws) passed 184/184 once and only a byte compare caught it (fix-simbrain1). Copy the
-base and the branch replay binaries out of `target/`, then
-`tools/ab-bytes.sh <base-replay> <branch-replay> <entry>…` on the entries the change touches plus
-one other. It prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statediff --ab`, and exits
+**Perf-only changes**: the bar is byte-identical run dirs, not regress PASS: an order change inside a
+frame (sends, draws) passed every entry once and only a byte compare caught it. Which entries and which
+binaries: FIX-AGENT-BRIEF.md § Before pushing.
+`tools/ab-bytes.sh <A> <B> <entry>…` prints `same|DIFF` per `.jsonl`/`.sav`/`.json` output and `statediff --ab`, and exits
 1 on any DIFF. It keeps report, summary and DIFF/ERROR entries' run dirs only (tools/README.md § A/B run dirs). An entry a side ERRORs on prints why from its per-entry log (`timeout`, `panic: <site>
 <message>`, else the log's last line); a missing binary exits 2. A moved call site can change a `site` line number in `det-spawns.jsonl`: check
 that diff by hand. Master binaries: `out/bin/<sha>/replay`. A DIFF counts only if the base
 binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical.
 Output-digest cache: every side ab-bytes replays stores its outputs' sha256 in `out/ab-cache/<entry>/<key>.sums`
-(`<key>` = `replay regress key <entry>`, the outcome cache's key; newest 12 kept). An entry whose A key
+(`<key>` = `replay regress key <entry>`, the outcome cache's key; newest 200 kept). An entry whose A key
 has sums and whose fresh B outputs all hash the same prints `== <entry> cached:<key>` and `same` lines
 with no A replay and no statediff; any mismatch, missing sums or a binary without `regress key` replays A
 and compares as above, so a verdict never rests on a hash mismatch. Hits are chosen before B stores,
 so `<base> <base>` compares this run with an earlier one; once that control is all same, a later one with
-the same key prints `== <entry> control:<key>` and replays neither side (`<key>.ctl`). The cache stays
-small (sums ~1 KB, newest 12 per entry). `AB_CACHE=0` turns it off.
+the same key prints `== <entry> control:<key>` and replays neither side (`<key>.ctl`). Sums are ~1 KB each.
+`AB_CACHE=0` turns it off.
 
 ### Determinism (`tools/det-twice.sh`)
 
@@ -171,14 +165,9 @@ small (sums ~1 KB, newest 12 per entry). `AB_CACHE=0` turns it off.
 and compares every file (run-dir names normalized), printing `DIFF <entry> <file>`; ~8 min for all
 entries at `-j 5`. Every entry must be 0 differing: run it after any change to iteration order
 (HashMap/HashSet walks, bevy queries, sorts with ties). A diff is intermittent: one clean sweep
-proves little for a suspected cause, repeat the entry. Fixed on fix-detai (2026-11-21):
-ai5-roam/ai9-bears/ai10-critters differed in aitrace/ours/randlog because `animal::shadow::init`
-walked the `gen2_state` HashMap and stably sorted by time only; the moves' order reshuffled the
-brains' table, so their tick order (and, with pinned draws, ai10-critters' values) varied.
-The script takes the gate once for the whole compare, in the small class for up to 12 entries and med to 100
-(queue order: tools/locked.sh header): a compare holds it a few minutes and gates a merge. Per-run holds yielded
-to every merge and left perf branches waiting hours (`out/.locks.log`). Merge `origin/master` before the first compare and compare against
-`out/bin/<merged base>/replay`; a merge after a clean compare means compiling and comparing again.
+proves little for a suspected cause, repeat the entry. The script takes the gate once for the whole compare
+(small class ≤12 entries, med ≤100: tools/locked.sh header). Merge `origin/master` before the first compare and
+compare against `out/bin/<merged base>/replay`; a merge after a clean compare means compiling and comparing again.
 
 ### Port progress (`porttags progress`, `task port:progress`)
 
