@@ -27,6 +27,10 @@ physx = ["dep:rsf-physx"]
 # `rsre emit` ECS binding: generated bodies from out/emit/rsf-server-vectors (untracked) over the ECS (src/emit, research/emit/CORE.md)
 emit = ["dep:rsf-emit"]
 
+[[test]]
+name = "emit_vectors"
+required-features = ["emit"]
+
 [dependencies]
 bevy_ecs = { version = "0.20.0", default-features = false, features = ["std"] }
 bytes = "1.12.1"

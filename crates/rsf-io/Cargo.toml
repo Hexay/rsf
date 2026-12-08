@@ -5,6 +5,9 @@ edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
+[lib]
+doctest = false
+
 [dependencies]
 rsf-physics = { path = "../rsf-physics" }
 rsf-unity = { path = "../rsf-unity" }
@@ -15,6 +18,10 @@ rsf-emit = { path = "../rsf-emit", optional = true }
 [features]
 # `rsre emit` pilot: generated bodies from out/emit/rsf-io (untracked) bound to `Io` (src/emit, research/emit/PILOT.md)
 emit = ["dep:rsf-emit"]
+
+[[test]]
+name = "emit_vectors"
+required-features = ["emit"]
 
 [lints]
 workspace = true
