@@ -22,7 +22,7 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 46
+max_differ = 45
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -155,6 +155,7 @@ absent = [
     "rpc requestanimalstats extra update @ calfmale: bite # → #: target not spawned",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "rpc playerrequestedtutorialstart extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd missing destroy @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -176,7 +177,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd missing destroy @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc itemcmd missing rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc moveitem extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",

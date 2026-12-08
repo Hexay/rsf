@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b278fa561f8c6946f0fa66a97ee4acda6a858d651735fd594786d4c5467cee15"
 
 [expect]
-max_differ = 38
+max_differ = 33
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -107,6 +107,11 @@ absent = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc rpc_reqdorestrainedpush missing update @ player: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: RPC #: IsActiveItem failed",
+    "rpc reload missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc rpc_pickupstart missing destroy @ hazmat_youtooz.deployed: -",
+    "rpc serverrpc_underwearchange missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy arrow @ -: -",
@@ -115,8 +120,6 @@ causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand missing rpc client_domugshot @ -: -",
@@ -128,10 +131,8 @@ causes = [
     "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
     "rpc fogimageupdate missing rpc client_domugshot @ -: -",
     "rpc onfeedbackreport extra rpc client_domugshot @ -: -",
-    "rpc reload missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc requestparachutedeploy missing rpc client_domugshot @ -: -",
     "rpc rpc_openfuel missing update @ submarineduo.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
-    "rpc rpc_pickupstart missing destroy @ hazmat_youtooz.deployed: -",
     "rpc rpc_reqremovecuffs missing rpc updateditemcontainer @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
@@ -140,7 +141,6 @@ causes = [
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc serverfractionalreloadinsert missing rpc client_resetline @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
-    "rpc serverrpc_underwearchange missing destroy @ -: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc setshellfuselength missing update @ mortarpattern: -",
     "rpc switchammoto missing rpc updateditemcontainer @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
