@@ -152,8 +152,7 @@ impl Host {
 
     /// `RustNavMeshAgent.Tick` after the FSM's.
     pub(super) fn agent_tick(&mut self) {
-        // A step with no elapsed time (the replay's first, at the save instant restore walked to) is no
-        // vanilla frame: ticking it would re-run the save's frame at dt 0 (idle_speed's 0/0).
+        // dt 0 only on the replay's first step, which lands on the save instant (no vanilla frame)
         if self.dt == 0.0 {
             return;
         }
