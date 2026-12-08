@@ -1,6 +1,5 @@
 # replay — merging and attribution
-Merge agents only; fix agents don't need this.
-Reference for docs/net/REPLAY.md (read its § Which tool first).
+How main's waves judge a pushed branch. Fix agents need § Declared entries and § Bisect only.
 
 ## Merging (`tools/merge-regress.py`, `tools/merge-wave.sh`)
 
@@ -44,7 +43,7 @@ still runs its trailer/lint preflight and verifies ancestry. Anything else runs 
 
 After its regress (and retry/accept runs, a later run dir winning) the wave hashes every entry's
 outputs (`*.jsonl`/`*.sav`/`*.json`, not `report.json` or `coverage.json`; randlog `at` and det-spawns
-`site` without line numbers: the only file:line strings in run dirs, checked 2026-11-24) into
+`site` without line numbers: the only file:line strings in run dirs) into
 `<wave>/hashes/<entry>.sums`, diffs them against the nearest first-parent master that has
 `out/wave-hashes/<sha>/` (docs-only waves store none) and prints `bytes: N of M entries changed vs
 <sha> (wave: <branches>)` plus up to 8 `changed <entry>: <files>` lines (all in `<wave>/bytes.txt`).
@@ -70,11 +69,11 @@ A green wave with changed entries then checks them against what its branches dec
 
 Staged truth goes into `out/truth/26139947/` only inside a wave: `merge-batch.sh --install PIN=STAGE_REL`
 (new files) or `--install-changed` (also replaces one, keeping `<f>.bak-<stamp>`) passes it to `merge-wave.sh`.
-The wave installs it in its own gate hold just before its regress. The `ab-bytes.sh --seed` that follows therefore
-keys the wave binary's outputs on the installed state, and A/Bs against that master skip their A side. Installing
-after the wave changed every bake key at once (the key hashes bake paths, sizes and mtimes) and left the new master
-with no seed. A dropped branch's files come back out under the gate before the retry, and everything comes out if
-the wave doesn't land: a reverted replacement gets its old file and mtime back. Never cp into `out/truth` by hand.
+The wave installs it in its own gate hold just before its regress, so the `ab-bytes.sh --seed` that follows keys
+the wave binary's outputs on the installed state and A/Bs against that master skip their A side (the key hashes
+bake paths, sizes and mtimes; an install after the wave would leave master with no seed). A dropped branch's files
+come back out before the retry, and everything comes out if the wave doesn't land (old file and mtime restored).
+Never cp into `out/truth` by hand.
 
 ## Bisect (`tools/regress-bisect.sh`)
 
@@ -83,9 +82,9 @@ tools/regress-bisect.sh <entry> <good-sha> <bad-sha>
 ```
 Walks the first-parent chain good..bad, groups commits that leave the binary's inputs (`crates`,
 `tools/replay`, `tools/capdiff`, `Cargo.*`) alone into one step, and bisects the steps with the
-archived binaries `out/bin/<sha>/replay` (merge-verify and `merge-wave --push` archive each pushed
+archived binaries `out/bin/<sha>/replay` (`merge-wave --push` archives each pushed
 master binary through tools/bin-archive.sh; tools/bin-prune.sh keeps the newest 15 plus every one still
-referenced: the last 8 wave heads, any a live process names, any a queued A/B hardlinked). Only when no archived binary is left in the
+referenced: the last 48 wave heads, any a live process names, any a queued A/B hardlinked). Only when no archived binary is left in the
 range does it build the middle step (build lock, worktree `../rf-bisect`) and archive it. One
 replay at a time, so no gate lock. Every binary is judged by this checkout's `data/regress/<entry>.toml` (outcomes cached per binary); an
 ERROR (an old binary on a newer bake or toml) skips that step. Output: `FIRST BAD <sha> <subject>`
@@ -103,16 +102,14 @@ pin (fixed-date merges in worktree `../rf-attrib`, `git reset -q --hard` before 
 build lock, `nice -n 10`, `-j 4`, one at a time) and caches binaries by their inputs' tree ids
 (BIN_PATHS above) in `out/attrib/bin/<key>/replay` (`out/bin/<sha>` is used when there). Runs
 serialize on `out/attrib/.wave-attrib.lock` (both worktrees are shared), and a build whose worktree
-is no longer clean at its sha afterwards is not cached (batch 38's merged binary was built from a
-concurrent run's tree, so merged and npc49 read as flakes). Every
+is no longer clean at its sha afterwards is not cached (a concurrent run's tree makes pins read as flakes). Every
 binary runs the entries with `regress run -j 2` (no gate lock, no `--update`) in worktree
 `../rf-attrib-judge` at the merged tree, so all are judged by the failing tree's tomls; an entry
 that timed out is re-run once alone. A pin moves an entry when its numbers differ from base's.
 A pin that alone moves some entries is bisected over its first-parent commits (base..pin, steps
 grouped like regress-bisect, each built as base + the step's first commit, or, when that merge
 conflicts (a pin whose later commit merged master), as base + the pin's tip with its own later
-non-merge commits reverted (`revert_onto_base`; gf24's batch 27: 22 of 25 steps testable, 2
-by merge alone); bad = any of those
+non-merge commits reverted (`revert_onto_base`); bad = any of those
 entries FAILs; numbers off base's are no test: earlier commits move entries the other way). Output: `<wave>/attribution-auto.md` (table of the fields that
 differ from base, verdict per entry, bisect steps), runs and logs in `out/attrib/<stamp>/`; each
 entry's replay run dir (report, watch, draw logs) for base, merged and every pin in

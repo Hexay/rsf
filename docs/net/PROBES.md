@@ -3,9 +3,8 @@
 A probe records one call of a named function: its inputs, chosen state, and result. Vanilla's come
 from the tap mod (Harmony, `tools/tap/src/Probe*.cs`); ours from rsf-server at the matching
 `/// port: Type.Method` function. The replay aligns the two streams per action and reports the
-first function whose record differs — where in the code we diverge, with the values.
-Config keys (`data/probes.toml` hand-written, `data/probes.auto.toml` generated), `stack`, size
-limits: docs/net/PROBES-CONFIG.md.
+first function whose record differs. Config keys (`data/probes.toml` hand-written,
+`data/probes.auto.toml` generated), `stack`, size limits: docs/net/PROBES-CONFIG.md.
 `+rsf.probes <toml>` (ours) / `RSF_PROBES=<file>` (tap mod; `botfarm --probes`, `repro up --probes`)
 enable them; no config = off, zero cost. Botfarm and `repro run` pass the same file to the replay.
 
@@ -89,16 +88,13 @@ fn from every action window that overlaps a capped second, on both sides, so occ
 holds. `probe-done.json` (beside `probe.jsonl`): `records`, `capped` (calls skipped), `ms` in the tap.
 Det runs (`RSF_DETERMINISM`, not passive) count det-clock seconds instead (32 frames at the default
 step) and the whole boot before det frame 0 as one second, so identical runs keep identical records
-whatever the machine speed (wall seconds gave doors 1,753 vs 2,577 capped calls). A det capture's
-`capped` marker `t` is still wall time: its wall second is not the capped window.
+whatever the machine speed. A det capture's `capped` marker `t` is still wall time.
 `max = N` (opt-in) caps a fn's records per arm (boot or `rsf.probes`): past it calls record nothing and
-count as `maxed` in probe-done.json; a vector probe's skipped call (over `max` or `cap`) then writes its
-`skip` line only when a record was written while it ran, so a hot parent costs no line per call. Without
-`max` every byte is as before (tools/tap/src/ProbeTap.cs `OverBudget`).
+count as `maxed` in probe-done.json; a vector probe's skipped call (over `max` or `cap`) writes its `skip`
+line only when a record was written while it ran (tools/tap/src/ProbeTap.cs `OverBudget`).
 Two det runs record the same multiset (order within a frame may differ). Cost: every auto probe
-armed ≈0.3 % of wall time, ~9 µs per record, with the "Hot" excludes in place. Gotcha: a fresh
-electricity capture fails rsf-io checks the checked-in vectors pass (callees carry `rng` since
-779e3dcb; det mode's `GetFrameBudgetForQueue` is unlimited).
+armed ≈0.3 % of wall time, ~9 µs per record. Gotcha: a fresh electricity capture fails rsf-io checks the
+checked-in vectors pass (callees carry `rng`; det mode's `GetFrameBudgetForQueue` is unlimited).
 
 ## Record: one JSON object per line, `probe.jsonl` (beside `tap.jsonl` / in the replay `--out`)
 

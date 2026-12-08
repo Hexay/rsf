@@ -395,19 +395,23 @@ echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >/dev/null 2>&1)
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
   grep -qx 'build|-p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
-# fixgate --cargo lints rsf-server's opt-in features only when rsf-server is in the set (stub rcargo + porttags)
+# fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
 cp "$wt/tools/fixgate.sh" "$p/tools/"
 printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
 mkdir -p "$p/target/sim" "$p/out/fg" && printf '#!/bin/sh\n' >"$p/target/sim/porttags"
 chmod +x "$p/tools/rcargo.sh" "$p/target/sim/porttags"
-fg() { rm -f "$p.fg"; (cd "$p" && FG_REC=$p.fg PKGS="$1" CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg 1 >/dev/null 2>&1); }
+fg() { rm -f "$p.fg"; (cd "$p" && FG_REC=$p.fg PKGS="$1" CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg "${2:-2}" >/dev/null 2>&1); }
 check "fixgate --cargo: rsf-farm alone passes" 0 fg '-p rsf-farm '
 check "fixgate --cargo: rsf-farm alone skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
 check "fixgate --cargo: rsf-farm alone still runs clippy" 0 grep -q '^clippy .*-p rsf-farm --all-targets' "$p.fg"
 fg '-p rsf-farm -p rsf-server '
 check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clippy .*-p rsf-server --features physx,steam' "$p.fg"
+fg '-p rsf-farm -p rsf-server ' 1
+check "fixgate --cargo: clippy level 1 (prepush) skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
+check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0 grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
 fg ''
 check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
+check "fixgate: its own (wave) run defaults to clippy level 2" 0 grep -qx 'regress=1 clippy=2' "$p/tools/fixgate.sh"
 # check_unseen: entries master added after the branch's AB-Entries commit, filtered by a stub `porttags select` ($SEL)
 printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
 printf '#!/bin/sh\n[ "$1" = select ] && printf "%%s\\n" $SEL\nexit 0\n' >"$p/target/sim/porttags"
@@ -546,11 +550,12 @@ DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
 # a syntax error ends a sourced file early with no FAIL line (gate-class-test.sh, 2026-12-04)
-for t in out-guard remote-build lock-order gate-class trailers; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
+for t in out-guard remote-build lock-order gate-class trailers slot-lane; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/lock-order-test.sh"
 . "$wt/tools/gate-class-test.sh"
 . "$wt/tools/trailers-test.sh"
+. "$wt/tools/slot-lane-test.sh"
 check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
 exit $bad

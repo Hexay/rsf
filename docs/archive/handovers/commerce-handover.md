@@ -1,5 +1,7 @@
 # Commerce handover (signs, vending, farming breadth pass)
 
+> Archived 2026-12-08: line finished; kept for its exact-pass blockers.
+
 Worktree /srv/agents/work/rf-port-commerce (`out` symlinked), branch `fix-port-commerce` from origin/master.
 Rules: docs/net/FIX-AGENT-BRIEF.md § Breadth pass. Not wired into rsf-server (that, vectors and replay are the exact pass).
 

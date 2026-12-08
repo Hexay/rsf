@@ -1,9 +1,69 @@
 # Fidelity harness: what the reference renders
 
-Part of docs/client/FIDELITY.md (§ Vanilla reference renderer is the usage; § Colour uploads,
-§ Error attribution stay there). This file: terrain, post, Terrain Blend and ocean in
-`shader-oracle reference`, and rsf-game's ports checked against it. Mechanics:
-`tools/shader-oracle/README.md` § Reference scenes. Measured numbers: FIDELITY-RESULTS.md.
+Part of docs/client/FIDELITY.md. This file: the reference renderer's usage, colour uploads, error
+attribution; terrain, post, Terrain Blend and ocean in `shader-oracle reference`, and rsf-game's ports
+checked against it. Mechanics: `tools/shader-oracle/README.md` § Reference scenes. Measured numbers:
+FIDELITY-RESULTS.md.
+
+## Vanilla reference renderer
+
+Between real-client captures, `shader-oracle reference` renders the vanilla side offline: the
+scene rsf-game drew (`--dump-passes` writes `drawlist.json`: camera and every drawn prefab submesh
+and grass instance with its install mesh/material and Unity matrix; plus `inputs.json` and
+`sky_cube.exr`), drawn on D3D11 with the client's own DXBC: each material's G-buffer variant,
+RRP's indirect and directional deferred lighting, TOD's scattering sky, terrain, ocean, shadows
+and post. Runtime values are ours, so differences are maths and pass structure.
+
+```
+rsf-game --map out/m2/proceduralmap.1000.12345.289.map --fidelity data/fidelity/tier1.toml \
+  --shot-dir out/fidelity/ref/ours --dump-passes
+shader-oracle reference --passes out/fidelity/ref/ours/passes/<scene> --sun-scale 3.14159 \
+  --out out/fidelity/ref/reference-pi/<scene>
+fidelity passes out/fidelity/ref/reference-pi/<scene> out/fidelity/ref/ours --scene <scene>
+```
+
+`--sun-scale` multiplies the reference's `_LightColor` (default 1; `loop.sh` passes 3.14159 for
+RRP's Lambert/pi). [unverified: whether pi is still right since rsf-game's sun became Lambert/pi,
+docs/client/SKY.md step 6.] Post: split toning's grey is uploaded raw (`loop.sh --raw-color
+_SplitToningShadows,_SplitToningHighlights`; § Terrain and post in the reference). `--only <shader or
+material name>` draws one family or material (the depth-agreement mask drops what the missing draws
+uncover); the per-class lines compare our `light_accum.exr` (else `hdr_prepost.exr`) and `gbuffer0.exr`
+with the reference.
+
+### Colour uploads
+
+From the client binary (26140533, static IL2CPP analysis; `out/il2cpp/26140533`): `Shader.
+SetGlobalColor` and `SetGlobalVector` are one function (identical-code folding), so globals are
+linearised only by explicit code. The client's terrain texturing loop applies `GammaToLinearSpace`
+to the splat base colours and again to the overlay colours `Get*OverlayConstants` already returned
+`.linear` (linearised twice: rsf-game and the reference do both).
+
+Material Color uploads (settled by the real capture, FIDELITY-RESULTS.md § Real-capture
+comparison): HDR-flagged Color properties (m_Flags 0x10) are uploaded **as serialized**, the rest
+linearised. Core/Foliage ground plants: ps `cb0[299].yzw` = (0.1195, 0.1330, 0.2060) = serialized
+`_BaseColor`; `_Translucency` (0.251, 0.201, 0.114) = serialized (64/255); both HDR. `_TintBase1`
+(1, 1, 0.787) and Rust/Standard `_Color`/`_SpecColor` (0.0331 = lin 0.2): not HDR, linearised. So
+`base_color_multiplier` is the upload (not a calibration), foliage `_Translucency` is raw, and the
+oracle's default follows the flag (`values::uploads_raw`). Client-set globals (TOD_*, split toning)
+arrive raw unless client code linearises them (terrain splat colours).
+
+### Error attribution
+
+`fidelity attrib <scenes.toml> <run> [--reference-fov 90] [--far-m 300] [--scenes a,b]
+[--passes <dir>] [--out <dir>]` splits each scene's vanilla-vs-ours ΔE by what our frame shows
+there. Ours must be rendered with `--dump-passes` (default `<run>/ours/passes/<scene>/`).
+Classes (`tools/fidelity/src/attrib/classes.rs`): our G-buffer shaders write a class id into
+bevy's lighting-pass-id target, unused on the RRP path (`class.exr`: 1 standard, 2 Terrain
+Blend, 3 prefab foliage, 4 terrain); grass is a foliage G-buffer tag over a non-foliage id (the
+grass pass writes no id); sky = the dome's depth; water = the ocean plane hit in front of the
+opaque depth (the ocean writes no depth); land past `--far-m` = distant. The map is projected
+with compare's own resize and FOV zoom. Per class: area, ΔE mean and share, bias ours − vanilla
+(L*, C*, a*, b*, EV), SSIM, and ΔE after removing the class's mean Lab offset and after removing
+it per 48 px tile. The per-tile remainder is content (texture, structure, placement: grass blades,
+waves and texels that don't coincide); only the removed part ("shade") is what a rendering fix can
+win. Outputs `<out>/attrib.md|json` and per scene `.classes.png`, `.de.png` (class borders),
+`.de_local.png` (content residual), `.dl.png` (L* bias, red = ours brighter). Results:
+FIDELITY-RESULTS.md § Error attribution.
 
 ## Terrain and post in the reference
 
@@ -28,7 +88,7 @@ rsf-game's terrain follows `Terrain.v3`'s G-buffer pass (`rust_terrain.wesl`): l
 the terrain corner, the UV-mix second tiling faded by eye distance, per-layer metallic and F0
 (`SpecularReflectivity` x 0.08, overlays to 0.04), diffuse x (1 - metallic)(1 - max F0), normals in
 the frame of the map normal texture. The grass layer's metallic 0.35 darkens terrain ~0.1 EV; the
-reference says that is vanilla's maths. Splat colours are linearised (FIDELITY.md § Colour uploads;
+reference says that is vanilla's maths. Splat colours are linearised (§ Colour uploads;
 raw splat colours measured worse against the vanilla screenshots).
 
 ## Terrain Blend

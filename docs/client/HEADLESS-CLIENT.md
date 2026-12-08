@@ -33,8 +33,7 @@ included) waits for its slot, 2.5 s after the previous one (vanilla's RakNet ref
 connect from 127.0.0.1). Bot `i` is SteamID `76561190000000000 + i`, name `rsfbotI`, in group
 `i % G`, so the groups' first bots join first. Groups never interact: each has its own rally and
 blackboard (locks, sleepers, duels). `--auth dev` is for rsf-server (start it with `+rsf.auth dev` and `+moderatorid <id>` per id); `--auth
-loopback` is for vanilla booted with `tools/tap-run.ps1 -LoopbackAuth -Owners <ids>` (pass the ids
-from `pwsh -Command`; `-File` hands `a,b` over as one string). Both send DevAuth's 32 zero bytes.
+loopback` is for vanilla booted with `LOOPBACK_AUTH=1 OWNERS=<ids> tools/tap-run.sh`. Both send DevAuth's 32 zero bytes.
 `--map` is the server's `.map`: without it the bots cannot follow the terrain or find dry ground.
 
 Code: `crates/rsf-client/src/bot/`.
@@ -110,7 +109,7 @@ client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned
   122 intents, no panic, no kick, no AntiHack line in the server log, ForcePosition only from the
   teleports and respawns. Boxes placed, opened, items moved in and out, a code lock deployed, coded and
   locked, a box picked up with the hammer, a revolver shot and reloaded, a duel to death and respawn.
-- **Vanilla 26139947** (staging, `tap-run.ps1 -LoopbackAuth -Owners`, seed 12345, 6 runs of 2 bots ×
+- **Vanilla 26139947** (staging, the tap runner with loopback auth and owners, seed 12345, 6 runs of 2 bots ×
   120 s): both join without Steam ("loopback auth: … approved", auth level 2), the kit arrives
   (`[ServerVar] giving …`). No movement kick in any run. Works on vanilla: teleport, giveid,
   `craft.add`, MoveItem, `BaseMelee.PlayerAttack` (players killed: "was killed by rsfbot1"),
@@ -186,7 +185,7 @@ or offline, `SteamAuth::init` reports that.
 
 ## Verified against vanilla (2026-10-17, staging 25675327, seed 1, size 1000, encryption 0)
 
-The server was started by `tools/tap-run.ps1 -CaptureSeconds 1500 -StopFile <flag>`, with the
+The server was started by the tap runner (today `CAPTURE_SECONDS=1500 STOP_FILE=<flag> tools/tap-run.sh`), with the
 RustRelay fake spectator on, using the user's Steam account. The server log shows:
 
 ```

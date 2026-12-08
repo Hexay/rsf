@@ -122,7 +122,7 @@ rigid-body sim (PhysX bodies: § Dropped items with PhysX), so:
   (`DropUtil.DropItems`) from rest; vanilla's `Vector3Ex.Range(-0.5, 0.5)` noise is drawn when a
   replay recorded `PlayerInventory.GetDropVelocity` / `BasePlayer.GetDropVelocity` (tap
   `RandTap` sites), else left out (its mean; no RNG draw). How far all this
-  lands from vanilla: docs/physics/PHYSICS.md § Dropped bodies.
+  lands from vanilla: docs/physics/ORACLE.md § Dropped bodies.
 - **Networking** (`net_position`): `DroppedItem` has `syncPosition`, so `ServerInit` starts
   `InvokeRandomized(NetworkPositionTick, 0.1, 0.095, 0.005)`; each run while the transform
   changed (ours: an `ItemBody` stepped since the last run, as PhysX writes an awake body's pose

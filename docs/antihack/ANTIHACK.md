@@ -95,12 +95,11 @@ entity `ShouldUseCastNoClipChecks`, other players under a flyhack probe); `Ocean
 
 ```
 cargo build -p rsf-antihack --features fuzz --bins
-pwsh tools/antihack-oracle.ps1 -Seeds '11,12,13' -Seconds 60 -Out out/antihack/<run>   # background
 ah-replay out/antihack/<run>/run-1.jsonl.gz [--resync] [--verbose]
 tools/antihack/hyp.sh "" "HYP_SLOPE_ALLOWANCE=1" "AH_CONVAR_noclip_margin=0.2"
 ```
 
-1. **Record.** `tools/antihack-oracle.ps1` deploys `tools/ahtap` (Harmony mod) into
+1. **Record** (Windows recorder `tools/antihack-oracle.ps1`, deleted; git history; no Linux port). It deployed `tools/ahtap` (Harmony mod) into
    `C:\rust-builds\staging-25675327`, boots identity `rsf-antihack` (ports 28985-28987,
    `+server.encryption 0 +server.seed 12345 +server.worldsize 1000 +antihack.debuglevel 4`, our .map
    pre-placed), refuses if any RustDedicated runs, and afterwards kills it, deletes the identity and
@@ -158,7 +157,7 @@ Owner bots (vanilla `ownerid`) and our `+moderatorid` are the same to AntiHack: 
   are 0 and the tap skipped zero-amount `AddViolation`s (it now logs them as `<type> rejection`).
   Compare ForcePosition RPCs instead (vanilla tap vs ours.jsonl, per connection): s1, s3, s7,
   s10, s11 match one for one; the harbor clutter the bots walk through rejects identically.
-- The vanilla physics oracle (`tools/physics-oracle.ps1`, 297 rays/sweeps at the divergent
+- The vanilla physics oracle (`tools/physics-oracle.sh`, 297 rays/sweeps at the divergent
   spots) agrees with our colliders.bin at every point but one sweep.
 - Remaining ForcePosition divergences start from a different world, not a check: boxes our
   `DoPlace` placed where vanilla's refused (the bot then walks into them), deployables vanilla
