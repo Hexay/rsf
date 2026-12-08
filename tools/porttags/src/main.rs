@@ -7,8 +7,9 @@
 //!                                                lists every `/// port:` tag rsre can't resolve to one
 //!                                                method (a bare type, a bad hint), fails on new lines
 //!                                                (ledger.rs; runs `task port:ledger`)
-//! porttags select [--base REV] [--head REV] [-v] [--vectors STATUS]
-//!                                                regress entries the diff merge-base(REV, head)..head can move
+//! porttags select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR]
+//!                                                regress entries the diff merge-base(REV, head)..head can move;
+//!                                                --strict: port fn bodies only, else ALL (select.rs)
 //! porttags pins [--base REV]                     pinned vanilla methods: no unjustified additions since merge-base
 //! porttags fix-multi                             one method per `/// port:` line (tagline.rs)
 //! porttags progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems]
@@ -40,6 +41,7 @@ mod coverage;
 mod deps;
 mod diff;
 mod dupes;
+mod entries;
 mod fnat;
 mod fns;
 mod gated;
@@ -77,7 +79,14 @@ fn main() -> ExitCode {
     let base = val("--base").unwrap_or("origin/master");
     let res = match args.first().map(String::as_str) {
         Some("lint") => lint::lint(has("--fix"), base),
-        Some("select") => select::select(base, val("--head"), has("-v"), val("--vectors")),
+        Some("select") => select::select(&select::Opts {
+            base,
+            head: val("--head"),
+            verbose: has("-v"),
+            vectors: val("--vectors"),
+            strict: has("--strict"),
+            coverage: val("--coverage"),
+        }),
         Some("pins") => pins::pins(base),
         Some("fix-multi") => tagline::fix_multi(),
         Some("shared") => shared::shared(val("--rev")),
@@ -98,7 +107,7 @@ fn main() -> ExitCode {
             systems: has("--systems"),
             coverage: val("--coverage"),
         }),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN]".into()),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),
