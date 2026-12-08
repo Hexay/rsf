@@ -588,6 +588,7 @@ check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 
 for t in out-guard remote-build lock-order gate-class trailers slot-lane; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
+. "$wt/tools/remote-share-test.sh"
 . "$wt/tools/lock-order-test.sh"
 . "$wt/tools/gate-class-test.sh"
 . "$wt/tools/trailers-test.sh"
