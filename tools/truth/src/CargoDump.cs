@@ -7,11 +7,11 @@ using UnityEngine;
 namespace Rsf.Truth
 {
     /// <summary>
-    /// cargo.json: the cargo ship event's data (docs/server/EVENTS.md § Cargo ship). `ship`:
+    /// cargo.&lt;size&gt;.&lt;seed&gt;.json: the cargo ship event's data (docs/server/EVENTS.md § Cargo ship). `ship`:
     /// CargoShip's serialized fields (HeliDump.Fields), the pose chains of the transforms they name
     /// (`transforms`) and of each `crateSpawns` entry (`crateSpawns`, in list order), `layouts`,
     /// the layouts' scientist `spawnGroups`, its `triggerParents` (ParentDump's records).
-    /// World-dependent (run on the world the check uses): `oceanPatrolFar` (generated at boot),
+    /// World-dependent (hence the per-world name): `oceanPatrolFar` (generated at boot),
     /// `harbors` (CargoShip.harbors after CalculateHarborApproachNodes: approach node, path nodes'
     /// positions and maxVelocityOnApproach, the harbor transform), `ferryAvoid` (every collider
     /// tagged FerryAvoid: shape, world pose). Floats as hex bits.
@@ -54,7 +54,7 @@ namespace Rsf.Truth
             root["oceanPatrolFar"] = patrol;
             root["harbors"] = Harbors();
             root["ferryAvoid"] = FerryAvoid();
-            o.Write("cargo.json", root, ship == null ? 0 : 1);
+            o.Write($"cargo.{World.Size}.{World.Seed}.json", root, ship == null ? 0 : 1);
         }
 
         /// Each layout's SpawnGroups (NPCSpawners: the ship's scientists): fields, `$layout`, pose chain

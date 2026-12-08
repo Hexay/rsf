@@ -1,4 +1,4 @@
-//! The cargo ship's data: truth cargo.json (tools/truth CargoDump): the prefab's pose chains
+//! The cargo ship's data: truth cargo.<size>.<seed>.json (tools/truth CargoDump): the prefab's pose chains
 //! (crate spawns, water line), `TerrainMeta.Path.OceanPatrolFar`, the registered harbors with
 //! their dumped approach node (`harbor::calculate_harbor_approach_nodes` recomputes it when the
 //! physics scene is loaded) and the FerryAvoid trigger spheres. World-dependent: dumped on the world it runs.
@@ -108,12 +108,28 @@ fn avoid(c: &Value) -> Option<Avoid> {
     Some(Avoid { center, radius: bits(c.get("radius")?)? * scale })
 }
 
-/// Startup: `<truth>/cargo.json` (empty without it: no patrol path, the ship stays put).
+/// Startup: the loaded world's `<truth>/cargo.<size>.<seed>.json` (patrol path and harbors are per
+/// world). Panics when a real truth dump (one with items.json) lacks it; a dir without a dump (unit
+/// tests) gets empty data: no patrol path, the ship stays put.
 pub fn install(world: &mut World) {
-    let path = world.resource::<crate::config::ServerConfig>().truth.join("cargo.json");
-    let data = CargoData::load(&path).unwrap_or_else(|e| {
-        tracing::debug!("cargo: {e}");
-        CargoData::default()
-    });
+    let truth = world.resource::<crate::config::ServerConfig>().truth.clone();
+    let data = match world.get_resource::<crate::world::WorldInfo>() {
+        Some(w) => {
+            let path = truth.join(cargo_file(w.size, w.seed));
+            match CargoData::load(&path) {
+                Ok(d) => d,
+                Err(e) if truth.join("items.json").exists() => panic!("cargo: {e} (tools/truth CargoDump on this world)"),
+                Err(e) => {
+                    tracing::debug!("cargo: {e}");
+                    CargoData::default()
+                }
+            }
+        }
+        None => CargoData::default(),
+    };
     world.insert_resource(data);
+}
+
+pub fn cargo_file(size: u32, seed: u32) -> String {
+    format!("cargo.{size}.{seed}.json")
 }
