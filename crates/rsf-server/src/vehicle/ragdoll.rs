@@ -102,8 +102,8 @@ pub fn ragdoll(world: &mut World, player: Entity) {
     send_network_update_immediate(world, player);
 }
 
-/// port: BasePlayer.CreateRagdoll + BaseRagdoll.InitFromPlayer — at the player, turned by
-/// `Euler(transform.x, eyes.bodyRotation.y, transform.z)`, the seat's `mountPose` kept.
+/// port: BasePlayer.CreateRagdoll
+/// port: BaseRagdoll.InitFromPlayer — at the player, turned by `Euler(transform.x, eyes.bodyRotation.y, transform.z)`, the seat's `mountPose` kept.
 /// `Ragdoll.ServerInit`'s `RemoveRootBoneOffset` then moves it to its root bone: a replay's
 /// recorded spawn pose stands for that (`pinned_spawn`); unpinned it stays (TODO(exact)).
 #[crate::probe::hit]
@@ -225,8 +225,10 @@ fn sync_joints(world: &mut World, e: Entity, t: f64, now: f32) {
     }
 }
 
-/// port: BaseRagdoll.Save + Ragdoll.SaveComponent — `temporaryRagdoll` (its player, while valid,
-/// and `mountPose`) and the joints (`time` = `GetNetworkTime`).
+/// port: BaseRagdoll.Save
+/// port: Ragdoll.SaveComponent — `temporaryRagdoll` (its player, while valid, and `mountPose`)
+/// and the joints (`time` = `GetNetworkTime`).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(r) = world.get::<TempRagdoll>(e) else { return };
     let mut tmp = TemporaryRagdoll::default();
