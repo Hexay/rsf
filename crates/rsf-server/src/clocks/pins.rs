@@ -169,6 +169,10 @@ pub struct ClockPins {
     pub set_seen: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub save_seen: HashMap<String, VecDeque<Tick>>,
+    /// Per SteamID at each marker: `lastPlayerVisibility` as (other SteamID, `Time.time` bits)
+    /// `pairs` (`occlusion::seed`).
+    #[serde(default)]
+    pub occl_seen: HashMap<String, VecDeque<Tick>>,
     /// `BasePlayer.Save`'s `timeUntilLoadingExpires` per net id, and by SteamID like `save_rt_user`
     /// (`save_clock::loading_read`).
     #[serde(default)]

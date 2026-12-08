@@ -109,8 +109,8 @@ pub struct Built {
     pub reports: bool,
 }
 
-/// `kind`'s body at pose `p`, `q` launched at `v`, `w`.
-pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
+/// `kind`'s body at pose `p`, `q` launched at `v`, `w`; a boat's `kids` add their colliders.
+pub fn build(s: &Scene, kind: Kind, kids: &[super::boat::ChildPart], p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
     let (actors, body) = match kind {
         Kind::Item(model) => {
             let parts = s.models.placed_parts(model, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
@@ -167,7 +167,11 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             return Ok(Built { shapes: body_shapes(&actors), _buffers: actors, body, lock: lock_flags(rb.constraints), reports: true });
         }
         Kind::Boat { prefab, rb } => {
-            let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            let lib = s.cells.library();
+            let mut parts = lib.placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            for &(kid, pos, rot, scale) in kids {
+                parts.extend(lib.placed_parts(kid, pos, rot, scale));
+            }
             let mut actors = body_parts(&parts, p, q, 0);
             for (a, pp) in actors.iter_mut().zip(&parts) {
                 a.shape.layer = u32::from(pp.part.layer);

@@ -58,7 +58,7 @@ No vanilla RustDedicated was running during the session, so none was sampled.
 
 tools/rustc-wrap.sh adds `-C lto=off` to the rsf_server rustc unless `RSF_LTO=thin`. A profile can't set lto per
 package. Thin builds:
-- waves: merge-wave, merge-verify and merge-batch export it;
+- waves: merge-wave and merge-batch export it;
 - replay-at archive builds; remote-build.sh forwards the variable;
 - B binaries for a full A/B: ab-bytes refuses an lto=off B above 12 entries, read from `replay --build-info` `lto`.
 

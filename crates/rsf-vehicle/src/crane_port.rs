@@ -34,6 +34,7 @@ pub fn crane_wheels(wheel_count: usize) -> std::ops::Range<usize> {
 pub struct Crane {
     pub steer_input: f32,
     pub throttle_input: f32,
+    pub brake_input: f32,
     pub yaw_input: f32,
     pub extension_input: f32,
     pub raise_arm_input: f32,
@@ -66,6 +67,7 @@ impl Default for Crane {
         Self {
             steer_input: 0.0,
             throttle_input: 0.0,
+            brake_input: 0.0,
             yaw_input: 0.0,
             extension_input: 0.0,
             raise_arm_input: 0.0,

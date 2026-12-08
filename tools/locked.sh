@@ -45,7 +45,7 @@
 # busy. Small holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md);
 # meds 9.3 h per 24 h with the lane 94% idle (research/speed/iteration-2026-12-04.md).
 # Remote lane: gate's out/regress/.gate-remote.lock runs a full ab-bytes.sh hold on buildbox (tools/remote-gate.sh)
-# as overflow when the main slot is busy, like build's remote slots (probe cached in out/.rgate.state; refusals
+# first, the main slot as fallback (RBUILD_PREFER overrides; probe cached in out/.rgate.state; refusals
 # logged `rgate-down`; GATE_REMOTE=0 opts out).
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -223,8 +223,12 @@ case ${cls%% *} in small | med) prio=1 ;; esac
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
 [ $prio = 1 ] && small_lane "$@" && lane2=${xlocks[0]:-}
+prefer=${RBUILD_PREFER:-local}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
+  # a full A/B tries buildbox first while its probe passes (no remote build running, load ok), local as fallback:
+  # 2026-12-01..08 small A/Bs queued 170 h behind 24 h of local full holds while buildbox sat 62% idle
+  prefer=${RBUILD_PREFER:-remote}
   touch "${rall[0]}" || exit 2
 fi
 queue=$base/out/.locks.queue/$name
@@ -308,7 +312,7 @@ while [ -z "$got" ]; do
   [ -n "$yield" ] && merging "$yield" && yielding=1
   if [ ${#rlocks[@]} -gt 0 ]; then
     lane=both
-    remote_up && up=1 && [ "${RBUILD_PREFER:-local}" = remote-only ] && lane=remote
+    remote_up && up=1 && [ "$prefer" = remote-only ] && lane=remote
   fi
   [ "$(cat "$ticket" 2>/dev/null)" = "$lane" ] || printf '%s' "$lane" >"$ticket"
   if [ "$lane" != remote ] && [ -z "$yielding" ] && [ "$(lane_head local)" = "$ticket" ]; then
@@ -323,7 +327,7 @@ while [ -z "$got" ]; do
   # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
   if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; } &&
     { [ "${RBUILD_REMOTE_AHEAD:-0}" -le 0 ] || [ -n "$yielding" ] || [ "$(lane_ahead local)" -ge "$RBUILD_REMOTE_AHEAD" ]; }; then
-    case ${RBUILD_PREFER:-local} in
+    case $prefer in
       remote-only) slots=("${rlocks[@]}") ;;
       remote) slots=("${rlocks[@]}" "${slots[@]}") ;;
       *) slots+=("${rlocks[@]}") ;;

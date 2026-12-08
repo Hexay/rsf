@@ -100,7 +100,7 @@ vehicles but horses since, docs/server/VEHICLES.md, and the 4 saved NPCs (shopke
 providers) since, docs/server/NPCS.md): ridable horses, hot air
 balloon 1, HackableLockedCrate 2 (rigidbody), and the children of those (saddles). Vanilla collectibles (hemp etc.) are not in a save: SpawnHandler respawns them
 (not ported). Check: `tests::vanilla_world` (ignored; out/m2, out/tap/m2-vanilla from
-`tools/tap-client-run.ps1`, out/tap/m2-spectator from `tools/tap-run.sh` — the .ps1 ones are Windows only):
+the deleted Windows `tools/tap-client-run.ps1`, out/tap/m2-spectator from `tools/tap-run.sh`):
 of the saved uids vanilla sent, 391 equal ours field for field and 67 differ only in rotation
 float ulps (Unity's Euler→quaternion→Euler round trip), 0 otherwise; known gaps: EnvSync's TOD
 date does not advance, IO power flags (DoorManipulator, ItemBasedFlowRestrictor), the vending

@@ -152,6 +152,7 @@
 "rest_unproven" = "validate only: quiet bodies no connection watched from the start mark (item_physics::rest_pins)"
 "clock_ticks.livestock_cond" = "seeding, not a stand-in: LivestockAnimal.conditionUnsentHealth at the start mark, which no save holds; TickCondition runs as ours"
 "clock_ticks.overgraze_cell" = "seeding, not a stand-in: OvergrazedArea.GrazedCells (static, never saved) at the start mark; RegisterGraze runs as ours"
+"clock_ticks.occl_seen" = "seeding, not a stand-in: BasePlayer.lastPlayerVisibility (never saved) at the start mark; GatherPairs and the occlusion tests run as ours"
 "bodies" = "PhysX contact response of loosened explosives: engine physics, no C# method (COMBAT.md)"
 "thrown_bodies" = "W4 PhysX contact response not ported: thrown explosives from their first contact to rest, where the tap has their Client_BodyVelocity track"
 "fixed_grid" = "Unity's FixedUpdate phase per moving body: engine loop timing"

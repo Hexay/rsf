@@ -5,6 +5,7 @@
 pub mod convars;
 pub mod grid;
 mod pairs;
+pub mod seed;
 pub(crate) mod send;
 pub mod trace;
 

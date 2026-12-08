@@ -194,10 +194,9 @@ SYSTEM=<x> [FRAMES=2600] [PROBES=data/vector-probes/<x>.toml] [VEC_OUT=data/vect
   `porttags select` picks (+ rng canaries) under the gate lock; `--cached-only` first (cache per
   binary). `FULL=1` = all entries, only full green stamps (`out/gate/stamps/`). Flags
   `--no-regress`, `--no-clippy`, trailing names = regress args. Logs `out/gate/<checkout>-<stamp>/`.
-  Measured: full regress 156 entries 167–245 s at -j 6; `task gate` ~45 s warm (CLAUDE.md).
+  Measured: full regress 156 entries 167–245 s at -j 6.
 - Never `--update`. Reviewed trade: `replay regress run --accept "<reason>" <names…>` and commit
-  trailer `Regress-Accept: <entry>: <reason>` per entry (re-applied by `tools/merge-wave.sh` /
-  `tools/merge-verify.sh <branch>` which runs FULL fixgate on master and ratchets).
+  trailer `Regress-Accept: <entry>: <reason>` per entry (re-applied by `tools/merge-wave.sh`).
 - New windows: `task regress:pin -- <run-dir> <area>-<cause> [--area A]`.
 - `git merge origin/master` right before the final gate. Bisect: `tools/regress-bisect.sh <entry> <good> <bad>`.
 

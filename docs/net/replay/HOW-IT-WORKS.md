@@ -21,7 +21,7 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
   ticks included; responses are collected for 3 s after the last one. An admin session needs
   the user's auth level passed (`--server "+moderatorid <steamid>"`; replays keep ServerUsers in memory, `+rsf.cfgdir none`).
 - **Server-console commands** (`inject.rs`, `--server-log <vanilla server.log>`): gives and
-  `decay.*` sets typed at vanilla's console (`tools/vanilla-console.ps1` (Windows only)) are in no client packet.
+  `decay.*` sets typed at vanilla's console (or sent over web RCON) are in no client packet.
   Each `[ServerVar] giving` line is timed by vanilla's matching `note.inv` and re-sent as the
   client's `inventory.giveid` (a client-asked give is skipped); a `decay.*` set rides next to the
   give logged beside it. Needs the moderator flag above.

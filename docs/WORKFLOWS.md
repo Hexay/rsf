@@ -1,8 +1,7 @@
 # Agent workflows
 
-One playbook per job: fastest tool, step order, and why. The rules themselves live in
-docs/net/FIX-AGENT-BRIEF.md; don't restate them here. Measured basis: research/iteration-speed-2026-11-24/REPORT.md
-(idle waits on A/Bs, gate holds, prepush and cargo were most agent-hours; grep/cat over source most context).
+One playbook per job: fastest tool, step order, and why. Rules live in docs/net/FIX-AGENT-BRIEF.md only.
+Measured basis: research/iteration-speed-2026-11-24/REPORT.md, research/speed/iteration-2026-12-04.md.
 
 ## 1. Port a method
 
@@ -29,24 +28,22 @@ coverage holds a changed tag, plus `rng_canary` entries, uncovered entries and e
 | engine-free with vectors | `select --vectors` prints `VECTORS` | prepush (its test stage runs the touched crates' vector tests against the baseline) |
 | behaviour change | `ab-needed.sh --tripwire 10` prints entries | byte A/B on them (select's picks + 10 tripwire), trailer `AB-Entries`, then prepush |
 | wide change | `ab-needed.sh` says `ALL`, a truth install, or many entries expected to move | full A/B on every entry, trailer `AB-Entries`, then prepush |
-| order-sensitive | ECS component/Resource, query shape, HashMap walk, sort ties | wide byte A/B + `tools/det-twice.sh` on the moved entries |
+| order-sensitive | component insert/remove, query shape, HashMap walk, sort ties | wide byte A/B + `tools/det-twice.sh` on the moved entries |
 
-- **Pure/unwired needs no A/B:** no covered tag is reached, so no entry runs the changed code. The merge wave
-  replays every entry and its byte ratchet (`tools/wave-hashes.sh`, MERGING.md § Byte ratchet) bounces an
-  `AB-Skip` branch that moved bytes back to its author. Skip rules: tools/README.md § `ab-needed.sh`.
-- **Declared entries:** the wave holds a branch that moved an entry outside its `AB-Entries` list (none for
-  `AB-Skip`) when that branch's select picks the entry or says ALL (MERGING.md § Declared entries). The 10 tripwire
-  entries catch a select miss before the push; a miss in the wave lands as `WAVE WARN select-miss`.
-- **Docs-only waves** skip build, tests and regress (MERGING.md § Docs-only waves). A comment edit in a crate is
-  not docs-only.
-- **Behaviour A/B:** A = `tools/replay-at.sh $(git merge-base HEAD origin/master)`, B = your binary copied out of
-  `target/` (≤12 entries) or, for a full A/B, `tools/replay-at.sh HEAD` (thin LTO; FIX-AGENT-BRIEF.md § Before pushing). One A-vs-A control per base sha; ab-bytes caches it (REGRESS.md § Perf-only changes). Quote the
-  vanilla line for each intended byte change. Bytes are the bar: regress PASS misses in-frame reorders.
-  Full A/B once per push, not per iteration: re-running it while iterating cost 64 agent-hours in 48 h.
-- **Vector baseline:** each PASS wave stores `out/vectors-baseline/<sha>.json`; the gate fails a fn passing fewer
-  vectors than at the merge base (REGRESS.md § Selective gate).
-- `ALL` from a linked crate (rsf-io, rsf-physics, rsf-net, `data/`) is a behaviour change unless provably inert
-  (comments, a new uncalled fn): say why in the commit body.
+Steps and trailers: brief § Before pushing. Why:
+- **Pure/unwired needs no A/B:** no covered tag is reached, so no entry runs the changed code. The wave's byte
+  ratchet (MERGING.md § Byte ratchet) bounces an `AB-Skip` branch that moved bytes anyway. Skip rules:
+  tools/README.md § `ab-needed.sh`.
+- **Tripwire entries** catch a select miss before the push; the wave holds a branch that moved an undeclared
+  entry its select picks (MERGING.md § Declared entries).
+- **A from replay-at:** only the archived merge-base binary hits the wave's A-side cache; an lto=off binary
+  replays ~1.3× slower and stretches the gate queue.
+- **Bytes are the bar:** regress PASS misses in-frame reorders (REGRESS.md § Perf-only changes). Quote the
+  vanilla line for each intended byte change.
+- **One full A/B per push:** re-running it while iterating cost 64 agent-hours in 48 h.
+- A comment edit in a crate is not docs-only (MERGING.md § Docs-only waves). `ALL` from a linked crate (rsf-io,
+  rsf-physics, rsf-net, `data/`) is a behaviour change unless provably inert (comments, a new uncalled fn):
+  say why in the commit body.
 
 ## 3. Numeric or native code
 
@@ -86,18 +83,19 @@ A capture is expensive to repeat; most re-captures happen because something wasn
   gather clock (`update_frames_by_user`), spawn populations (`spawn.pop`), send frames (`sf`/`stt`), the
   vectors' probes. Check they're in the capture before pinning.
 - **Capture privately:** own clone and port, output in `out/<area>/`, truth in `out/truth-stage/<you>/`.
-  `regress pin` writes `<cwd>/out/regress/<name>`, which every worktree and the wave share (a re-pin in place
-  broke wave 184): pin from a private cwd whose `out/regress` is your own dir.
-- **Install by script, after the pin lands:** A/B every entry the staged data can touch (not a sample); the
-  script copies each file to `<f>.tmp`, `mv`s it onto `<f>`, keeps `<f>.bak-<date>`. Main runs that wave solo.
+  `regress pin` writes `<cwd>/out/regress/<name>`, which every worktree and the wave share: pin from a private
+  cwd whose `out/regress` is your own dir.
+- **Installs:** full A/B against the staged data first (`ab-bytes.sh --trial-truth`). Truth: main installs it
+  inside the wave (MERGING.md § Truth installs). Other bakes: main copies each file to `<f>.tmp`, `mv`s it onto
+  `<f>`, keeps `<f>.bak-<date>`, in a solo wave.
 
 ## 6. Waiting and builds
 
 - **Binaries:** `tools/replay-at.sh <sha>` returns `out/bin/<sha>/replay` (every master sha is archived; merge
   bases are). Its builds are few and slow (~10 min remote): ask once per sha, reuse it.
-- **One heavy job at a time:** a build, ≤2 replays, one world check or one vanilla.
-- **Prepush once**, after your last merge of origin/master. A wave failure drops only your branch and
-  comes back as `NOT LANDED <branch>: <check>: <files>` (MERGING.md § Retries).
+- **One heavy job** = a build, ≤2 replays, one world check or one vanilla.
+- A wave failure drops only your branch and comes back as `NOT LANDED <branch>: <check>: <files>`
+  (MERGING.md § Retries).
 - **Wait on files:** run_in_background and end the turn. For a condition, background a capped
   `timeout N bash -c 'until <cond>; do sleep 30; done'` on a file the job writes, then check the job's own
   rc line (the loop exits 0 on timeout too).

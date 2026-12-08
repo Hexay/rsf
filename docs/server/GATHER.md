@@ -166,8 +166,7 @@ Zombie), junk piles / dive sites, the Halloween/Xmas dungeons, MetalDetectorSour
 
 ## Verification (2026-10-19, staging 25675327, 1000/12345 + `out/m2/…12345.289.sav`)
 
-Linux: `task capdiff:gather` needs pwsh and the Windows-era `out/tap/w5-vanilla`, neither on the
-devbox; use the gather repro instead (`BOTFARM_REPRO_RUN=<run> botfarm repro run
+The Windows `capdiff:gather` check is deleted; use the gather repro (`BOTFARM_REPRO_RUN=<run> botfarm repro run
 data/repro/gather.txt --reset`, docs/net/REPRO.md).
 
 Script (`rsf-client --gather`, moderator, `--start -43.5,0,-31.0 --tree 2230 --ore 1635
