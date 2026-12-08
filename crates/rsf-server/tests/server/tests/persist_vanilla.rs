@@ -112,7 +112,7 @@ fn a_saved_cargo_ship_restores() {
         (s.dock_count, s.lifetime, s.loot_rounds_passed) = (1, 600.0, 2);
     }
     let approach = |d: &crate::events::cargo::data::CargoData| d.harbors.iter().map(|h| h.approach_node).collect::<Vec<_>>();
-    let dumped = crate::events::cargo::data::CargoData::load(&Path::new(OUT).join("truth/26139947/cargo.json")).unwrap();
+    let dumped = crate::events::cargo::data::CargoData::load(&Path::new(OUT).join("truth/26139947/cargo.1000.12345.json")).unwrap();
     let data = first.world().resource::<crate::events::cargo::data::CargoData>();
     assert!(data.approaches_calculated && !data.harbors.is_empty());
     assert_eq!(approach(data), approach(&dumped), "CargoShip.CalculateHarborApproachNodes");

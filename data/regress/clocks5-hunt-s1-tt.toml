@@ -28,7 +28,7 @@ console = false
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 99
+max_differ = 93
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -49,6 +49,12 @@ absent = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: SprayCan.BeginFreehandSpray: CanSprayFreehand",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "rpc rpc_editor_makerandommove missing destroy pistol_revolver.entity @ cardtable.deployed: -",
+    "rpc rpc_leavetable missing destroy @ cardtable.deployed: -",
+    "rpc rpc_receivedartthrow extra destroy pistol_revolver.entity @ dartboard.deployed: -",
+    "rpc rpc_reqforceswapseat extra spawn woodenshield.entity @ player: -",
+    "rpc server_purchase missing destroy pistol_revolver.entity @ marketterminal: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -56,7 +62,6 @@ causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: RPC_StartClimb: not mounted",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy squirrel @ -: -",
     "ConsoleCommand extra destroy squirrel @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -97,16 +102,12 @@ causes = [
     "rpc requestanimalstats missing rpc updateditemcontainer @ chickencoop.deployed: -",
     "rpc requestwakefrankenstein missing destroy @ frankensteintable.deployed: -",
     "rpc rpc_cancelpendingwire missing destroy @ pipetool.entity: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_editor_makerandommove missing destroy pistol_revolver.entity @ cardtable.deployed: -",
     "rpc rpc_freecratetimer extra destroy squirrel @ crate_underwater_advanced: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc rpc_leavetable missing destroy @ cardtable.deployed: -",
     "rpc rpc_opendoor missing rpc updateditemcontainer @ door.hinged.industrial_a_c: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc rpc_openturret missing rpc rpc_openlootpanel @ attackhelicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_receivedartthrow extra destroy pistol_revolver.entity @ dartboard.deployed: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: RPC_WantsMount: IsVisible(#)",
-    "rpc rpc_reqforceswapseat extra spawn woodenshield.entity @ player: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_requestmount missing update @ pooltable.deployed: -",
@@ -121,7 +122,6 @@ causes = [
     "rpc server_claim extra update @ ridablehorse: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: Ignite/Extinguish: IsActiveItem failed",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
-    "rpc server_purchase missing destroy pistol_revolver.entity @ marketterminal: -",
     "rpc server_release missing update @ rhib: RHIB.Server_Release: IsVisible(#.#)",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: DoDemolish rejected: CanDemolish",
     "rpc server_requestdata extra destroy mobileinventory.entity @ spinner.wheel.deployed: -",
