@@ -64,7 +64,18 @@
   colliders::player_capsule, kinematic awake / static asleep, net id order, synced after sync_entities).
   fix-car-sim's notes if actors return: Reserved7 cars join asleep (cars.rs saved_asleep); wheel raycasts
   use s.collides[wheel layer]; follow_transforms wakes a car whose Transform changes.
-- Queue (main): waterball → flare.
+- Queue (main): flare.
+
+## Done (push 5, fix-waterball): waterball flight sends (liquid/throw.rs)
+- WaterBall is `syncPosition`: spawn starts its position tick (`start_synced`); `throw::fly` moves it each
+  fixed step along the swept path (`Landing` now carries pose, velocity, flying), stopping at the hit point.
+- thrown-rhib-s2 32018: ours 10 EntityPosition per connection (60 over 6) vs vanilla's 54 total; the
+  sendcount-known row is deleted. Full default A/B (A=5cf938740, out/thrown/wbab1): 263 entries, 8 changed
+  (all have waterballs), differ counts unchanged on all 8; det-twice 0 of 8 (out/thrown/wbdet). After merging
+  e7940aa23: A/B on waves 25-27's changed entries + those 8 (64; out/thrown/wbab2, wbab3 re-ran 6 gather8
+  timeouts from memory thrash): the same 8 changed.
+- Open: ours destroys ~0.06 s after vanilla (landing on the step after the swept hit?); no drag or
+  collider radius in the sweep (point).
 
 ## Done (push 4, fix-ragdoll): temp ragdolls (vehicle/ragdoll.rs, tools/replay ragdoll_tracks.rs)
 - `entid kill <horse>` → RidableHorse.AdminKill → RagdollAllRiders → BasePlayer.Ragdoll: player_temp_ragdoll
@@ -82,8 +93,6 @@
   RidableHorse's own triggers (air time, slide, OnDied), dieOnImpact/flail/fall damage, AdjustForClipping.
 - The rider sits at the prefab's static pelvis anchor, not the pinned joints' pelvis.
 - Unpinned the joints are empty and the ragdoll stays at the player's feet (no root-bone offset).
-- Thrown waterball (thrown-rhib-s2 32018): vanilla sends 54 EntityPosition, ours none (sendcount-known
-  row, owner thrown). Next after the child colliders.
 - Buoyancy: boats in water, loaded boats and RHIB.Server_Release stay kinematic actors.
 - Unity's centerOfMass setter taken as rsf-physx compute_mass 2 (inertia from the implicit fit).
 - Vehicle tracks claim within 1 m of spawn; vanilla's first recorded RHIB pose is 1.37 m from the spawn

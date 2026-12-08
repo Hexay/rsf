@@ -95,9 +95,11 @@ r27 drifts CLOSED (out/livestock/wolfpin/r27grid2; bear 28849 to its 12.8 Flee, 
 - Wolf2FSM.Hurt's `Random.value > 0.5` (NPC attacker) was drawn from ours' sim stream; vanilla's is the draw right
   after SenseComponent.Hurt's recorded one: rand::value_after_recorded (8c3ae5abb).
 Recapture (docs/corpus/CORPUS.md § Animal recapture): ai15-* pinned live on the grid, data/probes-animals.toml.
-Open: a paused agent restored with a nonzero `speed` turns NaN on the first pre-window tick (SimTime delta 0:
-agent/tick.rs idle_speed divides by dt) and starts the window at 0 (ai15-* aitrace `"speed":NaN` pre rows;
-aicmp can't parse them). Vanilla never ticks with dt 0: find who does.
+Restore NaN (fix-restorenan): the replay's first step lands on the save instant with SimTime delta 0, so
+idle_speed's `moved / dt` was 0/0 for a restored agent with nonzero speed. idle_speed now returns at dt 0 (speed
+kept, as vanilla's never-run frame would). Skipping the whole agent tick there instead broke ai6-roam (wolf 28807
+speed 14.6 on its first tick). The zero-dt step itself is queued with fix-clocks.
+Unchecked: ai15-hunt 26024 restores speed 0.0084 and reads 0 by t 0.09, maybe idle_speed's < 0.005 snap; not compared to vanilla.
 
 CircleDynamic pose compare (<scratchpad>/gen2fsm/circlepose.py <capture> <run>): not yet possible.
 - r10/r11: captures predate gen2_state prefab/mark_pos rows, so pre_window has no source; wolves absent in ours.
