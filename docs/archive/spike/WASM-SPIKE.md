@@ -5,7 +5,7 @@
 Question: can the Rust host run component-model mods (wasmtime 49, `wit/rsf-mod.wit`) inside the
 server process, at what cost per hook, and are traps and runaway mods contained?
 
-Run: `task spike`. Code: `crates/rsf-host/src/mods/`, `bridge/src/WasmSpike.cs`, test mod
+Ran (task deleted; git history): `task spike`. Code: `crates/rsf-host/src/mods/`, `bridge/src/WasmSpike.cs`, test mod
 `mods/hello`. In-process tests without the server: `task test` (`crates/rsf-host/tests/mods.rs`).
 
 ## Result — 2026-10-17, build 25675327, one mod loaded, one run

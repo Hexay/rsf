@@ -91,7 +91,7 @@ outputs)` line, the A sha in the agent's log, the wave logs and bake mtimes:
 The key mechanism works: from a worktree at master b3946d452 (archive 1b8c778fc), all 252 entries' keys hit the
 cache (`replay regress key` against out/ab-cache, 2026-12-04 10:40).
 
-**Push-to-archive race.** merge-wave.sh and merge-verify.sh pushed first and archived second (~60 s later at
+**Push-to-archive race.** merge-wave.sh and merge-verify.sh (since deleted) pushed first and archived second (~60 s later at
 b3946d452). A replay-at of the new head in between finds no archive, builds a thin binary that isn't
 byte-reproducible, and keeps it: bin-archive skipped an existing `out/bin/<sha>/replay`, and for a ratchet head the
 rebuild sits at the exact key, so replay-at never walks to the wave's merge archive. Every A/B on that base then

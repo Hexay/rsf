@@ -92,7 +92,7 @@ players are separate entities linked by `ConnId` (`Connections`, `SubscriberInde
    100 per packet, then paths 10 per packet continuing the same message, last one Done; once.
 6. `Ready` → `ServerMgr.ClientReady` (must be Welcoming) → `SpawnPlayerSleeping` or
    `SpawnNewPlayer` → `SendRespawnOptions` (RPC OnRespawnInformation, empty) → `ConsoleReplicatedVars`
-   (`data/replicated.tsv`: vanilla's 249 in wire order with live values, from the capture).
+   (`crates/rsf-server/data/replicated.tsv`: vanilla's 249 in wire order with live values, from the capture).
 7. `DisconnectReason` from the client, a transport disconnect, or a kick →
    `ServerMgr.OnDisconnected` → `BasePlayer.OnDisconnected` (a sleeper; dead: killed —
    docs/server/PERSISTENCE.md).

@@ -24,15 +24,14 @@ Each script's header holds its usage; this lists the push → wave path.
 tools/ab-needed.sh --tripwire 10 $(git merge-base origin/master HEAD) HEAD
 ```
 `--tripwire N` appends N entries select didn't pick, drawn from the head sha (same head, same draw): a select
-miss shows as a DIFF among them. ab-bytes' last line is the `AB-Entries` trailer to commit
-(MERGING.md § Declared entries).
+miss shows as a DIFF among them. Trailers: FIX-AGENT-BRIEF.md § Before pushing.
 Runs `porttags select -v` over the diff. A/B needed: the entry names on stdout (exit 0), so
 `e=$(tools/ab-needed.sh B H) && tools/ab-bytes.sh <A> <B> $e`; `ALL` (a linked crate, `data/`, a
 changed fn reaching no port fn) lists every entry. Not needed: `skip: <reason>` (exit 3) when no
 changed tag is in any entry's coverage (a canary counts only if its coverage holds one) and no entry
 toml changed: tests, tooling, unwired breadth ports, and comment/doc-only edits outside rsf-server
 (same tokens, `porttags/src/comments.rs`; rsf-server's `#[hit]` reads its doc tags). A tag in no coverage that already existed at
-`<base>` (newly instrumented, 800088ffc) forces ALL. Put the line in the commit as `AB-Skip: <reason>`;
+`<base>` (newly instrumented) forces ALL. Put the line in the commit as `AB-Skip: <reason>`;
 the wave's byte ratchet (docs/net/replay/MERGING.md § Byte ratchet) shows any entry it moved after all.
 `data/` paths no replay opens (`data/replay-unread.txt`: repro scripts, botfarm scenarios) select nothing and
 stay out of the regress cache key.
@@ -42,7 +41,7 @@ another on that HEAD exits 2 unless `FULL_AGAIN=1`, which logs a `full-again` li
 
 ### A/B run dirs
 
-A full A/B's run dirs are ~20 GB; 28 copied `abN-<a>-<b>-runs` dirs filled the disk (561 GB, 2026-11-24).
+A full A/B's run dirs are ~20 GB; copies of them have filled the disk.
 - `ab-bytes.sh [--keep-runs] [--out DIR] <A> <B> <entry>…` keeps its results in DIR (default
   `out/ab-runs/<stamp>-<pid>/`): `report.txt` (its output), `summary.txt` (`same|DIFF|ERROR|cached|control
   <entry>`), `{a,b}.regress.txt` (each side's regress verdict lines; the report's `regress non-PASS` line names
@@ -56,8 +55,7 @@ A full A/B's run dirs are ~20 GB; 28 copied `abN-<a>-<b>-runs` dirs filled the d
 
 ### Deleting under out/
 
-2026-11-27 something removed out/regress, decomp, corpus, m2-* and five RBUILD_DATA dirs (10:59–11:39), and
-nothing recorded who or when. Now:
+Every delete is guarded and logged, so a lost shared dir names its deleter:
 - Every tool deletes under out/ through `rm-out.sh [--target <path>]… <path>…` (or `. tools/rm-out.sh; rm_out …`).
   It refuses the shared out and anything above it, a direct child of it (`out/<x>`), an entry dir
   `out/regress/<e>`, unless that exact path is a `--target`, and a trailing slash on a symlink
