@@ -2,19 +2,17 @@
 
 The java-truth pattern. A Harmony mod (`tools/truth/`) runs
 inside a vanilla RustDedicated after the world loads and dumps the game's own runtime data to
-JSON. Run it with `pwsh -File tools/truth-run.ps1 [-ServerDir <install>]`. Output goes to
+JSON. Run it with `[SERVER_DIR=<install>] tools/truth-run.sh` (`task truth`). Output goes to
 `out/truth/<steam buildid>/`, which is gitignored because it is game data.
 
-## Runner (`tools/truth-run.ps1`)
+## Runner (`tools/truth-run.sh`)
 
-`-Dest <dir>` writes the dump elsewhere than `out/truth/<build>/`. Agents always stage (`out/truth-stage/<you>/`);
-installs go through a wave (docs/net/replay/MERGING.md § Truth installs). Linux (`tools/truth-run.sh`): `DEST=`, `SEED=`/`SIZE=` (default 1/1000) and `RSF_TRUTH_ONLY=a,b`
+`DEST=<dir>` writes the dump elsewhere than `out/truth/<build>/`. Agents always stage (`out/truth-stage/<you>/`);
+installs go through a wave (docs/net/replay/MERGING.md § Truth installs). `SEED=`/`SIZE=` (default 1/1000) and `RSF_TRUTH_ONLY=a,b`
 (only those dumpers, no watch: e.g. `radiation` on the bigmap world, 2026/2000).
 
 1. Refuses to start if a RustDedicated from the same exe path is already running.
-2. Reads the build id from the Steam library acf (`<install>\..\..\appmanifest_258550.acf`), and
-   falls back to `<install>\steamapps\…`. On the steamcmd install, the copy inside the install
-   dir is stale (24613624).
+2. Reads the build id from `BUILD.txt` or the Steam `appmanifest_258550.acf` (`tools/vanilla-lib.sh`).
 3. Builds `RsfTruth.csproj` against that install's Managed DLLs, into `out/truth-bin/<build>/`.
    The mod binds to game members directly, so it is built separately for each install.
 4. Deploys `HarmonyMods/RsfTruth.dll` and boots the server with:
@@ -24,7 +22,7 @@ installs go through a wave (docs/net/replay/MERGING.md § Truth installs). Linux
    - environment `RSF_TRUTH=1` and `RSF_TRUTH_BUILD=<build>`
 5. Waits for `HarmonyMods/rsf-truth/manifest.json`, kills the server and copies the dump plus
    `server.log`.
-6. Always runs a `finally` that removes the DLL, the dump dir and `server/rsf-truth`.
+6. Always runs a cleanup on exit that removes the DLL, the dump dir and `server/rsf-truth`.
 
 Without `RSF_TRUTH=1` the mod does nothing, so a DLL left behind by accident is harmless.
 

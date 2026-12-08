@@ -40,7 +40,6 @@ rsf-physics bake --install C:\rust-builds\staging-26139947 --map out/m2-26139947
     --scene <map>=out/physics/26139947/scene.<size>.<seed>.txt …  # task physics:bake (after physics:scene)
 rsf-physics bench --map <map> --library out/physics/26139947/colliders5.bin
 rsf-physics sample --map <map> --library <bin> --out probes.bin
-pwsh tools/physics-oracle.ps1 -Probes probes.bin -Answers answers.bin   # boots staging (background)
 SERVER_DIR=<install clone> tools/locked.sh vanilla tools/physics-oracle.sh probes.bin answers.bin   # Linux
 rsf-physics compare --map <map> --library <bin> --probes probes.bin --answers answers.bin [--dump d.tsv]
 ```

@@ -11,7 +11,7 @@ when it misses its thresholds.
 | Scene director (server) | `crates/rsf-server/src/director/` behind `+rsf.director <scenes.toml>` (nothing runs without it) |
 | Our frames | `rsf-game --fidelity <scenes.toml>` (`crates/rsf-game/src/fidelity_mode/`) |
 | Vanilla frames, compare, settings | `tools/fidelity` (`task fidelity -- <cmd>`) |
-| Self-test | `task fidelity:selftest` (`tools/fidelity/selftest.ps1`, `data/fidelity/selftest.toml`) |
+| Self-test | `tools/fidelity/selftest.ps1` (Windows; `data/fidelity/selftest.toml`) |
 | RenderDoc capture/export, per-pass diff, captured draws | `tools/fidelity/rdc/`, `fidelity rdc`/`passes`, `data/fidelity/passes.toml`, `rsf-game --dump-passes`, `shader-oracle replay` |
 | Vanilla reference frames (offline, client DXBC) | `shader-oracle reference` (FIDELITY-REFERENCE.md § Vanilla reference renderer) |
 | Per-class error attribution | `fidelity attrib` (FIDELITY-REFERENCE.md § Error attribution) |
@@ -94,7 +94,7 @@ meaningless. Allow-list `data/fidelity-allow.toml`: `[[allow]] scene = "<name>|*
 
 ## Self-test
 
-`task fidelity:selftest`: rsf-game renders `selftest.toml` offline twice (base, base2), then once
+`pwsh tools/fidelity/selftest.ps1` (Windows): rsf-game renders `selftest.toml` offline twice (base, base2), then once
 per perturbation (`rsf-game --perturb`); each is compared with base under strict thresholds. A row
 passes when its metric catches it and no forbidden kind fires:
 
@@ -258,6 +258,5 @@ Prints per-step ms, ours/reference luminance per G-buffer class and one line per
   -j4); more jobs do not speed an incremental rebuild. `cargo fid-clippy` / `fid-test` keep the linker.
 - Memory: rsf-game and the reference each peak ~1.9 GB commit; below ~4 GB free commit builds and
   the reference fail (`memory allocation ... failed`, E0463): `--stop` the watcher.
-- Defender: ~1 CPU-s per incremental build, +0.4 s on a fresh exe's first launch;
-  `tools/dev-perf-admin.ps1` (elevated) excludes the repo, target dirs, `.cargo`/`.rustup` and the
-  build tools (~0.5 s per Rust iteration).
+- Defender: ~1 CPU-s per incremental build, +0.4 s on a fresh exe's first launch; excluding the repo,
+  target dirs, `.cargo`/`.rustup` and the build tools saves ~0.5 s per Rust iteration.

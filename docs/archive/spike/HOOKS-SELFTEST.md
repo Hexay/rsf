@@ -5,7 +5,7 @@
 Question: do the three MVP hooks fire from real game code, reach a wasm mod, and have its
 answers and commands applied on the main thread?
 
-Run: `task selftest` (`tools/spike-run.ps1 -Mode selftest`; boots a size-1000 world, ~minutes;
+Ran (runner and task deleted; git history): `task selftest` (`tools/spike-run.ps1 -Mode selftest`; boots a size-1000 world, ~minutes;
 undeploys itself afterwards). Code: `bridge/src/{Bridge,HookTable,GamePatches,CommandApplier,SelfTest}.cs`.
 
 ## Hook targets (build 25675327, read from decompile)

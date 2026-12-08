@@ -22,8 +22,8 @@ ordering, resends): run real time (`drive.rs`) for those, and before trusting a 
 
 Defaults are build 26139947's data (`rsf_server::config::DEFAULT_*`; other builds: SERVER.md § Subsystem
 index). The handshake sends vanilla's GiveUserInformation with our `rsf_net::PROTOCOL`; codecs are the
-current build's (docs/proto/PROTO-PIPELINE.md). Corpus tasks (`task replay`, `task replay:new`, the
-corpus replays in `task gate`) need out/corpus: Windows/corpus only, not runnable on the Linux devbox.
+current build's (docs/proto/PROTO-PIPELINE.md). Corpus tasks (`task replay`, `task replay:new`)
+need out/corpus (absent on the Linux devbox; docs/corpus/CORPUS.md).
 
 Reference, by topic (docs/net/replay/): HOW-IT-WORKS.md (session, handshake, remap, pins, diff,
 allow-list) · SESSIONS.md (several sessions, marker windows, frame grid) · REGRESS.md (regression set,
