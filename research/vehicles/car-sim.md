@@ -345,7 +345,7 @@ Dispatch slots below are the Rigidbody table (.bss 0x2332f50, out/car-sim/icalls
 
 ### (c) oracle harness
 
-`cargo test --profile sim -p rsf-server --test car_body -- --ignored --nocapture` (`RSF_VECTORS_COLLIDERS` for a
+`cargo test --profile sim -p rsf-server --test server car_body_oracle -- --ignored --nocapture` (`RSF_VECTORS_COLLIDERS` for a
 staged bake, `RSF_CAR_BODY_OUT` for per-car JSON lines). vehicle/car_live.rs rebuilds each recorded car's colliders
 from the library (owners depth first, parts in library order) and matches them bitwise against `PxShapeOwners`
 (owner, kind, centre, levels), via `ServerPort::check` in the vector's pre world. Report per car: matched, ours-only,
