@@ -18,12 +18,12 @@ pub struct Grid<T> {
 impl<T: PartialEq + Clone> Grid<T> {
     /// `Grid(CellSize = 32, WorldSize = 8096)`.
     pub fn new(cell_size: i32, world_size: f32) -> Self {
-        let cell_count = (f64::from(world_size) / f64::from(cell_size as f32) + 0.5) as f32 as i32;
+        let cell_count = rsf_unity::cast::f32_i32((f64::from(world_size) / f64::from(cell_size as f32) + 0.5) as f32);
         Self { cell_size, cell_count, center_x: world_size * 0.5, center_y: world_size * 0.5, nodes: Vec::new(), lookup: Dict::default() }
     }
 
     fn clamp(&self, input: f32) -> i32 {
-        (input as i32).clamp(0, self.cell_count - 1)
+        rsf_unity::cast::f32_i32(input).clamp(0, self.cell_count - 1)
     }
 
     fn cell(&self, v: f32, center: f32, offset: f32) -> i32 {
