@@ -118,7 +118,7 @@ Filter: `--test server <name>`.
 `tests/server/tests/` — tests through a headless harness (`harness.rs`: feed
 `NetEvent`s at explicit times, decode the `NetCommand`s) per system: handshake, join order and
 owner snapshot, client RPCs, visibility, movement/broadcast rate/group switch, disconnect/kick/shutdown/timeout,
-world (load, height, checksum, spawn, World batching), schedule. Plus `tests/loopback.rs`: the
+world (load, height, checksum, spawn, World batching), schedule. Plus `tests/server/tests/loopback.rs`: the
 real `RunningServer` on 127.0.0.1:0 and a raw rsf-raknet client doing the handshake, and
 `tests/two_clients.rs` (the M1 CI test, `task m1`, ~4 s): two DevAuth rsf-clients join, wake, A walks 5 m,
 each sees the other's player and B sees A's EntityPositions move.

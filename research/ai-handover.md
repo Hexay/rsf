@@ -245,7 +245,7 @@ name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
 
 ## Tools
 
-- Oracles: life `cargo test -p rsf-ai` (AI.md § Oracles), sight `cargo test -p rsf-ai --test vision -- --nocapture`.
+- Oracles: life `cargo test -p rsf-ai` (AI.md § Oracles), sight `cargo test -p rsf-ai --test ai vision -- --nocapture`.
 - Live compare: live regress runs write `aitrace.jsonl`; `replay aicmp out/regress/<entry>/last-*` vs the window's
   vanilla (AI.md § Trace and mid-life restore). Live entries: ai6-roam, ai7-roam, ai8-roam, ai8-roam2, ai8-herd,
   ai8-hunt, ai9-bears.
