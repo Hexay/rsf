@@ -66,7 +66,7 @@ namespace Rsf.Truth
             tree["scene"] = scene;
             tree["scanned"] = paths.Count;
             tree["failed"] = failed;
-            o.Write("radiation.json", tree, prefabs.Count);
+            o.Write($"radiation.{World.Size}.{World.Seed}.json", tree, prefabs.Count);
         }
 
         /// <summary>Its fields, pose (root space; world when <paramref name="root"/> is null) and colliders.</summary>

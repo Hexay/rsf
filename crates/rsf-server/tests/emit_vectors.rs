@@ -6,7 +6,7 @@
 //! `EMIT-FAIL` where only the hand port passes (a binding or emitter bug), and the skip causes
 //! ranked. A pass whose emitted run bound a field through the harness's own member paths counts
 //! apart (`via registry`): it isn't independent of the harness. `RSF_EMIT_DIRS` (space-separated
-//! suite dirs) narrows the run; it must match `tools/emit-vectors.sh`'s list.
+//! suite dirs) narrows the run.
 //! `cargo test --profile sim -p rsf-server --features emit --test emit_vectors -- --nocapture`.
 #![cfg(feature = "emit")]
 #![allow(clippy::unwrap_used)]
