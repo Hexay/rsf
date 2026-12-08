@@ -22,7 +22,7 @@ impl T_BasePlayer for EcsCx<'_> {
     }
 
     fn BasePlayer__HasPlayerFlag__BasePlayer_PlayerFlags(&mut self, this: H, f: i32) -> bool {
-        player_flags::has_player_flag(self.world, self.e(this), f)
+        player_flags::has_player_flag(&self.world, self.e(this), f)
     }
 
     /// `[AggressiveInlining]`: vanilla records no call, so not through the probed `has_flags`
@@ -32,31 +32,31 @@ impl T_BasePlayer for EcsCx<'_> {
     }
 
     fn BasePlayer__IsSleeping(&mut self, this: H) -> bool {
-        player_flags::is_sleeping(self.world, self.e(this))
+        player_flags::is_sleeping(&self.world, self.e(this))
     }
 
     fn BasePlayer__IsIncapacitated(&mut self, this: H) -> bool {
-        player_flags::is_incapacitated(self.world, self.e(this))
+        player_flags::is_incapacitated(&self.world, self.e(this))
     }
 
     fn BasePlayer__IsWounded(&mut self, this: H) -> bool {
-        crate::combat::wounded::is_wounded(self.world, self.e(this))
+        crate::combat::wounded::is_wounded(&self.world, self.e(this))
     }
 
     fn BasePlayer__IsCrawling__0(&mut self, this: H) -> bool {
-        crate::combat::wounded::is_crawling(self.world, self.e(this))
+        crate::combat::wounded::is_crawling(&self.world, self.e(this))
     }
 
     fn BasePlayer__GetMounted(&mut self, this: H) -> H {
-        H::of(player_flags::get_mounted(self.world, self.e(this)))
+        H::of(player_flags::get_mounted(&self.world, self.e(this)))
     }
 
     fn BasePlayer__GetMountedVehicle(&mut self, this: H) -> H {
-        H::of(player_flags::get_mounted_vehicle(self.world, self.e(this)))
+        H::of(player_flags::get_mounted_vehicle(&self.world, self.e(this)))
     }
 
     fn BasePlayer__get_isMounted(&mut self, this: H) -> bool {
-        player_flags::is_mounted(self.world, self.e(this))
+        player_flags::is_mounted(&self.world, self.e(this))
     }
 
     fn BasePlayer__IsSwimming__System_Single(&mut self, water_factor: f32) -> bool {

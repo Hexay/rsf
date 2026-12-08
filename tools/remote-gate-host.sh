@@ -21,12 +21,12 @@ case $mode in
 probe)
   benched && { echo "bench lock held"; exit 74; }
   busy "$G/gate.lock" && { echo "remote gate busy"; exit 74; }
-  b=0
-  busy "$slot" && b=1
+  beside=0
+  busy "$slot" && beside=1
   read -r l1 _ </proc/loadavg
   # a remote build's own RBUILD_JOBS don't count against the load cap
-  awk -v l="$l1" -v o=$((b * ${RBUILD_JOBS:-4})) -v m="${RGATE_LOAD_MAX:-10}" 'BEGIN { exit !(l - o < m) }' || { echo "load1 $l1"; exit 74; }
-  why=$(room "$b") || { echo "$why"; exit 74; }
+  awk -v l="$l1" -v o=$((beside * ${RBUILD_JOBS:-4})) -v m="${RGATE_LOAD_MAX:-10}" 'BEGIN { exit !(l - o < m) }' || { echo "load1 $l1"; exit 74; }
+  why=$(room "$beside") || { echo "$why"; exit 74; }
   ;;
 start)
   id=$1 a=$2 b=$3
@@ -36,11 +36,12 @@ start)
   # the job inherits both locks and holds them for its whole run; the slot only when no remote build has it
   exec 8>"$G/gate.lock" 9>"$slot"
   flock -n 8 || { echo "remote gate busy" >&2; exit 74; }
-  b=0
-  flock -n 9 || { b=1; exec 9>&-; }
+  # Gotcha: not $b, replay B's path (2026-12-08: B went out as "0", every remote A/B failed)
+  beside=0
+  flock -n 9 || { beside=1; exec 9>&-; }
   benched && { echo "bench lock held" >&2; exit 74; }
-  j=$(room "$b") || { echo "$j" >&2; exit 74; }
-  export AB_J=$j RGATE_BESIDE=$b
+  j=$(room "$beside") || { echo "$j" >&2; exit 74; }
+  export AB_J=$j RGATE_BESIDE=$beside
   find "$J" "$G/ab" -mindepth 1 -maxdepth 1 -mtime +1 -exec rm -rf {} +
   find "$G/bin" -mindepth 1 -maxdepth 1 -atime +2 -exec rm -rf {} +
   # a cancelled job's run dirs (ab-bytes.sh deletes its own on the way out)

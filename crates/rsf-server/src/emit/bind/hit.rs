@@ -109,14 +109,14 @@ impl T_HitInfo for EcsCx<'_> {
     }
 
     fn HitInfo__get_InitiatorPlayer(&mut self, this: H) -> H {
-        H::of(crate::events::misc_port::initiator_player(self.world, self.hit(this)))
+        H::of(crate::events::misc_port::initiator_player(&self.world, self.hit(this)))
     }
 
     fn HitInfo__get_isHeadshot(&mut self, this: H) -> bool {
-        crate::combat::skeleton::is_headshot(self.world, self.hit(this))
+        crate::combat::skeleton::is_headshot(&self.world, self.hit(this))
     }
 
     fn HitInfo__get_boneArea(&mut self, this: H) -> i32 {
-        crate::combat::skeleton::bone_area(self.world, self.hit(this))
+        crate::combat::skeleton::bone_area(&self.world, self.hit(this))
     }
 }

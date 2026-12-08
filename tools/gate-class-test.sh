@@ -60,6 +60,15 @@ check "gate lane2: a 13-entry (med) regress run beside a full hold, -j 3" 0 \
   test "$(lanecmd "$q/replay" regress run $(seq -f e%g 13))" = "regress run -j 3 $(seq -f e%g 13 | tr '\n' ' ' | sed 's/ $//')"
 check "gate lane2: a 101-entry regress run waits (124)" 124 lanecmd "$q/replay" regress run $(seq -f e%g 101)
 check "gate lane2: a med ab-bytes runs beside a full hold, -j capped at 3" 0 test "$(lane LOCK_ENTRIES=20)" = "jmax=3"
+# a small-1 one-vanilla botfarm capture (fix-recapture) uses lane2; a stub botfarm records its args
+mkdir -p "$q/bf" && printf '#!/bin/sh\necho "$*" >>"%s/lane"\n' "$q" >"$q/bf/botfarm" && chmod +x "$q/bf/botfarm"
+bfcap() { LOCK_ENTRIES=1 lanecmd "$q/bf/botfarm" --run rc-x "$@"; }
+check "gate lane2: a 1-entry botfarm --run capture runs beside a full hold" 0 test "$(bfcap --vanillas 1)" = "--run rc-x --vanillas 1"
+check "gate lane2: ... --vanillas 2 waits (124)" 124 bfcap --vanillas 2
+check "gate lane2: ... declared 2 entries waits (124)" 124 env LOCK_ENTRIES=2 bash -c "$(declare -f lanecmd gk); q=$q; lanecmd $q/bf/botfarm --run rc-x"
+ol() { (. "$q/tools/lock-class.sh" && one_vanilla_run "$@"); }
+check "one_vanilla_run: task botfarm -- --run" 0 ol task botfarm -- --run x --vanillas=1
+check "one_vanilla_run: no --run (a hunt's other forms) is not one" 1 ol x/botfarm triage hunt-3
 med_free() { : >"$q/lane"; timeout 2 env LOCK_ENTRIES=20 bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"; cat "$q/lane"; }
 check "gate lane2: a med takes a free main slot, not the lane" 0 test "$(med_free)" = "jmax=none"
 check "gate class: an unreadable count is refused at once (2)" 2 timeout 1 "$q/tools/locked.sh" gate sh -c 'exit 0'
