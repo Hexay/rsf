@@ -18,7 +18,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 pub use rt_steps::rt_steps;
 pub use tick::{ClockTicks, Kinds, Tick};
-pub use tod::{engine_times, tod_samples, tod_times};
+pub use tod::{engine_times, tod_samples, tod_steps, tod_times};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Rec {
