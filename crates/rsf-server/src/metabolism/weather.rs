@@ -9,6 +9,7 @@ use rsf_physics::Vec3 as PVec3;
 
 use super::tod::TodClock;
 use crate::conn::convars::ConsoleVars;
+use crate::emit::live::deep_sea::{ENTRANCE, EXIT, is_inside_portal};
 use crate::populate::Spawner;
 
 /// truth weather.json (`Climate.WeatherPresets`, `Climate.Weather`).
@@ -74,24 +75,35 @@ pub fn fog(world: &World, _at: PVec3) -> f32 {
     state(world).map_or_else(|| fallback(overrides(world).fogginess), |w| climate::fog(&w))
 }
 
-/// port: Climate.GetRain — less over arid ground, none over arctic.
+/// port: Climate.GetRain — all of it inside a deep sea portal, else less over arid ground and
+/// none over arctic.
 #[crate::probe::hit]
 pub fn rain(world: &World, at: PVec3) -> f32 {
     let w = state(world).unwrap_or_else(|| overrides_only(world));
+    if !w.initialized() {
+        return 0.0;
+    }
+    if is_inside_portal(world, at, ENTRANCE) || is_inside_portal(world, at, EXIT) {
+        return w.state.rain;
+    }
     if w.state.rain == 0.0 {
         return 0.0;
     }
     climate::rain(&w, biome(world, at, 1), biome(world, at, 8))
 }
 
-/// port: Climate.GetSnow — the rain over arctic ground.
+/// port: Climate.GetSnow — the rain over arctic ground, none in the deep sea's entrance portal.
 #[crate::probe::hit]
 pub fn snow(world: &World, at: PVec3) -> f32 {
     let w = state(world).unwrap_or_else(|| overrides_only(world));
-    if w.state.rain == 0.0 {
+    if !w.initialized() {
         return 0.0;
     }
-    climate::snow(&w, biome(world, at, 8))
+    let arctic = biome(world, at, 8);
+    if arctic != 0.0 && is_inside_portal(world, at, ENTRANCE) {
+        return 0.0;
+    }
+    climate::snow(&w, arctic)
 }
 
 /// A `Weather` holding only the overrides, counted as initialized.

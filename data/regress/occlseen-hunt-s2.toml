@@ -29,7 +29,7 @@ console = false
 "window.sav" = "b576cecb019a5e2b944c641af411a628329108179b0cc766c2b908a8f17bb5e8"
 
 [expect]
-max_differ = 56
+max_differ = 53
 max_unmapped = 9
 max_kicked = 0
 max_unequal_probes = 3235
@@ -56,6 +56,9 @@ absent = [
     "rpc rpc_wantsmount missing rpc rpcsyncjoints @ dartboard.mountable: RPC_WantsMount: IsVisible(#)",
     "rpc startreload missing rpc rpcsyncjoints @ pistol_revolver.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "rpc sv_requestfile missing destroy @ playerboat_privilege: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: player hurt: # type # health #.# [player #]",
@@ -64,7 +67,6 @@ causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing effect generic1 @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
@@ -79,7 +81,6 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodeploy extra effect lock.code.denied @ generic_deploy: player hurt: # type # health #.# [player #]",
-    "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing rpc forceresetrotation @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc playerattack extra rpc client_recievelocalrelationships @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing rpc client_recievelocalrelationships @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
@@ -92,7 +93,6 @@ causes = [
     "rpc rpc_wantsdismount missing rpc client_recievelocalrelationships @ modularcarpassengerseatlesslegroomleft: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount extra update @ attackhelicopter.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount extra update @ pedaltrike: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
-    "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect generic1 @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ attackhelicopter.entity: RPC_WantsMount: IsVisible(#)",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",

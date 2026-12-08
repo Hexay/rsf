@@ -23,7 +23,7 @@ console = false
 "window.sav" = "057600e604ddcccc3cc9de2c4e544ee3267bef5cab312119c2fae8423580bc01"
 
 [expect]
-max_differ = 20
+max_differ = 19
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -83,11 +83,13 @@ absent = [
     "rpc itemcmd extra spawn woodenshield.entity @ -: -",
     "rpc rpc_lead missing destroy @ lamb: bite # → #: target not spawned",
     "rpc togglefiremode missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc startreload missing destroy @ pistol_revolver.entity: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
-    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "rpc clentitythrow extra rpc signalfromserverex @ hammer.entity: BaseMelee.CLEntityThrow: IsActiveItem",
@@ -100,7 +102,6 @@ causes = [
     "rpc server_requestmarkers missing rpc client_receivemarkers @ -: -",
     "rpc server_requesttrees missing spawn pistol_revolver.entity @ tree_manager: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
-    "rpc startreload missing destroy @ pistol_revolver.entity: -",
 ]
 accepted = [
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 111>110",

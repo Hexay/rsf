@@ -109,7 +109,7 @@ fn a_listening_gate_counts_every_max_stackable_call() {
     let mut c = inv();
     c.give(&d, item(&d, 1, "wood", 900), Some(MAIN)).unwrap();
     let mut g = crate::item::gate::Gate::listening();
-    c.give_gated(&d, item(&d, 2, "wood", 300), None, &mut g).unwrap();
+    c.give_gated(&d, item(&d, 2, "wood", 300), None, false, &mut g).unwrap();
     let main = c.0[MAIN].uid;
     let seen: Vec<_> = g.take_max_seen().into_iter().map(|(ask, _, n)| (ask, n)).collect();
     // GetIdealPickupContainer's (loose), then MoveToContainer's loop (CanStack + amount check) and
