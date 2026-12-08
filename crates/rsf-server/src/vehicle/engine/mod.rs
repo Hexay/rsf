@@ -6,6 +6,7 @@ pub mod attack;
 pub mod boat;
 pub mod boat_decay;
 pub mod car;
+pub mod crane;
 mod dump;
 mod entity_env;
 pub(crate) mod env;
@@ -98,6 +99,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         Kind::Dpv
     } else if info.is("BatteringRam") {
         Kind::Ram
+    } else if info.is("MagnetCrane") {
+        Kind::Crane
     } else if info.is("Kayak") {
         // Kayak.ServerInit: `timeSinceLastUsed = 0`
         let kayak = rsf_vehicle::kayak::Kayak { last_used: crate::determinism::start::time(world), ..Default::default() };
@@ -164,6 +167,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         },
         train: train::model(world, e, &f),
         terrain: rsf_vehicle::terrain::Terrain::new(vanilla_time_zero(world), f.bad_terrain_drag),
+        crane: if kind == Kind::Crane { crane::model(world, e, f.idle_fuel_per_sec, f.max_fuel_per_sec) } else { Default::default() },
         ..Default::default()
     };
     world.entity_mut(e).insert(Engine(v));
@@ -283,6 +287,7 @@ fn fixed_step(world: &mut World, dt: f32) {
                 Kind::Kayak => return rsf_vehicle::kayak::fixed_update(env, v),
                 Kind::Horse => return rsf_vehicle::horse::fixed_update(env, v),
                 Kind::Ram => return rsf_vehicle::ram::fixed_update(env, v),
+                Kind::Crane => return crane::fixed_update(env, v),
                 Kind::Train => {
                     rsf_vehicle::train::fixed_update(env, v);
                     return rsf_vehicle::complete_train::reset_update_tick(v);

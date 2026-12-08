@@ -1,5 +1,7 @@
 # fix-netcache handover
 
+> Archived 2026-12-08: line finished; kept for its known farther sends and open siege-wire-s4 hit.
+
 ## Done
 
 - `NetCache` holds the serialized `ProtoBuf.Entity` (`BaseNetworkable.ToStreamForNetwork`); `send_asked_snapshot` resends it as is (`rsf_net::CachedEntities`) to every viewer that `CanUseNetworkCache` until `InvalidateNetworkCache`.

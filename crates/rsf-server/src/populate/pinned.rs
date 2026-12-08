@@ -72,6 +72,7 @@ pub fn start_clock(world: &mut World) {
     d.start = Some(now);
     d.held = false;
     crate::clocks::vanilla::start(world);
+    crate::occlusion::seed::seed(world);
     arm_saved_despawns(world);
     crate::farming::pins::phase_restored(world);
     crate::deployable::farm::pins::phase_restored(world);

@@ -1,5 +1,7 @@
 # emit handover (fix-emit2)
 
+> Archived 2026-12-08: line paused; kept for its state and gotchas (design: research/emit/).
+
 Design: research/emit/DESIGN.md; rsf-io pilot: PILOT.md; ECS binding: CORE.md (goal 3).
 Generated Rust stays in out/emit/ (untracked) until the user approves committing it.
 

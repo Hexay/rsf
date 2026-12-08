@@ -333,3 +333,8 @@ pub fn eyes_center(world: &World, player: Entity) -> PVec3 {
 pub fn position(world: &World, e: Entity) -> Option<PVec3> {
     world.get::<Transform>(e).map(|t| t.position.into())
 }
+
+/// `e`'s pose in its parent's frame and that parent (see `level`).
+pub fn local_frame(world: &World, e: Entity) -> (PVec3, Quat, Option<Entity>) {
+    level(world, e)
+}
