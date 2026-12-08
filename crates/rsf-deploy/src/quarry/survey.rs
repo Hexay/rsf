@@ -23,7 +23,7 @@ pub fn drops(d: &Deposit) -> Vec<(i32, i32)> {
     d.entries
         .iter()
         .filter(|e| e.spawn_type == ITEM && !e.liquid && e.amount >= 1000)
-        .map(|e| (e.itemid, ((2.5 / e.work_needed * 10.0).ceil() as i32).clamp(0, 5)))
+        .map(|e| (e.itemid, rsf_unity::mathf::ceil_to_int(2.5 / e.work_needed * 10.0).clamp(0, 5)))
         .collect()
 }
 

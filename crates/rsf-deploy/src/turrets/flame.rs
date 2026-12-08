@@ -217,7 +217,7 @@ pub fn use_fuel(env: &mut dyn FlameEnv, t: &mut FlameTurret, seconds: f32) -> bo
         }
         t.pending_fuel += seconds * t.def.fuel_per_sec;
         if t.pending_fuel >= 1.0 {
-            let n = t.pending_fuel.floor() as i32;
+            let n = rsf_unity::mathf::floor_to_int(t.pending_fuel);
             env.use_fuel_item(t.id, n);
             t.pending_fuel -= n as f32;
         }
