@@ -109,8 +109,8 @@ fn avoid(c: &Value) -> Option<Avoid> {
 }
 
 /// Startup: the loaded world's `<truth>/cargo.<size>.<seed>.json` (patrol path and harbors are per
-/// world). Panics when a real truth dump (one with items.json) lacks it; a dir without a dump (unit
-/// tests) gets empty data: no patrol path, the ship stays put.
+/// world). Panics when a real truth dump (tools/truth-run.sh's manifest.json) lacks it; any other
+/// dir (unit tests' synthetic truth) gets empty data: no patrol path, the ship stays put.
 pub fn install(world: &mut World) {
     let truth = world.resource::<crate::config::ServerConfig>().truth.clone();
     let data = match world.get_resource::<crate::world::WorldInfo>() {
@@ -118,7 +118,7 @@ pub fn install(world: &mut World) {
             let path = truth.join(cargo_file(w.size, w.seed));
             match CargoData::load(&path) {
                 Ok(d) => d,
-                Err(e) if truth.join("items.json").exists() => panic!("cargo: {e} (tools/truth CargoDump on this world)"),
+                Err(e) if truth.join("manifest.json").exists() => panic!("cargo: {e} (tools/truth CargoDump on this world)"),
                 Err(e) => {
                     tracing::debug!("cargo: {e}");
                     CargoData::default()
