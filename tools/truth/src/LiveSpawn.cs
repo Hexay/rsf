@@ -17,10 +17,13 @@ namespace Rsf.Truth
     /// Live spawn oracle (RSF_LIVE_IN script, RSF_LIVE_OUT answers): replays console spawns under the
     /// server's normal frame loop, unlike DropOracle's Script-mode Simulate. Script lines, run in order
     /// from ServerMgr.Update: `spawn <prefab, '|' = space> px py pz qx qy qz qw` (CreateEntity + Spawn,
-    /// as entity.spawn), `wait <seconds>`, `track <steps>` (the last spawn). Writes `spawn` (time,
-    /// fixedTime, frame), per fixed step `pre` (first FixedUpdate) and `post` (after the physics step)
-    /// with pose, velocities, sleeping, kinematic and Buoyancy state, and a `w` line for every
-    /// Rigidbody/Transform write on a spawned body (method, args, three callers).
+    /// as entity.spawn), `wait <seconds>`, `track <steps> [tag…]` (spawns by 1-based order; default the
+    /// last). Writes `spawn` (time, fixedTime, frame), per fixed step and tracked body `pre <tag>` (first
+    /// FixedUpdate) and `post <tag> <k>` (after the physics step) with pose, velocities, sleeping,
+    /// kinematic and Buoyancy state, `wp <tag> <i>` per buoyancy point before the step (its world
+    /// position; WaterLevel.GetWaterInfo surface/depth with waves+volumes and without volumes;
+    /// TerrainMeta water map and height map), and a `w` line for every Rigidbody/Transform write on
+    /// a spawned body (method, args, three callers).
     /// </summary>
     [DefaultExecutionOrder(-32000)]
     internal sealed class LiveSpawn : MonoBehaviour
@@ -39,9 +42,8 @@ namespace Rsf.Truth
 
         private Queue<string[]> _script;
         private float _until;
-        private Rigidbody _tracked;
-        private Buoyancy _buoyancy;
-        private BaseEntity _last;
+        private readonly List<(int Tag, BaseEntity E, Rigidbody Rb, Buoyancy B)> _tracked = new List<(int, BaseEntity, Rigidbody, Buoyancy)>();
+        private readonly List<BaseEntity> _spawnedList = new List<BaseEntity>();
         private int _spawned;
 
         public static void Arm(Harmony h)
@@ -85,7 +87,7 @@ namespace Rsf.Truth
                 var t = _script.Dequeue();
                 if (t[0] == "wait") _until = Time.time + F(t[1]);
                 else if (t[0] == "spawn") Spawn(t);
-                else if (t[0] == "track") { Track(int.Parse(t[1])); return; }
+                else if (t[0] == "track") { Track(int.Parse(t[1]), t.Skip(2).Select(int.Parse).DefaultIfEmpty(_spawned)); return; }
             }
         }
 
@@ -100,58 +102,82 @@ namespace Rsf.Truth
             Watched[e.transform] = tag;
             Sb.Append("spawn ").Append(tag).Append(' ').Append(Stamp()).Append(' ').Append(e.PrefabName).Append(" rb ").Append(rb != null ? 1 : 0).Append('\n');
             e.Spawn();
-            _last = e;
+            _spawnedList.Add(e);
         }
 
-        private void Track(int steps)
+        private void Track(int steps, IEnumerable<int> tags)
         {
-            _tracked = _last.GetComponent<Rigidbody>();
-            _buoyancy = _last.GetComponentInChildren<Buoyancy>();
-            Line("track");
+            foreach (var tag in tags)
+            {
+                var e = _spawnedList[tag - 1];
+                _tracked.Add((tag, e, e.GetComponent<Rigidbody>(), e.GetComponentInChildren<Buoyancy>()));
+            }
+            foreach (var t in _tracked) Line("track " + t.Tag, t);
             StartCoroutine(Post(steps));
         }
 
         private void FixedUpdate()
         {
-            if (_tracked != null) Line("pre");
+            foreach (var t in _tracked.Where(t => t.Rb != null))
+            {
+                Line("pre " + t.Tag, t);
+                Points(t);
+            }
         }
 
         private IEnumerator Post(int steps)
         {
             var wait = new WaitForFixedUpdate();
-            for (int k = 1; k <= steps && _tracked != null; k++)
+            for (int k = 1; k <= steps; k++)
             {
                 yield return wait;
-                Line("post " + k);
+                foreach (var t in _tracked.Where(t => t.Rb != null)) Line("post " + t.Tag + " " + k, t);
             }
             Finish();
         }
 
-        private void Line(string tag)
+        private static void Line(string tag, (int Tag, BaseEntity E, Rigidbody Rb, Buoyancy B) t)
         {
-            var rb = _tracked;
+            var rb = t.Rb;
             Sb.Append(tag).Append(' ').Append(Stamp()).Append(' ').Append(V(rb.position)).Append(' ').Append(Q(rb.rotation))
               .Append(' ').Append(V(rb.linearVelocity)).Append(' ').Append(V(rb.angularVelocity))
               .Append(" sleep ").Append(rb.IsSleeping() ? 1 : 0).Append(" kin ").Append(rb.isKinematic ? 1 : 0);
-            if (_buoyancy != null)
-                Sb.Append(" buoy ").Append(_buoyancy.enabled ? 1 : 0).Append(' ').Append(_buoyancy.BuoyancyPriority).Append(' ').Append(_buoyancy.submergedFraction.ToString("R", CultureInfo.InvariantCulture));
+            if (t.B != null)
+                Sb.Append(" buoy ").Append(t.B.enabled ? 1 : 0).Append(' ').Append(t.B.BuoyancyPriority).Append(' ').Append(t.B.submergedFraction.ToString("R", CultureInfo.InvariantCulture));
             Sb.Append('\n');
+        }
+
+        private static void Points((int Tag, BaseEntity E, Rigidbody Rb, Buoyancy B) t)
+        {
+            if (t.B?.points == null) return;
+            for (int i = 0; i < t.B.points.Length; i++)
+            {
+                var p = t.B.points[i].transform.position;
+                var wv = WaterLevel.GetWaterInfo(p, waves: true, volumes: true, t.E);
+                var wn = WaterLevel.GetWaterInfo(p, waves: true, volumes: false, t.E);
+                Sb.Append("wp ").Append(t.Tag).Append(' ').Append(i).Append(' ').Append(V(p))
+                  .Append(" vol ").Append(wv.isValid ? 1 : 0).Append(' ').Append(F(wv.surfaceLevel)).Append(' ').Append(F(wv.currentDepth))
+                  .Append(" novol ").Append(wn.isValid ? 1 : 0).Append(' ').Append(F(wn.surfaceLevel)).Append(' ').Append(F(wn.currentDepth))
+                  .Append(" watermap ").Append(TerrainMeta.WaterMap != null ? F(TerrainMeta.WaterMap.GetHeight(p)) : "-")
+                  .Append(" height ").Append(F(TerrainMeta.HeightMap.GetHeight(p))).Append('\n');
+            }
         }
 
         private void Finish()
         {
+            _tracked.Clear();
             Watched.Clear();
             var output = Environment.GetEnvironmentVariable("RSF_LIVE_OUT");
             File.WriteAllText(output, Sb.ToString());
             File.WriteAllText(output + ".done", "1");
             Debug.Log("[rsf-truth] live spawn oracle done");
-            _tracked = null;
         }
 
         private static string Stamp() =>
             string.Format(CultureInfo.InvariantCulture, "t {0:R} ft {1:R} f {2} infixed {3}", Time.time, Time.fixedTime, Time.frameCount, Time.inFixedTimeStep ? 1 : 0);
 
         private static float F(string w) => DropPile.F(w);
+        private static string F(float f) => f.ToString("R", CultureInfo.InvariantCulture);
         private static string V(Vector3 v) => string.Format(CultureInfo.InvariantCulture, "{0:R},{1:R},{2:R}", v.x, v.y, v.z);
         private static string Q(Quaternion q) => string.Format(CultureInfo.InvariantCulture, "{0:R},{1:R},{2:R},{3:R}", q.x, q.y, q.z, q.w);
     }
