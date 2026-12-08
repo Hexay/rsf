@@ -1,11 +1,11 @@
 //! `UnityEngine.Mathf` scalar helpers, f32 throughout as Mono evaluates them.
 
-use crate::cast;
+use crate::cast::{self, MonoClamp};
 use crate::wide::Wide;
 
 /// port: Mathf.Clamp01
 pub fn clamp01(v: f32) -> f32 {
-    v.clamp(0.0, 1.0)
+    v.mono_clamp(0.0, 1.0)
 }
 
 /// port: Mathf.FloorToInt — `(int)Math.Floor(f)`; the cast is [`crate::cast`]'s.
@@ -148,24 +148,12 @@ pub const EPSILON: f32 = f32::from_bits(1);
 
 /// port: Mathf.Clamp(float,float,float) — NaN passes through.
 pub fn clamp(v: f32, min: f32, max: f32) -> f32 {
-    if v < min {
-        min
-    } else if v > max {
-        max
-    } else {
-        v
-    }
+    v.mono_clamp(min, max)
 }
 
 /// port: Mathf.Clamp(int,int,int) — min wins when min > max (Rust's `Ord::clamp` panics).
 pub fn clamp_int(v: i32, min: i32, max: i32) -> i32 {
-    if v < min {
-        min
-    } else if v > max {
-        max
-    } else {
-        v
-    }
+    v.mono_clamp(min, max)
 }
 
 /// port: Mathf.Max(int,int)

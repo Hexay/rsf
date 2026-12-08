@@ -11,6 +11,45 @@ pub fn f32_load(x: f32) -> f32 {
     if x.is_nan() { f32::from_bits(x.to_bits() | 0x0040_0000) } else { x }
 }
 
+/// Mathf.Clamp's compare-only clamp (`v < min ? min : v > max ? max : v`). Rust's `clamp` panics
+/// when `min > max` or a bound is NaN; vanilla never throws, so in a plugin-settable path that panic
+/// is a server crash. A NaN `v` passes through; f32 results are quieted like any Mono float load.
+pub trait MonoClamp: PartialOrd + Sized {
+    fn mono_clamp(self, min: Self, max: Self) -> Self {
+        if self < min {
+            min
+        } else if self > max {
+            max
+        } else {
+            self
+        }
+    }
+}
+
+impl MonoClamp for f32 {
+    fn mono_clamp(self, min: f32, max: f32) -> f32 {
+        f32_load(if self < min {
+            min
+        } else if self > max {
+            max
+        } else {
+            self
+        })
+    }
+}
+
+impl MonoClamp for f64 {}
+impl MonoClamp for i8 {}
+impl MonoClamp for i16 {}
+impl MonoClamp for i32 {}
+impl MonoClamp for i64 {}
+impl MonoClamp for isize {}
+impl MonoClamp for u8 {}
+impl MonoClamp for u16 {}
+impl MonoClamp for u32 {}
+impl MonoClamp for u64 {}
+impl MonoClamp for usize {}
+
 /// `cvttsd2si` to 32 bits.
 fn cvtt32(d: f64) -> i32 {
     let t = d.trunc();
@@ -119,5 +158,12 @@ mod tests {
         for (s, q) in [(0x7f80_0001u32, 0x7fc0_0001u32), (0xff80_0002, 0xffc0_0002), (0x7fa0_0000, 0x7fe0_0000), (0x7fc0_0001, 0x7fc0_0001), (0x3f80_0000, 0x3f80_0000)] {
             assert_eq!(f32_load(f32::from_bits(s)).to_bits(), q);
         }
+        assert_eq!(5.0f32.mono_clamp(2.0, -2.0), -2.0);
+        assert_eq!((-5.0f32).mono_clamp(2.0, -2.0), 2.0);
+        assert_eq!(1.0f32.mono_clamp(f32::NAN, f32::NAN), 1.0);
+        assert!(f32::NAN.mono_clamp(0.0, 1.0).is_nan());
+        assert_eq!(f32::from_bits(0x7f80_0001).mono_clamp(0.0, 1.0).to_bits(), 0x7fc0_0001);
+        assert_eq!(7i32.mono_clamp(3, 1), 1);
+        assert_eq!(0usize.mono_clamp(3, 1), 3);
     }
 }
