@@ -2,10 +2,10 @@
 version: '3'
 
 vars:
-  RUST_SERVER_DIR: '{{.RUST_SERVER_DIR | default "C:\\rust-builds\\staging-26139947"}}'
   # The build every per-build output (schema, codecs, truth, bakes) targets.
   PROTO_BUILD: '{{.PROTO_BUILD | default "26139947"}}'
-  # That build's world (tools/map-sav.ps1); 25675327's is out/m2/ (out/maps/ for the M1 join).
+  RUST_SERVER_DIR: '{{.RUST_SERVER_DIR | default (printf "/srv/agents/work/rust-builds/%s" .PROTO_BUILD)}}'
+  # That build's world (tools/map-sav.sh); 25675327's is out/m2/ (out/maps/ for the M1 join).
   MAP: '{{.MAP | default "out/m2-26139947/proceduralmap.1000.12345.289.map"}}'
   # Plugin host outputs; a worktree may build its own (STANDIN=out/x/standin PLUGINHOST=out/x/host).
   STANDIN: '{{.STANDIN | default (printf "out/standin/%s" .PROTO_BUILD)}}'
@@ -102,10 +102,6 @@ tasks:
       - dotnet test tools/protoschema.Tests/ProtoSchema.Tests.csproj -nologo -v q
       - cargo test -q -p rsf-proto -p protogen
 
-  proto:sav:
-    desc: boot staging to capture a .sav for the gate (slow; background it)
-    cmds: ['pwsh -NoProfile -File tools/proto-sav.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"']
-
   proto:gate:
     desc: byte-exact round trip of every entity in a real .sav
     env: { RSF_PROTO_SAV: 'out/proto-sav/{{.PROTO_BUILD}}.sav' }
@@ -114,11 +110,6 @@ tasks:
   raknet:test:
     desc: rsf-raknet unit + driver tests
     cmds: [cargo test -q -p rsf-raknet]
-
-  raknet:interop:
-    desc: interop against Facepunch's native RakNet.dll, both directions (headless, ~45 s; background it)
-    env: { RSF_RAKNET_DLL: '{{.RUST_SERVER_DIR}}\RustDedicated_Data\Plugins\x86_64\RakNet.dll' }
-    cmds: [cargo test -q -p rsf-raknet --test interop -- --ignored --nocapture]
 
   server:
     desc: 'run our server on the test map, dev auth (args after --; -- +rsf.auth steam for real tickets)'
@@ -131,10 +122,6 @@ tasks:
   server:vanilla:
     desc: rsf-server tests that compare against vanilla captures/data in out/
     cmds: [cargo test -q --no-default-features -p rsf-server -- --ignored --nocapture]
-
-  capdiff:
-    desc: our server + one headless client vs the vanilla join; fails on non-allow-listed diffs (background it)
-    cmds: [pwsh -NoProfile -File tools/capdiff-run.ps1]
 
   capdiff:dump:
     desc: 'one session of a capture, e.g. task capdiff:dump -- out/capdiff/ours.jsonl'
@@ -180,10 +167,6 @@ tasks:
   repro:down:
     desc: stop the warm repro vanilla
     cmds: ['target/sim/botfarm repro down']
-
-  gate:
-    desc: 'server gate: four corpus replays in parallel (skipped without out/corpus) + tests + clippy + task regress (sim profile); TAG names out/replay/gate-TAG-*'
-    cmds: ['sh tools/replay-gate.sh {{.TAG | default "main"}}']
 
   fixgate:
     desc: 'fix-branch/merge gate: build+test+clippy in one build-lock hold, then the full regress (docs/net/FIX-AGENT-BRIEF.md); background it'
@@ -300,11 +283,7 @@ tasks:
 
   m2:sav:
     desc: boot staging on map 1000/12345, save, copy .sav/.map to out/m2-<build>/ (slow; background it; Linux also the occlusion grid — docs/truth/LINUX-INSTALL.md)
-    cmds:
-      - cmd: pwsh -NoProfile -File tools/map-sav.ps1
-        platforms: [windows]
-      - cmd: tools/map-sav.sh
-        platforms: [linux]
+    cmds: [tools/map-sav.sh]
 
   m1:
     desc: M1 CI test — in-process server + two DevAuth clients see each other walk
@@ -316,7 +295,7 @@ tasks:
 
   tap:
     desc: capture vanilla traffic (RustRelay fake spectator, no client needed) to out/tap/<build>/ (slow; background it)
-    cmds: ['pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"']
+    cmds: ['SERVER_DIR={{.RUST_SERVER_DIR}} tools/locked.sh vanilla tools/tap-run.sh']
 
   capcheck:
     desc: decode + re-encode every captured message; fails on any non-exact
@@ -324,11 +303,7 @@ tasks:
 
   truth:
     desc: dump the game's runtime data to out/truth/<build>/ (slow; background it; no server from that install may run)
-    cmds:
-      - cmd: 'pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"'
-        platforms: [windows]
-      - cmd: tools/truth-run.sh
-        platforms: [linux]
+    cmds: [tools/truth-run.sh]
 
   bake:all:
     desc: every per-build bake (colliders, placement, extra, combat, explosives, corpses, climate) from a Linux install (docs/truth/LINUX-INSTALL.md)
@@ -374,20 +349,9 @@ tasks:
     desc: bake every item world model's colliders and the ServerGib pieces to worldmodels.bin (rsf-server `physx` feature; docs/server/PHYSX.md)
     cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/worldmodels.bin --no-map-prefabs --item-world-models out/truth/{{.PROTO_BUILD}}/items.json --entity-suffixes "/generic_world.prefab,/burlap sack/burlapsack.prefab" --gib-sources "/servergibs_"']
 
-  occlusion:grid:
-    desc: boot staging on the test map to write vanilla's server-occlusion grid to out/occlusion/<build>/ (docs/server/OCCLUSION.md; background)
-    cmds: ['pwsh -NoProfile -File tools/occlusion-grid.ps1 -ServerDir "{{.RUST_SERVER_DIR}}" -Map {{.MAP}} -OutDir out/occlusion/{{.PROTO_BUILD}}']
-
   building:bake:
     desc: bake construction placement attributes (socket mods, deploy volumes) from the install's bundles (docs/server/BUILDING.md)
     cmds: ['cargo run -q -p placebake --release -- --bundles "{{.RUST_SERVER_DIR}}/Bundles" --building out/truth/{{.PROTO_BUILD}}/building.json --out out/building/{{.PROTO_BUILD}}/placement.json']
-
-  capdiff:gather:
-    desc: headless gather script on ours vs the same on vanilla (out/tap/w5-vanilla); note.inv amounts must match (background)
-    # -Command, not -File: only -Command turns the comma lists below into arrays. The moderator is
-    # rsf-client's dev userid (admin teleport puts it at the tree/ore). --walk 0: the reference never
-    # walked (its client.log: walking metres=0.0); a walk adds ~22 own EntityPosition/s.
-    cmds: ['pwsh -NoProfile -Command "& tools/capdiff-run.ps1 -Out out/capdiff-w5 -Vanilla out/tap/w5-vanilla/tap.jsonl -Map out/m2/proceduralmap.1000.12345.289.map -Spawn ''-115.97,158.68'' -ServerArgs +moderatorid,76561197960265728-ClientArgs --gather,--map,out/m2/proceduralmap.1000.12345.289.map,--start,''-43.5,0,-31.0'',--tree,2230,--ore,1635,--swings,4,--walk,0"']
 
   physics:test:
     desc: rsf-physics unit + golden tests
@@ -396,12 +360,6 @@ tasks:
   antihack:test:
     desc: rsf-antihack unit tests + pinned vanilla trace regression
     cmds: [cargo test -q -p rsf-antihack]
-
-  antihack:oracle:
-    desc: 'fuzz local vanilla and record its AntiHack verdicts, e.g. task antihack:oracle SEEDS=1,2,3 (background; needs Steam)'
-    cmds:
-      - cargo build -q -p rsf-antihack --features fuzz --bins
-      - pwsh -NoProfile -File tools/antihack-oracle.ps1 -Seeds '{{.SEEDS}}' -Seconds 60
 
   antihack:replay:
     desc: replay oracle traces against our port (args after --)
@@ -437,14 +395,6 @@ tasks:
       - cargo build --release -q --features rsf-host/wasm
       - dotnet build bridge/RsfBridge.csproj -c Release -nologo -v q
 
-  spike:
-    desc: boot the server with the interop spike and print results (slow; no server may be running)
-    cmds: ['pwsh -NoProfile -File tools/spike-run.ps1 -Mode spike -ServerDir "{{.RUST_SERVER_DIR}}"']
-
-  selftest:
-    desc: boot the server, load the world, run the hook-layer self-test (slow; background it)
-    cmds: ['pwsh -NoProfile -File tools/spike-run.ps1 -Mode selftest -ServerDir "{{.RUST_SERVER_DIR}}"']
-
   fidelity:
     desc: 'rendering fidelity CLI, e.g. task fidelity -- compare data/fidelity/tier1.toml out/fidelity/<run> (docs/client/FIDELITY.md)'
     cmds: ['cargo run -q --release -p fidelity -- {{.CLI_ARGS}}']
@@ -452,10 +402,6 @@ tasks:
   fidelity:statediff:
     desc: 'graphics state diff by name, e.g. task fidelity:statediff -- out/state/<build>/<label>/vanilla-objects/<scene>.json out/state/<build>/<label>/rsf/<scene>.json (docs/client/STATE-DUMP.md)'
     cmds: ['cargo run -q --release -p fidelity -- statediff --allow data/fidelity/state-allow.toml {{.CLI_ARGS}}']
-
-  fidelity:selftest:
-    desc: rsf-game vs itself plus perturbations; each must be caught by its metric (slow; background it)
-    cmds: [pwsh -NoProfile -File tools/fidelity/selftest.ps1]
 
   il2cpp:setup:
     desc: 'Ghidra project of the client GameAssembly.dll, e.g. task il2cpp:setup -- 26140533 (~10 min; background it; tools/il2cpp/README.md)'

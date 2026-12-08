@@ -16,6 +16,19 @@ analysis scripts were scratch-only. Window: 7 days to 2026-12-08 (locks log ends
 
 Checked: tools/wave-tools-test.sh fixgate/prepush/bin-prune cases pass; ab-needed: skip (tooling only).
 
+## Round 2 (main's calls)
+- Full A/Bs prefer the remote gate while its probe passes, local slot as fallback (locked.sh `prefer`; RBUILD_PREFER
+  overrides). Buildbox busy 62 of 162 h (union of remote build + remote gate holds, 12-01..08); the probe already
+  refuses while a remote build runs, so no remote rsf_server rustc overlaps it.
+- Deleted replay-gate.sh + `task gate`, all 14 .ps1 and their pwsh tasks (+ raknet:interop, Windows DLL path);
+  `tap`/`truth`/`m2:sav` now run their .sh; RUST_SERVER_DIR defaults to /srv/agents/work/rust-builds/<build>.
+- slot-test.sh + lane-test.sh folded into tools/slot-lane-test.sh (sourced by wave-tools-test.sh, ~50 s; the
+  old-version demonstrations dropped, current-behaviour assertions kept).
+- For fix-cleandocs: docs still naming deleted .ps1/replay-gate: ANTIHACK, archive/spike/*, FIDELITY, HEADLESS-CLIENT,
+  CORPUS, design/BOTFARM, BOTFARM-RUN, CAPDIFF, REPLAY, TAP, replay/HOW-IT-WORKS, PHYSICS, PROTO-PIPELINE,
+  COMBAT-RECORDINGS, METABOLISM-PLAYER, OCCLUSION, SERVER-WORLD, LINUX-INSTALL, TRUTH-EXTRACTOR. Code comments
+  (botfarm cfg(windows) pwsh paths, Cargo.toml:44 replay-gate) left: changing them selects an A/B.
+
 ## Left for main (see the report)
 - Gate wait for small A/Bs, wave gate wait, replay-gate.sh, Windows ps1 stack, slot-test/lane-test,
   prepush build stage building replay+botfarm.
