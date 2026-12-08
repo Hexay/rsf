@@ -9,6 +9,7 @@ mod buoyancy;
 pub mod car_shapes;
 pub mod cars;
 mod cells;
+mod contact_trace;
 mod entity_actors;
 mod grid;
 mod ids;
@@ -112,6 +113,7 @@ pub fn simulate(world: &mut World, now: f32) {
         s.world.step(super::FIXED_DT);
         ids::keep_apart(&mut s.world);
     }
+    contact_trace::log_step(world, now);
     bodies::write_back(world, now);
     cars::write_back(world);
     on_touches(world);
