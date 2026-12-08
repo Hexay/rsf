@@ -49,7 +49,7 @@ thin-local LTO for waves, replay-at, archives and full-A/B B binaries; lto=off f
 
 - Eviction: ab-bytes keeps the newest 12 sums per entry. With waves, A sides and B sides all storing, 12 cover
   only ~2.2 h (mortar-r12 at 15:17), so the seed for any base older than that is already gone.
-- Small lane: dead from its landing until fix-gatelane (research/gatelane-handover.md).
+- Small lane: dead from its landing until fix-gatelane (lane2 queue: tools/locked.sh header).
 
 ## Unread data
 

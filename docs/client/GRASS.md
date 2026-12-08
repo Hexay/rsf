@@ -64,7 +64,7 @@ up = `normalize(nx, 1, nz)`, X = `normalize(cross(up, (-cos θ, 0, sin θ)))`, Z
   confirmed by the shader oracle, `out/oracle/FINDINGS.md`); rsf-game multiplies by
   `encode(serialized _BaseColor)` (about 0.37 on ground plants), which matched the captures, in
   grass and prefab foliage alike (`material::base_color_multiplier`): `_BaseColor` is HDR-flagged,
-  so it is uploaded unconverted (docs/client/FIDELITY.md § Colour uploads). A linearised upload
+  so it is uploaded unconverted (docs/client/FIDELITY-REFERENCE.md § Colour uploads). A linearised upload
   would give the serialized value (about 0.11): prefab ground plants used that until 2026-10-23
   and rendered near black on spawn_square (ΔE 15.9 → 12.6 with the switch). alpha =
   `saturate(map.a * edge)` clipped at `_OpacityMaskClip + 0.001`; edge = view-angle mask
