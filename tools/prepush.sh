@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Pre-push check for a fix branch, run once from the worktree root after `git merge origin/master`:
 # commit trailers, then `tools/fixgate.sh --cargo` (build, porttags lint + pins, tests run, clippy: the gate's
-# test set and env) over the touched packages and their in-workspace dependents, in ONE build-lock hold.
+# test set and env; the physx,steam clippy pass is the wave's only) over the touched packages and their
+# in-workspace dependents, in ONE build-lock hold.
 # A wave failure holds a retry for everyone: don't push past it.
 # --quick: `cargo check` + porttags lint/pins only, for iterating (the wave still runs everything).
 # usage: tools/prepush.sh [--quick] [--all|--dry]   --all = the full fixgate package set; --dry = print the set, stop
@@ -104,7 +105,7 @@ for a in "$@"; do
     --dry) dry=1 ;;
     --full) ;;
     --quick) quick=1 ;;
-    *) sed -n '7,8p' "$0" >&2; exit 2 ;;
+    *) sed -n '8,9p' "$0" >&2; exit 2 ;;
   esac
 done
 cd "$root" || exit 2

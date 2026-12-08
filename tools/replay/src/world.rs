@@ -33,8 +33,8 @@ pub struct WorldPin {
     /// `enableSaving` was off (a SpawnGroup's spawn).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub unsaved: bool,
-    /// An unsaved one's first snapshot (hex `ProtoBuf.Entity`): what the server places when no
-    /// population of ours spawns its type (deep sea portals, barricades, sharks).
+    /// An unsaved or in-window (`at`) one's first snapshot (hex `ProtoBuf.Entity`): what the
+    /// server places when no population of ours spawns its type (deep sea portals, barricades, sharks).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub snapshot: String,
     /// An unsaved one's parented descendants vanilla sent (a dive site's crates and buoy), parents
@@ -237,7 +237,7 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
             s.pin.unsaved = s.pin.at.is_none() && s.pin.uid < newest_saved;
             if s.pin.unsaved {
                 s.pin.children = children.remove(&s.pin.uid).unwrap_or_default();
-            } else {
+            } else if s.pin.at.is_none() {
                 s.pin.snapshot.clear();
             }
             if let Some((t, group)) = sinks.remove(&s.pin.uid).filter(|&(t, _)| t >= start) {

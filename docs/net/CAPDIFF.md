@@ -6,7 +6,6 @@ Both sides are tap JSONL
 recipient). capcheck reads both.
 
 ```
-pwsh -File tools/capdiff-run.ps1                    # our server + one headless client + capdiff
 cargo run -p capdiff -- <vanilla.jsonl> <ours.jsonl> [--vanilla first|last|#N|<conn>] [--ours …]
                         [--allow data/capdiff-allow.toml] [--names out/truth/25675327/stringpool.json]
 cargo run -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realclient.jsonl --vanilla last
@@ -37,8 +36,9 @@ ports. The older out/tap/25675327 (our headless client on vanilla; session 3 a s
 reconnect) stays for the codec and snapshot tests. The capdiff reference is always a real client on
 vanilla, never our headless client.
 
-After a gather/melee change: `task capdiff:gather`; its `note.inv` amounts must equal vanilla's
-(pwsh + 25675327 data: Windows/corpus only, not runnable on the Linux devbox).
+The Windows runner (`tools/capdiff-run.ps1`: our server + one headless client + capdiff) and its tasks
+(`capdiff`, `capdiff:real`, `capdiff:gather`) are deleted (git history); the results below came from it.
+Gather/melee changes are checked by replay (CLAUDE.md § Rules, Gates).
 
 ## Results (2026-10-18, our 1000/12345 + headless client vs the real-client reference)
 

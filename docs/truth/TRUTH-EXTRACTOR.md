@@ -2,19 +2,17 @@
 
 The java-truth pattern. A Harmony mod (`tools/truth/`) runs
 inside a vanilla RustDedicated after the world loads and dumps the game's own runtime data to
-JSON. Run it with `pwsh -File tools/truth-run.ps1 [-ServerDir <install>]`. Output goes to
+JSON. Run it with `[SERVER_DIR=<install>] tools/truth-run.sh` (`task truth`). Output goes to
 `out/truth/<steam buildid>/`, which is gitignored because it is game data.
 
-## Runner (`tools/truth-run.ps1`)
+## Runner (`tools/truth-run.sh`)
 
-`-Dest <dir>` writes the dump elsewhere than `out/truth/<build>/` (copy single files over by hand).
-Linux (`tools/truth-run.sh`): `DEST=`, `SEED=`/`SIZE=` (default 1/1000) and `RSF_TRUTH_ONLY=a,b`
+`DEST=<dir>` writes the dump elsewhere than `out/truth/<build>/`. Agents always stage (`out/truth-stage/<you>/`);
+installs go through a wave (docs/net/replay/MERGING.md § Truth installs). `SEED=`/`SIZE=` (default 1/1000) and `RSF_TRUTH_ONLY=a,b`
 (only those dumpers, no watch: e.g. `radiation` on the bigmap world, 2026/2000).
 
 1. Refuses to start if a RustDedicated from the same exe path is already running.
-2. Reads the build id from the Steam library acf (`<install>\..\..\appmanifest_258550.acf`), and
-   falls back to `<install>\steamapps\…`. On the steamcmd install, the copy inside the install
-   dir is stale (24613624).
+2. Reads the build id from `BUILD.txt` or the Steam `appmanifest_258550.acf` (`tools/vanilla-lib.sh`).
 3. Builds `RsfTruth.csproj` against that install's Managed DLLs, into `out/truth-bin/<build>/`.
    The mod binds to game members directly, so it is built separately for each install.
 4. Deploys `HarmonyMods/RsfTruth.dll` and boots the server with:
@@ -24,7 +22,7 @@ Linux (`tools/truth-run.sh`): `DEST=`, `SEED=`/`SIZE=` (default 1/1000) and `RSF
    - environment `RSF_TRUTH=1` and `RSF_TRUTH_BUILD=<build>`
 5. Waits for `HarmonyMods/rsf-truth/manifest.json`, kills the server and copies the dump plus
    `server.log`.
-6. Always runs a `finally` that removes the DLL, the dump dir and `server/rsf-truth`.
+6. Always runs a cleanup on exit that removes the DLL, the dump dir and `server/rsf-truth`.
 
 Without `RSF_TRUTH=1` the mod does nothing, so a DLL left behind by accident is harmless.
 
@@ -88,13 +86,13 @@ game code.
 | `tod.json` | `TodDump.cs`: `TOD_Sky.World` latitude/longitude/UTC, the dome's world pose, and `UpdateCelestials` run over 3 dates × 96 hours (zenith, azimuth, LerpValue, IsNight, sun world position; hex floats). Read by `metabolism::sun` (optional: no night, sun overhead). | 288 |
 | `skinnables.json` | `SkinnableDump.cs`: `Skinnable.All` (Rust.Workshop; Name, ItemName, entity/viewmodel prefab names, mesh paths, Category, workshop view fields, Groups as name/size/material name) and `approvedCount` (`Rust.Workshop.Approved.All.Count`). Read by the plugin host (`RsfHost/Skinnables.cs`). | 166 |
 | `bones.json` | `BoneDump.cs`: each entity prefab with a `Model` (not the server player): its `boneNames`/`boneTransforms` with StringPool hash, the model transform and `rootBone`, and a bone's `ReparentToTargetBone` target, all in prefab-root space (rest poses); per bone its non-trigger colliders (`DoorPoseDump` keys: `FindBoneID` names the bone for them) and, on a Door, `closedRoot`/`busyRoot` (under a collider root). Input to `physics:bake --bones` (`.bone` sidecar). Read by `truth::bones` on a plugin's first SetParent onto a bone (optional: a bone is the root). | 642 |
-| `doorposes.json` | `DoorPoseDump.cs`: each Door prefab spawned at the origin, its animator snapped (`UpdateAnimationParameters(true)`) closed, open and, with `canReverseOpen`, reversed (`Reserved1`), and loaded Open (`isLoadingSave` Spawn + PostServerLoad) after `Door.ClearNavGateCache` (`loadedFirst`) and again (`loadedCached`); per non-trigger collider its path, the bake's key (`names`: `[name, earlier same-named siblings, all same-named siblings]` per level; `ordinal` among its colliders), layer, shape and per state `enabled` + the local TRS chain. Input to `task physics:bake` (`DOOR_POSES`; the `.door` sidecar's poses, docs/physics/PHYSICS.md § Door collider groups). `RSF_TRUTH_ONLY=doorposes`. | 80 |
-| `doorsweeps.json` | `DoorSweepDump.cs`: each Door prefab's animator run live through each swing (open, close, reverse): snapped to the start state, the flags set and `UpdateAnimationParameters(false)`, then `Animator.Update(dt)` (`dt` = 1/30 s) per sample until the moving colliders rest at the end snap (bit-exact) or stop changing for 3 s (≤ 630). Per moving non-trigger collider a `DoorPoseDump` record with states `<sweep>@<k>`; `samples` per sweep. ~73 MB. Input to `physics:bake --door-sweeps` (`DOOR_SWEEPS`; the `.dswp` sidecar, docs/physics/PHYSICS.md § Door sweeps). `RSF_TRUTH_ONLY=doorsweeps`. | 80 |
-| `targetposes.json` | `TargetPoseDump.cs`: each ReactiveTarget prefab spawned at the origin, `SetCollidersUpright` and `SetCollidersKnockedDown`; its type, prefabID, `movableRoot` path and per non-trigger collider a `DoorPoseDump` record with states `upright`/`knocked`. Input to `physics:bake --target-poses` (`TARGET_POSES`; the `.targ` sidecar, docs/physics/PHYSICS.md § Reactive target poses). `RSF_TRUTH_ONLY=targetposes`. | 2 |
+| `doorposes.json` | `DoorPoseDump.cs`: each Door prefab spawned at the origin, its animator snapped (`UpdateAnimationParameters(true)`) closed, open and, with `canReverseOpen`, reversed (`Reserved1`), and loaded Open (`isLoadingSave` Spawn + PostServerLoad) after `Door.ClearNavGateCache` (`loadedFirst`) and again (`loadedCached`); per non-trigger collider its path, the bake's key (`names`: `[name, earlier same-named siblings, all same-named siblings]` per level; `ordinal` among its colliders), layer, shape and per state `enabled` + the local TRS chain. Input to `task physics:bake` (`DOOR_POSES`; the `.door` sidecar's poses, docs/physics/SEMANTICS.md § Door collider groups). `RSF_TRUTH_ONLY=doorposes`. | 80 |
+| `doorsweeps.json` | `DoorSweepDump.cs`: each Door prefab's animator run live through each swing (open, close, reverse): snapped to the start state, the flags set and `UpdateAnimationParameters(false)`, then `Animator.Update(dt)` (`dt` = 1/30 s) per sample until the moving colliders rest at the end snap (bit-exact) or stop changing for 3 s (≤ 630). Per moving non-trigger collider a `DoorPoseDump` record with states `<sweep>@<k>`; `samples` per sweep. ~73 MB. Input to `physics:bake --door-sweeps` (`DOOR_SWEEPS`; the `.dswp` sidecar, docs/physics/SEMANTICS.md § Door sweeps). `RSF_TRUTH_ONLY=doorsweeps`. | 80 |
+| `targetposes.json` | `TargetPoseDump.cs`: each ReactiveTarget prefab spawned at the origin, `SetCollidersUpright` and `SetCollidersKnockedDown`; its type, prefabID, `movableRoot` path and per non-trigger collider a `DoorPoseDump` record with states `upright`/`knocked`. Input to `physics:bake --target-poses` (`TARGET_POSES`; the `.targ` sidecar, docs/physics/SEMANTICS.md § Reactive target poses). `RSF_TRUTH_ONLY=targetposes`. | 2 |
 | `doorpush.json` | `DoorPushDump.cs` (`RSF_TRUTH_ONLY=doorpush`, over frames, 45 s; in a full run before the watch): each Door prefab opened, and opened then closed; push-box doors also interrupted at 0.25/0.5/0.75 of the clip as `Door.OnObjects` does. Per run the changed frames (flags, each box's active/enabled/world bits/chain) and the animator's layer-0 states (length, speed, normalizedTime, transitions); per prefab the boxes' path, layer, interestLayers, colliders. A probe, not read by code. | 80 |
 | `doorclips.json` | `DoorPushTables.cs`, same run: per Door prefab the length of the one state that played while `Busy` in the uninterrupted open/close (`open`, `close`; a side left out keeps the anim length). Read by `truth::door_clips` (the `Busy` end, docs/server/BASE.md § Doors). | 80 |
 | `doorboxes.json` | `DoorPushTables.cs`, same run: per push-box door each box's BoxCollider, interestLayers and its pose under the door root sampled by normalizedTime (0.05..0.85, ≥ 0.01 apart) over the open and the close. Read by `truth::door_boxes` (`base::door_push`). | 31 |
-| `doorsettle.json` | `DoorSettleDump.cs` (`RSF_TRUTH_ONLY=doorsettle`, over frames): each Door prefab loaded Open, then spawned shut, plus door 1645's saved pose; per collider its chain and world transform as f32 bits right after, at frame 3 and after 2.5 s. A probe for door pose questions (docs/physics/PHYSICS.md § Door poses), not read by code. | 162 |
+| `doorsettle.json` | `DoorSettleDump.cs` (`RSF_TRUTH_ONLY=doorsettle`, over frames): each Door prefab loaded Open, then spawned shut, plus door 1645's saved pose; per collider its chain and world transform as f32 bits right after, at frame 3 and after 2.5 s. A probe for door pose questions (docs/physics/SEMANTICS.md § Door poses), not read by code. | 162 |
 | `horse.json` | `HorseDump.cs`: RidableHorse's `startHealth` and `breeds` (each `HorseBreed`'s fields, in `breedIndex` order). Read by `truth::horse` (a breed's `MaxHealth` for decay; optional). | 10 |
 | `layers.json` | `LayerDump.cs`: the layer collision matrix (`collides[i]` bit j unless `Physics.GetIgnoreLayerCollision(i, j)`) and `LayerMask.LayerToName` per layer. Read by `truth::layers` (required with combat data: thrown bodies' masks, the PhysX scene's layer filter). | 32 |
 | `legs.json` | `LegsDump.cs`: RidableHorse's `LegsAnimator` serialized fields (modules and leg presets inlined, Transforms as `{"$transform": path}`) and every Transform under the prefab (path, parent, local pose, activeSelf). Shipped as data/legs/ridablehorse.json, read by `rsf_vehicle::legs::config`. | 1 |

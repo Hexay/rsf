@@ -22,8 +22,8 @@ ordering, resends): run real time (`drive.rs`) for those, and before trusting a 
 
 Defaults are build 26139947's data (`rsf_server::config::DEFAULT_*`; other builds: SERVER.md § Subsystem
 index). The handshake sends vanilla's GiveUserInformation with our `rsf_net::PROTOCOL`; codecs are the
-current build's (docs/proto/PROTO-PIPELINE.md). Corpus tasks (`task replay`, `task replay:new`, the
-corpus replays in `task gate`) need out/corpus: Windows/corpus only, not runnable on the Linux devbox.
+current build's (docs/proto/PROTO-PIPELINE.md). Corpus tasks (`task replay`, `task replay:new`)
+need out/corpus (absent on the Linux devbox; docs/corpus/CORPUS.md).
 
 Reference, by topic (docs/net/replay/): HOW-IT-WORKS.md (session, handshake, remap, pins, diff,
 allow-list) · SESSIONS.md (several sessions, marker windows, frame grid) · REGRESS.md (regression set,
@@ -73,7 +73,7 @@ accepts, kicks, live animals, cache: replay/REGRESS.md § Regression set).
 
 ```
 task regress:pin -- <run-dir> <name> [--note T] [--area A]      # pin a window your fix cleared
-<bin> regress run -j 2 <name…> | --quick <area>                 # filtered run; one verdict line per entry
+<bin> regress run <name…> | --quick <area>                      # filtered run; one verdict line per entry
 replay regress mine <name>                                       # your checkout's newest run dir
 RSF_REGRESS_SERVER='+rsf.trace F' <bin> regress run …            # server args for every entry (part of the cache key)
 ```
@@ -82,8 +82,8 @@ Verdicts: `PASS`, `FAIL` (a ceiling exceeded or an `absent` cause back), `MISSIN
 changed: re-pin), `ERROR`, `WARN` (live-animal entry without records). Runs land in
 `out/regress/<name>/last-<worktree>-<pid>/`; the verdict line ends with yours. `--quick <area>` = that
 area's entries plus every `rng_canary` entry (replay/REGRESS.md § Quick tier). A reused outcome ends
-`[…s cached]` with no run dir: `--fresh` to get one. Gate rules (update, accept, pins, trailers):
-docs/net/FIX-AGENT-BRIEF.md § Before pushing.
+`[…s cached]` with no run dir: `--fresh` to get one. Limits, accepts and trailers: docs/net/FIX-AGENT-BRIEF.md
+§ Iterating, § Before pushing.
 
 ## Checkpoints
 

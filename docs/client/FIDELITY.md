@@ -11,10 +11,10 @@ when it misses its thresholds.
 | Scene director (server) | `crates/rsf-server/src/director/` behind `+rsf.director <scenes.toml>` (nothing runs without it) |
 | Our frames | `rsf-game --fidelity <scenes.toml>` (`crates/rsf-game/src/fidelity_mode/`) |
 | Vanilla frames, compare, settings | `tools/fidelity` (`task fidelity -- <cmd>`) |
-| Self-test | `task fidelity:selftest` (`tools/fidelity/selftest.ps1`, `data/fidelity/selftest.toml`) |
+| Self-test | `tools/fidelity/selftest.ps1` (Windows; `data/fidelity/selftest.toml`) |
 | RenderDoc capture/export, per-pass diff, captured draws | `tools/fidelity/rdc/`, `fidelity rdc`/`passes`, `data/fidelity/passes.toml`, `rsf-game --dump-passes`, `shader-oracle replay` |
-| Vanilla reference frames (offline, client DXBC) | `shader-oracle reference` (§ Vanilla reference renderer) |
-| Per-class error attribution | `fidelity attrib` (§ Error attribution) |
+| Vanilla reference frames (offline, client DXBC) | `shader-oracle reference` (FIDELITY-REFERENCE.md § Vanilla reference renderer) |
+| Per-class error attribution | `fidelity attrib` (FIDELITY-REFERENCE.md § Error attribution) |
 | Offline shader bytecode | `rsf-shader-dump` (`crates/rsf-assets/src/bin/rsf-shader-dump/`) |
 
 Everything a run writes goes under `out/fidelity/` (gitignored). Frames, captures and shader
@@ -22,8 +22,11 @@ dumps contain Facepunch's content: never commit them.
 
 Parts:
 - docs/client/FIDELITY-SESSION.md — server-settable client settings, the live capture session's user steps, frame sidecars and FOV.
-- docs/client/FIDELITY-RENDERDOC.md — the real client under RenderDoc, `vanilla-session.sh` steps and SUMMARY.md.
-- docs/client/FIDELITY-REFERENCE.md — terrain, post, Terrain Blend and ocean in the reference; the meld-globals trace.
+- docs/client/FIDELITY-RENDERDOC.md — § RenderDoc path (`rdc` tools, self-capture validation), the real
+  client under RenderDoc, `vanilla-session.sh` steps and SUMMARY.md.
+- docs/client/FIDELITY-REFERENCE.md — § Vanilla reference renderer, § Colour uploads, § Error attribution;
+  terrain, post, Terrain Blend and ocean in the reference.
+- docs/client/FIDELITY-RRP.md — § RRP deferred path, § RRP shadows (rsf-game's lighting).
 - docs/client/FIDELITY-RESULTS.md — known gaps and measured results (run1, attribution, RRP/shadows vs reference, real capture, replay, loop timings).
 - Graphics state by name (not pixels): docs/client/STATE-DUMP.md.
 
@@ -91,7 +94,7 @@ meaningless. Allow-list `data/fidelity-allow.toml`: `[[allow]] scene = "<name>|*
 
 ## Self-test
 
-`task fidelity:selftest`: rsf-game renders `selftest.toml` offline twice (base, base2), then once
+`pwsh tools/fidelity/selftest.ps1` (Windows): rsf-game renders `selftest.toml` offline twice (base, base2), then once
 per perturbation (`rsf-game --perturb`); each is compared with base under strict thresholds. A row
 passes when its metric catches it and no forbidden kind fires:
 
@@ -107,53 +110,6 @@ Determinism: fidelity mode pauses `Time<Virtual>` at 0 (`pin_animation_clock`; b
 `globals.time` follows it: waves, grass wind); pacing, settle and auto exposure stay on
 `Time<Real>`. Offline scenes apply their `weather` overrides (`SceneWeather`) as the live
 director's replicated convars do. `selftest.ps1 -Iter -Target <dir>` uses `cargo fid` binaries.
-
-## RenderDoc path
-
-Frame captures localise a divergence per pass, per draw, and inputs vs maths; the tooling is
-validated on our own processes (§ Self-capture validation) and runs unchanged on the real client.
-
-Vanilla: `RustClient.exe` directly under RenderDoc, never `Rust.exe` (EAC); the user starts it.
-Build (background, own target dir): `CARGO_TARGET_DIR=target-capture cargo build -p rsf-server
---release` and `CARGO_TARGET_DIR=target-capture cargo fid`; then `sh
-tools/fidelity/rdc/vanilla-session.sh [--port 28015] [--scenes <toml>] [--run DIR]`. Launch
-settings, session steps and `SUMMARY.md`: docs/client/FIDELITY-RENDERDOC.md.
-
-### Tools (RenderDoc 1.46, `winget install BaldurKarlsson.RenderDoc`)
-
-| Command | What |
-|---|---|
-| `fidelity rdc trigger --signals <signal.jsonl> --out <dir> [--connect-timeout s]` | waits for the program under RenderDoc (force-connects, taking over from the UI), `TriggerCapture` on each director `capture`, copies `<scene>.rdc`, exits after `done` once every capture is in (`trigger.log`) |
-| `fidelity rdc export <x.rdc> [--draws eid,top:N,instanced:N,consts-instanced:N,consts:N,allconsts[:N]] [--targets main\|all]` | `actions.json`; `passes.json` + `passes/<nnn>-<label>/<slot>.exr` (every target at the end of each pass; main-resolution unless `all`); `present`; `draws/<eid>/`; constants-only `consts/<eid>/` (`rdc_consts.py`): `consts:N` = first draw of each distinct VS/PS pair, `consts-instanced:N` = the N most-instanced draws, `allconsts` § Draw matching |
-| `shader-oracle runtime --export <dir>[,<dir>…] --out <md> --json <json>` | identifies every `draws/` and `consts/` dump in one pass over the install and summarises the uploaded runtime values (tools/shader-oracle/README.md) |
-| `rsf-game --fidelity … --signals` | offline rsf-game writes the signal file itself, so trigger.py and `fidelity capture` work without a server |
-| `renderdoccmd capture -w -d <repo> <exe> <args>` | launches a program under RenderDoc (env inherited: `WGPU_BACKEND=dx12` for rsf-game) |
-
-Both `rdc` commands run `tools/fidelity/rdc/*.py` inside `qrenderdoc --python` (the only place the
-Windows build ships the `renderdoc` module; Python 3.8, no `__file__`/argv, stdout discarded):
-inputs travel in `RDC_*` variables, logs go to files, scripts end with `os._exit`. A pass is a run
-of consecutive draws with the same marker path and output targets (multi-draw parents such as
-`ExecuteIndirect` are not regions). A draw dump (`rdc_draw.py`) holds VS/PS bytecode and
-disassembly, every bound constant buffer's bytes, every bound texture subresource in its own
-format, samplers, vertex/index buffers with the input layout, fixed-function state, and each
-target before and after the draw (raw + EXR).
-
-### Self-capture validation
-
-`tools/fidelity/rdc/selfcapture.sh <target>/iter`: rsf-game offline (DX12, `--signals
---dump-passes`, `out/fidelity/rdc-self/`) → capture → export (`--draws top:3`) → `fidelity passes`
-of the capture against the same run's dump (with the Windows SDK's DXC when present: FXC made an
-offline DX12 run 27 s vs 7.5 s). Expected: pre-post HDR ratio 1.000, SSIM ≥ 0.996 (grass wind),
-depth p95 relative error ~3e-4, presented frame vs PNG SSIM 1.000; draw dumps carry named cbuffers
-(wgpu keeps reflection). D3D11: `ORACLE_RDOC=1 renderdoccmd capture … shader-oracle run --material
-steel_pillars_bld` captures the oracle's reference draw (§ Captured draws). Not yet seen on a real
-client: the loose (resources.assets) RRP shader matches and tiny-texture texels on D3D11.
-
-Gotchas: captures of rsf-game run 1–3 GB (delete `rdc-self/rdc/*.rdc` after exporting; the disk
-filled once); offline frames wait for Bevy's pipeline compilation (`fidelity_mode/pipelines.rs`),
-which is slow under RenderDoc (~40 s); running it while the real client is open runs out of
-GPU/commit memory; RenderDoc's first-run analytics/tips dialogs block `qrenderdoc --python` until
-`%APPDATA%\qrenderdoc\UI.config` has them answered.
 
 ## Per-pass diff
 
@@ -188,125 +144,6 @@ exports cast to the bound view and record `view_format`). `[depth] vanilla_near/
 capture's `_ProjectionParams` (0.05 / 1222 on client 26140533). RRP's Skybox pass never runs for
 the main camera (TOD forces `clearFlags` Color): the visible sky is the TOD Scattering blit, which
 the reference exports under a label containing "Skybox".
-
-## Vanilla reference renderer
-
-Between real-client captures, `shader-oracle reference` renders the vanilla side offline: the
-scene rsf-game drew (`--dump-passes` writes `drawlist.json`: camera and every drawn prefab submesh
-and grass instance with its install mesh/material and Unity matrix; plus `inputs.json` and
-`sky_cube.exr`), drawn on D3D11 with the client's own DXBC: each material's G-buffer variant,
-RRP's indirect and directional deferred lighting, TOD's scattering sky, terrain, ocean, shadows
-and post (docs/client/FIDELITY-REFERENCE.md). Runtime values are ours, so differences are maths
-and pass structure. Mechanics and limits: `tools/shader-oracle/README.md` § Reference scenes.
-
-```
-rsf-game --map out/m2/proceduralmap.1000.12345.289.map --fidelity data/fidelity/tier1.toml \
-  --shot-dir out/fidelity/ref/ours --dump-passes
-shader-oracle reference --passes out/fidelity/ref/ours/passes/<scene> --sun-scale 3.14159 \
-  --out out/fidelity/ref/reference-pi/<scene>
-fidelity passes out/fidelity/ref/reference-pi/<scene> out/fidelity/ref/ours --scene <scene>
-```
-
-`--sun-scale` multiplies the reference's `_LightColor` (default 1; `loop.sh` passes 3.14159 for
-RRP's Lambert/pi). [unverified: whether pi is still right since rsf-game's sun became Lambert/pi,
-docs/client/SKY.md step 6.] Post: split toning's grey is uploaded raw (`loop.sh --raw-color
-_SplitToningShadows,_SplitToningHighlights`; FIDELITY-REFERENCE.md § Terrain and post in the
-reference). `--only <shader or material name>` draws one family or material (the depth-agreement
-mask drops what the missing draws uncover); the per-class lines compare our `light_accum.exr`
-(else `hdr_prepost.exr`) and `gbuffer0.exr` with the reference.
-
-### Colour uploads
-
-From the client binary (26140533, static IL2CPP analysis; `out/il2cpp/26140533`): `Shader.
-SetGlobalColor` and `SetGlobalVector` are one function (identical-code folding), so globals are
-linearised only by explicit code. The client's terrain texturing loop applies `GammaToLinearSpace`
-to the splat base colours and again to the overlay colours `Get*OverlayConstants` already returned
-`.linear` (linearised twice: rsf-game and the reference do both).
-
-Material Color uploads (settled by the real capture, FIDELITY-RESULTS.md § Real-capture
-comparison): HDR-flagged Color properties (m_Flags 0x10) are uploaded **as serialized**, the rest
-linearised. Core/Foliage ground plants: ps `cb0[299].yzw` = (0.1195, 0.1330, 0.2060) = serialized
-`_BaseColor`; `_Translucency` (0.251, 0.201, 0.114) = serialized (64/255); both HDR. `_TintBase1`
-(1, 1, 0.787) and Rust/Standard `_Color`/`_SpecColor` (0.0331 = lin 0.2): not HDR, linearised. So
-`base_color_multiplier` is the upload (not a calibration), foliage `_Translucency` is raw, and the
-oracle's default follows the flag (`values::uploads_raw`). Client-set globals (TOD_*, split toning)
-arrive raw unless client code linearises them (terrain splat colours).
-
-### Error attribution
-
-`fidelity attrib <scenes.toml> <run> [--reference-fov 90] [--far-m 300] [--scenes a,b]
-[--passes <dir>] [--out <dir>]` splits each scene's vanilla-vs-ours ΔE by what our frame shows
-there. Ours must be rendered with `--dump-passes` (default `<run>/ours/passes/<scene>/`).
-Classes (`tools/fidelity/src/attrib/classes.rs`): our G-buffer shaders write a class id into
-bevy's lighting-pass-id target, unused on the RRP path (`class.exr`: 1 standard, 2 Terrain
-Blend, 3 prefab foliage, 4 terrain); grass is a foliage G-buffer tag over a non-foliage id (the
-grass pass writes no id); sky = the dome's depth; water = the ocean plane hit in front of the
-opaque depth (the ocean writes no depth); land past `--far-m` = distant. The map is projected
-with compare's own resize and FOV zoom. Per class: area, ΔE mean and share, bias ours − vanilla
-(L*, C*, a*, b*, EV), SSIM, and ΔE after removing the class's mean Lab offset and after removing
-it per 48 px tile. The per-tile remainder is content (texture, structure, placement: grass blades,
-waves and texels that don't coincide); only the removed part ("shade") is what a rendering fix can
-win. Outputs `<out>/attrib.md|json` and per scene `.classes.png`, `.de.png` (class borders),
-`.de_local.png` (content residual), `.dl.png` (L* bias, red = ours brighter). Results:
-FIDELITY-RESULTS.md § Error attribution.
-
-## RRP deferred path (rsf-game, default)
-
-`crate::rrp` replaces bevy_pbr lighting for opaque geometry; `--lighting pbr` keeps the bevy_pbr
-forward path for A/B. Opaque RustSurface materials, grass (`grass/render/deferred.rs`) and the
-terrain write Rust's G-buffer (`rrp_gbuffer.wesl`: RT0..RT3 bit-packed into bevy's Rgba32Uint
-deferred target, RT3 emission as RGB9E5); one fullscreen pass (`rrp_lighting.wesl`) adds
-emission + RRP's indirect (SH + sky probe, `pfgd_ggx`/`EnvBrdfLut` from resources.assets) + the
-directional sun (Lambert/pi, `lighting::sun_linear`) into the HDR target before bevy's forward
-pass (sky dome, water, transparents), which post then reads. Sun shadows: § RRP shadows.
-`--no-sun-shadows` and `--terrain-forward` remain for A/B; comparisons use the default path.
-Results vs the reference: FIDELITY-RESULTS.md § RRP deferred path vs the reference.
-
-## RRP shadows
-
-`rrp/cascades.rs` (fit), `rrp/shadow.rs` (systems, constants), `rrp_shadow.wesl` (sampling),
-`rrp/caster.rs` + `rrp_caster.wesl` (caster bias), `rrp/caster_cull.rs` (per-cascade culling).
-Sources: RRP decompile (`Shadows.cs`, `DirectionalShadowCascade.cs`), the client's serialized
-RustRenderPipelineAsset, the sun's Light and NGSS_Directional in `BuildPlayer-Procedural Map`,
-and the Directional Lighting PS variant `_SHADOW_FILTER_HIGH _SOFT_CASCADE_BLEND` (client
-26140533). Working notes, asm excerpts and cb offsets: `out/fidelity/shadows/SPEC.md` (untracked).
-
-- Settings (asset, not code defaults): max distance 1000 m, fade over the last 10 %, 4 cascades at
-  ratios 0.1/0.25/0.5 (slices 100/250/500/1000 m), a 4096² atlas = 2048² per cascade (bevy's
-  `DirectionalLightShadowMap` 2048, one array layer each), cascade fade 0.497 with soft blend,
-  filter High. Light: bias 0.05, normal bias 0.4, near plane 0.2; NGSS softness 0.01, penumbra
-  clamp [0.07, 0.30]; TOD's `ShadowStrength`.
-- Fit (Unity native, reconstructed): minimal sphere around each frustum slice, ortho box of its
-  diameter snapped to whole texels in light space, near plane 0.2 m past the sphere, depth range
-  = diameter. bevy still renders the casters (depth clamp = vanilla's pancaking): we overwrite
-  its `Cascades` after `UpdateDirectionalLightCascades`. Its caster culling already ignores the
-  near plane (everything toward the sun stays), so no frustum override is needed.
-- Caster culling after bevy's: Unity's blend culling (a caster inside the previous cascade's
-  sphere x `shadowCascadeBlendCullingFactor` 0.303 leaves cascade i) and casters under 2 texels
-  across. Frames are bit-identical with and without it; it removes ~14 % of caster instances.
-- Caster bias as vanilla's ShadowCaster VS (b5211): RustSurface and terrain materials use
-  `rrp_caster.wesl` as their prepass vertex shader, which bevy runs only for shadow views (the
-  camera's prepass is the deferred one); in directional shadow pipelines on the RRP path it moves
-  the vertex in along its normal by 0.4 x 4 texels x sin θ and 0.10 m away from the sun, with
-  rasterizer bias (constant -1, slope -1: `SetGlobalDepthBias(1, 1)` flipped for reverse Z). No
-  receiver bias remains and no acne appears.
-- Sampling: distance fade, first sphere (shrunk by 4 texels) containing the point, soft blend into
-  the next cascade over the outer half of each sphere, last cascade fades at its rim; PCSS = 16
-  gathers (blocker count, mean depth of all 64 texels), penumbra = mean - receiver depth clamped,
-  32 compare taps at softness x penumbra (radii doubled: RRP's are in atlas UV); shadow =
-  lerp(1, s, strength), applied to the direct terms.
-- Deviations: a Vogel disk and interleaved-gradient rotation replace NGSS's Poisson table
-  (Facepunch code, not copied) and the blue-noise texture. Not ported: the material-id 9 shadow
-  cap, `_ShadowBiasScale` (the caster depth bias ramps to it above `global_ViewModelFeetPosition`
-  + 1 m; assumed 1), grass casters (vanilla preset 3 has grass shadows).
-- Unverified (until a vanilla capture): whether the IL2CPP client overrides the asset from
-  `graphicssettings.shadowqualitypreset` (preset 3 = 600 m), Unity's exact sphere/z range (z range
-  scales PCSS penumbra, though the 0.07 floor dominates at these ranges), D3D compare function and
-  depth-bias state.
-
-`shader-oracle reference` renders vanilla's shadow from the dump's `sun_shadow` cascades and
-`casts_shadows` draws (tools/shader-oracle/README.md § Reference scenes). Results and GPU cost:
-FIDELITY-RESULTS.md § RRP shadows.
 
 ## Capture replay
 
@@ -421,6 +258,5 @@ Prints per-step ms, ours/reference luminance per G-buffer class and one line per
   -j4); more jobs do not speed an incremental rebuild. `cargo fid-clippy` / `fid-test` keep the linker.
 - Memory: rsf-game and the reference each peak ~1.9 GB commit; below ~4 GB free commit builds and
   the reference fail (`memory allocation ... failed`, E0463): `--stop` the watcher.
-- Defender: ~1 CPU-s per incremental build, +0.4 s on a fresh exe's first launch;
-  `tools/dev-perf-admin.ps1` (elevated) excludes the repo, target dirs, `.cargo`/`.rustup` and the
-  build tools (~0.5 s per Rust iteration).
+- Defender: ~1 CPU-s per incremental build, +0.4 s on a fresh exe's first launch; excluding the repo,
+  target dirs, `.cargo`/`.rustup` and the build tools saves ~0.5 s per Rust iteration.

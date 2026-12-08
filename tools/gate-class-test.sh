@@ -94,6 +94,15 @@ check "gate remote: logged [remote]" 0 grep -qE '^gate [0-9]+ [0-9]+ [0-9]+ rc=0
 check "gate remote: probe down, it waits for the main slot" 0 test "$(remote 74 0)" = "remote=no "
 check "gate remote: 74 from the remote run requeues it locally" 0 test "$(remote 0 74)" = "remote=1 remote=no "
 check "gate remote: GATE_REMOTE=0 waits for the main slot" 0 test "$(remote 0 0 GATE_REMOTE=0)" = "remote=no "
+# idle <probe rc> <env…>: a full ab-bytes with the main slot free; prints where it ran
+idle() {
+  echo "$1" >"$q/probe-rc"; echo 0 >"$q/ab-rc"; rm -f "$q/out/.rgate.state"; : >"$q/lane"; shift
+  timeout 6 env LOCK_CLASS=full "$@" bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"
+  tr '\n' ' ' <"$q/lane"
+}
+check "gate remote: a full ab-bytes prefers buildbox with the main slot free" 0 test "$(idle 0)" = "remote=1 "
+check "gate remote: probe down, a full takes the free main slot" 0 test "$(idle 74)" = "remote=no "
+check "gate remote: RBUILD_PREFER=local keeps a full on the free main slot" 0 test "$(idle 0 RBUILD_PREFER=local)" = "remote=no "
 # a wrapped ab-bytes (not its own AB_HELD=1 call) is refused before queueing: it would pin A/B only after the wait
 check "gate: a wrapped ab-bytes is refused at once (2)" 2 timeout 1 bash -c "$(declare -f gk); q=$q; AB_HELD= gk $q/tools/ab-bytes.sh A B e1"
 check "gate remote: a --trial-truth A/B stays local" 1 bash -c ". '$q/tools/lock-class.sh' && remote_lane nice -n 10 x/ab-bytes.sh --trial-truth d A B e1"

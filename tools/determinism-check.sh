@@ -1,8 +1,8 @@
 #!/bin/sh
 # Lockstep determinism: one corpus replay and one botfarm scenario, each run twice at once; fails
 # when any output file (report.json, captures, server logs, pins) differs. ~30 s warm.
-# usage: tools/determinism-check.sh [TAG] — needs the sim build (replay-gate.sh's DETERMINISM=1
-# runs it). Outputs are deleted on success, kept on failure.
+# usage: tools/determinism-check.sh [TAG] — needs the sim build (`cargo build --profile sim -p replay`).
+# Outputs are deleted on success, kept on failure.
 tag=${1:-main}
 bin=${CARGO_TARGET_DIR:-target}/sim/replay.exe
 corpus=out/corpus/2026-10-24-vanilla-build-realclient-1/tap.jsonl
