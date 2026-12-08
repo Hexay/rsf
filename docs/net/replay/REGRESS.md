@@ -157,6 +157,15 @@ and compares as above, so a verdict never rests on a hash mismatch. Hits are cho
 so `<base> <base>` compares this run with an earlier one; once that control is all same, a later one with
 the same key prints `== <entry> control:<key>` and replays neither side (`<key>.ctl`). Sums are ~1 KB each.
 `AB_CACHE=0` turns it off.
+**Coverage-selected A/B** (`tools/ab-covsel.sh`, A/Bs over 12 entries). Each stored side also keeps its
+`coverage.json` as `<sha>.cov.gz`. At queue time, `porttags select --strict` maps the diff A..B, where both binaries
+are clean commits and A is an ancestor of B. Only a changed line inside a port fn selects, by tag. Anything else
+selects every entry: another fn, an item, a const, a line outside fns, a linked crate, data/ or Cargo.*.
+An entry is not replayed on either side when its cached A key is unchanged in the hold and its A coverage holds none
+of the changed tags. Its summary verdict is `unreached`, and the trailer still counts it. `AB_COVSEL=0` turns this off.
+Retro check (`tools/covsel-audit.sh`, 2026-12-08), over 102 full A/Bs with kept DIFF run dirs:
+- 0 DIFF entries were missed.
+- Only 2 A/Bs narrowed. In 70 of the 100 that didn't, a non-port fn had changed.
 
 ### Determinism (`tools/det-twice.sh`)
 

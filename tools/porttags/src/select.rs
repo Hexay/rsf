@@ -7,14 +7,16 @@
 //! and data (`judged.rs`). Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
 //! With `--vectors <status>`: `VECTORS` (no regress) when every changed tag passes its vectors
 //! (`vectors.rs`) and no entry toml changed.
+//! `--strict` (ab-bytes.sh's B-side selection): only a changed line inside a port fn selects by tag; anything the
+//! name graph or a file's tags would map (other fns, items, consts, impl headers, macros) selects everything.
+//! `--coverage DIR` reads each entry's coverage from `DIR/<entry>/coverage.json` (one binary's run dirs).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::diff::{self, Ranges};
+use crate::entries::{self, ENTRIES};
 use crate::{fns, graph, io};
 
-const ENTRIES: &str = "data/regress";
-const STORE: &str = "out/regress";
 const SERVER_SRC: &str = "crates/rsf-server/src/";
 /// The regress replays' probe config (tools/replay/src/probe_report.rs DEFAULT).
 const PROBES: &str = "data/probes.toml";
@@ -52,6 +54,7 @@ struct Sel {
     /// Some tags are rsf-io device names (`io.rs`).
     io: bool,
     off: Option<Vec<(String, String)>>,
+    strict: bool,
 }
 
 impl Sel {
@@ -70,6 +73,10 @@ impl Sel {
 
     /// The port fns a changed non-port fn or item `what` of tree `rev` reaches in that tree (`graph.rs`); none = everything.
     fn reach(&mut self, path: &str, rev: Option<&str>, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
+        if self.strict {
+            self.all(format!("{path}: {what} changed, not a port fn's body (--strict)"));
+            return Ok(());
+        }
         let tags = tags(self.graph(rev)?);
         if tags.is_empty() {
             self.all(format!("{path}: {what} reaches no port fn"));
@@ -103,10 +110,20 @@ impl Sel {
     }
 }
 
-pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&str>) -> Result<u8, String> {
-    let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
+pub struct Opts<'a> {
+    pub base: &'a str,
+    pub head: Option<&'a str>,
+    pub verbose: bool,
+    pub vectors: Option<&'a str>,
+    pub strict: bool,
+    pub coverage: Option<&'a str>,
+}
+
+pub fn select(o: &Opts) -> Result<u8, String> {
+    let (head, verbose, vectors) = (o.head, o.verbose, o.vectors.filter(|_| !o.strict));
+    let mb = diff::git(&["merge-base", o.base, head.unwrap_or("HEAD")])?.trim().to_owned();
     let closure = crate::deps::replay_closure()?;
-    let mut sel = Sel { base: Some(mb.clone()), ..Sel::default() };
+    let mut sel = Sel { base: Some(mb.clone()), strict: o.strict, ..Sel::default() };
     for c in diff::changes(&mb, head)? {
         if let Some(p) = comments_only(&c, &mb, head) {
             sel.why.push(format!("{p}: comments only"));
@@ -122,7 +139,7 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&st
             classify(&mut sel, &closure, path, rev, ranges, whole)?;
         }
     }
-    let names = entry_names()?;
+    let names = entries::names()?;
     if let Some(r) = sel.all.first() {
         eprintln!("porttags select: ALL {} entries ({r})", names.len());
         if verbose {
@@ -144,10 +161,10 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool, vectors: Option<&st
     for n in &names {
         let why = if sel.entries.contains(n) {
             "toml changed"
-        } else if canary(n) {
+        } else if entries::canary(n) {
             "rng_canary"
         } else {
-            match coverage(n) {
+            match entries::coverage(n, o.coverage) {
                 None => "no coverage",
                 Some((_, false)) if sel.io => "no rsf-io coverage",
                 Some((hits, _)) if hits.iter().any(|h| sel.tags.contains(h)) => "covers a changed fn",
@@ -365,37 +382,14 @@ fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whol
             if ff.fns.is_empty() && ff.items.is_empty() {
                 sel.all(format!("{path}: an item outside fns changed, no fns or items in the file"));
             }
+        } else if sel.strict {
+            sel.all(format!("{path}: a line outside fns changed (--strict)"));
         } else {
             sel.why.push(format!("{path}: an item outside fns changed → its {} tags", tags.len()));
             sel.tags.extend(tags);
         }
     }
     Ok(())
-}
-
-fn entry_names() -> Result<Vec<String>, String> {
-    let rd = std::fs::read_dir(ENTRIES).map_err(|e| format!("{ENTRIES}: {e}"))?;
-    let mut out: Vec<String> = rd
-        .filter_map(Result::ok)
-        .filter_map(|d| d.file_name().to_str()?.strip_suffix(".toml").map(str::to_owned))
-        .collect();
-    out.sort();
-    Ok(out)
-}
-
-fn canary(name: &str) -> bool {
-    std::fs::read_to_string(format!("{ENTRIES}/{name}.toml"))
-        .ok()
-        .and_then(|s| s.parse::<toml::Table>().ok())
-        .is_some_and(|t| t.get("rng_canary").and_then(toml::Value::as_bool) == Some(true))
-}
-
-/// The tags the entry's newest plain replay reached, and whether they include rsf-io's traced
-/// names; `None` before its first.
-fn coverage(name: &str) -> Option<(BTreeSet<String>, bool)> {
-    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{STORE}/{name}/coverage.json")).ok()?).ok()?;
-    let hits = v["hits"].as_array()?.iter().filter_map(|h| h.as_str().map(str::to_owned)).collect();
-    Some((hits, v["io_instrumented"].as_u64().is_some_and(|n| n > 0)))
 }
 
 #[cfg(test)]
@@ -414,6 +408,24 @@ mod tests {
         let s = sel_of("use a::b;\n\n/// port: A.B\n#[crate::probe::hit]\nfn ab() {}\n")?;
         assert!(s.all.is_empty() && s.tags.contains("A.B"), "a use line maps to its file's tags");
         assert!(!sel_of("use a::b;\n")?.all.is_empty(), "no fn or item in the file: everything");
+        Ok(())
+    }
+
+    #[test]
+    fn strict_selects_by_tag_only_inside_port_fn_bodies() -> Result<(), String> {
+        let src = "const N: u32 = 1;\n/// port: A.B\n#[crate::probe::hit]\nfn ab() {\n    x();\n}\nfn helper() {\n    y();\n}\n";
+        let p = std::env::temp_dir().join(format!("porttags-strict-{}.rs", std::process::id()));
+        std::fs::write(&p, src).map_err(|e| e.to_string())?;
+        let at = |line: usize| {
+            let mut s = super::Sel { strict: true, ..super::Sel::default() };
+            super::map_hunks(&mut s, &p.to_string_lossy(), None, &vec![(line, line)], false).map(|()| s)
+        };
+        let (body, helper, konst) = (at(5), at(8), at(1));
+        _ = std::fs::remove_file(&p);
+        let body = body?;
+        assert!(body.all.is_empty() && body.tags.contains("A.B"), "a port fn's body: its tag");
+        assert!(!helper?.all.is_empty(), "a non-port fn: everything, no name graph");
+        assert!(!konst?.all.is_empty(), "a const outside fns: everything");
         Ok(())
     }
 
