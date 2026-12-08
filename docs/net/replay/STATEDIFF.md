@@ -99,7 +99,7 @@ pairs two runs' `watch.jsonl` the same way.
 `--roundtrip` compares `ours.roundtrip.sav` with `vanilla.loaded.sav`: vanilla's save as vanilla's
 own `Load(fromDisk)` leaves it (blocks' Reserved1, demolishable decay entities' Reserved2, players
 asleep and not Connected, overdue craft tasks unstarted; `statediff/roundtrip.rs`). Test:
-`statediff::tests::a_loaded_window_saved_at_once_is_identical` (siege-wire s1/s4 when pinned).
+`statediff::tests::a_loaded_window_saved_at_once_is_identical_{s1,s4}` (siege-wire, when pinned).
 Exit 0 when nothing differs (allow-listed aside), 1 otherwise, 2 on bad input.
 
 - **Leaves** (`tree.rs`): each record re-encoded and walked off the wire with

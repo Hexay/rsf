@@ -293,6 +293,12 @@ impl Agent {
         true
     }
 
+    /// A restored agent's `currentSpeed` and its SmoothDamp `dampVelocity` (vanilla's, recorded).
+    pub fn set_current_speed(&mut self, speed: f32, damp: f32) {
+        self.speed = speed;
+        self.damp = damp;
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetGait
     pub fn set_gait(&mut self, gait: Gait) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetGait");

@@ -105,6 +105,8 @@ pub struct Fsm<H: Host> {
     /// `sameFrameStateChangesHistory`.
     pub history: Vec<StateId>,
     pub pending: Option<(StateId, H::Payload, Option<TransId>)>,
+    /// The last transition taken ([`Fsm::describe`]; `rsf.ai.trace`'s `via`).
+    pub taken: Option<TransId>,
 }
 
 /// `maxStateChangesPerTick`.
@@ -123,6 +125,7 @@ impl<H: Host> Default for Fsm<H> {
             next_refresh: 0.0,
             history: Vec::new(),
             pending: None,
+            taken: None,
         }
     }
 }
