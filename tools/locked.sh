@@ -226,7 +226,7 @@ lane2=
 prefer=${RBUILD_PREFER:-local}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
-  # a full A/B tries buildbox first while its probe passes (no remote build running, load ok), local as fallback:
+  # a full A/B tries buildbox first while its probe passes (room under the cap, load ok), local as fallback:
   # 2026-12-01..08 small A/Bs queued 170 h behind 24 h of local full holds while buildbox sat 62% idle
   prefer=${RBUILD_PREFER:-remote}
   touch "${rall[0]}" || exit 2
