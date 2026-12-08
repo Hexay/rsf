@@ -2,7 +2,7 @@
 //! (`RSF_TAP_CAR_SHAPES_HISTORY=1`: the car's ` tf`, each shape's ` owner`, owner index ` oi` and ` ochain` frame)
 //! rebuilt from truth carbodies.json at the car pose of the dump it first appears in, compared word for word. Report
 //! only: `RSF_CAR_HIST=<carshapes.txt> RSF_CARBODIES_JSON=<carbodies.json> cargo test --profile sim -p rsf-server
-//! --test car_attach -- --ignored --nocapture`.
+//! --test server car_attach_oracle -- --ignored --nocapture`.
 //! "live": the truth collider car_body_live builds for that collider (owner prefab, index `oi`). "search": every
 //! collider of that path and kind, to show live's pick isn't one of several that fit.
 #![allow(clippy::unwrap_used)]

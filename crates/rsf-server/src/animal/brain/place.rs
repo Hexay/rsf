@@ -14,9 +14,9 @@ pub(super) fn transform_of((p, q): ([f32; 3], [f32; 4])) -> (Vec3, Vec3) {
     (Vec3::new(p[0], p[1], p[2]), Vec3::new(r.x, r.y, r.z))
 }
 
-/// The agent moved the owner: transform, colliders, its grid group, and `transform.hasChanged`
-/// for its `NetworkPositionTick` (`item_physics::net_position`), which sends the position; an
-/// owner without a tick sends here.
+/// The agent moved the owner: transform, colliders, and `transform.hasChanged` for its
+/// `NetworkPositionTick` (`item_physics::net_position`), which sends the position and schedules the
+/// group update; an owner without a tick regroups and sends here.
 pub(super) fn place(world: &mut World, e: Entity, pose: ([f32; 3], [f32; 4])) {
     let (pos, rot) = transform_of(pose);
     let Some(mut tf) = world.get_mut::<Transform>(e) else { return };
@@ -35,12 +35,13 @@ pub(super) fn place(world: &mut World, e: Entity, pose: ([f32; 3], [f32; 4])) {
         super::livestock_save_cache::cleared(world.id(), n.id.0);
     }
     colliders::move_colliders(world, e);
+    if crate::item_physics::net_position::mark_changed(world, e) {
+        return;
+    }
     let group = grid_group(world, e);
     let was = world.get::<Networkable>(e).and_then(|n| n.group);
     if was != Some(group) && switch_group(world, e, group) && was.is_some() {
         send_network_group_change(world, e);
     }
-    if !crate::item_physics::net_position::mark_changed(world, e) {
-        send_network_update_position(world, e);
-    }
+    send_network_update_position(world, e);
 }

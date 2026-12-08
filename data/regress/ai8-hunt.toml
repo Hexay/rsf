@@ -23,7 +23,7 @@ server = ["+rsf.wolf.live 0"]
 "window.sav" = "4a823f12538535f166ae32954eb0f14c79d43201338f3d7374850dee98d9b833"
 
 [expect]
-max_differ = 2
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -45,9 +45,7 @@ absent = [
     "rpc onprojectileattack missing effect generic3 @ -: -",
     "rpc onprojectileattack missing effect generic4 @ -: -",
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
-]
-causes = [
-    "rpc onprojectileattack extra rpc client_setjustattacked @ -: -",
     "rpc startreload missing destroy bear @ pistol_revolver.entity: -",
 ]
+causes = ["rpc onprojectileattack extra rpc client_setjustattacked @ -: -"]
 accepted = ["differ 2, state≠ 29 (was 1, 28); 26206 Chase→Flee at 22.3 s, pre-existing, now reached; owner fix-gen2fsm [fix-restorepose] — let through: differ 2>1; state≠ 29>28"]

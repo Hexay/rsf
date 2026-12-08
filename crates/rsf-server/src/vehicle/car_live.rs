@@ -1,5 +1,5 @@
 //! d2 (c), a car's Rigidbody colliders rebuilt from the collider library and compared with a vector's recorded body
-//! (`Car::body`); run by `tests/car_body.rs` (research/vehicles/car-sim.md § d2). Keyed on the library's part order and
+//! (`Car::body`); run by `tests/server/tests/car_body.rs` (research/vehicles/car-sim.md § d2). Keyed on the library's part order and
 //! fields, so a re-bake changes the result with no change here.
 
 use bevy_ecs::prelude::*;

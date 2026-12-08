@@ -1,6 +1,6 @@
 //! d2 (c) oracle: each vector whose pre records a car body (`rigidBody.PxShapes`) gets its colliders rebuilt from the
 //! collider library and compared (`rsf_server::vehicle::car_live`). Report only, never fails:
-//! `cargo test --profile sim -p rsf-server --test car_body -- --ignored --nocapture`; `RSF_VECTORS` filters fns,
+//! `cargo test --profile sim -p rsf-server --test server car_body_oracle -- --ignored --nocapture`; `RSF_VECTORS` filters fns,
 //! `RSF_VECTORS_COLLIDERS` reads a staged bake, `RSF_CAR_BODY_OUT=<file>` writes one JSON line per car.
 #![allow(clippy::unwrap_used)]
 

@@ -104,6 +104,12 @@ pub struct TickData {
     /// A critter's `TimeSinceLastInterest` (the `Time.time` it counts from, f32 bits).
     #[serde(default)]
     pub interest: Option<u32>,
+    /// gen2_state: the agent's `currentSpeed` and `dampVelocity` at the entry (f32 bits; absent in
+    /// captures before fix-wolfacq: the restore starts from rest).
+    #[serde(default)]
+    pub speed: Option<u32>,
+    #[serde(default)]
+    pub damp: Option<u32>,
     #[serde(default)]
     pub checks: Vec<(String, u32, bool)>,
     /// horse_decay: `MaxHealth()` and the unsaved (lastRiddenTime, lastEatTime, nextDecayTime).
