@@ -99,6 +99,34 @@ impl StaticTree {
         self.walk_query(Query::new(origin, [0.0; 3], dir, dist), dist, leaf);
     }
 
+    /// port: Sq::BVHPruner::overlap (0x1f90f10) — stack DFS: a passing node descends into child1 with
+    /// child2 pushed (tested when popped), a passing leaf reports and the walk pops; `leaf` returns
+    /// `true` to stop. The node test is `query`'s AABB against the node box, looser than the
+    /// geometry's own test; the narrow phase drops the extra leaves, so the order of reported ones holds.
+    pub(crate) fn walk_overlap(&self, query: &crate::math::Aabb, mut leaf: impl FnMut(Leaf) -> bool) {
+        if self.tree.root == NULL {
+            return;
+        }
+        let nodes = &self.tree.nodes;
+        let mut stack = vec![self.tree.root];
+        while let Some(mut i) = stack.pop() {
+            loop {
+                let n = &nodes[i as usize];
+                if !super::node_box(n).intersects(query) {
+                    break;
+                }
+                if n.is_leaf() {
+                    if leaf(self.leaves[i as usize]) {
+                        return;
+                    }
+                    break;
+                }
+                stack.push(n.c2);
+                i = n.c1;
+            }
+        }
+    }
+
     /// The order of BVHPruner::overlap (UnityPlayer.so 26139947 0x1f90f10): a stack DFS that takes
     /// child1 and pushes child2, reporting every leaf it reaches. A node holds its leaves' boxes, so every
     /// leaf a query meets is reached; their order is the preorder this key sorts by (child1 = false).
