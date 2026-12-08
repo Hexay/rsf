@@ -208,3 +208,12 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
 - SprayCanColorChangeEntityComponent.Server_UpdateColor: needs EntityColorSwapLookup's datasets (not dumped).
 - FindBone/BuildBoneDictionary/BoneDictionary.FindBone: ours keys bones by hash (truth bones.json).
 - Gen2 nav save gate / AnyRegistered / AddSingleBuiltTileOnMainThread / MeshCache.TryGet: nav save not modelled.
+
+## Push 18 (fix-wearpickup)
+
+- GetIdealPickupContainer's equipOnPickup branch (item/give.rs) + Item.GetItemVolume; "dropped" =
+  `gather::give::give_world_item` (WorldItem.Pickup only). ab30 (full): gather8-auto-s8 better;
+  combat2-deathmarker-s3 Regress-Accept (a359's wear sends 23 = vanilla's 23, A 17; the new extras pair
+  ours' belt over-send, 50 vs vanilla 19). Open: the worn shield's `metalshield.entity` spawn;
+  tryWearClothing / BackpackOverflow / CanWearItem left to fix-emit.
+- Next: occlseen-hunt-s2 (holster invoke at the add/remove site, holster.rs watch_holdables), Reserved7.
