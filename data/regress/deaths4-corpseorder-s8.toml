@@ -60,4 +60,3 @@ causes = [
     "rpc server_getclanmetadata extra destroy player @ clan_manager: -",
     "rpc serverrpc_underwearchange extra destroy player @ -: -",
 ]
-accepted = ["differ 22, state≠ 69 (was 22, 68); metabolism temperature (already off) moves with the unpinned tick count after the join; owner metabolism cadence pin (fix-gridphase follow-up a) [fix-gridphase] — let through: state≠ 69>68"]
