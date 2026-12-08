@@ -70,6 +70,7 @@ pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
 /// vanilla's `Spawn` first puts it in the spawn point's cell and `OnNetworkLimitEnd` queues it
 /// for that cell's viewers before PlayerInit's switch to Limbo destroys it on them; M1 spawns
 /// straight into Limbo, so other players never see the dead body.
+/// inlines: BaseNetworkable.Spawn, BasePlayer.ServerInit
 #[crate::probe::hit]
 pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) -> Entity {
     let pinned = world.get_resource_mut::<SpawnPins>().and_then(|mut p| p.take_new_player(who.userid));
@@ -169,7 +170,9 @@ pub fn respawn(world: &mut World, e: Entity) {
 /// then the snapshot to the group and RPC StartLoading. No metabolism or modifiers yet (TODO);
 /// `respawnId` is disk-only. Still at a position where `UpdateNetworkGroup` throws (an
 /// `OnInvalidPosition` death there): `SetParent(null)`'s throws after the first flags, the
-/// player stays dead and EnterGame follows.
+/// player stays dead and EnterGame follows. Its own `RemovePlayerRigidbody` before StartSleeping
+/// is StartSleeping's (`remove_from_triggers`).
+/// inlines: BasePlayer.RemovePlayerRigidbody
 #[crate::probe::hit]
 pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     let throws = world

@@ -293,12 +293,3 @@ pub fn path(calls: &[Call], i: usize) -> Vec<&Call> {
     out
 }
 
-/// `trace.fns.json`'s armed fns beside ours' trace, else `None`.
-pub fn armed(trace: &Path) -> Option<HashSet<String>> {
-    #[derive(Deserialize)]
-    struct F {
-        armed: Vec<String>,
-    }
-    let s = std::fs::read_to_string(trace.with_file_name("trace.fns.json")).ok()?;
-    serde_json::from_str::<F>(&s).ok().map(|f| f.armed.into_iter().collect())
-}

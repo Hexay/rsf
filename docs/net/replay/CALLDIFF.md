@@ -42,6 +42,16 @@ moved call and the first reorder. Above: fns vanilla calls that ours' trace neve
   (merged), fns vanilla calls in ≥90% of frames (counts; values still compared), structural fns
   (parting in ≥10 frames and half of those calling them) and fns ours never calls (listed).
 - A call differing only in `ret` gives way to the first divergence nested in it (its cause).
+- `--user U`: calls on U's SteamID or entities. Ours' `#[hit]` records carry no `user`, so ours
+  takes vanilla's entities for U, mapped through idmap.json.
+
+## Inlined callees
+
+Where ours does a vanilla callee inside its caller's body instead of calling its tagged fn, tag
+the caller `/// inlines: Type.Method[, …]` below its `/// port:` line. `#[hit]` records it,
+`+rsf.trace` writes it to trace.fns.json's `inlines`, calldiff drops vanilla's calls of that
+callee under that caller (not elsewhere), and `porttags unported`/`progress` count it as ported.
+Without the tag, the caller ranks as the first divergence on every run that reaches it.
 
 ## Cost
 

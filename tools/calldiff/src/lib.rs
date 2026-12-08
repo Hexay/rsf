@@ -6,6 +6,7 @@
 //! <probe.jsonl> <trace.jsonl> …`; `replay calldiff` resolves entries and run dirs, then calls [`run`].
 
 mod align;
+mod fns_json;
 mod load;
 mod report;
 mod structural;
@@ -82,8 +83,9 @@ pub fn run(vp: &Path, op: &Path, o: &Opts) -> Result<bool, String> {
     let idmap = o.idmap.clone().unwrap_or_else(|| op.with_file_name("idmap.json"));
     let net = if idmap.is_file() { net_ids(&idmap)? } else { HashMap::new() };
     let starts = load::starts(vp);
-    let armed = load::armed(op);
+    let armed = fns_json::armed(op);
     let mut v = load::load(vp, load::Which::Vanilla, &starts, armed.as_ref())?;
+    fns_json::drop_inlined(&mut v, &fns_json::inlines(op));
     if v.frames.is_empty() {
         return Err(format!("{}: no frame-stamped records ({} without): capture with `replay calldiff gen` probes (`frame = true`)", vp.display(), v.unstamped));
     }
