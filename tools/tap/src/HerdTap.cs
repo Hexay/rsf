@@ -97,6 +97,8 @@ namespace Rsf.Tap
             // "target": the agent's destination once the state entered (a roam's pick)
             var agent = npc.GetComponent<RustNavMeshAgent>();
             if (agent != null && agent.hasPath) sb.Vec("target", agent.destinationWS);
+            // "speed"/"damp": the agent's currentSpeed and its SmoothDamp velocity (a restore warps from rest otherwise)
+            if (agent != null) sb.Bits("speed", AgentSpeed(agent)).Bits("damp", AgentDamp(agent));
             // "home": the roam's home, set at the animal's first roam ever (before most windows)
             if (RoamOf(fsm) is State_Roam roam && RoamHome(roam) is Vector3 home) sb.Vec("home", home);
             // "other": the senses' target then (a restored Flee/Chase needs it)
@@ -110,6 +112,8 @@ namespace Rsf.Tap
             RandTap.Write(line);
         }
 
+        private static readonly AccessTools.FieldRef<RustNavMeshAgent, float> AgentSpeed = AccessTools.FieldRefAccess<RustNavMeshAgent, float>("currentSpeed");
+        private static readonly AccessTools.FieldRef<RustNavMeshAgent, float> AgentDamp = AccessTools.FieldRefAccess<RustNavMeshAgent, float>("dampVelocity");
         private static readonly AccessTools.FieldRef<SenseComponent, BaseEntity> SenseTarget = AccessTools.FieldRefAccess<SenseComponent, BaseEntity>("Target");
         private static readonly AccessTools.FieldRef<State_Roam, Vector3?> RoamHome = AccessTools.FieldRefAccess<State_Roam, Vector3?>("spawnPosition");
 

@@ -1,0 +1,36 @@
+note = ""
+source = "out/botfarm/livestock/r18"
+
+[replay]
+from_mark = "start-8"
+to_mark = "end-8"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+
+[files]
+"probe.jsonl" = "8082d3a34799308934b827fda63a05af0e1f3ec18ba63e9763094908b80d3a17"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d0b644d02f336a9d839686f1066287ce8538f1a1823d755ad97cdcc7e4fba066"
+"tap.jsonl" = "c3805a80105772a89081ef9c0fbd8b1219a2bf512df1872166eef7e3c2b1471d"
+"vanilla.log" = "2cc3c67e3f616b47f7db78703819c573634ad46e2f40d2b822d10d5c2ac422e1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "862497d9e75016fdb45439cc84c934e0092c0dda850b3c1a9f69506c2f651473"
+"window.end.sav" = "c790d8089546bbfa2f1fc0a2f2867435870fd9bb53c62787f161a9c5e515a7c0"
+"window.navmesh" = "e484bb90f1c0deeca6e37304a455cb0f182d1a17d797df67b06126b34b52a9fb"
+"window.sav" = "9cdad01b0caef1ff924ce997e2388d0b03c7353cb3ec897458b29a4fbc6ea063"
+
+[expect]
+max_differ = 4
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 78
+absent = []
+causes = [
+    "rpc clproject extra destroy stag @ pistol_revolver.entity: -",
+    "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
+    "rpc onprojectileattack missing destroy stag @ -: AntiHack ProjectileHack: Line of sight projectile_los (pistolbullet on stag) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
+]
