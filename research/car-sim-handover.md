@@ -24,7 +24,7 @@ This file: state for the next agent.
 - Default mode still runs the boot catch-up (TODO(exact) in `step_fixed`). Switching it (defab18 run,
   out/car-sim/defab18): EntityPosition stamps change in 156 entries (car2-damage's now equal vanilla's
   411.6875), hurt-fire-s33 probes≠ 644→660. Needs the stamp source checked against vanilla's Time.time
-  (docs/net/replay-timing notes: re-phasing moves many entries) before switching.
+  (re-phasing the step grid moves many entries) before switching.
 - combat4-climate-s38 physx: what's left beyond default mode is player_corpse ragdolls (fix-thrown) and
   generic_world 45119; cars 11930/11967 (awake in vanilla's save) settle 1–5 mm.
 - Active vehicle-constraint steps ≤ 512 ulp (wheelcollider.md § Open).
