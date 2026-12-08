@@ -58,10 +58,13 @@ fn attempt_dismount(world: &mut World, player: Entity, seat: Entity, pinned: Opt
     true
 }
 
-/// `AllowPlayerInstigatedDismount` (virtual). TODO(exact): Parachute's (`mountTime < 1.5` → false)
-/// and BaseRagdoll's (false) overrides are not ported: they allow.
+/// `AllowPlayerInstigatedDismount` (virtual): BaseRagdoll's is false. TODO(exact): Parachute's
+/// (`mountTime < 1.5` → false) is not ported: it allows.
 fn allows_player_dismount(world: &World, e: Entity, player: Entity) -> bool {
-    let overridden = super::prefab(world, e).is_some_and(|i| i.is("Parachute") || i.is("BaseRagdoll"));
+    if super::prefab(world, e).is_some_and(|i| i.is("BaseRagdoll")) {
+        return false;
+    }
+    let overridden = super::prefab(world, e).is_some_and(|i| i.is("Parachute"));
     overridden || super::mountable_port::allow_player_instigated_dismount(world, e, player)
 }
 
@@ -259,6 +262,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     let Some(res) = dismount_point(world, player, seat, pinned) else {
         invalid_dismount(world, player, seat);
         crate::plugins::action_hooks::dismounted(world, seat, player);
+        super::ragdoll::on_player_dismounted(world, seat, player);
         return crate::deployable::games::pool_player_dismounted(world, seat, player);
     };
     pause_antihack(world, player, res);
@@ -280,6 +284,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     update_mount_flags(world, seat);
     world.entity_mut(seat).insert(NetworkDirty);
     crate::plugins::action_hooks::dismounted(world, seat, player);
-    // vanilla's OnPlayerDismounted runs after ForcePositionTo; this override kills the seat
+    // vanilla's OnPlayerDismounted runs after ForcePositionTo; these overrides kill the seat
+    super::ragdoll::on_player_dismounted(world, seat, player);
     crate::deployable::games::pool_player_dismounted(world, seat, player);
 }

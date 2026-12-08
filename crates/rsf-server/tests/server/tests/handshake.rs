@@ -1,5 +1,7 @@
 //! research/08 §3 steps 1–5 through the Inbound schedule.
 
+use std::time::Duration;
+
 use rsf_net::{GiveUserInformation, Packet, Payload, RequestUserInformation};
 
 use super::harness::*;
@@ -98,8 +100,18 @@ fn second_user_information_is_a_state_error() {
     let mut h = Harness::new();
     h.connect(1);
     h.send(1, user_info(9).encode().unwrap());
+    h.advance(Duration::from_secs(3));
     let out = h.send(1, user_info(9).encode().unwrap());
     assert_eq!(kicked(&out, 1).as_deref(), Some("Invalid connection state"));
+}
+
+#[test]
+fn second_user_information_within_two_seconds_floods() {
+    let mut h = Harness::new();
+    h.connect(1);
+    h.send(1, user_info(9).encode().unwrap());
+    let out = h.send(1, user_info(9).encode().unwrap());
+    assert_eq!(kicked(&out, 1).as_deref(), Some("Packet Flooding: User Information"));
 }
 
 #[test]
