@@ -47,10 +47,38 @@ crate::probe::inventory::submit! {
     }
 }
 
-/// `DeepSeaManager.PortalEntranceTransform.position`: set by an open entrance portal's
-/// `InitBounds` (its ServerInit, `ActivateEntrancePortal`). TODO: its DoServerDestroy's clear.
-#[derive(Resource, Debug, Clone, Copy)]
-pub struct PortalEntrance(pub Vec3);
+/// DeepSeaManager's portal statics as `DeepSeaPortal.InitBounds` (emitted, [`init_bounds`]) sets
+/// them: each `Portal*Transform`'s position and `Portal*Bounds`; `None` is null / `default(OBB)`.
+/// No resource until the first set; [`on_kill`] clears.
+#[derive(Resource, Debug, Clone, Copy, Default)]
+pub struct PortalStatics {
+    pub entrance_at: Option<Vec3>,
+    pub entrance_bounds: Option<rsf_physics::vanilla::Obb>,
+    pub exit_at: Option<Vec3>,
+    pub exit_bounds: Option<rsf_physics::vanilla::Obb>,
+}
+
+/// port: DeepSeaPortal.DestroyShared — the statics' clears: an open entrance's, any exit's (the
+/// `ServerPortals` removal is the entity leaving `portals`' query).
+#[crate::probe::hit]
+fn destroy_shared(world: &mut World, e: Entity, p: Portal) {
+    let entrance = p.mode == ENTRANCE && ctx::has(world, e, OPEN);
+    let Some(mut s) = world.get_resource_mut::<PortalStatics>() else { return };
+    if entrance {
+        (s.entrance_bounds, s.entrance_at) = (None, None);
+    } else if p.mode == EXIT {
+        (s.exit_bounds, s.exit_at) = (None, None);
+    }
+}
+
+/// A killed portal's [`destroy_shared`].
+pub fn on_kill(world: &mut World, e: Entity) {
+    if let Some(p) = world.get::<Portal>(e).copied() {
+        destroy_shared(world, e, p);
+    }
+}
+
+use crate::emit::live::deep_sea::init_bounds;
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.GetEntrancePortalBounds(CardinalDirection,float,float,float) (depth 300) — the center's distance from the
@@ -81,6 +109,7 @@ fn spawn(world: &mut World, at: Vec3, yaw: f32, scale: Vec3, portal: Portal) {
     world.entity_mut(e).insert(portal);
     crate::persist::save_list::disable_saving(world, e);
     crate::lifecycle::server_init(world, e);
+    init_bounds(world, e);
     crate::entity::network::send_network_update_immediate(world, e);
 }
 
@@ -108,9 +137,8 @@ pub fn adopt(world: &mut World, e: Entity) {
     let Some(p) = world.get::<crate::entity::Transform>(e).map(|t| t.position) else { return };
     let direction = if p.z.abs() >= p.x.abs() { if p.z >= 0.0 { 1 } else { 3 } } else if p.x >= 0.0 { 2 } else { 4 };
     world.entity_mut(e).insert(Portal { mode, direction });
-    if mode == ENTRANCE && ctx::has(world, e, OPEN) {
-        world.insert_resource(PortalEntrance(p));
-    }
+    // its Load's
+    init_bounds(world, e);
 }
 
 #[crate::probe::hit]
@@ -119,6 +147,8 @@ pub fn deactivate_all_entrance_portals(world: &mut World) {
     for (e, p) in portals(world) {
         if p.mode == ENTRANCE && ctx::has(world, e, OPEN) {
             ctx::set(world, e, OPEN, false);
+            // its OnFlagsChanged's: a closed entrance leaves the statics as they were
+            init_bounds(world, e);
         }
     }
 }
@@ -130,8 +160,8 @@ pub fn activate_entrance_portal(world: &mut World, direction: i32) -> Option<(Ve
     deactivate_all_entrance_portals(world);
     let (e, _) = portals(world).into_iter().find(|(_, p)| p.mode == ENTRANCE && p.direction == direction)?;
     ctx::set(world, e, OPEN, true);
+    init_bounds(world, e);
     let pos = world.get::<crate::entity::Transform>(e)?.position;
-    world.insert_resource(PortalEntrance(pos));
     // the prefab's unit bounds scaled by the portal's width
     let width = world.get::<Restored>(e).and_then(|r| r.0.deep_sea_portal.as_ref().map(|p| p.trigger_size.x))?;
     Some((pos, width))

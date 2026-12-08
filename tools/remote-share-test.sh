@@ -5,7 +5,7 @@
 s=$d-rshare
 rm -rf "${s:?}" && mkdir -p "$s/home/rsf-build/jobs" "$s/home/rsf-gate/tree/tools" "$s/home/rsf-gate/tree/out/regress" \
   "$s/home/rsf-gate/bin" "$s/bin" "$s/src/co" || exit 2
-printf '#!/bin/sh\necho "AB_J=$AB_J"\n' >"$s/home/rsf-gate/tree/tools/ab-bytes.sh"
+printf '#!/bin/sh\necho "AB_J=$AB_J"\necho "args=$*"\n' >"$s/home/rsf-gate/tree/tools/ab-bytes.sh"
 printf '#!/bin/sh\nexec sleep 300\n' >"$s/bin/cargo"
 printf '#!/bin/sh\nexit 0\n' >"$s/bin/sccache"
 chmod +x "$s/home/rsf-gate/tree/tools/ab-bytes.sh" "$s/bin/cargo" "$s/bin/sccache"
@@ -35,6 +35,9 @@ check "remote-gate-host: the probe passes beside a remote build" 0 gh probe
 gh start g2 a b x
 check "remote-gate-host: beside a build, the job ends" 0 within 10 done_rc g2
 check "remote-gate-host: beside a build, -j 2" 0 grep -q '^AB_J=2$' "$s/home/rsf-gate/jobs/g2.log"
+# rf-wallrt (2026-12-08): the slot flag overwrote $b and ab-bytes got "0" as replay B
+check "remote-gate-host: ab-bytes gets both binaries, alone and beside a build" 0 \
+  test "$(grep -h '^args=' "$s/home/rsf-gate/jobs/g1.log" "$s/home/rsf-gate/jobs/g2.log" | sort -u)" = "args=a b x"
 check "remote-gate-host: ...and says so" 0 grep -q 'beside a remote build' "$s/home/rsf-gate/jobs/g2.log"
 kill "$holder"
 

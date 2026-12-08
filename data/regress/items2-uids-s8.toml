@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f9d08809cca06390163b7cfa713eab650f809b0f4f06883af290a8a3c691bd3f"
 
 [expect]
-max_differ = 20
+max_differ = 19
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -137,6 +137,7 @@ absent = [
     "rpc doplace missing spawn creosote_bush_dry_a @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc milkcow extra update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -153,7 +154,6 @@ causes = [
     "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
-    "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ -: -",
     "rpc rpc_reqforcemountnearest missing update @ player: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

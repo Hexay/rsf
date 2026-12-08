@@ -33,7 +33,10 @@ max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 1610
 max_state_diffs = 245
-absent = ["ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]"]
+absent = [
+    "ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]",
+    "rpc server_onclientdemorecordingstatechanged missing destroy @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner None, active item Some(#) held None)",
+]
 causes = [
     "ConsoleCommand extra destroy chair.deployed @ -: -",
     "ConsoleCommand extra destroy player @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -96,11 +99,11 @@ causes = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelinvitation missing destroy player @ clan_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_clearpointsofinterest missing rpc updateditemcontainer @ -: -",
-    "rpc server_onclientdemorecordingstatechanged missing destroy @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner None, active item Some(#) held None)",
     "rpc server_removepointofinterest missing destroy bandage.entity @ -: BasePlayer.Server_RemovePointOfInterest: CallsPerSecond(#)",
     "rpc server_setplayerrole extra destroy pistol_revolver.entity @ clan_manager: player died: type None initiator # weapon # [player #]",
     "rpc server_switchammoto missing console chat.add @ mortar.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc server_updaterole missing spawn player_corpse @ clan_manager: BasePlayer.Server_RemovePing: CallsPerSecond(#)",
     "rpc setmotiondetection missing destroy catapultseat @ snowmachine: -",
+    "rpc starttutorial extra destroy @ -: -",
     "rpc useother missing destroy building_planner.entity @ bandage.entity: player hurt: # type # health # [player #]",
 ]
