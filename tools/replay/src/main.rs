@@ -134,6 +134,7 @@ mod terrain_gate;
 mod terrain_gate_fit;
 mod ticks;
 mod triage;
+mod ragdoll_tracks;
 mod vehicle_deaths;
 mod send_rounds;
 mod sendcounts;

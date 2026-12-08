@@ -27,8 +27,9 @@ probe)
 start)
   id=$1 dir=$(realpath -m "$2") commit=$3 dirty=$4 slots=$5
   shift 5
-  # the host's cap, 1 job: a job peaks near 16 GB (rsf_server 12-14 GB + -j 4 opt-2 rustcs), two don't fit in
-  # user-1000.slice's MemoryHigh=26G (2026-11-27 livelock); a client's REMOTE_SLOTS can't raise it
+  # the host's cap, 1 job: a job peaks near 16 GB (rsf_server rustc 13.7-16.0 GB RSS), two don't fit in
+  # user-1000.slice's MemoryHigh=26G (2026-11-27 livelock) nor the 20 GB agreed for buildbox; a client's
+  # REMOTE_SLOTS can't raise it
   slots=1
   benched && { echo "bench lock held" >&2; exit 74; }
   mkdir -p "$J"
@@ -67,6 +68,14 @@ start)
     flock -n 9 && break
   done
   [ "$i" -le "$slots" ] || { echo "all $slots buildbox slots busy" >&2; exit 74; }
+  # a remote gate without the slot runs at the -j left beside a build (remote-gate-host.sh); the build's reserve
+  # must still leave RBUILD_MEM_MIN_GB
+  g=$HOME/rsf-gate/gate.lock
+  if [ -e "$g" ] && ! flock -n "$g" true; then
+    mem=$(mem_avail_mb)
+    [ "$mem" -ge $(((${BB_BUILD_GB:-16} + ${RBUILD_MEM_MIN_GB:-4}) * 1024)) ] ||
+      { echo "MemAvailable $((mem / 1024)) GB beside the remote gate" >&2; exit 74; }
+  fi
   : >"$J/$id.attach"
   # the job inherits fds 8 (checkout lock) and 9 (slot)
   RSF_BUILD_COMMIT=$commit RSF_BUILD_DIRTY=$dirty setsid nohup "$self" job "$id" "$@" >"$J/$id.log" 2>&1 </dev/null &

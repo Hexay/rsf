@@ -30,7 +30,7 @@ console = false
 [expect]
 max_differ = 84
 max_unmapped = 3
-max_kicked = 4
+max_kicked = 1
 max_unequal_probes = 1610
 max_state_diffs = 245
 absent = ["ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]"]
