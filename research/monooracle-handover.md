@@ -2,7 +2,8 @@
 
 The spike is done; the write-up is research/mono-oracle.md.
 
-- Harness: tools/mono-oracle (bin `mono-oracle`; it is in workspace members but not default-members).
+- Harness: tools/mono-oracle (bin `mono-oracle`). It is its own cargo workspace, which keeps a root
+  manifest/lock change from selecting ALL regress entries.
   Results come from `check`, `fuzz 1000000`, `floatcheck` and `bench`, run in `out/mono-oracle/`
   (the latest fuzz output is `out/mono-oracle/fuzz.log`).
 - Status: 9 ports exact on 22,341 vanilla rows, and 10 cases × 1M fuzz inputs found no value

@@ -6,12 +6,16 @@ Spike, 2026-12-08, build 26139947. Harness: `tools/mono-oracle` (Rust). It dlope
 install is copied. Mono only reads the install, so no clone is needed (`RSF_MONO_INSTALL` picks
 another build).
 
+It is its own cargo workspace, because a root `Cargo.toml`/`Cargo.lock` change selects every
+regress entry.
+
 ```
-cargo build --release -j 4 -p mono-oracle      # ~1 min cold; the bin is 0.8 MB
-target/release/mono-oracle check               # recorded vanilla rows vs oracle and vs port
-target/release/mono-oracle fuzz [N] [case…]    # port vs oracle on N generated inputs per case (default 200k)
-target/release/mono-oracle bench [N]           # ns per call, oracle vs port
-target/release/mono-oracle floatcheck          # embedded Mono vs f32-per-op evaluation on recorded rows
+cargo build --release -j 4 --manifest-path tools/mono-oracle/Cargo.toml   # ~1 min cold
+B=tools/mono-oracle/target/release/mono-oracle
+$B check                  # recorded vanilla rows vs oracle and vs port
+$B fuzz [N] [case…]       # port vs oracle on N generated inputs per case (default 200k)
+$B bench [N]              # ns per call, oracle vs port
+$B floatcheck             # embedded Mono vs f32-per-op evaluation on recorded rows
 ```
 
 Run it from a cwd under `out/`, because a Mono crash writes `mono_crash.*` into the cwd. Exit codes: 0 =

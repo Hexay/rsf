@@ -1,9 +1,12 @@
 [package]
 name = "mono-oracle"
 description = "Differential oracle: vanilla's managed methods run in-process by the install's own Unity Mono, fuzzed against our ports"
-edition.workspace = true
-version.workspace = true
-publish.workspace = true
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+# Its own workspace: a root Cargo.toml/Cargo.lock change selects every regress entry (porttags select ROOT_ALL).
+[workspace]
 
 [[bin]]
 name = "mono-oracle"
@@ -14,5 +17,10 @@ rsf-physics = { path = "../../crates/rsf-physics" }
 rsf-unity = { path = "../../crates/rsf-unity" }
 serde_json = "1"
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+undocumented_unsafe_blocks = "deny"
