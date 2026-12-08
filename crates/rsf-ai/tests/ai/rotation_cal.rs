@@ -7,7 +7,7 @@
 use rsf_ai::agent::rotation::{look_rotation_native, store_rotation};
 
 fn rows(op: &str) -> Vec<Vec<f32>> {
-    let cal: serde_json::Value = serde_json::from_str(include_str!("../../rsf-unity/src/unity_math_cal.json")).unwrap();
+    let cal: serde_json::Value = serde_json::from_str(include_str!("../../../rsf-unity/src/unity_math_cal.json")).unwrap();
     cal["ops"][op]
         .as_array()
         .unwrap()

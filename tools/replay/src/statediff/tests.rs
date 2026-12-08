@@ -184,36 +184,43 @@ fn ab_ids_go_through_vanilla() -> R {
     Ok(())
 }
 
-/// The identity check (`--roundtrip`) on pinned windows: our boot on each `window.sav`, saved at
+/// The identity check (`--roundtrip`) on a pinned window: our boot on its `window.sav`, saved at
 /// once, equals it, allow-listed differences aside. A window whose files are absent is skipped.
-#[test]
-fn a_loaded_window_saved_at_once_is_identical() -> R {
-    const WINDOWS: &[&str] = &["siege-wire-s1", "siege-wire-s4"];
+fn saved_at_once_is_identical(w: &str) -> R {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().map_err(|e| e.to_string())?;
     // Gotcha: the server's data defaults (out/truth, out/physics …) are cwd-relative.
     std::env::set_current_dir(&root).map_err(|e| e.to_string())?;
     let names = capdiff::names::Names::load(&format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH));
-    for w in WINDOWS {
-        let dir = root.join("out/regress").join(w);
-        let (sav, map) = (dir.join("window.sav"), dir.join("proceduralmap.2000.2026.289.map"));
-        let (Ok(names), true) = (names.as_ref(), sav.exists() && map.exists()) else {
-            eprintln!("skipped {w}: out/regress/{w} or the truth dump absent");
-            continue;
-        };
-        let (reference, ours) = super::roundtrip::save(&sav, map.to_str(), None, &root.join("out/statediff/test").join(w))?;
-        let inputs = super::Inputs {
-            vanilla: &reference,
-            ours: &ours,
-            idmap: None,
-            start: None,
-            allow: Path::new(super::ALLOW),
-            schema: Path::new(super::DEFAULT_SCHEMA),
-            names,
-            show: None,
-            ab: None,
-        };
-        let r = super::compare(&inputs)?;
-        assert_eq!(r.totals.differences, 0, "{w}\n{}", r.text(20));
-    }
+    let dir = root.join("out/regress").join(w);
+    let (sav, map) = (dir.join("window.sav"), dir.join("proceduralmap.2000.2026.289.map"));
+    let (Ok(names), true) = (names.as_ref(), sav.exists() && map.exists()) else {
+        eprintln!("skipped {w}: out/regress/{w} or the truth dump absent");
+        return Ok(());
+    };
+    let (reference, ours) = super::roundtrip::save(&sav, map.to_str(), None, &root.join("out/statediff/test").join(w))?;
+    let inputs = super::Inputs {
+        vanilla: &reference,
+        ours: &ours,
+        idmap: None,
+        start: None,
+        allow: Path::new(super::ALLOW),
+        schema: Path::new(super::DEFAULT_SCHEMA),
+        names,
+        show: None,
+        ab: None,
+    };
+    let r = super::compare(&inputs)?;
+    assert_eq!(r.totals.differences, 0, "{w}\n{}", r.text(20));
     Ok(())
+}
+
+// one test per window: libtest runs them in parallel
+#[test]
+fn a_loaded_window_saved_at_once_is_identical_s1() -> R {
+    saved_at_once_is_identical("siege-wire-s1")
+}
+
+#[test]
+fn a_loaded_window_saved_at_once_is_identical_s4() -> R {
+    saved_at_once_is_identical("siege-wire-s4")
 }

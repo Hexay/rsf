@@ -5,7 +5,7 @@
 use rsf_ai::math::{magnitude_xz, normalize_xz_2d};
 
 fn rows(op: &str) -> Vec<Vec<f32>> {
-    let cal: serde_json::Value = serde_json::from_str(include_str!("../../rsf-unity/src/unity_math_cal.json")).unwrap();
+    let cal: serde_json::Value = serde_json::from_str(include_str!("../../../rsf-unity/src/unity_math_cal.json")).unwrap();
     cal["ops"][op]
         .as_array()
         .unwrap()

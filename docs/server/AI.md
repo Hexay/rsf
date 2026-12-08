@@ -11,7 +11,7 @@ Parts:
 
 ## Oracles
 
-- **Life oracle** (`cargo test -p rsf-ai --test lives -- --nocapture`; needs libRustNative + the
+- **Life oracle** (`cargo test -p rsf-ai --test ai lives -- --nocapture`; needs libRustNative + the
   start navmesh, else `RSF_AI_NO_LOCO` mode answers the agent): each animal's recorded life
   re-runs through the port; calls into unported code are answered from the records and tallied
   (`recorded answers`, ratchets `MAX_ANSWERS` / `_NO_LOCO`), everything else must match bit for
@@ -23,7 +23,7 @@ Parts:
   Classes no capture saw (Panther/Tiger `TigerFSM`, Wolf2, Crocodile …): truth `gen2.json`
   (tools/truth `Gen2Dump.cs`: every FSM prefab's FSM, senses, agent, encounter, blackboard fields).
   Capture and trim: research/ai-handover.md.
-- **Sight oracle** (`cargo test -p rsf-ai --test vision -- --nocapture`): every sense tick that ran
+- **Sight oracle** (`cargo test -p rsf-ai --test ai vision -- --nocapture`): every sense tick that ran
   in `data/ai-lives/vision.jsonl` (`ai-vision`, research/ai-handover.md) re-runs from its entry
   snapshot; memory (keys in order, every field's bits), target and next refresh must equal
   vanilla's. Known gaps (dictionary free list after a removal, eye-rotation ulps) are tallied
