@@ -53,6 +53,13 @@ pub struct TrackPin {
     /// Its `GetSpeed` per fixed step (`track_pins::SpeedPins`).
     #[serde(default)]
     pub speeds: VecDeque<(f64, f32)>,
+    /// A temp ragdoll's joint states and end (`ragdoll::Pins`).
+    #[serde(default)]
+    pub joints: VecDeque<super::ragdoll::JointPin>,
+    #[serde(default)]
+    pub ends: Option<f64>,
+    #[serde(default)]
+    pub spawn_rot: Option<[f32; 3]>,
 }
 
 pub use super::track_pins::{GunTicks, UpdatePins, due_updates};
@@ -62,7 +69,8 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
     let last_step = (!k.moving_at_save).then(|| k.steps.back().map(|s| s.t));
     let mut ent = world.entity_mut(e);
-    ent.insert((Track(k.steps, None, spawn, None, Default::default()), super::track_sends::OwnSend::default()));
+    let ragdoll = super::ragdoll::Pins::new(k.joints, k.ends);
+    ent.insert((Track(k.steps, None, spawn, None, Default::default(), ragdoll), super::track_sends::OwnSend::default()));
     if !k.updates.is_empty() {
         ent.insert(UpdatePins(k.updates));
     }
@@ -79,9 +87,17 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
 }
 
 /// The poses still to come; the last one applied (pins' clock), the velocity it implies, and a
-/// helicopter body's sleep (`engine::pinned_wake`; kept here: no component insert mid-replay).
+/// helicopter body's sleep (`engine::pinned_wake`; kept here: no component insert mid-replay), a
+/// temp ragdoll's pins.
 #[derive(Component, Debug, Clone, Default)]
-pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, pub(super) Option<rsf_physics::Vec3>, pub rsf_vehicle::body_sleep::BodySleep);
+pub struct Track(
+    VecDeque<StepPin>,
+    Option<f64>,
+    Option<StepPin>,
+    pub(super) Option<rsf_physics::Vec3>,
+    pub rsf_vehicle::body_sleep::BodySleep,
+    pub(super) super::ragdoll::Pins,
+);
 
 impl Track {
     /// The body's velocity while it moves (`None` at rest): the `linearVelocity` the next
