@@ -36,10 +36,15 @@ pub struct BootClock {
 /// `realtimeSinceStartup` at sim time `time`: vanilla's skew then when a replay pins its steps
 /// (`clock_ticks.rt_steps`, frames after the start save's), else [`RealTimeSkew`].
 pub fn real_time(world: &World, time: f32) -> f32 {
+    time + real_skew(world, time)
+}
+
+/// `realtimeSinceStartup` − `Time.time` at sim time `time`, as [`real_time`] reads it.
+pub fn real_skew(world: &World, time: f32) -> f32 {
     let steps = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.clocks.rt_steps.as_slice()).unwrap_or_default();
     match steps.partition_point(|&(t, _)| f32::from_bits(t) <= time) {
-        0 => time + world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0),
-        k => time + steps[k - 1].1,
+        0 => world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0),
+        k => steps[k - 1].1,
     }
 }
 
