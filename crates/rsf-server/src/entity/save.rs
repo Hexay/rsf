@@ -139,6 +139,10 @@ fn stamp_times(msg: &mut ProtoEntity, time: f32, engine_time: f32) {
     if let Some(env) = msg.environment.as_mut() {
         env.engine_time = engine_time;
     }
+    // Ragdoll.SaveComponent (a temp ragdoll's): `ragdoll.time = GetNetworkTime`.
+    if let (Some(r), true) = (msg.ragdoll.as_mut(), msg.temporary_ragdoll.is_some()) {
+        r.time = time;
+    }
     // MagnetCrane.Save: `crane.time = GetNetworkTime`.
     if let Some(c) = msg.crane.as_mut() {
         c.time = time;

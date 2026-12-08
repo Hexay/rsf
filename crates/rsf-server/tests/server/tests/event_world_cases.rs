@@ -96,7 +96,7 @@ fn patrolheli_flee_matches_vanilla() {
 }
 
 #[test]
-#[ignore = "needs out/truth/26139947 (+ cargo.json, or RSF_CARGO_JSON), the m2 map + colliders and a vanilla cargoship run"]
+#[ignore = "needs out/truth/26139947 (+ cargo.<size>.<seed>.json, or RSF_CARGO_JSON), the m2 map + colliders and a vanilla cargoship run"]
 fn cargoship_matches_vanilla() {
     check("RSF_CARGO_WORLD", "events8/cargo1/server.log");
 }

@@ -71,7 +71,7 @@ fn muzzle(world: &World, e: Entity) -> (PVec3, Quat) {
 
 /// port: BaseVehicle.GetPassenger — the first non-driver seat's rider.
 #[crate::probe::hit]
-fn passenger(world: &mut World, e: Entity) -> Option<Entity> {
+pub(crate) fn passenger(world: &mut World, e: Entity) -> Option<Entity> {
     let seats = crate::vehicle::seats_of(world, e);
     seats.into_iter().filter(|&s| !crate::vehicle::is_driver_seat(world, e, s)).find_map(|s| crate::vehicle::mount::mounted_on(world, s))
 }

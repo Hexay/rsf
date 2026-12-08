@@ -24,8 +24,8 @@ frame_grid = true
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 39
-max_unmapped = 1
+max_differ = 31
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 57
@@ -69,9 +69,12 @@ absent = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "rpc moveitem missing destroy chair.deployed @ -: CarvablePumpkin.UpdateSign: frame out of range",
+    "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
+    "rpc doimmediatedemolish missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
+    "rpc rpc_pickupstart missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
 ]
 causes = [
-    "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: RPC_WantsPush: refused",
     "ConsoleCommand missing rpc destroyentity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc endhosting @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -79,15 +82,12 @@ causes = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc clentitythrow missing rpc rpc_triggeralarm @ chainsaw.entity: -",
-    "rpc doimmediatedemolish missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
     "rpc moveitem extra rpc updateloot @ -: -",
     "rpc rpc_assist missing rpc rpc_triggeralarm @ player: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_pickupstart missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
