@@ -3,7 +3,11 @@
 # sourced by tools/wave-tools-test.sh (needs its $wt, $d, check). No ssh, no buildbox.
 h=$d-rbuild
 rm -rf "${h:?}" && mkdir -p "$h/home" "$h/bin" "$h/src/co" || exit 2
-printf '#!/bin/sh\nexec sleep "${STUB_S:-300}"\n' >"$h/bin/cargo"
+cat >"$h/bin/cargo" <<'EOF'
+#!/bin/sh
+[ -n "${STUB_EXE:-}" ] && { echo "{\"reason\":\"compiler-artifact\",\"executable\":\"$PWD/$STUB_EXE\"}"; exit 0; }
+exec sleep "${STUB_S:-300}"
+EOF
 printf '#!/bin/sh\nexit 0\n' >"$h/bin/sccache"
 chmod +x "$h/bin/cargo" "$h/bin/sccache"
 : >"$h/src/co.files"
@@ -41,6 +45,14 @@ waiter_rc a1; wrc=$?
 check "remote-build-host: an attached job outliving the grace finishes, rc 0" 0 test "$wrc" = 0
 check "remote-build-host: ...and is not cancelled" 1 grep -q 'no client attached' "$J/a1.log"
 kill "$(cat "$h/a1.holder")" 2>/dev/null
+
+# the executable list is relative to the target dir remote-build.sh fetches from, also for a crate outside the root
+# workspace (fix-thrown's rsf-physx build came back absolute, so never fetched)
+exe_rel() { next "$1" 0 2 && attach "$1" && waiter_rc "$1"; kill "$(cat "$h/$1.holder")" 2>/dev/null; cat "$J/$1.exe"; }
+check "remote-build-host: a workspace bin is listed relative to target/" 0 \
+  test "$(STUB_EXE=target/release/protogen exe_rel e1)" = release/protogen
+check "remote-build-host: an rsf-physx bin relative to its own target/" 0 \
+  test "$(STUB_EXE=crates/rsf-physx/target/release/drop-spike exe_rel e2)" = release/drop-spike
 
 next s1 300 5 && attach s1
 check "remote-build-host: 1 job however many slots the client asks for" 74 start s2 300 5
