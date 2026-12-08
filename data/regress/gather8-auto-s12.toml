@@ -2,6 +2,7 @@ note = "fix-recapture recap1 s12: 3 bots, botfarm auto template (bigmap, fresh b
 source = "/srv/agents/work/rustframework/out/botfarm/recap1/s12"
 
 [replay]
+frame_grid = true
 from_mark = "start-12"
 to_mark = "end-12"
 map = "proceduralmap.2000.2026.289.map"

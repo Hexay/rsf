@@ -2,6 +2,7 @@ note = "fix-tapframes: 3 bots, familiarity.txt; tap with server-send frames (sf/
 source = "out/botfarm/tapframes/r12"
 
 [replay]
+frame_grid = true
 from_mark = "start-4"
 to_mark = "end-4"
 map = "proceduralmap.2000.2026.289.map"

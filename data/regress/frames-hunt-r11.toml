@@ -2,6 +2,7 @@ note = "fix-tapframes: 3 bots, hunt.txt; tap with server-send frames (sf/stt), p
 source = "out/botfarm/tapframes/r11"
 
 [replay]
+frame_grid = true
 from_mark = "start-3"
 to_mark = "end-3"
 map = "proceduralmap.2000.2026.289.map"
