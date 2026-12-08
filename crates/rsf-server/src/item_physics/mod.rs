@@ -177,6 +177,10 @@ pub fn step_bodies(world: &mut World) {
 fn step_fixed(world: &mut World) {
     let now = crate::determinism::start::time(world);
     let mut done = world.get_resource_or_init::<PhysicsClock>().0;
+    // a replay boots at vanilla's Time.time: start on the fixed grid (clocks::fixed), not 50 catch-up steps
+    if done == 0.0 && now >= FIXED_DT * MAX_STEPS as f32 {
+        done = (now / FIXED_DT).ceil() * FIXED_DT - FIXED_DT;
+    }
     let mut steps = 0;
     while done + FIXED_DT <= now && steps < MAX_STEPS {
         done += FIXED_DT;

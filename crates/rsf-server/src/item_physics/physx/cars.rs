@@ -138,7 +138,7 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     };
     let pose: (rsf_physics::Vec3, rsf_physics::Vec3) = world.get::<Transform>(e).map(|t| (t.position.into(), t.rotation.into())).unwrap_or_default();
     let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-    tracing::info!("physx-car-add uid {uid} body-vs-transform {:.4} m", (body.global_pose().p - pose.0).length());
+    tracing::info!("physx-car-add uid {uid} body-vs-transform {:.4} m asleep {asleep}", (body.global_pose().p - pose.0).length());
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
     s.cars.push(CarPx { e, id, veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose });
     // BaseEntity.NetworkPositionTick: a syncPosition body's repeating invoke
