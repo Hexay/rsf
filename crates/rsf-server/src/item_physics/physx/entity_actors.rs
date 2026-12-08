@@ -85,10 +85,13 @@ impl Cells {
 
     /// `e` at its new transform: each actor's `setGlobalPose`, as Unity syncs a moved collider (no
     /// wake), when the same parts are placed; else rebuilt. `kind`: its actor on first placement.
-    fn place(&mut self, px: &mut rsf_physx::World, e: Entity, (prefab, pos, rot, uid): (u32, Vec3, Vec3, u64), (q, scale): (Quat, Vec3), kind: Kind) {
+    /// `driven`: a recorded track moves it, standing in for vanilla's dynamic body, so its kinematic
+    /// actor moves by target and pushes what it meets (a teleport carries no velocity).
+    fn place(&mut self, px: &mut rsf_physx::World, e: Entity, (prefab, pos, rot, uid): (u32, Vec3, Vec3, u64), (q, scale): (Quat, Vec3), kind: Kind, driven: bool) {
         let row = self.dropped_row;
         if let Some(old) = self.entities.get_mut(&e) {
             match &old.actor {
+                Actor::Kinematic(id) if driven => px.kinematic_target(*id, pose7(pos, q)),
                 Actor::Kinematic(id) => px.set_body_pose(*id, pose7(pos, q), false),
                 Actor::None => {}
                 Actor::Statics(ids) => {
@@ -231,7 +234,8 @@ pub fn sync_entities(world: &mut World) {
                 }
             }
             let k = if s.cells.entities.contains_key(&x.0) { Kind::None } else { kind(world, s, &boats, x.0, x.1) };
-            todo.push((i, q, crate::entity::bounds::scale_of(world, x.0), k));
+            let driven = world.get::<crate::vehicle::track::Track>(x.0).is_some();
+            todo.push((i, q, crate::entity::bounds::scale_of(world, x.0), k, driven));
         }
     }
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
@@ -255,9 +259,9 @@ pub fn sync_entities(world: &mut World) {
             remove(px, std::mem::replace(&mut p.actor, Actor::None));
         }
     }
-    for (i, q, scale, k) in todo {
+    for (i, q, scale, k, driven) in todo {
         let (e, prefab, pos, rot, uid) = seen[i];
-        c.place(px, e, (prefab, pos, rot, uid), (q, scale), k);
+        c.place(px, e, (prefab, pos, rot, uid), (q, scale), k, driven);
     }
     if first {
         // compare: the vanilla census's `pool` line (tools/tap/src/PxCensusTap.cs)
