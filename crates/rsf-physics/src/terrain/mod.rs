@@ -40,7 +40,7 @@ pub struct Terrain {
 impl Terrain {
     /// `meta` is the "height" layer, `collider` the "terrain" layer; both `res * res` shorts.
     pub fn new(size: u32, meta: Vec<i16>, collider: &[i16]) -> Option<Terrain> {
-        let res = (meta.len() as f64).sqrt() as usize;
+        let res = (meta.len() as f64).sqrt() as usize; // as-ok: a data size
         if res < 2 || res * res != meta.len() || collider.len() != meta.len() {
             return None;
         }
@@ -159,8 +159,8 @@ impl Terrain {
         // Every step is f32 here: `float num2 = uv.x * (float)num;` stores to a float local.
         let fx = norm_x * last as f32;
         let fz = norm_z * last as f32;
-        let x0 = (fx as i32).clamp(0, last);
-        let z0 = (fz as i32).clamp(0, last);
+        let x0 = rsf_cast::f32_i32(fx).clamp(0, last);
+        let z0 = rsf_cast::f32_i32(fz).clamp(0, last);
         let x1 = (x0 + 1).min(last);
         let z1 = (z0 + 1).min(last);
         let tx = fx - x0 as f32;
@@ -177,10 +177,11 @@ impl Terrain {
         let (res, last) = (self.res, self.res - 1);
         let fx = norm_x as f64 * last as f64;
         let fz = norm_z as f64 * last as f64;
-        let tx = ((fx - (fx as i32) as f64) as f32).clamp(0.0, 1.0) as f64;
-        let tz = ((fz - (fz as i32) as f64) as f32).clamp(0.0, 1.0) as f64;
-        let x = (fx as i32).clamp(0, last);
-        let z = (fz as i32).clamp(0, last);
+        let (ix, iz) = (rsf_cast::f64_i32(fx), rsf_cast::f64_i32(fz));
+        let tx = ((fx - f64::from(ix)) as f32).clamp(0.0, 1.0) as f64;
+        let tz = ((fz - f64::from(iz)) as f32).clamp(0.0, 1.0) as f64;
+        let x = ix.clamp(0, last);
+        let z = iz.clamp(0, last);
         let step_x = if fx < last as f64 { 1 } else { 0 };
         let step_z = if fz < last as f64 { res } else { 0 };
         let base = z * res + x;

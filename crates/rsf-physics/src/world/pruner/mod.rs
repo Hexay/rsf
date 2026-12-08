@@ -94,7 +94,7 @@ fn kind_of(g: &Geom) -> &'static str {
 type Cell = (i32, i32, i32);
 
 fn cell(p: Vec3) -> Cell {
-    ((p.x * 4.0).floor() as i32, (p.y * 4.0).floor() as i32, (p.z * 4.0).floor() as i32)
+    ((p.x * 4.0).floor() as i32, (p.y * 4.0).floor() as i32, (p.z * 4.0).floor() as i32) // as-ok: our leaf-matching grid
 }
 
 fn near(c: Cell) -> impl Iterator<Item = Cell> {
