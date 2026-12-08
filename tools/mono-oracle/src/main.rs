@@ -4,15 +4,26 @@
 //! usage: mono-oracle check|fuzz [N]|bench|floatcheck [case…]
 //!   RSF_MONO_INSTALL = the Rust install to read Mono + Managed from (default build 26139947's).
 
+mod api;
 mod cases;
 mod codec;
+mod collections;
+mod statics;
+mod engine;
 mod icalls;
 mod inputs;
 mod mono;
+mod objects;
 mod oracle;
+mod reflect;
 mod report;
 mod rows;
 mod unity_cases;
+mod value;
+mod vcmd;
+mod vfuzz;
+mod vport;
+mod graph;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -40,7 +51,21 @@ fn run() -> Result<bool, String> {
     let started = std::time::Instant::now();
     let mono = Mono::open(&install)?;
     icalls::install(&mono);
+    vport::install(&mono);
+    engine::install(&mono);
     eprintln!("mono up in {:?} ({})", started.elapsed(), install.display());
+    if cmd == "vector" {
+        let f = args.first().ok_or("vector FN [N]")?;
+        return vcmd::show(&mono, &vectors_root(), f, n as usize);
+    }
+    if cmd == "vfuzz" {
+        return vfuzz::run(&mono, &vectors_root(), n, args);
+    }
+    if cmd == "vectors" {
+        let verbose = args.iter().any(|a| a == "-v");
+        let only = args.into_iter().filter(|a| a != "-v").collect();
+        return vcmd::run(&mono, &vectors_root(), only, verbose);
+    }
     let all = cases::all();
     let picked: Vec<&Case> = all.iter().filter(|c| args.is_empty() || args.iter().any(|a| a == c.name)).collect();
     let mut bound = Vec::new();
@@ -55,6 +80,14 @@ fn run() -> Result<bool, String> {
         "bench" => report::bench(&mono, &bound, n),
         "floatcheck" => report::floatcheck(&bound),
         _ => Err(format!("unknown command {cmd}")),
+    }
+}
+
+/// The repo's data/vectors (this binary lives at tools/mono-oracle/target/<profile>/).
+fn vectors_root() -> PathBuf {
+    match std::env::var_os("RSF_VECTORS_ROOT") {
+        Some(p) => p.into(),
+        None => PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors"),
     }
 }
 

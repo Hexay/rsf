@@ -163,6 +163,68 @@ An estimated order of work: a vector-replay mode that drives the oracle with `pr
 fuzz rsf-io's gates and batteries. The engine-heavy systems (AI, vehicles) need step 2's Transform
 and Physics stubs first.
 
+## Vector mode: rsf-io against vanilla
+
+`mono-oracle vectors [-v] [fn…]` builds each rsf-io vector's `pre` as a managed object graph
+(graph.rs; statics.rs, collections.rs), calls the vanilla method, reads the same member paths back,
+and checks the result with rsf-vectors' own comparison, first against the recorded vector (oracle
+self-check), then side by side with our port. `vector FN [N]` shows one replay. Paths the harness
+can't build are reported as unmodelled, not failures, and aren't read back.
+
+Engine side (engine.rs, vport.rs): fake `m_CachedPtr`s backed by real memory (GetInstanceID reads
+it), GetComponent/transform/gameObject siblings, a parentless Transform, Time from the vector's
+clock, UnityEngine.Random as rsf-io's xorshift seeded from `pre.rng`, PerlinNoise via rsf-unity,
+Debug logging dropped. Gotchas are at their code sites (field owners, cctors, ref statics, v2
+GC handles, dllmap for System.Native).
+
+Self-check on the 3619 rsf-io vectors: 3101 pass. The misses, largest first: FileSystem.Load (no
+asset bundles), engine icalls not stubbed (PhysicsScene.OverlapSphere, Transform
+TransformDirection/TransformPoint/lossyScale, GameObject.GetComponent), Item/ItemContainer
+inventories, derived properties (`healthFraction`), the `IOEntity._processQueues` dictionary.
+478 vectors pass on the port and not on the oracle; all of those are harness gaps.
+
+`mono-oracle vfuzz N [fn|type…]` (default: the logic gates and ElectricBattery). The seeds are
+vectors both sides pass. vfuzz mutates scalar node fields and args, leaving wiring alone (ids,
+slots, io types, powergrid stage), and runs vanilla on the result. Fields vanilla changed (before
+vs after read-back) become a synthetic partial vector checked against the port. `vfuzz 200`: 335
+seeds, 62217 agree, 3 differ, 4780 where vanilla threw (IndexOutOfRange in
+IOEntity.UpdateFromInput on an out-of-range slot; the port skips those).
+
+Findings, fixed in rsf-io:
+- **Float to int conversions.** Mathf.RoundToInt/FloorToInt/CeilToInt and `(int)` casts give
+  `int.MinValue` on x64 Mono for NaN and out-of-range values. Rust's `as` saturates. Fuzz hit:
+  ElectricBattery.ChargeChanged's full-charge flag (Reserved9) at `rustWattSeconds` ≈ 3.4e38.
+  rsf-io had 23 hand-written conversions; all now call rsf-unity's `round_to_int`, `floor_to_int`
+  and `ceil_to_int`.
+
+Not fixed:
+- **Signaling NaN args.** A sNaN arg (`0xff800002`) reaches a field as `0xffc00002` in vanilla,
+  because Mono's float path quiets it. Only client-sent bits can be sNaN.
+
+## Engine stubs ranked by the ports they unlock
+
+`tools/mono-oracle/stubrank.py out/packets/26139947` (after `task rsre -- packet 26139947 all`).
+A ported fn's needs are the engine families among its own and its packet descendants' Externals,
+minus the math already routed; a lower bound (shared globs and the frontier aren't followed).
+Of 5188 ported fns in build 26139947's packets, 3497 need no stub. Adding families greedily:
+
+| + family | unlocks | total |
+|---|---|---|
+| Transform (position/rotation/parent, TransformPoint/Direction) | 420 | 3917 |
+| Time | 194 | 4111 |
+| GameObject/Object (activeSelf, name, Destroy, op_Equality on live objects) | 167 | 4278 |
+| GetComponent / TryGetComponent | 216 | 4494 |
+| Physics (Raycast/Overlap/colliders, via rsf-physics) | 209 | 4703 |
+| Random | 183 | 4886 |
+| other engine | 201 | 5087 |
+| NavMesh, Animation | 101 | 5188 |
+
+Transform dominates every big system (fns needing it: ai 196, events 201, vehicles 167,
+electricity 159). Vehicles is the one system where Physics matters as much (106). The vector
+self-check's misses agree: OverlapSphere, TransformDirection/Point and lossyScale are its
+largest engine gaps. Time, Random, GetComponent and a parentless Transform already exist in the
+vector mode (vport.rs, engine.rs); the next stubs are Transform hierarchy math, then Physics.
+
 ## Rules this harness keeps
 
 - Reads Mono and assemblies from the install at runtime. No Facepunch code or binaries are tracked,
