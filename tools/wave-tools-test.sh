@@ -81,6 +81,19 @@ wh diff out/h1 out/h2 >"$d/diff.txt"
 check "hashes: only b changed, in ours.jsonl" 0 test "$(cat "$d/diff.txt" | tr '\n' '|')" = "changed b: ours.jsonl|bytes: 1 of 3 entries changed|"
 check "hashes: diff exits 1 on a change" 1 wh diff out/h1 out/h2
 check "hashes: same dirs exit 0" 0 wh diff out/h1 out/h1
+# randlog "at" is no byte: a draw site moving file (engine/mod.rs:128 → engine/init.rs:73) isn't a change; its values are
+rl() { mkdir -p "$d/rl/$1" && printf '%s\n' "$2" >"$d/rl/$1/randlog.jsonl" && mkdir -p "$d/out/rl$1" && wh one "out/rl$1/x.sums" "rl/$1"; }
+rl 1 '{"at":"crates/rsf-server/src/vehicle/engine/mod.rs:128","depth":0,"s0":[1,2,0,0],"site":"A.B"}'
+rl 2 '{"at":"crates/rsf-server/src/vehicle/engine/init.rs:73","depth":0,"s0":[1,2,0,0],"site":"A.B"}'
+rl 3 '{"at":"crates/rsf-server/src/vehicle/engine/init.rs:73","depth":0,"s0":[1,3,0,0],"site":"A.B"}'
+rl 4 '{"at":"crates/rsf-server/src/vehicle/engine/init.rs:73","depth":0,"s0":[1,2,0,0],"site":"A.C"}'
+check "hashes: randlog \"at\" moving file is no change" 0 wh diff out/rl1 out/rl2
+check "hashes: a randlog value change is one" 0 test "$(wh diff out/rl2 out/rl3 | head -n 1)" = "changed x: randlog.jsonl@"
+check "hashes: a randlog site change is one" 0 test "$(wh diff out/rl2 out/rl4 | head -n 1)" = "changed x: randlog.jsonl@"
+# sums stored before randlog.jsonl@ existed: their line-stripped randlog.jsonl is compared, the new @ line not "added"
+mkdir -p "$d/out/rl1old" && grep -v '^randlog.jsonl@' "$d/out/rl1/x.sums" >"$d/out/rl1old/x.sums"
+check "hashes: old sums without randlog.jsonl@, same randlog: no change" 0 wh diff out/rl1old out/rl1
+check "hashes: old sums without randlog.jsonl@, file moved: line-stripped compare" 0 test "$(wh diff out/rl1old out/rl2 | head -n 1)" = "changed x: randlog.jsonl"
 run b 4 10 20 o '[1]' >"$d/w2-retry.txt"
 wh store out/h3 w2.txt w2-retry.txt
 check "hashes: a later log's run dir wins" 0 wh diff out/h1 out/h3
@@ -220,6 +233,28 @@ check "bin-archive: a different replay-at rebuild of the commit is replaced" 0 b
 mv "$d/tools/bin-prune.sh" "$d/bin-prune.sh" && printf '#!/bin/sh\nexit 1\n' >"$d/tools/bin-prune.sh" && chmod +x "$d/tools/bin-prune.sh"
 check "bin-archive: a failing prune exits 3" 3 ba
 mv "$d/bin-prune.sh" "$d/tools/bin-prune.sh"
+# a wave's ratchet commit (data/regress only) on top of the built merge: out/bin/<ratchet> links to the merge's archive,
+# bin-prune keeps that archive as the wave's head and drops the link once the archive is gone
+rm -rf "${d:?}/out/bin" "$d/out/merge-wave"
+printf '#!/bin/sh\necho "{\\"commit\\":\\"$COMMIT\\",\\"dirty\\":false}"\n' >"$d/rep" && chmod +x "$d/rep"
+echo m >"$d/crates/a/src/built.rs"; bm=$(commit built-merge)
+mkdir -p "$d/data/regress" && echo 'max_x = 1' >"$d/data/regress/rt.toml"; bh=$(commit ratchet)
+(cd "$d" && COMMIT=$bm tools/bin-archive.sh rep) >/dev/null 2>&1
+check "bin-archive: a ratchet HEAD links to the merge's archive" 0 test "$(readlink "$d/out/bin/$bh")" = "$bm"
+check "bin-archive: ... and out/bin/<ratchet>/replay is the archive" 0 cmp -s "$d/out/bin/$bh/replay" "$d/out/bin/$bm/replay"
+check "replay-at: the ratchet sha resolves through the link" 0 test "$(ra "$bh")" = "out/bin/$bh/replay"
+mkdir -p "$d/out/merge-wave/20261208-000000" && echo "$bh" >"$d/out/merge-wave/20261208-000000/head"
+echo '{"archived":1}' >"$d/out/bin/$bm/build.json"; rm -f "$d/out/bin/$bm/.used"
+(cd "$d" && tools/bin-prune.sh --keep 0 --waves 1 --dry) >"$d/bp.txt" 2>&1
+check "bin-prune: a ratchet head's linked archive is kept as a wave head" 0 grep -q "^kept $bm: a head" "$d/bp.txt"
+check "bin-prune: the link itself is not an archive entry" 1 grep -q "$bh" "$d/bp.txt"
+rm -rf "${d:?}/out/bin/$bm"
+(cd "$d" && tools/bin-prune.sh --keep 0 --waves 1) >"$d/bp.txt" 2>&1
+check "bin-prune: a dangling head link is removed" 0 test ! -L "$d/out/bin/$bh"
+echo n >>"$d/crates/a/src/built.rs"; bc=$(commit code-on-top)
+(cd "$d" && COMMIT=$bh tools/bin-archive.sh rep) >/dev/null 2>&1
+check "bin-archive: no link when HEAD's binary inputs differ" 0 test ! -e "$d/out/bin/$bc"
+g rm -q data/regress/rt.toml crates/a/src/built.rs && commit bin-cleanup >/dev/null
 rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13" "$d/rep"
 
 # ab-bytes run-dir policy: stub replays; entry s same, x DIFF (B's ours differs), e ERROR on B

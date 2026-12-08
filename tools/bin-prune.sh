@@ -27,6 +27,8 @@ cd "$top" || exit 2
 . tools/rm-out.sh
 argv=$(for p in /proc/[0-9]*/cmdline; do tr '\0' ' ' 2>/dev/null <"$p"; echo; done)
 heads=$(for w in $(ls -d out/merge-wave/2*/ 2>/dev/null | sort -r | head -n "$waves"); do cat "$w/head" 2>/dev/null; echo; done)
+# a ratchet head's out/bin/<head> is a link to the archive of the merge it was built at (tools/bin-archive.sh)
+heads+=$'\n'$(while read -r h; do [ -n "$h" ] && [ -L "out/bin/$h" ] && readlink "out/bin/$h"; done <<<"$heads")
 n=0 rc=0 now=$(date +%s)
 while read -r at d; do
   n=$((n + 1))
@@ -43,5 +45,11 @@ while read -r at d; do
   if [ -n "$why" ]; then echo "kept $k: $why"; continue; fi
   echo "prune $k"
   [ -n "$dry" ] || rm_out "$d" $([ -e "$d.build.txt" ] && echo "$d.build.txt") || rc=$?
-done < <(for j in out/bin/*/build.json; do [ -f "$j" ] && echo "$(jq -r '.archived // 0' "$j") ${j%/build.json}"; done | sort -rn)
+done < <(for j in out/bin/*/build.json; do [ -f "$j" ] && [ ! -L "${j%/build.json}" ] && echo "$(jq -r '.archived // 0' "$j") ${j%/build.json}"; done | sort -rn)
+# head links whose archive went
+for l in out/bin/*; do
+  [ -L "$l" ] && [ ! -e "$l" ] || continue
+  echo "prune ${l#out/bin/} (link)"
+  [ -n "$dry" ] || rm_out "$l" || rc=$?
+done
 exit $rc
