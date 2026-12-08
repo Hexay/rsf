@@ -67,13 +67,13 @@ pub struct MapInputs {
     pub doors: gates::DoorNav,
 }
 
-/// The map's inputs (`None` without height/alpha layers); `truth` holds modvol.json and
-/// doornav.json (missing: no area-62 sources, no door gates).
+/// The map's inputs (`None` without height/alpha layers); `modvol`/`doornav`: the world's truth
+/// files (`None`: no area-62 sources, no door gates).
 /// `tree`: the dumped static pruner (`physics::tree_path`), the statics' overlap order.
-pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrary, prefabs: &crate::truth::Prefabs, truth: &std::path::Path, tree: Option<&str>) -> Option<MapInputs> {
+pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrary, prefabs: &crate::truth::Prefabs, modvol: Option<&std::path::Path>, doornav: Option<&std::path::Path>, tree: Option<&str>) -> Option<MapInputs> {
     let terrain = TerrainLayers::from_map(map)?;
-    let vols = modvol::ModVols::load(&truth.join("modvol.json")).unwrap_or_default();
-    let doors = gates::DoorNav::load(&truth.join("doornav.json")).unwrap_or_default();
+    let vols = modvol.and_then(modvol::ModVols::load).unwrap_or_default();
+    let doors = doornav.and_then(gates::DoorNav::load).unwrap_or_default();
     let mut statics = statics::index(map, lib, vols, |id| collect::skipped(Some(prefabs), id));
     statics.items.retain(|i| !doors.is_world_door_part(i.centre(lib)));
     let ranked = tree.map_or(0, |t| prune_order::order(&mut statics.items, lib, t));
@@ -95,7 +95,8 @@ fn load_inputs(world: &World) -> Option<MapInputs> {
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| tracing::warn!("navbuild: {e:?}")).ok()?;
     let phys = world.get_resource::<crate::physics::Physics>()?;
     let tree = cfg.colliders.as_deref().and_then(|c| crate::physics::tree_path(c, &cfg.map)).and_then(|p| std::fs::read_to_string(p).ok());
-    map_inputs(&map, &phys.library, world.get_resource::<crate::truth::Prefabs>()?, &cfg.truth, tree.as_deref())
+    let (modvol, doornav) = (crate::truth::per_world::require(world, "modvol"), crate::truth::per_world::require(world, "doornav"));
+    map_inputs(&map, &phys.library, world.get_resource::<crate::truth::Prefabs>()?, modvol.as_deref(), doornav.as_deref(), tree.as_deref())
 }
 
 /// Starts the builder on the NPC navmesh (`init`, after the navmesh loads): requests queued since
@@ -132,8 +133,7 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     } else {
         hooks::restored_spawns(world);
     }
-    let truth = world.resource::<crate::config::ServerConfig>().truth.clone();
-    let navs = indnav::load(&truth, &payload);
+    let navs = crate::truth::per_world::require(world, "indnav").map_or_else(indnav::IndNavs::default, |p| indnav::load(&p, &payload));
     let landings = text.as_deref().map(rsf_nav::replay::independent_landings).filter(|l| !l.is_empty());
     let pin = landings.zip(ai.navtiles_gate).map(|(l, g)| navs.boot_pinned(&l, g));
     tracing::info!("navbuild: {} independent navmeshes, {:?} pinned boot tiles", navs.0.len(), pin.as_ref().map(Vec::len));

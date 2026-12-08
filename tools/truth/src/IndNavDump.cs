@@ -55,7 +55,7 @@ namespace Rsf.Truth
             tree["anyRegistered"] = IndependantNavmesh.AnyRegistered;
             tree["live"] = live;
             tree["prefabs"] = prefabs;
-            o.Write("indnav.json", tree, live.Count + prefabs.Count);
+            o.Write($"indnav.{World.Size}.{World.Seed}.json", tree, live.Count + prefabs.Count);
         }
 
         private static SortedDictionary<string, object> Fields(IndependantNavmesh n, Vector3 pos, Quaternion rot)
