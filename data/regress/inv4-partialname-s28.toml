@@ -23,7 +23,7 @@ console = false
 "window.sav" = "057600e604ddcccc3cc9de2c4e544ee3267bef5cab312119c2fae8423580bc01"
 
 [expect]
-max_differ = 25
+max_differ = 20
 max_unmapped = 5
 max_kicked = 1
 max_unequal_probes = 0
@@ -78,20 +78,21 @@ absent = [
     "ConsoleCommand missing destroy woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerrequestedtutorialstart extra rpc forcepositiontoparentoffset @ -: BasePlayer.PlayerRequestedTutorialStart: CallsPerSecond(#)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy woodenshield.entity @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd extra spawn woodenshield.entity @ -: -",
+    "rpc rpc_lead missing destroy @ lamb: bite # → #: target not spawned",
+    "rpc togglefiremode missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy woodenshield.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "rpc clentitythrow extra rpc signalfromserverex @ hammer.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc itemcmd extra rpc signalfromserverex @ -: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc itemcmd extra spawn woodenshield.entity @ -: -",
     "rpc onprojectileattack extra destroy player @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc rpc_lead missing destroy @ lamb: bite # → #: target not spawned",
     "rpc rpc_reqremovehood extra rpc client_receiveteaminfo @ -: -",
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ 1module_taxi: RPC_WantsMount: IsVisible(#)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
@@ -100,7 +101,6 @@ causes = [
     "rpc server_requesttrees missing spawn pistol_revolver.entity @ tree_manager: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc startreload missing destroy @ pistol_revolver.entity: -",
-    "rpc togglefiremode missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 accepted = [
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 111>110",
