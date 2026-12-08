@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 57
+max_differ = 56
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
@@ -325,6 +325,8 @@ absent = [
     "rpc sv_requestfile extra rpc cl_stopmontage @ researchtable_deployed: -",
     "ConsoleCommand missing spawn pooltable.mountable @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -335,8 +337,6 @@ causes = [
     "ConsoleCommand extra spawn generic_world @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
