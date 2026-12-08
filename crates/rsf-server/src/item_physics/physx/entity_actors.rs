@@ -220,8 +220,20 @@ pub fn sync_entities(world: &mut World) {
                 }
             }
         }
+        // a tracked body's pose lands after the fixed steps (`vehicle::track::frame`): aim at the
+        // recorded pose vanilla's step reached, due within the step about to run
+        let by = crate::populate::pinned::clock(world).map(|t| t + f64::from(super::super::FIXED_DT));
         for (i, x) in seen.iter_mut().enumerate() {
             let child = world.get::<crate::entity::child_colliders::BodyChild>(x.0).is_some();
+            let track = world.get::<crate::vehicle::track::Track>(x.0);
+            let next = by.filter(|_| !child && s.cells.entities.contains_key(&x.0)).and_then(|by| track?.next_pose(by));
+            if let Some((p, r)) = next {
+                (x.2, x.3) = (rsf_physics::v3(p[0], p[1], p[2]), rsf_physics::v3(r[0], r[1], r[2]));
+                if !same(x) {
+                    todo.push((i, rsf_physics::math::unity::euler(r[0], r[1], r[2]), crate::entity::bounds::scale_of(world, x.0), Kind::None, true));
+                }
+                continue;
+            }
             if !child && same(x) {
                 continue;
             }
@@ -234,8 +246,7 @@ pub fn sync_entities(world: &mut World) {
                 }
             }
             let k = if s.cells.entities.contains_key(&x.0) { Kind::None } else { kind(world, s, &boats, x.0, x.1) };
-            let driven = world.get::<crate::vehicle::track::Track>(x.0).is_some();
-            todo.push((i, q, crate::entity::bounds::scale_of(world, x.0), k, driven));
+            todo.push((i, q, crate::entity::bounds::scale_of(world, x.0), k, track.is_some()));
         }
     }
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
