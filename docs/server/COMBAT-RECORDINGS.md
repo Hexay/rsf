@@ -1,7 +1,7 @@
 # Combat: what vanilla captures must contain
 
 Part of docs/server/COMBAT.md. All on local vanilla 26139947, both connections captured
-(`tools/tap-run.ps1`, docs/corpus/CORPUS.md); record the second account's userid in CORPUS.md.
+(`tools/tap-run.sh`, docs/corpus/CORPUS.md); record the second account's userid in CORPUS.md.
 
 ## Melee PvP (damage model)
 

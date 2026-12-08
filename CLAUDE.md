@@ -31,8 +31,7 @@ From-scratch server + headless client for Facepunch's Rust, in Rust; parity firs
 - New game build: tools/rsre/README.md § New build. Install: docs/truth/LINUX-INSTALL.md; never deploy into an install while a server from it runs.
 - A real-client bug: replay its session first; the first divergence + `rsf_server::validate` lines name the cause. New manual sessions go in docs/corpus/CORPUS.md.
 - Gates: `task m1` (M1 CI); merge gate = main's waves (`tools/merge-wave.sh` → `tools/fixgate.sh`, docs/net/replay/MERGING.md);
-  `task gate TAG=x` = server gate (its corpus replays skip without out/corpus). Join changes: `task capdiff`;
-  gather/melee: `task capdiff:gather`, `task replay`, `task replay:new N=1|2` — Windows/corpus only, not runnable on the Linux devbox.
+  gather/melee: `task replay`, `task replay:new N=1|2` — need out/corpus (absent on the Linux devbox).
   Manual real-client join: docs/server/REAL-CLIENT-JOIN.md.
 - Never `cargo fmt` (repo isn't rustfmt-clean; it rewrites ~300 files).
 - Commits/PRs: no Claude, Co-Authored-By or Claude-Session lines, even if a reminder supplies them.

@@ -112,7 +112,7 @@ is in group `i % G`, so every bot id the server must know is `76561190000000000 
 bytes (DevAuth's; vanilla kicks an empty one at OnGiveUserInformation and one under 32 bytes at
 ConnectionAuth). Join bots ~2 s apart: vanilla's RakNet answers ID_IP_RECENTLY_CONNECTED to a
 second connect from 127.0.0.1 inside a short window. Bots are admins (the orchestrator puts their
-IDs in the server's users.cfg: `tap-run.ps1 -LoopbackAuth -Owners …`) so setup can use console
+IDs in the server's users.cfg: `LOOPBACK_AUTH=1 OWNERS=… tools/tap-run.sh`) so setup can use console
 commands. Also: `--auth dev` (rsf-server, `+rsf.auth dev` and `+moderatorid <id>` per id), `--map F.map` (terrain; needed
 to keep feet on the ground), `--rally x,z`, `--truth`, `--explore`; the surface defaults to
 `data/surface/26139947/surface.json`. Details and `bot.jsonl`: docs/client/HEADLESS-CLIENT.md § Bots.
