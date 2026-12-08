@@ -54,10 +54,9 @@ and the report row follow when it lands. Boot is ~2 min per lane (mod build seri
 
 ## What one run does
 
-1. **Boot** (`vanilla.rs`): `pwsh -Command tools/tap-run.ps1 -LoopbackAuth -Owners <bot ids> -Relay $false
-   -Seed <seed> -Size <size> [-Save <world .sav>] -Port 28955 -StopFile <run>/vanilla-<k>/stop.flag -Out <run>/vanilla-<k>`,
-   which builds and deploys the tap mod and undeploys it on exit (seed/size/save from `--world`, § Worlds).
-   Linux: `tools/tap-run.sh` with the same settings as env vars, plus web RCON for the console
+1. **Boot** (`vanilla.rs`): `tools/tap-run.sh` with `LOOPBACK_AUTH=1 OWNERS=<bot ids> RELAY=0 SEED SIZE [SAVE]
+   PORT=28955 STOP_FILE=<run>/vanilla-<k>/stop.flag OUT=<run>/vanilla-<k>`, which builds and deploys the tap mod
+   and undeploys it on exit (seed/size/save from `--world`, § Worlds), plus web RCON for the console
    (docs/truth/LINUX-INSTALL.md § Console and capture).
    `-Command`, not `-File`: with `-File` the owner list arrives as one string.
    Before deploying, botfarm waits (up to 30 min) while any RustDedicated from that install runs:
@@ -81,7 +80,7 @@ and the report row follow when it lands. Boot is ~2 min per lane (mod build seri
 2. **Per scenario `s<n>`** (`scenario.rs`), round-robin over `--scenarios`, seed = `--seed + n`:
    - gaps = surface entries no run got accepted (`gaps.json`, first 500);
    - byte offsets of the mod's live `tap.jsonl`, `rand.jsonl`, `coverage.jsonl`;
-   - `server.save` typed into the server console (`tools/vanilla-console.ps1`; no extra player in
+   - `server.save` sent over web RCON (`tools/botfarm/src/rcon.rs`; no extra player in
      the capture), the new `.sav` copied to `window.sav` once its size holds still;
    - `rsf.mark start-<n>`, the bots, `rsf.mark end-<n>` (each marker waited for in tap.jsonl);
    - `rsf.mark save-end-<n>`, `server.save` → `window.end.sav` (a failure is logged, not fatal;
@@ -147,16 +146,14 @@ buildable spot):
 | `bigmap` | 2026 / 2000 | `out/m2-26139947-2000/proceduralmap.2000.2026.289.sav` + its `.map` | 259 of 1006 grid points; 233 rally spots |
 
 Per-world data and where ours finds it — everything else (truth, placement.json, spawns.json) is per build:
-- `.map` + `.sav` (Linux: `SEED=S SIZE=N OUT=out/m2-26139947-<size> tools/map-sav.sh`, which keeps vanilla's
-  names and also copies the occlusion grid): `pwsh tools/map-sav.ps1 -Seed S -Size N -OutDir out\m2-26139947-<size>` (then rename the
-  `.sav` to `proceduralmap.<size>.<seed>.289.sav`, the name tap-run's `-Save` wants). The replays get the
+- `.map` + `.sav`: `SEED=S SIZE=N OUT=out/m2-26139947-<size> tools/map-sav.sh` (keeps vanilla's names, the
+  ones tap-run's `SAVE` wants, and also copies the occlusion grid). The replays get the
   `.map` vanilla ran (copied per run) and each scenario's `window.sav`; topology, splat and spawn areas
   come from the `.map`. Vanilla regenerates the identical `.map` (same hash) and loads the `.sav`.
 - Colliders: none per world. `task physics:bake` bakes every prefab's colliders (PRVB included) and the
   `.map` places them at load: a bake against 2000/2026's `.map` is byte-identical to 12345's.
-- Occlusion grid: `pwsh tools/occlusion-grid.ps1 -Map <.map> -OutDir <scratch>`, then copy the `.dat`
-  into `out/occlusion/26139947/` (ours picks `<map stem>_occlusion_3.dat` by the map's name; a direct
-  `-OutDir` there would overwrite the default world's server.log).
+- Occlusion grid: `tools/map-sav.sh` copies it; install the `.dat` into `out/occlusion/26139947/` (ours
+  picks `<map stem>_occlusion_3.dat` by the map's name).
 - Rally spots: `out/botfarm/rallies-<map stem>.json`, computed on the first run.
 
 A new world: generate it as above, check its spots (`rsf-client rallies --map … --colliders …` logs

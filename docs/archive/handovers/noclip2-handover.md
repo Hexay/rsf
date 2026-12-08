@@ -1,5 +1,7 @@
 # noclip2 handover (fix-noclip2)
 
+> Archived 2026-12-08: PoolTable wired; kept for its open items and repro gotchas.
+
 ## Done
 - **PoolTable wired** (`deployable/games/pool.rs`, `pool_host.rs`, `pool_spline_port.rs`, `pool_params.rs`):
   RPC_StartSinglePlayerGame / StartMultiplayerGame / JoinGame / RequestMount / RequestShoot / RequestResetGame /

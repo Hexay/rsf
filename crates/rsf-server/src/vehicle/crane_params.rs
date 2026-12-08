@@ -1,6 +1,8 @@
-//! `MagnetCrane.UpdateParams`: a crane's snapshot goes out every 0.1 s, driven or idle.
+//! `MagnetCrane.UpdateParams`: a crane's snapshot goes out every 0.1 s, driven or idle; and its
+//! `Save` (`msg.crane`).
 
 use bevy_ecs::prelude::*;
+use rsf_proto::generated::protobuf::{Crane, Entity as ProtoEntity};
 
 use crate::entity::invoke::Invoke;
 use crate::entity::{NetworkDirty, Networkable, invoke_lockstep};
@@ -23,6 +25,25 @@ pub fn server_init(world: &mut World, e: Entity) {
         let delay = invoke_lockstep::saved_delay(world, e, UPDATE_PARAMS).unwrap_or(0.0);
         invoke_lockstep::invoke_repeating(world, e, Invoke::CraneUpdateParams, delay, PERIOD);
     }
+}
+
+/// `MagnetCrane.Save`'s `treadInput` at zero tank throttle: `(0 + 1) * 7` in each nibble.
+// TODO(exact): CarPhysics.TankThrottleLeft/Right once the crane's CarPhysics is ported.
+const IDLE_TREAD_INPUT: i32 = 7 + (7 << 4);
+
+/// port: MagnetCrane.Save — the arms from the model (`vehicle::engine::crane`); a crane without
+/// one (a replay's pinned body) keeps its restored record, else the field defaults (`yawState = 1`).
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
+    if !is_crane(world, e) {
+        return;
+    }
+    let (yaw, arm1, arm2) = match (super::engine::crane::arms(world, e), msg.crane.as_deref()) {
+        (Some(a), _) => a,
+        (None, Some(_)) => return,
+        (None, None) => (1.0, 0.0, 0.0),
+    };
+    msg.crane = Some(Box::new(Crane { yaw, arm1, arm2, time: info.game_time(world), tread_input: IDLE_TREAD_INPUT, ..Default::default() }));
 }
 
 /// port: MagnetCrane.UpdateParams — `SendNetworkUpdate`.

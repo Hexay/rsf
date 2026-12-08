@@ -53,7 +53,7 @@ Never copy them into tracked files.
    face, as the environment map's diffuse map): Rust's deferred pixel shaders (Rust/Standard and
    Core/Foliage DXBC, the `ambient_SHA*` block) add `texCUBElod(probe, R or lerp(N, R), 5..6)` to the
    SH before multiplying by albedo (RRP's main camera runs the same term in its
-   `DeferredIndirectLighting` pass instead: `docs/client/FIDELITY.md` § Vanilla reference renderer).
+   `DeferredIndirectLighting` pass instead: `docs/client/FIDELITY-REFERENCE.md` § Vanilla reference renderer).
    Without that term shadowed and vertical surfaces (foliage,
    walls) went near black. Reflections = the sky cubemap (no Mie/halo, as the Skybox material).
 7. Post (`rust_post.wgsl`, `lighting::grade`): auto exposure (histogram 50-95 %, -0.75..5 EV,

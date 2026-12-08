@@ -19,9 +19,8 @@ Vanilla: `ServerOcclusion.cs`, `ServerOcclusionJobs/`, `BasePlayer.cs:13907-1461
   chunk `i32 bitLength` (0 or 512) and `bitLength/8` bytes, bits little-endian.
 - **We read vanilla's file; we do not generate it.** Generation needs PhysX box-vs-heightfield
   overlaps, backface ray hits on World meshes and the `AllowBarricadePlacement` tag, which
-  colliders.bin does not carry. `task occlusion:grid` (`tools/occlusion-grid.ps1`) boots staging on
-  the map with a scratch identity until the grid is written (~1 min, no mod) and copies it to
-  `out/occlusion/<build>/` (gitignored; never commit it). The 1000/12345 grid has 2,594,122
+  colliders.bin does not carry. `tools/map-sav.sh` boots vanilla on the map and copies the grid it
+  writes to `out/occlusion/<build>/` (`OCC=`) (gitignored; never commit it). The 1000/12345 grid has 2,594,122
   blocked cells in 8,659 chunks.
 - `rsf.occlusion <path|none>`: default `out/occlusion/26139947/<map stem>_occlusion_3.dat`. A
   missing or bad file warns and leaves nothing blocked (occlusion still runs: every pair passes).
