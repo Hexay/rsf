@@ -14,6 +14,8 @@ analysis scripts were scratch-only. Window: 7 days to 2026-12-08 (locks log ends
 - Taskfile: dropped proto:demos, replay:m5, capcheck:real, capdiff:real, m2:ref, m2:vanilla-test, tap:session
   (Windows paths, pwsh or out/ data absent on the devbox; no doc names them).
 
+Checked: tools/wave-tools-test.sh fixgate/prepush/bin-prune cases pass; ab-needed: skip (tooling only).
+
 ## Left for main (see the report)
 - Gate wait for small A/Bs, wave gate wait, replay-gate.sh, Windows ps1 stack, slot-test/lane-test,
   prepush build stage building replay+botfarm.
