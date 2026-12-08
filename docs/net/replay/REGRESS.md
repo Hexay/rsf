@@ -125,7 +125,7 @@ working tree plus untracked files without `--head`) to entries:
   entry whose toml changed and every entry without coverage yet. Prints `ALL` or the names.
 
 `tools/fixgate.sh` runs only those (its `select` line names the count); `FULL=1` runs all, and only
-a full green gate is stamped. `tools/merge-verify.sh` (`FULL=1`) and `tools/merge-wave.sh` always
+a full green gate is stamped. `tools/merge-wave.sh` always
 run the full set on master, which catches what the name graph misses (trait dispatch, closures
 stored and called elsewhere, a bare common name used outside its file).
 

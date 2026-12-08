@@ -11,7 +11,8 @@
 # head within the hour (3d7d0d316, 2026-12-03), and its deletes bypassed out/.deletes.log. This deletes via rm-out.sh.
 # usage: tools/bin-prune.sh [--keep N] [--waves N] [--grace S] [--dry]   (run inside a checkout; prints `prune|kept <key>: <why>`)
 set -uo pipefail
-keep=15 waves=8 grace=7200 dry=
+# waves 48 (~4 days of master, ~10 GB): at 8, regress-bisect rebuilt 273 replays in 2026-12-01..05 (48 h of build lock)
+keep=15 waves=48 grace=7200 dry=
 while [ $# -gt 0 ]; do
   case $1 in
     --keep) keep=$2; shift 2 ;;
