@@ -7,6 +7,8 @@
 # probe.fns.json isn't compared.
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
 # this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
+# An entry whose cached A coverage reaches no fn A..B changes replays on neither side: `unreached` (tools/ab-covsel.sh;
+# AB_COVSEL=0 opts out).
 # Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
 # summary.txt (`<verdict> <entry>`), <entry>.diff and {a,b}/<entry>/ run dirs of DIFF/ERROR entries only; a `same`
 # entry's run dirs are deleted at the end (~20 GB per full A/B otherwise). --keep-runs keeps every entry's.
@@ -89,7 +91,12 @@ store() {
   [ -n "$2" ] && [ -n "$3" ] || return 0
   local dir=$cache/$1
   mkdir -p "$dir" && sums "$3" "${4:-}" >"$dir/.$2.$$" && mv "$dir/.$2.$$" "$dir/$2.sums"
+  # the hit list itself, by content (keys share most), for tools/ab-covsel.sh
+  local h
+  h=$(awk '$1 == "coverage.json" { print $2 }' "$dir/$2.sums")
+  [ -z "$h" ] || [ -s "$dir/$h.cov.gz" ] || { gzip -c "$3/coverage.json" >"$dir/.$h.$$" && mv "$dir/.$h.$$" "$dir/$h.cov.gz"; }
   ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
+  ls "$dir"/*.cov.gz 2>/dev/null | grep -vF -f <(awk '$1 == "coverage.json" { print $2 }' "$dir"/*.sums) | xargs -r tools/rm-out.sh
 }
 # keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then); AB_KEYS=<dir>
 # holds the requester's, as <dir>/<array> (tools/remote-gate.sh: a remote run caches under the requester's inputs)
@@ -168,8 +175,14 @@ if [ -z "${AB_HELD:-}" ]; then
     fi
   fi
   [ -n "$preflight" ] && exit 0
-  # pinned while queued: out/bin's pruner deleted a waiting A/B's A (fix-subsorder, 2026-12-03)
   export AB_OUT=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
+  mkdir -p "$AB_OUT" || exit 2
+  # entries no changed fn reaches replay on neither side (tools/ab-covsel.sh): med and full A/Bs only, the select costs
+  # ~25 s; not with --trial-truth, whose B truth differs
+  if [ $# -gt 12 ] && [ "${AB_COVSEL:-1}" != 0 ] && [ -z "${AB_TRIAL_TRUTH:-}${AB_COVSEL_FILE:-}" ] && [ "${AB_CACHE:-1}" != 0 ]; then
+    tools/ab-covsel.sh "$AB_OUT/covsel.txt" "$a" "$b" "$@" && export AB_COVSEL_FILE=$AB_OUT/covsel.txt
+  fi
+  # pinned while queued: out/bin's pruner deleted a waiting A/B's A (fix-subsorder, 2026-12-03)
   pin=$AB_OUT/bin
   mkdir -p "$pin" || exit 2
   for s in a b; do
@@ -193,19 +206,33 @@ unpin() { rm_out "$keep/bin" "$keep/tree" >/dev/null; }
 trap unpin EXIT
 # full_rec: the record the one-per-HEAD check above reads
 full_rec() { if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi; }
+nall=$#
+# queue-time covsel entries whose A key still matches: dropped here, `unreached` in the summary
+unreached=()
+[ -s "${AB_COVSEL_FILE:-}" ] && mapfile -t unreached < <(cd "$rt" && "$top/tools/ab-covsel.sh" --held "$AB_COVSEL_FILE" "$a" "$@")
+if [ ${#unreached[@]} -gt 0 ]; then
+  mapfile -t left < <(printf '%s\n' "$@" | grep -vxF -f <(printf '%s\n' "${unreached[@]}"))
+  set -- "${left[@]}"
+fi
+unreached_note() {
+  [ ${#unreached[@]} -gt 0 ] || return 0
+  printf 'unreached %s\n' "${unreached[@]}" >>"$keep/summary.txt"
+  echo "covsel: ${#unreached[@]} entries not replayed, their cached A coverage reaches no changed fn (tools/ab-covsel.sh): ${unreached[*]}"
+}
 # locked.sh's remote gate slot: the whole A/B on buildbox; 74 = never started there, locked.sh queues it again
-if [ -n "${AB_REMOTE:-}" ]; then
+if [ -n "${AB_REMOTE:-}" ] && [ $# -gt 0 ]; then
   AB_OUT=$keep tools/remote-gate.sh "$a" "$b" "$@"
   rc=$?
   # 74: locked.sh reruns this same command on a local slot, so its pins (<out>/bin, tree) must stay (fix-clocks abbb2)
   [ $rc = 74 ] && trap - EXIT
-  [ $rc = 74 ] || full_rec
+  [ $rc = 74 ] || { unreached_note | tee -a "$keep/report.txt"; full_rec; }
   exit $rc
 fi
 log=$(mktemp -d)
 exec > >(tee "$keep/report.txt")
 teepid=$!
 : >"$keep/summary.txt"
+unreached_note
 # other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs)
 export RSF_REGRESS_LEASE=$$
 release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
@@ -378,8 +405,8 @@ if [ -n "$np" ]; then
   n=$(wc -l <<<"$np")
   echo "ab-bytes: regress non-PASS $n: $(head -n 20 <<<"$np" | paste -sd, | sed 's/,/, /g')$([ "$n" -gt 20 ] && echo ", ...") (all: $keep/{a,b}.regress.txt)"
 fi
-echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $# entries; kept in $keep"
-echo "ab-bytes: trailer (tools/wave-declared.sh): AB-Entries: $# selected, $(grep -c '^DIFF' "$keep/summary.txt") changed: $(awk '$1 == "DIFF" { print $2 }' "$keep/summary.txt" | paste -sd,)"
+echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $nall entries; kept in $keep"
+echo "ab-bytes: trailer (tools/wave-declared.sh): AB-Entries: $nall selected, $(grep -c '^DIFF' "$keep/summary.txt") changed: $(awk '$1 == "DIFF" { print $2 }' "$keep/summary.txt" | paste -sd,)"
 full_rec
 # report.txt and the caller's log complete before we exit
 exec >&-
