@@ -23,7 +23,7 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 36
+max_differ = 35
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 374
@@ -113,13 +113,13 @@ absent = [
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc itemcmd extra rpc client_receiveteaminfo @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc client_receiveplayers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 83
+max_differ = 80
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
@@ -126,6 +126,8 @@ absent = [
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doreload missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
     "rpc setfiring missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc startreload missing destroy @ lr300.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -177,7 +179,6 @@ causes = [
     "rpc itemcmd extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc itemcmd missing destroy woodenshield.entity @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
-    "rpc moveitem missing destroy @ -: -",
     "rpc playerattack missing effect generic1 @ player_corpse: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc playerattack missing rpc client_setjustattacked @ player: PlayerAttack: IsActiveItem failed",
     "rpc reload missing effect generic1 @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
@@ -192,7 +193,6 @@ causes = [
     "rpc serversetfireworkdesign missing rpc updateditemcontainer @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc setfiring missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc startreload extra rpc client_setjustattacked @ minigun.entity: player hurt: # type # health #.# [player #]",
-    "rpc startreload missing destroy @ lr300.entity: -",
     "rpc startreload missing spawn woodenshield.entity @ paintballgun.entity: -",
     "rpc sv_requestfile extra rpc client_firegun @ scrapframe.small: player hurt: #.# type # health # [player #]",
     "rpc sv_requestfile missing destroy wolf2 @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",

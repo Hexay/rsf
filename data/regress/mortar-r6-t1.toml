@@ -26,7 +26,7 @@ console = false
 "window.sav" = "958b730c3a991cc6436a08a82a8a8ee8f3eb248d176dd3eb69c2a48c0e4d84c3"
 
 [expect]
-max_differ = 9
+max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1476
@@ -35,6 +35,7 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: SERVER_ReloadStart: attribute guard",
     "rpc moveitem extra rpc client_setjustattacked @ -: -",
+    "rpc moveitem missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -43,6 +44,5 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing destroy mortar_shell_basic @ building_planner.entity: -",
-    "rpc moveitem missing destroy @ -: -",
     "rpc server_reloadstart extra update @ mortar.entity: -",
 ]
