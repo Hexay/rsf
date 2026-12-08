@@ -143,8 +143,8 @@ saved health (staged ones restart full), health clamped to `maxHealthOverride` o
 (`ContainerIOEntity`, not a `StorageContainer`) loads its stock in `vending::server_init`.
 
 No save loaded: `ServerMgr`'s `SpawnMapEntities(FindMapEntities())` = `entity::map_spawn::spawn_fresh`
-(from `determinism::start::install_free`): every map entity of truth `mapspawn.json` (tools/truth
-`MapSpawnDump`, a fresh cached-map boot: `MAP=` on truth-run.sh; one world's) spawned with its
+(from `determinism::start::install_free`): every map entity of truth `mapspawn.<size>.<seed>.json` (tools/truth
+`MapSpawnDump`, a fresh cached-map boot: `MAP=` on truth-run.sh) spawned with its
 ServerInit in tap SpawnOrder's `key` order, then the scene's IO wires (`io::map_wires`) and each
 node's `PostMapEntitySpawn` → `Init`. Not ported: ElevatorStatic's lift and the static
 MicrophoneStand's child; ElevatorStatic/ConnectedSpeaker wires (no rsf-io node). Ours fills the

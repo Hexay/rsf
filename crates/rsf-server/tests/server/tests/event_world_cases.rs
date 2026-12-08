@@ -120,7 +120,7 @@ fn ch47_reinforce_matches_vanilla() {
 }
 
 #[test]
-#[ignore = "needs out/truth/26139947 (+ the twotier prefabs in radiation.json), the m2 map + colliders and a vanilla puzzle-radiation run"]
+#[ignore = "needs out/truth/26139947 (+ the twotier prefabs in radiation.<size>.<seed>.json), the m2 map + colliders and a vanilla puzzle-radiation run"]
 fn puzzle_radiation_matches_vanilla() {
     check_start_list("RSF_PUZZLE_RAD", "ev31/puzrad3/server.log");
 }

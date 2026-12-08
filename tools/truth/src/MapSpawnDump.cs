@@ -186,7 +186,7 @@ namespace Rsf.Truth
             tree["lastUid"] = _last;
             tree["entities"] = sorted;
             tree["spawned"] = spawned;
-            o.Write("mapspawn.json", tree, sorted.Count);
+            o.Write($"mapspawn.{World.Size}.{World.Seed}.json", tree, sorted.Count);
         }
 
         private static string Hex(float v) => BitConverter.SingleToInt32Bits(v).ToString("x8");
