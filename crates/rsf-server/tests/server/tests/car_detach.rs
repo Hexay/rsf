@@ -2,7 +2,7 @@
 //! a CarShapesTap history capture replayed the way car_body_detach does it: the leaving shapes swap_removed in
 //! (owner, `oi`) order, the returning ones appended, then one mass round at the dump's mass and centre of mass; the
 //! resulting order, mass-space inertia (` it`) and mass frame (` cmass`) against the later dump. Report only:
-//! `RSF_CAR_HIST=<carshapes.txt> [RSF_CONVEXHULLS_JSON=<convexhulls.json>] cargo test --profile sim -p rsf-server --test car_detach -- --ignored --nocapture`.
+//! `RSF_CAR_HIST=<carshapes.txt> [RSF_CONVEXHULLS_JSON=<convexhulls.json>] cargo test --profile sim -p rsf-server --test server car_detach_oracle -- --ignored --nocapture`.
 #![allow(clippy::unwrap_used)]
 
 use std::collections::{BTreeMap, HashMap};

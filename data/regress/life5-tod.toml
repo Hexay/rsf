@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 43
+max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -158,36 +158,36 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-]
-causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: -",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra spawn woodenshield.entity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy woodenshield.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc bowreload extra destroy woodenshield.entity @ compound_bow.entity: -",
+    "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_wantsmount missing destroy @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy grenade.beancan.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing destroy woodenshield.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect metal1 @ -: -",
     "ConsoleCommand missing effect metal1 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc directionaldamage @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
-    "rpc bowreload extra destroy woodenshield.entity @ compound_bow.entity: -",
     "rpc broadcastsignalfromclient missing destroy chainsaw.entity @ detonator.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
-    "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing destroy grenade.beancan.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing effect metal1 @ -: -",
     "rpc playerattack missing effect metal1 @ player: PlayerAttack: IsActiveItem failed",
-    "rpc rpc_wantsmount missing destroy @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy grenade.beancan.entity @ vineswingmountable: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing effect metal1 @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",

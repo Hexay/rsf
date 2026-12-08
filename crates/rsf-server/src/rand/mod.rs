@@ -184,16 +184,31 @@ pub fn unpinned_value(world: &mut World, site: &str) -> f32 {
 /// from the cursor (`Draws::advance_within_live`); before any pinned draw it is the site's own stream.
 #[track_caller]
 pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
-    let at = Location::caller();
+    after_recorded(world, site, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
+}
+
+/// `Random.value` as [`range_after_recorded`] (`Wolf2FSM.Hurt` after `SenseComponent.Hurt`).
+#[track_caller]
+pub fn value_after_recorded(world: &mut World, site: &str) -> f32 {
+    after_recorded(world, site, Location::caller(), UnityRandom::value, SimRng::value)
+}
+
+fn after_recorded<R>(
+    world: &mut World,
+    site: &str,
+    at: &Location,
+    unity: impl Fn(&mut UnityRandom) -> R,
+    sim: impl FnOnce(&mut SimRng) -> R,
+) -> R {
     if let Some(c) = world.get_resource::<Draws>().and_then(|d| d.cursor) {
         let mut g = UnityRandom::from_state(c);
-        let r = g.range(min, max);
+        let r = unity(&mut g);
         log::record(world, site, Gen::Cursor, c, g.s, at);
         let outer = calls::nested_outer(world);
         world.resource_mut::<Draws>().advance_within_live(outer, g.s);
         return r;
     }
-    sim_draw(world, site, site, at, |g| g.range(min, max), |g| g.range(min, max))
+    sim_draw(world, site, site, at, unity, sim)
 }
 
 /// `Random.Range(int, int)` in `site`.

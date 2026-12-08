@@ -67,6 +67,13 @@ fn place(v: &EnvVolume) -> Option<Placed> {
     Some(Placed { ty: v.env_type, geom })
 }
 
+/// port: EnvironmentManager.Check(OBB,EnvironmentType) — a volume of `ty` overlapping the box.
+#[crate::probe::hit]
+pub fn check_obb(world: &World, obb: Obb, ty: u32) -> bool {
+    let b = Volume::Box(obb);
+    volumes(world).iter().any(|v| v.ty & ty != 0 && v.geom.overlaps(&b))
+}
+
 /// port: EnvironmentManager.Check(Vector3,EnvironmentType,Single) — a volume of `ty` overlapping the
 /// sphere (`HandleIgnoreCollision` leaves layer 18 alone).
 #[crate::probe::hit]

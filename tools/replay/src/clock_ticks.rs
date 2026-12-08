@@ -62,6 +62,12 @@ pub struct Rec {
     pub fsm: Option<[u64; 2]>,
     #[serde(default)]
     pub interest: Option<u32>,
+    /// gen2_state: the agent's `currentSpeed` and `dampVelocity` at the entry (f32 bits; captures
+    /// since fix-wolfacq).
+    #[serde(default)]
+    pub speed: Option<u32>,
+    #[serde(default)]
+    pub damp: Option<u32>,
     #[serde(default)]
     pub checks: Vec<(String, u32, bool)>,
     #[serde(default)]
@@ -272,6 +278,8 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
                 mark_pos: r.mark_pos,
                 mark_rot: r.mark_rot,
                 interest: r.interest,
+                speed: r.speed,
+                damp: r.damp,
                 checks: r.checks.clone(),
                 max: r.max,
                 unsaved: r.unsaved,

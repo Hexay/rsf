@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f91c7d2906e4101817aabc5556a8a6079b042f7c3a4f058ecc7579a632710ba4"
 
 [expect]
-max_differ = 39
+max_differ = 34
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -108,18 +108,19 @@ absent = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: no free seat",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
-]
-causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "rpc moveitem extra destroy metalshield.entity @ -: -",
+]
+causes = [
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/summer_dlc/abovegroundpool/abovegroundpool.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forceresetrotation @ -: SeatClippedWorld: seat clipping [vehicle #v#]",
     "ConsoleCommand extra rpc snowmobileupdate @ -: SeatClippedWorld: seat clipping [vehicle #v#]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
@@ -131,7 +132,6 @@ causes = [
     "rpc doimmediatedemolish extra rpc snowmobileupdate @ snowmobilefuelstorage: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc itemcmd missing destroy flares_playerheli @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem extra destroy metalshield.entity @ -: -",
     "rpc moveitem extra spawn spinner.wheel.deployed @ -: -",
     "rpc removeselfauthorize extra rpc snowmobileupdate @ playerboat_privilege: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc rpc_pickupstart extra rpc snowmobileupdate @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",

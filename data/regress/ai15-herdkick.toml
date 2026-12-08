@@ -1,0 +1,32 @@
+note = ""
+source = "out/botfarm/livestock/r13"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+
+[files]
+"probe.jsonl" = "52a1de4f9796ddafeee9564e03e05b0f6f5add96865fc8dcabb29e016dc3f00f"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "6a1139f5223170c3392810ca68f409aee985b73287b8d47c1766a2f49354a48a"
+"tap.jsonl" = "5be6db9e2b96772ad5266d256111777307f6314cc3484e7d7dda019862826ce0"
+"vanilla.log" = "6c24f56a83c6678e335309e5575f1e4638c48b55d3197da8cc788750afc22a3b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "862497d9e75016fdb45439cc84c934e0092c0dda850b3c1a9f69506c2f651473"
+"window.end.sav" = "1e9b5ec8d556c631627475d4ffa8f1626b45fd52db3299e217cca2226e7dfd03"
+"window.navmesh" = "e206a0dbd2cb4703788fe55492f1591022680022e3893598a43f117027c65399"
+"window.sav" = "df036e7c8ea24a05ce31539b2901d4e1581d8e89f197079b83841d3630ca6d92"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 6
+absent = []
+causes = ["ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -"]

@@ -26,7 +26,7 @@ console = false
 "window.sav" = "f0f11792abe14310812c31c5c789204031abae197d0e430ed5f0500bf763e463"
 
 [expect]
-max_differ = 27
+max_differ = 25
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -43,11 +43,11 @@ absent = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+    "ConsoleCommand extra destroy woodenshield.entity @ -: -",
+    "ConsoleCommand extra spawn woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
-    "ConsoleCommand extra destroy woodenshield.entity @ -: -",
-    "ConsoleCommand extra spawn woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy fuel_storage @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing rpc cl_updatenearest @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc endhosting @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

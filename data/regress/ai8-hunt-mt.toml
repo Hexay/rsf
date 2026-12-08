@@ -24,14 +24,17 @@ server = ["+rsf.wolf.live 0"]
 "window.sav" = "5efc700fb2ab9adf10b55b67936650cb200a4582c7a04b21c77905af96a71c70"
 
 [expect]
-max_differ = 25
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 31
-absent = ["ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]"]
-causes = [
+absent = [
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc startreload extra destroy polarbear @ pistol_revolver.entity: -",
+]
+causes = [
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "rpc clproject missing rpc cl_playadditivemontage @ pistol_revolver.entity: -",
     "rpc clproject missing rpc client_setjustattacked @ pistol_revolver.entity: -",
@@ -40,6 +43,5 @@ causes = [
     "rpc onprojectileattack missing effect generic1 @ -: -",
     "rpc onprojectileattack missing effect generic3 @ -: -",
     "rpc onprojectileattack missing effect generic4 @ -: -",
-    "rpc startreload extra destroy polarbear @ pistol_revolver.entity: -",
 ]
 accepted = ["frame_grid + wolf.live 0, as the entries they recapture — let through: state≠ 33>31"]
