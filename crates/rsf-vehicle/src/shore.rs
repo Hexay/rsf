@@ -47,8 +47,7 @@ impl ShoreData {
         let n = self.size as i32;
         let last = n - 1;
         let (x, z) = (u * last as f32, v * last as f32);
-        // C#'s (int) cast truncates toward zero; Rust's `as` saturates the same way in range
-        let (ix, iz) = (x as i32, z as i32);
+        let (ix, iz) = (rsf_unity::cast::f32_i32(x), rsf_unity::cast::f32_i32(z));
         let (fx, fz) = (x - ix as f32, z - iz as f32);
         let (ix, iz) = (ix.clamp(0, last), iz.clamp(0, last));
         let dx = i32::from(x < last as f32);

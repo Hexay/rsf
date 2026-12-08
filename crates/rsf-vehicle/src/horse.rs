@@ -208,10 +208,10 @@ impl Horse {
 
     /// `CLIENT_HorseUpdate(currentStamina, currentMaxStamina, gait, inputs, normalVariation)`.
     pub fn update_payload(&self) -> (f32, f32, u8, u8, u8) {
-        let t = ((if self.duck_down { -1.0 } else { self.throttle }) + 1.0) as u8;
-        let s = (self.steer + 1.0) as u8;
+        let t = rsf_unity::cast::f32_u8((if self.duck_down { -1.0 } else { self.throttle }) + 1.0);
+        let s = rsf_unity::cast::f32_u8(self.steer + 1.0);
         let a = (self.avoid_steer + 1) as u8;
-        let nv = clamp((self.normal_variation as f64 / 100.0 * 255.0) as f32, 0.0, 255.0) as u8;
+        let nv = rsf_unity::cast::f32_u8(clamp((self.normal_variation as f64 / 100.0 * 255.0) as f32, 0.0, 255.0));
         (self.stamina, self.max_stamina, self.gait, t | (s << 2) | (a << 4), nv)
     }
 }
