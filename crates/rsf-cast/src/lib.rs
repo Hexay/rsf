@@ -4,6 +4,13 @@
 //! result; `conv.u4` truncates the 64-bit one; `conv.u8` goes through Mono's `mono_fconv_u8`.
 //! A float argument is widened to double first, which is exact, so the f32 forms only widen.
 
+/// A float moved through Mono's eval stack (`ldind.r4`, `ldarg`, a `float` return): exact, but a
+/// signalling NaN comes out quiet (`cvtss2sd`; `mono-oracle convs` nanmove). Struct copies
+/// (`Read<Vector3>`) and doubles keep their bits.
+pub fn f32_load(x: f32) -> f32 {
+    if x.is_nan() { f32::from_bits(x.to_bits() | 0x0040_0000) } else { x }
+}
+
 /// `cvttsd2si` to 32 bits.
 fn cvtt32(d: f64) -> i32 {
     let t = d.trunc();
@@ -109,5 +116,8 @@ mod tests {
         assert_eq!(f32_u64(-1.5), u64::MAX);
         assert_eq!(f32_u64(4_294_967_296.0), 1 << 32);
         assert_eq!(f32_u64(1e20), 0);
+        for (s, q) in [(0x7f80_0001u32, 0x7fc0_0001u32), (0xff80_0002, 0xffc0_0002), (0x7fa0_0000, 0x7fe0_0000), (0x7fc0_0001, 0x7fc0_0001), (0x3f80_0000, 0x3f80_0000)] {
+            assert_eq!(f32_load(f32::from_bits(s)).to_bits(), q);
+        }
     }
 }

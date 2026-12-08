@@ -197,9 +197,16 @@ Findings, fixed in rsf-io:
   rsf-io had 23 hand-written conversions; all now call rsf-unity's `round_to_int`, `floor_to_int`
   and `ceil_to_int`.
 
-Not fixed:
-- **Signaling NaN args.** A sNaN arg (`0xff800002`) reaches a field as `0xffc00002` in vanilla,
-  because Mono's float path quiets it. Only client-sent bits can be sNaN.
+- **Signaling NaN args (fix-monooracle3).** A sNaN arg (`0xff800002`) reaches a field as
+  `0xffc00002` in vanilla. `convs` nanmove confirms that `ldind.r4; stind.r4` in JIT code quiets
+  it and `ldind.i4` doesn't. So every scalar float on the IL stack is quiet, and only struct copies
+  (`Read<Vector3>`) keep the sNaN. Fixed at the wire: `rsf_cast::f32_load` in rsf-net's
+  `f32()` read and write and rsf-proto's `read_f32`/`f32`. The rsf-net Vector3 read and write
+  stay raw. vfuzz quiets its scalar float args, because no IL caller can pass a sNaN.
+  ElectricBattery.SetCharge: 400/400.
+  Not done: a sNaN inside a raw Vector3 is quieted the moment vanilla uses a component,
+  even in a plain copy. Ours quiets it only in arithmetic. Fixing that means matching every
+  component copy, not just the boundaries.
 
 ## Engine stubs ranked by the ports they unlock
 

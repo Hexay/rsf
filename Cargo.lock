@@ -5044,6 +5044,7 @@ dependencies = [
 name = "rsf-net"
 version = "0.1.0"
 dependencies = [
+ "rsf-cast",
  "rsf-proto",
 ]
 
@@ -5108,6 +5109,9 @@ dependencies = [
 [[package]]
 name = "rsf-proto"
 version = "0.1.0"
+dependencies = [
+ "rsf-cast",
+]
 
 [[package]]
 name = "rsf-raknet"
