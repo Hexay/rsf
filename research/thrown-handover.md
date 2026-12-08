@@ -64,7 +64,39 @@
   colliders::player_capsule, kinematic awake / static asleep, net id order, synced after sync_entities).
   fix-car-sim's notes if actors return: Reserved7 cars join asleep (cars.rs saved_asleep); wheel raycasts
   use s.collides[wheel layer]; follow_transforms wakes a car whose Transform changes.
-- Queue (main): waterball → flare.
+- Queue (main): flare's sub + PT boat only. combat3-groundwatch-s40 (overlap order) moved to fix-truth-extract.
+
+## In progress (fix-flare, branch from b49a77127)
+- Flare 3.2 m: not the roll (ours rests within 0.11 m of vanilla's pre-push pose). At t+11.1 s a console
+  `entity.spawn SubmarineDuo.entity` (300.98, 2.46, 319.18) lands on it; vanilla's dynamic sub flings it 3 m +z.
+- Ported (main approved): physx/boat.rs admits dry root BaseSubmarine (centreOfMassTransform CoM); a held
+  boat/sub's track pins are reference only (`boat::reference`, physx-boat lines). Kinematic-target and
+  step-ahead variants were reverted (placement guesses).
+- Open: our sub depenetrates violently from step 1 (vanilla: 2 mm first step); flare now 4.36 m (-x).
+  Grid 0.036 s off vanilla's: merge fix-car-sim18 (e789c77ab) when it lands, re-measure.
+- Both cases are a console-spawned vehicle overlapping bodies: sub 34498 into pool 34493 meshes (L8/L21,
+  sep -1.0) + mortar 34491 + terrain; RHIB 32266 into PT boat 32215 (sep -1.09) + recycler, biofuel
+  generator, smart alarm, woodbox. PT boat step 1 matches vanilla to 3 cm, then ours 0.45 m/step vs 0.24.
+- Contact trace: `RSF_PX_CONTACTS=1 RSF_PX_TRACE_UIDS=a,b` (physx/contact_trace.rs; positive actor ids
+  of other dynamics print as "map/terrain"). Oracle cases out/thrown/oracle/{subpool,rhibpt}.cases
+  (DropPile props: `+ -1 entity:` without a Rigidbody); summary `python3 out/thrown/ctsum.py ANSWERS N`.
+- Oracle result: isolated vanilla's step-1 contacts = ours (same seps), and isolated vanilla also jumps
+  (sub y +0.39). Vanilla's live session does not, so the session differs from Script-mode Simulate
+  (FixedUpdate scripts? spawn timing?). drop-spike can't build convex-mesh bodies yet, so ours vs
+  oracle in isolation is unmeasured.
+  Tools: `target/release/rsf-physics list --library … --prefix … --detail`; out/thrown/track.py TAP UID;
+  out/thrown/entpose.py TAP UID… (first snapshot pose); drop-spike: crates/rsf-physx/target/release.
+
+## Done (push 5, fix-waterball): waterball flight sends (liquid/throw.rs)
+- WaterBall is `syncPosition`: spawn starts its position tick (`start_synced`); `throw::fly` moves it each
+  fixed step along the swept path (`Landing` now carries pose, velocity, flying), stopping at the hit point.
+- thrown-rhib-s2 32018: ours 10 EntityPosition per connection (60 over 6) vs vanilla's 54 total; the
+  sendcount-known row is deleted. Full default A/B (A=5cf938740, out/thrown/wbab1): 263 entries, 8 changed
+  (all have waterballs), differ counts unchanged on all 8; det-twice 0 of 8 (out/thrown/wbdet). After merging
+  e7940aa23: A/B on waves 25-27's changed entries + those 8 (64; out/thrown/wbab2, wbab3 re-ran 6 gather8
+  timeouts from memory thrash): the same 8 changed.
+- Open: ours destroys ~0.06 s after vanilla (landing on the step after the swept hit?); no drag or
+  collider radius in the sweep (point).
 
 ## Done (push 4, fix-ragdoll): temp ragdolls (vehicle/ragdoll.rs, tools/replay ragdoll_tracks.rs)
 - `entid kill <horse>` → RidableHorse.AdminKill → RagdollAllRiders → BasePlayer.Ragdoll: player_temp_ragdoll
@@ -82,8 +114,6 @@
   RidableHorse's own triggers (air time, slide, OnDied), dieOnImpact/flail/fall damage, AdjustForClipping.
 - The rider sits at the prefab's static pelvis anchor, not the pinned joints' pelvis.
 - Unpinned the joints are empty and the ragdoll stays at the player's feet (no root-bone offset).
-- Thrown waterball (thrown-rhib-s2 32018): vanilla sends 54 EntityPosition, ours none (sendcount-known
-  row, owner thrown). Next after the child colliders.
 - Buoyancy: boats in water, loaded boats and RHIB.Server_Release stay kinematic actors.
 - Unity's centerOfMass setter taken as rsf-physx compute_mass 2 (inertia from the implicit fit).
 - Vehicle tracks claim within 1 m of spawn; vanilla's first recorded RHIB pose is 1.37 m from the spawn

@@ -11,7 +11,9 @@ namespace Rsf.Truth
     /// `+ <step> <body> px py pz qx qy qz qw vx vy vz wx wy wz`: another body spawned after state
     /// `step` (before the next Physics.Simulate), as a pile forms. Each writes `xbody <i>` (the
     /// `body` fields), `xcol <i>` (its colliders) and `xs <i> <k>` (its state after step k, from
-    /// its spawn on), i = 1, 2, … in line order.
+    /// its spawn on), i = 1, 2, … in line order. An `entity:` without a Rigidbody is a prop: it
+    /// writes only `prop <i> <collider instance id> <layer> <name>` lines, lives until after `near`,
+    /// and step -1 spawns it before the case's body.
     /// </summary>
     internal static class DropPile
     {
@@ -89,6 +91,13 @@ namespace Rsf.Truth
                 x.Rb = Spawn(x.Spec, x.Pos, x.Rot, x.Vel, x.Ang, out x.Entity, out x.Body);
                 Physics.SyncTransforms();
                 var tag = " " + (i + 1);
+                if (x.Rb == null)
+                {
+                    foreach (var c in x.Body.GetComponentsInChildren<Collider>(true))
+                        sb.Append("prop").Append(tag).Append(' ').Append(c.GetInstanceID()).Append(' ').Append(c.gameObject.layer)
+                          .Append(' ').Append(c.name.Replace(' ', '_')).Append('\n');
+                    continue;
+                }
                 PxIds.Line(sb, "ids" + tag, x.Rb);
                 sb.Append("xbody").Append(tag).Append(' ').Append(x.Spec).Append(' ').Append(x.At);
                 DropOracle.BodyFields(sb, x.Rb);
@@ -113,9 +122,9 @@ namespace Rsf.Truth
             foreach (var x in extras.Where(x => x.Rb != null)) b.Encapsulate(x.Rb.position);
         }
 
-        internal static void Kill(List<Extra> extras)
+        internal static void Kill(List<Extra> extras, bool props)
         {
-            foreach (var x in extras.Where(x => x.Body != null))
+            foreach (var x in extras.Where(x => x.Body != null && (x.Rb == null) == props))
             {
                 if (x.Entity != null) x.Entity.Kill();
                 else UnityEngine.Object.DestroyImmediate(x.Body);
