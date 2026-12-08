@@ -211,7 +211,7 @@ fn sync_joints(world: &mut World, e: Entity, t: f64, now: f32) {
     let mut due = Vec::new();
     if let Some(mut tr) = world.get_mut::<super::track::Track>(e) {
         while tr.5.joints.front().is_some_and(|j| j.t <= t) {
-            let j = tr.5.joints.pop_front().expect("front checked");
+            let Some(j) = tr.5.joints.pop_front() else { break };
             if j.rpc {
                 due.push(j.clone());
             }
