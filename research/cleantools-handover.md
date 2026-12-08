@@ -24,6 +24,11 @@ Checked: tools/wave-tools-test.sh fixgate/prepush/bin-prune cases pass; ab-neede
   `tap`/`truth`/`m2:sav` now run their .sh; RUST_SERVER_DIR defaults to /srv/agents/work/rust-builds/<build>.
 - slot-test.sh + lane-test.sh folded into tools/slot-lane-test.sh (sourced by wave-tools-test.sh, ~50 s; the
   old-version demonstrations dropped, current-behaviour assertions kept).
+- Prepush build stage measured (rf-cleantools, rsf-server touch, gate package set, 2 rounds): now (replay+botfarm+
+  porttags, then test-build) 38/38 s; porttags only then test-build 34/39 s. rsf-server's lib is the shared cost, so
+  no saving; build-stage-only catches in 14 days: 0 (wave199's E0599 is an rsf-server lib error test-build hits too;
+  the rest GC'd incremental dirs or an OOM). Left as is.
+- tools/fidelity/selftest.ps1 kept: porttags select counts any tools/fidelity file as replay-linked (ALL).
 - For fix-cleandocs: docs still naming deleted .ps1/replay-gate: ANTIHACK, archive/spike/*, FIDELITY, HEADLESS-CLIENT,
   CORPUS, design/BOTFARM, BOTFARM-RUN, CAPDIFF, REPLAY, TAP, replay/HOW-IT-WORKS, PHYSICS, PROTO-PIPELINE,
   COMBAT-RECORDINGS, METABOLISM-PLAYER, OCCLUSION, SERVER-WORLD, LINUX-INSTALL, TRUTH-EXTRACTOR. Code comments
