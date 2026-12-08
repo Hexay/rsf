@@ -195,6 +195,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let rowboat = info.is("MotorRowboat");
     let boat = info.is("BaseBoat");
+    #[cfg(feature = "physx")]
+    let sub = info.is("BaseSubmarine");
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
         let now = crate::determinism::start::time(world);
@@ -221,7 +223,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
     #[cfg(feature = "physx")]
-    if boat {
+    if boat || sub {
         crate::item_physics::physx::boat::server_init(world, e);
     }
 }

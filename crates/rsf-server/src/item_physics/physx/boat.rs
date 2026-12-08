@@ -1,8 +1,12 @@
-//! A dry `BaseBoat` as a PhysX body: `BaseBoat.ServerInit` makes its Rigidbody non-kinematic, so a
-//! fresh unparented boat falls and settles on its own and its children's colliders. Buoyancy,
-//! thrust and correction forces all need water; TODO(exact): a boat spawned in water, a loaded one
-//! and a released one (`RHIB.Server_Release`) stay kinematic actors. In a replay a boat with a recorded track (`vehicle::track`) follows
-//! it: players push and drive boats on land, which no force here models (thrown-rhib-s2's PT boat).
+//! A dry `BaseBoat` or `BaseSubmarine` as a PhysX body. `BaseBoat.ServerInit` makes its Rigidbody
+//! non-kinematic; a submarine's prefab Rigidbody already is and nothing makes it kinematic (only
+//! CargoShip, PlayerBoat and Tugboat call `SetToKinematic`), and riderless its `VehicleFixedUpdate`
+//! returns at `!IsMovingOrOn`. So a fresh unparented one falls and settles on its own and its
+//! children's colliders from the next FixedUpdate. Buoyancy, thrust and correction forces all need
+//! water; TODO(exact): one spawned in water, a loaded one and a released one (`RHIB.Server_Release`)
+//! stay kinematic actors. A replay's recorded track of it is a reference only (`reference`), as
+//! `item_tracks` are: players can't push it (layer 17 collides with no vehicle layer).
+//! TODO(exact): other dynamic vehicle classes (helis, bikes, snowmobiles) need their own FixedUpdates.
 
 use bevy_ecs::entity::EntityHashSet;
 use bevy_ecs::prelude::*;
@@ -26,11 +30,18 @@ pub struct BoatRb {
     pub com: [f32; 3],
 }
 
-/// `e`'s Rigidbody if it is a free boat: an untracked root `BaseBoat` with a dumped Rigidbody and
-/// `centerOfMass`.
+/// `e`'s Rigidbody if it is a free boat: a root `BaseBoat` (`centerOfMass`) or `BaseSubmarine`
+/// (`centreOfMassTransform`) with a dumped Rigidbody and that centre of mass.
 fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
     let info = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?;
-    if !info.is("BaseBoat") || crate::entity::bounds::parent_entity(world, e).is_some() || world.get::<crate::vehicle::track::Track>(e).is_some() {
+    let com_field = if info.is("BaseBoat") {
+        "centerOfMass"
+    } else if info.is("BaseSubmarine") {
+        "centreOfMassTransform"
+    } else {
+        return None;
+    };
+    if crate::entity::bounds::parent_entity(world, e).is_some() {
         return None;
     }
     let rb = info.components.root_body()?;
@@ -41,7 +52,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         "ContinuousSpeculative" => 3,
         _ => return None,
     };
-    let com = crate::deployable::ctx::field_point(world, e, "centerOfMass")?;
+    let com = crate::deployable::ctx::field_point(world, e, com_field)?;
     Some(BoatRb {
         mass: rb.mass?,
         drag: rb.drag?,
@@ -122,6 +133,18 @@ pub(super) fn position_ticks(world: &mut World) {
     for (_, e) in boats {
         net_position::fixed_step(world, e);
     }
+}
+
+/// A replay's pinned pose of a boat PhysX holds: not applied, logged against ours (`physx-boat`
+/// lines). True when it took the pose.
+pub fn reference(world: &World, e: Entity, t: f64, pos: [f32; 3]) -> bool {
+    if held(world, e).is_none() {
+        return false;
+    }
+    let ours = world.get::<crate::entity::Transform>(e).map_or(rsf_physics::Vec3::ZERO, |tf| tf.position.into());
+    let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    tracing::info!("physx-boat uid {uid} t {t:.3} dpos {:.4}", (ours - rsf_physics::v3(pos[0], pos[1], pos[2])).length());
+    true
 }
 
 /// After a step (`bodies::write_back`): a boat's fresh sleep is logged against the unclaimed
