@@ -152,10 +152,6 @@ impl Host {
 
     /// `RustNavMeshAgent.Tick` after the FSM's.
     pub(super) fn agent_tick(&mut self) {
-        // dt 0 only on the replay's first step, which lands on the save instant (no vanilla frame)
-        if self.dt == 0.0 {
-            return;
-        }
         if let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) {
             a.tick(nav, Frame { dt: self.dt, smooth_dt: self.dt, time: self.now as f32 });
         }
