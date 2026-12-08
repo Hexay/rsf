@@ -87,6 +87,8 @@ struct Raw {
     world_model_prefab: Option<String>,
     #[serde(rename = "worldModelOverrides", default)]
     world_model_overrides: Option<Vec<RawOverride>>,
+    #[serde(default)]
+    volume: i32,
 }
 
 #[derive(Deserialize)]
@@ -221,6 +223,7 @@ impl ItemDefinitions {
                 base: base.map(Box::new),
                 container: super::item_container::parse(&r.components, &r.item_mod_order).map(Box::new),
                 consume_contents: has("ItemModConsumeContents"),
+                volume: r.volume,
                 quick_despawn: r.quick_despawn,
                 despawn_multiplier: despawn,
                 associated: super::associated::parse(&r.components, prefabs),
