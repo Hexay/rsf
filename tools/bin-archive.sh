@@ -21,6 +21,13 @@ if ! cmp -s "$exe" "$d/replay"; then
   printf '{"commit":"%s","profile":"%s","archived":%s,"from":"%s"}' "$sha" "$(jq -r '.profile // "sim"' <<<"$info")" "$(date +%s)" "$exe" >"$d/build.json"
   echo "bin-archive: $d/replay"
 fi
+# HEAD = the wave's ratchet commit (data/regress only on top of the built merge): out/bin/<HEAD> links to the archive,
+# so the literal out/bin/<master>/replay path works and bin-prune keeps it as that wave's head
+head=$(git rev-parse HEAD)
+if [ "$head" != "$sha" ] && [ ! -e "out/bin/$head" ] && git merge-base --is-ancestor "$sha" "$head" 2>/dev/null &&
+  git diff --quiet "$sha" "$head" -- $(tools/replay-at.sh --inputs); then
+  ln -sfn "$sha" "out/bin/.$head.$$" && mv -T "out/bin/.$head.$$" "out/bin/$head" && echo "bin-archive: out/bin/${head:0:9} -> ${sha:0:9}"
+fi
 tools/bin-prune.sh | grep -v '^kept ' | tail -n 4
 rc=${PIPESTATUS[0]}
 [ -x "$d/replay" ] || { echo "bin-archive: $d/replay is gone after the prune" >&2; exit 2; }

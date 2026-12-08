@@ -1,8 +1,7 @@
 //! `Ready`: research/08 §3 step 7.
 
 use bevy_ecs::prelude::*;
-use rsf_net::ConsoleReplicatedVars;
-use rsf_proto::generated::protobuf::ClientReady;
+use rsf_net::{ConsoleReplicatedVars, Payload, Ready};
 
 use super::replicated::ReplicatedVars;
 use super::{ConnState, connection, connection_mut, kick};
@@ -11,16 +10,20 @@ use crate::entity::player::{PlayerIdentity, spawn_player_sleeping};
 use crate::entity::respawn::spawn_new_player;
 use crate::net::{ConnId, Outbox, SendInfo};
 
-/// port: ServerMgr.ClientReady — only in Welcoming; client info, Connected, `SpawnPlayerSleeping`
-/// or else `SpawnNewPlayer`, `SendRespawnOptions`, then the replicated convars.
+/// port: ServerMgr.ClientReady — only in Welcoming, checked before the read; client info,
+/// Connected, `SpawnPlayerSleeping` or else `SpawnNewPlayer`, `SendRespawnOptions`, then the
+/// replicated convars.
 #[crate::probe::hit]
-pub fn client_ready(world: &mut World, conn: ConnId, ready: ClientReady) {
+pub fn client_ready(world: &mut World, conn: ConnId, data: &[u8]) {
     let Some(c) = connection(world, conn) else {
         return;
     };
     if c.state != ConnState::Welcoming {
         return kick(world, conn, "Invalid connection state");
     }
+    let Ok(Ready(ready)) = Ready::decode(data) else {
+        return kick(world, conn, "Invalid Packet: Client Ready");
+    };
     for i in ready.client_info {
         let Some(name) = i.name else { continue };
         let value = i.value.unwrap_or_default();
