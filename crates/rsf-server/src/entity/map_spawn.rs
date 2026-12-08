@@ -1,4 +1,4 @@
-//! A fresh world's map entities (truth `mapspawn.json`, one world's): every entity the map's
+//! A fresh world's map entities (truth `mapspawn.<size>.<seed>.json`): every entity the map's
 //! monuments carry, spawned when no save loaded, in tools/tap SpawnOrder's `key` order. The
 //! scene-authored IO wires come with the dump (far ends by map key). PostMapEntitySpawn overrides:
 //! `map_post`.
@@ -83,7 +83,7 @@ struct Wire {
 }
 
 fn read(world: &World) -> Option<Dump> {
-    let path = world.resource::<crate::config::ServerConfig>().truth.join("mapspawn.json");
+    let path = crate::truth::per_world::require(world, "mapspawn")?;
     let text = std::fs::read_to_string(&path).map_err(|e| tracing::warn!("fresh map entities off: {}: {e}", path.display())).ok()?;
     let dump: Dump = serde_json::from_str(&text).map_err(|e| tracing::warn!("fresh map entities off: {}: {e}", path.display())).ok()?;
     let w = world.resource::<crate::world::WorldInfo>();
