@@ -17,7 +17,7 @@ pub fn biome_max_type(map: &Map, x: f32, z: f32) -> i32 {
     let (origin, inv) = (-0.5 * size, 1.0 / size);
     // TerrainMeta.NormalizeX/Z: Mono evaluates in double
     let normalize = |c: f32| ((f64::from(c) - f64::from(origin)) * f64::from(inv)) as f32;
-    let index = |n: f32| ((n * res as f32) as i32).clamp(0, res as i32 - 1) as usize;
+    let index = |n: f32| rsf_cast::f32_i32(n * res as f32).clamp(0, res as i32 - 1) as usize;
     let (ix, iz) = (index(normalize(x)), index(normalize(z)));
     let texel = |p: usize| if p < planes { layer[(p * res + iz) * res + ix] } else { 0 };
     let mut best = (0u8, 0usize);
