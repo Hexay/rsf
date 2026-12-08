@@ -1,0 +1,13 @@
+[package]
+name = "calldiff"
+description = "The first port-tagged call where vanilla's probe.jsonl and ours' trace.jsonl part (docs/net/REPLAY.md § Which tool)"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lints]
+workspace = true
