@@ -118,12 +118,13 @@ pub fn smooth_damp(current: f32, target: f32, vel: &mut f32, smooth_time: f32, m
 
 /// port: Mathf.Lerp — `t` clamped.
 pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * clamp01(t)
+    let t = Wide::load(clamp01(t));
+    (Wide::load(a) + (Wide::load(b) - Wide::load(a)) * t).store()
 }
 
 /// port: Mathf.InverseLerp — 0 when `a == b`.
 pub fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
-    if a != b { clamp01((v - a) / (b - a)) } else { 0.0 }
+    if a != b { clamp01(((Wide::load(v) - Wide::load(a)) / (Wide::load(b) - Wide::load(a))).store()) } else { 0.0 }
 }
 
 /// port: Mathf.MoveTowards
@@ -184,7 +185,7 @@ pub fn abs(f: f32) -> f32 {
 
 /// port: Mathf.Lerp (bit-exact; `lerp` above narrows each step)
 pub fn lerp_exact(a: f32, b: f32, t: f32) -> f32 {
-    (a as f64 + (b as f64 - a as f64) * clamp01(t) as f64) as f32
+    lerp(a, b, t)
 }
 
 /// port: Mathf.LerpUnclamped
@@ -201,7 +202,7 @@ pub fn smooth_step(from: f32, to: f32, t: f32) -> f32 {
 
 /// port: Mathf.InverseLerp (bit-exact)
 pub fn inverse_lerp_exact(a: f32, b: f32, v: f32) -> f32 {
-    if a != b { clamp01(((v as f64 - a as f64) / (b as f64 - a as f64)) as f32) } else { 0.0 }
+    inverse_lerp(a, b, v)
 }
 
 /// port: Mathf.Repeat
