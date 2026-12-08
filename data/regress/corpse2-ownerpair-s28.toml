@@ -26,7 +26,7 @@ frame_grid = true
 [expect]
 max_differ = 26
 max_unmapped = 4
-max_kicked = 4
+max_kicked = 0
 max_unequal_probes = 2
 max_state_diffs = 73
 absent = [

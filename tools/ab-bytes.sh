@@ -3,7 +3,7 @@
 # usage: [AB_J=7] [AB_CACHE=0] tools/ab-bytes.sh [--keep-runs] [--out DIR] [--trial-truth STAGED_DIR] <replay-A> <replay-B> <entry>…   (run inside a checkout; copy the binaries first)
 #        tools/ab-bytes.sh --seed <replay> <regress-log>…   (in the checkout the logged runs ran in; no gate lock)
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs. Not DIFFs, as in wave-hashes.sh:
-# randlog "at" and det-spawns "site" line numbers (a site moving to another fn is one) and coverage.json (its +/- fns are listed);
+# randlog "at" (file:line) and det-spawns "site" line numbers (a site moving to another fn is one) and coverage.json (its +/- fns are listed);
 # probe.fns.json isn't compared.
 # Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
 # this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
@@ -28,7 +28,8 @@ while [ $# -gt 0 ]; do
   esac
 done
 cache=out/ab-cache
-at_file() { sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1"; }
+# randlog without "at" (file:line; site, order and values still compared): see tools/wave-hashes.sh header
+at_file() { sed -E 's/"at":"[^"]*",?//g' "$1"; }
 # src_rev <replay>: the commit its source is read at for fn_sites (- = this checkout's worktree: a dirty build)
 src_rev() {
   local i
@@ -75,7 +76,7 @@ same_fns() {
 }
 # probe.fns.json: configured/instrumented fn lists, not replay output (UNHASHED in tools/wave-hashes.sh)
 outputs() { (cd "$1" && ls) | grep -E '\.(jsonl|sav|json)$' | grep -vxE 'report\.json|probe\.fns\.json'; }
-# `<file> <sha256>` per compared output of run dir $1, then randlog's without "at" line numbers as `randlog.jsonl@`
+# `<file> <sha256>` per compared output of run dir $1, then randlog's without "at" as `randlog.jsonl@`
 # and, given a site_map $2, det-spawns' with sites as fns as `det-spawns.jsonl@`: the judge's own equivalences
 sums() {
   local f
@@ -239,7 +240,7 @@ same_lines() {
   awk -v at="$at" -v ds="$ds" 'NR == FNR { b[$1] = $2; next }
        $1 ~ /@$/ || $1 == "probe.fns.json" { next }
        b[$1] != "" && b[$1] == $2 { print "  same " $1; next }
-       $1 == "randlog.jsonl" && at != "" && b["randlog.jsonl@"] == at { print "  same " $1 " (except \"at\" line numbers)"; next }
+       $1 == "randlog.jsonl" && at != "" && b["randlog.jsonl@"] == at { print "  same " $1 " (except \"at\")"; next }
        $1 == "det-spawns.jsonl" && ds != "" && b["det-spawns.jsonl@"] == ds { print "  same " $1 " (except \"site\" line numbers; same fns)"; next }
        $1 == "coverage.json" { print "  coverage not compared (cached A; a hit list, not a byte DIFF)"; next }
        { bad = 1; exit }
@@ -332,7 +333,7 @@ judge() {
   for f in $(outputs "$da"); do
     if cmp -s "$da/$f" "$db/$f"; then echo "  same $f"
     # randlog "at" is the draw's caller file:line, which moves with any edit above it
-    elif cmp -s <(at_file "$da/$f") <(at_file "$db/$f"); then echo "  same $f (except \"at\" line numbers)"
+    elif cmp -s <(at_file "$da/$f") <(at_file "$db/$f"); then echo "  same $f (except \"at\")"
     elif [ "$f" = det-spawns.jsonl ] && same_fns "$da/$f" "$db/$f"; then echo "  same $f (except \"site\" line numbers; same fns)"
     # hit lists, not bytes (as wave-hashes.sh): 1969 of 4783 DIFF entries in 46 full A/Bs differed only here or in det-spawns lines
     elif [ "$f" = coverage.json ]; then echo "  coverage $(cov_delta "$da/$f" "$db/$f") (hit list, not a byte DIFF)"
