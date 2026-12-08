@@ -5,12 +5,14 @@
 //!   RSF_MONO_INSTALL = the Rust install to read Mono + Managed from (default build 26139947's).
 
 mod cases;
+mod codec;
 mod icalls;
 mod inputs;
 mod mono;
 mod oracle;
 mod report;
 mod rows;
+mod unity_cases;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
