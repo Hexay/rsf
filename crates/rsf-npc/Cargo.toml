@@ -5,9 +5,6 @@ edition.workspace = true
 version.workspace = true
 publish.workspace = true
 
-[lib]
-doctest = false
-
 [dependencies]
 rsf-ai = { path = "../rsf-ai" }
 rsf-physics = { path = "../rsf-physics" }

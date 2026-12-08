@@ -9,13 +9,10 @@ executable run from its package dir with `RUSTC_BOOTSTRAP=1 … -Z unstable-opti
 
 - Test binaries 80 → 53; tests run 1438 → 1439 (statediff split), ignored 59 → 57.
 - Run wall, binaries back to back: 43.9 s → 38.3 s (replay 5.0 → 2.7 s; vectors noise ±2 s).
-- Doctest phase (9 libs, 0 doctests between them): ≤10.8 s → 0 (the gate's test log had 9 empty `Doc-tests`).
-- Cold test-compile CPU 144.3 s: 28 units removed (20.4 s); their code now compiles inside `ai` and `server`.
+- Cold test-compile CPU 144.3 s: 26 units removed (20.3 s); their code now compiles inside `ai` and `server`.
 
 ## Changes
 
-- `[lib] doctest = false`: rsf-ai, -deploy, -farm, -io, -nav, -npc, -physics, -plugins, -vehicle (none had one).
-- `[[test]] emit_vectors required-features = ["emit"]` (rsf-server, rsf-io): no empty binary in the gate.
 - rsf-server `tests/{car_attach,car_body,car_detach,car_fall,loopback,rcon}.rs` → `tests/server/tests/`
   (filter `--test server car_body_oracle -- --ignored`).
 - rsf-ai `tests/*.rs` (20 binaries) → `tests/ai/` (one target: `--test ai <name>`).
@@ -25,6 +22,12 @@ executable run from its package dir with `RUSTC_BOOTSTRAP=1 … -Z unstable-opti
   retargeted to out/truth/26139947 (passes).
 
 ## Not done / for main
+
+- Ready but held: any linked crate's Cargo.toml makes `porttags select` pick ALL (select.rs `classify`), so a
+  full A/B. `[lib] doctest = false` on rsf-ai, -deploy, -farm, -io, -nav, -npc, -physics, -plugins, -vehicle
+  (0 doctests between them; the gate runs 9 empty `Doc-tests` passes, ≤10.8 s) and `[[test]] emit_vectors
+  required-features = ["emit"]` (rsf-server, rsf-io: two empty binaries). Land with a full A/B or a select
+  exemption for test-only manifest keys.
 
 - `server_vectors` (≈21 s, half the run stage) is two serial passes; running the shuffled pass on its own
   bench in parallel would halve it, but a fresh bench exposes a latent leak: `BasePlayer.EndActiveConversation
