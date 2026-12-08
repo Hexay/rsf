@@ -1,7 +1,7 @@
 //! `SpawnHandler.Validate`: a population's candidate checked against its prefab's attributes
 //! (truth spawnchecks.json) after its decor. `TerrainMeta.PlacementMap` is disabled after world
 //! setup (`TerrainPlacementMap.PostSetup`), so `CheckPlacementMap` never blocks. TODO:
-//! `EnvironmentVolumeCheck` (no EnvironmentVolumes here), `SpawnableBoundsBlocker` (trees'
+//! `SpawnableBoundsBlocker` (trees'
 //! BoundsCheck), `WaterSystem.Collision` ignore volumes, the safe-zone test, `CheckTopologyRadius`.
 
 use bevy_ecs::prelude::*;
@@ -12,7 +12,7 @@ use crate::math::Vec3;
 use crate::spawn::quat::{Quat, add};
 use crate::spawn::{SpawnDecision, SpawnFilter, SpawnWorld};
 use crate::truth::Prefabs;
-use crate::truth::spawn_checks::{PointCheck, PrefabChecks, SpawnChecks, TerrainAnchor, TerrainFilter};
+use crate::truth::spawn_checks::{PointCheck, PrefabChecks, SpawnChecks, TerrainAnchor, TerrainFilter, VolumeCheck};
 
 /// `SpawnHandler.BoundsCheckMask`.
 const BOUNDS_CHECK_MASK: i32 = 1_277_395_713;
@@ -36,6 +36,7 @@ pub(super) fn validate(world: &World, checks: &SpawnChecks, filter: &SpawnFilter
         && c.water.iter().all(|p| water_check(w, point(p, pos, rot, scale)))
         && terrain_anchors(&c.anchors, w, filter, &mut pos, rot, scale)
         && c.terrain.iter().all(|p| terrain_check(p, w, filter, point(p, pos, rot, scale)))
+        && c.volumes.iter().all(|v| environment_volume_check(world, v, pos, rot, scale))
         && bounds_check(info.bounds.as_ref(), w, pos, rot, scale)
 }
 
@@ -115,6 +116,17 @@ fn terrain_check(p: &PointCheck, w: &Env, filter: &SpawnFilter, at: Vec3) -> boo
     }
     let h = w.height(at.x, at.z);
     at.y - p.extents <= h && at.y + p.extents >= h
+}
+
+#[crate::probe::hit]
+/// port: EnvironmentVolumeCheckEx.ApplyEnvironmentVolumeChecks — one check: no volume of its types
+/// in its box. Gotcha: vanilla's box takes `rot` alone, not the check's own world rotation.
+fn environment_volume_check(world: &World, v: &VolumeCheck, pos: Vec3, rot: Quat, scale: Vec3) -> bool {
+    let a = add(v.pos, v.rot * v.center);
+    let center = add(pos, rot * scaled(a, scale));
+    let half = scaled(v.size, Vec3::new(scale.x * 0.5, scale.y * 0.5, scale.z * 0.5));
+    let obb = rsf_physics::Obb { center: v3(center.x, center.y, center.z), rotation: quat(rot.x, rot.y, rot.z, rot.w), half: v3(half.x, half.y, half.z) };
+    !crate::world::env_volumes::check_obb(world, obb, v.types as u32)
 }
 
 #[crate::probe::hit]

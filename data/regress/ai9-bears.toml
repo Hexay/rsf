@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "96ef05bcca7df9589b884d77e4eb4eb95ad049c77a13e87d7486f5155cf292e7"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -47,5 +47,6 @@ absent = [
     "rpc onprojectileattack missing effect generic4 @ -: -",
     "rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -",
     "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc onprojectileattack extra destroy chicken @ -: -",
 ]
-causes = ["rpc onprojectileattack extra destroy chicken @ -: -"]
+causes = []

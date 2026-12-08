@@ -52,6 +52,24 @@ in-window Cows (12636/12635, bot-spawned at 0.4 s, pinned puppets with no herd_b
 31753 hurt 4.46 → howl 8.1 wakes hunt-mt 31754 at 9.25; roam2-mt 31752 hurt 8.96 → howl 13.49 → 31754 at 14.58.
 Recapture item: the -mt sources with probes-herdkick (herd_blow pins land kicks via livestock/kick.rs; mark_pos
 rows also fix roam2-mt 31752, booted at its save pose 3.6 m from vanilla's window pose).
+  Rechecked 2026-12-05 on 173578452 (fix-livestock, out/livestock/wolflive). roam2-mt 31752 at 0.7 s: vanilla's
+  Charge at cow 12636 (from -4.37) times out after 5 s (wolf.rs Charge→Approach, elapsed 5.0) with the wolf 2.3 m
+  from the cow. Ours boots it 0.3 m away and Attacks at 0.2. The capture has no mark_pos, so this is a missing
+  input. 31754 at 14.5 s (roam2) and 9.3 s (hunt): the howl from the unpinned kicks above. No code fix; both
+  wait on this recapture. The recapture also picks up gen2_state `speed`/`damp` (HerdTap, fix-wolfacq): a
+  restored moving animal (ai14 26443, -mt wolves) starts at vanilla's currentSpeed, not from rest.
+ai14-wolfpack on 173578452 (restore-pose, montage in): the wolves Attack now. 26442/26444 match vanilla within
+0.1 s to Flee; 0 strays. With `via` (rsf.ai.trace, fix-wolfacq 8f2e40baf): Combo circle → Flee comes through
+unconditional end/fail transitions (Combo circle ends → Charge fails to path → GoLast → Flee). Vanilla's 26443
+does it at 7.64 too. Ours' 26443 Attacks 0.5 s late (6.63 vs 6.13), so its circle ends at 8.65 and its Charge
+paths. Cause: at t=0 it is 3.4 m (≈0.38 s at speed 9) short of its start mark_pos (-49.81, 12.88, 323.37).
+restore.rs `mark_pose` keeps a walked agent's pose (the mark is 0.7 s after the save).
+Cause (2026-12-05): speed 0 at restore. walk() replays 551 frames (125.057 → save 127.248) and covers 15.7 m
+(avg 7.2 m/s) from the warp at speed 0. Vanilla covers entry → mark (25.6 m in 2.89 s, 8.9 m/s), so it
+entered Charge already at ~9. The save → mark live ticks run at 9 and are fine. Missing input: HerdTap's
+gen2_state rows had no agent speed. fix-wolfacq adds optional `speed`/`damp` (currentSpeed, dampVelocity) to
+HerdTap's gen2_state; restore.rs `seed` sets them after the warp when present. Old captures are unchanged
+(26443 stays 0.5 s late until the recapture).
 Taken as (a') 2026-12-04: recapture r31-r35 didn't reproduce the cow-wolf fights, so the -mt kicks stay unpinned;
 (b) live in-window livestock is queued with fix-livestock. r31, r33-r35 deleted; r32 pinned as `ai14-wolfpack`
 (staged in rf-gen2fsm-pin: data/regress/ai14-wolfpack.toml + out/regress/ai14-wolfpack; store install, WORKFLOWS § 5).
@@ -62,6 +80,24 @@ at its save pose (3.6, 2.2, 366.6), 90 m from its start-2 mark_pos (-60.0, 20.3,
 26358, so the pack retargets and bites it at 6.1 s. Ours' wolves chase 26347 east. Restore-pose (fix-livestock)
 should close it; ai14-wolfpack is its check (out/gen2fsm/senspos.py <entry-dir> <run-dir> <mark-t> <uid>…: vanilla poses from wolfsense rows).
 Next: re-pin r27/r29 once fix-montage + restore-pose land.
+Done 2026-12-05 on 173578452 (out/livestock/wolfpin.sh; r29's marks are start-4/end-4):
+- r27: 28967 matches to 10.5 s (was 7 s). 28966 matches to 5.6 s, then ours runs 0.6 s early (Attack 7.1 vs 7.7).
+  Bear 28849 matches to 4.1 s, then its Chase/Attack cycle runs 1.5 s early (Attack 6.1 vs 7.6) and it never takes
+  vanilla's Flee at 12.8.
+- r29: 28969/28970 acquire 28855 on time (Approach 12.6/17.9 vs 12.7/18.0; was 8 s late). After a ~30 s Approach,
+  ours' Bark/Charge come 0.7 s late (28969 Charge 47.1 vs 46.4).
+- Next is CircleDynamic poses on r29.
+r27 drifts CLOSED (out/livestock/wolfpin/r27grid2; bear 28849 to its 12.8 Flee, 28966 to 13.2, 28967 24/26):
+- Vanilla's bite clip is always ~1.0 s (100 bites in the recapture, Play→StopServer 0.945–1.023 s). An Attack
+  outlives it because FSMComponent.Tick runs every RefreshInterval (0.5 s without a player near and a non-player
+  target): the end transition waits for the next tick (r14 bear 26021: clip stop 2.299, exit 2.568).
+- Ours' 0.05 s early FSM phase was the frame grid: zz-ws-r27/r29 now `frame_grid = true`.
+- Wolf2FSM.Hurt's `Random.value > 0.5` (NPC attacker) was drawn from ours' sim stream; vanilla's is the draw right
+  after SenseComponent.Hurt's recorded one: rand::value_after_recorded (8c3ae5abb).
+Recapture (docs/corpus/CORPUS.md § Animal recapture): ai15-* pinned live on the grid, data/probes-animals.toml.
+Open: a paused agent restored with a nonzero `speed` turns NaN on the first pre-window tick (SimTime delta 0:
+agent/tick.rs idle_speed divides by dt) and starts the window at 0 (ai15-* aitrace `"speed":NaN` pre rows;
+aicmp can't parse them). Vanilla never ticks with dt 0: find who does.
 
 CircleDynamic pose compare (<scratchpad>/gen2fsm/circlepose.py <capture> <run>): not yet possible.
 - r10/r11: captures predate gen2_state prefab/mark_pos rows, so pre_window has no source; wolves absent in ours.
