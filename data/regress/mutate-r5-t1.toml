@@ -25,12 +25,12 @@ console = false
 "window.sav" = "19860d57444fab94241969691452a92318da2ed5465a2b2e6da9d3d8e6a015a9"
 
 [expect]
-max_differ = 42
+max_differ = 40
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 136
-absent = []
+absent = ["ConsoleCommand missing destroy @ -: -"]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
@@ -40,7 +40,6 @@ causes = [
     "ConsoleCommand extra spawn chair.deployed @ -: -",
     "ConsoleCommand missing console echo @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

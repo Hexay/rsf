@@ -24,7 +24,7 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 30
+max_differ = 27
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 2
@@ -180,13 +180,14 @@ absent = [
     "rpc moveitem extra destroy m92.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount extra destroy stag @ mortar.entity: -",
     "rpc requestanimalstats extra update @ calf: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc sv_requestlongtermdata missing destroy @ vendingmachine.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
@@ -210,7 +211,6 @@ causes = [
     "rpc server_requesttrees extra effect pistolbullet @ tree_manager: -",
     "rpc server_requesttrees missing spawn player @ tree_manager: -",
     "rpc sv_drink missing effect attack @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
-    "rpc sv_requestlongtermdata missing destroy @ vendingmachine.deployed: -",
 ]
 accepted = [
     "life6: relationship queue runs moved onto the pins' clock tip one more relation a queue run late (timeSinceSeen 4 s short, the cause master already shows on 2 relations here) — let through: state≠ 325>324",

@@ -25,7 +25,7 @@ console = false
 "window.sav" = "c7ef1d4f60de55ee15f1fb7ab1f7c736501948efedfdc6ae5ef83321f3586ba7"
 
 [expect]
-max_differ = 15
+max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2368
@@ -33,6 +33,9 @@ max_state_diffs = 52
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy wolf2 @ -: player hurt: # type # health #.# [player #]",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_receivemugshot missing destroy @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -46,8 +49,5 @@ causes = [
     "rpc doplace missing rpc updateditemcontainer @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_receivemugshot missing destroy @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
-    "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]

@@ -25,7 +25,7 @@ console = false
 "window.sav" = "05ea8fe3dc1910894fdb16cea5c750a139571d7bc0e100dedf641306410ce12e"
 
 [expect]
-max_differ = 31
+max_differ = 28
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -44,11 +44,11 @@ absent = [
     "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ chainsaw.entity: -",
     "rpc dodemolish extra rpc client_setjustattacked @ laserlight.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsmount extra rpc client_setjustattacked @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy crate_underwater_advanced @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand missing destroy fuel_storage @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
