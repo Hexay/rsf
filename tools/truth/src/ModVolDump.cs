@@ -55,7 +55,7 @@ namespace Rsf.Truth
             tree["hasAny"] = RustNavmeshModifierVolume.HasAny;
             tree["volumes"] = volumes;
             tree["prefabs"] = prefabs;
-            o.Write("modvol.json", tree, volumes.Count + prefabs.Count);
+            o.Write($"modvol.{World.Size}.{World.Seed}.json", tree, volumes.Count + prefabs.Count);
         }
 
         private static List<object> Colliders(Transform under, Transform root)

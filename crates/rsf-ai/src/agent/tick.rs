@@ -33,7 +33,8 @@ impl Agent {
     /// The no-path branch's `currentSpeed` decay.
     pub(super) fn idle_speed(&mut self, fr: Frame) {
         let w = f64::from;
-        if self.speed == 0.0 && math::approx_eq(self.prev, self.next) {
+        // dt 0 only on the replay's first step, which lands on the save instant (no vanilla frame)
+        if fr.dt == 0.0 || (self.speed == 0.0 && math::approx_eq(self.prev, self.next)) {
             return;
         }
         let moved = (w(math::magnitude(math::sub(self.next, self.prev))) / w(fr.dt)) as f32;

@@ -217,10 +217,9 @@ impl IndNavs {
     }
 }
 
-/// `<truth>/indnav.json`'s active navmeshes over the default's `payload`; none when absent.
-pub fn load(truth: &std::path::Path, payload: &Payload) -> IndNavs {
-    let path = truth.join("indnav.json");
-    let Ok(text) = std::fs::read_to_string(&path) else { return IndNavs::default() };
+/// The world's indnav truth file's (`path`) active navmeshes over the default's `payload`; none when unreadable.
+pub fn load(path: &std::path::Path, payload: &Payload) -> IndNavs {
+    let Ok(text) = std::fs::read_to_string(path) else { return IndNavs::default() };
     let file: File = match serde_json::from_str(&text) {
         Ok(f) => f,
         Err(e) => {

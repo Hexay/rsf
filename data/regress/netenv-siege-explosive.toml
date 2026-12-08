@@ -25,10 +25,10 @@ frame_grid = true
 "window.sav" = "6fd06b46737f9e6f200646c29297db978766cf2520e68a6f0369d0ec41c09426"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 34
-absent = []
-causes = ["ConsoleCommand missing destroy @ -: -"]
+absent = ["ConsoleCommand missing destroy @ -: -"]
+causes = []

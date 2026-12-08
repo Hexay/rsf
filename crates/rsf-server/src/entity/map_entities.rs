@@ -1,5 +1,5 @@
-//! The map's own entities a save load keeps (truth `mapentities.json`: sirens, alarms, oil rig
-//! radiation spheres; one world's, off on any other): `SaveRestore.Load` spawns them after the save's records registered their
+//! The map's own entities a save load keeps (truth `mapentities.<size>.<seed>.json`: sirens,
+//! alarms, oil rig radiation spheres): `SaveRestore.Load` spawns them after the save's records registered their
 //! uids and before the records spawn, so they take the ids right after the highest record uid,
 //! in `FindMapEntities` order (tools/tap SpawnOrder sorts it by the dump's `key`).
 
@@ -38,7 +38,7 @@ struct Rec {
 #[crate::probe::hit]
 pub fn spawn(world: &mut World, boot_only: bool) -> u64 {
     let Some(MapEntityBase(base)) = world.get_resource::<MapEntityBase>().copied() else { return 0 };
-    let path = world.resource::<crate::config::ServerConfig>().truth.join("mapentities.json");
+    let Some(path) = crate::truth::per_world::require(world, "mapentities") else { return base };
     let dump: Dump = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
         Ok(r) => r,
         Err(e) => {

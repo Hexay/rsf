@@ -1,7 +1,7 @@
 //! Creating stacks and placing new items: `Item.SplitItem`, `PlayerInventory.GiveItem`.
 
 use super::Item;
-use super::moves::{BELT, Containers, MAIN, MoveOpts, Moving};
+use super::moves::{BELT, Containers, MAIN, MoveOpts, Moving, WEAR};
 use crate::truth::ItemDefinitions;
 use crate::truth::items::def_flags;
 
@@ -74,12 +74,20 @@ impl Containers {
         item: Item,
         container: Option<usize>,
     ) -> Result<(), Item> {
-        self.give_gated(defs, item, container, &mut super::gate::Gate::open())
+        self.give_gated(defs, item, container, false, &mut super::gate::Gate::open())
     }
 
-    /// [`Self::give`] asking `gate` (CanAcceptItem) at each container.
-    pub fn give_gated(&mut self, defs: &ItemDefinitions, item: Item, container: Option<usize>, gate: &mut super::gate::Gate) -> Result<(), Item> {
-        let container = container.or_else(|| self.ideal_pickup_container(defs, &item, gate));
+    /// [`Self::give`] asking `gate` (CanAcceptItem) at each container; `dropped`: the item is
+    /// still a world item (`Item.IsDroppedInWorld`, WorldItem.Pickup).
+    pub fn give_gated(
+        &mut self,
+        defs: &ItemDefinitions,
+        item: Item,
+        container: Option<usize>,
+        dropped: bool,
+        gate: &mut super::gate::Gate,
+    ) -> Result<(), Item> {
+        let container = container.or_else(|| self.ideal_pickup_container(defs, &item, dropped, gate));
         let mut item = item;
         for to in container.into_iter().chain([MAIN, BELT]) {
             match self.move_to_container_gated(defs, Moving::Loose(item), to, -1, MoveOpts::default(), gate) {
@@ -90,10 +98,11 @@ impl Containers {
         Err(item)
     }
 
-    /// port: PlayerInventory.GetIdealPickupContainer — existing stacks, then the belt for
-    /// usable items. TODO wear-on-pickup clothing.
+    /// port: PlayerInventory.GetIdealPickupContainer — existing stacks; a dropped `equipOnPickup`
+    /// wearable to the wear container (main, else belt, beside a worn shield or a filled
+    /// backpack); then the belt for usable items. No `tryWearClothing` (no Alt-modifier give).
     #[crate::probe::hit]
-    fn ideal_pickup_container(&self, defs: &ItemDefinitions, item: &Item, gate: &mut super::gate::Gate) -> Option<usize> {
+    fn ideal_pickup_container(&self, defs: &ItemDefinitions, item: &Item, dropped: bool, gate: &mut super::gate::Gate) -> Option<usize> {
         if gate.max_stack_loose(item) > 1 {
             for c in [BELT, MAIN] {
                 if self.0[c].items.iter().any(|i| i.itemid == item.itemid) {
@@ -102,7 +111,29 @@ impl Containers {
             }
         }
         let def = defs.get(item.itemid)?;
+        if dropped && def.wear.as_ref().is_some_and(|w| w.equip_on_pickup) {
+            let wear = &self.0[WEAR];
+            let main = &self.0[MAIN];
+            let backpack = wear.slot(7).map(|i| &wear.items[i]);
+            let beside = def.shield && backpack.is_some_and(|b| defs.get(b.itemid).is_some_and(|d| d.shield))
+                || backpack.is_some_and(|b| item_volume(defs, b) > main.volume) && item_volume(defs, item) <= main.volume;
+            return Some(match (beside, main.is_full()) {
+                (false, _) => WEAR,
+                (true, false) => MAIN,
+                (true, true) => BELT,
+            });
+        }
         let usable = def.usable || def.has_flag(def_flags::PRIORITIZE_BELT);
         (usable && !def.has_flag(def_flags::NOT_STRAIGHT_TO_BELT)).then_some(BELT)
     }
+}
+
+/// port: Item.GetItemVolume
+#[crate::probe::hit]
+fn item_volume(defs: &ItemDefinitions, item: &Item) -> i32 {
+    let Some(def) = defs.get(item.itemid) else {
+        return 0;
+    };
+    let filled = def.has_flag(def_flags::BACKPACK) && item.contents.as_ref().is_some_and(|c| !c.items.is_empty());
+    filled.then(|| def.wear.as_ref()?.backpack_filled_volume).flatten().unwrap_or(def.volume)
 }

@@ -123,7 +123,7 @@ const DEEP_SEA_OPEN: i32 = 5;
 #[crate::probe::hit]
 /// port: DeepSeaManager.DoOpenNotification — at `PortalEntranceTransform.position`.
 fn do_open_notification(world: &mut World) {
-    let Some(at) = world.get_resource::<crate::deep_sea_portals::PortalEntrance>().map(|p| p.0) else { return };
+    let Some(at) = world.get_resource::<crate::deep_sea_portals::PortalStatics>().and_then(|p| p.entrance_at) else { return };
     crate::events::schedule::send_world_notification(world, DEEP_SEA_OPEN, at);
 }
 

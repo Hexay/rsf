@@ -183,7 +183,8 @@ if [ -z "${AB_HELD:-}" ]; then
     tools/ab-covsel.sh "$AB_OUT/covsel.txt" "$a" "$b" "$@" && export AB_COVSEL_FILE=$AB_OUT/covsel.txt
   fi
   # a full A/B splits across the local and the remote gate slot (tools/ab-shard.sh); its halves come back here
-  if [ -n "${AB_FULL_REC:-}" ] && [ "${AB_SHARD:-1}" != 0 ] && [ "${GATE_REMOTE:-1}" != 0 ] && [ -z "${AB_TRIAL_TRUTH:-}${LOCK_PRIO:-}" ]; then
+  # off by default until the rf-wallrt false pass (2026-12-08) is proven fixed on real runs: AB_SHARD=1 opts in
+  if [ -n "${AB_FULL_REC:-}" ] && [ "${AB_SHARD:-0}" = 1 ] && [ "${GATE_REMOTE:-1}" != 0 ] && [ -z "${AB_TRIAL_TRUTH:-}${LOCK_PRIO:-}" ]; then
     exec tools/ab-shard.sh "$a" "$b" "$@"
   fi
   # pinned while queued: out/bin's pruner deleted a waiting A/B's A (fix-subsorder, 2026-12-03)
@@ -212,7 +213,7 @@ unpin() { rm_out "$keep/bin" "$keep/tree" >/dev/null; }
 trap unpin EXIT
 # full_rec: the record the one-per-HEAD check above reads
 full_rec() { if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(date +%s) $keep" >"$AB_FULL_REC"; fi; }
-nall=$#
+nall=$# short=
 # queue-time covsel entries whose A key still matches: dropped here, `unreached` in the summary
 unreached=()
 [ -s "${AB_COVSEL_FILE:-}" ] && mapfile -t unreached < <(cd "$rt" && "$top/tools/ab-covsel.sh" --held "$AB_COVSEL_FILE" "$a" "$@")
@@ -231,7 +232,14 @@ if [ -n "${AB_REMOTE:-}" ] && [ $# -gt 0 ]; then
   rc=$?
   # 74: locked.sh reruns this same command on a local slot, so its pins (<out>/bin, tree) must stay (fix-clocks abbb2)
   [ $rc = 74 ] && trap - EXIT
-  [ $rc = 74 ] || { unreached_note | tee -a "$keep/report.txt"; full_rec; }
+  [ $rc = 74 ] && exit 74
+  # a run that never replayed came back rc 1 with no results (rf-wallrt, 2026-12-08): no verdict, no record
+  if [ $rc -gt 1 ] || [ "$(cat "$keep/summary.txt" 2>/dev/null | grep -c .)" != $# ]; then
+    echo "ab-bytes: FAILED on buildbox (rc $rc, $(cat "$keep/summary.txt" 2>/dev/null | grep -c .) results of $# entries): no verdict, no trailer" | tee -a "$keep/report.txt" >&2
+    exit 2
+  fi
+  unreached_note | tee -a "$keep/report.txt"
+  full_rec
   exit $rc
 fi
 log=$(mktemp -d)
@@ -258,6 +266,9 @@ run() {
   [ "$j" -gt "${LOCK_GATE_JMAX:-$j}" ] && j=$LOCK_GATE_JMAX
   (cd "$rt" && "$bin" regress run --fresh -j "$j" --keep 200 "$@") >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
+  local got
+  got=$(awk '$1 ~ /^(PASS|FAIL|MISSING|ERROR)$/' "$log/$side" | wc -l)
+  [ "$got" -ge $# ] || { echo "ab-bytes: $side's regress reported $got of $# entries"; short=1; }
   cp "$log/$side" "$keep/$side.regress.txt"
   # an ERROR line names its run's log, not a dir
   while read -r d; do
@@ -410,6 +421,12 @@ np=$(for side in a b; do awk -v s=$side '$1 ~ /^(FAIL|MISSING|ERROR)$/ { print s
 if [ -n "$np" ]; then
   n=$(wc -l <<<"$np")
   echo "ab-bytes: regress non-PASS $n: $(head -n 20 <<<"$np" | paste -sd, | sed 's/,/, /g')$([ "$n" -gt 20 ] && echo ", ...") (all: $keep/{a,b}.regress.txt)"
+fi
+if [ -n "$short" ] || [ "$(grep -c . "$keep/summary.txt")" != "$nall" ]; then
+  echo "ab-bytes: FAILED ($(grep -c . "$keep/summary.txt") results of $nall entries$([ -n "$short" ] && echo ", a side's regress output short"; true)): no verdict, no trailer; kept in $keep"
+  exec >&-
+  wait "$teepid" 2>/dev/null
+  exit 2
 fi
 echo "ab-bytes: $(grep -c '^DIFF' "$keep/summary.txt") DIFF, $(grep -c '^ERROR' "$keep/summary.txt") ERROR of $nall entries; kept in $keep"
 echo "ab-bytes: trailer (tools/wave-declared.sh): AB-Entries: $nall selected, $(grep -c '^DIFF' "$keep/summary.txt") changed: $(awk '$1 == "DIFF" { print $2 }' "$keep/summary.txt" | paste -sd,)"

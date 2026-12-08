@@ -1,4 +1,4 @@
-//! The monuments' `TriggerRadiation` volumes placed in this world (truth radiation.json ×
+//! The monuments' `TriggerRadiation` volumes placed in this world (truth radiation.<size>.<seed>.json ×
 //! the map's prefab records) and `BaseEntity.radiationLevel` over them. A trigger's contents
 //! are not tracked: outside its collider the dose formula is 0 already.
 
@@ -54,12 +54,14 @@ fn scale(a: PVec3, b: PVec3) -> PVec3 {
     v3(a.x * b.x, a.y * b.y, a.z * b.z)
 }
 
-/// Reads `<rsf.truth>/radiation.json` (optional: without it no monument irradiates) and
+/// Reads the world's `<rsf.truth>/radiation.<size>.<seed>.json` (`per_world::require`) and
 /// [`install`]s its volumes.
 pub fn load(world: &mut World) {
-    let path = world.resource::<crate::config::ServerConfig>().truth.join("radiation.json");
+    let Some(path) = crate::truth::per_world::require(world, "radiation") else {
+        return tracing::warn!("radiation: no truth dump — no radiation zones");
+    };
     let Ok(text) = std::fs::read_to_string(&path) else {
-        return tracing::warn!("radiation: {} missing — no radiation zones", path.display());
+        return tracing::warn!("radiation: {} unreadable — no radiation zones", path.display());
     };
     match serde_json::from_str(&text) {
         Ok(v) => {
