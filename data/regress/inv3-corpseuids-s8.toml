@@ -23,9 +23,9 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 32
+max_differ = 30
 max_unmapped = 4
-max_kicked = 1
+max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 129
 absent = [
@@ -131,6 +131,11 @@ absent = [
     "rpc rpc_reqdorestrainedpush extra destroy stag @ player: -",
     "rpc rpc_pickupstart extra update @ calf: RPC_PickupStart: MaxDistance(#)",
     "rpc sv_requestfile extra update @ calf: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_openloot missing destroy @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -140,8 +145,6 @@ causes = [
     "ConsoleCommand extra spawn bandage.entity @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -151,12 +154,11 @@ causes = [
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "ConsoleCommand missing spawn bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc notifydebugcameraended missing spawn spear_wooden.entity @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectileupdate extra destroy player @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
-    "rpc rpc_openloot missing destroy @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
+    "rpc rpc_openloot extra destroy player @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
     "rpc rpc_reqremovecuffs missing spawn pistol_revolver.entity @ -: -",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

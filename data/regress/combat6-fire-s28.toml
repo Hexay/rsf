@@ -23,9 +23,9 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 80
+max_differ = 78
 max_unmapped = 3
-max_kicked = 1
+max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 397
 absent = [
@@ -243,6 +243,7 @@ absent = [
     "ConsoleCommand extra destroy stag @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc requestanimalstats extra update @ calf: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: CallsPerSecond(#)",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy @ -: MoveItem: no container #",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -291,7 +292,6 @@ causes = [
     "rpc issuepetcommand missing console chat.add @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
-    "rpc moveitem missing destroy @ -: MoveItem: no container #",
     "rpc moveitem missing destroy player @ -: -",
     "rpc moveitem missing rpc submarineupdate @ -: -",
     "rpc moveitem missing spawn player @ -: -",

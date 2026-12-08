@@ -54,18 +54,45 @@
 - Vanilla's RHIB tumbles ~4.8 s after spawn (rises 1.2 m, yaws 50°); ours settles in ~0.6 s, 0.87 m off in x.
   Not its children: fix-boatkids adds them (direct children's library colliders), but only the drybox
   has one (fuel storage none; the seats' MeshColliders aren't in the library), rest 0.930→0.931 m.
-  Likely cause: it spawned on the bots (ours: several forced to (642, 8.1, -588), inside its hull);
-  vanilla's player capsules push it, our PhysX scene has no player actors. Needs players as kinematic
-  actors (BasePlayer's capsule, layer 17): queued (main) after the ragdoll port, before waterball/flare;
-  physx only, capsule pose from our player transform each step, vanilla's matrix; tell fix-car-sim first.
-- Queue (main): boat child colliders → BasePlayer.Ragdoll / player_temp_ragdoll (RidableHorse.RagdollAllRiders:
-  temp ragdoll, EnsureDismounted, AttemptMount, Ragdolling flag, SendNetworkUpdateImmediate; 6 entries:
-  ids3-spoil, mount-dpvshallow, parent-balloon, social2-demolish-s30, vehicles4-helispawn-s27,
-  worlditem-spoil; other callers Bike, Catapult, SwingSeat, ItemModProjectileRagdoll,
-  PhysicsTumblingEntity; mount/flags/snapshot first with pinned poses, BaseRagdoll sim under physx;
-  research/snapqueue-handover.md 4b) → flare.
-- Thrown waterball (thrown-rhib-s2 32018): vanilla sends 54 EntityPosition, ours none (sendcount-known
-  row, owner thrown). Next after the child colliders.
+  Not the bots under it: layers.json collides[17] (Player (Server)) is only layers 3, 6, 7 and Trigger,
+  so vanilla's player capsules (kinematic awake, static asleep) touch no body. Open: TriggerPlayerForce/
+  vehicle_pushes, the seat MeshColliders.
+- Players as PhysX actors: deferred, not dropped (main). They have no contacts, but each player and sleeper capsule
+  takes a RigidSim ID from the shared LIFO pool and shifts later pair order, so unforced rid matching needs them.
+  When that's the blocker: first check a capture with recorded rids that player actors take IDs in vanilla
+  (if they don't, drop it with that evidence), then rebuild players.rs (draft: a capsule per player via
+  colliders::player_capsule, kinematic awake / static asleep, net id order, synced after sync_entities).
+  fix-car-sim's notes if actors return: Reserved7 cars join asleep (cars.rs saved_asleep); wheel raycasts
+  use s.collides[wheel layer]; follow_transforms wakes a car whose Transform changes.
+- Queue (main): flare.
+
+## Done (push 5, fix-waterball): waterball flight sends (liquid/throw.rs)
+- WaterBall is `syncPosition`: spawn starts its position tick (`start_synced`); `throw::fly` moves it each
+  fixed step along the swept path (`Landing` now carries pose, velocity, flying), stopping at the hit point.
+- thrown-rhib-s2 32018: ours 10 EntityPosition per connection (60 over 6) vs vanilla's 54 total; the
+  sendcount-known row is deleted. Full default A/B (A=5cf938740, out/thrown/wbab1): 263 entries, 8 changed
+  (all have waterballs), differ counts unchanged on all 8; det-twice 0 of 8 (out/thrown/wbdet). After merging
+  e7940aa23: A/B on waves 25-27's changed entries + those 8 (64; out/thrown/wbab2, wbab3 re-ran 6 gather8
+  timeouts from memory thrash): the same 8 changed.
+- Open: ours destroys ~0.06 s after vanilla (landing on the step after the swept hit?); no drag or
+  collider radius in the sweep (point).
+
+## Done (push 4, fix-ragdoll): temp ragdolls (vehicle/ragdoll.rs, tools/replay ragdoll_tracks.rs)
+- `entid kill <horse>` → RidableHorse.AdminKill → RagdollAllRiders → BasePlayer.Ragdoll: player_temp_ragdoll
+  (TempRagdoll in its spawn bundle: parent, mountPose from the old seat, the 10 s stop), EnsureDismounted,
+  mount, Ragdolling, immediate update; OnPlayerDismounted/StopRagdolling kill; BaseRagdoll refuses
+  RPC_WantsDismount. Replay: its vehicle_tracks track (now tracked) adds `joints` (RPCSyncJoints resent at
+  vanilla's times; snapshot joints for Save), `ends` (its EntityDestroy = StopRagdolling), `spawn_rot`
+  (with `spawn`: the root-bone pose RemoveRootBoneOffset gives).
+- The 6 entries all improved: mount-dpvshallow 30→22 differ, worlditem-spoil 25→19, ids3-spoil 39→31,
+  parent-balloon 35→28, social2-demolish-s30 30→27, vehicles4-helispawn-s27 53→44.
+
+## Open (ragdoll)
+- Not ported: the Ragdoll sim (simOnServer; physx later), the other Ragdoll callers (Bike, Catapult's
+  passenger, SwingSeat, ItemModProjectileRagdoll, PhysicsTumblingEntity, ConVar.Player.ragdoll*),
+  RidableHorse's own triggers (air time, slide, OnDied), dieOnImpact/flail/fall damage, AdjustForClipping.
+- The rider sits at the prefab's static pelvis anchor, not the pinned joints' pelvis.
+- Unpinned the joints are empty and the ragdoll stays at the player's feet (no root-bone offset).
 - Buoyancy: boats in water, loaded boats and RHIB.Server_Release stay kinematic actors.
 - Unity's centerOfMass setter taken as rsf-physx compute_mass 2 (inertia from the implicit fit).
 - Vehicle tracks claim within 1 m of spawn; vanilla's first recorded RHIB pose is 1.37 m from the spawn

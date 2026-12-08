@@ -26,10 +26,10 @@ console = false
 "window.sav" = "f6cf49c7d13b9adaefb1f33d9c320e073c530d89ce9770f4ec5c35a711b00ad8"
 
 [expect]
-max_differ = 2
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 81
-absent = []
-causes = ["ConsoleCommand missing destroy @ -: -"]
+absent = ["ConsoleCommand missing destroy @ -: -"]
+causes = []

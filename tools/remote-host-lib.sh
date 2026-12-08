@@ -28,6 +28,35 @@ orphan_watch() {
   done
 }
 
+# Buildbox share: our use stays under BB_CAP_GB (20, user-approved 2026-12-08); a remote build reserves BB_BUILD_GB,
+# a remote gate replay job BB_JOB_MB (research/speed/remote-gate.md § Sharing).
+# gate_room <MemAvailable MB> <remote build running 0|1> <its RSS MB>: prints the gate's -j (at most AB_J, default 4)
+# or a refusal reason (return 1). MemAvailable less the build's unspent reserve must keep RGATE_MEM_MIN_GB.
+gate_room() {
+  local cap=$((${BB_CAP_GB:-20} * 1024)) res=$((${BB_BUILD_GB:-16} * 1024)) mem=$1 j
+  if [ "$2" = 1 ]; then
+    cap=$((cap - res))
+    [ "$3" -lt "$res" ] && mem=$((mem - res + $3))
+  fi
+  j=$((cap / ${BB_JOB_MB:-1700}))
+  [ "$j" -gt "${AB_J:-4}" ] && j=${AB_J:-4}
+  [ "$j" -ge 1 ] || { echo "no room under ${BB_CAP_GB:-20} GB beside a remote build"; return 1; }
+  [ "$mem" -ge $((${RGATE_MEM_MIN_GB:-10} * 1024)) ] || { echo "MemAvailable $(($1 / 1024)) GB ($((mem / 1024)) less the build's reserve)"; return 1; }
+  echo "$j"
+}
+
+mem_avail_mb() { awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo; }
+
+# jobs_rss_mb <jobs dir>: RSS of the live jobs' sessions (each job's <id>.cpid leads one)
+jobs_rss_mb() {
+  local f p t=0
+  for f in "$1"/*.cpid; do
+    [ -s "$f" ] && p=$(cat "$f") && kill -0 "$p" 2>/dev/null || continue
+    t=$((t + $(ps -o rss= --sid "$p" | awk '{ s += $1 } END { print int(s / 1024) }')))
+  done
+  echo "$t"
+}
+
 # attach_wait <job files prefix> [new]: streams <prefix>.log until the job ends or this ssh's stdin hits EOF (the
 # client is gone), holding a shared flock on <prefix>.attach meanwhile; exits with the job's rc, 74 if it has none.
 attach_wait() {

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 91
+max_differ = 83
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
@@ -362,6 +362,13 @@ absent = [
     "rpc server_requestdata missing destroy electrical.branch.deployed @ electrical.branch.deployed: -",
     'rpc doplace missing rpc clientongamestarted @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "rpc doimmediatedemolish missing destroy @ rfbroadcaster: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_openfuel extra spawn metalshield.entity @ smallengine.deployed: DoDemolish rejected: CanDemolish",
+    "rpc rpc_openloot extra destroy metalshield.entity @ fuel_storage: -",
+    "rpc server_requestdata extra destroy metalshield.entity @ cctv_deployed: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+    "rpc sv_requestfile extra spawn metalshield.entity @ cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_clearmapmarkers missing destroy @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -400,7 +407,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ pedaltrike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ modular_car_fuel_storage: RPC # rejected: MaxDistance(#)",
-    "rpc doimmediatedemolish missing destroy @ rfbroadcaster: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ electrical.branch.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ torchholder.deployed: -",
     "rpc doplace missing destroy creosote_bush_d @ building_planner.entity: -",
@@ -415,8 +421,6 @@ causes = [
     "rpc rpc_assist missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: player hurt: # type # health # [player #]",
     "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "rpc rpc_openfuel extra spawn metalshield.entity @ smallengine.deployed: DoDemolish rejected: CanDemolish",
-    "rpc rpc_openloot extra destroy metalshield.entity @ fuel_storage: -",
     "rpc rpc_openloot extra rpc updateditemcontainer @ goldframe.xxl: -",
     "rpc rpc_pickupstart missing destroy dpvfuelstorage @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
@@ -427,15 +431,12 @@ causes = [
     "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_takelock missing rpc signalfromserverex @ lock.code: PlayerAttack: IsActiveItem failed",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ piano.deployed: -",
-    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ cannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_adminupdateidentifier missing rpc client_remotecancelledgesture @ ptz_cctv_deployed: StaticInstrument.Server_StopNote: FromMounted",
-    "rpc server_clearmapmarkers missing destroy @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc server_getclanmetadata extra rpc updateditemcontainer @ clan_manager: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc server_requestdata extra destroy metalshield.entity @ cctv_deployed: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: -",
@@ -443,7 +444,6 @@ causes = [
     "rpc serverfractionalreloadinsert missing effect electric-spotlight-reorient @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc servertoggleplay missing destroy hatchet.entity @ boomboxportable.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc sv_requestfile extra spawn metalshield.entity @ cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health # [player #]",
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",

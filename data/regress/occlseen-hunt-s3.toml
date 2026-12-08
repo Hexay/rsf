@@ -29,30 +29,32 @@ console = false
 "window.sav" = "c7a0814115a7c8daf9160195dbe3a16495226f5546e79320655ae1fff0ce3d9d"
 
 [expect]
-max_differ = 28
+max_differ = 20
 max_unmapped = 5
-max_kicked = 2
+max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 65
-absent = []
+absent = [
+    "EAC extra spawn reinforcedwoodshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc dodemolish missing destroy @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
+    "rpc itemcmd missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc unlockwithcode missing destroy reinforcedwoodshield.entity @ lock.code: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    'ConsoleCommand missing destroy @ -: RPC_ChangeCode refused (locked true, code "#", guest false, has code true)',
+    "rpc broadcastsignalfromclient missing destroy @ -: -",
+]
 causes = [
     "ConsoleCommand extra destroy player @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
-    'ConsoleCommand missing destroy @ -: RPC_ChangeCode refused (locked true, code "#", guest false, has code true)',
     "ConsoleCommand missing rpc addui @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: RPC #: IsActiveItem failed",
-    "EAC extra spawn reinforcedwoodshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "EAC missing destroy @ -: RPC #: IsActiveItem failed",
     "rpc broadcastsignalfromclient extra console chat.add @ torch.entity: -",
-    "rpc broadcastsignalfromclient missing destroy @ -: -",
-    "rpc dodemolish missing destroy @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
-    "rpc itemcmd missing destroy @ -: player hurt: # type # health # [player #]",
     "rpc moveitem extra destroy player @ -: MoveItem: no container #",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
@@ -61,5 +63,4 @@ causes = [
     "rpc serverfractionalreloadinsert extra destroy player @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc setshellfuselength missing update @ mortarpattern: -",
-    "rpc unlockwithcode missing destroy reinforcedwoodshield.entity @ lock.code: player hurt: # type # health # [player #]",
 ]

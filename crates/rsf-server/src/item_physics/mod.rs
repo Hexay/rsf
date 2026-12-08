@@ -192,6 +192,7 @@ fn step_fixed(world: &mut World) {
             physx::interp::after_step(world);
         }
         simulate(world, done);
+        crate::liquid::throw::fly(world);
         steps += 1;
     }
     if steps == MAX_STEPS {

@@ -24,9 +24,9 @@ console = false
 "window.sav" = "da23652dad6c524579a4ed93aa98c6fc29466102fa8462c90ce2115775b0c804"
 
 [expect]
-max_differ = 19
+max_differ = 18
 max_unmapped = 1
-max_kicked = 2
+max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 137
 absent = [
@@ -83,6 +83,7 @@ absent = [
     "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc clentitythrow extra rpc updateditemcontainer @ rock.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
     "rpc useother extra rpc updateditemcontainer @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+    "rpc clearplayer missing destroy @ wantedposter.wantedposter2: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -96,7 +97,6 @@ causes = [
     "VoiceData missing effect confetticannon blast @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc broadcastsignalfromclient extra update @ bandage.entity: -",
-    "rpc clearplayer missing destroy @ wantedposter.wantedposter2: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc rpc_wantsmount missing effect confetticannon blast @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #))  part None at None, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",

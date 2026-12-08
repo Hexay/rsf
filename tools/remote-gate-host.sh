@@ -4,8 +4,8 @@
 # ~/rsf-gate: tree/ (the requester's data/ and these tools, out/ bakes, pins and ab-cache; a git repo only because
 # ab-bytes.sh asks git for its top), bin/<sha>/replay, native/ (vanilla's libRustNative.so, never anywhere else),
 # ab/<id>/ (the A/B's --out), jobs/<id>.* (as tools/remote-build-host.sh's, orphans and bench locks alike).
-# One job at a time, and never beside a remote build: it shares ~/rsf-build/slot1.lock, so our use stays under
-# the 16 GB agreed for buildbox. Exit 74 = unusable; probe prints the reason.
+# One job at a time. Alone it also holds the build slot (~/rsf-build/slot1.lock) and runs at AB_J; beside a remote
+# build, at the -j left under the 20 GB cap (remote-host-lib.sh gate_room). Exit 74 = unusable; probe prints the reason.
 set -uo pipefail
 self=$(realpath "$0")
 G=$HOME/rsf-gate
@@ -13,28 +13,34 @@ J=$G/jobs
 declare -F benched >/dev/null || . "${self%/*}/remote-host-lib.sh"
 slot=$HOME/rsf-build/slot1.lock
 busy() { [ -e "$1" ] && ! flock -n "$1" true; }
+# room <remote build running 0|1>: gate_room on this host's numbers
+room() { gate_room "$(mem_avail_mb)" "$1" "$([ "$1" = 1 ] && jobs_rss_mb "$HOME/rsf-build/jobs" || echo 0)"; }
 mode=${1:-}
 shift
 case $mode in
 probe)
   benched && { echo "bench lock held"; exit 74; }
-  busy "$slot" && { echo "remote build running"; exit 74; }
   busy "$G/gate.lock" && { echo "remote gate busy"; exit 74; }
+  b=0
+  busy "$slot" && b=1
   read -r l1 _ </proc/loadavg
-  awk -v l="$l1" -v m="${RGATE_LOAD_MAX:-10}" 'BEGIN { exit !(l < m) }' || { echo "load1 $l1"; exit 74; }
-  mem=$(awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo)
-  [ "$mem" -ge "${RGATE_MEM_MIN_GB:-10}" ] || { echo "MemAvailable ${mem} GB"; exit 74; }
+  # a remote build's own RBUILD_JOBS don't count against the load cap
+  awk -v l="$l1" -v o=$((b * ${RBUILD_JOBS:-4})) -v m="${RGATE_LOAD_MAX:-10}" 'BEGIN { exit !(l - o < m) }' || { echo "load1 $l1"; exit 74; }
+  why=$(room "$b") || { echo "$why"; exit 74; }
   ;;
 start)
   id=$1 a=$2 b=$3
   shift 3
   mkdir -p "$J" "$G/ab" && cd "$G/tree" || exit 74
   [ -d .git ] || git init -q || exit 74
-  # both locks are inherited by the job and held for its whole run
+  # the job inherits both locks and holds them for its whole run; the slot only when no remote build has it
   exec 8>"$G/gate.lock" 9>"$slot"
   flock -n 8 || { echo "remote gate busy" >&2; exit 74; }
-  flock -n 9 || { echo "remote build running" >&2; exit 74; }
+  b=0
+  flock -n 9 || { b=1; exec 9>&-; }
   benched && { echo "bench lock held" >&2; exit 74; }
+  j=$(room "$b") || { echo "$j" >&2; exit 74; }
+  export AB_J=$j RGATE_BESIDE=$b
   find "$J" "$G/ab" -mindepth 1 -maxdepth 1 -mtime +1 -exec rm -rf {} +
   find "$G/bin" -mindepth 1 -maxdepth 1 -atime +2 -exec rm -rf {} +
   # a cancelled job's run dirs (ab-bytes.sh deletes its own on the way out)
@@ -46,6 +52,7 @@ start)
 job)
   id=$1
   shift
+  echo "remote-gate-host: -j $AB_J$([ "$RGATE_BESIDE" = 1 ] && echo ", beside a remote build")"
   # AB_* from the client's start line (remote-gate.sh); the key-relevant RSF_* stay as the requester's keys say
   setsid env AB_HELD=1 AB_OUT="$G/ab/$id" RSF_GATE_HELD=1 RSF_RUSTNATIVE="$G/native/libRustNative.so" \
     nice -n 10 tools/ab-bytes.sh "$@" 8>&- 9>&- &
