@@ -520,9 +520,14 @@ check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered 
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 # thin: 2 slots (rsf_server thin rustcs, tools/rustc-wrap.sh); a third waits, and thin under heavy is refused
 th() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh thin "$@"); }
-th sleep 3 & th sleep 3 & sleep 0.5
+# holders keep their slot until released and checks start once they hold: no fixed sleep outlasts a loaded box
+hold="until [ -e '$m/hold.release' ]; do sleep 0.05; done"
+holding() { local i; for i in $(seq 1200); do [ "$(ls "$m"/out/.$1*.lock.*.got 2>/dev/null | wc -l)" -ge "$2" ] && return 0; sleep 0.05; done; return 1; }
+release() { touch "$m/hold.release"; wait; rm -f "$m/hold.release"; }
+th sh -c "$hold" & th sh -c "$hold" &
+check "locked.sh thin: 2 holders hold" 0 holding thin 2
 check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
-wait
+release
 check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
 # HEAVY_SLOTS=3: heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
 export HEAVY_SLOTS=3
@@ -531,12 +536,17 @@ tw() { (cd "$m" && RSF_RUSTC_SLOT=thin LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh
 hv() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh heavy "$@"); }
 check "rustc-wrap thin: heavy 3 is held while it runs" 1 tw 'flock -n out/.heavy3.lock true'
 check "rustc-wrap thin: its rustc runs in heavy 1 or 2" 0 tw 'flock -n out/.heavy.lock true && flock -n out/.heavy2.lock true && exit 1; exit 0'
-tw 'sleep 3' & hv sleep 3 & sleep 0.5
+# the thin rustc first, so heavy 3 is its shared hold before the holder picks a slot
+tw "$hold" &
+check "locked.sh heavy: a thin rustc holds heavy 1 or 2" 0 holding heavy 1
+hv sh -c "$hold" &
+check "locked.sh heavy: a thin rustc + 1 holder hold" 0 holding heavy 2
 check "locked.sh heavy: a thin rustc + 1 holder: a third waits (124)" 124 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
-wait
-hv sleep 3 & hv sleep 3 & sleep 0.5
-check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
-wait
+release
+hv sh -c "$hold" & hv sh -c "$hold" &
+check "locked.sh heavy: 2 holders hold" 0 holding heavy 2
+check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 60 bash -c "$(declare -f hv); m=$m; hv true"
+release
 # default 2 slots: an rsf_server check takes one like a codegen rustc, never a thin slot
 unset HEAVY_SLOTS
 ck() { (cd "$m" && RSF_RUSTC_SLOT=held LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server --emit=dep-info,metadata); }
