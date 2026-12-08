@@ -1,5 +1,5 @@
 //! `rsf.ai.trace <file>`: one jsonl line per brain state change and per moving brain every 0.5 s,
-//! `{t, uid, state, pos, rot, dest, speed}` (`t` on the pins' clock once a window opened; before,
+//! `{t, uid, state, pos, rot, dest, speed}`, plus `via` (the transition taken) on a state change (`t` on the pins' clock once a window opened; before,
 //! sim seconds and `pre`). `replay aicmp` compares it with vanilla's pinned tracks (docs/server/AI.md § Trace).
 
 use std::collections::HashMap;
@@ -37,6 +37,7 @@ pub(super) fn record(world: &mut World, e: Entity) {
     let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let Some(brain) = world.get::<Brain>(e) else { return };
     let state = brain.fsm.current_name().unwrap_or("-").to_string();
+    let via = brain.fsm.taken();
     let Some(parts) = brain.parts.as_ref().map(|p| &p.0) else { return };
     let Some(a) = parts.agent.as_ref() else { return };
     let (pos, rot, speed, dest) = (a.position, a.rotation, a.speed, a.following.then(|| a.destination()));
@@ -52,9 +53,13 @@ pub(super) fn record(world: &mut World, e: Entity) {
     tr.last.insert(uid, (state.clone(), t));
     let dest = dest.map_or("null".to_string(), |d| format!("[{},{},{}]", d[0], d[1], d[2]));
     let pre = if start.is_none() { r#""pre":true,"# } else { "" };
+    let via = match via.filter(|_| changed) {
+        Some(v) => format!(r#","via":"{v}""#),
+        None => String::new(),
+    };
     _ = writeln!(
         tr.out,
-        r#"{{"t":{t:.4},{pre}"uid":{uid},"state":"{state}","pos":[{},{},{}],"rot":[{},{},{},{}],"dest":{dest},"speed":{speed},{flags}}}"#,
+        r#"{{"t":{t:.4},{pre}"uid":{uid},"state":"{state}","pos":[{},{},{}],"rot":[{},{},{},{}],"dest":{dest},"speed":{speed},{flags}{via}}}"#,
         pos[0], pos[1], pos[2], rot[0], rot[1], rot[2], rot[3]
     );
 }
