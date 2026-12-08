@@ -129,7 +129,7 @@ impl Navigator {
             h.agent_set_destination(pos)
         };
         if ok && self.speed_based_avoidance_priority {
-            let p = h.range_int(0, 21) + (fraction * 80.0).floor() as i32;
+            let p = h.range_int(0, 21) + rsf_unity::mathf::floor_to_int(fraction * 80.0);
             h.set_avoidance_priority(p);
         }
         ok
