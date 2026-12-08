@@ -2,8 +2,10 @@
 # Byte moves a merge wave's branches didn't declare (docs/net/replay/MERGING.md § Declared entries).
 # usage: tools/wave-declared.sh <bytes.txt> <base> <installs.tsv|-> <branch>=<ref>…   (run in the merged checkout)
 # A branch declares the entries of its `AB-Entries: <n> selected, <m> changed: e1,e2` and `Regress-Accept: <e>:`
-# trailers (base..ref); `AB-Skip` alone declares none; no AB trailer at all, or a truth install, declares every
-# entry (a full A/B's push, before the trailer). Prints `declared <branch> <ALL|n>` per branch, then
+# trailers (base..ref); an `Oracle-Proof` branch without AB-Entries declares what its `porttags select` picks;
+# `AB-Skip` alone declares none; no AB trailer at all, or a truth install, declares every
+# entry (a full A/B's push, before the trailer). Prints `declared <branch> <ALL|n>` per branch (and for an
+# Oracle-Proof branch `oracle-moved <branch> <changed entries it declares|->`), then
 # `undeclared <entry> <suspect>…` per changed entry outside every declared set: the branches whose
 # `porttags select base..ref` picks it (or says ALL); `-` when none does. Exit 1 if any entry is undeclared.
 set -uo pipefail
@@ -12,7 +14,7 @@ bytes=$1 base=$2 man=$3
 shift 3
 pt=${PORTTAGS:-$(tools/porttags-build.sh)} || exit 2
 changed=$(awk '/^changed /{ sub(":", "", $2); print $2 }' "$bytes" | sort -u)
-declare -A decl pick
+declare -A decl pick oracle
 all_decl=0
 for br in "$@"; do
   b=${br%%=*} ref=${br#*=}
@@ -22,6 +24,12 @@ for br in "$@"; do
   elif grep -qE '^AB-Entries:' <<<"$msgs"; then
     decl[$b]=$({ sed -nE 's/^AB-Entries:.*changed:[[:space:]]*(.*)$/\1/p' <<<"$msgs" | tr ', ' '\n\n'
                  sed -nE 's/^Regress-Accept:[[:space:]]*([^:[:space:]]+):.*/\1/p' <<<"$msgs"; } | grep . | sort -u)
+  elif grep -qE '^Oracle-Proof:' <<<"$msgs"; then
+    # prepush held its diff to the proven fns' bodies: what its select picks is what it may move
+    decl[$b]=$({ "$pt" select --base "$base" --head "$ref" 2>/dev/null || echo ALL
+                 sed -nE 's/^Regress-Accept:[[:space:]]*([^:[:space:]]+):.*/\1/p' <<<"$msgs"; } | grep . | sort -u)
+    grep -qx ALL <<<"${decl[$b]}" && decl[$b]=ALL
+    oracle[$b]=1
   elif grep -qE '^AB-Skip:' <<<"$msgs"; then
     decl[$b]=$(sed -nE 's/^Regress-Accept:[[:space:]]*([^:[:space:]]+):.*/\1/p' <<<"$msgs" | sort -u)
   else
@@ -30,6 +38,10 @@ for br in "$@"; do
   [ "${decl[$b]}" = ALL ] && all_decl=1
   n=$([ "${decl[$b]}" = ALL ] && echo ALL || grep -c . <<<"${decl[$b]}")
   echo "declared $b $n"
+  if [ -n "${oracle[$b]:-}" ]; then
+    moved=$(if [ "${decl[$b]}" = ALL ]; then grep . <<<"$changed"; else comm -12 <(grep . <<<"$changed") <(echo "${decl[$b]}"); fi | paste -sd' ')
+    echo "oracle-moved $b ${moved:--}"
+  fi
 done
 [ $all_decl = 1 ] && exit 0
 und=$(comm -23 <(grep . <<<"$changed") <(for b in "${!decl[@]}"; do echo "${decl[$b]}"; done | grep . | sort -u))
