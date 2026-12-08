@@ -39,7 +39,7 @@ wt=$(basename "$top")
 sub=$1
 shift
 case $sub in build | test | check | clippy | doc) ;; *) unavailable "cargo $sub stays local" ;; esac
-args=() targs=() copy=1 no_run= nff= run_here= filter=()
+args=() targs=() copy=1 no_run= nff= run_here= filter=() manifest=$top/Cargo.toml
 # cargo flags taking a separate value: that value is no TESTNAME
 valued=" -p --package --exclude --test --bench --bin --example -F --features --target --target-dir --profile --manifest-path --message-format --color --config -Z "
 while [ $# -gt 0 ]; do
@@ -50,6 +50,7 @@ while [ $# -gt 0 ]; do
     --no-fail-fast) nff=1 ;;
     --) targs=("${@:2}"); break ;;
   esac
+  [ "$1" = --manifest-path ] && manifest=$(realpath -m "${2:-}")
   case $valued in *" $1 "*) args+=("$1" "${2:-}"); shift 2; continue ;; esac
   [ "$sub" = test ] && [[ $1 != -* ]] && [ ${#filter[@]} = 0 ] && filter=("$1")
   args+=("$1")
@@ -65,7 +66,10 @@ if [ "$sub/$no_run" = test/ ]; then
 elif [ ${#targs[@]} -gt 0 ]; then
   args+=(-- "${targs[@]}")
 fi
-meta=$(cargo metadata -q --format-version 1 --no-deps --manifest-path "$top/Cargo.toml") || exit 2
+# a crate excluded from the root workspace (rsf-physx) builds into its own target dir, here and there
+meta=$(cargo metadata -q --format-version 1 --no-deps --manifest-path "$manifest") || exit 2
+wsrel=$(python3 -I -c 'import json,sys; print(json.load(sys.stdin)["workspace_root"])' <<<"$meta")
+wsrel=${wsrel#"$top"}
 tdir=$(python3 -I -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])' <<<"$meta")
 bdir=$(python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])' <<<"$meta")
 dirty=$([ -n "$(git -C "$top" status --porcelain --untracked-files=no)" ] && echo true || echo false)
@@ -108,13 +112,16 @@ t2=$(date +%s.%N)
 n=0
 : >"$list.down"
 if [ $rc = 0 ] && [ $copy = 1 ]; then
-  rs "$host:rsf-build/jobs/$id.exe" "$list.exe" && rs "$host:rsf-build/jobs/$id.steam" "$list.steam" || exit 1
+  rs "$host:rsf-build/jobs/$id.exe" "$list.exe" && rs "$host:rsf-build/jobs/$id.steam" "$list.steam" ||
+    { log "fetching the executable list failed"; exit 1; }
+  # an absolute path is one outside the target dir we fetch from (fix-thrown's rsf-physx build, 2026-12-08)
+  grep -q '^/' "$list.exe" && { log "built outside $dir$wsrel/target, not fetched: $(grep '^/' "$list.exe" | head -n 3 | paste -sd' ')"; exit 1; }
   grep '/deps/' "$list.exe" >"$list.deps"
   grep -v '/deps/' "$list.exe" >"$list.bins"
-  src=$host:$dir/target/
+  src=$host:$dir$wsrel/target/
   mkdir -p "$tdir" "$bdir"
   rs -aW --files-from="$list.bins" --stats "$src" "$tdir/" >"$list.down" &&
-    rs -aW --files-from="$list.deps" --stats "$src" "$bdir/" >>"$list.down" || exit 1
+    rs -aW --files-from="$list.deps" --stats "$src" "$bdir/" >>"$list.down" || { log "fetching the executables from $src failed"; exit 1; }
   # libsteam_api.so beside every copied executable (they load it from $ORIGIN)
   while read -r s; do
     p=${s%%/*}
