@@ -39,7 +39,7 @@ fn grad(h: usize, x: f32, y: f32) -> f32 {
 /// port: UnityEngine.Mathf.PerlinNoise
 pub fn perlin_noise(x: f32, y: f32) -> f32 {
     let (ax, ay) = (x.abs(), y.abs());
-    let (ix, iy) = (ax as i32, ay as i32);
+    let (ix, iy) = (crate::cast::f32_i32(ax), crate::cast::f32_i32(ay));
     let (fx, fy) = (ax - ix as f32, ay - iy as f32);
     let (xi, yi) = ((ix & 255) as usize, (iy & 255) as usize);
     let (u, v) = (fade(fx), fade(fy));

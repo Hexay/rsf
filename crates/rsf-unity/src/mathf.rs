@@ -1,5 +1,6 @@
 //! `UnityEngine.Mathf` scalar helpers, f32 throughout as Mono evaluates them.
 
+use crate::cast;
 use crate::wide::Wide;
 
 /// port: Mathf.Clamp01
@@ -7,25 +8,19 @@ pub fn clamp01(v: f32) -> f32 {
     v.clamp(0.0, 1.0)
 }
 
-/// port: Mathf.FloorToInt — `(int)Math.Floor(f)`: x64 Mono gives `int.MinValue` for NaN and
-/// anything out of `int` range (Rust's `as` saturates instead).
+/// port: Mathf.FloorToInt — `(int)Math.Floor(f)`; the cast is [`crate::cast`]'s.
 pub fn floor_to_int(f: f32) -> i32 {
-    mono_int(f64::from(f).floor())
+    cast::f64_i32(f64::from(f).floor())
 }
 
-/// port: Mathf.CeilToInt — `(int)Math.Ceiling(f)` ([`floor_to_int`]'s conversion).
+/// port: Mathf.CeilToInt — `(int)Math.Ceiling(f)`.
 pub fn ceil_to_int(f: f32) -> i32 {
-    mono_int(f64::from(f).ceil())
+    cast::f64_i32(f64::from(f).ceil())
 }
 
-/// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even ([`floor_to_int`]'s conversion).
+/// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even.
 pub fn round_to_int(f: f32) -> i32 {
-    mono_int(f64::from(f).round_ties_even())
-}
-
-/// x64 Mono's `(int)d`: `int.MinValue` for NaN and out of range.
-fn mono_int(d: f64) -> i32 {
-    if d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) { d as i32 } else { i32::MIN }
+    cast::f64_i32(f64::from(f).round_ties_even())
 }
 
 /// port: Mathf.Cos — `(float)Math.Cos(f)` (glibc `cos`).

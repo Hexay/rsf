@@ -8,6 +8,7 @@ mod api;
 mod cases;
 mod codec;
 mod collections;
+mod convs;
 mod statics;
 mod engine;
 mod icalls;
@@ -57,6 +58,9 @@ fn run() -> Result<bool, String> {
     if cmd == "vector" {
         let f = args.first().ok_or("vector FN [N]")?;
         return vcmd::show(&mono, &vectors_root(), f, n as usize);
+    }
+    if cmd == "convs" {
+        return convs::run(&mono, n.min(100_000), args.iter().any(|a| a == "-v"));
     }
     if cmd == "vfuzz" {
         return vfuzz::run(&mono, &vectors_root(), n, args);

@@ -1,0 +1,113 @@
+//! C#'s float→int casts (`conv.i1`…`conv.u8`) as x64 Mono JITs them, measured by `mono-oracle
+//! convs`. Rust's `as` saturates and maps NaN to 0; Mono instead uses SSE `cvttsd2si`, whose
+//! invalid result is the sign bit (`i32::MIN`/`i64::MIN`). Narrow targets truncate that 32-bit
+//! result; `conv.u4` truncates the 64-bit one; `conv.u8` goes through Mono's `mono_fconv_u8`.
+//! A float argument is widened to double first, which is exact, so the f32 forms only widen.
+
+/// `cvttsd2si` to 32 bits.
+fn cvtt32(d: f64) -> i32 {
+    let t = d.trunc();
+    if t >= -2_147_483_648.0 && t < 2_147_483_648.0 { t as i32 } else { i32::MIN }
+}
+
+/// `cvttsd2si` to 64 bits.
+fn cvtt64(d: f64) -> i64 {
+    let t = d.trunc();
+    if t >= -9_223_372_036_854_775_808.0 && t < 9_223_372_036_854_775_808.0 { t as i64 } else { i64::MIN }
+}
+
+/// `(int)d`
+pub fn f64_i32(d: f64) -> i32 {
+    cvtt32(d)
+}
+
+/// `(long)d`
+pub fn f64_i64(d: f64) -> i64 {
+    cvtt64(d)
+}
+
+/// `(sbyte)d`
+pub fn f64_i8(d: f64) -> i8 {
+    cvtt32(d) as i8
+}
+
+/// `(short)d`
+pub fn f64_i16(d: f64) -> i16 {
+    cvtt32(d) as i16
+}
+
+/// `(byte)d`
+pub fn f64_u8(d: f64) -> u8 {
+    cvtt32(d) as u8
+}
+
+/// `(ushort)d`
+pub fn f64_u16(d: f64) -> u16 {
+    cvtt32(d) as u16
+}
+
+/// `(uint)d`
+pub fn f64_u32(d: f64) -> u32 {
+    cvtt64(d) as u32
+}
+
+/// `(ulong)d`: below 2^63 a signed conversion, else offset by 2^63.
+pub fn f64_u64(d: f64) -> u64 {
+    const TWO63: f64 = 9_223_372_036_854_775_808.0;
+    if d < TWO63 { cvtt64(d) as u64 } else { (cvtt64(d - TWO63) as u64).wrapping_add(1 << 63) }
+}
+
+pub fn f32_i32(f: f32) -> i32 {
+    f64_i32(f64::from(f))
+}
+
+pub fn f32_i64(f: f32) -> i64 {
+    f64_i64(f64::from(f))
+}
+
+pub fn f32_i8(f: f32) -> i8 {
+    f64_i8(f64::from(f))
+}
+
+pub fn f32_i16(f: f32) -> i16 {
+    f64_i16(f64::from(f))
+}
+
+pub fn f32_u8(f: f32) -> u8 {
+    f64_u8(f64::from(f))
+}
+
+pub fn f32_u16(f: f32) -> u16 {
+    f64_u16(f64::from(f))
+}
+
+pub fn f32_u32(f: f32) -> u32 {
+    f64_u32(f64::from(f))
+}
+
+pub fn f32_u64(f: f32) -> u64 {
+    f64_u64(f64::from(f))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Spot values from `mono-oracle convs -v` (build 26139947's Mono).
+    #[test]
+    fn matches_mono() {
+        for f in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 4_294_967_296.0, 1e20] {
+            assert_eq!(f32_i32(f), i32::MIN);
+            assert_eq!(f32_u8(f), 0);
+            assert_eq!(f32_u32(f), 0);
+        }
+        assert_eq!(f32_i32(-1.5), -1);
+        assert_eq!(f32_u8(-1.5), 0xff);
+        assert_eq!(f32_u8(256.0), 0);
+        assert_eq!(f32_u32(-1.5), u32::MAX);
+        assert_eq!(f32_u64(f32::NEG_INFINITY), 1 << 63);
+        assert_eq!(f32_u64(-1.5), u64::MAX);
+        assert_eq!(f32_u64(4_294_967_296.0), 1 << 32);
+        assert_eq!(f32_u64(1e20), 0);
+    }
+}

@@ -10,8 +10,9 @@ test = false
 doctest = false
 
 # rsf-physics owns Quat/Vec3 and the managed/native ops these build on; it must never depend on this
-# crate. rsf-farm can't use it: rsf-physics → rsf-assets → rsf-farm.
+# crate. rsf-farm can't use it: rsf-physics → rsf-assets → rsf-farm. Both use rsf-cast directly.
 [dependencies]
+rsf-cast = { path = "../rsf-cast" }
 rsf-physics = { path = "../rsf-physics" }
 
 [dev-dependencies]
