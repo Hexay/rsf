@@ -36,7 +36,7 @@ fn gate(t: MessageType) -> Option<(u64, &'static str)> {
     })
 }
 
-/// port: Network.Connection.GetPacketsPerSecond against `t`'s limit — the kick reason when
+/// port: Network.Connection.GetPacketsPerSecond(Type) against `t`'s limit — the kick reason when
 /// `conn` is flooding `t`. Gotcha: vanilla's clock is `TimeEx.realtimeSinceStartup`, a stopwatch
 /// read at the packet; ours is the frame's realtime.
 #[crate::probe::hit]
@@ -48,7 +48,7 @@ pub fn flooding(world: &mut World, conn: ConnId, t: MessageType) -> Option<&'sta
     (rate.calculate(now) >= limit).then_some(reason)
 }
 
-/// port: Network.Connection.AddPacketsPerSecond
+/// port: Network.Connection.AddPacketsPerSecond(Type)
 #[crate::probe::hit]
 pub fn count(world: &mut World, conn: ConnId, t: MessageType) {
     if let Some(rate) = connection_mut(world, conn).as_mut().and_then(|c| c.packet_rates.get_mut(t as usize)) {
