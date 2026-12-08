@@ -27,14 +27,33 @@ bare() {
   done
 }
 
-# small_lane <cmd…>: true for the commands the small gate slot may run (small or med class): ab-bytes.sh, det-twice.sh (they cap their
-# -j at LOCK_GATE_JMAX there), `replay regress run|pin` and `task regress -- …` (lane2_cmd caps their -j)
+# small_lane <class> <cmd…>: true for the commands the small gate slot may run (small or med class): ab-bytes.sh, det-twice.sh
+# (they cap their -j at LOCK_GATE_JMAX there), `replay regress run|pin` and `task regress -- …` (lane2_cmd caps their -j),
+# and a `small 1` one-vanilla `botfarm --run` capture (its own cap: 2 replays, tools/botfarm/src/farm.rs REPLAY_SLOTS)
 small_lane() {
-  local c
+  local c cls=$1
+  shift
   bare "$@"
   case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh | */det-twice.sh | det-twice.sh) return 0 ;; esac
   case ${c[0]:-}/${c[1]:-}/${c[2]:-} in *replay/regress/run | *replay/regress/pin | task/regress/--) return 0 ;; esac
-  return 1
+  [ "$cls" = "small 1" ] && one_vanilla_run "${c[@]}"
+}
+
+# one_vanilla_run <cmd…>: a `botfarm --run` (or `task botfarm -- --run`) with at most one vanilla (--vanillas defaults to 1)
+one_vanilla_run() {
+  local i run= v=1
+  if [ "${1##*/}" = botfarm ]; then i=1
+  elif [ "${1:-}/${2:-}/${3:-}" = task/botfarm/-- ]; then i=3
+  else return 1; fi
+  local a=("${@:i+1}")
+  for ((i = 0; i < ${#a[@]}; i++)); do
+    case ${a[i]} in
+      --run) run=1 ;;
+      --vanillas) v=${a[i + 1]:-} ;;
+      --vanillas=*) v=${a[i]#*=} ;;
+    esac
+  done
+  [ -n "$run" ] && [ "$v" = 1 ]
 }
 
 # remote_lane <cmd…>: true for the commands the remote gate slot may run (ab-bytes.sh, through tools/remote-gate.sh;
