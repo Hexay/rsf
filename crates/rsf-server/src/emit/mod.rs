@@ -1,11 +1,11 @@
-//! `rsre emit` over the ECS (research/emit/CORE.md): the core vector sets' vanilla bodies, generated
-//! into out/emit/rsf-server-vectors (untracked until the user approves committing generated code) by
-//! `tools/emit-vectors.sh`, bound to the world in [`bind`].
+//! `rsre emit` over the ECS (research/emit/DESIGN.md § Committed, CORE.md): vanilla bodies in
+//! [`generated`](self::emitted) (`tools/emit-gen.sh`, never hand-edited), bound to the world in
+//! [`bind`]. Ported code calls an emitted body only through its tagged wrapper in [`live`].
 //! `cargo test -p rsf-server --features emit --test emit_vectors` compares them with the hand ports.
 
 #[allow(non_snake_case, non_camel_case_types, unused_variables, clippy::all)]
 pub mod traits {
-    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-vectors/traits.rs"));
+    include!("generated/traits.rs");
 }
 
 #[allow(
@@ -17,17 +17,20 @@ pub mod traits {
     unreachable_code,
     unused_parens,
     unused_braces,
+    dead_code,
     clippy::all
 )]
 pub mod emitted {
-    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-vectors/emitted.rs"));
+    include!("generated/emitted.rs");
 }
 
 #[allow(non_camel_case_types)]
 mod defaults {
     use super::traits::*;
-    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-vectors/defaults.rs"));
+    include!("generated/defaults.rs");
 }
 
 pub mod bind;
+#[cfg(feature = "emit")]
 pub mod harness;
+pub mod live;

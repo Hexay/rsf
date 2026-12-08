@@ -1,5 +1,7 @@
 //! BaseNetworkable / BaseEntity / UnityEngine.Object over the components the hand ports read.
 
+use rsf_emit::unbound;
+
 use super::{EcsCx, H};
 use crate::emit::traits::*;
 use crate::entity::{flags_port, hierarchy_port, network, state_port};
@@ -14,13 +16,13 @@ impl T_BaseNetworkable for EcsCx<'_> {
     }
 
     fn BaseNetworkable__GetParentEntity(&mut self, this: H) -> H {
-        H::of(crate::entity::networkable_port::get_parent_entity(self.world, self.e(this)))
+        H::of(crate::entity::networkable_port::get_parent_entity(&self.world, self.e(this)))
     }
 
     /// `queue` picks the client-side queue; the server-side effect is one update either way.
     fn BaseNetworkable__SendNetworkUpdate(&mut self, this: H, _queue: i32) {
         let e = self.e(this);
-        network::send_network_update(self.world, e);
+        network::send_network_update(&mut self.world, e);
     }
 
     fn BaseNetworkable__net(&mut self, this: H) -> H {
@@ -58,42 +60,48 @@ impl T_BaseEntity for EcsCx<'_> {
     }
 
     fn BaseEntity__flags(&mut self, this: H) -> i32 {
-        crate::base::flags::get(self.world, self.e(this))
+        crate::base::flags::get(&self.world, self.e(this))
     }
 
     fn set_BaseEntity__flags(&mut self, this: H, v: i32) {
         let e = self.e(this);
-        flags_port::write_raw(self.world, e, v);
+        flags_port::write_raw(&mut self.world, e, v);
+    }
+
+    fn BaseEntity__WorldSpaceBounds(&mut self, this: H) -> H {
+        let e = self.e(this);
+        let o = crate::entity::bounds::world_bounds(&self.world, e).unwrap_or_else(|| unbound("BaseEntity.WorldSpaceBounds of a prefab with no truth bounds"));
+        self.hold_obb(o)
     }
 
     fn BaseEntity__HasFlag(&mut self, this: H, f: i32) -> bool {
-        state_port::has_flag(self.world, self.e(this), f)
+        state_port::has_flag(&self.world, self.e(this), f)
     }
 
     fn BaseEntity__ParentHasFlag(&mut self, this: H, f: i32) -> bool {
-        flags_port::parent_has_flag(self.world, self.e(this), f)
+        flags_port::parent_has_flag(&self.world, self.e(this), f)
     }
 
     fn BaseEntity__HasChild(&mut self, this: H, c: H) -> bool {
-        hierarchy_port::has_child(self.world, self.e(this), self.e(c))
+        hierarchy_port::has_child(&self.world, self.e(this), self.e(c))
     }
 
     fn BaseEntity___OwnerID_k__BackingField(&mut self, this: H) -> u64 {
-        crate::deployable::signs::access::owner(self.world, self.e(this))
+        crate::deployable::signs::access::owner(&self.world, self.e(this))
     }
 
     fn set_BaseEntity___OwnerID_k__BackingField(&mut self, this: H, v: u64) {
         let e = self.e(this);
-        crate::deployable::signs::access::set_owner(self.world, e, v);
+        crate::deployable::signs::access::set_owner(&mut self.world, e, v);
     }
 
     /// Virtual: BasePlayer's override, else BaseCombatEntity's.
     fn BaseEntity__MaxHealth(&mut self, this: H) -> f32 {
         let e = self.e(this);
         if self.world.get::<crate::entity::player::Player>(e).is_some() {
-            crate::entity::player_held::max_health(self.world, e)
+            crate::entity::player_held::max_health(&self.world, e)
         } else {
-            crate::combat::health_port::max_health(self.world, e)
+            crate::combat::health_port::max_health(&self.world, e)
         }
     }
 
@@ -128,7 +136,7 @@ impl T_BaseEntity for EcsCx<'_> {
     }
 
     fn BaseEntity__IsTransferProtected(&mut self, this: H) -> bool {
-        flags_port::is_transfer_protected(self.world, self.e(this))
+        flags_port::is_transfer_protected(&self.world, self.e(this))
     }
 
     /// One `isCallingUpdateNetworkGroup` (`network::PendingGroupUpdate`); a player's invoke is
@@ -136,11 +144,11 @@ impl T_BaseEntity for EcsCx<'_> {
     fn BaseEntity__TransformChanged(&mut self, this: H) {
         let e = self.e(this);
         if self.world.get::<crate::entity::player::Player>(e).is_some() {
-            crate::entity::net_cache::invalidate(self.world, e);
+            crate::entity::net_cache::invalidate(&mut self.world, e);
             let now = self.world.resource::<crate::sim::SimTime>().seconds();
             network::try_schedule_group_update(&mut self.world.entity_mut(e), now);
         } else {
-            crate::entity::position_net::transform_changed(self.world, e);
+            crate::entity::position_net::transform_changed(&mut self.world, e);
         }
     }
 }
@@ -166,7 +174,7 @@ impl T_UnityEngine_Object for EcsCx<'_> {
 impl T_UnityEngine_Time for EcsCx<'_> {
     /// Vanilla's fixed-step and lockstep-aware clock, as replays use for parity (CORE.md § Duplicates).
     fn UnityEngine_Time__get_time(&mut self) -> f32 {
-        crate::determinism::start::time(self.world)
+        crate::determinism::start::time(&self.world)
     }
 
     /// The clock's per-frame value, as the hand ports read it (no port wraps it).
@@ -175,11 +183,11 @@ impl T_UnityEngine_Time for EcsCx<'_> {
     }
 
     fn UnityEngine_Time__get_realtimeSinceStartup(&mut self) -> f32 {
-        crate::events::heli::realtime(self.world)
+        crate::events::heli::realtime(&self.world)
     }
 
     fn UnityEngine_Time__get_realtimeSinceStartupAsDouble(&mut self) -> f64 {
-        crate::autoturret::realtime(self.world)
+        crate::autoturret::realtime(&self.world)
     }
 }
 
