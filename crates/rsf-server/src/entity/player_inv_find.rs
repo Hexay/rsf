@@ -52,9 +52,9 @@ pub struct BirthdayCheck {
 }
 
 /// port: PlayerInventory.IsBirthday — 7–16 December, re-read once a minute.
-/// `today` is `DateTime.Now`'s (month, day).
+/// `today` is `DateTime.Now`'s (month, day) ([`vanilla_today`]; `None`: not a birthday).
 #[crate::probe::hit]
-pub fn is_birthday(world: &mut World, today: (u32, u32)) -> bool {
+pub fn is_birthday(world: &mut World, today: Option<(u32, u32)>) -> bool {
     let time = crate::determinism::start::time(world);
     let mut c = world.get_resource_or_insert_with(BirthdayCheck::default);
     if c.force_birthday {
@@ -64,9 +64,32 @@ pub fn is_birthday(world: &mut World, today: (u32, u32)) -> bool {
         return c.was_birthday;
     }
     c.next_check_time = time + 60.0;
-    let (month, day) = today;
+    let (month, day) = today.unwrap_or_default();
     c.was_birthday = month == 12 && (7..=16).contains(&day);
     c.was_birthday
+}
+
+/// Marks a server whose `DateTime.Now` is this host's clock (the runtime); tests have none.
+#[derive(Resource, Debug, Clone, Copy, Default)]
+pub struct HostDate;
+
+/// Vanilla's `DateTime.Now` (month, day): in a replay the capture's recorded wall clock (`wall`
+/// pins through `persist::epoch_now`), never the replaying machine's; `None` when the capture
+/// recorded none (pre-`frames` captures, all from November) or without [`HostDate`].
+/// Gotcha: `DateTime.Now` is local time; the capture hosts (and the devbox) run UTC.
+pub fn vanilla_today(world: &World) -> Option<(u32, u32)> {
+    let known = match world.get_resource::<crate::gather::pins::SpawnPins>() {
+        Some(p) => !p.clocks.wall.is_empty(),
+        None => world.contains_resource::<HostDate>(),
+    };
+    known.then(|| month_day(crate::persist::epoch_now(world)))
+}
+
+/// (month, day) of a Unix time, UTC.
+pub fn month_day(unix: u32) -> (u32, u32) {
+    let epoch_day = crate::plugins::effects::days_from_civil(1970, 1, 1);
+    let (_, m, d) = crate::metabolism::tod::Cycle { day: epoch_day + i64::from(unix / 86_400), hour: 0.0 }.date();
+    (m as u32, d as u32)
 }
 
 /// `XMas.enabled` (default false).
@@ -102,4 +125,32 @@ pub fn calculate_inventory_radioactivity(world: &mut World, player: Entity) -> (
 #[crate::probe::hit]
 pub fn on_item_radiation_changed(world: &mut World, player: Entity, _rads: f32) {
     calculate_inventory_radioactivity(world, player);
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy_ecs::prelude::*;
+
+    use super::{is_birthday, month_day};
+
+    /// 2026-12-<d> 00:00:00 UTC, or its 23:59:59.
+    fn at(d: u32, end: bool) -> u32 {
+        1_796_083_200 + (d - 1) * 86_400 + if end { 86_399 } else { 0 }
+    }
+
+    fn birthday(today: Option<(u32, u32)>) -> bool {
+        let mut w = World::new();
+        w.insert_resource(crate::sim::SimTime::default());
+        is_birthday(&mut w, today)
+    }
+
+    #[test]
+    fn birthday_runs_7_to_16_december_on_vanillas_date() {
+        assert_eq!(month_day(at(1, false)), (12, 1));
+        assert_eq!(month_day(1_793_404_800), (10, 31));
+        for (t, want) in [(at(6, true), false), (at(7, false), true), (at(16, true), true), (at(17, false), false), (1_793_404_800, false)] {
+            assert_eq!(birthday(Some(month_day(t))), want, "{t} = {:?}", month_day(t));
+        }
+        assert!(!birthday(None), "an unrecorded date is no birthday");
+    }
 }
