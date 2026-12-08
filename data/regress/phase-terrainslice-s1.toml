@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d96214c3058d8db4004012111052f1d3d9484e1bb8c6e0ae347fb08dd5c52a97"
 
 [expect]
-max_differ = 39
+max_differ = 38
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 178
@@ -240,6 +240,7 @@ absent = [
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_wantsmount missing rpc clientongamestarted @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
+    "rpc playerattack extra destroy metalshield.entity @ item_drop: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",
@@ -256,7 +257,6 @@ causes = [
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "rpc dodemolish missing update @ waterwellstatic: DoDemolish rejected: CanDemolish",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc playerattack extra destroy metalshield.entity @ item_drop: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc reload extra update @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc rpc_lead missing destroy @ cow: -",
     "rpc rpc_openfuel missing update @ batteringram.entity: AntiHack ReloadHack: Request skipped (legacybow.entity)",

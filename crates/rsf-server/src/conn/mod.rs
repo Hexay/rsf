@@ -12,6 +12,7 @@ pub mod connection_queue_port;
 pub mod console;
 pub mod convars;
 pub mod dispatch;
+pub mod flood;
 pub mod give;
 pub mod handshake;
 pub mod housekeeping;
@@ -76,6 +77,7 @@ pub struct Connection {
     pub global_networking: bool,
     /// `connection.info`, from ClientReady.
     pub info: BTreeMap<String, String>,
+    pub packet_rates: flood::PacketRates,
 }
 
 impl Connection {
@@ -94,6 +96,7 @@ impl Connection {
             has_requested_world: false,
             global_networking: false,
             info: BTreeMap::new(),
+            packet_rates: Default::default(),
         }
     }
 

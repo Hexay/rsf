@@ -45,6 +45,8 @@ pub struct VehicleFields {
     pub provides_comfort: f32,
     /// `PlayerHelicopter.fuelGaugeMax` (0: not a PlayerHelicopter).
     pub fuel_gauge_max: f32,
+    /// `BaseMountable.mountPose` (`PlayerModel.MountPoses`).
+    pub mount_pose: i32,
     /// `BaseMountable.mountTimeStatType` as its `currentTimeCategory` bit (Flying 8, Boating 16,
     /// Driving 64; None 0).
     pub mount_time_category: i32,
@@ -94,6 +96,23 @@ pub struct Dismount {
     pub child_handles: bool,
     /// `BaseMountable.ignoreVehicleParent`
     pub ignore_vehicle_parent: bool,
+}
+
+/// `PlayerModel.MountPoses` in value order (0..=38); `Standing` is 128.
+const MOUNT_POSES: [&str; 39] = [
+    "Chair", "Driving", "Horseback", "HeliUnarmed", "HeliArmed", "HandMotorBoat", "MotorBoatPassenger", "SitGeneric",
+    "SitRaft", "StandDrive", "SitShootingGeneric", "SitMinicopter_Pilot", "SitMinicopter_Passenger", "ArcadeLeft",
+    "ArcadeRight", "SitSummer_Ring", "SitSummer_BoogieBoard", "SitCarPassenger", "SitSummer_Chair", "SitRaft_NoPaddle",
+    "Sit_SecretLab", "Sit_Workcart", "Sit_Cardgame", "Sit_Crane", "Sit_Snowmobile_Shooting", "Sit_RetroSnowmobile_Shooting",
+    "Driving_Snowmobile", "ZiplineHold", "Sit_Locomotive", "Sit_Throne", "Parachute", "Sit_DPV", "Standing_Ballista",
+    "Sit_BatteringRam", "VineSwinging", "Sit_Ejectorseat", "Sit_Beanbag", "Steering_Boat", "Run_WaterWheel",
+];
+
+fn mount_pose(name: &str) -> i32 {
+    if name == "Standing" {
+        return 128;
+    }
+    MOUNT_POSES.iter().position(|&n| n == name).map_or(0, |i| i as i32)
 }
 
 fn dismount(v: &Value) -> Dismount {
@@ -210,6 +229,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             Some("ParentAIOnly") => Some(true),
             _ => None,
         },
+        mount_pose: v.get("mountPose").and_then(Value::as_str).map_or(0, mount_pose),
         mount_time_category: match v.get("mountTimeStatType").and_then(Value::as_str) {
             Some("Flying") => 8,
             Some("Boating") => 16,
