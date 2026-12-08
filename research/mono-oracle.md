@@ -223,7 +223,10 @@ Transform dominates every big system (fns needing it: ai 196, events 201, vehicl
 electricity 159). Vehicles is the one system where Physics matters as much (106). The vector
 self-check's misses agree: OverlapSphere, TransformDirection/Point and lossyScale are its
 largest engine gaps. Time, Random, GetComponent and a parentless Transform already exist in the
-vector mode (vport.rs, engine.rs); the next stubs are Transform hierarchy math, then Physics.
+vector mode (vport.rs, engine.rs). Transform's hierarchy is in transform.rs (fix-monooracle3):
+parent and children, local and world pose, scale, the Transform*/InverseTransform* family and
+SetParent. It runs rsf-unity's chain math. The self-check went from 3101 to 3107/3619: rsf-io's
+vectors seldom reach a parent. Physics is next.
 
 ## Rules this harness keeps
 

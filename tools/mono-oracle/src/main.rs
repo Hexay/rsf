@@ -19,6 +19,7 @@ mod oracle;
 mod reflect;
 mod report;
 mod rows;
+mod transform;
 mod unity_cases;
 mod value;
 mod vcmd;
