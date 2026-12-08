@@ -23,14 +23,14 @@ frame_grid = true
 "window.sav" = "9cdad01b0caef1ff924ce997e2388d0b03c7353cb3ec897458b29a4fbc6ea063"
 
 [expect]
-max_differ = 4
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 78
-absent = []
-causes = [
+absent = [
     "rpc clproject extra destroy stag @ pistol_revolver.entity: -",
     "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
     "rpc onprojectileattack missing destroy stag @ -: AntiHack ProjectileHack: Line of sight projectile_los (pistolbullet on stag) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
 ]
+causes = []
