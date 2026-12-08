@@ -18,7 +18,7 @@ const CENTER: f32 = 4048.0;
 const CELLS: i32 = 253;
 
 fn clamp(v: f32) -> i32 {
-    (v as i32).clamp(0, CELLS - 1)
+    crate::math::cast::f32_i32(v).clamp(0, CELLS - 1)
 }
 
 /// `Grid.GetNode`'s cell of a position.

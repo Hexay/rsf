@@ -120,7 +120,7 @@ pub fn takes(cost: &[Cost], have: impl Fn(i32) -> i32, missing: f32) -> Option<V
         ratio = 0.0;
     }
     ratio = ratio.min(50.0 / missing);
-    (ratio > 0.0).then(|| cost.iter().map(|c| (c.itemid, (ratio * c.amount).ceil() as i32)).collect())
+    (ratio > 0.0).then(|| cost.iter().map(|c| (c.itemid, crate::math::mathf::ceil_to_int(ratio * c.amount))).collect())
 }
 
 /// `health += missing × share` through the setter's clamp; Mono evaluates the sum in double and
@@ -187,10 +187,7 @@ pub fn cost_list(build: &[Cost], fraction: f32, missing: f32, r: &Repair, defs: 
     list
 }
 
-/// `Mathf.RoundToInt`: `Math.Round` (half to even).
-fn round_to_int(v: f32) -> i32 {
-    v.round_ties_even() as i32
-}
+use crate::math::mathf::round_to_int;
 
 /// port: RepairBench.StripComponentRepairCost — a component with a blueprint becomes its first
 /// ingredient (`Max(amount × count × multiplier, 1)`, added to that ingredient's entry if listed).

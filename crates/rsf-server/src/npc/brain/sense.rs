@@ -15,7 +15,7 @@ const CELL: f32 = 32.0;
 const GRID_WORLD: f32 = 8096.0;
 
 fn cell(x: f32) -> i32 {
-    (((x + GRID_WORLD * 0.5) / CELL) as i32).clamp(0, (GRID_WORLD / CELL + 0.5) as i32 - 1)
+    crate::math::cast::f32_i32((x + GRID_WORLD * 0.5) / CELL).clamp(0, (GRID_WORLD / CELL + 0.5) as i32 - 1) // as-ok: constants
 }
 
 impl Live<'_> {

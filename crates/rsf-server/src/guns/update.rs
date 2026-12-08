@@ -212,8 +212,8 @@ fn speed_window(
     let (mut fast, mut slow) = (initial, current);
     let k = drag * MOVE_DELTA;
     let g = gravity * MOVE_DELTA;
-    let first = (min_time / MOVE_DELTA).floor() as i32;
-    let last = (max_time / MOVE_DELTA).ceil() as i32;
+    let first = crate::math::mathf::floor_to_int(min_time / MOVE_DELTA);
+    let last = crate::math::mathf::ceil_to_int(max_time / MOVE_DELTA);
     let advance = |x: &mut PVec3| {
         *x = *x + g;
         *x = *x - *x * k;

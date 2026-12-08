@@ -23,7 +23,7 @@ impl SplatMap {
     pub(super) fn axis(&self, norm: f32) -> SplatAxis {
         let last = self.res - 1;
         let f = norm * last as f32;
-        let i0 = (f as i32).clamp(0, last as i32) as usize;
+        let i0 = crate::math::cast::f32_i32(f).clamp(0, last as i32) as usize;
         SplatAxis { i0, i1: (i0 + 1).min(last), t: f - i0 as f32 }
     }
 

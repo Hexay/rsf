@@ -31,8 +31,8 @@ fn v(p: PVec3) -> [f32; 3] {
 }
 
 fn cell(x: f32) -> i32 {
-    let n = (GRID_WORLD / CELL + 0.5) as i32;
-    (((x + GRID_WORLD * 0.5) / CELL) as i32).clamp(0, n - 1)
+    let n = (GRID_WORLD / CELL + 0.5) as i32; // as-ok: constants
+    crate::math::cast::f32_i32((x + GRID_WORLD * 0.5) / CELL).clamp(0, n - 1)
 }
 
 /// The frame's player and brain grids: (is brain, cell x, cell z, net id), sorted. Brain-grid

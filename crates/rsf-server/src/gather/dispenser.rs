@@ -151,8 +151,8 @@ impl Dispenser {
         self.finish_bonus
             .iter()
             .map(|b| {
-                let n = narrow(f64::from(b.amount as i32) * f64::from(fraction.clamp(0.0, 1.0)));
-                (b.itemid, n.ceil() as i32)
+                let n = narrow(f64::from(crate::math::cast::f32_i32(b.amount)) * f64::from(fraction.clamp(0.0, 1.0)));
+                (b.itemid, crate::math::mathf::ceil_to_int(n))
             })
             .collect()
     }
@@ -197,5 +197,5 @@ fn give_from_item(
     if item.amount < 0.0 {
         item.amount = 0.0;
     }
-    (f >= 1.0).then(|| f.floor() as i32)
+    (f >= 1.0).then(|| crate::math::mathf::floor_to_int(f))
 }

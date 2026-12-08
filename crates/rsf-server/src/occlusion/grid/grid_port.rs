@@ -5,10 +5,7 @@ use super::{CACHE_VERSION, CHUNK, Cell, Grid, SUB};
 use crate::math::Vec3;
 use crate::occlusion::convars::OcclusionConvars;
 
-/// `Mathf.RoundToInt` as `Grid::sub_grid` spells it (`Math.Round`: ties to even).
-fn round_to_int(v: f32) -> i32 {
-    v.round_ties_even() as i32
-}
+use crate::math::mathf::round_to_int;
 
 /// port: ServerOcclusion.GetGrid(Single,Single)
 #[crate::probe::hit]

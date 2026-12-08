@@ -53,7 +53,7 @@ fn template(fields: &Map<String, Value>) -> ProtoIo {
     ProtoIo {
         inputs: slots("inputs"),
         outputs: slots("outputs"),
-        generic_int1: door.map_or(num("accessLevel") as i32, |d| d as i32),
+        generic_int1: door.map_or(num("accessLevel") as i32, |d| d as i32), // as-ok: JSON decode
         generic_float1: num("accessDuration") as f32,
         ..Default::default()
     }

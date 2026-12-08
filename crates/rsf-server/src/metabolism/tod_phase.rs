@@ -64,7 +64,7 @@ pub fn apply(c: &mut TodClock, phase: Phase, length: Option<f32>) {
                 let mut r = l.clone();
                 if u >= 0.0 {
                     let steps = (u / f64::from(STEP)).floor();
-                    (0..steps as u32).for_each(|_| _ = r.frame(STEP, length));
+                    (0..steps as u32).for_each(|_| _ = r.frame(STEP, length)); // as-ok: our phase search
                     r.fraction = (u - steps * f64::from(STEP)) as f32;
                 } else {
                     r.hold = -u as f32;
@@ -124,7 +124,7 @@ fn by_frames(world: &World, c: &TodClock) -> Option<f32> {
     };
     let step = 1.0 / 30.0 / PHASES as f32;
     // Gotcha: the lowest agreeing phase, not the run's middle (measured worse on 4 of 6 entries).
-    let (best, n) = (0..PHASES).map(|i| (i as f32 * step, score(i as f32 * step))).max_by_key(|&(f, n)| (n, std::cmp::Reverse((f * 1e6) as u32)))?;
+    let (best, n) = (0..PHASES).map(|i| (i as f32 * step, score(i as f32 * step))).max_by_key(|&(f, n)| (n, std::cmp::Reverse((f * 1e6) as u32)))?; // as-ok: our phase search
     tracing::info!("TOD timeFraction pinned at {best} ({n} of {} networked dateTime samples)", samples.len());
     Some(best)
 }
@@ -141,7 +141,7 @@ fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<f64> {
     let mut r = c.loaded.as_deref()?.clone();
     r.fraction = 0.0;
     let mut steps: HashMap<i64, f64> = HashMap::from([(r.binary(), 0.0)]);
-    for n in 1..=(end / f64::from(STEP)) as u32 {
+    for n in 1..=(end / f64::from(STEP)) as u32 { // as-ok: our phase search
         r.frame(STEP, length);
         steps.entry(r.binary()).or_insert(f64::from(n));
     }

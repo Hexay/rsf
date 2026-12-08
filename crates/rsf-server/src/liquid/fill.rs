@@ -103,7 +103,7 @@ pub fn fill_check(world: &mut World, vessel: Entity) {
         if contents_slot0(world, owner, vessel).is_some_and(|(id, _)| id != water) {
             return;
         }
-        add_liquid(world, owner, vessel, water, ml.floor() as i32);
+        add_liquid(world, owner, vessel, water, crate::math::mathf::floor_to_int(ml));
     }
     let t = now(world);
     world.entity_mut(vessel).insert(LastFill(t));

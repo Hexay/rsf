@@ -81,10 +81,11 @@ impl HeightMap {
         let last = self.res - 1;
         let fx = u * last as f32;
         let fz = v * last as f32;
-        let tx = (fx - (fx as i32) as f32).clamp(0.0, 1.0);
-        let tz = (fz - (fz as i32) as f32).clamp(0.0, 1.0);
-        let x = (fx as i32).clamp(0, last as i32) as usize;
-        let z = (fz as i32).clamp(0, last as i32) as usize;
+        let (ix, iz) = (crate::math::cast::f32_i32(fx), crate::math::cast::f32_i32(fz));
+        let tx = (fx - ix as f32).clamp(0.0, 1.0);
+        let tz = (fz - iz as f32).clamp(0.0, 1.0);
+        let x = ix.clamp(0, last as i32) as usize;
+        let z = iz.clamp(0, last as i32) as usize;
         let dx = usize::from(fx < last as f32);
         let dz = if fz < last as f32 { self.res } else { 0 };
         let i = z * self.res + x;
@@ -118,7 +119,8 @@ impl HeightMap {
         }
         let last = self.res - 1;
         let (fx, fz) = (self.normalize(x) * last as f32, self.normalize(z) * last as f32);
-        let (x0, z0) = ((fx as i32).clamp(0, last as i32) as usize, (fz as i32).clamp(0, last as i32) as usize);
+        let cell = |f: f32| crate::math::cast::f32_i32(f).clamp(0, last as i32) as usize;
+        let (x0, z0) = (cell(fx), cell(fz));
         let (x1, z1) = ((x0 + 1).min(last), (z0 + 1).min(last));
         let h = |x: usize, z: usize| f32::from(self.data[z * self.res + x]) * SHORT_TO_FLOAT;
         let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t.clamp(0.0, 1.0);

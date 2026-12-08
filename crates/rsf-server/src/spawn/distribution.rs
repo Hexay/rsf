@@ -28,7 +28,7 @@ impl CountGrid {
     /// port: WorldSpaceGrid.CalculateCellCount — rounding up, at least a 1000 m grid.
     #[crate::probe::hit]
     fn new(grid_size: f32) -> Self {
-        let count = (grid_size.max(1000.0) / COUNT_CELL).ceil() as usize;
+        let count = crate::math::mathf::ceil_to_int(grid_size.max(1000.0) / COUNT_CELL) as usize;
         Self {
             cells: vec![0; count * count],
             count,
@@ -121,7 +121,7 @@ impl SpawnDistribution {
     }
 
     fn at_res(filter: &SpawnFilter, cutoff: f32, layers: &TerrainLayers, per_metre: f32) -> Self {
-        let res = ((layers.size * per_metre) as u32).next_power_of_two() as usize;
+        let res = crate::math::cast::f32_u32(layers.size * per_metre).next_power_of_two() as usize;
         let base = base_map_values(filter, cutoff, layers, res);
         // vs truth spawns.json `baseMapRows` (RSF_TRUTH_BASEMAPS=1)
         if tracing::enabled!(target: "basemap", tracing::Level::DEBUG) {
@@ -256,7 +256,7 @@ pub fn base_map_values(
     for z in 0..res {
         for x in 0..res {
             let f = filter.factor_axes(layers, axes[x], axes[z]);
-            out[z * res + x] = if f > cutoff { (255.0 * f) as u8 } else { 0 };
+            out[z * res + x] = if f > cutoff { crate::math::cast::f32_u8(255.0 * f) } else { 0 };
         }
     }
     out

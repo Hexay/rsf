@@ -21,11 +21,11 @@ pub struct SpatialGrid {
 
 impl SpatialGrid {
     fn cell_count() -> i32 {
-        (WORLD_SIZE / CELL_SIZE as f32 + 0.5) as i32
+        (WORLD_SIZE / CELL_SIZE as f32 + 0.5) as i32 // as-ok: constants
     }
 
     fn clamp(v: f32) -> i32 {
-        (v as i32).clamp(0, Self::cell_count() - 1)
+        crate::math::cast::f32_i32(v).clamp(0, Self::cell_count() - 1)
     }
 
     fn node(x: f32, z: f32) -> (i32, i32) {

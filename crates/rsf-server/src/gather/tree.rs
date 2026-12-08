@@ -104,7 +104,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if bypass.is_none() {
         spawn_marker(world, e, from);
     }
-    let k = (health / info.damage_types.total()).ceil() as i32;
+    let k = crate::math::mathf::ceil_to_int(health / info.damage_types.total());
     let crack = match k {
         ..2 => Some(1i32),
         2..5 => Some(0),

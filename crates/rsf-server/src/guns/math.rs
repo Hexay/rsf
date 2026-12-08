@@ -110,7 +110,7 @@ pub fn simulate(
         step(position, velocity, gravity, drag, rest);
         travel_time -= rest;
     }
-    let steps = (travel_time / MOVE_DELTA).floor() as i32;
+    let steps = crate::math::mathf::floor_to_int(travel_time / MOVE_DELTA);
     for _ in 0..steps {
         prev = (*position, *velocity);
         step(position, velocity, gravity, drag, MOVE_DELTA);

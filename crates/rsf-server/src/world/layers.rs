@@ -17,7 +17,7 @@ pub const SPLAT_PLANES: usize = 8;
 /// port: TerrainMap.Index
 #[crate::probe::hit]
 pub fn index(res: usize, normalized: f32) -> usize {
-    ((normalized * res as f32) as i32).clamp(0, res as i32 - 1) as usize
+    crate::math::cast::f32_i32(normalized * res as f32).clamp(0, res as i32 - 1) as usize
 }
 
 /// port: BitUtility.Byte2Float

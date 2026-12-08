@@ -108,7 +108,7 @@ fn spawn_water_ball(world: &mut World, prefab: u32, at: PVec3, velocity: PVec3, 
 fn land_at(world: &World, mut at: PVec3, mut v: PVec3) -> Option<(f32, PVec3)> {
     use crate::item_physics::{FIXED_DT, MASK};
     let game = world.resource::<crate::physics::Physics>().game();
-    let steps = (EXTINGUISH_AFTER / FIXED_DT) as u32;
+    let steps = (EXTINGUISH_AFTER / FIXED_DT) as u32; // as-ok: constants
     for n in 0..steps {
         v.y += 2.0 * crate::item_physics::integrate::GRAVITY * FIXED_DT;
         let step = v * FIXED_DT;

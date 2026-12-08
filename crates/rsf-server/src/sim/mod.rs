@@ -32,7 +32,7 @@ use crate::world::sav::SavFile;
 /// `ConVar.FPS.limit`'s default: vanilla's server frame rate. Per-frame work (invokes, the oven
 /// queue, the decay cycle, the inventory invoke) runs on the frame after it is due, as vanilla's.
 pub const SERVER_FPS: f32 = 240.0;
-const FRAME: Duration = Duration::from_nanos(1_000_000_000 / SERVER_FPS as u64);
+const FRAME: Duration = Duration::from_nanos(1_000_000_000 / SERVER_FPS as u64); // as-ok: a constant
 
 /// The free clock's frame period.
 pub fn frame_period(world: &World) -> Duration {

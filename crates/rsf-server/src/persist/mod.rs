@@ -48,7 +48,7 @@ pub struct Persist {
 impl Persist {
     /// `Epoch.Current` at sim time `t`.
     pub fn epoch_at(&self, t: f32) -> u32 {
-        (self.epoch0 + f64::from(t)).max(0.0) as u32
+        (self.epoch0 + f64::from(t)).max(0.0) as u32 // as-ok: wall clock
     }
 }
 
@@ -71,9 +71,9 @@ pub fn epoch_at(world: &World, t: f32) -> u32 {
     let wall = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| &p.clocks.wall);
     let t64 = f64::from(t);
     if let Some(&[_, off]) = wall.and_then(|w| w.iter().take_while(|p| p[0] <= t64).last().or(w.first())) {
-        return (t64 + off).max(0.0) as u32;
+        return (t64 + off).max(0.0) as u32; // as-ok: wall clock
     }
-    world.get_resource::<Persist>().map_or(t as u32, |p| p.epoch_at(t))
+    world.get_resource::<Persist>().map_or(t as u32, |p| p.epoch_at(t)) // as-ok: wall clock
 }
 
 fn unix_now() -> f64 {
@@ -116,7 +116,7 @@ pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
         backups: cfg.save_backup_count,
         last_save: 0.0,
         extra,
-        created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32),
+        created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32), // as-ok: wall clock
         epoch0,
         loaded: save.is_some(),
     });

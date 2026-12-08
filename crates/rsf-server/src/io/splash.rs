@@ -26,8 +26,8 @@ fn convar(world: &World, name: &str, default: f32) -> f32 {
 
 /// `Spatial.Grid.Clamp((v + CenterX ± radius) / CellSize)`, the quotient rounded once (Mono).
 fn cell(v: f64) -> i32 {
-    let n = (GRID_WORLD / CELL + 0.5) as i32;
-    (((v / CELL as f64) as f32) as i32).clamp(0, n - 1)
+    let n = (GRID_WORLD / CELL + 0.5) as i32; // as-ok: constants
+    crate::math::cast::f32_i32((v / CELL as f64) as f32).clamp(0, n - 1)
 }
 
 /// port: Sprinkler.DoSplash's cache refresh up to `IsVisible` — the trigger moved between the

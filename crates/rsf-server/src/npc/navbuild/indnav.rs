@@ -259,7 +259,7 @@ fn get_bounds(pos: Vec3, size: [f32; 3], rot: [f32; 4]) -> Bounds {
 #[crate::probe::hit]
 fn tile_num(b: &Bounds, p: &BuildParams) -> [i32; 2] {
     let (lo, hi) = (b.min(), b.max());
-    let cells = |a: f32, z: f32| ((z - a) / p.cell_size + 0.5) as i32;
-    let tiles = |n: i32| ((n as f32 + p.tile_size - 1.0) / p.tile_size) as i32;
+    let cells = |a: f32, z: f32| crate::math::cast::f32_i32((z - a) / p.cell_size + 0.5);
+    let tiles = |n: i32| crate::math::cast::f32_i32((n as f32 + p.tile_size - 1.0) / p.tile_size);
     [tiles(cells(lo[0], hi[0])), tiles(cells(lo[2], hi[2]))]
 }

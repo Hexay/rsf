@@ -103,7 +103,7 @@ pub fn record(world: &mut World, e: Entity) {
     let mut h = world.get::<TickHistory>(e).cloned().unwrap_or_default();
     h.rate.increment();
     let per_second = h.rate.calculate(now) as f32;
-    let capacity = ((per_second * TICK_HISTORY_TIME).ceil() as usize).max(1);
+    let capacity = crate::math::mathf::ceil_to_int(per_second * TICK_HISTORY_TIME).max(1) as usize;
     h.add_point(pos.into(), capacity);
     world.entity_mut(e).insert(h);
 }
