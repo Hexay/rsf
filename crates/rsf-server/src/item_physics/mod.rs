@@ -178,7 +178,9 @@ fn step_fixed(world: &mut World) {
     let now = crate::determinism::start::time(world);
     let mut done = world.get_resource_or_init::<PhysicsClock>().0;
     // a replay boots at vanilla's Time.time: start on the fixed grid (clocks::fixed), not 50 catch-up steps
-    if done == 0.0 && now >= FIXED_DT * MAX_STEPS as f32 {
+    // TODO(exact): default mode too (its item stamps move, hurt-fire-s33 probes≠ 644→660; research/car-sim-handover.md)
+    #[cfg(feature = "physx")]
+    if done == 0.0 && now >= FIXED_DT * MAX_STEPS as f32 && physx::enabled(world) {
         done = (now / FIXED_DT).ceil() * FIXED_DT - FIXED_DT;
     }
     let mut steps = 0;
