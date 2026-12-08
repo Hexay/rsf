@@ -82,18 +82,18 @@ pub fn run(vp: &Path, op: &Path, o: &Opts) -> Result<bool, String> {
     let idmap = o.idmap.clone().unwrap_or_else(|| op.with_file_name("idmap.json"));
     let net = if idmap.is_file() { net_ids(&idmap)? } else { HashMap::new() };
     let starts = load::starts(vp);
-    let mut v = load::load(vp, load::Which::Vanilla, &starts)?;
+    let armed = load::armed(op);
+    let mut v = load::load(vp, load::Which::Vanilla, &starts, armed.as_ref())?;
     if v.frames.is_empty() {
         return Err(format!("{}: no frame-stamped records ({} without): capture with `replay calldiff gen` probes (`frame = true`)", vp.display(), v.unstamped));
     }
     let mut keys: Vec<f32> = starts.values().copied().chain(v.frames.keys().map(|k| f32::from_bits(*k))).collect();
     keys.sort_by(f32::total_cmp);
     keys.dedup();
-    let mut ours = load::fold(load::load(op, load::Which::Ours, &starts)?, &keys);
+    let mut ours = load::fold(load::load(op, load::Which::Ours, &starts, None)?, &keys);
     if ours.frames.is_empty() {
         return Err(format!("{}: no records inside the window ({} outside): replay with --server \"+rsf.trace <gen file>\"", op.display(), ours.unstamped));
     }
-    let armed = load::armed(op);
     let fns: HashSet<String> = match &armed {
         Some(a) => a.iter().filter(|f| v.fns.contains(*f) || ours.fns.contains(*f)).cloned().collect(),
         None => v.fns.intersection(&ours.fns).cloned().collect(),
@@ -102,8 +102,8 @@ pub fn run(vp: &Path, op: &Path, o: &Opts) -> Result<bool, String> {
     unported.sort();
     let head = report::Head { vanilla: vp.to_path_buf(), ours: op.to_path_buf(), armed: armed.is_some(), fns: fns.len(), unported, v_capped: v.capped };
     if let Some(u) = o.user {
-        load::for_user(&mut v, u);
-        load::for_user(&mut ours, u);
+        let mine: HashSet<u64> = load::for_user(&mut v, u, &HashSet::new()).into_iter().map(|e| net.get(&e).copied().unwrap_or(e)).collect();
+        load::for_user(&mut ours, u, &mine);
     }
     let get = |x: u64| Some(net.get(&x).copied().unwrap_or(x));
     let res = align::align(align::frames(v, ours, &fns), &get, o.shift);
