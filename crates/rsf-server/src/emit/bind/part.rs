@@ -42,14 +42,14 @@ macro_rules! value_parts {
     ($($t:ty),*) => {$(
         impl PartVal for $t {
             fn from_part(cx: &EcsCx, e: Entity, p: &str) -> Self {
-                let v = read(cx.world, e, p).unwrap_or_else(|| unbound(&format!("member path {p}")));
+                let v = read(&cx.world, e, p).unwrap_or_else(|| unbound(&format!("member path {p}")));
                 Self::from_json(cx, &v.json(), p)
             }
             fn from_json(_: &EcsCx, v: &Value, p: &str) -> Self {
                 <$t>::from_value(v).unwrap_or_else(|| unbound(&format!("member path {p}: {v}")))
             }
             fn to_json(&self, cx: &EcsCx) -> Value {
-                (&crate::probe::Arg(self)).probe_arg().map_or(Value::Null, |v| v.resolved(cx.world).json())
+                (&crate::probe::Arg(self)).probe_arg().map_or(Value::Null, |v| v.resolved(&cx.world).json())
             }
         }
     )*};
@@ -76,7 +76,7 @@ unbound_parts!(rsf_unity::unity::Vec2, rsf_unity::unity::Ray, rsf_unity::unity::
 /// A nullable (`Vector3?`): null is `None`.
 impl<T: PartVal> PartVal for Option<T> {
     fn from_part(cx: &EcsCx, e: Entity, p: &str) -> Self {
-        match read(cx.world, e, p) {
+        match read(&cx.world, e, p) {
             Some(V::Null) => None,
             _ => Some(T::from_part(cx, e, p)),
         }
@@ -92,7 +92,7 @@ impl<T: PartVal> PartVal for Option<T> {
 /// An entity by net id, else a part when the path only prefixes others (`myAI.leftGun`).
 impl PartVal for H {
     fn from_part(cx: &EcsCx, e: Entity, p: &str) -> Self {
-        match read(cx.world, e, p) {
+        match read(&cx.world, e, p) {
             Some(V::Null) => H::Null,
             Some(V::Id(id)) => H::of(cx.world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied()),
             Some(v) => unbound(&format!("member path {p}: {v:?} is not a reference")),
@@ -114,7 +114,7 @@ impl PartVal for H {
     fn to_json(&self, cx: &EcsCx) -> Value {
         match *self {
             H::Null => Value::Null,
-            H::Ent(e) => V::ent(cx.world, e).resolved(cx.world).json(),
+            H::Ent(e) => V::ent(&cx.world, e).resolved(&cx.world).json(),
             h => unbound(&format!("member path value {h:?}")),
         }
     }
@@ -137,9 +137,9 @@ impl EcsCx<'_> {
         self.via_registry = true;
         let (e, p) = path(this, name);
         let json = v.to_json(self);
-        let set = fields(&p).filter(|f| (f.read)(self.world, e).is_some()).find_map(|f| f.set).unwrap_or_else(|| unbound(&format!("member path {p}: no setter")));
+        let set = fields(&p).filter(|f| (f.read)(&self.world, e).is_some()).find_map(|f| f.set).unwrap_or_else(|| unbound(&format!("member path {p}: no setter")));
         // a setter may restore through a probed port (`disabled` → SetEnabled): a field store records nothing
         let _untraced = crate::probe::muted();
-        set(self.world, e, &json).unwrap_or_else(|err| unbound(&format!("member path {p}: {err}")));
+        set(&mut self.world, e, &json).unwrap_or_else(|err| unbound(&format!("member path {p}: {err}")));
     }
 }

@@ -31,6 +31,10 @@ tasks:
     deps: [rsre:build]
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll {{.CLI_ARGS}}']
 
+  emit:gen:
+    desc: 'regenerate crates/rsf-server/src/emit/generated (vector-suite fns + src/emit/live tags; research/emit/DESIGN.md § Committed)'
+    cmds: [tools/emit-gen.sh]
+
   surface:
     desc: 'client→server wire surface → data/surface/<build>/surface.json, checked against out/corpus (tools/rsre/README.md § surface)'
     deps: [rsre:build]
