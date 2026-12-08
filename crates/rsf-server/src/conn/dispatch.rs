@@ -1,9 +1,9 @@
 //! The Inbound schedule's first system: every delivered event, in arrival order.
 
 use bevy_ecs::prelude::*;
-use rsf_net::{DisconnectReason, MessageType, NetReader, Payload, Ready, packet_type};
+use rsf_net::{DisconnectReason, MessageType, NetReader, Payload, packet_type};
 
-use super::{connection, handshake, kick, on_disconnected, ready, world_transfer};
+use super::{connection, flood, handshake, kick, on_disconnected, ready, world_transfer};
 use crate::config::ServerConfig;
 use crate::entity::tick::on_player_tick;
 use crate::net::{ConnId, Inbox, NetEvent};
@@ -23,8 +23,8 @@ pub fn on_network_message(world: &mut World) {
     }
 }
 
-/// port: ServerMgr.OnNetworkMessage — no per-type flood limits yet (TODO
-/// `maxpacketspersecond_*`). Messages that need `connected` are dropped before it.
+/// port: ServerMgr.OnNetworkMessage — messages that need `connected` are dropped before the flood
+/// gate (`flood`); a handled message counts after its handler, except World, whose arm breaks first.
 #[crate::probe::hit]
 fn route(world: &mut World, conn: ConnId, data: &[u8]) {
     let Some(c) = connection(world, conn) else {
@@ -35,12 +35,30 @@ fn route(world: &mut World, conn: ConnId, data: &[u8]) {
     let Ok(t) = packet_type(data) else {
         return kick(world, conn, "Sent Unhandled Message");
     };
+    let handled = match t {
+        MessageType::GiveUserInformation => true,
+        MessageType::World => connected && world.resource::<ServerConfig>().level_transfer,
+        MessageType::Ready
+        | MessageType::Tick
+        | MessageType::RPCMessage
+        | MessageType::ConsoleCommand
+        | MessageType::DisconnectReason
+        | MessageType::VoiceData => connected,
+        _ => false,
+    };
+    if let Some(reason) = handled.then(|| flood::flooding(world, conn, t)).flatten() {
+        return kick(world, conn, reason);
+    }
+    handle(world, conn, t, connected, data);
+    if handled && t != MessageType::World {
+        flood::count(world, conn, t);
+    }
+}
+
+fn handle(world: &mut World, conn: ConnId, t: MessageType, connected: bool, data: &[u8]) {
     match t {
         MessageType::GiveUserInformation => handshake::on_give_user_information(world, conn, data),
-        MessageType::Ready if connected => match Ready::decode(data) {
-            Ok(r) => ready::client_ready(world, conn, r.0),
-            Err(_) => kick(world, conn, "Invalid Packet: Client Ready"),
-        },
+        MessageType::Ready if connected => ready::client_ready(world, conn, data),
         MessageType::Tick if connected => {
             if on_player_tick(world, conn, data).is_err() {
                 kick(world, conn, "Invalid Packet: Player Tick");
