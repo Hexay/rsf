@@ -109,12 +109,6 @@ impl Track {
     /// Unseen after a recorded pose: its velocity expired.
     pub fn unobserved(&self) -> bool { self.3.is_none() && self.1.is_some() }
 
-    /// The next recorded pose (position, euler rotation) if it is due by pins'-clock `by`: the pose
-    /// vanilla's body reached at the end of the physics step about to run.
-    pub fn next_pose(&self, by: f64) -> Option<([f32; 3], [f32; 3])> {
-        self.0.front().filter(|s| s.t <= by).map(|s| (s.pos, s.rot))
-    }
-
     /// A snapshot step (a `SendNetworkUpdate`) still to come at exactly `t`.
     pub(super) fn snapshot_at(&self, t: f64) -> bool {
         self.0.iter().any(|s| s.t == t && s.group.is_some())
