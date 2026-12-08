@@ -49,13 +49,33 @@ crate::probe::inventory::submit! {
 
 /// DeepSeaManager's portal statics as `DeepSeaPortal.InitBounds` (emitted, [`init_bounds`]) sets
 /// them: each `Portal*Transform`'s position and `Portal*Bounds`; `None` is null / `default(OBB)`.
-/// No resource until the first set. TODO: DoServerDestroy's clears.
+/// No resource until the first set; [`on_kill`] clears.
 #[derive(Resource, Debug, Clone, Copy, Default)]
 pub struct PortalStatics {
     pub entrance_at: Option<Vec3>,
     pub entrance_bounds: Option<rsf_physics::vanilla::Obb>,
     pub exit_at: Option<Vec3>,
     pub exit_bounds: Option<rsf_physics::vanilla::Obb>,
+}
+
+/// port: DeepSeaPortal.DestroyShared — the statics' clears: an open entrance's, any exit's (the
+/// `ServerPortals` removal is the entity leaving `portals`' query).
+#[crate::probe::hit]
+fn destroy_shared(world: &mut World, e: Entity, p: Portal) {
+    let entrance = p.mode == ENTRANCE && ctx::has(world, e, OPEN);
+    let Some(mut s) = world.get_resource_mut::<PortalStatics>() else { return };
+    if entrance {
+        (s.entrance_bounds, s.entrance_at) = (None, None);
+    } else if p.mode == EXIT {
+        (s.exit_bounds, s.exit_at) = (None, None);
+    }
+}
+
+/// A killed portal's [`destroy_shared`].
+pub fn on_kill(world: &mut World, e: Entity) {
+    if let Some(p) = world.get::<Portal>(e).copied() {
+        destroy_shared(world, e, p);
+    }
 }
 
 use crate::emit::live::deep_sea::init_bounds;
