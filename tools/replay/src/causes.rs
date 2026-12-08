@@ -1,6 +1,7 @@
 //! Differing actions grouped by likely cause, for the botfarm's ranked report: the first
 //! differing response key's message kind (role stripped), the action's target entity type, and
-//! our server's first `rsf_server::validate` reason in the action's window (digits masked).
+//! our server's first `rsf_server::validate` reason in the action's window (digits masked), else
+//! `upstream.rs`'s.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -18,6 +19,21 @@ pub struct Key {
     pub kind: String,
     pub target: String,
     pub reason: String,
+    /// `upstream.rs`'s cause when `reason` is `-`; not in regress cause keys.
+    pub upstream: String,
+}
+
+/// Where a rejection's message starts in a formatted log line.
+const VALIDATE: &str = " rsf_server::validate: ";
+/// Hurt lines (metabolism, bleed, bites) land in almost every window: never a cause.
+const HURT: &[&str] = &["player hurt", "metabolism hurt"];
+
+/// The first validate line in `log` that is not a hurt line, digits masked.
+pub fn validate_reason(log: &[String]) -> Option<String> {
+    log.iter()
+        .filter_map(|l| l.split_once(VALIDATE).map(|(_, m)| m))
+        .find(|m| !HURT.iter().any(|h| m.starts_with(h)))
+        .map(mask)
 }
 
 #[derive(Debug, Serialize)]
@@ -70,12 +86,9 @@ pub fn key(a: &Action, prefabs: &HashMap<u64, String>) -> Key {
         (None, None) => "none".into(),
     };
     let target = a.target.map_or("-".into(), |t| prefabs.get(&t).cloned().unwrap_or_else(|| "unknown".into()));
-    let reason = a
-        .log
-        .iter()
-        .find_map(|l| l.split_once(" rsf_server::validate: ").map(|(_, m)| mask(m)))
-        .unwrap_or_else(|| "-".into());
-    Key { kind: format!("{} {kind}", a.label), target, reason }
+    let reason = validate_reason(&a.log).unwrap_or_else(|| "-".into());
+    let upstream = a.upstream.clone().unwrap_or_else(|| "-".into());
+    Key { kind: format!("{} {kind}", a.label), target, reason, upstream }
 }
 
 /// Every counted differing action of every connection, grouped; most frequent first.
