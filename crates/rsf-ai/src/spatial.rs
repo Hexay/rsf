@@ -23,7 +23,7 @@ impl<T: PartialEq + Clone> Grid<T> {
     }
 
     fn clamp(&self, input: f32) -> i32 {
-        rsf_unity::cast::f32_i32(input).clamp(0, self.cell_count - 1)
+        rsf_unity::cast::MonoClamp::mono_clamp(rsf_unity::cast::f32_i32(input), 0, self.cell_count - 1)
     }
 
     fn cell(&self, v: f32, center: f32, offset: f32) -> i32 {

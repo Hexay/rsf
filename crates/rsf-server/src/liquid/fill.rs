@@ -4,6 +4,7 @@
 //! `ServerInit`'s `InvokeRepeating(FillCheck, 1, 1)` that runs until the first `StopFilling`.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use super::throw::fields;
 use crate::entity::held::{Held, owner_player};
@@ -144,7 +145,7 @@ fn add_liquid(world: &mut World, owner: Entity, vessel: Entity, liquid: i32, amo
             let _ = fresh.map(|f| crate::item::contents::move_into(contents, &defs, f));
             return None;
         };
-        let total = (have + amount).clamp(0, contents.max_stack_size);
+        let total = (have + amount).mono_clamp(0, contents.max_stack_size);
         let k = contents.slot(0)?;
         match fresh {
             Some(mut m) => {

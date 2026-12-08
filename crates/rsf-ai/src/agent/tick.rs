@@ -2,6 +2,7 @@
 //! (`TryQueuePathFollowing` → `MovementTransformJob` → `ApplyPathFollowingResult`).
 
 use rsf_nav::NavMesh;
+use rsf_unity::cast::MonoClamp;
 
 use super::Agent;
 use super::burst::{self, Speed};
@@ -180,7 +181,7 @@ impl Agent {
             deceleration: self.deceleration,
             emergency: self.p.emergency_deceleration,
             walk: self.p.speeds[1],
-            brake_floor: 1f32.min(self.p.speeds[self.p.minimum_gait.clamp(0, 5) as usize] * 0.5),
+            brake_floor: 1f32.min(self.p.speeds[self.p.minimum_gait.mono_clamp(0, 5) as usize] * 0.5),
             slow_down_radius: if self.p.let_unity_move { 2.0 * self.p.agent_type_radius } else { 0.0 },
             unity_braking: self.p.let_unity_move,
             remaining,
@@ -203,7 +204,7 @@ impl Agent {
         let mag = burst::magnitude_mono(v);
         let mut step = current * dt;
         if clamp {
-            step = step.clamp(-mag, mag);
+            step = step.mono_clamp(-mag, mag);
         }
         let mut v2 = if mag > 1e-5 { burst::scale(v, step / mag) } else { [0.0; 3] };
         let velocity = [v2[0] / dt, v2[1] / dt, v2[2] / dt];

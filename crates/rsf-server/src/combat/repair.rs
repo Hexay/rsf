@@ -3,6 +3,7 @@
 //! Per-type overrides: `repair_own`. No creative mode.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use crate::building::defs::{BuildingDefs, Cost, grade};
 use crate::building::errors::show_toast;
@@ -115,7 +116,7 @@ pub fn total(cost: &[Cost]) -> f32 {
 /// DoRepair's takes per cost entry: `Ceil(ratio × amount)`, ratio = the least held fraction
 /// (clamped to 1, NaN → 0) capped at 50 hp; `None` (OnRepairFailedResources) at ratio 0.
 pub fn takes(cost: &[Cost], have: impl Fn(i32) -> i32, missing: f32) -> Option<Vec<(i32, i32)>> {
-    let mut ratio = cost.iter().map(|c| (have(c.itemid) as f32 / c.amount).clamp(0.0, 1.0)).fold(f32::INFINITY, f32::min);
+    let mut ratio = cost.iter().map(|c| (have(c.itemid) as f32 / c.amount).mono_clamp(0.0, 1.0)).fold(f32::INFINITY, f32::min);
     if ratio.is_nan() {
         ratio = 0.0;
     }
@@ -126,7 +127,7 @@ pub fn takes(cost: &[Cost], have: impl Fn(i32) -> i32, missing: f32) -> Option<V
 /// `health += missing × share` through the setter's clamp; Mono evaluates the sum in double and
 /// rounds once (1 ulp off in f32 on the repair vectors).
 pub fn repaired(health: f32, missing: f32, share: f32, max: f32) -> f32 {
-    ((f64::from(health) + f64::from(missing) * f64::from(share)) as f32).clamp(0.0, max)
+    ((f64::from(health) + f64::from(missing) * f64::from(share)) as f32).mono_clamp(0.0, max)
 }
 
 /// port: BaseCombatEntity.OnRepairFailed — the failed effect, then the toast.

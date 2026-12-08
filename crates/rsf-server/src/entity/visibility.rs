@@ -3,6 +3,7 @@
 //! Pure geometry; group membership lives in `groups`.
 
 use bevy_ecs::prelude::Resource;
+use crate::math::cast::MonoClamp;
 
 pub use super::tiles::tile_offsets;
 use crate::math::Vec3;
@@ -67,7 +68,7 @@ impl Layer {
     /// (z 511.99976 + 8192 is 8704 in f32: cell 272 for vanilla's 271).
     #[crate::probe::hit]
     fn position_to_grid(&self, v: f32) -> i32 {
-        crate::math::cast::f64_i32((f64::from(v) + f64::from(self.half_grid)) / f64::from(self.cell_size)).clamp(0, self.cell_count - 1)
+        crate::math::cast::f64_i32((f64::from(v) + f64::from(self.half_grid)) / f64::from(self.cell_size)).mono_clamp(0, self.cell_count - 1)
     }
 
     fn grid_to_position(&self, i: i32) -> f32 {

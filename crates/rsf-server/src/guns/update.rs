@@ -2,6 +2,7 @@
 //! a fired projectile, validated (`projectile_protection` 6) and folded into its record.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_net::{NetError, NetReader};
 use rsf_physics::Vec3 as PVec3;
 use rsf_physics::layers::mask;
@@ -39,7 +40,7 @@ fn v(p: &rsf_proto::generated::unityengine::Vector3) -> PVec3 {
 /// (ulp-padded, clamped to 8 s) and its gap to the client's `travelTime`.
 pub fn lifetime(world: &World, fired_time: f32, travel: f32) -> (f32, f32) {
     let now = crate::sim::realtime(world);
-    let server = (increment(now) - decrement(fired_time)).clamp(0.0, fired::LIFETIME);
+    let server = (increment(now) - decrement(fired_time)).mono_clamp(0.0, fired::LIFETIME);
     (server, (server - travel).abs())
 }
 
@@ -83,7 +84,7 @@ pub fn on_projectile_update(
     let (mut position, mut velocity) = (p.position, p.velocity);
     let mut mismatch = p.trajectory_mismatch;
     let mut partial = p.partial_time;
-    let travel = u.travel_time.clamp(p.travel_time, fired::LIFETIME);
+    let travel = u.travel_time.mono_clamp(p.travel_time, fired::LIFETIME);
     let gravity = GRAVITY * def.gravity_modifier;
     let mut reported_vel = cur_vel;
     if p.protection > 0 {

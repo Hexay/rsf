@@ -4,6 +4,8 @@
 //! (four walls, the sea floor cube). docs/server/EVENTS.md § Deep sea.
 
 use std::collections::HashMap;
+
+use crate::math::cast::MonoClamp;
 use std::sync::Arc;
 
 use base64::Engine;
@@ -149,7 +151,7 @@ pub fn blit(b: &Baked, res: usize, x: f32, z: f32, yaw: f32, mut action: impl Fn
     if right < 0 || left >= n || bottom < 0 || top >= n {
         return;
     }
-    let c = |v: i32| v.clamp(0, n - 1);
+    let c = |v: i32| v.mono_clamp(0, n - 1);
     let pivot = f64::from(dim as f32 * 0.5);
     for zz in c(top)..=c(bottom) {
         for i in c(left)..=c(right) {

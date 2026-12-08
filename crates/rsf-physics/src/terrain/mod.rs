@@ -14,6 +14,8 @@ pub mod normal_texture;
 
 use std::sync::{Arc, PoisonError, RwLock};
 
+use rsf_cast::MonoClamp;
+
 pub use heightfield::{Heightfield, PxSweep};
 
 use crate::math::slerp::slerp;
@@ -159,8 +161,8 @@ impl Terrain {
         // Every step is f32 here: `float num2 = uv.x * (float)num;` stores to a float local.
         let fx = norm_x * last as f32;
         let fz = norm_z * last as f32;
-        let x0 = rsf_cast::f32_i32(fx).clamp(0, last);
-        let z0 = rsf_cast::f32_i32(fz).clamp(0, last);
+        let x0 = rsf_cast::f32_i32(fx).mono_clamp(0, last);
+        let z0 = rsf_cast::f32_i32(fz).mono_clamp(0, last);
         let x1 = (x0 + 1).min(last);
         let z1 = (z0 + 1).min(last);
         let tx = fx - x0 as f32;
@@ -178,10 +180,10 @@ impl Terrain {
         let fx = norm_x as f64 * last as f64;
         let fz = norm_z as f64 * last as f64;
         let (ix, iz) = (rsf_cast::f64_i32(fx), rsf_cast::f64_i32(fz));
-        let tx = ((fx - f64::from(ix)) as f32).clamp(0.0, 1.0) as f64;
-        let tz = ((fz - f64::from(iz)) as f32).clamp(0.0, 1.0) as f64;
-        let x = ix.clamp(0, last);
-        let z = iz.clamp(0, last);
+        let tx = ((fx - f64::from(ix)) as f32).mono_clamp(0.0, 1.0) as f64;
+        let tz = ((fz - f64::from(iz)) as f32).mono_clamp(0.0, 1.0) as f64;
+        let x = ix.mono_clamp(0, last);
+        let z = iz.mono_clamp(0, last);
         let step_x = if fx < last as f64 { 1 } else { 0 };
         let step_z = if fz < last as f64 { res } else { 0 };
         let base = z * res + x;
@@ -199,8 +201,8 @@ impl Terrain {
     /// One-sided gradient from the `(x-1, z-1)` corner, Mono-wide.
     fn cell_normal(&self, data: &[i16], x: i32, z: i32) -> Vec3 {
         let last = self.res - 1;
-        let (xl, zl) = ((x - 1).clamp(0, last), (z - 1).clamp(0, last));
-        let (xr, zr) = ((x + 1).clamp(0, last), (z + 1).clamp(0, last));
+        let (xl, zl) = ((x - 1).mono_clamp(0, last), (z - 1).mono_clamp(0, last));
+        let (xr, zr) = ((x + 1).mono_clamp(0, last), (z + 1).mono_clamp(0, last));
         let at = |x: i32, z: i32| h01_at(data, z * self.res + x);
         let origin = at(xl, zl) as f64;
         let dx = (at(xr, zl) as f64 - origin) * 0.5;

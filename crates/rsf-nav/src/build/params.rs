@@ -175,8 +175,8 @@ impl Grid {
         let n = self.tile_world();
         let m = self.p.bounds.min();
         let t = |v: f32, o: f32| ((f64::from(v) - f64::from(o)) / f64::from(n)) as f32;
-        let x = rsf_unity::mathf::floor_to_int(t(pos[0], m[0])).clamp(0, self.p.tile_num[0] - 1);
-        let y = rsf_unity::mathf::floor_to_int(t(pos[2], m[2])).clamp(0, self.p.tile_num[1] - 1);
+        let x = rsf_unity::mathf::clamp_int(rsf_unity::mathf::floor_to_int(t(pos[0], m[0])), 0, self.p.tile_num[0] - 1);
+        let y = rsf_unity::mathf::clamp_int(rsf_unity::mathf::floor_to_int(t(pos[2], m[2])), 0, self.p.tile_num[1] - 1);
         [x, y]
     }
 

@@ -4902,6 +4902,7 @@ name = "rsf-antihack"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "rsf-cast",
  "rsf-client",
  "rsf-map",
  "rsf-net",

@@ -6,6 +6,7 @@
 //! by net id.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::Vec3 as PVec3;
 
 use super::player::Player;
@@ -18,7 +19,7 @@ const CENTER: f32 = 4048.0;
 const CELLS: i32 = 253;
 
 fn clamp(v: f32) -> i32 {
-    crate::math::cast::f32_i32(v).clamp(0, CELLS - 1)
+    crate::math::cast::f32_i32(v).mono_clamp(0, CELLS - 1)
 }
 
 /// `Grid.GetNode`'s cell of a position.

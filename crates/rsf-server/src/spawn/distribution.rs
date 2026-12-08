@@ -1,6 +1,8 @@
 //! `SpawnDistribution`: one population's density quadtree, position sampler and instance counts.
 
 use std::collections::HashMap;
+
+use crate::math::cast::MonoClamp;
 use std::sync::Arc;
 
 use super::filter::SpawnFilter;
@@ -40,7 +42,7 @@ impl CountGrid {
     #[crate::probe::hit]
     fn index(&self, pos: Vec3) -> usize {
         let cell =
-            |v: f32| round_to_int(v / COUNT_CELL + self.offset).clamp(0, self.count as i32 - 1);
+            |v: f32| round_to_int(v / COUNT_CELL + self.offset).mono_clamp(0, self.count as i32 - 1);
         cell(pos.z) as usize * self.count + cell(pos.x) as usize
     }
 }

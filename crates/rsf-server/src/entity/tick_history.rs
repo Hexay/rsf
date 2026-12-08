@@ -5,6 +5,8 @@
 
 use std::collections::VecDeque;
 
+use crate::math::cast::MonoClamp;
+
 use bevy_ecs::prelude::*;
 use rsf_physics::vanilla::{Bounds, Obb};
 use rsf_physics::{Quat, Vec3 as PVec3};
@@ -71,7 +73,7 @@ pub fn closest_on_segment(a: PVec3, b: PVec3, p: PVec3) -> PVec3 {
         return a;
     }
     let dir = rsf_physics::v3(d.x / len, d.y / len, d.z / len);
-    a + dir * (p - a).dot(dir).clamp(0.0, len)
+    a + dir * (p - a).dot(dir).mono_clamp(0.0, len)
 }
 
 /// `Vector3.magnitude` (Mono: summed and rooted wide).

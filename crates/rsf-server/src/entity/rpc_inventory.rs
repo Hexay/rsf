@@ -4,6 +4,7 @@
 //! pass by construction and are named in each port line.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_net::{NetReader, NetResult};
 
 use super::inventory::{PlayerInventory, server_update, update_active_item};
@@ -61,7 +62,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         amount = item.amount;
     }
     let max_stack = crate::plugins::stack_hooks::max_stackable(world, from_uid, &item, max_stack).unwrap_or(max_stack);
-    amount = amount.clamp(1, max_stack.max(1));
+    amount = amount.mono_clamp(1, max_stack.max(1));
     if active {
         update_active_item(world, player, 0);
     }

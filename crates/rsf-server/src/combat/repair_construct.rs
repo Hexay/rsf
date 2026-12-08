@@ -4,6 +4,7 @@
 //! RepairableVehiclePad (their own overrides) are not built here.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use super::hurt::set_health;
 use crate::entity::saved::Restored;
@@ -92,7 +93,7 @@ fn state(c: &Construct, current: &[i32]) -> i32 {
     }
     let fraction = if total > 0.0 { have / total } else { 0.0 };
     let n = c.states as i32;
-    crate::math::mathf::floor_to_int(fraction * n as f32).clamp(0, (n - 1).max(0))
+    crate::math::mathf::floor_to_int(fraction * n as f32).mono_clamp(0, (n - 1).max(0))
 }
 
 /// port: ConstructableEntity.OnBuildFailedResources

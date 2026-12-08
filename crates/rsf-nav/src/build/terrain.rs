@@ -2,6 +2,7 @@
 //! `TerrainAlphaMap.AlphaSampler`. Mono evaluates each statement in double and narrows at the store.
 
 use crate::ffi::V3;
+use rsf_unity::cast::MonoClamp;
 
 /// `BitUtility.Short2Float`.
 const SHORT: f32 = 3.051944e-5;
@@ -65,7 +66,7 @@ fn height_row(h: &Layer<'_, i16>, m: &TerrainMeta, ax: &Axis, row: (usize, usize
 fn alpha_row(al: &Layer<'_, u8>, ax: &Axis, row: (usize, usize, f32), x: f32) -> f32 {
     let len = al.res - 1;
     let num = ax.at(x);
-    let i = rsf_unity::cast::f32_i32(num).clamp(0, len as i32) as usize;
+    let i = rsf_unity::cast::f32_i32(num).mono_clamp(0, len as i32) as usize;
     let j = (i + 1).min(len);
     let t = clamp01(num - i as f32);
     let s = |k: usize| f32::from(al.data[k]) * BYTE;
@@ -118,7 +119,7 @@ pub fn extract(h: &Layer<'_, i16>, m: &TerrainMeta, al: &Layer<'_, u8>, am: &Ter
         };
         let arow = {
             let num = az.at(z);
-            let r = rsf_unity::cast::f32_i32(num).clamp(0, al.res as i32 - 1) as usize;
+            let r = rsf_unity::cast::f32_i32(num).mono_clamp(0, al.res as i32 - 1) as usize;
             let r2 = (r + 1).min(al.res - 1);
             (r * al.res, r2 * al.res, clamp01(num - r as f32))
         };

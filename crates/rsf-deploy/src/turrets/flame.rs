@@ -136,7 +136,7 @@ pub fn movement_update(env: &mut dyn FlameEnv, t: &mut FlameTurret) {
         let arc = t.def.arc;
         if t.aim_dir[1] >= arc || t.aim_dir[1] <= -arc {
             t.turn_dir *= -1;
-            t.aim_dir[1] = t.aim_dir[1].clamp(-arc, arc);
+            t.aim_dir[1] = rsf_unity::mathf::clamp(t.aim_dir[1], -arc, arc);
         }
         env.queue_add(t.id);
     })

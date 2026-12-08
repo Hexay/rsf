@@ -5,6 +5,7 @@
 pub mod check;
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_net::{DestroyMode, NetError, NetReader};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::PlayerAttack;
@@ -210,7 +211,7 @@ fn update_item_condition(world: &mut World, weapon: Entity, melee: &MeleeFields,
         .damage_types
         .iter()
         .filter(|(_, a)| *a > 0.0)
-        .map(|&(t, a)| (a - info.damage_types.get(t)).clamp(0.0, a))
+        .map(|&(t, a)| (a - info.damage_types.get(t)).mono_clamp(0.0, a))
         .sum();
     owner_item_lose_condition(world, weapon, base + absorbed * 0.2);
 }

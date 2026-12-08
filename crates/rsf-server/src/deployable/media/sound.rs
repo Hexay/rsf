@@ -2,6 +2,7 @@
 //! microphone stands and instruments.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_proto::generated::protobuf::{BoomBox as ProtoBoomBox, Entity as ProtoEntity, MicrophoneStand};
 
 use super::{Timer, timer};
@@ -127,7 +128,7 @@ pub fn update_volume(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let up = rpc.read().bool().or_kick(rpc)?;
     let mut b = world.get::<BoomBox>(rpc.target).cloned().unwrap_or_default();
     let v = b.volume + if up { VOLUME.2 } else { -VOLUME.2 };
-    b.volume = ((v / VOLUME.2).round() * VOLUME.2).clamp(VOLUME.0, VOLUME.1);
+    b.volume = ((v / VOLUME.2).round() * VOLUME.2).mono_clamp(VOLUME.0, VOLUME.1);
     world.entity_mut(rpc.target).insert(b);
     Ok(())
 }
