@@ -7,7 +7,7 @@ executable run from its package dir with `RUSTC_BOOTSTRAP=1 … -Z unstable-opti
 
 ## Before → after (gate packages, `fixgate.sh --cargo` set, quiet box)
 
-- Test binaries 80 → 53; tests run 1438 → 1439 (statediff split), ignored 59 → 57.
+- Test binaries 80 → 55 (53 with the held emit change below); tests run 1438 → 1439 (statediff split), ignored 59 → 57.
 - Run wall, binaries back to back: 43.9 s → 38.3 s (replay 5.0 → 2.7 s; vectors noise ±2 s).
 - Cold test-compile CPU 144.3 s: 26 units removed (20.3 s); their code now compiles inside `ai` and `server`.
 
