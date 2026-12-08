@@ -15,7 +15,7 @@ impl EcsCx<'_> {
         let H::Hit(i) = h else { unbound(&format!("hit handle {h:?}")) };
         let Self { world, hits, .. } = self;
         let hit = hits.get_mut(i as usize).unwrap_or_else(|| unbound("hit handle"));
-        f(&mut **world, hit)
+        f(world, hit)
     }
 
     /// A BaseVehicle's `OwnerEntry` (the field defaults without one), else `None`.

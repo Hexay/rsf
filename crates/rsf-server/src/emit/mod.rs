@@ -18,7 +18,10 @@ pub mod traits {
     unused_parens,
     unused_braces,
     dead_code,
-    clippy::all
+    clippy::all,
+    // `Nullable.Value` and friends throw in vanilla: generated code panics there by design
+    clippy::expect_used,
+    clippy::unwrap_used
 )]
 pub mod emitted {
     include!("generated/emitted.rs");
