@@ -1,0 +1,18 @@
+[package]
+name = "mono-oracle"
+description = "Differential oracle: vanilla's managed methods run in-process by the install's own Unity Mono, fuzzed against our ports"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "mono-oracle"
+test = false
+
+[dependencies]
+rsf-physics = { path = "../../crates/rsf-physics" }
+rsf-unity = { path = "../../crates/rsf-unity" }
+serde_json = "1"
+
+[lints]
+workspace = true
