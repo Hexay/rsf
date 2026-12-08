@@ -598,6 +598,7 @@ for t in out-guard remote-build lock-order gate-class trailers slot-lane; do che
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/remote-share-test.sh"
+. "$wt/tools/ab-shard-test.sh"
 . "$wt/tools/lock-order-test.sh"
 . "$wt/tools/gate-class-test.sh"
 . "$wt/tools/trailers-test.sh"

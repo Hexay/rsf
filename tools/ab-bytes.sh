@@ -182,6 +182,10 @@ if [ -z "${AB_HELD:-}" ]; then
   if [ $# -gt 12 ] && [ "${AB_COVSEL:-1}" != 0 ] && [ -z "${AB_TRIAL_TRUTH:-}${AB_COVSEL_FILE:-}" ] && [ "${AB_CACHE:-1}" != 0 ]; then
     tools/ab-covsel.sh "$AB_OUT/covsel.txt" "$a" "$b" "$@" && export AB_COVSEL_FILE=$AB_OUT/covsel.txt
   fi
+  # a full A/B splits across the local and the remote gate slot (tools/ab-shard.sh); its halves come back here
+  if [ -n "${AB_FULL_REC:-}" ] && [ "${AB_SHARD:-1}" != 0 ] && [ "${GATE_REMOTE:-1}" != 0 ] && [ -z "${AB_TRIAL_TRUTH:-}${LOCK_PRIO:-}" ]; then
+    exec tools/ab-shard.sh "$a" "$b" "$@"
+  fi
   # pinned while queued: out/bin's pruner deleted a waiting A/B's A (fix-subsorder, 2026-12-03)
   pin=$AB_OUT/bin
   mkdir -p "$pin" || exit 2
@@ -199,6 +203,8 @@ fi
 cache=out/ab-cache
 keep=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
 mkdir -p "$keep" || exit 2
+# the hold has begun: tools/ab-shard.sh moves only a half that hasn't
+: >"$keep/.held"
 # replays run in the queue-time snapshot (out/ links back to the shared one); none: this checkout
 rt=${AB_TREE:-$top}
 # the queue-time pins go with the compare (a remote one's too)

@@ -60,6 +60,21 @@ The user raised our buildbox cap from 16 to 20 GB (2026-12-08). The budget lives
 - **A build starting beside a gate** (`remote-build-host.sh start`) needs MemAvailable ≥ 16 + `RBUILD_MEM_MIN_GB` (4).
 - There is still one remote build slot, so at most one remote rsf_server rustc. The gate never compiles.
 
+## Shards (2026-12-08)
+
+A full A/B (tools/ab-shard.sh, run by ab-bytes.sh, `AB_SHARD=0` opts out) is split into two full-class holds:
+- **Remote half.** `RGATE_SHARE` (30) % of the entries, picked by a stable hash of the name so their pins stay
+  synced on buildbox. It queues remote-only, so it starts as soon as the remote gate frees.
+- **Local half.** The rest, local-only (`GATE_REMOTE=0`).
+- **Takeover.** When one half ends while the other hasn't begun its hold (no `<out>/<half>/.held`), it cancels that
+  half and requeues it on the lane that just freed.
+- **Merge.** Both halves merge into the one `--out` dir: summary, report, regress logs, DIFF run dirs and the trailer.
+  `ab-shard` lines in out/.locks.log give each half's entries and seconds and the wall time.
+- **No split.** When the probe says buildbox is unreachable or benched, the A/B runs as one local hold.
+
+The 30 % share comes from buildbox's ~2.4× slower replays (§ Measurements): 0.3 × 2.4 ≈ 0.7, so both halves end
+about together.
+
 ## Measurements
 
 Measured 2026-12-02 on one full run: A cfa91cf64, B 9a46840b3, 233 entries, AB_CACHE=1, launched directly
