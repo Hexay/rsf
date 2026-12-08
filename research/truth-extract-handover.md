@@ -65,3 +65,20 @@ world, i.e. its monuments file exists, but lacks the stem). Stage: out/truth-sta
   and quaternion sign; mapspawn health (mission NPCs), net ids; modvol random-spawn crates/containers
   (1669 shared, 11 vs 45 unique); indnav entity ids + one moved navmesh; radiation scene order. Don't judge a
   re-dump by bytes.
+
+## Dropped items: physx mode vs the default sphere (parked)
+At master b49a77127, A = default, B = physx build with `+rsf.physx 1`; generic_world EntityPosition vs vanilla
+(scratchpad posdist.py: median / p90):
+
+| entry | default | physx |
+|---|---|---|
+| itemphys-poses-s10 | 0.000 / 0.025 m | 0.094 / 0.99 m |
+| itemphys-poses-s40 | 0.000 / 0.026 m | 0.090 / 2.47 m |
+| loot-countdown | 2.78 / 2.78 m | 2.92 / 2.92 m |
+| gather-herdjoin-r2 | 0.73 / 0.92 m | 0.77 / 1.00 m |
+| items-woundsave-s32 | no paired sends | no paired sends |
+
+- Physx FAILs regress on all 5 (state≠ about 2×, s10 483 vs 203). Much of it is modular cars that never sleep
+  (EntityPosition ours 94–96, vanilla 0; passed to fix-car-sim). Physx end poses are within ~1 cm and 1°; default
+  mode's are exact on s10 with no pins (at_rest/bodies empty).
+- Decision (main): physx stays the long-term exact path; item trajectory work there waits until cars sleep.
