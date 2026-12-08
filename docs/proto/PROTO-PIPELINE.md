@@ -15,7 +15,7 @@ Rust.Data.dll ──protoschema (C#, Cecil)──▶ data/schema/<build>/schema.
 | Schema per build (checked in) | `data/schema/<build>/schema.json` | same README, "schema.json" |
 | Code generator | `tools/protogen/` | this file, "Codegen" |
 | Runtime + generated code | `crates/rsf-proto/` | this file, "Wire rules" |
-| .sav capture | `tools/proto-sav.ps1` | its header |
+| .sav capture | `tools/map-sav.sh` | its header |
 
 ## Regenerating for a new build
 
@@ -24,9 +24,8 @@ Rust.Data.dll ──protoschema (C#, Cecil)──▶ data/schema/<build>/schema.
 2. `protoschema diff data/schema/<old>/schema.json data/schema/<new>/schema.json` — the protocol changelog.
 3. `cargo run -p protogen -- data/schema/<build>/schema.json` — clears and rewrites `generated/`
    (440 files, ≈18.6k lines for 25675327), then rustfmt. Output is deterministic: two runs hash identically.
-4. Capture a `.sav` from that build (`tools/proto-sav.ps1 -ServerDir <install>`; boots on a throwaway
-   identity and ports 28925-28927, copies the 6th autosave to `out/proto-sav/<build>.sav`, kills the
-   server, deletes the identity), then run the gate with `RSF_PROTO_SAV` set.
+4. Capture a `.sav` from that build (`SERVER_DIR=<install> tools/map-sav.sh`), then run the proto tests with
+   `RSF_PROTO_SAV=<that .sav>` set.
 
 ## Wire rules the runtime reproduces
 

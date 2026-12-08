@@ -48,8 +48,8 @@ pub fn adopt_saved(world: &mut World) {
 /// A body waiting to join: entity, its kind, velocity, angular velocity, asleep, position, rotation.
 type Pending = (Entity, Kind, [f32; 3], [f32; 3], bool, [f32; 3], rsf_physics::Quat);
 
-fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) -> Result<u32, String> {
-    let built = kinds::build(s, kind, p, [r.x, r.y, r.z, r.w], v, w)?;
+fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, kids: &[super::boat::ChildPart], rid: Option<u32>) -> Result<u32, String> {
+    let built = kinds::build(s, kind, kids, p, [r.x, r.y, r.z, r.w], v, w)?;
     super::ids::force(&mut s.world, rid);
     let id = s.world.add_dynamic([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes, &built.body)?;
     if built.lock != 0 {
@@ -96,7 +96,8 @@ pub fn add_pending(world: &mut World, now: f32) {
             tracing::debug!(target: "physx_trace", "add uid {uid} {kind:?} at {p:?} q {:?} v {v:?} w {w:?} asleep {asleep} tracked {tracked}", pend.6);
         }
         let rid = super::ids::vanilla(world, e);
-        let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, rid)) else { return };
+        let kids = if matches!(kind, Kind::Boat { .. }) { super::boat::child_parts(world, e) } else { Vec::new() };
+        let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, &kids, rid)) else { return };
         match added {
             Ok(id) => {
                 if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG)

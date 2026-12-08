@@ -302,6 +302,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     engine::save(world, e, msg);
     boat_load::save(world, e, msg);
     balloon_equip::save(world, e, msg);
+    crane_params::save(world, e, info, msg);
 }
 
 /// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — each override.

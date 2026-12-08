@@ -5,12 +5,12 @@ Three pieces:
 | Piece | Path | Role |
 |---|---|---|
 | Message codecs | `crates/rsf-net/` | `MessageType`, `NetReader`/`NetWriter`, one typed codec per message, `Packet` dispatch, `TickStream` |
-| Tap mod + runner | `tools/tap/`, `tools/tap-run.ps1` | Harmony mod recording every packet a vanilla server sends/receives, pre-encryption |
+| Tap mod + runner | `tools/tap/`, `tools/tap-run.sh` | Harmony mod recording every packet a vanilla server sends/receives, pre-encryption |
 | capcheck | `crates/rsf-net/src/bin/capcheck.rs` | decode → re-encode every captured packet, byte-compare, per-type table |
 
 ```
-pwsh -File tools/tap-run.ps1 [-ServerDir <install>] [-CaptureSeconds 120] [-MaxMB 256] [-Relay $true]
-    [-LoopbackAuth] [-Owners <steamid>,…] [-Port 28945] [-StopFile <path>]
+[SERVER_DIR=<install>] [CAPTURE_SECONDS=120] [MAX_MB=256] [RELAY=1] [LOOPBACK_AUTH=1] [OWNERS=<ids>] \
+    [PORT=28945] [STOP_FILE=<path>] tools/tap-run.sh          # all options: its header
 cargo run -p rsf-net --bin capcheck -- out/tap/<build>/tap.jsonl
 ```
 
@@ -138,14 +138,14 @@ read lines through `rsf_net::tap::parse_line` and skip non-packet records. Comma
 `ConsoleSystem.Index.Server.Dict` in a postfix of `ConsoleSystem.Index.Initialize`, because mods
 load before `Bootstrap.Init_Tier0` rebuilds the index.
 
-Runner `tools/tap-run.ps1` (truth-run pattern): staging default, identity `rsf-tap`, ports
+Runner `tools/tap-run.sh` (truth-run pattern): staging default, identity `rsf-tap`, ports
 28945/28946/28947, `+server.encryption 0 +server.seed 1 +server.worldsize 1000`; refuses if a server
 from that exe runs; clears the previous capture; builds per install into `out/tap-bin/<build>/`;
-always undeploys the DLL, `HarmonyMods/rsf-tap` and `server/rsf-tap` in `finally`; copies
+always undeploys the DLL, `HarmonyMods/rsf-tap` and `server/rsf-tap` on exit; copies
 `tap.jsonl`, `rand.jsonl`, `coverage.jsonl`, `done.json`, `relay-status.txt`, `server.log` to
-`out/tap/<build>/` (gitignored). Botfarm options: `-LoopbackAuth` (`+rsf.loopbackauth 1
-+server.maxconnectionsperip 64`; vanilla allows 5 per IP), `-Owners`/`-Moderators <steamids>`
-(users.cfg `ownerid`/`moderatorid`), `-Port`/`-RconPort`/`-QueryPort`, `-StopFile`.
+`out/tap/<build>/` (gitignored). Botfarm options: `LOOPBACK_AUTH=1` (`+rsf.loopbackauth 1
++server.maxconnectionsperip 64`; vanilla allows 5 per IP), `OWNERS`/`MODERATORS=<steamids>`
+(users.cfg `ownerid`/`moderatorid`), `PORT` (rcon +1, query +2), `STOP_FILE`.
 
 Two loopback-auth clients with distinct ids overlap; one reusing a connected id is kicked "You are
 already connected as a player!".

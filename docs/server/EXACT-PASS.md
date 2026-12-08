@@ -24,14 +24,14 @@ mount pins and update frames, vehicle wiring, livestock live opt-in, core bench 
    `crate::trace::mark("T.M")` as its first line (rsf-io build.rs collects the literal). Mark per
    class branch, never once above a `match` on the kind (see Pitfalls).
 4. **Pure refactors first** (persistence: Save/Load per override). Keep the code paths, move them into
-   one fn per vanilla override, each `#[crate::probe::hit]` with one tag. Prove with
-   `tools/ab-bytes.sh <parent replay> <branch replay> <3–4 entries>`: every file identical except
-   `coverage.json`. Diff the coverage hit sets both ways; explain every dropped tag.
+   one fn per vanilla override, each `#[crate::probe::hit]` with one tag. Prove with a byte A/B
+   (FIX-AGENT-BRIEF.md § Before pushing): every file identical except `coverage.json`. Diff the
+   coverage hit sets both ways; explain every dropped tag.
 5. **Behaviour-changing wiring** (life: ServerInit/PostServerLoad/DoServerDestroy) as its own push,
    judged by regress plus vectors. Quote the vanilla line for each intended change in the commit.
 6. **TODO(exact)**: resolve against `out/decomp/<build>`; a probe only when the decompile can't say.
-7. **Per push**: merge origin/master, `tools/prepush.sh`, `tools/fixgate.sh`, push the gated sha
-   (`git push origin <sha>:refs/heads/<branch>`), message the coordinator.
+7. **Per push**: merge origin/master, `tools/prepush.sh` once, push `fix-<area>`, report to main
+   (FIX-AGENT-BRIEF.md § Before pushing).
 
 ## Proof rules
 
@@ -49,17 +49,14 @@ mount pins and update frames, vehicle wiring, livestock live opt-in, core bench 
   capture or entry hits.
 - coverage.json `hits` is a list of names without counts: grep `"T.M"`, never `"T.M":<n>` (that missed
   Heal's 21 entries and called it "vectors only"; research/core-bench-handover.md push 4).
-- Fixgate stops at `porttags lint` before regress, so it can't hand you the coverage the trailers
-  need. Run `task regress -- -j 4` from a clean detached gate worktree on the commit, read
-  `out/regress/*/last-<worktree>-<pid>/coverage.json`, write the trailer commit, then gate again.
+- Coverage for the trailers: the last wave's `out/merge-wave/<run>/coverage.json` for master's tags;
+  for your own, a filtered regress (≤10 entries) of the entries you expect to hit them, then read
+  their run dirs' `coverage.json` (`regress mine`).
 - A changed linked crate (rsf-io, rsf-vectors, rsf-io build.rs) selects ALL entries, unless only its comments changed.
 
 ## Tools
 
-- `tools/ab-bytes.sh` (one hold, passes `--fresh` and `--keep 200`); master binary `out/bin/<sha>/replay`;
-  copy your branch binary out of `target/` before the next build replaces it.
-- A detached gate worktree (`git worktree add --detach ../<wt>-gate <sha>`, `ln -s` the shared out)
-  runs prepush/fixgate/regress/bench on a fixed commit while you keep editing the main worktree.
+- A/B binaries and controls: FIX-AGENT-BRIEF.md § Before pushing.
 - `porttags lint` output in full: `out/prepush-<worktree>/lint.txt` (prepush prints only the tail).
 - Vanilla overrides and subclasses: `grep -l 'class X : Base\b' out/decomp/<build>/src/Assembly-CSharp/*.cs`;
   dispatch on `Kind` (rsf-io's class map) rather than the type string so subclasses follow.
@@ -75,16 +72,9 @@ mount pins and update frames, vehicle wiring, livestock live opt-in, core bench 
   reached: research/vehicles/exact-pass.md § Wire pass; don't repeat without new wiring).
 - Core bench: `RSF_VECTORS_ALL=1 … cargo test --profile sim -p rsf-server --test vectors`; candidates in an
   untracked `data/vectors/server/zz-cand`, never committed (research/core-bench-handover.md § Method).
-- Snapshot sends per entity and connection: `snapcount.py <vanilla tap> <ours run dir> --ent <uid>`
-  (b1a660456, not on master); probe totals per site: report.txt `site` lines (research/net-handover.md).
-- Before trusting an A/B diff, run master against itself on that entry (a control).
-
-## What was slow
-
-- Full vector recapture: ~23 dirs × 40–200 s on one clone; start it first, in the background.
-- Fixgate ALL: ~30 min (build 6 min, clippy ×2, regress 186 entries). A lint fail costs the build
-  before it; run `tools/prepush.sh` (lint included) before fixgate.
-- The lint → coverage → trailer loop costs one extra regress run; plan for it.
+- Snapshot sends per entity and connection: `tools/snapcount.py <vanilla tap> <ours run dir> --ent <uid>`;
+  probe totals per site: report.txt `site` lines (research/net-handover.md).
+- Full vector recapture takes ~23 dirs × 40–200 s on one clone: start it first, in the background.
 
 ## Pitfalls
 

@@ -35,7 +35,7 @@ Folders are under `crates/rsf-server/src/` unless a crate is named; docs under `
 |---|---|---|---|
 | Auth | `conn/auth/` | SERVER-NET.md § Connection lifecycle | `+rsf.auth steam` (default, Steamworks ticket check) or `dev` (fake SteamIDs; every script/harness launch of the binary passes it) |
 | World restore, data defaults | `entity/saved.rs`, `config` | SERVER-WORLD.md § World entities | `+rsf.save out/m2-26139947/proceduralmap.1000.12345.289.sav` restores vanilla's world (`task m2:sav`); `+rsf.truth`/`rsf.colliders`/`rsf.building` default to build 26139947's outputs (`config::DEFAULT_*`); 25675327 data (`out/m2`, `out/*/25675327`) needs explicit flags, as `task replay` passes |
-| Gather loop (physics, AntiHack, melee, gather, loot, spawns) | — | GATHER.md | after a change: docs/net/CAPDIFF.md (`task capdiff:gather`, Windows/corpus only) |
+| Gather loop (physics, AntiHack, melee, gather, loot, spawns) | — | GATHER.md | after a change: the gather repro (GATHER.md § Verification) |
 | Crafting | `craft/`, `craft.*` convars | CRAFTING.md | workbench level, blueprints.json |
 | Building | `building/` | BUILDING.md | planner `DoPlace` (sockets, socket mods, deploy volumes, proximity), blocks/deployables/seeds, `BuildingManager`, hammer (upgrade, rotate, demolish); truth building.json parsed once (`building::source`, sockets shared with stability) + `out/building/<build>/placement.json` (`task building:bake`, tools/placebake) |
 | Item consumption | `item::take` | — | Take/GetAmount/UseItem go through `item::take` only |
@@ -53,7 +53,7 @@ Folders are under `crates/rsf-server/src/` unless a crate is named; docs under `
 | Patrol heli | `events/heli/` | HELI.md | truth heli.json |
 | Bradley | `events/bradley/` | BRADLEY.md | truth bradley.json, `task bradley:world` |
 | Turrets | `clocks/turret.rs` (idle sweep), `clocks/sentry/` (NPC sentry targeting, fire) | TURRETS.md | replays only |
-| Server occlusion | `occlusion/` | OCCLUSION.md | grid = vanilla's `.dat` from `task occlusion:grid`, read not generated |
+| Server occlusion | `occlusion/` | OCCLUSION.md | grid = vanilla's `.dat` from `tools/map-sav.sh`, read not generated |
 | Child entities, kill cascade | `children/` | CHILDREN.md | truth `children.json` |
 | Player parenting (`TriggerParent`) | `parent/` | PARENTING.md | local tick space, parent id on the wire, 5 s AntiHack pause on leaving; volumes = truth components.json |
 | Deployable/electrical RPC families | `deployable/`, one folder per family | DEPLOYABLES.md | guards from surface.json |
@@ -123,4 +123,4 @@ real `RunningServer` on 127.0.0.1:0 and a raw rsf-raknet client doing the handsh
 `tests/two_clients.rs` (the M1 CI test, `task m1`, ~4 s): two DevAuth rsf-clients join, wake, A walks 5 m,
 each sees the other's player and B sees A's EntityPositions move.
 `-- --ignored` adds the vanilla map and vanilla snapshot checks (need
-`out/`). Vanilla parity of a whole join: `task capdiff` (docs/net/CAPDIFF.md; pwsh: Windows only, not runnable on the Linux devbox).
+`out/`). Vanilla parity of a whole join: `cargo run -p capdiff` on two captures (docs/net/CAPDIFF.md).
