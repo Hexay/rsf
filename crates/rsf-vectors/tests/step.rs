@@ -45,6 +45,26 @@ fn early_return_and_branch() {
     assert_eq!(steps[8].bytes, 100f32.to_bits().to_le_bytes());
 }
 
+// the return's type only comes from the signature: ballista/ammo.rs's `return "Null player.".into()`
+#[rsf_port::trace_locals]
+fn message(ok: bool) -> String {
+    if !ok {
+        return "no".into();
+    }
+    let n = 2;
+    format!("{n}").into()
+}
+
+#[test]
+fn uninferred_return_compiles() {
+    let steps = traced(|| {
+        assert_eq!(message(false), "no");
+        assert_eq!(message(true), "2");
+    });
+    let names: Vec<_> = steps.iter().map(|s| s.name).collect();
+    assert_eq!(names, ["n"], "a String isn't a StepVal: skipped");
+}
+
 #[test]
 fn unarmed_logs_nothing() {
     speed(1.0, 1.0);
