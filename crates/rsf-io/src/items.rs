@@ -29,7 +29,7 @@ pub struct ItemAmount {
 /// port: ItemBlueprint.ApplyMultiplierToIngredients — `amount = RoundToInt(startAmount × multiplier)`.
 pub fn apply_multiplier_to_ingredients(ingredients: &mut [ItemAmount], multiplier: f32) {
     for i in ingredients {
-        i.amount = (i.start_amount * multiplier).round_ties_even() as i32 as f32;
+        i.amount = rsf_unity::mathf::round_to_int(i.start_amount * multiplier) as f32;
     }
 }
 
