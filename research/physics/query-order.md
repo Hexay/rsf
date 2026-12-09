@@ -293,7 +293,8 @@ Static pruner background: research/physx-pruner.md, docs/physics/NATIVE-ORACLE.m
 - fix-overlaporder: overlaps walk the static tree in BVHPruner::overlap order (`StaticTree::walk_overlap`;
   terrain, map statics and entity colliders interleaved), then statics outside the tree, then bodies;
   `overlap_owners_ordered` takes owners first-seen from the same walk (was: by owner id). A/B vs bcdf8b9d9
-  (out/overlaporder/ab): 14 of 263 reorder only, all metrics equal. combat3-groundwatch-s40's drumkit/autoturret
+  (out/overlaporder/ab): 14 of 263 reorder only, all metrics equal; first reordered frame vs vanilla's tap,
+  inversions 1134 → 1114 (8 toward, 4 even, 2 away: sja2-flamepin-s10, vehicles-ramupdate). combat3-groundwatch-s40's drumkit/autoturret
   GroundWatch order is unchanged by it: next suspect is when static moves flush against the map entities.
 - Box sweeps and trigger casts still take body colliders in overlap order (`sweep_triggers`, the box
   sweep's `near_box`): the same walk with the box's ShapeData AABB.
