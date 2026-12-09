@@ -1,0 +1,54 @@
+note = "loaded sleeper previousLife kept on rejoin; re-capture (ClockTap frames/needs) of inv3-lifestory-s14; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-inv3-lifestory-s14/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "f3e4127e8ce850ff39ddaea93087af565daf5025446c5ab477fc70725bb15962"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "4914dc64b8374f68f57b7753f913d154e945dc23b20c0b927706c8afd08f0517"
+"tap.jsonl" = "3cf949c9a4d9e8c9b8c299090eac3b22826219c21b5e57db01b2e5b921506196"
+"vanilla.log" = "e8e84625fe89474adc71839bcaa827e607ba113bdb314b83fd9dfacf44af9c84"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "ea457fad40e0cdf7eee47d2837b1a973f91288afd694a0a2eac25ebafd2d80d9"
+"window.end.sav" = "a9d58a12ff63420aa222e6da14c9a3fc9640d208a8a39afa136a823349944466"
+"window.navmesh" = "ccd9d42d8da84fc86ea5ab2b8deab91252fdad90d2882fd2184ad43ca950bf53"
+"window.sav" = "3174663d0cc029757605ab3bd4b1196a8fa79f63c0d3e1df5f03b2e7f6589b7c"
+
+[expect]
+max_differ = 8
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1391
+max_state_diffs = 29
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc server_reloadstart missing destroy @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+]

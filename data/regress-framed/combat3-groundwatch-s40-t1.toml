@@ -1,0 +1,64 @@
+note = "hunt-3 s40: an entid-killed catapult's UpdateSurroundingsOnDestroy kills the drumkit by GroundWatch at vanilla's time; re-capture (ClockTap frames/needs) of combat3-groundwatch-s40"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-combat3-groundwatch-s40/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "227432756af6d561fb0c22c140466cb8a0f91c33c9210ae9c47bbca7fc7cc614"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e96eef11b5af58980167726977e0e7620ead3250f99736d04034d15fee9cb7a8"
+"tap.jsonl" = "82c7b71affc8a17209e58e65496ddd5bee4e2c74ec3998c08074a75acad345d1"
+"vanilla.log" = "73160afee76edef621d43e6466d27c1f8f0939ec9ecd9a5ad3f1950c09769df7"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "15407c241c48a91c7490813bf8db4ce768817b5d9068dc3eabb77fa29a811669"
+"window.end.sav" = "60a3c67d1ae75b385342e36d774ab2efacc3208caf2cff0596f35aa5d15bc0c1"
+"window.navmesh" = "f397128fa1138bbdf64d06fddb9f7dd14ef11b0cab954b289d76afb796022da9"
+"window.sav" = "d567e8aeb202f4fc2f7452223b2becf0db104f9e5095b60158d930995773ccf5"
+
+[expect]
+max_differ = 30
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 156
+max_state_diffs = 77
+absent = []
+causes = [
+    "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: -",
+    "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#e-#, y: #.#, z: #.#e-# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect genericplacement @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc doimmediatedemolish missing destroy cupboard.tool.shockbyte.deployed @ cupboard.tool.shockbyte.deployed: -",
+    "rpc doimmediatedemolish missing effect genericdig @ beachtowel.deployed: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc moveitem missing effect genericdig @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc moveitem missing effect genericplacement @ -: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc onprojectileattack extra rpc client_domugshot @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc playerattack missing effect genericdig @ car_2mod_01: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc playerattack missing effect genericplacement @ car_2mod_01: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc reload extra rpc client_domugshot @ pistol_revolver.entity: -",
+    "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
+    "rpc rpc_wantsdismount extra rpc updateditemcontainer @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/xylophone/xylophone.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing rpc client_resetline @ pooltable.mountable: -",
+    "rpc rpc_wantsdismount missing update @ dpv.deployed: -",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc client_resetline @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ xylophone.deployed: -",
+    "rpc rpc_wantsmount missing rpc updateloot @ mortar.entity: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
+    "rpc startreload extra rpc client_domugshot @ pistol_revolver.entity: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+]

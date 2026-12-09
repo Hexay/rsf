@@ -1,0 +1,79 @@
+note = "botfarm hunt-5 s35: chickens lay eggs (pinned animals.eggs), DropAtRest settle; re-capture (ClockTap frames/needs) of dropmove-eggs-s35; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc2-dropmove-eggs-s35/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "3083d0331e004f913742811aea17768b406ff5fddf8a9f345a36bdf8fd6f4762"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e8fa9bce659d3b7321c6ada9183f1a9e768d040561929a3e3fd861bc36b2f4a5"
+"tap.jsonl" = "d4a698ed04004db0fbed72804e6cd09259d2b2e1f0fecfb8ac928c151b5d73ee"
+"vanilla.log" = "4829e15d231835be912194e1072b025835942c0a36f9edaefcc058c5a2db19d4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "39bc662243ebb7549f056fe141c9ee258d172e87feff606627d93230cbfc7756"
+"window.end.sav" = "47d2f8ed6429ecd7c385d8ad6337d9052ce3fe3b10c5f5c448b99d6504685746"
+"window.navmesh" = "87e1d9939274776caed38061744e854387c1a26cc42dae364c80a0eac83a9e04"
+"window.sav" = "cc5ac513b6b030140c7e2acdc339abec7327e200ced060f871cfa0736fa06ae7"
+
+[expect]
+max_differ = 27
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 908
+max_state_diffs = 50
+absent = [
+    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/computerstation/computerstation.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
+    'rpc moveitem missing destroy hatchet.entity @ -: RPC_ChangeCode refused (locked false, code "#", guest true, has code false)',
+    "rpc playerattack extra destroy woodenshield.entity @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc playerattack missing destroy @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc requestdeployandeditboat missing destroy @ steeringwheel.deployed: -",
+    "rpc server_startpainting missing rpc signalfromserverex @ easel.deployed: -",
+    "rpc sv_requestfile missing destroy @ pooltable.mountable: -",
+    "rpc unlockballoon missing destroy @ heart_balloon.deployed: -",
+]
+causes = [
+    'ConsoleCommand extra destroy stag @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand extra destroy wall.frame.cell @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra destroy waterball @ -: -",
+    "ConsoleCommand extra effect submarine collision effect abovewater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd missing rpc updateitem @ -: -",
+    "rpc moveitem missing rpc updateitem @ -: -",
+    "rpc playerattack missing spawn militaryflamethrower.entity @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: Rename: IsVisible(#)",
+    "rpc rpc_openloot extra destroy stag @ industrialcrafter.deployed: -",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ pooltable.mountable: -",
+    "rpc rpc_wantsdismount missing rpc updateitem @ tomahasnowmobile: -",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ storagemonitor.deployed: -",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ tomahasnowmobile: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ pooltable.mountable: -",
+    "rpc unlockballoon missing rpc updateditemcontainer @ heart_balloon.deployed: -",
+]

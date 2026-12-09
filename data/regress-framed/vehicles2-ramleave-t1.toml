@@ -1,0 +1,53 @@
+note = "hunt-3 s19: ram viewers leave its group at vanilla's time (UpdateSubscriptions limits swapped, ListHashSet removal); re-capture (ClockTap frames/needs) of vehicles2-ramleave"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-vehicles2-ramleave/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "2f9392e2ef2272ac01d0305c9e6e7d4d90ce259ff7f97cb7a76b9a98a2039079"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "891ade38e0e6786b4333d4bc5d344a85a1cf13ac6d88d4188f10076c16f15fa6"
+"tap.jsonl" = "4027db7c869025c8a2ac6a14018994f874b724974c68f63e8a0c8410c505f837"
+"vanilla.log" = "9b68d1121e32f1b67cbee1016e42ec276c776980035666722401f320032ff4b4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "3ebff4d9421aa7461f50c91dd1b48bb66faa96744f2b2bddfe8ee90e151b6934"
+"window.end.sav" = "38c926b90dda2d7f51fb77a9720688adc8453fb68c2d11bbfe8e76c0efdab809"
+"window.navmesh" = "ad5f14b9a57e79c0d008eff738a3e40a1fae920d7d62b9f03ffd124642cda43e"
+"window.sav" = "c575f48d581f146c54b5d69c1c6834483a253fd10869cb4dd55b354457dfab0d"
+
+[expect]
+max_differ = 16
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 2079
+max_state_diffs = 129
+absent = [
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc unlockballoon missing destroy @ speechbubble_balloon.deployed: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy butcherknife.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_firegun @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: -",
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "rpc moveitem missing destroy butcherknife.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_reloadstart extra rpc updateditemcontainer @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
+]
