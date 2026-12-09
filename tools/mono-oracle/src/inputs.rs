@@ -131,6 +131,20 @@ pub fn vec_pair(r: &mut Rng) -> Vec<u32> {
     [a, b].concat()
 }
 
+/// Inputs for one signature code (cases.rs `sig`).
+pub fn code(c: char, r: &mut Rng) -> Vec<u32> {
+    match c.to_ascii_lowercase() {
+        'i' => vec![int(r)],
+        'v' => vec3(r).to_vec(),
+        'q' => quat(r),
+        'w' => {
+            let v = vec3(r);
+            vec![v[0], v[1]]
+        }
+        _ => vec![f32_any(r)],
+    }
+}
+
 pub fn quat(r: &mut Rng) -> Vec<u32> {
     match r.below(4) {
         0 => (0..4).map(|_| f32_any(r)).collect(),
