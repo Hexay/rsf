@@ -89,5 +89,6 @@ entries from wave history", hit A's cache with the file exported, and gave 0 DIF
 
 prepush runs `porttags lint` and `pins` (tools/porttags-build.sh: no build lock) right after the trailer checks,
 before the build-lock wait; fix-flare and fix-sysrandom2 failed lint after ~66 min. E2E: a real prepush with one
-`#[hit]` removed failed "porttags lint FAIL" in 7 s with no lock request. prepush and fixgate --cargo also always
+`#[hit]` removed failed "porttags lint FAIL" in 7 s with no lock request. `cargo test -p porttags` (~6 s warm) runs
+there too: replay_unread_data_unnamed caught wave 37 and fix-calldiff3's prepush only after the build. prepush and fixgate --cargo also always
 test porttags on a code push (wave 37: its tests read replay's sources as files, not deps).
