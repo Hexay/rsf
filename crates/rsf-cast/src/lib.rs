@@ -53,13 +53,13 @@ impl MonoClamp for usize {}
 /// `cvttsd2si` to 32 bits.
 fn cvtt32(d: f64) -> i32 {
     let t = d.trunc();
-    if t >= -2_147_483_648.0 && t < 2_147_483_648.0 { t as i32 } else { i32::MIN }
+    if (-2_147_483_648.0..2_147_483_648.0).contains(&t) { t as i32 } else { i32::MIN }
 }
 
 /// `cvttsd2si` to 64 bits.
 fn cvtt64(d: f64) -> i64 {
     let t = d.trunc();
-    if t >= -9_223_372_036_854_775_808.0 && t < 9_223_372_036_854_775_808.0 { t as i64 } else { i64::MIN }
+    if (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&t) { t as i64 } else { i64::MIN }
 }
 
 /// `(int)d`
