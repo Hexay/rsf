@@ -61,3 +61,13 @@ E2E (out/speed/amiss-e2e, 2026-12-09 01:30): A c5220e45a, B = master, all 263 en
 request, no run dir. All 263 missed, and so did the newest seeded master 92d94ca96: wave 20261209-011341 was running
 and had rewritten out/truth/26139947/{monuments.*,instruments}.json after 92d94ca96's 00:34 seed. That A/B would have
 replayed A for every entry inside the gate (~15 min of main slot).
+
+## DIFF from cached sums (#3)
+
+Decision text: docs/net/replay/REGRESS.md (Output-digest cache). Tests: tools/ab-sumdiff-test.sh.
+
+E2E (out/speed/sumdiff-e2e, real gate, lane2, 12 entries: 6 that wave 36 changed, 6 not; A = wave 36's seeded head
+bcdf8b9d9, B = 92d94ca96's archive): master's ab-bytes replayed A for the 6 DIFF entries (64 s) and held the gate 220
+s; this one replayed none ("6 DIFF from cached sums, 0 replayed") and held it 138 s. Same summary, same trailer,
+identical per-file same/DIFF lists for all 6. `--explain` on the run replayed both sides of the 6 (lane2, 164 s
+held) with statediff (e.g. attacked-fireball: 2 entities differ) and gave the same 6 DIFF.
