@@ -49,7 +49,7 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
 pub(super) static TIMEOUT_S: AtomicU64 = AtomicU64::new(600);
 
 /// `RSF_REGRESS_TIMEOUTS`: a file of `<entry> <seconds>` lines (tools/ab-bytes.sh writes it from recorded
-/// durations); a listed entry's limit replaces `--timeout`, any other keeps it.
+/// durations); a listed entry's limit replaces `--timeout` but never exceeds it; any other keeps it.
 pub(super) const TIMEOUTS_ENV: &str = "RSF_REGRESS_TIMEOUTS";
 
 fn timeout_for(name: &str) -> u64 {
@@ -65,7 +65,7 @@ fn timeout_for(name: &str) -> u64 {
 
 /// An entry without a listed limit (no wave history, e.g. a new entry) keeps the global `--timeout`, never a floor.
 fn limit_in(map: &std::collections::HashMap<String, u64>, name: &str, global: u64) -> u64 {
-    map.get(name).copied().unwrap_or(global)
+    map.get(name).map_or(global, |&t| t.min(global))
 }
 
 fn parse_timeouts(s: &str) -> std::collections::HashMap<String, u64> {
@@ -91,6 +91,12 @@ mod timeout_tests {
         let m = super::parse_timeouts("a 120\n");
         assert_eq!((super::limit_in(&m, "a", 600), super::limit_in(&m, "new-det-entry", 600)), (120, 600));
         assert_eq!(super::limit_in(&Default::default(), "new-det-entry", 900), 900, "--timeout still applies");
+    }
+
+    #[test]
+    fn a_listed_limit_is_never_looser_than_the_global_timeout() {
+        let m = super::parse_timeouts("wolves 813\n");
+        assert_eq!((super::limit_in(&m, "wolves", 600), super::limit_in(&m, "wolves", 900)), (600, 813));
     }
 }
 

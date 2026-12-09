@@ -103,8 +103,8 @@ store() {
   ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
   ls "$dir"/*.cov.gz 2>/dev/null | grep -vF -f <(awk '$1 == "coverage.json" { print $2 }' "$dir"/*.sums) | xargs -r tools/rm-out.sh
 }
-# timeouts: `<entry> <s>` per entry with ≥5 `[Ns]` in the last 30 waves' regress logs: max(120, 5 × p95); others keep
-# regress's 600 s. 20 local timeouts held 600 s slots on 2026-12-08 (research/speed/gate-sinks.md)
+# timeouts: `<entry> <s>` per entry with ≥5 `[Ns]` in the last 30 waves' regress logs: max(120, 5 × p95), which
+# regress caps at its global 600 s (run.rs limit_in); others keep the 600 s. 20 local timeouts held 600 s slots on 2026-12-08 (research/speed/gate-sinks.md)
 timeouts() {
   ls -d out/merge-wave/*/ 2>/dev/null | sort | tail -n 30 | while read -r w; do
     [ -f "$w/regress.txt" ] && awk '$1 ~ /^(PASS|FAIL|WARN)$/ { for (i = 3; i <= NF; i++) if ($i ~ /^\[[0-9.]+s\]$/) print $2, substr($i, 2, length($i) - 3) }' "$w/regress.txt"
@@ -436,7 +436,7 @@ else
   rev_a=$(src_rev "$a") rev_b=$(src_rev "$b")
   # per-entry limits (tools/replay/src/regress/run.rs RSF_REGRESS_TIMEOUTS; older binaries ignore it)
   timeouts >"$log/timeouts.txt" && export RSF_REGRESS_TIMEOUTS=$log/timeouts.txt
-  echo "limits: $(grep -cxFf <(printf '%s\n' "$@") <(cut -d' ' -f1 "$log/timeouts.txt")) of $# entries from wave history (max(120 s, 5 × p95)); the rest the global timeout"
+  echo "limits: $(grep -cxFf <(printf '%s\n' "$@") <(cut -d' ' -f1 "$log/timeouts.txt")) of $# entries from wave history (max(120 s, 5 × p95), capped at the global timeout); the rest the global timeout"
   # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
   declare -A skip=()
   hit=() miss=() todo_b=()
