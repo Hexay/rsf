@@ -19,6 +19,7 @@ mod records;
 mod report;
 mod scan;
 mod site;
+mod stepdiff;
 mod stream;
 mod structural;
 #[cfg(test)]
@@ -128,11 +129,19 @@ fn run_with(vp: &Path, op: &Path, o: &Opts, net: &HashMap<u64, u64>, keys: &dyn 
     let called: HashSet<&str> = sum.rows.iter().map(|r| r.f.as_str()).collect();
     let mut blind: Vec<String> = sc.blind.iter().filter(|(f, _)| called.contains(f.as_str())).map(|(f, k)| format!("{f}.{k}")).collect();
     blind.sort();
-    let head = report::Head { vanilla: vp.to_path_buf(), ours: op.to_path_buf(), armed: armed.is_some(), fns: fns.len(), unported, v_capped: sc.v_capped, blind };
+    let head = report::Head { vanilla: vp.to_path_buf(), ours: op.to_path_buf(), armed: armed.is_some(), fns: fns.len(), unported, v_capped: sc.v_capped, blind, record: op.with_file_name("calldiff.first.json") };
     let pick = pass::pick(&mut stream::join(vp, op, keys, &sc.vkeys, &prep)?, &cx, &skip, o.from, o.next)?;
     let same = report::print(&head, &sum, &skip, pick.as_ref(), o);
+    match &pick {
+        Some(pk) => {
+            let r = stepdiff::record(vp, op, o.build.as_deref(), &pk.p, &pk.k);
+            std::fs::write(&head.record, serde_json::to_string_pretty(&r).unwrap_or_default()).map_err(|e| format!("{}: {e}", head.record.display()))?;
+        }
+        // a stale record would name a divergence this run no longer has
+        None => _ = std::fs::remove_file(&head.record),
+    }
     if let Some(j) = &o.json {
-        let s = serde_json::to_string_pretty(&report::json(&sum, &skip, pick.as_ref(), o)).unwrap_or_default();
+        let s = serde_json::to_string_pretty(&report::json(&head, &sum, &skip, pick.as_ref(), o)).unwrap_or_default();
         std::fs::write(j, s).map_err(|e| format!("{}: {e}", j.display()))?;
     }
     Ok(same)

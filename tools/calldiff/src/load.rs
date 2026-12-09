@@ -21,6 +21,8 @@ pub struct Call {
     pub parent: Option<usize>,
     /// Ours' `#[hit]` record whose `ent` is its first `Entity` param, maybe not vanilla's `this`.
     pub loose: bool,
+    /// The record carries `pre` (a vector probe's): stepdiff can replay it ([`super::stepdiff`]).
+    pub vector: bool,
 }
 
 impl Call {

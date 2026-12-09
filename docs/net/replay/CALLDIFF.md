@@ -33,6 +33,15 @@ vanilla only, `+` ours only. Then its fn's sites: ours' `/// port:` (and `/// in
 moved call and the first reorder. Above: fns vanilla calls that ours' trace never armed
 (unported), fields one side always records null (vanilla's non-simple returns), structural fns.
 
+## Hand-off to stepdiff
+
+Below the sites: when vanilla's record of the divergent call carries `pre` (its fn armed as a
+vector probe, PROBES.md § Vectors), a ready line `task stepdiff -- <Type.Method> --input
+<abs probe.jsonl>#<seq>` (statement-level vanilla vs ours from that one record); else the
+`data/vector-probes/server/<system>.toml` to re-run the window with. Every pick also writes
+`calldiff.first.json` beside ours' trace: fn, kind, frame, seq, `this`, args, both rets, ours'
+args, caller path and `input` (stepdiff's `<probe>#<seq>`, null without `pre`).
+
 ## How it aligns
 
 - Frames: vanilla's are its `frameCount`, keyed by the frame's start `Time.time` from rand.jsonl's

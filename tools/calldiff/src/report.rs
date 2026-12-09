@@ -23,6 +23,8 @@ pub struct Head {
     pub v_capped: usize,
     /// `fn.field`s left out (`align::Blind`).
     pub blind: Vec<String>,
+    /// Where the first divergence's record goes ([`super::stepdiff::record`]).
+    pub record: PathBuf,
 }
 
 fn chain(calls: &[Call], i: usize) -> String {
@@ -163,6 +165,8 @@ pub fn print(h: &Head, s: &Summary, skip: &Skip, pick: Option<&Pick>, o: &Opts) 
     println!("== {f}");
     println!("  ours' port site: {}", if ours.is_empty() { "(no `/// port:` line)".to_owned() } else { ours.join(", ") });
     println!("  vanilla: {}", vanilla.unwrap_or_else(|| "(not in out/decomp: `task rsre -- snapshot`, or `rsre show <build> <fn>`)".into()));
+    super::stepdiff::lines(&h.vanilla, p, k).iter().for_each(|l| println!("{l}"));
+    println!("  record: {}", h.record.display());
     let others: Vec<Kind> = p.diffs(skip).into_iter().filter(|x| x != k).collect();
     if !others.is_empty() {
         println!("== the frame's other divergences ({}):", others.len());
@@ -181,7 +185,7 @@ pub fn print(h: &Head, s: &Summary, skip: &Skip, pick: Option<&Pick>, o: &Opts) 
     false
 }
 
-pub fn json(s: &Summary, skip: &Skip, pick: Option<&Pick>, o: &Opts) -> Value {
+pub fn json(h: &Head, s: &Summary, skip: &Skip, pick: Option<&Pick>, o: &Opts) -> Value {
     let c = |c: &Call| json!({"fn": c.f, "ent": c.ent, "user": c.user, "v": c.v, "path": c.stack});
     let first = pick.map(|Pick { p, k, .. }| {
         let (kind, v, oc) = match k {
@@ -191,7 +195,7 @@ pub fn json(s: &Summary, skip: &Skip, pick: Option<&Pick>, o: &Opts) -> Value {
         };
         let fields = if let Kind::Unequal { fields, .. } = k { fields.clone() } else { Vec::new() };
         let (_, ours, vanilla) = sites(p, k, o.build.as_deref());
-        json!({"tt": p.t(), "vanilla_f": p.v.f, "ours_f": p.o.f, "kind": kind, "vanilla": v, "ours": oc, "fields": fields, "port_sites": ours, "decomp": vanilla})
+        json!({"tt": p.t(), "vanilla_f": p.v.f, "ours_f": p.o.f, "kind": kind, "vanilla": v, "ours": oc, "fields": fields, "port_sites": ours, "decomp": vanilla, "stepdiff_input": super::stepdiff::input(&h.vanilla, p, k)})
     });
     json!({"frames": s.frames, "moved": s.moved, "reorders": s.reorders, "structural": list(&skip.fns), "unreached": list(&skip.unreached), "per_frame": list(&skip.cadence), "first": first})
 }

@@ -27,7 +27,7 @@ fn a_callee_ours_inlines_into_its_caller_drops_from_vanilla_elsewhere_stays() {
 
 fn c(seq: u64, f: &str, depth: u32, ent: u64, v: Value) -> Call {
     let v: Map<String, Value> = v.as_object().cloned().unwrap_or_default();
-    Call { seq, f: f.into(), depth, ent: Some(ent), user: None, v, stack: Vec::new(), parent: None, loose: false }
+    Call { seq, f: f.into(), depth, ent: Some(ent), user: None, v, stack: Vec::new(), parent: None, loose: false, vector: false }
 }
 
 fn frame(mut calls: Vec<Call>) -> Frame {
@@ -88,6 +88,22 @@ fn the_window_holds_a_frame_until_no_later_one_is_within_shift() {
     assert_eq!(moved, 1);
     assert_eq!(out.iter().map(Paired::t).collect::<Vec<_>>(), keys);
     assert!(out.iter().all(|p| p.missing.is_empty() && p.extra.is_empty()));
+}
+
+#[test]
+fn stepdiff_replays_a_vector_record_else_names_its_probe_file() {
+    let mut v = c(41, "VehicleModuleStorage.Hurt", 0, 5, json!({"info": 3, "ret": null}));
+    let o = c(7, "VehicleModuleStorage.Hurt", 0, 5, json!({"info": 4, "ret": null}));
+    let probe = std::path::Path::new("/nonexistent/r2/probe.jsonl");
+    let at = |v: Call| run(vec![(1.0, vec![v], vec![o.clone()])], &ident, 0.0).0.remove(0);
+    let k = Kind::Unequal { v: 0, o: 0, fields: vec!["info".into()] };
+    let bare = super::stepdiff::lines(probe, &at(v.clone()), &k).join("");
+    assert!(bare.contains("--probes data/vector-probes/server/hurt-crude.toml"), "{bare}");
+    v.vector = true;
+    let p = at(v);
+    assert_eq!(super::stepdiff::lines(probe, &p, &k), ["  stepdiff: task stepdiff -- VehicleModuleStorage.Hurt --input /nonexistent/r2/probe.jsonl#41"]);
+    let r = super::stepdiff::record(probe, probe, None, &p, &k);
+    assert_eq!((r["input"].as_str(), r["args"]["info"].as_u64(), r["ours"]["args"]["info"].as_u64()), (Some("/nonexistent/r2/probe.jsonl#41"), Some(3), Some(4)));
 }
 
 #[test]
