@@ -37,16 +37,15 @@ pub fn drop_inlined(side: &mut Side, pairs: &HashSet<(String, String)>) {
     for fr in side.frames.values_mut() {
         // entry order: a caller's verdict is in before its callees'
         let mut gone = vec![false; fr.calls.len()];
-        for i in 0..fr.calls.len() {
-            let f = &fr.calls[i].f;
-            if !callees.contains(f.as_str()) {
+        for (i, c) in fr.calls.iter().enumerate() {
+            if !callees.contains(c.f.as_str()) {
                 continue;
             }
-            let mut at = fr.calls[i].parent;
+            let mut at = c.parent;
             while let Some(p) = at.filter(|p| gone[*p]) {
                 at = fr.calls[p].parent;
             }
-            gone[i] = at.is_some_and(|p| pairs.contains(&(f.clone(), fr.calls[p].f.clone())));
+            gone[i] = at.is_some_and(|p| pairs.contains(&(c.f.clone(), fr.calls[p].f.clone())));
         }
         remove(&mut fr.calls, &gone);
     }
