@@ -299,14 +299,7 @@ pub fn differing(a: &Fields, b: &Fields, id: &dyn Fn(u64) -> Option<u64>) -> Vec
     both.into_iter().filter(|(_, x, y)| !same(x, y, id)).map(|(k, _, _)| k.to_owned()).collect()
 }
 
-/// Identical, or a number that is vanilla's net id for ours' (an entity-valued field).
-pub fn same(a: &Value, b: &Value, id: &dyn Fn(u64) -> Option<u64>) -> bool {
-    match (a, b) {
-        (Value::Number(x), Value::Number(y)) => x == y || x.as_u64().and_then(id).is_some_and(|o| Some(o) == y.as_u64()),
-        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q, id)),
-        _ => a == b,
-    }
-}
+pub use calldiff::same;
 
 #[cfg(test)]
 #[path = "probes_tests.rs"]

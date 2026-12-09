@@ -60,6 +60,8 @@ pub struct At {
     pub frame: u64,
     /// The pins' clock (`populate::pinned::clock`, a replay's only); trace records only.
     pub pt: Option<f64>,
+    /// Vanilla's `Time.time` of the frame ours handles (`clocks::frames::vanilla_now`); trace only.
+    pub vt: Option<f32>,
 }
 
 impl At {
@@ -67,7 +69,8 @@ impl At {
         let time = world.resource::<crate::sim::SimTime>();
         let start = world.get_resource::<crate::determinism::start::StartFrame>().map_or(0, |s| s.frame);
         let pt = crate::populate::pinned::clock(world);
-        At { t: epoch0 + time.now.as_secs_f64(), frame: time.frame.saturating_sub(start), pt }
+        let vt = world.contains_resource::<super::trace::Trace>().then(|| crate::clocks::frames::vanilla_now(world)).flatten().map(|v| v as f32);
+        At { t: epoch0 + time.now.as_secs_f64(), frame: time.frame.saturating_sub(start), pt, vt }
     }
 }
 

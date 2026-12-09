@@ -42,6 +42,11 @@ pub fn install(world: &mut World, cfg: &ServerConfig) {
     let armed = arm(&tc);
     let missing: Vec<&str> = tc.0.values().map(|s| s.f.as_str()).filter(|f| !armed.contains(f)).collect();
     tracing::info!("trace: {} fns armed → {}; no #[hit]/#[port] fn for: {missing:?}", armed.len(), path.display());
+    // `replay calldiff`: a vanilla call of an armed fn ours never made is a missing call, not an unported one
+    let fns_path = path.with_file_name("trace.fns.json");
+    if let Err(e) = std::fs::write(&fns_path, serde_json::json!({ "armed": armed }).to_string()) {
+        tracing::error!("{}: {e}", fns_path.display());
+    }
     let epoch0 = world.resource::<crate::persist::Persist>().epoch0;
     let w = Box::new(std::io::BufWriter::with_capacity(1 << 16, file));
     world.insert_resource(Trace::new(tc, epoch0, w));
