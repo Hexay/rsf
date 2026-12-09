@@ -1,0 +1,78 @@
+addui	cui::cui_test,cui::cui_test_update	
+beginhosting	BaseArcadeMachine::PlayerMounted	
+bikeupdatesp	Bike::SendClientRPC	vehicle/update.rs
+chat.add	BasePlayer::ChatMessage,ConVar.Chat::Broadcast,ConVar.Chat::BroadcastPlayerAction,ConVar.Chat::sayImpl,EACServer::OnClientActionRequired,ServerMgr::OnValidateAuthTicketResponse	conn/chat.rs,conn/chat_say.rs,plugins/effects.rs
+chat.add2	ClanChangeTracker::HandleChatMessageEvent,ConVar.Chat::sayAs	clans/chat.rs,conn/chat_say.rs
+cl_addpredatorhuntingplayer	Rust.Ai.Gen2.TigerSneakTelegraphGrowl::UpdateTarget	
+cl_cancelunlockminigame	Handcuffs::InterruptUnlockMiniGame	
+cl_playadditivemontage	Rust.Ai.Gen2.RootMotionPlayer::PlayServerAdditive	animal/brain/livestock/base_env.rs
+cl_updatenearest	BaseMetalDetector::SendNearestDistance	
+client_batteringramupdate	BatteringRam::UpdateClients	vehicle/update.rs
+client_bodyvelocity	TimedExplosive::TransformChanged	weapons/flight.rs
+client_changeskin	WallpaperPlanner::SERVER_ChangeWallpaperToolSkin	deployable/signs/spray.rs
+client_clearteam	BasePlayer::ClearTeam	teams/update.rs
+client_currentclanchanged	ClanChangeTracker::HandleMembershipChanged,ClanManager::OnClanChanged	clans/tracker.rs
+client_domugshot	RelationshipManager::SetRelationship	notify/contacts_seen.rs
+client_firegun	AutoTurret::FireGun,BradleyAPC::FireGun,GunTrap::FireBullet	clocks/sentry/fire.rs,deployable/turrets/env.rs,events/bradley/guns.rs
+client_getclanmetadataresponse	ClanManager::Server_GetClanMetadata	clans/rpc.rs
+client_getwoundedinformation	BasePlayer::SendWoundedInformation	combat/wound_recovery.rs
+client_openrcpanel	AutoTurret::SERVER_RequestOpenRCPanel,PoweredRemoteControlEntity::SERVER_RequestOpenRCPanel,RemoteControlEntity::SERVER_RequestOpenRCPanel	deployable/electric/cctv_rpc.rs
+client_playnote	InstrumentTool::ServerUse,InstrumentTool::Server_PlayNote,StaticInstrument::Server_PlayNote	deployable/media/sound.rs
+client_receiveactionresult	ClanManager::CheckClanResult,ClanManager::Server_AcceptInvitation,ClanManager::Server_CancelInvitation,ClanManager::Server_CancelInvite,ClanManager::Server_CreateClan,ClanManager::Server_CreateRole,ClanManager::Server_DeleteRole,ClanManager::Server_GetClan,ClanManager::Server_GetInvitations,ClanManager::Server_GetLeaderboard,ClanManager::Server_GetLogs,ClanManager::Server_GetScoreEvents,ClanManager::Server_Invite,ClanManager::Server_Kick,ClanManager::Server_SetColor,ClanManager::Server_SetLogo,ClanManager::Server_SetMotd,ClanManager::Server_SetPlayerNotes,ClanManager::Server_SetPlayerRole,ClanManager::Server_SwapRoles,ClanManager::Server_UpdateRole,ClanManager::ValidateCanModifyClan	clans/rpc.rs
+client_receiveadditionaldata	ElectricBattery::SendAdditionalData,IOEntity::SendAdditionalData	deployable/electric/mod.rs
+client_receiveaimdir	AutoTurret::SendAimDirImmediate,BallistaGun::SendAimDirImmediate	clocks/turret.rs,vehicle/ballista/hooks.rs
+client_receiveclanlogs	ClanManager::Server_GetLogs	clans/rpc.rs
+client_receiveclanscoreevents	ClanManager::Server_GetScoreEvents	clans/rpc.rs
+client_receivemarkers	BasePlayer::SendMarkersToClient	
+client_receiveplayers	ShopFront::UpdatePlayers	
+client_receiveteaminfo	BasePlayer::TeamUpdate	teams/update.rs
+client_receivevalidmissionstates	BasePlayer::Server_SendValidMissionStates	notify/missions.rs
+client_recievelocalrelationships	RelationshipManager::SendRelationshipsFor	notify/contacts.rs
+client_remotecancelledgesture	BasePlayer::Server_CancelGesture	notify/gesture.rs
+client_resetline	BaseFishingRod::FailedCast,BaseFishingRod::Server_Cancel	
+client_setjustattacked	BaseCombatEntity::SetJustAttacked	combat/hurt.rs
+client_setpetprefabid	BasePlayer::ClearClientPetLink,BasePlayer::SendClientPetLink	
+client_showblockedbytoast	BasePlayer::ShowBlockedByEntityToast	
+client_startdeploying	StringLights::PlayerStartsDeploying	
+client_startgesture	BasePlayer::Server_StartGesture	deployable/farm/coop.rs
+client_startreloading	BallistaGun::SERVER_ReloadStart	vehicle/ballista/reload.rs
+client_stoparming	TinCanAlarm::PlayerStopsArming	deployable/electric/rf.rs
+client_stopdeploying	StringLights::PlayerStopsDeploying	
+client_stopfillingsounds	BaseLiquidVessel::StopFilling	liquid/fill.rs
+client_stopnote	InstrumentTool::Server_StopNote,InstrumentTool::StopAfterTime,StaticInstrument::Server_StopNote	deployable/media/sound.rs
+client_throwresult	ThrownWeapon::SendThrowResult	weapons/thrown.rs
+client_treedestroyed	TreeManager::OnTreeDestroyed	
+client_treespawned	TreeManager::OnTreeSpawned	
+clientondialfailed	PhoneController::OnDialFailed	deployable/media/phone.rs
+clientrpc_receivepaintballcolorchanged	PaintballGun::OnHeldChanged	guns/paintball.rs
+clientupdateshieldpowertime	Shield::ServerSideAttack,Shield::ShieldBlockTick	
+destroyentity	BaseArcadeMachine::DestroyMessageFromHost	deployable/games/tables.rs
+destroyui	cui::endtest	
+directionaldamage	BasePlayer::Hurt	combat/player.rs
+echo	ConsoleGen::.cctor	
+endhosting	BaseArcadeMachine::PlayerDismounted	
+forcepositionto	AntiHack::ValidateMoves,BaseMountable::DismountPlayer,BasePlayer::RPC_StartClimb,BasePlayer::Teleport,TriggerParent::Unparent,VehicleSpawner::NudgePlayersInRadius	vehicle/spawner/area.rs
+forcepositiontoparentoffset	BaseMountable::DismountPlayer,BasePlayer::RPC_StartClimb,BasePlayer::ServerFinalizePlayers,BasePlayer::UpdatePositionFromTick	
+forceresetrotation	BaseMountable::DismountPlayer	vehicle/dismount.rs
+gametip.showtoast_translated	BasePlayer::ShowToast,ServerMgr::ShowToastToAllClients	base/mod.rs,building/errors.rs
+getsnapshotfromserver	BaseArcadeMachine::GetSnapshotFromClient	deployable/games/tables.rs
+hitnotify	BaseCombatEntity::DoHitNotify	combat/hurt.rs
+onrespawninformation	BasePlayer::SendRespawnOptions	
+opendesigner	PatternFirework::StartOpenDesigner	
+player.cinematic_play	ConsoleGen::.cctor	
+rpc_dopush	BasePlayer::DoPush	entity/player_misc.rs
+rpc_openlootpanel	BasePlayer::RPC_LootPlayer,ContainerIOEntity::PlayerOpenLoot,DroppedItemContainer::PlayerOpenLoot,IndustrialCrafter::PlayerOpenLoot,ItemBasedFlowRestrictor::RPC_OpenLoot,PowergridFuseBox::RPC_OpenLoot,RidableHorse::SERVER_OpenLoot,StorageContainer::PlayerOpenLoot,Workbench::RPC_OpenRecycleBin,WorldItem::RPC_OpenLoot	loot/panel.rs
+rpc_playnpcattackimpactsound	Rust.Ai.Gen2.State_DeadlyAttack::DoDamage	
+rpc_triggeralarm	TinCanAlarm::TriggerAlarm	
+rpcfire	RepeatingFirework::SendFire	base/firework.rs
+rpcsyncjoints	Ragdoll::SyncJointsToClients	vehicle/ragdoll.rs
+setclientstate	PhoneController::SetPhoneState,PhoneController::SetPhoneStateWithPlayer	deployable/media/phone.rs
+sethostilelength	BasePlayer::EnterGame,BasePlayer::ResetPlayerState,BasePlayer::SetHostileDuration	combat/state.rs
+setinheritedvelocity	BasePlayer::ApplyInheritedVelocity	vehicle/pins.rs
+signalfromserverex	BaseEntity::SignalBroadcast	entity/rpc.rs,guns/broadcast.rs
+snowmobileupdate	Snowmobile::UpdateClients	vehicle/update.rs
+submarineupdate	BaseSubmarine::UpdateClients	vehicle/update.rs
+updateditemcontainer	PlayerInventory::SendUpdatedInventoryInternal	
+updatehackprogress	HackableLockedCrate::HackProgress,HackableLockedCrate::StartHacking	loot/hackable.rs
+updateitem	WorldItem::SendItemUpdate	entity/world_item.rs
+updateloot	PlayerLoot::SendUpdate	loot/panel.rs

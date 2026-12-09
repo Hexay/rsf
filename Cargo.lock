@@ -4959,6 +4959,7 @@ dependencies = [
 name = "rsf-deploy"
 version = "0.1.0"
 dependencies = [
+ "rsf-port",
  "rsf-unity",
  "rsf-vectors",
  "serde_json",
@@ -4972,6 +4973,7 @@ version = "0.1.0"
 name = "rsf-farm"
 version = "0.1.0"
 dependencies = [
+ "rsf-port",
  "rsf-vectors",
  "serde_json",
 ]
@@ -5012,6 +5014,7 @@ version = "0.1.0"
 dependencies = [
  "rsf-emit",
  "rsf-physics",
+ "rsf-port",
  "rsf-unity",
  "rsf-vectors",
  "serde_json",
@@ -5182,6 +5185,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "blake3",
+ "rsf-port",
  "serde",
  "serde_json",
  "toml",
@@ -5193,6 +5197,7 @@ version = "0.1.0"
 dependencies = [
  "rsf-farm",
  "rsf-physics",
+ "rsf-port",
  "rsf-unity",
  "rsf-vectors",
  "serde_json",

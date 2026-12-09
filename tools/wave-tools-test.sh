@@ -435,8 +435,9 @@ rm -rf "${p:?}" "$p.git" && mkdir -p "$p/tools" || exit 2
 gp() { git -C "$p" "$@"; }
 gp init -q -b master && gp config user.email t@t && gp config user.name t
 cp "$wt/tools/prepush.sh" "$wt/tools/docs-only.sh" "$p/tools/"
-printf '[workspace]\nresolver = "3"\nmembers = ["crates/*", "tools/porttags"]\n' >"$p/Cargo.toml"
-mkdir -p "$p/tools/porttags/src" && echo 'fn main() {}' >"$p/tools/porttags/src/main.rs"
+printf '[workspace]\nresolver = "3"\nmembers = ["crates/*", "tools/porttags"]\n\n[profile.sim]\ninherits = "dev"\n' >"$p/Cargo.toml"
+mkdir -p "$p/tools/porttags/src" &&
+  printf 'fn main() {}\n#[test]\nfn unread() { assert!(std::env::var("PT_TEST_FAIL").unwrap_or_default().is_empty()); }\n' >"$p/tools/porttags/src/main.rs"
 printf '[package]\nname = "porttags"\nversion = "0.1.0"\nedition = "2024"\n' >"$p/tools/porttags/Cargo.toml"
 crate() { # crate <name> [dep]
   mkdir -p "$p/crates/$1/src" && echo 'pub fn f() {}' >"$p/crates/$1/src/lib.rs"
@@ -473,12 +474,14 @@ printf '#!/bin/sh\n[ "$1" = "$PT_FAIL" ] && { echo "lacks #[hit]"; exit 1; }\nex
 chmod +x "$p/tools/locked.sh" "$p/tools/porttags-build.sh" "$p/target/sim/porttags"
 echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Entries: 3 selected, 1 changed: e1'
 # porttags lint/pins fail in seconds, before any lock wait (2026-12-09: a missing #[hit] failed after ~66 min)
-for c in lint pins; do
-  rm -f "$p.lk"; (cd "$p" && PT_FAIL=$c PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1); echo "rc=$?" >>"$p.pp"
+for c in lint pins test; do
+  rm -f "$p.lk"
+  (cd "$p" && PT_FAIL=$c PT_TEST_FAIL=$([ $c = test ] && echo 1) PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
+  echo "rc=$?" >>"$p.pp"
   check "prepush: a porttags $c failure exits 1 before any lock request" 0 bash -c "grep -qx 'porttags $c FAIL' '$p.pp' && grep -qx rc=1 '$p.pp' && [ ! -e '$p.lk' ]"
 done
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
-check "prepush: lint + pins pass first, then PASS after the cargo stage" 0 bash -c "grep -q '^porttags lint + pins ok' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
+check "prepush: lint, pins and porttags' tests pass first, then PASS after the cargo stage" 0 bash -c "grep -q '^porttags lint + pins + tests ok' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
   grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
 # fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)

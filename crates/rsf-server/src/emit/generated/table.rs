@@ -540,7 +540,16 @@ emit_table! {
     "WorldSplineData.GetPointCubicHermite" => emit_WorldSplineData__GetPointCubicHermite, this, (a0 "distance": F32);
     "BaseNetworkable.PostInitShared" => emit_BaseNetworkable__PostInitShared, this, ();
     "BaseNetworkable.ResetSyncVars" => emit_BaseNetworkable__ResetSyncVars, this, ();
+    "BasePlayer.ApplyWoundedStartTime" => emit_BasePlayer__ApplyWoundedStartTime, this, ();
     "BasePlayer.GetRadius" => emit_BasePlayer__GetRadius, static, ();
+    "BasePlayer.WoundInsteadOfDying" => emit_BasePlayer__WoundInsteadOfDying, this, (a0 "info": Hit);
+    "BasePlayer.get_TimeSinceWoundedStarted" => emit_BasePlayer__get_TimeSinceWoundedStarted, this, ();
+    "BasePlayer.get_estimatedSpeed" => emit_BasePlayer__get_estimatedSpeed, this, ();
+    "BasePlayer.get_estimatedSpeed2D" => emit_BasePlayer__get_estimatedSpeed2D, this, ();
+    "BasePlayer.get_estimatedVelocity" => emit_BasePlayer__get_estimatedVelocity, this, ();
+    "BasePlayer.set_estimatedSpeed" => emit_BasePlayer__set_estimatedSpeed, this, (a0 "value": F32);
+    "BasePlayer.set_estimatedSpeed2D" => emit_BasePlayer__set_estimatedSpeed2D, this, (a0 "value": F32);
+    "BasePlayer.set_estimatedVelocity" => emit_BasePlayer__set_estimatedVelocity, this, (a0 "value": Vec3);
     "BaseVehicleModule.PostConditionalRefresh" => emit_BaseVehicleModule__PostConditionalRefresh, this, ();
     "DeepSeaManager.IsInsidePortal" => emit_DeepSeaManager__IsInsidePortal__UnityEngine_Vector3_DeepSeaPortal_PortalModeEnum, static, (a0 "position": Vec3, a1 "portalMode": I32);
     "DeepSeaPortal.InitBounds" => emit_DeepSeaPortal__InitBounds, this, ();
@@ -548,6 +557,7 @@ emit_table! {
     "IOEntity.IsPowered" => emit_IOEntity__IsPowered, this, ();
     "PatrolHelicopterAI.State_Idle_Leave" => emit_PatrolHelicopterAI__State_Idle_Leave, this, ();
     "PatrolHelicopterAI.State_Patrol_Leave" => emit_PatrolHelicopterAI__State_Patrol_Leave, this, ();
+    "PlayerMetabolism.UpdateWorkbenchFlags" => emit_PlayerMetabolism__UpdateWorkbenchFlags, this, ();
     "RidableHorse.get_HasDoubleSaddle" => emit_RidableHorse__get_HasDoubleSaddle, this, ();
     "RidableHorse.get_IsForSale" => emit_RidableHorse__get_IsForSale, this, ();
 }
