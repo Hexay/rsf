@@ -120,8 +120,9 @@ fn stepdiff(cx: &Ctx, found: &mut [Finding], n: usize) {
         let log = Path::new("out/det/loop").join(&cx.sha).join(format!("stepdiff-{}.txt", f.fnn));
         println!("  stepdiff {}", f.fnn);
         f.status = match cmd::run("task", &args, &[], &log) {
-            // stepdiff exits 0 when ours skipped (a pre field it can't set): not a pass.
-            Ok(0) if std::fs::read_to_string(&log).is_ok_and(|t| t.contains(", 0 ours,")) => {
+            // ours skipped (a pre field it can't set): `SKIPPED:` exit 1 since fix-stepdiff3, before
+            // that exit 0 with "0 ours". Never a pass, never a difference.
+            Ok(_) if std::fs::read_to_string(&log).is_ok_and(|t| t.contains("SKIPPED:") || t.contains(", 0 ours,")) => {
                 Status::Stepped("unproven".into())
             }
             Ok(0) => Status::Stepped("same".into()),
