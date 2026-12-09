@@ -18,6 +18,10 @@ mod oracle;
 mod reflect;
 mod report;
 mod rows;
+mod stepdiff;
+mod steplog;
+mod steppick;
+mod stepvanilla;
 mod unity_cases;
 mod value;
 mod vcmd;
@@ -47,16 +51,34 @@ fn run() -> Result<bool, String> {
         }
         None => 200_000,
     };
+    if cmd == "steppick" {
+        let [f, spec, dir] = args.as_slice() else { return Err("steppick FN INPUT DIR".into()) };
+        let dir = PathBuf::from(dir);
+        let v = steppick::pick(f, spec, &dir.join("extract"))?;
+        steppick::write(&v, &dir.join("input"))?;
+        println!("{}", v.src);
+        return Ok(true);
+    }
     let install = PathBuf::from(std::env::var("RSF_MONO_INSTALL").unwrap_or(DEFAULT_INSTALL.into()));
     let started = std::time::Instant::now();
     let mono = Mono::open(&install)?;
     icalls::install(&mono);
     vport::install(&mono);
     engine::install(&mono);
+    steplog::install(&mono);
     eprintln!("mono up in {:?} ({})", started.elapsed(), install.display());
     if cmd == "vector" {
         let f = args.first().ok_or("vector FN [N]")?;
         return vcmd::show(&mono, &vectors_root(), f, n as usize);
+    }
+    if cmd == "steprun" {
+        let f = args.first().ok_or("steprun FN [N] (after rsre steptrace; RSF_MONO_MANAGED = its overlay)")?;
+        let sites = std::env::var("RSF_STEP_SITES").map_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../out/stepdiff/26139947/sites.json"), PathBuf::from);
+        return stepvanilla::run(&mono, &vectors_root(), f, &sites, n as usize);
+    }
+    if cmd == "stepdiff" {
+        let [f, dir] = args.as_slice() else { return Err("stepdiff FN DIR (tools/stepdiff.sh runs it)".into()) };
+        return stepdiff::run(&mono, f, std::path::Path::new(dir));
     }
     if cmd == "vfuzz" {
         return vfuzz::run(&mono, &vectors_root(), n, args);

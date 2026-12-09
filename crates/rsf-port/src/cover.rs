@@ -12,9 +12,12 @@ pub fn expand(attr: &Tokens, f: &ItemFn) -> Result<Tokens, Error> {
         return Err(Error::new_spanned(attr, "#[cover]: takes no arguments"));
     }
     let tag = super::doc_tag(f).ok_or_else(|| Error::new_spanned(&f.sig.ident, "#[cover]: no `/// port: Type.Method` doc line"))?;
+    let f = super::trace::select(&tag, f.clone());
     let (attrs, vis, sig, block) = (&f.attrs, &f.vis, &f.sig, &f.block);
+    let env_dep = super::trace::env_dep();
     Ok(quote! {
         #(#attrs)* #vis #sig {
+            #env_dep
             {
                 static HIT: ::std::sync::atomic::AtomicBool = ::std::sync::atomic::AtomicBool::new(false);
                 if !HIT.load(::std::sync::atomic::Ordering::Relaxed) {
