@@ -30,8 +30,11 @@ use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::rand::{self, Draw, SiteRng};
 use crate::sim::SimTime;
 
-/// The draw site of every farm draw (vanilla's global `Random`).
-const SITE: &str = "GrowableEntity";
+/// The draw site of every farm draw (vanilla's global `Random`), named for the plant tick that
+/// draws most of them; lockstep keys each draw to its own vanilla method (`draws`).
+const SITE: &str = "GrowableEntity.RunUpdate";
+/// The farm's own Random while the site stream is sim or lent (`with_farm_in`).
+const OWN_SEED: i32 = 0x4772_6f77;
 
 #[derive(Resource)]
 pub struct Farming(pub Farm);
@@ -68,9 +71,8 @@ pub fn install_plants(world: &mut World, mut plants: Plants) {
     if let Some(defs) = world.get_resource::<crate::truth::ItemDefinitions>() {
         fm.condition_items = defs.iter().filter(|d| d.max_condition.is_some()).map(|d| d.shortname.clone()).collect();
     }
-    let mut r = rand::take(world, SITE);
-    fm.rng.s = rand::UnityRandom::init_state(r.range_int(0, i32::MAX)).s;
-    rand::put(world, SITE, r);
+    // fixed seed, not a draw: vanilla's farm draws nothing at boot
+    fm.rng.s = rand::UnityRandom::init_state(OWN_SEED).s;
     world.insert_resource(Farming(fm));
     world.init_resource::<FarmConvars>();
 }
