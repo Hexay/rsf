@@ -23,11 +23,11 @@ console = false
 "window.sav" = "057600e604ddcccc3cc9de2c4e544ee3267bef5cab312119c2fae8423580bc01"
 
 [expect]
-max_differ = 19
+max_differ = 17
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 95
+max_state_diffs = 94
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -85,16 +85,16 @@ absent = [
     "rpc togglefiremode missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc startreload missing destroy @ pistol_revolver.entity: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc onprojectileattack extra destroy player @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
 ]
 causes = [
-    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "rpc clentitythrow extra rpc signalfromserverex @ hammer.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc itemcmd extra rpc signalfromserverex @ -: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc onprojectileattack extra destroy player @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_reqremovehood extra rpc client_receiveteaminfo @ -: -",
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ 1module_taxi: RPC_WantsMount: IsVisible(#)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",

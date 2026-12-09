@@ -1,7 +1,8 @@
 //! `TOD_Time.timeFraction` at a replayed window's load: not saved, so pinned from the `dateTime`
 //! EnvSync networked during the window (`clock_ticks.tod`, every 5 s `UpdateNetwork`) — the
 //! first phase whose run over vanilla's recorded frames gives every sample, within a frame of its
-//! send (the invoke and TOD_Time.Update run in an unknown order). Captures without recorded
+//! send (the invoke and TOD_Time.Update run in an unknown order), narrowed by probed inventory
+//! temperature steps (`clock_ticks.tod_steps`) where recorded. Captures without recorded
 //! frames (nor the save's `Time.time`) pin a head start instead (`by_time`), once the pins'
 //! clock starts: docs/server/METABOLISM.md § Environment.
 
@@ -123,10 +124,48 @@ fn by_frames(world: &World, c: &TodClock) -> Option<f32> {
             .count()
     };
     let step = 1.0 / 30.0 / PHASES as f32;
+    let scored: Vec<(f32, usize)> = (0..PHASES).map(|i| (i as f32 * step, score(i as f32 * step))).collect();
+    let n = scored.iter().map(|s| s.1).max()?;
+    let agree: Vec<f32> = scored.iter().filter(|s| s.1 == n).map(|s| s.0).collect();
+    let span = |v: &[f32]| format!("[{:.5}, {:.5}] ({} of {PHASES})", v.first().copied().unwrap_or(0.0), v.last().copied().unwrap_or(0.0), v.len());
+    tracing::info!("TOD timeFraction: dateTime agrees on {} ({n} of {} samples)", span(&agree), samples.len());
+    let kept = narrow_by_steps(&clocks.tod_steps, &dts, start, base, length, &agree);
     // Gotcha: the lowest agreeing phase, not the run's middle (measured worse on 4 of 6 entries).
-    let (best, n) = (0..PHASES).map(|i| (i as f32 * step, score(i as f32 * step))).max_by_key(|&(f, n)| (n, std::cmp::Reverse((f * 1e6) as u32)))?; // as-ok: our phase search
-    tracing::info!("TOD timeFraction pinned at {best} ({n} of {} networked dateTime samples)", samples.len());
+    let best = *kept.first()?;
+    tracing::info!("TOD timeFraction pinned at {best} of {}", span(&kept));
     Some(best)
+}
+
+/// The phases of `agree` most `tod_steps` pairs agree with: the ToD steps the clock takes between
+/// the pair's frames equal the steps its temperatures moved. `agree` itself without pairs.
+fn narrow_by_steps(pairs: &[(u32, u32, i32)], dts: &[f32], start: usize, base: &TodClock, length: f32, agree: &[f32]) -> Vec<f32> {
+    let pairs: Vec<(usize, usize, i32)> =
+        pairs.iter().map(|&(a, b, n)| (a as usize, b as usize, n)).filter(|&(a, b, _)| a >= start && b < dts.len()).collect();
+    let Some(last) = pairs.iter().map(|p| p.1).max() else {
+        tracing::info!("TOD timeFraction: no probed inventory temperature steps, lowest dateTime phase");
+        return agree.to_vec();
+    };
+    let steps_at = |f: f32| {
+        let mut r = base.clone();
+        r.fraction = f;
+        let mut steps = Vec::with_capacity(last + 1 - start);
+        let mut count = 0i32;
+        for &dt in &dts[start..=last] {
+            let before = r.fraction + dt;
+            r.frame(dt, length);
+            count += ((before - r.fraction) / STEP).round() as i32; // as-ok: our phase search
+            steps.push(count);
+        }
+        steps
+    };
+    let score = |f: f32| {
+        let s = steps_at(f);
+        pairs.iter().filter(|&&(a, b, n)| s[b - start] - s[a - start] == n).count()
+    };
+    let scored: Vec<(f32, usize)> = agree.iter().map(|&f| (f, score(f))).collect();
+    let best = scored.iter().map(|s| s.1).max().unwrap_or(0);
+    tracing::info!("TOD timeFraction: {best} of {} probed inventory temperature steps agree", pairs.len());
+    scored.into_iter().filter(|s| s.1 == best).map(|s| s.0).collect()
 }
 
 /// The head start `u` most samples agree on: a sample networked after `n` steps from the load,
