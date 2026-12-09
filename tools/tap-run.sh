@@ -95,6 +95,8 @@ set -- +server.identity "$identity" +server.seed "$seed" +server.worldsize "$siz
 # Every bot connects from 127.0.0.1; vanilla allows 5 connections per IP.
 [ -n "$LOOPBACK_AUTH" ] && set -- "$@" +rsf.loopbackauth 1 +server.maxconnectionsperip 64
 [ -n "$RCON_PASSWORD" ] && set -- "$@" +rcon.web 1 +rcon.password "$RCON_PASSWORD"
+# det: Rust+ registers over HTTP for a fresh app.serverid each run (replicated to every client); ours has none
+[ -n "$RSF_DETERMINISM" ] && set -- "$@" +app.port -1
 export RSF_TAP=1 RSF_TAP_SECONDS="$seconds" RSF_TAP_MAX_MB="${MAX_MB:-256}" RSF_TAP_RELAY="$relay"
 # The server runs from SERVER_DIR, so the config path must be absolute.
 if [ -n "$PROBES" ]; then
