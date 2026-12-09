@@ -17,7 +17,7 @@
 # --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
 # keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
 set -u
-seed= preflight=
+seed= preflight= judge_dir=
 while [ $# -gt 0 ]; do
   case $1 in
     --keep-runs) export AB_KEEP_RUNS=1; shift ;;
@@ -26,6 +26,8 @@ while [ $# -gt 0 ]; do
     --trial-truth) AB_TRIAL_TRUTH=$(realpath "$2") && export AB_TRIAL_TRUTH || exit 2; shift 2 ;;
     # tools/locked.sh runs this before queueing a wrapped ab-bytes: the binary refusals below, nothing else
     --preflight) preflight=1; shift ;;
+    # internal: the queueing process judges a split run's replays after the hold (see "Split hold" below)
+    --judge) judge_dir=$2; shift 2 ;;
     *) break ;;
   esac
 done
@@ -198,7 +200,32 @@ if [ -z "${AB_HELD:-}" ]; then
   # The replay reads only data/ and out/ under its cwd (research/speed/gate-throughput.md § Unread data's strace).
   export AB_TREE=$AB_OUT/tree
   mkdir -p "$AB_TREE" && cp -a --reflink=auto data "$AB_TREE/" && ln -sfn "$(realpath out)" "$AB_TREE/out" || exit 2
-  AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
+  # Split hold: the held run replays and stores, saves its state and exits, freeing the gate; this process (its pid
+  # leases the run dirs) then judges. Post-replay work held the gate 164-475 s per full A/B (research/speed/gate-sinks.md).
+  AB_HELD=1 AB_SPLIT=$$ LOCK_ENTRIES=$# tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
+  rc=$?
+  # judged here unless the run never split (remote, refused, failed early): then it has said everything itself
+  split=
+  if [ -s "$AB_OUT/.ab-state/state.sh" ]; then
+    split=1
+    if [ $rc = 0 ]; then
+      AB_HELD=1 AB_JUDGE=1 "$self" "$pin/a" "$pin/b" "$@"
+      rc=$?
+    else
+      rc=2
+    fi
+  fi
+  # a verdict (0 same, 1 DIFF) always comes with the trailer line; anything else is no verdict and no record
+  if [ $rc -le 1 ] && ! grep -q '^ab-bytes: trailer' "$AB_OUT/report.txt" 2>/dev/null; then rc=2; fi
+  if [ $rc -gt 1 ]; then
+    grep -q '^ab-bytes: FAILED' "$AB_OUT/report.txt" 2>/dev/null ||
+      echo "ab-bytes: FAILED (rc $rc, no verdict line): no verdict, no trailer; kept in $AB_OUT" | tee -a "$AB_OUT/report.txt" >&2
+    [ -n "${AB_FULL_REC:-}" ] && grep -qF " $AB_OUT" "$AB_FULL_REC" 2>/dev/null && rm_out "$AB_FULL_REC" >/dev/null
+    rm_out "$AB_OUT/bin" "$AB_OUT/tree" "$AB_OUT/.ab-state" >/dev/null
+    [ -n "$split" ] && exit 2
+    exit $rc
+  fi
+  exit $rc
 fi
 [ -n "$preflight" ] && exit 0
 cache=out/ab-cache
@@ -216,7 +243,7 @@ full_rec() { if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(
 nall=$# short=
 # queue-time covsel entries whose A key still matches: dropped here, `unreached` in the summary
 unreached=()
-[ -s "${AB_COVSEL_FILE:-}" ] && mapfile -t unreached < <(cd "$rt" && "$top/tools/ab-covsel.sh" --held "$AB_COVSEL_FILE" "$a" "$@")
+[ -z "${AB_JUDGE:-}" ] && [ -s "${AB_COVSEL_FILE:-}" ] && mapfile -t unreached < <(cd "$rt" && "$top/tools/ab-covsel.sh" --held "$AB_COVSEL_FILE" "$a" "$@")
 if [ ${#unreached[@]} -gt 0 ]; then
   mapfile -t left < <(printf '%s\n' "$@" | grep -vxF -f <(printf '%s\n' "${unreached[@]}"))
   set -- "${left[@]}"
@@ -242,17 +269,33 @@ if [ -n "${AB_REMOTE:-}" ] && [ $# -gt 0 ]; then
   full_rec
   exit $rc
 fi
-log=$(mktemp -d)
-exec > >(tee "$keep/report.txt")
+# a split run's state outlives the held process: kept under the run dir, not tmpfs
+if [ -n "${AB_SPLIT:-}${AB_JUDGE:-}" ]; then
+  log=$keep/.ab-state
+  [ -n "${AB_JUDGE:-}" ] || rm_out "$log" >/dev/null
+  mkdir -p "$log" || exit 2
+  drop_log() { rm_out "$log" >/dev/null; }
+else
+  log=$(mktemp -d)
+  drop_log() { rm -rf "$log"; }
+fi
+if [ -n "${AB_JUDGE:-}" ]; then
+  exec > >(tee -a "$keep/report.txt")
+else
+  exec > >(tee "$keep/report.txt")
+fi
 teepid=$!
-: >"$keep/summary.txt"
-unreached_note
-# other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs)
-export RSF_REGRESS_LEASE=$$
+if [ -z "${AB_JUDGE:-}" ]; then
+  : >"$keep/summary.txt"
+  unreached_note
+fi
+# other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs); split: the queueing pid,
+# which judges after the hold
+export RSF_REGRESS_LEASE=${AB_SPLIT:-$$}
 release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
-trap 'release; rm -rf "$log"; unpin' EXIT
+trap 'release; drop_log; unpin' EXIT
 # --trial-truth: B replays on installed truth + the staged files, overlaid only now, inside the hold (tools/truth-trial.sh)
-if [ -n "${AB_TRIAL_TRUTH:-}" ]; then
+if [ -n "${AB_TRIAL_TRUTH:-}" ] && [ -z "${AB_JUDGE:-}" ]; then
   t=$(tools/truth-trial.sh "$AB_TRIAL_TRUTH" "$log/trial") || exit 2
   printf '#!/bin/sh\nRSF_REGRESS_TRUTH=%q exec %q "$@"\n' "$t" "$b" >"$log/b-trial" && chmod +x "$log/b-trial" || exit 2
   echo "trial truth: B on $(ls "$AB_TRIAL_TRUTH" | tr '\n' ' ')over $(realpath "${TRUTH_DIR:-out/truth/26139947}")"
@@ -296,40 +339,56 @@ passed() {
   mkdir -p "$cache/$1" && : >"$cache/$1/${key_a[$1]}.ctl"
   ls -t "${cache:?}/$1"/*.ctl | tail -n +13 | xargs -r tools/rm-out.sh
 }
-if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
-rev_a=$(src_rev "$a") rev_b=$(src_rev "$b")
-# hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
-declare -A skip=()
-hit=() miss=() todo_b=()
-for e in "$@"; do
-  k=${key_a[$e]:-}
-  if control "$e" && [ -f "$cache/$e/$k.ctl" ]; then skip[$e]=1; continue; fi
-  todo_b+=("$e")
-  if [ -n "$k" ] && [ -s "$cache/$e/$k.sums" ]; then hit+=("$e"); else miss+=("$e"); fi
-done
-[ ${#skip[@]} -gt 0 ] && echo "control: ${#skip[@]} entries already passed for these keys, not replayed"
-if [ ${#todo_b[@]} -gt 0 ]; then run b "$b" "${todo_b[@]}"; fi
-site_map "$log/map.b" "$rev_b" "${dir_b[@]}"
-for e in "$@"; do
-  [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" "$log/map.b" >"$log/$e.b.sums"
-done
-declare -A cached=()
-rerun=()
-for e in "${hit[@]}"; do
-  if [ -s "$log/$e.b.sums" ] && same_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.same"; then
-    cached[$e]=1
-  else
-    rerun+=("$e")
+if [ -n "${AB_JUDGE:-}" ]; then
+  # the held run's state (below); without it there is nothing to judge: no verdict, no record
+  # shellcheck disable=SC1091
+  [ -s "$log/state.sh" ] && . "$log/state.sh" || { echo "ab-bytes: FAILED: no saved state in $log: no verdict, no trailer"; exit 2; }
+else
+  if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
+  rev_a=$(src_rev "$a") rev_b=$(src_rev "$b")
+  # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
+  declare -A skip=()
+  hit=() miss=() todo_b=()
+  for e in "$@"; do
+    k=${key_a[$e]:-}
+    if control "$e" && [ -f "$cache/$e/$k.ctl" ]; then skip[$e]=1; continue; fi
+    todo_b+=("$e")
+    if [ -n "$k" ] && [ -s "$cache/$e/$k.sums" ]; then hit+=("$e"); else miss+=("$e"); fi
+  done
+  [ ${#skip[@]} -gt 0 ] && echo "control: ${#skip[@]} entries already passed for these keys, not replayed"
+  if [ ${#todo_b[@]} -gt 0 ]; then run b "$b" "${todo_b[@]}"; fi
+  site_map "$log/map.b" "$rev_b" "${dir_b[@]}"
+  for e in "$@"; do
+    [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" "$log/map.b" >"$log/$e.b.sums"
+  done
+  declare -A cached=()
+  rerun=()
+  for e in "${hit[@]}"; do
+    if [ -s "$log/$e.b.sums" ] && same_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.same"; then
+      cached[$e]=1
+    else
+      rerun+=("$e")
+    fi
+  done
+  todo=("${miss[@]}" "${rerun[@]}")
+  if [ ${#todo[@]} -gt 0 ]; then run a "$a" "${todo[@]}"; fi
+  echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache; ${#hit[@]} had A's outputs), ${#todo[@]} replayed"
+  site_map "$log/map.a" "$rev_a" "${dir_a[@]}"
+  for e in "$@"; do
+    [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}" "$log/map.b"
+    [ -n "${dir_a[$e]:-}" ] && store "$e" "${key_a[$e]:-}" "${dir_a[$e]}" "$log/map.a"
+  done
+  if [ -n "${AB_SPLIT:-}" ]; then
+    # pins, leases and $log stay for the judge; state.sh last, so a partial save is no state
+    { declare -p dir_a dir_b key_a key_b skip cached unreached rev_a rev_b nall short a b
+      printf 'set --'; printf ' %q' "$@"; echo; } >"$log/state.sh.tmp" && mv "$log/state.sh.tmp" "$log/state.sh" || exit 2
+    echo "ab-bytes: replays stored after ${SECONDS}s; gate released, judging outside it"
+    trap - EXIT
+    exec >&-
+    wait "$teepid" 2>/dev/null
+    exit 0
   fi
-done
-todo=("${miss[@]}" "${rerun[@]}")
-if [ ${#todo[@]} -gt 0 ]; then run a "$a" "${todo[@]}"; fi
-echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache; ${#hit[@]} had A's outputs), ${#todo[@]} replayed"
-site_map "$log/map.a" "$rev_a" "${dir_a[@]}"
-for e in "$@"; do
-  [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}" "$log/map.b"
-  [ -n "${dir_a[$e]:-}" ] && store "$e" "${key_a[$e]:-}" "${dir_a[$e]}" "$log/map.a"
-done
+fi
 # cause <ERROR line>: the reason, from the per-entry log it names (regress/run.rs, child.rs)
 cause() {
   local text l p
@@ -417,6 +476,7 @@ for e in "$@"; do
   case ${verdict[$e]} in DIFF | ERROR) bad=1; cp "$log/$e.block" "$keep/$e.diff" ;; esac
   settle "$e"
 done
+[ -n "${AB_JUDGE:-}" ] && echo "ab-bytes: judged outside the gate in ${SECONDS}s"
 np=$(for side in a b; do awk -v s=$side '$1 ~ /^(FAIL|MISSING|ERROR)$/ { print s, $1, $2 }' "$log/$side" 2>/dev/null; done)
 if [ -n "$np" ]; then
   n=$(wc -l <<<"$np")

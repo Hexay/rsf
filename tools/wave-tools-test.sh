@@ -332,6 +332,8 @@ printf 's kas\nx kold\n' >"$d/covsel.txt"
 (cd "$d" && AB_HELD=1 AB_COVSEL_FILE=$d/covsel.txt tools/ab-bytes.sh --out "$d/ab12" "$d/repA" "$d/repB" s x >/dev/null 2>&1)
 check "ab-covsel: a matching pick is unreached, a stale one replays" 0 test "$(sort "$d/ab12/summary.txt" | tr '\n' ' ')" = "DIFF x unreached s "
 check "ab-covsel: the trailer still counts every entry" 0 grep -q 'AB-Entries: 2 selected' "$d/ab12/report.txt"
+check "tools: ab-split-test.sh parses" 0 bash -n "$wt/tools/ab-split-test.sh"
+. "$wt/tools/ab-split-test.sh"
 check "ab-covsel: binaries not from an ancestor pair select nothing" 0 bash -c "cd '$d' && tools/ab-covsel.sh '$d/cs.txt' '$d/repA' '$d/repB' s x 2>/dev/null && test ! -s '$d/cs.txt'"
 # remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
 # (the stub fetches a summary line unless RG_EMPTY: rf-wallrt's remote runs came back rc 1 with none)

@@ -1,0 +1,49 @@
+# Gate sinks (2026-12-08, devbox2)
+
+Window: 12-08 11:00–22:45 (out/.locks.log holds gate history from 11:00). Sources: gate holds in out/.locks.log, every
+A/B's report.txt and {a,b}.regress.txt, out/merge-wave/*. Scripts: out/speed/gate2/holds.py (hold → A side, B side,
+rest per A/B), out/speed/gate2/idle.py (main-slot busy, idle with waiters).
+
+## Where gate time goes
+
+- **The main slot is saturated:** busy 10.1 of 11.8 h (full A/Bs 7.4, waves 2.4, small 0.3), idle with a waiter
+  queued 0.42 h. About 2.8 holds wait at any time, so 1 h of hold saved is about 3.8 agent-hours.
+- **Local full A/B holds** (8 with reports): A side 2.24 h, B side 3.48 h, post-replay work 0.68 h (164–475 s per
+  hold: keys, sums, site maps, statediff of DIFF entries, settle). Remote holds' post-replay share: 981–3661 s
+  (judge on buildbox plus the fetch of DIFF run dirs).
+- **A-side replays:** key misses (no cached outputs for the A key) cost 3064 s in three runs (ab27, ab-kr2, pxab18;
+  pxab18's A is a physx feature build, which no wave seeds). Key hits whose B differs replayed A only for statediff:
+  defab18 171 entries / 4216 s, metabpin 77, ab-sg 84.
+- **Timeouts:** 20 local and 7 remote entries hit the fixed 600 s limit; normal entries take ≤34 s.
+- **Waves:** 12 waves × ~12 min regress hold = 21% of the main slot. Spacing is main's call (≥45 min, no tooling).
+
+## Ranked fixes (approved by main, in this order)
+
+| # | fix | est. agent-h/day |
+|---|---|---:|
+| #2 | judge outside the gate (split hold, below) | ~5 |
+| #1 | refuse a full A/B whose A misses the cache for ≥50% of entries | ~6 |
+| #3 | DIFF from the cached sums, no A replay for statediff; `--explain` on lane2 | ~5 |
+| #5 | per-entry timeout max(120 s, 5 × p95) | ~2–3 |
+| #4 | wave spacing ≥45 min (main, no tooling) | ~9 |
+
+## Measured, not worth changing
+
+- **Repeat full A/Bs:** 1 branch of 13 ran two in 72 h.
+- **Building B while queued:** 16 of 20 full A/Bs queued within 33 s of their replay-at build (wait + hold median
+  ~1000 s). With the main slot saturated, queueing earlier reorders the queue; the sum of waits stays the same.
+- **Captures and shard halves waiting as full:** fixed in 291e2120d (capture lane) and 649c30236 (shardfix).
+
+## Split hold (#2)
+
+tools/ab-bytes.sh: the held run replays both sides, stores the cache, saves its state to `<out>/.ab-state/state.sh` and
+exits, which frees the gate; the queueing process (its pid leases the run dirs) runs the judge as a child. Only the
+judge prints a verdict, trailer or full A/B record. A held run that exits non-zero, a judge that dies, or a 0/1
+exit without the trailer line is rc 2 with no record. A directly held run (`AB_HELD=1` without `AB_SPLIT`) and the
+remote path judge in one process as before. Tests: tools/ab-split-test.sh.
+
+E2E (out/speed/split-e2e, real gate, lane2, 12 entries: 6 DIFF, 6 same; A c5220e45a, B 525f9e5c2): master's
+ab-bytes and this one gave the same summary and trailer (rc 1). Split runs: the held part ended with "replays stored
+after 307 s / 269 s", then "judged outside the gate in 8 s / 6 s"; no state, pins or tree left. Here the judge is ~40%
+of the ~21 s post-replay time. On a full A/B it scales with DIFF entries (one statediff each) and settle's
+rm of every run dir. Both lines are now in every report, so each full A/B records its own split.
