@@ -30,10 +30,18 @@ pub struct TreeState {
     pub bird_cycle: u32,
 }
 
-/// port: TreeEntity.ServerInit — `lastDirection` ±1 at random, then the tree addition.
+/// port: TreeEntity.ServerInit — `lastDirection` ±1 at random, then the tree addition; one recorded
+/// call of the site, as vanilla's tap records it.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    let dir = if crate::rand::range_int(world, "TreeEntity.ServerInit", 0, 2) != 0 {
+    crate::rand::with_span(world, SERVER_INIT, |world| server_init_draws(world, e));
+}
+
+/// [`server_init`]'s rand site: TryAddTreeAddition's draw is part of its call.
+pub(super) const SERVER_INIT: &str = "TreeEntity.ServerInit";
+
+fn server_init_draws(world: &mut World, e: Entity) {
+    let dir = if crate::rand::range_int(world, SERVER_INIT, 0, 2) != 0 {
         1.0
     } else {
         -1.0

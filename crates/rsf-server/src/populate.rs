@@ -239,6 +239,11 @@ pub fn apply_spawned_scale(world: &mut World, e: Entity) {
     }
 }
 
+/// A prefab whose InitShared applies a decor scale (ResourceEntity, BushEntity).
+pub fn has_decor_scale(info: &crate::truth::PrefabInfo) -> bool {
+    (info.is("ResourceEntity") || info.is("BushEntity")) && !info.components.decor.is_empty()
+}
+
 fn decor_scale(
     world: &World,
     prefab: u32,
@@ -248,7 +253,7 @@ fn decor_scale(
     w: &Env,
 ) -> Option<Vec3> {
     let info = world.resource::<Prefabs>().get(prefab)?;
-    if !(info.is("ResourceEntity") || info.is("BushEntity")) || info.components.decor.is_empty() {
+    if !has_decor_scale(info) {
         return None;
     }
     let decor: Vec<DecorComponent> = info
