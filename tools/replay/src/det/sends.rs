@@ -61,8 +61,11 @@ fn start_frame(det: &Path) -> Result<i64, String> {
         .ok_or(format!("{}: no start line", det.display()))
 }
 
+/// Per connection ordinal, its sends.
+type Conns = Vec<Vec<Msg>>;
+
 /// Per connection ordinal, vanilla's sends, and the message names by id byte.
-fn vanilla(store: &Path) -> Result<(Vec<Vec<Msg>>, HashMap<u8, String>), String> {
+fn vanilla(store: &Path) -> Result<(Conns, HashMap<u8, String>), String> {
     let start = start_frame(&store.join("det.jsonl"))?;
     let (mut conns, mut ord, mut names) = (Vec::<Vec<Msg>>::new(), HashMap::new(), HashMap::new());
     for l in lines(&store.join("tap.jsonl"))? {
@@ -147,7 +150,7 @@ mod tests {
     fn a_same_frame_swap_is_the_first_divergence() {
         let van = vec![vec![m(3, "a"), m(5, "kill"), m(5, "rpc"), m(9, "z")]];
         let ours = vec![vec![m(3, "a"), m(5, "rpc"), m(5, "kill"), m(9, "z")]];
-        let f = diverge(&van, &ours, &HashMap::new()).expect("a swap parts");
+        let Some(f) = diverge(&van, &ours, &HashMap::new()) else { panic!("a swap parts") };
         assert_eq!((f.stream, f.frame), ("sends", 5));
         assert!(f.what.contains("out of order in frame 5"), "{}", f.what);
     }
@@ -157,7 +160,7 @@ mod tests {
         let s = vec![vec![m(1, "a"), m(2, "b")], vec![m(4, "c")]];
         assert!(diverge(&s, &s, &HashMap::new()).is_none());
         let moved = vec![vec![m(1, "a"), m(2, "b")], vec![m(6, "c")]];
-        let f = diverge(&s, &moved, &HashMap::new()).expect("moved");
+        let Some(f) = diverge(&s, &moved, &HashMap::new()) else { panic!("moved") };
         assert_eq!(f.frame, 4);
         assert!(f.what.contains("at vanilla frame 4, ours 6"), "{}", f.what);
     }
