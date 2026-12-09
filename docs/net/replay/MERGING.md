@@ -92,6 +92,24 @@ bake paths, sizes and mtimes; an install after the wave would leave master with 
 come back out before the retry, and everything comes out if the wave doesn't land (old file and mtime restored).
 Never cp into `out/truth` by hand.
 
+### Wave daemon (`tools/wave-daemon.sh`)
+
+Waves run back to back from main's queue (user-approved 2026-12-09, review § 4 T2). Main alone queues a pin
+(`wave-daemon.sh add <branch>[@sha]`), after judging its accepts and declared entries; installs stay main's solo
+`merge-batch.sh --install` waves (`add --install` is refused). `start` runs a copy from `out/wave-daemon/bin/`
+(merge-batch resets the main checkout); `stop` ends it after the running wave; `pause`/`resume`; `status`;
+`once --dry` prints the plan. State and events: `out/wave-daemon/` (`queue.txt`, `events.log`, `waves/<stamp>.log`).
+- Before a wave: an agent's waiting gate request goes first (`GATE-FIRST`, until its `got gate`, ≤1 h). Then
+  `tools/wave-checks.sh`: the `out/coord/merge-batch.sh` copy matches origin/master's, `git status --porcelain` is
+  clean, ≥100 GB free; a failure pauses (`PAUSE <why>`). Per pin: a tip pushed since main queued it doesn't run
+  (`STALE`); `git merge-tree` exit status against master and against each earlier pin (`CONFLICT <a> <b>`: the
+  earlier-queued pin runs, the other stays queued).
+- One `merge-batch.sh --no-wait` with every runnable pin. `VERIFIED`/`LANDED` → `LANDED`; a blamed pin → `HELD`;
+  a regress (ceiling) or bytes failure → `NEEDS-MAIN` (main judges accepts); `held: … re-queue` stays queued;
+  `WAVE MOVED`/`WARN` lines are copied. Each leaves the queue except the stayers; main re-adds after a fix.
+- An unattributed failure in any stage but regress (`no single branch named`) bisects: the next wave runs the first
+  half of those pins (`BISECT <first> | <rest>`), the rest stay queued; a single pin's failure names it.
+
 ## Bisect (`tools/regress-bisect.sh`)
 
 ```

@@ -75,6 +75,7 @@ Every delete is guarded and logged, so a lost shared dir names its deleter:
 | Script | Use |
 |---|---|
 | `merge-batch.sh` | tracked source of the installed `out/coord/merge-batch.sh` |
+| `wave-daemon.sh`, `wave-checks.sh` | back-to-back waves from main's queue, pre-wave checks, bisect (docs/net/replay/MERGING.md § Wave daemon) |
 | `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push (MERGING.md) |
 | `docs-only.sh <base>` | the docs-only fast path's allowlist |
 | `wave-hashes.sh` | per-entry output digests, `out/wave-hashes/<master>/` |
