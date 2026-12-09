@@ -15,6 +15,7 @@ pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
 }
 
 /// port: QuaternionEx.LookRotationForcedUp
+#[cover]
 pub fn look_rotation_forced_up(forward: Vec3, up: Vec3) -> Quat {
     if eq_v(forward, up) {
         return look_rotation(up, Vec3::UP);
@@ -24,6 +25,7 @@ pub fn look_rotation_forced_up(forward: Vec3, up: Vec3) -> Quat {
 }
 
 /// port: QuaternionEx.LookRotationNormal (no `up`)
+#[cover]
 pub fn look_rotation_normal(normal: Vec3) -> Quat {
     if eq_v(normal, Vec3::UP) {
         return look_rotation_forced_up(v3(0.0, 0.0, 1.0), normal);
@@ -44,6 +46,7 @@ pub fn euler_angles(q: Quat) -> Vec3 {
 }
 
 /// port: Vector3Ex.Direction2D — `(aimAt − aimFrom)` flattened, `.normalized` (managed).
+#[cover]
 pub fn direction_2d(aim_at: Vec3, aim_from: Vec3) -> Vec3 {
     normalized_v(v3(aim_at.x - aim_from.x, 0.0, aim_at.z - aim_from.z))
 }

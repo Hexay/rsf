@@ -42,9 +42,24 @@ moved call and the first reorder. Above: fns vanilla calls that ours' trace neve
   (merged), fns vanilla calls in ≥90% of frames (counts; values still compared), structural fns
   (parting in ≥10 frames and half of those calling them) and fns ours never calls (listed).
 - A call differing only in `ret` gives way to the first divergence nested in it (its cause).
+- `--user U`: calls on U's SteamID or entities. Ours' `#[hit]` records carry no `user`, so ours
+  takes vanilla's entities for U, mapped through idmap.json.
+
+## Inlined callees
+
+Where ours does a vanilla callee inside its caller's body instead of calling its tagged fn, tag
+the caller `/// inlines: Type.Method[, …]` below its `/// port:` line. `#[hit]` records it,
+`+rsf.trace` writes it to trace.fns.json's `inlines`, calldiff drops vanilla's calls of that
+callee under that caller (not elsewhere), and `porttags unported`/`progress` count it as ported.
+Without the tag, the caller ranks as the first divergence on every run that reaches it.
 
 ## Cost
 
 Vanilla ≈8.5 µs per probed call (Harmony prefix/postfix + record). An idle server with ~600
 methods armed spends ≈5% of wall in the tap; a busy window several times that. Arm the area's
 globs, not everything. Ours: only armed fns build records.
+
+`gen` leaves out reads by default (`Is*`, `Has*`, `Get*`, `Can*`, `Should*`, `Supports*`, `Equal*`,
+`To*`, `Find*` methods, unless named exactly): armed, they were 84% of a busy capture's calls
+and slowed vanilla's frames ~2.6× (dropmove-eggs-s35: mean dt 4.2 → 11.1 ms), which moves a
+wall-clock capture's timing. `--reads` arms them, for det-mode captures (fixed frame step).

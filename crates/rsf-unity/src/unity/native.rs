@@ -30,6 +30,7 @@ fn get(m: &[Vec3; 3], row: usize, col: usize) -> f32 {
 
 /// port: Quaternion.LookRotation(Vector3,Vector3) (`QuaternionScripting::LookRotation`): `LookRotationToMatrix`,
 /// else a from-to rotation of +Z onto `forward`, else identity.
+#[cover]
 pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
     if let Some(m) = look_rotation_matrix(forward, up) {
         return matrix_to_quaternion(&m);
@@ -43,6 +44,7 @@ pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
 
 /// port: Quaternion.AngleAxis (`AxisAngleToQuaternionSafe(axis, Deg2Rad(angle))`): identity for
 /// an axis at or below 1e-6. Checked against vanilla's recorded turret targets (clocks::turret).
+#[cover]
 pub fn angle_axis(degrees: f32, axis: Vec3) -> Quat {
     let mag = magnitude(axis);
     if mag <= 1e-6 {
@@ -55,6 +57,7 @@ pub fn angle_axis(degrees: f32, axis: Vec3) -> Quat {
 
 /// port: Quaternion.FromToRotation (`FromToQuaternionSafe`): identity for a direction shorter than
 /// 1e-5; also `Transform.up`'s setter (`FromToRotation(Vector3.up, value)`).
+#[cover]
 pub fn from_to_rotation_q(from: Vec3, to: Vec3) -> Quat {
     let (fm, tm) = (magnitude(from), magnitude(to));
     if fm < EPSILON || tm < EPSILON {
@@ -149,6 +152,7 @@ pub(super) fn matrix_to_quaternion(m: &[Vec3; 3]) -> Quat {
 
 /// port: Quaternion.Internal_ToEulerRad (`QuaternionScripting::ToEuler`): the normalized
 /// quaternion's ZXY angles (math `quatToEuler`, order 4), radians.
+#[cover]
 pub fn to_euler_rad(q: Quat) -> Vec3 {
     let m = sqr_magnitude(q).sqrt();
     let q = if EPSILON > m { Quat::IDENTITY } else { quat(q.x / m, q.y / m, q.z / m, q.w / m) };
@@ -177,11 +181,13 @@ fn asin_clamped(v: f32) -> f32 {
 }
 
 /// port: Quaternion.Internal_FromEulerRad (`EulerToQuaternion`, ZXY).
+#[cover]
 pub fn from_euler_rad(e: Vec3) -> Quat {
     rsf_physics::math::unity::euler_to_quaternion(e.x, e.y, e.z)
 }
 
 /// port: Quaternion.Inverse — the conjugate.
+#[cover]
 pub fn inverse(q: Quat) -> Quat {
     q.conjugate()
 }
@@ -196,11 +202,13 @@ fn dot(a: Quat, b: Quat) -> f32 {
 }
 
 /// port: Quaternion.Lerp — `t` clamped; the nearer of `b`/−`b`, normalized.
+#[cover]
 pub fn lerp(a: Quat, b: Quat, t: f32) -> Quat {
     lerp_unclamped(a, b, clamp01(t))
 }
 
 /// port: Quaternion.LerpUnclamped
+#[cover]
 pub fn lerp_unclamped(a: Quat, b: Quat, t: f32) -> Quat {
     let b = if 0.0 > dot(a, b) { quat(-b.x, -b.y, -b.z, -b.w) } else { b };
     normalize(quat(
@@ -212,11 +220,13 @@ pub fn lerp_unclamped(a: Quat, b: Quat, t: f32) -> Quat {
 }
 
 /// port: Quaternion.Slerp — `t` clamped.
+#[cover]
 pub fn slerp(a: Quat, b: Quat, t: f32) -> Quat {
     slerp_unclamped(a, b, clamp01(t))
 }
 
 /// port: Quaternion.SlerpUnclamped
+#[cover]
 pub fn slerp_unclamped(a: Quat, b: Quat, t: f32) -> Quat {
     let mut d = dot(a, b);
     let b = if d < 0.0 {

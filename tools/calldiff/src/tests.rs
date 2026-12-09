@@ -16,6 +16,16 @@ fn ours_partial_ports_of_one_call_merge_into_the_outer() {
     assert_eq!(shape, [("B.RespawnAt", 0, None), ("B.X", 1, Some(0)), ("B.Ung", 1, Some(0))]);
 }
 
+#[test]
+fn a_callee_ours_inlines_into_its_caller_drops_from_vanilla_elsewhere_stays() {
+    // SpawnPlayerSleeping { FindSleeping { X } }, FindSleeping
+    let mut s = side(vec![(1.0, vec![c(0, "S.Sleeping", 0, 5, json!({})), c(1, "B.FindSleeping", 1, 5, json!({})), c(2, "B.X", 2, 5, json!({})), c(3, "B.FindSleeping", 0, 5, json!({}))])]);
+    let pairs = [("B.FindSleeping".to_owned(), "S.Sleeping".to_owned())].into_iter().collect();
+    super::fns_json::drop_inlined(&mut s, &pairs);
+    let shape: Vec<(&str, Option<usize>)> = s.frames.values().flat_map(|fr| &fr.calls).map(|c| (c.f.as_str(), c.parent)).collect();
+    assert_eq!(shape, [("S.Sleeping", None), ("B.X", Some(0)), ("B.FindSleeping", None)]);
+}
+
 fn c(seq: u64, f: &str, depth: u32, ent: u64, v: Value) -> Call {
     let v: Map<String, Value> = v.as_object().cloned().unwrap_or_default();
     Call { seq, f: f.into(), depth, ent: Some(ent), user: None, v, stack: Vec::new(), parent: None, loose: false }
