@@ -94,6 +94,10 @@
   within 1e-4 m, same normals and separations (`RSF_CT_FLAT=1 RSF_PX_CONTACTS=1 … --contacts`).
   Impulses differ and the step-1 pose is off by 0.18 m: the solver sees a different pair order (vanilla:
   static B, terrain, A, C, each split per sub shape). `--vanilla-ids` doesn't change it. Next: pair/constraint order.
+- Order rule (main): docs/physics/PHYSICS.md line; --vanilla-ids removed. physx/ids.rs (forced rids) is a
+  legacy wall-clock exception, off under Lockstep; replacing it is ours, after the det sub scenario.
+- Physx tripwire (fix-flare's 10 accepts, A 595d7b1a3 / B cad3fe7be): 0 changed (out/thrown/tripwire-ab.sh).
+- Det-entry A/B of the Lockstep gate: run once fix-det lands, report then.
 - fix-det's vehicle-sub has no sub (teleports only). Record our own det sub scenario after fix-det lands
   (data/det/corpus.txt + <name>.scenario.txt, `tools/locked.sh vanilla tools/det-corpus.sh <name>`).
 - LiveSpawn logs `off` (randomOffset bits) per wp line. RSF_DIAG_BUOY_OFFSETS is a local diagnostic only.

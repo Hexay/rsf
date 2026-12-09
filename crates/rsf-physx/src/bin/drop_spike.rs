@@ -107,14 +107,15 @@ fn coms(case: &Case, bounce: f32) -> Result<(), String> {
     let s0 = case.states[0];
     let (p, q) = ([s0[0], s0[1], s0[2]], [s0[3], s0[4], s0[5], s0[6]]);
     for how in local_pose::ALL {
-        let mut shapes = replay::shapes(&case.colliders, None, 0)?;
-        for s in &mut shapes.shapes {
+        let meshes = replay::meshes(&case.colliders)?;
+        let mut shapes = replay::shapes(&case.colliders, &meshes, None, 0)?;
+        for s in &mut shapes {
             let c = local_pose::candidate(how, p, q, [s.pose[0], s.pose[1], s.pose[2]]);
             s.pose[..3].copy_from_slice(&c);
         }
         let (mut world, _) = replay::build(case, &base(), bounce, &[])?;
         let body = rsf_physx::Body { mass: b.mass, compute_mass: 1, ..rsf_physx::Body::kinematic() };
-        let id = world.add_dynamic([p[0], p[1], p[2], q[0], q[1], q[2], q[3]], &shapes.shapes, &rsf_physx::Body { body_flags: 0, ..body })?;
+        let id = world.add_dynamic([p[0], p[1], p[2], q[0], q[1], q[2], q[3]], &shapes, &rsf_physx::Body { body_flags: 0, ..body })?;
         let m = world.mass_frame(id);
         let eq = |a: &[f32], v: &[f32]| a.iter().zip(v).all(|(x, y)| x.to_bits() == y.to_bits());
         let (c, i, r) = (eq(&m.com_pose[..3], &b.com), eq(&m.inertia, &b.inertia), eq(&m.com_pose[3..], &b.inertia_rot));
