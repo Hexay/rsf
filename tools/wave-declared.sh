@@ -7,7 +7,7 @@
 # entry (a full A/B's push, before the trailer). Prints `declared <branch> <ALL|n>` per branch (and for an
 # Oracle-Proof branch `oracle-moved <branch> <changed entries it declares|->`), then
 # `undeclared <entry> <suspect>…` per changed entry outside every declared set: the branches whose
-# `porttags select base..ref` picks it (or says ALL); `-` when none does. Exit 1 if any entry is undeclared.
+# `porttags select base..ref` picks it, else those whose select says ALL; `-` when none. Exit 1 if any is undeclared.
 set -uo pipefail
 [ $# -ge 4 ] || { sed -n '3p' "$0" >&2; exit 2; }
 bytes=$1 base=$2 man=$3
@@ -51,7 +51,9 @@ for br in "$@"; do
   pick[$b]=$("$pt" select --base "$base" --head "$ref" 2>/dev/null) || pick[$b]=ALL
 done
 for e in $und; do
-  s=$(for br in "$@"; do b=${br%%=*}; { [ "${pick[$b]}" = ALL ] || grep -qxF "$e" <<<"${pick[$b]}"; } && echo "$b"; done | tr '\n' ' ')
+  # one pin where possible: the branches whose select picks the entry, else those whose select says ALL
+  s=$(for br in "$@"; do b=${br%%=*}; [ "${pick[$b]}" != ALL ] && grep -qxF "$e" <<<"${pick[$b]}" && echo "$b"; done | tr '\n' ' ')
+  [ -n "$s" ] || s=$(for br in "$@"; do b=${br%%=*}; [ "${pick[$b]}" = ALL ] && echo "$b"; done | tr '\n' ' ')
   echo "undeclared $e ${s:--}"
 done
 exit 1

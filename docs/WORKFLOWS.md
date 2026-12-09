@@ -26,21 +26,20 @@ coverage holds a changed tag, plus `rng_canary` entries, uncovered entries and e
 | docs or handover only | `tools/docs-only.sh <base>` passes | none; handovers ride on the next code push (§ 7) |
 | pure or unwired | `tools/ab-needed.sh <base> HEAD` prints `skip: <reason>` (exit 3) | prepush, trailer `AB-Skip: <reason>` |
 | engine-free with vectors | `select --vectors` prints `VECTORS` | prepush (its test stage runs the touched crates' vector tests against the baseline) |
-| behaviour change | `ab-needed.sh --tripwire 10` prints entries | byte A/B on them (select's picks + 10 tripwire), trailer `AB-Entries`, then prepush |
-| wide change | `ab-needed.sh` says `ALL`, a truth install, or many entries expected to move | full A/B on every entry, trailer `AB-Entries`, then prepush |
-| order-sensitive | component insert/remove, query shape, HashMap walk, sort ties | wide byte A/B + `tools/det-twice.sh` on the moved entries |
+| behaviour change, wide or not | `ab-needed.sh --tripwire 10` prints entries (on `ALL`: its coverage picks + 10 tripwire) | byte A/B on exactly those, trailer `AB-Entries`, then prepush; the wave measures the rest |
+| order-sensitive | component insert/remove, query shape, HashMap walk, sort ties | the same A/B + `tools/det-twice.sh` on the moved entries |
 
 Steps and trailers: brief § Before pushing. Why:
 - **Pure/unwired needs no A/B:** no covered tag is reached, so no entry runs the changed code. The wave's byte
   ratchet (MERGING.md § Byte ratchet) bounces an `AB-Skip` branch that moved bytes anyway. Skip rules:
   tools/README.md § `ab-needed.sh`.
-- **Tripwire entries** catch a select miss before the push; the wave holds a branch that moved an undeclared
-  entry its select picks (MERGING.md § Declared entries).
-- **A from replay-at:** only the archived merge-base binary hits the wave's A-side cache; an lto=off binary
-  replays ~1.3× slower and stretches the gate queue.
+- **No agent full A/Bs; the wave measures movers.** A mover outside your `AB-Entries` lands (ceilings still
+  gate) and comes back as `WAVE MOVED <branch>: <entries>`: explain or fix it forward within one wave
+  (MERGING.md § Declared entries). ab-bytes refuses a full A/B.
+- **A from replay-at, B your own binary:** only the archived merge-base binary hits the wave's A-side cache.
+  No A-vs-A control unless a mover is unexplained.
 - **Bytes are the bar:** regress PASS misses in-frame reorders (REGRESS.md § Perf-only changes). Quote the
   vanilla line for each intended byte change.
-- **One full A/B per push:** re-running it while iterating cost 64 agent-hours in 48 h.
 - A comment edit in a crate is not docs-only (MERGING.md § Docs-only waves). `ALL` from a linked crate (rsf-io,
   rsf-physics, rsf-net, `data/`) is a behaviour change unless provably inert (comments, a new uncalled fn):
   say why in the commit body.
@@ -85,7 +84,7 @@ A capture is expensive to repeat; most re-captures happen because something wasn
 - **Capture privately:** own clone and port, output in `out/<area>/`, truth in `out/truth-stage/<you>/`.
   `regress pin` writes `<cwd>/out/regress/<name>`, which every worktree and the wave share: pin from a private
   cwd whose `out/regress` is your own dir.
-- **Installs:** full A/B against the staged data first (`ab-bytes.sh --trial-truth`). Truth: main installs it
+- **Installs:** main runs the full A/B against the staged data (`AB_FULL_OK=1 ab-bytes.sh --trial-truth`). Truth: main installs it
   inside the wave (MERGING.md § Truth installs). Other bakes: main copies each file to `<f>.tmp`, `mv`s it onto
   `<f>`, keeps `<f>.bak-<date>`, in a solo wave.
 
