@@ -45,9 +45,20 @@ pub struct GroundWatchSet {
     pub destroy: bool,
 }
 
-/// Failed checks in a row, per watch of the entity.
+/// Failed checks in a row, per watch of the entity; then the watches whose GameObject is inactive
+/// (no `OnPhysicsNeighbourChanged` broadcast reaches them: a cut tin-can wire tip).
 #[derive(Component, Debug, Clone, Default)]
-pub struct GroundWatchFails(pub Vec<u32>);
+pub struct GroundWatchFails(pub Vec<u32>, pub Vec<bool>);
+
+/// `SetActive` on watch `i`'s GameObject.
+pub fn set_watch_active(world: &mut World, e: Entity, i: usize, active: bool) {
+    let mut fails = world.get::<GroundWatchFails>(e).cloned().unwrap_or_default();
+    if fails.1.len() <= i {
+        fails.1.resize(i + 1, false);
+    }
+    fails.1[i] = !active;
+    world.entity_mut(e).insert(fails);
+}
 
 /// A baked `groundWatch` list: `transform.TransformPoint(groundPosition)` of each component's
 /// node, in root space.
@@ -208,6 +219,9 @@ pub fn on_physics_neighbour_changed(world: &mut World, e: Entity) {
     fails.0.resize(set.watches.len(), 0);
     let mut retry = false;
     for (i, g) in set.watches.iter().enumerate() {
+        if fails.1.get(i) == Some(&true) {
+            continue;
+        }
         if grounded(world, e, c.as_deref(), g) {
             fails.0[i] = 0;
             continue;
@@ -216,6 +230,12 @@ pub fn on_physics_neighbour_changed(world: &mut World, e: Entity) {
         tracing::debug!(target: "rsf_server::building", "GroundWatch failed: prefab {prefab} at {:?}", pose_of(world, e).map(|p| p.0));
         if fails.0[i] >= GROUNDWATCH_FAILS {
             world.entity_mut(e).insert(fails);
+            if crate::deployable::electric::tin_can::is_tin_can(world, e) {
+                // watch 0 is the can's `groundWatch`, 1 its `wireGroundWatch` (placement order)
+                let ok = |w: &World, k: usize| set.watches.get(k).is_none_or(|g| grounded(w, e, c.as_deref(), g));
+                let (main, wire) = (ok(world, 0), ok(world, 1));
+                return crate::deployable::electric::tin_can::on_ground_missing(world, e, main, wire);
+            }
             return on_ground_missing(world, e, set.destroy);
         }
         retry = true;
