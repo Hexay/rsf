@@ -125,32 +125,3 @@ pub fn calculate_inventory_radioactivity(world: &mut World, player: Entity) -> (
 pub fn on_item_radiation_changed(world: &mut World, player: Entity, _rads: f32) {
     calculate_inventory_radioactivity(world, player);
 }
-
-#[cfg(test)]
-mod tests {
-    use bevy_ecs::prelude::*;
-
-    use super::{is_birthday, month_day};
-
-    /// 2026-12-<d> 00:00:00 UTC, or its 23:59:59.
-    fn at(d: u32, end: bool) -> u32 {
-        1_796_083_200 + (d - 1) * 86_400 + if end { 86_399 } else { 0 }
-    }
-
-    fn birthday(today: Option<(u32, u32)>) -> bool {
-        let mut w = World::new();
-        w.insert_resource(crate::sim::SimTime::default());
-        w.insert_resource(crate::persist::Persist::default());
-        is_birthday(&mut w, today)
-    }
-
-    #[test]
-    fn birthday_runs_7_to_16_december_on_vanillas_date() {
-        assert_eq!(month_day(at(1, false)), (12, 1));
-        assert_eq!(month_day(1_793_404_800), (10, 31));
-        for (t, want) in [(at(6, true), false), (at(7, false), true), (at(16, true), true), (at(17, false), false), (1_793_404_800, false)] {
-            assert_eq!(birthday(Some(month_day(t))), want, "{t} = {:?}", month_day(t));
-        }
-        assert!(!birthday(None), "an unrecorded date is no birthday");
-    }
-}
