@@ -10,6 +10,8 @@ hash grid, Unity layer masks; rigid bodies in `rigid.rs` and rsf-physx (docs/ser
 | Linux oracle, sphere sweeps (meshes, convex, capsules), exact ties, dropped bodies, open questions | ORACLE.md |
 | Native oracle (terrain, box, forces, ClosestPointOnBounds), pruner order, static tree bounds | NATIVE-ORACLE.md |
 
+RigidSim/actor order: give our scene vanilla's actor set and creation order; never force recorded actor ids or pair/constraint order.
+
 ## API (`crates/rsf-physics`)
 
 | Item | What |

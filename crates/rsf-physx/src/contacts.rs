@@ -81,9 +81,8 @@ pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticAc
     let mut added = vec![Some(id)];
     let mut split = None;
     for k in 1..until {
-        for (i, x) in case.extras.iter().enumerate().filter(|(_, x)| x.at == k - 1) {
+        for x in case.extras.iter().filter(|x| x.at == k - 1) {
             crate::pile::resync_sleeping(&mut world, &added);
-            crate::ids::force_vanilla(&mut world, case, i + 1, setup);
             added.push(Some(replay::add_body(&mut world, &x.body, &x.colliders, x.states[0], setup)?));
         }
         world.step(dt);

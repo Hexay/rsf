@@ -42,8 +42,6 @@ pub struct Setup {
     pub partners: u32,
     /// `batch::hold_ids`: RigidSim IDs freed after the case body joins, for later bodies to reuse.
     pub free_ids: u32,
-    /// Give each body vanilla's recorded RigidSim ID (`Case::rigid_ids`, `ids::force_vanilla`).
-    pub vanilla_ids: bool,
 }
 
 impl Default for Setup {
@@ -64,7 +62,6 @@ impl Default for Setup {
             friction: (0.04, 0.025),
             partners: 0,
             free_ids: 0,
-            vanilla_ids: false,
         }
     }
 }
@@ -191,9 +188,6 @@ pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, sc
 pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -> Result<(World, u32), String> {
     let cfg = SceneCfg { bounce_threshold: bounce, scene_flags: setup.flags, wake_counter_reset: setup.wake, broadphase: 1, ccd_max_passes: setup.ccd_max_passes, ccd_threshold: setup.ccd_threshold, collides: setup.collides, ignored: setup.ignored, friction_offset_threshold: setup.friction.0, friction_correlation_distance: setup.friction.1, ..SceneCfg::default() };
     let mut world = World::new(&cfg).ok_or("scene creation failed")?;
-    if setup.vanilla_ids {
-        world.rigid_base(crate::ids::UNFORCED_BASE);
-    }
     let ground;
     let statics = if statics.is_empty() {
         ground = [ground_box(case, setup.ground_q)];
@@ -218,7 +212,6 @@ pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -
     if first {
         batch::add_partners(&mut world, setup.partners)?;
     }
-    crate::ids::force_vanilla(&mut world, case, 0, setup);
     let id = add_body(&mut world, &case.body, &case.colliders, case.states[0], setup)?;
     batch::free_ids(&mut world, held);
     if !first {

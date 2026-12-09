@@ -13,12 +13,12 @@ use rsf_physx::statics::{self, TerrainOpts, WorldSrc};
 use rsf_physx::{IGNORED_COUNTED, IGNORED_SUPPRESS, State, body_flag, check, contacts, local_pose, pile, scene_flag};
 
 
-/// `--partners N` / `--free-ids N` (rsf_physx::batch) / `--vanilla-ids` (rsf_physx::ids), set once in main.
-static SCENE_HISTORY: std::sync::OnceLock<(u32, u32, bool)> = std::sync::OnceLock::new();
+/// `--partners N` / `--free-ids N` (rsf_physx::batch), set once in main.
+static SCENE_HISTORY: std::sync::OnceLock<(u32, u32)> = std::sync::OnceLock::new();
 
 fn base() -> Setup {
-    let (partners, free_ids, vanilla_ids) = SCENE_HISTORY.get().copied().unwrap_or_default();
-    Setup { partners, free_ids, vanilla_ids, ..Setup::default() }
+    let (partners, free_ids) = SCENE_HISTORY.get().copied().unwrap_or_default();
+    Setup { partners, free_ids, ..Setup::default() }
 }
 
 fn variants() -> Vec<(&'static str, Setup)> {
@@ -193,7 +193,7 @@ fn main() {
     let path = args.first().expect("usage: drop-spike <answers> [--case NAME] [--trace] [--masses] [--sweep-ground N]");
     let opt = |k: &str| args.iter().position(|a| a == k).map(|i| args.get(i + 1).cloned().unwrap_or_default());
     let num = |k: &str| opt(k).map_or(0, |v| v.parse().expect("a count"));
-    SCENE_HISTORY.set((num("--partners"), num("--free-ids"), args.iter().any(|a| a == "--vanilla-ids"))).unwrap();
+    SCENE_HISTORY.set((num("--partners"), num("--free-ids"))).unwrap();
     let only = opt("--case");
     let trace = args.iter().any(|a| a == "--trace");
     let text = std::fs::read_to_string(path).expect("read answers");
@@ -247,7 +247,7 @@ fn main() {
                 let r = (|| {
                     let st = statics::for_case(case, src, all, tess)?;
                     // `--variant NAME`: one of `variants()` (its flags and body knobs) under the scene matrix.
-                    let base = opt("--variant").and_then(|v| variants().into_iter().find(|(n, _)| *n == v)).map_or_else(base, |(_, s)| Setup { partners: base().partners, free_ids: base().free_ids, vanilla_ids: base().vanilla_ids, ..s });
+                    let base = opt("--variant").and_then(|v| variants().into_iter().find(|(n, _)| *n == v)).map_or_else(base, |(_, s)| Setup { partners: base().partners, free_ids: base().free_ids, ..s });
                     let setup = Setup { collides: matrix, ignored: IGNORED_SUPPRESS, ..base };
                     let tracks = pile::run(case, &setup, bounce, dt, &st)?;
                     let names = |p: u32| st.get(p.wrapping_sub(1) as usize).map_or("dynamic".into(), |a| a.what.clone());
