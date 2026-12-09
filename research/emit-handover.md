@@ -36,6 +36,26 @@
   LookRotationForcedUp uses `look_rotation_fwd(up)` / `native::look_rotation` where rsf-unity's hand port uses
   `look_rotation(up, UP)` / `unity::look_rotation`: unverified difference, harness it before wiring either way.
 
+## Census + Unity (9b1989dd4)
+- porttags `progress::Spelled`: tags/vectors/hits count a census method when spelled without its
+  namespace or by a property (`T.P` → `get_P`/`set_P`); a namespace-dropped spelling only when one census
+  type has it. 525f9e5c2: 1816 → 1701 unported. `rsre emit` skips methods an rsf-unity fn ports.
+- LookRotationForcedUp: emitted and rsf-unity agree (look_rotation_fwd = look_rotation(f, up())).
+
+## Batch 3 (2a140aae1, 449a9b6d0)
+- live/player.rs over bind/player.rs: TimeSinceWoundedStarted, ApplyWoundedStartTime, WoundInsteadOfDying
+  (combat/wounded.rs), estimatedVelocity/Speed/Speed2D get+set (entity/estimated.rs: 2D derived, never
+  stored), PlayerMetabolism.UpdateWorkbenchFlags (craft/workbench.rs; `metabolism.owner` watch field).
+- 449a9b6d0: speed_2d_of through rsf-unity `magnitude_xz` (fix-monooracle: Mono's wide sum; the old f32
+  formula predates batch 3). TODO(exact) at `wounded_start`'s pin fallback.
+- A/B d4ab1677c vs 5cfeb1ece: 17 entries change ours.jsonl only, all `updatemetabolism` RPC floats 1 ulp
+  (the magnitude_xz fix); end state equal, regress 263 PASS, reports unchanged
+  (out/ab-runs/20261209-144712-1064791, explain-20261209-162758).
+- fix-monooracle source compare: all 10 match vanilla. Proof for estimated: this A/B, not stepdiff runs
+  on other trees; once fix-stepdiff lands, `task stepdiff -- BasePlayer.UpdateEstimatedVelocity` here.
+- Next: 75 fns with rsf-server callers need only infra/entity members (out/emit/unlock/bundle-needs.json,
+  scratch members.py/callers.sh): base `__nv` calls, BasePlayer backing fields, Network writes.
+
 ## A/B
 - Full byte A/B (Cargo.toml → ALL): 3fb0d505c vs ce1dbba80, 0 DIFF of 263 (out/ab-runs/20261208-172123-2566274).
   No control (main: only on unexplained movers).
