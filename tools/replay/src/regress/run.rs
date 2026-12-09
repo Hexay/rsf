@@ -259,7 +259,6 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
 /// `run --cached-only`'s exit code when some entry would need a replay.
 pub const UNCACHED: u8 = 3;
 
-// Gotcha: stays last; porttags judged_tests::live drops everything after a #[cfg(test)] block
 #[cfg(test)]
 mod timeout_tests {
     #[test]

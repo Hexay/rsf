@@ -25,7 +25,7 @@ max_differ = 44
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 263
+max_state_diffs = 268
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
@@ -254,4 +254,5 @@ accepted = [
     "the bear's destroy (both sides) one frame later as the untimed regroup rides the next frame, across action #38's start — let through: differ 48>47",
     "differ 46>43; state≠ 268>266; cause back: ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6477 #16 0.898s rpc server_addmarker | missing: update(target)  extra: - [fix-gatherfarm34-pin] — let through: differ 46>43; state≠ 267>265; cause back: ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'PopulateLoot spans in windows (37b7b4e5a): same wrong trash pile, different contents — let through: state≠ 270>266; cause back: rpc itemcmd extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "differ 44, state≠ 268 (was 44, 263); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 268>263",
 ]

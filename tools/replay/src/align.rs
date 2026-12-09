@@ -16,6 +16,7 @@ use crate::events::multiset_diff;
 use crate::plan::{Life, Plan, rpc_name};
 use crate::replies::Replies;
 use crate::server::LogLine;
+use crate::upstream::Span;
 
 pub const WINDOW: f64 = 1.5;
 /// Actions this close on vanilla's clock form one burst for cancelling shifted responses.
@@ -46,6 +47,9 @@ pub struct Action {
     /// elsewhere): its differences are reported, not counted.
     pub unmapped: Option<String>,
     pub log: Vec<String>,
+    /// `upstream.rs`: set when it differs with no validate line in `log`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub upstream: Option<String>,
     /// `--console` only.
     #[serde(skip_serializing_if = "Replies::is_empty")]
     pub replies: Replies,
@@ -141,7 +145,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
         .filter(|x| van.packets[x.index].t >= fl_van)
         .map(|x| (x.index, ours_rel(x.at)))
         .collect();
-    let mut actions = Vec::new();
+    let (mut actions, mut spans) = (Vec::new(), Vec::new());
     for (n, &(i, ot)) in acts.iter().enumerate() {
         let p = &van.packets[i];
         let vt = p.t - fl_van;
@@ -157,6 +161,8 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
             Some(r) => format!("rpc {r}"),
             None => p.ty.clone(),
         };
+        let span = |(from, to): (f64, f64), target| Span { from, to, target };
+        spans.push((span(vspan, vtarget), span(ospan, otarget)));
         actions.push(Action {
             n: n + 1,
             label,
@@ -172,6 +178,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
             log: logs_between(s.logs, abs - 0.02, abs + onext.min(ot + WINDOW) - ot),
             vanilla: vk,
             ours: ok,
+            upstream: None,
             replies: Replies::default(),
         });
     }
@@ -210,6 +217,8 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
         errors: out.errors.clone(),
     };
     r.first_divergence = first_divergence(&r, s.logs, s.ours.start + fl_ours);
+    let up = crate::upstream::Sides { ve: &ve, oe: &oe, remap: &out.remap, logs: s.logs, names: s.names };
+    crate::upstream::attach(&mut r.actions, &spans, &up, r.first_divergence.as_ref());
     Ok(r)
 }
 
