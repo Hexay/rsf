@@ -61,7 +61,7 @@ pub fn apply_upkeep_payment(world: &mut World, tc: Entity) {
     };
     let mut left = buffer.clone();
     for (i, &(itemid, amount)) in buffer.iter().enumerate() {
-        let n = amount as i32;
+        let n = crate::math::cast::f32_i32(amount);
         if n < 1 {
             continue;
         }

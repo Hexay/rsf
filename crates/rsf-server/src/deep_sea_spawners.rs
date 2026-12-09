@@ -73,7 +73,7 @@ fn apply_population_scale(world: &mut World, i: usize, scale: f32) {
         return;
     }
     let g = &mut world.resource_mut::<SpawnGroups>().live[i].def;
-    let s = |n: i32| ((n as f32 * scale).round() as i32).max(0);
+    let s = |n: i32| crate::math::cast::f32_i32((n as f32 * scale).round()).max(0);
     (g.max_population, g.num_min, g.num_max) = (s(g.max_population), s(g.num_min), s(g.num_max));
 }
 

@@ -80,8 +80,6 @@ StabilityEntity.Save r2#6794 # Save chain: vanilla records the override's base.S
 Telephone.Save r2#54312 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 Telephone.Save r2#6883 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 ToggleableLightWeapon.OnHeldChanged r2#48635 # passive capture 2026-11-25, untriaged: BasePlayer#28996 basePlayer.playerFlags: vanilla 262428 ours 28
-ToggleableLightWeapon.OnHeldChanged r2#5969 # passive capture 2026-11-25, untriaged: call 0: vanilla TorchWeapon.SetIsOn ours none
-ToggleableLightWeapon.OnHeldChanged r2#6466 # passive capture 2026-11-25, untriaged: call 0: vanilla TorchWeapon.SetIsOn ours none
 VendingMachine.Save r2#1449691 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 19
 VendingMachine.Save r2#1450777 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 17
 VendingMachine.Save r2#177296 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 17

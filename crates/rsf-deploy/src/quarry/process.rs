@@ -57,9 +57,9 @@ fn tick(env: &mut dyn QuarryEnv, ent: u64, def: &QuarryDef, pending_work: &mut f
         if (!def.can_extract_liquid && r.liquid) || (!def.can_extract_solid && !r.liquid) {
             continue;
         }
-        let before = (r.work_done / r.work_needed).floor() as i32;
+        let before = rsf_unity::mathf::floor_to_int(r.work_done / r.work_needed);
         r.work_done += work;
-        let after = (r.work_done / r.work_needed).floor() as i32;
+        let after = rsf_unity::mathf::floor_to_int(r.work_done / r.work_needed);
         if r.work_done > r.work_needed {
             r.work_done %= r.work_needed;
         }
@@ -68,17 +68,12 @@ fn tick(env: &mut dyn QuarryEnv, ent: u64, def: &QuarryDef, pending_work: &mut f
         }
         let mut n = after - before;
         if let Some(rate) = env.softcore_gather_rate() {
-            n = 1.max(round_to_int(n as f32 * rate));
+            n = 1.max(rsf_unity::mathf::round_to_int(n as f32 * rate));
         }
         if !env.to_hopper(r.itemid, n) {
             env.set_on(false);
         }
     }
-}
-
-/// `Mathf.RoundToInt`: banker's rounding (`Math.Round`).
-fn round_to_int(x: f32) -> i32 {
-    x.round_ties_even() as i32
 }
 
 #[cfg(test)]

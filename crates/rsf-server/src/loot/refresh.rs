@@ -252,7 +252,7 @@ pub fn request_loot_countdowns(world: &mut World, player: Entity, args: &[u8]) -
         if let Some(&e) = world.resource::<crate::entity::NetIndex>().0.get(&id)
             && table(world, e).is_some()
         {
-            found.push((id.0, countdown_remaining(world, e) as i32));
+            found.push((id.0, crate::math::cast::f32_i32(countdown_remaining(world, e))));
         }
     }
     let mut out = (found.len() as u16).to_le_bytes().to_vec();

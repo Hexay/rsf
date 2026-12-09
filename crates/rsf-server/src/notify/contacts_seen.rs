@@ -139,7 +139,7 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
             continue;
         }
         let in_safe = |e| world.get::<Player>(e).is_some_and(|p| p.has(SAFE_ZONE));
-        let n = if in_safe(player) || in_safe(other) { 0 } else { delta.ceil() as i32 };
+        let n = if in_safe(player) || in_safe(other) { 0 } else { crate::math::mathf::ceil_to_int(delta) };
         if r.kind != kind::ACQUAINTANCE || (r.weight < WEIGHT_CAP && n > 0) {
             set_relationship(world, player, other, kind::ACQUAINTANCE, n, false);
         }

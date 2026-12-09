@@ -1,35 +1,30 @@
 //! `UnityEngine.Mathf` scalar helpers, f32 throughout as Mono evaluates them.
 
+use crate::cast::{self, MonoClamp};
 use crate::wide::Wide;
 
 /// port: Mathf.Clamp01
 #[cover]
 pub fn clamp01(v: f32) -> f32 {
-    v.clamp(0.0, 1.0)
+    v.mono_clamp(0.0, 1.0)
 }
 
-/// port: Mathf.FloorToInt — `(int)Math.Floor(f)`: x64 Mono gives `int.MinValue` for NaN and
-/// anything out of `int` range (Rust's `as` saturates instead).
+/// port: Mathf.FloorToInt — `(int)Math.Floor(f)`; the cast is [`crate::cast`]'s.
 #[cover]
 pub fn floor_to_int(f: f32) -> i32 {
-    mono_int(f64::from(f).floor())
+    cast::f64_i32(f64::from(f).floor())
 }
 
-/// port: Mathf.CeilToInt — `(int)Math.Ceiling(f)` ([`floor_to_int`]'s conversion).
+/// port: Mathf.CeilToInt — `(int)Math.Ceiling(f)`.
 #[cover]
 pub fn ceil_to_int(f: f32) -> i32 {
-    mono_int(f64::from(f).ceil())
+    cast::f64_i32(f64::from(f).ceil())
 }
 
-/// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even ([`floor_to_int`]'s conversion).
+/// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even.
 #[cover]
 pub fn round_to_int(f: f32) -> i32 {
-    mono_int(f64::from(f).round_ties_even())
-}
-
-/// x64 Mono's `(int)d`: `int.MinValue` for NaN and out of range.
-fn mono_int(d: f64) -> i32 {
-    if d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) { d as i32 } else { i32::MIN }
+    cast::f64_i32(f64::from(f).round_ties_even())
 }
 
 /// port: Mathf.Cos — `(float)Math.Cos(f)` (glibc `cos`).
@@ -142,13 +137,14 @@ pub fn smooth_damp(current: f32, target: f32, vel: &mut f32, smooth_time: f32, m
 /// port: Mathf.Lerp — `t` clamped.
 #[cover]
 pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * clamp01(t)
+    let t = Wide::load(clamp01(t));
+    (Wide::load(a) + (Wide::load(b) - Wide::load(a)) * t).store()
 }
 
 /// port: Mathf.InverseLerp — 0 when `a == b`.
 #[cover]
 pub fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
-    if a != b { clamp01((v - a) / (b - a)) } else { 0.0 }
+    if a != b { clamp01(((Wide::load(v) - Wide::load(a)) / (Wide::load(b) - Wide::load(a))).store()) } else { 0.0 }
 }
 
 /// port: Mathf.MoveTowards
@@ -175,25 +171,13 @@ pub const EPSILON: f32 = f32::from_bits(1);
 /// port: Mathf.Clamp(float,float,float) — NaN passes through.
 #[cover]
 pub fn clamp(v: f32, min: f32, max: f32) -> f32 {
-    if v < min {
-        min
-    } else if v > max {
-        max
-    } else {
-        v
-    }
+    v.mono_clamp(min, max)
 }
 
 /// port: Mathf.Clamp(int,int,int) — min wins when min > max (Rust's `Ord::clamp` panics).
 #[cover]
 pub fn clamp_int(v: i32, min: i32, max: i32) -> i32 {
-    if v < min {
-        min
-    } else if v > max {
-        max
-    } else {
-        v
-    }
+    v.mono_clamp(min, max)
 }
 
 /// port: Mathf.Max(int,int)
@@ -217,7 +201,7 @@ pub fn abs(f: f32) -> f32 {
 /// port: Mathf.Lerp (bit-exact; `lerp` above narrows each step)
 #[cover]
 pub fn lerp_exact(a: f32, b: f32, t: f32) -> f32 {
-    (a as f64 + (b as f64 - a as f64) * clamp01(t) as f64) as f32
+    lerp(a, b, t)
 }
 
 /// port: Mathf.LerpUnclamped
@@ -237,7 +221,7 @@ pub fn smooth_step(from: f32, to: f32, t: f32) -> f32 {
 /// port: Mathf.InverseLerp (bit-exact)
 #[cover]
 pub fn inverse_lerp_exact(a: f32, b: f32, v: f32) -> f32 {
-    if a != b { clamp01(((v as f64 - a as f64) / (b as f64 - a as f64)) as f32) } else { 0.0 }
+    inverse_lerp(a, b, v)
 }
 
 /// port: Mathf.Repeat

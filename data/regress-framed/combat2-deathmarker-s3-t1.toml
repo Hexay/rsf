@@ -1,0 +1,54 @@
+note = "botfarm hunt-2 s3: Client_AddNewDeathMarker on death, SetHostileLength at EnterGame (pre-window hostility pinned); re-capture (ClockTap frames/needs) of combat2-deathmarker-s3"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-combat2-deathmarker-s3/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "eeb904582709bb9b28ddaa741646fe348bdec4f10ec6b27843a2730a06faa417"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "af5c2fed956fce8485744b7b30dbdbf4adebadd3c29b0ec73738269c4aedcb3d"
+"tap.jsonl" = "18f18ca3e549858f472e97bfb44aee10e05dc02c5637906e30de65965e909597"
+"vanilla.log" = "ba8203bcafcffd7a677c0b376407e7ec199e3e976ba000893424b37ace747b1d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "76c9f16238c6c1c73aec786dff1b1a52c403c90377fe767050c752ffe5b3fa31"
+"window.end.sav" = "cb2b84ef04ac69dd8683e5d7b2e8f8370682d327e0408369b941eb33f15e8696"
+"window.navmesh" = "b2edf6a89d13b79fc37b8510600c33c954b74837a75ff985dd10861760c89b10"
+"window.sav" = "0ce5c5508c3c20e16fa4cb80068ddb6f0dd413f38637e0c8cc39fcf9a64e7e13"
+
+[expect]
+max_differ = 17
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 42
+absent = [
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc clproject missing destroy @ pistol_revolver.entity: -",
+    "rpc server_clearmapmarkers missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy player @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand missing rpc destroyui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "VoiceData extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc issuepetcommand extra rpc client_domugshot @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_reqremovehood missing destroy oceanwreckbuoy @ -: -",
+]

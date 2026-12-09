@@ -1,0 +1,61 @@
+note = "hunt-13 s9: junkpile scientist never networked to its target; probe-pinned NPC hits; re-capture (ClockTap frames/needs) of deaths2-npchits-s9; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-deaths2-npchits-s9/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "d544a28f5bbd6ff1a73d17a5024d8a383bb886a382e48f9f570b7d06ec1eab4d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d81e065620b39b2e8b9ae1b15c77297c76e011e9c9f8e801d6e65299d4d73f69"
+"tap.jsonl" = "79117ce875e3fb93a309b3c443b38ad4cff33f203c40f3f7d537921b4e0d36fc"
+"vanilla.log" = "9fb289e1e4ba05f198e5d93d154103c4bb62dfffd4f96f7fb6c3006cdf697cfe"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "bf28538b4998851bd925ae9b3d8f22efad002332b6bebc7bb752629f1dc66e48"
+"window.end.sav" = "acfaeb5aca2907b5171a083980b7788f24e25cd385df2958f5d116a9c56a13a4"
+"window.navmesh" = "6266b638cbf39fdb1da2ef73bd646b9618284247cb1193589687761ff8021d28"
+"window.sav" = "14239ecb9520321e531e3d0526058abd5de3e0731013ac26baca9d64ade89177"
+
+[expect]
+max_differ = 15
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 5529
+max_state_diffs = 39
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc server_reloadstart missing destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc server_reloadstart missing destroy spear_wooden.entity @ mortar.entity: -",
+    "rpc server_switchammoto missing destroy spear_wooden.entity @ mortar.entity: -",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra spawn creosote_bush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra console chat.add @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_wantsdismount extra update @ mortar.entity: -",
+    "rpc server_switchammoto extra rpc updateditemcontainer @ mortar.entity: -",
+]

@@ -1,6 +1,7 @@
 //! `DoTransaction`: a buyer's purchase of `n` orders — stock and price checks, which currency
 //! stacks pay (split as needed), which stock stacks are handed over, stats and dynamic pricing.
 
+use rsf_unity::cast::MonoClamp;
 use serde_json::Value;
 
 use super::{BLUEPRINT_BASE, Machine, SCRAP, Stack, VendingEnv, pricing, stock};
@@ -47,7 +48,7 @@ fn transact(env: &mut dyn VendingEnv, m: &mut Machine, buyer: u64, index: i32, t
     let stock_list = env.stock(m.id);
     let items = stock::get_items_to_sell(&o, &stock_list);
     let Some(&first) = items.first() else { return false };
-    let n = transactions.clamp(1, if stock_list[first].condition.is_some() { 1 } else { 1_000_000 });
+    let n = transactions.mono_clamp(1, if stock_list[first].condition.is_some() { 1 } else { 1_000_000 });
     let mut want = o.item_to_sell_amount.wrapping_mul(n);
     if !env.item_allowed(o.item_to_sell_id, m.restriction) || !env.item_allowed(o.currency_id, m.restriction) {
         return false;

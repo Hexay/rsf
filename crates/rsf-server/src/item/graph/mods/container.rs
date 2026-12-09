@@ -106,7 +106,7 @@ impl ItemGraph {
     #[crate::probe::hit]
     pub fn mod_container_on_virgin_item(&mut self, i: ItemRef, cm: &ContainerMod) {
         for &(itemid, amount) in &cm.default_contents {
-            let Some(new) = self.item_manager_create(itemid, amount as i32, 0, self.stackable_item_ownership) else { continue };
+            let Some(new) = self.item_manager_create(itemid, crate::math::cast::f32_i32(amount), 0, self.stackable_item_ownership) else { continue };
             // TODO(exact): vanilla throws moving into a null `contents`.
             if let Some(c) = self.item(i).contents {
                 self.item_move_to_container(new, c, -1, Default::default());

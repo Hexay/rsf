@@ -252,7 +252,7 @@ fn amount_to_move(world: &World, c: &Conveyor, run: &mut Run, (src, dst): (Entit
         run.limited = true;
         return None;
     }
-    let mut n = (MAX_STACK_SIZE_PER_MOVE.min(key.stackable) as f32 / count as f32) as i32;
+    let mut n = crate::math::cast::f32_i32(MAX_STACK_SIZE_PER_MOVE.min(key.stackable) as f32 / count as f32);
     if by_count && f.min_amount_in_input > 0 {
         if f.target_item.is_some() && filter::filter_match_item(f, key) {
             n = n.min(mv::total_item_amount(defs, s, key, in_range) - f.min_amount_in_input);

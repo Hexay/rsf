@@ -15,12 +15,12 @@ impl TimeAverage {
     pub fn calculate(&mut self, now: f64) -> u64 {
         let mut dt = now - self.refresh;
         if dt >= 1.0 {
-            self.prev = (self.next as f64 / dt + 0.5) as u64;
+            self.prev = crate::math::cast::f64_u64(self.next as f64 / dt + 0.5);
             self.next = 0;
             self.refresh = now;
             dt = 0.0;
         }
-        (self.prev as f64 * (1.0 - dt)) as u64 + self.next
+        crate::math::cast::f64_u64(self.prev as f64 * (1.0 - dt)) + self.next
     }
 
     /// port: Network.TimeAverageValueData.Increment

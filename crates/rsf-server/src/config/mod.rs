@@ -118,7 +118,7 @@ pub struct ServerConfig {
     pub save_backup_count: i32,
     /// `antihack.server_occlusion_*`, `rsf.serverocclusion`, `rsf.occlusion <grid|none>`.
     pub occlusion: crate::occlusion::OcclusionConvars,
-    /// `rsf.epoch <unix seconds>`: the epoch at sim second 0 instead of the wall clock (lockstep
+    /// `rsf.epoch <unix seconds>`: the epoch at boot (sim second `rsf.clock`) instead of the wall clock (lockstep
     /// replays, so two runs are bit-identical).
     pub epoch: Option<f64>,
     /// `rsf.clock` / `rsf.realclock <seconds>`: `Time.time` / `realtimeSinceStartup` at boot (0).

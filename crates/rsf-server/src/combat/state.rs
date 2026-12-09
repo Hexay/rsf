@@ -3,6 +3,7 @@
 //! death blow and the previous life; and the health setters with `OnHealthChanged`.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_proto::generated::protobuf::PlayerLifeStory;
 
 use super::hit::HitInfo;
@@ -124,7 +125,7 @@ pub fn set_any_health(world: &mut World, e: Entity, value: f32) {
         return;
     };
     let old = p.health;
-    p.health = value.clamp(0.0, PLAYER_MAX_HEALTH);
+    p.health = value.mono_clamp(0.0, PLAYER_MAX_HEALTH);
     let new = p.health;
     if new == old || crate::plugins::hooks::player_health_change(world, e, old, new) {
         return;

@@ -165,9 +165,7 @@ pub fn triggered_noclip(world: &World, player: Entity, seconds: f32) -> bool {
     let Some(a) = world.get::<super::antihack::AntiHack>(player) else { return false };
     let p = &a.state.player;
     if p.last_violation_type == rsf_antihack::AntiHackType::NoClip {
-        // TODO(exact): vanilla reads realtimeSinceStartup; ours' violation stamps are sim seconds.
-        let now = world.resource::<crate::sim::SimTime>().seconds();
-        return now - p.last_violation_time < seconds;
+        return super::antihack::clock(world) - p.last_violation_time < seconds;
     }
     false
 }

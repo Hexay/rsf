@@ -3,6 +3,7 @@
 //! a boot signal's refresh ([`start_invoke`]); later ones queue it; off lockstep ours' timer.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::{Vec3, v3};
 
 use super::train_track::{self, SplineStep};
@@ -166,8 +167,8 @@ fn process_spline_section(st: &mut SplineStep, others: &[(Entity, usize, f32, bo
         st.to = dist;
         *next = Some(o);
     }
-    let a = st.from.clamp(0.0, st.length);
-    let b = st.to.clamp(0.0, st.length);
+    let a = st.from.mono_clamp(0.0, st.length);
+    let b = st.to.mono_clamp(0.0, st.length);
     if b < a {
         sections.push((st.spline, b, a));
     } else if b > a {
