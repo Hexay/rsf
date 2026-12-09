@@ -110,7 +110,11 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     }
     let info = world.resource::<Prefabs>().get(prefab(world, e)).cloned().unwrap_or_default();
     let flags = rec.base_entity.as_ref().map_or(0, |b| b.flags);
-    world.entity_mut(e).remove::<Restored>().insert(Held {
+    // an unparented one keeps its record: the disk save writes what ours doesn't model (ioEntity, boomBox)
+    if parent.is_some() {
+        world.entity_mut(e).remove::<Restored>();
+    }
+    world.entity_mut(e).insert(Held {
         item_uid: h.item_uid.0,
         owner: parent.map(|p| NetId(p.uid.0)),
         bone: parent.map_or_else(|| info.hand_bone.unwrap_or(0), |p| p.bone),
