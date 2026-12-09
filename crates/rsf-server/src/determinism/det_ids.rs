@@ -26,7 +26,7 @@ pub fn reseed(world: &mut World, seed: i32) {
     world.insert_resource(BuriedItemsRandom(DotnetRandom::new(seed)));
 }
 
-/// port: System.Guid.NewGuid — DetClock.NewGuid's `new Guid(Random(seed*31 + 104729 n).NextBytes(16))`
+/// Guid.NewGuid as DetClock.NewGuid replaces it: `new Guid(Random(seed*31 + 104729 n).NextBytes(16))`
 /// (no version bits); `None` off lockstep, counting nothing.
 pub fn next_guid(world: &mut World) -> Option<Guid> {
     let mut ids = world.get_resource_mut::<DetIds>()?;
@@ -36,8 +36,8 @@ pub fn next_guid(world: &mut World) -> Option<Guid> {
     Some(Guid::from_bytes(b))
 }
 
-/// port: System.Random..ctor — DetClock.NewRandom's `new System.Random(seed + 7919 n)`; `None` off
-/// lockstep, counting nothing.
+/// `new System.Random()` as DetClock.NewRandom replaces it: `new System.Random(seed + 7919 n)`; `None`
+/// off lockstep, counting nothing.
 pub fn next_random(world: &mut World) -> Option<DotnetRandom> {
     let mut ids = world.get_resource_mut::<DetIds>()?;
     ids.randoms = ids.randoms.wrapping_add(1);
