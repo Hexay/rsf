@@ -156,7 +156,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         && m.temperature.value >= 10.0
         && m.hydration.value > 40.0
     {
-        // f64 intermediates narrowed at each store: see rsf-unity mathf § exact ports
+        // f64 intermediates narrowed at each store: Mono's evaluation, see rsf_unity::wide
         let w = f64::from;
         let fed = inverse_lerp_exact(m.calories.min, m.calories.max, m.calories.value);
         let mut cost = (5.0 * w(PLAYER_MAX_HEALTH) * w(0.8f32) / 600.0) as f32;
