@@ -71,3 +71,23 @@ bcdf8b9d9, B = 92d94ca96's archive): master's ab-bytes replayed A for the 6 DIFF
 s; this one replayed none ("6 DIFF from cached sums, 0 replayed") and held it 138 s. Same summary, same trailer,
 identical per-file same/DIFF lists for all 6. `--explain` on the run replayed both sides of the 6 (lane2, 164 s
 held) with statediff (e.g. attacked-fireball: 2 entities differ) and gave the same 6 DIFF.
+
+## Per-entry timeout (#5)
+
+ab-bytes.sh writes `<entry> max(120, ceil(5 × p95))` for each entry with ≥5 PASS/FAIL/WARN `[Ns]` in the last 30
+waves' regress.txt and exports it as RSF_REGRESS_TIMEOUTS (tools/replay/src/regress/run.rs; key-neutral in
+cache.rs), which caps each at the global timeout (never looser than before). An unlisted entry (no wave history,
+e.g. a new det entry) keeps the global 600 s. A/Bs only; waves keep 600 s. Tests: tools/ab-timeout-test.sh, run.rs
+`timeout_tests`.
+
+On 2026-12-09's history: 271 entries listed, 154 at the 120 s floor; 4 ai14/ai15 pack entries computed >600 s (max
+813 s, ai14-wolfpack) and stay at 600 s. E2E: a listed entry at 3 s was killed "timed out after 3 s"
+while the unlisted ai12-critters passed in 17.6 s; a real 3-entry A/B (out/speed/ab5) printed "limits: 3 of 3
+entries from wave history", hit A's cache with the file exported, and gave 0 DIFF.
+
+## Prepush fail-fast
+
+prepush runs `porttags lint` and `pins` (tools/porttags-build.sh: no build lock) right after the trailer checks,
+before the build-lock wait; fix-flare and fix-sysrandom2 failed lint after ~66 min. E2E: a real prepush with one
+`#[hit]` removed failed "porttags lint FAIL" in 7 s with no lock request. prepush and fixgate --cargo also always
+test porttags on a code push (wave 37: its tests read replay's sources as files, not deps).

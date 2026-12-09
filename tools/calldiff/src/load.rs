@@ -145,9 +145,11 @@ pub fn merge_partials(calls: &mut Vec<Call>) {
 }
 
 /// `--user U`: only calls on U (its `user` or an arg = U, or `ent` = an entity U's calls name),
-/// their callees and their callers.
-pub fn for_user(side: &mut Side, u: u64) {
-    let ents: HashSet<u64> = side.frames.values().flat_map(|fr| &fr.calls).filter(|c| c.user == Some(u)).filter_map(|c| c.ent).collect();
+/// their callees and their callers. `known`: U's entities from the other side (ours' `#[hit]`
+/// records carry no `user`, so ours takes vanilla's, mapped). Returns the entities used.
+pub fn for_user(side: &mut Side, u: u64, known: &HashSet<u64>) -> HashSet<u64> {
+    let mut ents: HashSet<u64> = side.frames.values().flat_map(|fr| &fr.calls).filter(|c| c.user == Some(u)).filter_map(|c| c.ent).collect();
+    ents.extend(known);
     // ours' `#[hit]` records carry no `user`: a SteamID arg (`userid`) names it too
     let on = |c: &Call| c.user == Some(u) || c.ent.is_some_and(|e| ents.contains(&e)) || c.v.values().any(|x| x.as_u64() == Some(u));
     for fr in side.frames.values_mut() {
@@ -166,6 +168,7 @@ pub fn for_user(side: &mut Side, u: u64) {
         let gone: Vec<bool> = keep.iter().map(|k| !k).collect();
         remove(&mut fr.calls, &gone);
     }
+    ents
 }
 
 /// Whether `calls[i]` or a caller of it is on the user.
@@ -207,7 +210,9 @@ pub fn remove(calls: &mut Vec<Call>, gone: &[bool]) {
 }
 
 /// `starts`: vanilla's frame `Time.time`s ([`starts`]); a frame without one keys by its records' latest `tt`.
-pub fn load(path: &Path, which: Which, starts: &BTreeMap<u64, f32>) -> Result<Side, String> {
+/// `keep`: only these fns' calls are kept (`side.fns` still lists every fn seen), so a large
+/// capture's calls ours never armed cost no memory.
+pub fn load(path: &Path, which: Which, starts: &BTreeMap<u64, f32>, keep: Option<&HashSet<String>>) -> Result<Side, String> {
     let file = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut side = Side::default();
     // vanilla: frameCount → (max tt, calls); FixedUpdate calls see fixedTime, Update's is the latest
@@ -234,7 +239,12 @@ pub fn load(path: &Path, which: Which, starts: &BTreeMap<u64, f32>) -> Result<Si
             side.unstamped += 1;
             continue;
         };
-        side.fns.insert(r.f.clone());
+        if !side.fns.contains(&r.f) {
+            side.fns.insert(r.f.clone());
+        }
+        if keep.is_some_and(|k| !k.contains(&r.f)) {
+            continue;
+        }
         let call = Call { seq, f: r.f, depth, ent: r.ent.as_ref().and_then(Value::as_u64), user: r.user, v: r.v, stack: r.stack.unwrap_or_default(), parent: None, loose: r.loose };
         let e = by_frame.entry(frame).or_insert((tt, Vec::new()));
         if f32::from_bits(tt) > f32::from_bits(e.0) {
@@ -259,14 +269,15 @@ pub fn load(path: &Path, which: Which, starts: &BTreeMap<u64, f32>) -> Result<Si
     Ok(side)
 }
 
-/// Entry order, and each call's parent: the latest earlier call one level up.
+/// Entry order, and each call's parent: the latest earlier call at the nearest level up (levels
+/// whose records [`load`] dropped are skipped).
 pub fn nest(calls: &mut [Call]) {
     calls.sort_by_key(|c| c.seq);
     let mut open: Vec<Option<usize>> = Vec::new();
     for (i, c) in calls.iter_mut().enumerate() {
         let d = c.depth as usize;
         open.resize(d, None);
-        c.parent = d.checked_sub(1).and_then(|p| open[p]);
+        c.parent = open.iter().rev().find_map(|x| *x);
         open.push(Some(i));
     }
 }
@@ -282,12 +293,3 @@ pub fn path(calls: &[Call], i: usize) -> Vec<&Call> {
     out
 }
 
-/// `trace.fns.json`'s armed fns beside ours' trace, else `None`.
-pub fn armed(trace: &Path) -> Option<HashSet<String>> {
-    #[derive(Deserialize)]
-    struct F {
-        armed: Vec<String>,
-    }
-    let s = std::fs::read_to_string(trace.with_file_name("trace.fns.json")).ok()?;
-    serde_json::from_str::<F>(&s).ok().map(|f| f.armed.into_iter().collect())
-}

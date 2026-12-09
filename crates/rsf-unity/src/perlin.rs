@@ -37,6 +37,7 @@ fn grad(h: usize, x: f32, y: f32) -> f32 {
 }
 
 /// port: UnityEngine.Mathf.PerlinNoise
+#[cover]
 pub fn perlin_noise(x: f32, y: f32) -> f32 {
     let (ax, ay) = (x.abs(), y.abs());
     let (ix, iy) = (ax as i32, ay as i32);
