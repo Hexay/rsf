@@ -70,6 +70,9 @@ internal sealed partial class UnityMap
 
     public int Count => _byKey.Count;
 
+    /// <summary>Whether an rsf-unity fn ports the method of index key <paramref name="key"/>.</summary>
+    public bool Ports(string key) => _byKey.ContainsKey(key);
+
     /// <summary>The fn porting <paramref name="m"/> that takes <paramref name="arity"/> parameters (receiver included).</summary>
     public UnityFn? Find(IMethod m, int arity) => _byKey.GetValueOrDefault(Key(m))?.FirstOrDefault(f => f.Arity == arity);
 

@@ -24,6 +24,7 @@ fn act(t: f64, missing: &[&str], extra: &[&str]) -> super::Action {
         allowed: Vec::new(),
         unmapped: None,
         log: Vec::new(),
+        upstream: None,
         replies: Default::default(),
     }
 }

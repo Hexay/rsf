@@ -35,6 +35,8 @@ watch) · MERGING.md (merge agents only: merging, bisect, wave attribution).
 
 | Question | Tool (section) |
 |---|---|
+| Which port-tagged call first differs (missing, extra, other args/return), and on which caller path? | `replay calldiff gen` probes on a repro run, then `replay calldiff <run dir> --user <id>` (replay/CALLDIFF.md) |
+| calldiff named a fn whose args or return differ: which statement inside it? | `task stepdiff -- <Type.Method> --input <the line calldiff prints>`, before reading code by hand (docs/oracle/STEPDIFF.md) |
 | Which client action first diverges from vanilla, and why did ours reject it? | `replay` report, `rsf_server::validate` lines (replay/HOW-IT-WORKS.md § How it works) |
 | Did my change move regress entries? | `regress run <entries>` (§ Regression set) |
 | I know where a window diverges: replay only from just before it, over and over? | `regress checkpoint <entry> --at-firstdiv` → `<entry>@<k>`, then `tools/retry.sh <entry>@<k>` (§ Checkpoints) |

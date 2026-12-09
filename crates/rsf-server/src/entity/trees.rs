@@ -204,9 +204,11 @@ pub fn start_trees_batch(world: &mut World, player: Entity) {
 
 /// port: TreeManager.SendPendingTrees — every frame, rings outward from each player's cell.
 /// Vanilla stops a player's turn once `PlayerBudgetMS` (0.01 ms) is spent, which in practice is
-/// after the first non-empty cell; this sends exactly one per player per frame [inferred].
+/// after the first non-empty cell; this sends exactly one per player per frame [inferred]. Under
+/// lockstep the budget never runs out (`determinism::unbudgeted`): every pending cell goes now.
 #[crate::probe::hit]
 pub fn send_pending_trees(world: &mut World) {
+    let unbudgeted = crate::determinism::unbudgeted(world);
     let Some(mut tm) = world.remove_resource::<TreeManager>() else {
         return;
     };
@@ -230,6 +232,9 @@ pub fn send_pending_trees(world: &mut World) {
         while rec.left > 0 {
             if let Some(b) = ring(&tm, &mut rec, cx, cy, num) {
                 sends.push((rec.player, b));
+                if unbudgeted {
+                    continue;
+                }
                 break;
             }
             num += 1;

@@ -59,6 +59,9 @@ later and can't name the ulp. Settle it offline against vanilla's own code.
 Examples: `pruner-order-check` (research/physics/query-order.md § Done), `rsf-physics force-check` and
 `closest-check` (research/vehicles/car-sim.md § Pushes).
 
+A ported C# fn that differs: calldiff → `task stepdiff` (the line calldiff prints) → fix the named
+line → `tools/mono-oracle` proof → `Oracle-Proof:` trailer (docs/oracle/STEPDIFF.md).
+
 ## 4. A divergence
 
 Dump vanilla's state at the moment before theorising: a theory is cheap to form and expensive to test

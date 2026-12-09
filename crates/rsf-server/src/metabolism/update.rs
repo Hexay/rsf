@@ -15,7 +15,7 @@ use crate::combat::hurt::seconds_since_attacked;
 use crate::combat::state::{PLAYER_MAX_HEALTH, set_any_health, state};
 use crate::entity::player::{Player, flags, life};
 use crate::entity::{NetworkDirty, Transform, estimated};
-use crate::math::mathf::{inverse_lerp, lerp};
+use crate::math::mathf::{inverse_lerp, inverse_lerp_exact, lerp};
 
 /// `Rust.DamageType` values only the metabolism deals.
 const COLD: usize = 3;
@@ -156,14 +156,16 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         && m.temperature.value >= 10.0
         && m.hydration.value > 40.0
     {
-        let fed = inverse_lerp(m.calories.min, m.calories.max, m.calories.value);
-        let mut cost = 5.0 * PLAYER_MAX_HEALTH * 0.8 / 600.0;
-        cost += cost * fed * 0.5;
+        // f64 intermediates narrowed at each store: see rsf-unity mathf § exact ports
+        let w = f64::from;
+        let fed = inverse_lerp_exact(m.calories.min, m.calories.max, m.calories.value);
+        let mut cost = (5.0 * w(PLAYER_MAX_HEALTH) * w(0.8f32) / 600.0) as f32;
+        cost = (w(cost) + w(cost) * w(fed) * 0.5) as f32;
         let mut rate = cost / 5.0;
-        rate += rate * m.comfort.value * 6.0;
+        rate = (w(rate) + w(rate) * w(m.comfort.value) * 6.0) as f32;
         healed = rate * delta;
         m.calories.subtract(cost * delta);
-        m.hydration.subtract(cost * delta * 0.2);
+        m.hydration.subtract((w(cost) * w(delta) * w(0.2f32)) as f32);
     }
     let effort = speed_2d / MAX_SPEED * 0.75;
     m.heartrate

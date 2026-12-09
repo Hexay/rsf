@@ -108,6 +108,10 @@ working tree plus untracked files without `--head`) to entries:
   fn → its `traced` literals; one in a fn without any, or outside fns → every device file's;
   `mod.rs`/`virt.rs` (kind map, dispatch) → ALL. An entry whose coverage predates the io tags is
   picked ("no rsf-io coverage");
+- `crates/rsf-unity/src/` (`porttags/src/unity.rs`): each `/// port:` fn carries `#[cover]` (rsf-port),
+  recorded through `rsf_vectors::cover` (`coverage.json` `unity_cover`). A line in a `#[cover]` fn
+  (doc lines and attributes too) → its tag; any other code line → ALL. An entry whose coverage
+  predates `unity_cover` is picked ("no rsf-unity coverage");
 - other crates' `src/main.rs`, `src/bin/`, `examples/`, `benches/` (not linked into the replay) and
   `select::UNREACHED` (linked, never run by a replay: rsf-client's bot driver) → nothing;
 - tools/replay judge code (regress parent's run/mod/cache/slot/lease/verdict files, not spawn.rs, which builds
@@ -152,8 +156,13 @@ binary run against itself (`ab-bytes.sh <base> <base> <entry>`) is identical.
 Output-digest cache: every side ab-bytes replays stores its outputs' sha256 in `out/ab-cache/<entry>/<key>.sums`
 (`<key>` = `replay regress key <entry>`, the outcome cache's key; newest 200 kept). An entry whose A key
 has sums and whose fresh B outputs all hash the same prints `== <entry> cached:<key>` and `same` lines
-with no A replay and no statediff; any mismatch, missing sums or a binary without `regress key` replays A
-and compares as above, so a verdict never rests on a hash mismatch. Hits are chosen before B stores,
+with no A replay and no statediff. **Decision (2026-12-09, reverses 2026-11-24's "a verdict never rests on a hash
+mismatch"):** when B's hashes differ, the entry is `== <entry> sums:<key>` DIFF with the per-file `same|DIFF` list
+under the judge's equivalences, and A is not replayed. The verdict is the same either way, and statediff is how a
+change gets traced. A was being replayed only for statediff, costing up to 4216 s of gate per A/B
+(research/speed/gate-sinks.md). `tools/ab-bytes.sh --explain <dir> [entry…]` (≤12, small lane) replays both sides of
+those entries with statediff into `<dir>/explain-<stamp>`. Missing sums, a B ERROR or a binary without `regress key`
+still replay A and compare as above. Hits are chosen before B stores,
 so `<base> <base>` compares this run with an earlier one; once that control is all same, a later one with
 the same key prints `== <entry> control:<key>` and replays neither side (`<key>.ctl`). Sums are ~1 KB each.
 `AB_CACHE=0` turns it off.

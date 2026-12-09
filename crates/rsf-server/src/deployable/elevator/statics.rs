@@ -6,7 +6,8 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
 
 use super::{floor, lift_of, position};
-use crate::base::flags::{RESERVED1, RESERVED3};
+use crate::base::flags::RESERVED3;
+use crate::emit::live::getters::elevator_is_top;
 use crate::deployable::Timer as DTimer;
 use crate::deployable::ctx;
 use crate::entity::invoke::{Invoke, cancel, schedule};
@@ -27,7 +28,7 @@ pub struct StaticOwner(pub Entity);
 /// hits on their trigger colliders.
 #[crate::probe::hit]
 pub fn update_floor_positions(world: &mut World, top: Entity) {
-    if !ctx::has(world, top, RESERVED1) {
+    if !elevator_is_top(world, top) {
         return;
     }
     let p = position(world, top);
@@ -65,7 +66,7 @@ pub fn call_elevator(world: &mut World, e: Entity) {
     let to = floor(world, e);
     if let Some(owner) = world.get::<StaticOwner>(e).map(|o| o.0) {
         super::lift::request_move_lift_to(world, owner, to);
-    } else if ctx::has(world, e, RESERVED1) {
+    } else if elevator_is_top(world, e) {
         super::lift::request_move_lift_to(world, e, to);
     }
 }

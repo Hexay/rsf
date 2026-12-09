@@ -35,7 +35,8 @@ Not causes:
 
 - **A side cached by digest (approved):** `replay regress key` plus `out/ab-cache/<entry>/<key>.sums`. A hash hit only shortcuts a `same` verdict; any mismatch replays A and compares exactly.
   - A `<K> <K>` control already passed against cached K is reused (approved).
-  - Skipping statediff on DIFF-heavy A/Bs is rejected: it's how behaviour changes get traced.
+  - Skipping statediff on DIFF-heavy A/Bs is rejected: it's how behaviour changes get traced. Superseded
+    2026-12-09: docs/net/replay/REGRESS.md § Output-digest cache (statediff on demand, `--explain`).
 - **merge-pending at regress start, not wave start (approved):** gives back 4.6 h/day (7.4 h with wave 126's stall) the gate sat idle and blocked during merge builds.
 - **Named-entry runs skip the gate, with leased run dirs (approved):** the livestock scripts are done; `task regress -- <names>` should follow.
 - **Targeted tests before push:** touched crates and modules only; the merge wave's full test run is the gate.

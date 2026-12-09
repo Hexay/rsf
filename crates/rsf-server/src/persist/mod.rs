@@ -25,7 +25,7 @@ use crate::sim::SimTime;
 use crate::world::sav::{SavFile, SaveExtraData};
 
 /// The world file and the save clock, plus what the header carries across saves.
-#[derive(Resource, Debug, Clone)]
+#[derive(Resource, Debug, Clone, Default)]
 pub struct Persist {
     /// `rsf.persist`: where the world is written; `None` saves nothing.
     pub path: Option<PathBuf>,
@@ -43,6 +43,10 @@ pub struct Persist {
     pub epoch0: f64,
     /// The world came from a save (`SaveRestore.Load`'s result).
     pub loaded: bool,
+    /// A live server: vanilla's `DateTime.Now` is this host's clock (`player_inv_find::vanilla_today`).
+    pub host_date: bool,
+    /// `IsBirthday`'s statics. Here, not a resource of their own: see entity/net_cached.rs.
+    pub birthday: crate::entity::player_inv_find::BirthdayCheck,
 }
 
 impl Persist {
@@ -119,6 +123,7 @@ pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
         created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32), // as-ok: wall clock
         epoch0,
         loaded: save.is_some(),
+        ..Default::default()
     });
     world.init_resource::<save_list::SaveList>();
 }

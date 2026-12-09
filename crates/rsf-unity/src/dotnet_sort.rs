@@ -7,6 +7,7 @@ use std::cmp::Ordering;
 const INTROSORT_SIZE_THRESHOLD: usize = 16;
 
 /// port: ArraySortHelper.IntrospectiveSort(T[],int,int,Comparison)
+#[cover]
 pub fn sort_by<T>(keys: &mut [T], mut cmp: impl FnMut(&T, &T) -> Ordering) {
     if keys.len() < 2 {
         return;
@@ -16,6 +17,7 @@ pub fn sort_by<T>(keys: &mut [T], mut cmp: impl FnMut(&T, &T) -> Ordering) {
 }
 
 /// port: IntrospectiveSortUtilities.FloorLog2PlusOne (it counts bits: 1 → 1).
+#[cover]
 fn floor_log2(mut n: usize) -> usize {
     let mut r = 0;
     while n >= 1 {
