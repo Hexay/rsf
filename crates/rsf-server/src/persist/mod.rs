@@ -153,6 +153,8 @@ pub fn save_now(world: &mut World) -> bool {
     }) else {
         return false;
     };
+    // EventRecord.New("save")'s guid: see determinism::det_ids
+    crate::determinism::det_ids::next_guid(world);
     let Some(path) = p.path.as_deref() else {
         return false;
     };

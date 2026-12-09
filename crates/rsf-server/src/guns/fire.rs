@@ -106,6 +106,7 @@ pub fn cl_project(
     let reach = fields.max_attack_effect_distance;
     signal_broadcast_with_fallback(world, w, SIGNAL_ATTACK, source, attack_fx.as_deref(), reach);
     cleanup_expired(world, player);
+    crate::determinism::det_ids::next_guid(world); // projectileGroupId: see determinism::det_ids
     for p in &shoot.projectiles {
         if has_fired(world, player, p.projectile_id) {
             log(

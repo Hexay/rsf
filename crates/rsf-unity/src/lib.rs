@@ -10,6 +10,8 @@ extern crate rsf_port;
 
 pub mod arr;
 pub use rsf_cast as cast;
+pub mod dotnet_guid;
+pub mod dotnet_random;
 pub mod dotnet_sort;
 pub mod mathf;
 pub mod perlin;

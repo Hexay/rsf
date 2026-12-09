@@ -43,6 +43,8 @@ pub fn client_ready(world: &mut World, conn: ConnId, data: &[u8]) {
         auth_level: c.auth_level,
         global_networking: c.global_networking,
     };
+    // Analytics.Azure.OnPlayerConnected's EventRecord guid: see determinism::det_ids
+    crate::determinism::det_ids::next_guid(world);
     let player = match spawn_player_sleeping(world, conn, &who) {
         Some(p) => p,
         None => spawn_new_player(world, conn, who),

@@ -208,6 +208,15 @@ Findings, fixed in rsf-io:
   even in a plain copy. Ours quiets it only in arithmetic. Fixing that means matching every
   component copy, not just the boundaries.
 
+## System.Random and Guid (fix-sysrandom)
+
+`mono-oracle sysrandom N`: Unity's mscorlib ships the legacy Knuth subtractive `System.Random`
+(MSEED 161803398), not .NET 6's xoshiro. rsf-unity `dotnet_random` / `dotnet_guid` match it. The
+edge seeds, DetClock's seeds for DET_SEED 1 (n ≤ 200) and N random seeds each run a call script
+(Next ×120 or ×20, Next(max), Next(min,max) on both range paths, NextDouble bits, NextBytes).
+The guid check is `new Guid(bytes).ToString("N")`. NewGuid uses `Interop.GetRandomBytes`, not
+Random; only its version/variant bits are checked. N = 200000: 7,055,620 calls, 0 mismatches.
+
 ## Engine stubs ranked by the ports they unlock
 
 `tools/mono-oracle/stubrank.py out/packets/26139947` (after `task rsre -- packet 26139947 all`).
