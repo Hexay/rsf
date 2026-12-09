@@ -39,7 +39,7 @@ impl DoorSweeps {
     pub fn sample(&self, i: u32, to: DoorState, t: f32) -> Option<Vec<Trs>> {
         let s = self.sweeps.iter().find(|s| s.part == i && s.to == to)?;
         let x = (t.max(0.0) / self.dt).min((s.chains.len() - 1) as f32);
-        let k = x.floor() as usize;
+        let k = x.floor() as usize; // as-ok: clamped above
         let (a, b, f) = (&s.chains[k], &s.chains[(k + 1).min(s.chains.len() - 1)], x - k as f32);
         // on a sample the dumped chain itself, not a renormalised blend
         if f == 0.0 {

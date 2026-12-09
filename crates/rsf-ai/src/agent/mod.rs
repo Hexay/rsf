@@ -314,7 +314,7 @@ impl Agent {
     /// `SetSpeedRatio` with its `offset` (added before the clamp).
     pub fn set_speed_ratio_offset(&mut self, ratio: f32, min: Gait, max: Gait, offset: i32) {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio");
-        let g = math::lerp(min as f32, max as f32, ratio).floor() as i32;
+        let g = rsf_unity::mathf::floor_to_int(math::lerp(min as f32, max as f32, ratio));
         self.set_gait(rsf_unity::mathf::clamp_int(g + offset, min, max));
     }
 

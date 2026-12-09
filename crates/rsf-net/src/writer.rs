@@ -26,14 +26,20 @@ impl NetWriter {
         }
     }
 
-    write_le!(u8: u8, u16: u16, u32: u32, u64: u64, i8: i8, i16: i16, i32: i32, i64: i64, f32: f32, f64: f64);
+    write_le!(u8: u8, u16: u16, u32: u32, u64: u64, i8: i8, i16: i16, i32: i32, i64: i64, f64: f64);
+
+    /// `NetWrite.Float`: the argument went through Mono's eval stack ([`rsf_cast::f32_load`]).
+    pub fn f32(&mut self, v: f32) -> &mut Self {
+        self.u32(rsf_cast::f32_load(v).to_bits())
+    }
 
     pub fn bool(&mut self, v: bool) -> &mut Self {
         self.u8(u8::from(v))
     }
 
+    /// `NetWrite.Vector3`: a raw struct write, sNaN kept.
     pub fn vector3(&mut self, v: &Vector3) -> &mut Self {
-        self.f32(v.x).f32(v.y).f32(v.z)
+        self.u32(v.x.to_bits()).u32(v.y.to_bits()).u32(v.z.to_bits())
     }
 
     pub fn raw(&mut self, b: &[u8]) -> &mut Self {

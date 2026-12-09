@@ -117,7 +117,7 @@ fn cycle_cooking(env: &mut dyn OvenEnv, o: &mut Oven, uid: u64, delta: f32) {
     }
     let it = &mut o.items[i];
     let over = -it.cook_time_left;
-    let a = 1 + (over / c.cook_time).floor() as i32;
+    let a = 1 + rsf_unity::mathf::floor_to_int(over / c.cook_time);
     it.cook_time_left = c.cook_time - over % c.cook_time;
     let a = a.min(it.amount);
     if it.amount > a {
@@ -128,7 +128,7 @@ fn cycle_cooking(env: &mut dyn OvenEnv, o: &mut Oven, uid: u64, delta: f32) {
     }
     let Some(become_id) = c.become_on_cooked else { return };
     let total = c.amount_of_become * a as f32;
-    let mut n = total.floor() as i32;
+    let mut n = rsf_unity::mathf::floor_to_int(total);
     if total != n as f32 && env.random_value() < total - n as f32 {
         n += 1;
     }

@@ -63,6 +63,17 @@ Landed results, newest last; details live in each round's commit message (`git l
 - TODO(exact) in geom.rs: Merged rigs lerp the pitch's local rotation, and Separate rigs take the
   initial rotations as identity.
 
+## TinCanAlarm (fix-tincan)
+- `deployable/electric/tin_can.rs`: the state lives in the `Restored` record's `tinCanAlarm` (the
+  racks' pattern, DEPLOYABLES.md); Save writes it. OnGroundMissing kills (Gib) on the can's watch,
+  else CutWire (RPC_TriggerAlarm, endPoint 0, update); OnAttacked (damage, not Heat) triggers.
+- Watch 0 is the can's `groundWatch`, 1 the `wireGroundWatch` ("EndPoint"). CutWire deactivates the
+  wire tip's GameObject, so its GroundWatch stops running (BroadcastMessage skips inactive ones):
+  `GroundWatchFails.1` marks inactive watches. Without it ours re-alarmed every check.
+- Not ported: the trip volume (OnObjectAdded on BasePlayer/Door/BaseNpc/BaseNPC2/BaseVehicle/
+  Elevator/Lift, 1 s debounce per entity), ThrowLoadedItem, RPC_SetEndPoint re-arm. Remaining misses
+  are trip cases: clocks5-hunt-s1-tt #66/#67, combat6-bites-s25 #104, world-paint #128.
+
 ## Round 9o (fix-spawngroup, fix-killregroup)
 - fix-spawngroup (5ddf23189): SpawnNewPlayer goes Limbo → cell → Limbo (`respawn.rs`
   `update_network_group` before `player_init`); its 4 relabels are owner fix-snapqueue.
@@ -109,6 +120,7 @@ fix-groupsched 670051ee8 stays unpushed (steers toward the recording).
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: needs a gather-tap recapture
   (net-handover.md § Update-frame gap).
 - rsf-vehicle's crane port is unwired (fix-queue).
-- Owned next: the small too_far loops (clocks2-warp-s13; NoClip on codelockedhackablecrate,
-  siegetower, rhib and submarine); the wounding death 3.9 s late in clocks5-hunt-s3-tt; occlusion
-  not hiding a player that jumps to the origin (gather8-mutate-s5).
+- Owned next (det strategy, main): det boot order on det-ai-short. Vanilla: map entities, their
+  ServerInit children, beehives, SpawnGroup.SpawnInitial; ours makes beehives before the children
+  (fix-det's write-up, `tools/det-phases.py`). Then the tincan trip volume, det-turret-aim residuals,
+  fix-det's ranked turret/sentry divergences, signalfromserverex. Wall-clock items above wait.

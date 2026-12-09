@@ -1,0 +1,74 @@
+note = "hunt-12 s2: life story frames + end-save gap on the pins' clock (currentLife seconds*, metabolism.temperature); re-capture (ClockTap frames/needs) of life6-lifeclock-s2; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-life6-lifeclock-s2/s1"
+area = "life"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "a54ef301224815622e6599e10177d3a314b5e6f030dc072adb05f22692d5710c"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "66636e453dfe82990bb6cec742bb2e4513e6f0b17b0e1e39d67e10d542de5f82"
+"tap.jsonl" = "6ea7a765b50ff3dbaf0c7bc095d43cc4501e7e850767e11df55e63c44dc33034"
+"vanilla.log" = "1ce9c5404316d089a71d2270ee9ee52108d4a2ea25ac8cabf07d6b57f14cf4b5"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "635eb68dd8fc505fd98244cae02221b99d6f74b583fcacf687fa3ee73729d8d5"
+"window.end.sav" = "1dc773c2bb41c5376d43981f5484d9df30ac0af80597d904b2df7d70715a1fb3"
+"window.navmesh" = "7171969087d70ce0ca06d1c2d1a8ca4bf32d8a77bd0b979e7f655371b36cef40"
+"window.sav" = "8e2cf7944e5a7df74504ad6d446ac690d59efa46f9b39d4de97d313cc3f9a124"
+
+[expect]
+max_differ = 27
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 404
+max_state_diffs = 50
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc cancelclicked missing destroy @ wall.frame.shopfront.metal: -",
+    "rpc itemcmd missing destroy @ -: -",
+    "rpc itemcmd missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc playerattack missing destroy @ player: player hurt: # type # health #.# [player #]",
+    "rpc rpc_wantsdismount missing destroy hatchet.entity @ 1module_taxi: -",
+    "rpc server_requestdata missing destroy @ strobelight: -",
+    "rpc server_requestswap missing effect equip_zipper @ mannequin_deployed: -",
+    "rpc trylock missing effect equip_zipper @ lock.code: -",
+]
+causes = [
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (legacybow.entity)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc cancelclicked missing rpc updateditemcontainer @ wall.frame.shopfront.metal: -",
+    "rpc doimmediatedemolish extra rpc updateditemcontainer @ strobelight: -",
+    "rpc moveitem extra rpc signalfromserverex @ -: -",
+    "rpc moveitem missing rpc client_receiveteaminfo @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc onfeedbackreport extra rpc updateditemcontainer @ -: -",
+    "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack missing rpc signalfromserverex @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc rpc_closedoor missing rpc forcepositiontoparentoffset @ siegetower.drawbridge_01: door RPC #: MaxDistance(#)",
+    "rpc rpc_deposit missing rpc rpc_openlootpanel @ slotmachine: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
+    "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requestmultiplierchange missing update @ slotmachine: -",
+    "rpc setstrobespeed missing rpc updateditemcontainer @ strobelight: -",
+    "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
+]

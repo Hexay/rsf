@@ -4,6 +4,7 @@
 //! (prefab space at rest); the gun's muzzle: `turret::aligned_muzzle`.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::{QueryFilter, Quat, Vec3, v3};
 
 use super::turret::{Turret, attached, is_reloading, update_ammo_amounts};
@@ -68,8 +69,8 @@ fn gunner_eyes(world: &World, player: Entity) -> Vec3 {
 #[crate::probe::hit]
 fn clamp_eye_angle(heli: &[Local], dir: Vec3, pitch: (f32, f32), yaw: (f32, f32)) -> Vec3 {
     let v = transform::inverse_transform_direction(heli, dir);
-    let x = ((f64::from(0.0 - v.y)).asin() as f32 * 57.29578).clamp(pitch.0, pitch.1);
-    let y = (f64::from(v.x).atan2(f64::from(v.z)) as f32 * 57.29578).clamp(yaw.0, yaw.1);
+    let x = ((f64::from(0.0 - v.y)).asin() as f32 * 57.29578).mono_clamp(pitch.0, pitch.1);
+    let y = (f64::from(v.x).atan2(f64::from(v.z)) as f32 * 57.29578).mono_clamp(yaw.0, yaw.1);
     transform::transform_direction(heli, u::rotate(u::euler(v3(x, y, 0.0)), v3(0.0, 0.0, 1.0)))
 }
 

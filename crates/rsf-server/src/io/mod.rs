@@ -200,7 +200,7 @@ pub(super) fn clock(world: &World) -> Clock {
     let t = world.resource::<crate::sim::SimTime>();
     let time = t.seconds();
     let delta = t.delta;
-    Clock { realtime: crate::sim::real_time(world, time), time, frame: t.frame as i32, delta }
+    Clock { realtime: crate::sim::realtime(world), time, frame: t.frame as i32, delta }
 }
 
 /// port: IOEntity.SendAdditionalData (+ GetPassthroughAmountForAnySlot), ElectricBattery's —

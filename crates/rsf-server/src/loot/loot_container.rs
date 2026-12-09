@@ -161,7 +161,7 @@ impl LootContainer {
         variable += num2;
         let mut num3 = 0;
         if variable >= 1.0 {
-            num3 = variable as i32;
+            num3 = crate::math::cast::f32_i32(variable);
             variable -= num3 as f32;
         }
         p.variable = variable;

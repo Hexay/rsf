@@ -3,7 +3,7 @@
 pub mod curve;
 
 pub use rsf_unity::mathf::float_to_half;
-pub use rsf_unity::{dotnet_sort, mathf, rot, unity};
+pub use rsf_unity::{cast, dotnet_sort, mathf, rot, unity};
 
 use rsf_proto::generated::unityengine::Vector3;
 

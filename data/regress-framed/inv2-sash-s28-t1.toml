@@ -1,0 +1,65 @@
+note = "hunt-3 s28: corpse Reserved5 sash flags, corpse/backpack owner pairing; re-capture (ClockTap frames/needs) of inv2-sash-s28"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-inv2-sash-s28/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "c206be86885bd53feb815d703c4427ffbc95f002230234b7c65084e8f3d17726"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e8feeb24c24de9becf9e08e2730899686c4bb28c2c8d570ac1a145e4d81906f5"
+"tap.jsonl" = "6397de970d489c21b200d6224a2ab6e1d7eaa915b55130c8085b5f9a9f57bad1"
+"vanilla.log" = "4fd2ce0e0e48db98c4542827b7a60d48d56555e7cb17f46108ecc524386d85bf"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "841e0f8dcb21cb874037e22563df8e53b33d4907137a9a3080cdab45ba5cf270"
+"window.end.sav" = "7bd3dfcaa71599c8256a2a20cadd4965e66ba9c4f9cb6f2df4072217e7ac6a77"
+"window.navmesh" = "14bff688e6764fc05fc6a86535b1612a8237262a57a5a5b7a684ea6f167e7478"
+"window.sav" = "1dc3e8b8dd82f1655ce05a0e452a83b19ef5d3959083efabddc929a011b2261c"
+
+[expect]
+max_differ = 24
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 153
+absent = [
+    "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy woodenshield.entity @ -: -",
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "rpc moveitem missing destroy @ -: MoveItem: no item #",
+    "rpc notifydebugcameraended missing spawn woodenshield.entity @ player: -",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing destroy player @ -: AntiHack ProjectileHack: Not throwable (torch.entity)",
+    "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
+    "ConsoleCommand missing spawn submarinesolo.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc itemcmd extra rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc itemcmd extra rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem extra destroy player @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy syringe_medical.entity @ -: -",
+    "rpc onfeedbackreport missing rpc updateditemcontainer @ oak_b: -",
+    "rpc rpc_openloot extra rpc client_domugshot @ hatchet.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_tryopenwithkeycode extra rpc signalfromserverex @ 1module_cockpit_with_engine: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_requesttrees extra spawn woodbox_deployed @ tree_manager: -",
+    "rpc server_requesttrees missing rpc client_setpetprefabid @ tree_manager: -",
+    "rpc server_requestvalidmissionsupdate missing rpc updateditemcontainer @ -: -",
+    "rpc server_updateplayernote missing destroy @ relationship_manager: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+]

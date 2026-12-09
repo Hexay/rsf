@@ -132,7 +132,7 @@ fn step(game: &rsf_physics::game::GamePhysics<'_>, at: PVec3, mut v: PVec3) -> R
 fn land_at(world: &World, mut at: PVec3, mut v: PVec3) -> Option<(f32, PVec3)> {
     use crate::item_physics::FIXED_DT;
     let game = world.resource::<crate::physics::Physics>().game();
-    let steps = (EXTINGUISH_AFTER / FIXED_DT) as u32;
+    let steps = (EXTINGUISH_AFTER / FIXED_DT) as u32; // as-ok: constants
     for n in 0..steps {
         match step(&game, at, v) {
             Ok(next) => (at, v) = next,

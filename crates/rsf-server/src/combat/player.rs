@@ -78,9 +78,10 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     flinch(world, e, info);
 }
 
-/// The flinch signals and the headshot effect (its `source` the attacker). No
-/// `LifeStoryShotHit` weapon stats yet.
+/// The attacker's `LifeStoryShotHit` (not melee), the flinch signals and the headshot effect
+/// (its `source` the attacker).
 fn flinch(world: &mut World, e: Entity, info: &HitInfo) {
+    crate::entity::player_life::attacker_shot_hit(world, info);
     let bone = world
         .resource::<StringPool>()
         .name(info.hit_bone)
@@ -160,7 +161,7 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
             info.point_start.z,
         ));
         args.extend((info.damage_types.majority() as i32).to_le_bytes());
-        args.extend((total.ceil() as i32).to_le_bytes());
+        args.extend(crate::math::mathf::ceil_to_int(total).to_le_bytes());
         owner_rpc(world, e, "DirectionalDamage", args);
     }
     let blow = DeathBlow::from(world, Some(info));

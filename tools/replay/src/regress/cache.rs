@@ -69,10 +69,12 @@ fn inputs(root: &Path, exe: &Path, env: &str) -> Result<String, String> {
     }
     let mut data = Vec::new();
     let entries = root.join(super::entry::ENTRIES);
+    let framed = root.join(super::entry::FRAMED);
     // a ceiling, judged fresh like each entry's [expect], not a replay input
     let known = root.join(super::sendcount::KNOWN);
     let unread = unread(root)?;
-    files(&root.join("data"), &|p| p.starts_with(&entries) || p == known || unread.iter().any(|u| p.starts_with(u)), &mut data);
+    let skip = |p: &Path| p.starts_with(&entries) || p.starts_with(&framed) || p == known || unread.iter().any(|u| p.starts_with(u));
+    files(&root.join("data"), &skip, &mut data);
     for p in data {
         h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
     }

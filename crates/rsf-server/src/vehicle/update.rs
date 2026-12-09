@@ -104,8 +104,8 @@ fn inputs(world: &mut World, e: Entity) -> (u8, f32, bool) {
     let Some(([throttle, brake, steer], handbrake)) = super::engine::driving_inputs(world, e) else {
         return (THROTTLE_AND_BRAKE_IDLE, 0.0, false);
     };
-    let t = ((f64::from(throttle) + 1.0) * 7.0) as u8;
-    let b = (f64::from(brake) * 15.0) as u8;
+    let t = crate::math::cast::f64_u8((f64::from(throttle) + 1.0) * 7.0);
+    let b = crate::math::cast::f64_u8(f64::from(brake) * 15.0);
     (t.wrapping_add(b << 4), steer, handbrake)
 }
 
@@ -117,8 +117,8 @@ fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
         .map_or((10.0, 10.0), |h| (h.stamina, h.max_stamina))
 }
 
-/// The vehicle's `UpdateClients` invoke, per class: the ram's always, a horse's while ridden
-/// (`IsLeading` is not ported), the others' only with a driver (a mounted rider for the DPV).
+/// The vehicle's `UpdateClients` invoke, per class: the ram's always, a horse's while ridden or
+/// led, the others' only with a driver (a mounted rider for the DPV).
 pub fn update_clients(world: &mut World, e: Entity) {
     match world.get::<Vehicle>(e).map(|v| v.kind) {
         Some(Kind::BatteringRam) => ram_update_clients(world, e),
@@ -203,7 +203,7 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     }
     let sends = match kind {
         Kind::BatteringRam => true,
-        Kind::Horse => force || super::base_vehicle::any_mounted(world, e),
+        Kind::Horse => force || super::base_vehicle::any_mounted(world, e) || crate::emit::live::getters::horse_is_leading(world, e),
         _ => super::engine::car::has_driver(world, e),
     };
     if !sends {
@@ -212,7 +212,7 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     let t = network_time(world);
     let (name, args) = match kind {
         Kind::BatteringRam => {
-            let fuel = (fuel_fraction(world, e) * 255.0) as u8;
+            let fuel = crate::math::cast::f32_u8(fuel_fraction(world, e) * 255.0);
             let (pedals, steer, _) = inputs(world, e);
             let a = Args(Vec::new()).f(t).f(steer).b(pedals).f(0.0).b(fuel).f(RAM_DOOR_CLOSED);
             ("CLIENT_BatteringRamUpdate", a)
@@ -235,11 +235,11 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
         Kind::Submarine => {
             let fuel = fuel_amount(world, e);
             let [rudder, throttle, up_down, oxygen] = super::engine::sub_inputs(world, e).unwrap_or([0.0, 0.0, 0.0, 1.0]);
-            let byte = |x: f32| ((f64::from(x) + 1.0) * 7.0) as u8;
+            let byte = |x: f32| crate::math::cast::f64_u8((f64::from(x) + 1.0) * 7.0);
             ("SubmarineUpdate", Args(Vec::new()).f(rudder).b(byte(throttle).wrapping_add(byte(up_down) << 4)).i(fuel).f(oxygen))
         }
         Kind::ModularCar => {
-            let fuel = (fuel_fraction(world, e) * 255.0) as u8;
+            let fuel = crate::math::cast::f32_u8(fuel_fraction(world, e) * 255.0);
             let (tb, _, handbrake) = inputs(world, e);
             ("ModularCarUpdate", Args(Vec::new()).f(0.0).b(tb).f(0.0).b(fuel).bool(handbrake))
         }
@@ -261,6 +261,6 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
 /// unproven: no regress entry or vector reaches it).
 #[crate::probe::hit]
 fn pack_neutral_inputs() -> i32 {
-    let q = (0.5f32 * 1023.0) as i32;
+    let q = (0.5f32 * 1023.0) as i32; // as-ok: a constant
     (q << 20) | (q << 10) | q
 }

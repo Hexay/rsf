@@ -205,7 +205,7 @@ pub fn collect_reaching(dn: &DoorNav, world: &mut World, aabb: &Aabb, pose: impl
     region.set_min_max(aabb.0, aabb.1);
     expand(&mut region, 10.0);
     let (lo, hi) = (region.min(), region.max());
-    let cell = |x: f32| (x / 32.0).floor() as i32;
+    let cell = |x: f32| crate::math::mathf::floor_to_int(x / 32.0);
     let mut q = world.query::<(Entity, &Networkable, &Transform)>();
     type Found = ((i32, i32), u64, Entity, u32, [f32; 3]);
     let mut found: Vec<Found> = q

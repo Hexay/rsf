@@ -89,7 +89,7 @@ pub fn ragdoll_all_riders(world: &mut World, horse: Entity) {
 /// as the defaults; not within 2 s of an admin cheat.
 #[crate::probe::hit]
 pub fn ragdoll(world: &mut World, player: Entity) {
-    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let now = crate::entity::antihack::clock(world);
     if world.get::<AntiHack>(player).is_some_and(|ah| ah.state.used_admin_cheat(now, 2.0)) {
         return;
     }

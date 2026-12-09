@@ -24,7 +24,7 @@ pub struct Clock {
 /// port: DigitalClockEx.ToTimeSpan — whole minutes (Mathf.RoundToInt).
 #[crate::probe::hit]
 fn to_time_span(value: f32) -> (i32, i32) {
-    let num = (value * 60.0).round_ties_even() as i32;
+    let num = crate::math::mathf::round_to_int(value * 60.0);
     (num / 60, num % 60)
 }
 

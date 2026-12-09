@@ -1,6 +1,7 @@
 //! Taking an item out of the open loot container (`PlayerInventory.MoveItem`).
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_net::{NetReader, NetResult};
 use rsf_plugins::{Hook, subscribed};
 
@@ -53,7 +54,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     if slot < -1 || root_locked || holder.is_locked() || !crate::deployable::display::vending_guard::can_move_from(world, src, player) {
         return Ok(true);
     }
-    let take = if amount <= 0 { item.amount } else { amount }.clamp(1, holder.max_stackable(&item).max(1)).min(item.amount);
+    let take = if amount <= 0 { item.amount } else { amount }.mono_clamp(1, holder.max_stackable(&item).max(1)).min(item.amount);
     let left = item.amount - take;
     let to = world
         .get::<PlayerInventory>(player)

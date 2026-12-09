@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use rsf_unity::cast::MonoClamp;
+
 use crate::player_boat::drag::V3;
 
 /// `TerrainTexturing.ShoreData`.
@@ -47,10 +49,9 @@ impl ShoreData {
         let n = self.size as i32;
         let last = n - 1;
         let (x, z) = (u * last as f32, v * last as f32);
-        // C#'s (int) cast truncates toward zero; Rust's `as` saturates the same way in range
-        let (ix, iz) = (x as i32, z as i32);
+        let (ix, iz) = (rsf_unity::cast::f32_i32(x), rsf_unity::cast::f32_i32(z));
         let (fx, fz) = (x - ix as f32, z - iz as f32);
-        let (ix, iz) = (ix.clamp(0, last), iz.clamp(0, last));
+        let (ix, iz) = (ix.mono_clamp(0, last), iz.mono_clamp(0, last));
         let dx = i32::from(x < last as f32);
         let dz = if z < last as f32 { n } else { 0 };
         let i00 = iz * n + ix;

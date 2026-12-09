@@ -131,7 +131,7 @@ impl PxField {
         let (mut du, mut dv, dh) = (uu1 - uu0, uv1 - uv0, p1.y - h0);
         let step_uif = if du >= 0.0 { 1.0f32 } else { -1.0 };
         let step_vif = if dv >= 0.0 { 1.0f32 } else { -1.0 };
-        let (step_ui, step_vi) = (step_uif as i32, step_vif as i32);
+        let (step_ui, step_vi) = (step_uif as i32, step_vif as i32); // as-ok: ±1
         if du.abs() < 1e-10 {
             du = step_uif * 1e-10;
         }
@@ -145,8 +145,8 @@ impl PxField {
         if duhv_length > NORMALIZATION_EPSILON {
             dn = duhv * (1.0 / duhv_length);
         }
-        let mut ui = if du > 0.0 { u0.floor() as i32 } else { u0.ceil() as i32 };
-        let mut vi = if dv > 0.0 { v0.floor() as i32 } else { v0.ceil() as i32 };
+        let mut ui = rsf_cast::f32_i32(if du > 0.0 { u0.floor() } else { u0.ceil() });
+        let mut vi = rsf_cast::f32_i32(if dv > 0.0 { v0.floor() } else { v0.ceil() });
         let uhit0 = if du > 0.0 { ceil_up(u0) } else { floor_down(u0) };
         let vhit0 = if dv > 0.0 { ceil_up(v0) } else { floor_down(v0) };
         let mut tu = (uhit0 - uu0) / du;
@@ -227,7 +227,7 @@ impl PxField {
         let (fx, fz) = (x1.floor(), z1.floor());
         let (frac_x, frac_z) = (x1 - fx, z1 - fz);
         let columns = self.res;
-        let vertex = (fx * columns as f32 + fz) as u32 as usize;
+        let vertex = rsf_cast::f32_u32(fx * columns as f32 + fz) as usize;
         let s = |i: usize| i32::from(self.samples[i]);
         let (ih0, ih2) = (s(vertex), s(vertex + columns + 1));
         if frac_z >= frac_x {

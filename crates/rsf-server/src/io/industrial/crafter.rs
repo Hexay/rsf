@@ -112,7 +112,7 @@ fn consume_input_ingredient(world: &mut World, e: Entity, itemid: i32, mut left:
         for i in INPUTS {
             let Some(k) = c.slot(i).filter(|&k| c.items[k].itemid == itemid) else { continue };
             let took = left.min(c.items[k].amount as f32);
-            if crate::item::take::use_item(&mut c.items[k], took as i32) {
+            if crate::item::take::use_item(&mut c.items[k], crate::math::cast::f32_i32(took)) {
                 used_up.push(c.items[k].uid);
             }
             c.dirty = true;

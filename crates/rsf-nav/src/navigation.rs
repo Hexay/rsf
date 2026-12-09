@@ -36,6 +36,6 @@ pub fn log_error(env: &impl NavLog, message: &str) {
 /// (minX, maxX, minZ, maxZ).
 pub fn tunnel_cell_range(b: &Bounds) -> (i32, i32, i32, i32) {
     let (lo, hi) = (b.min(), b.max());
-    let cell = |v: f32| f64::from(v / TUNNEL_REGION_CELL_SIZE).floor() as i32;
+    let cell = |v: f32| rsf_unity::mathf::floor_to_int(v / TUNNEL_REGION_CELL_SIZE);
     (cell(lo[0]), cell(hi[0]), cell(lo[2]), cell(hi[2]))
 }

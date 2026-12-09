@@ -46,7 +46,7 @@ impl Engine {
         }
         let travel = sqrt(max_sqr) * delta;
         let half = min_radius * 0.5;
-        mathf::ceil_to_int(travel / half).clamp(1, MAX_SUBSTEPS)
+        mathf::clamp_int(mathf::ceil_to_int(travel / half), 1, MAX_SUBSTEPS)
     }
 
     /// port: PoolPhysics.Engine.IntegratePositions

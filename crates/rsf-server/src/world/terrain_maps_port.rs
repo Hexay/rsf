@@ -2,6 +2,8 @@
 //! world-edge distances (`ValidBounds`, `BoundsEx`, `TutorialIsland` groups). Breadth pass: unwired.
 
 use rsf_physics::Vec3 as PVec3;
+
+use crate::math::cast::MonoClamp;
 use rsf_physics::vanilla::Bounds;
 
 use super::layers::index;
@@ -126,8 +128,8 @@ pub fn water_height01(src: &[i16], res: usize, norm_x: f32, norm_z: f32) -> f32 
     let num = res as i32 - 1;
     let fx = norm_x * num as f32;
     let fz = norm_z * num as f32;
-    let x0 = (fx as i32).clamp(0, num);
-    let z0 = (fz as i32).clamp(0, num);
+    let x0 = crate::math::cast::f32_i32(fx).mono_clamp(0, num);
+    let z0 = crate::math::cast::f32_i32(fz).mono_clamp(0, num);
     let x1 = (x0 + 1).min(num);
     let z1 = (z0 + 1).min(num);
     let h = |x: i32, z: i32| height01_at(src, res, x as usize, z as usize);
