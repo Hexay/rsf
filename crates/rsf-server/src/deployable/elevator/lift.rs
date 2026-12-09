@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 
 use super::{floor, floor_position, lift_of, owner_of};
-use crate::base::flags::{BUSY, RESERVED1, RESERVED2, RESERVED6, RESERVED8};
+use crate::base::flags::{BUSY, RESERVED1, RESERVED2, RESERVED6};
 use crate::deployable::Timer as DTimer;
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::Transform;
@@ -114,7 +114,7 @@ crate::probe::inventory::submit! { crate::probe::Port("Elevator.RequestMoveLiftT
 /// [`request_move_lift_to`] without its probe: the move's duration when it starts.
 fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
     let is_static = super::static_load::is(world, e);
-    if crate::plugins::device_hooks::elevator_move(world, e, target) || ctx::has(world, e, BUSY) || !(is_static || ctx::has(world, e, RESERVED8)) || target < 0 || target > floor(world, e) {
+    if crate::plugins::device_hooks::elevator_move(world, e, target) || ctx::has(world, e, BUSY) || !(is_static || crate::emit::live::getters::io_is_powered(world, e)) || target < 0 || target > floor(world, e) {
         return None;
     }
     if lift_position_to_floor(world, e) == target {

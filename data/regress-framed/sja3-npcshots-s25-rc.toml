@@ -1,0 +1,91 @@
+note = "hunt-15 s25: the scientist's pinned m92 shots (npc::shots) hurt the battering rams and send their pistolbullet effects; re-capture (ClockTap frames/needs) of sja3-npcshots-s25; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-sja3-npcshots-s25/s1"
+area = "sja3"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "81cb6058b604b36521278833d0c225cd78700f4e4d6c7951cd4c7cce0f7c57aa"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d486e5d51a79b453f580616598334ff7f920045976a68b72ad3dc576a29b62a6"
+"tap.jsonl" = "a2c87fb284836745e4f8656241ae88402a24b2ee2a46f11a1a1c93211951716b"
+"vanilla.log" = "3f252bb608c3d59aa380e0603ea97dbc287c105caff51bf03db681f41c0002a6"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "b435899f7b34d55ec6d2936b44d8a5506ebf8c2683d56b06ef7365553396a152"
+"window.end.sav" = "03b1ff95401fc10950411b7fe5d9540f33411b7213a9fd737d6c5800c9c7cf72"
+"window.navmesh" = "35ed5f82bc855b5654e7a522c9a247495e8d2771a8ea37eaa37a83572a75e73f"
+"window.sav" = "d305aeb2bdd834f69cc6bb505caa719c0b12342c0aae05251742255d91dfb5fd"
+
+[expect]
+max_differ = 57
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 74
+absent = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand missing destroy m249.entity @ -: -",
+    "ConsoleCommand missing spawn m249.entity @ -: -",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc moveitem extra destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
+    "rpc moveitem missing destroy hatchet.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc moveitem missing destroy m249.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing spawn m249.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_openloot missing destroy @ modular_car_camper_storage: -",
+]
+causes = [
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand extra destroy @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra spawn electrical.branch.deployed @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing rpc destroyentity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand missing rpc endhosting @ -: -",
+    "ConsoleCommand missing rpc getentitymessage @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ m249.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc dodemolish extra destroy @ spray.decal: DoDemolish rejected: CanDemolish",
+    "rpc doreload extra rpc client_setjustattacked @ chainsaw.entity: Chainsaw.DoReload: attacking or outside the reload window",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: RPC # rejected: MaxDistance(#)",
+    "rpc moveitem extra destroy syringe_medical.entity @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem extra rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
+    "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack ReloadHack: Request skipped (thompson.entity)",
+    "rpc rpc_assist missing update @ player: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ modular_car_camper_storage: -",
+    "rpc rpc_openstorage extra destroy mobileinventory.entity @ 2module_camper: -",
+    "rpc rpc_pickupstart extra rpc client_setjustattacked @ woodbox_deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsdismount missing rpc endhosting @ arcadeuser: -",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ pooltable.mountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
+    "rpc rpc_wantspush extra rpc updateditemcontainer @ 2module_camper: RPC_WantsPush: refused",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
+    "rpc server_requestdata extra rpc client_setjustattacked @ ptz_cctv_deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc server_setentitycolour extra rpc updateditemcontainer @ spraycan.weapon: -",
+    "rpc servercardswiped extra rpc updateditemcontainer @ cardreader: -",
+    "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ lock.code: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ spray.decal: -",
+    "rpc sv_requestfile missing update @ dpv.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc useself extra rpc reset @ syringe_medical.entity: -",
+]

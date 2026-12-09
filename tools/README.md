@@ -37,8 +37,9 @@ the wave's byte ratchet (docs/net/replay/MERGING.md § Byte ratchet) shows any e
 `data/` paths no replay opens (`data/replay-unread.txt`: repro scripts, botfarm scenarios) select nothing and
 stay out of the regress cache key.
 
-One full A/B per pushed HEAD: a full (every-entry, A ≠ B) `ab-bytes.sh` writes `out/ab-full/<branch>@<sha>`;
-another on that HEAD exits 2 unless `FULL_AGAIN=1`, which logs a `full-again` line to `out/.locks.log`.
+A full (every-entry, A ≠ B) `ab-bytes.sh` exits 2 unless `AB_FULL_OK=1` (main only: installs; agents A/B the
+`ab-needed.sh` set and the wave measures the rest). With it: one per pushed HEAD, recorded in
+`out/ab-full/<branch>@<sha>`; another exits 2 unless `FULL_AGAIN=1`, which logs `full-again` to `out/.locks.log`.
 
 ### A/B run dirs
 
@@ -46,7 +47,8 @@ A full A/B's run dirs are ~20 GB; copies of them have filled the disk.
 - `ab-bytes.sh [--keep-runs] [--out DIR] <A> <B> <entry>…` keeps its results in DIR (default
   `out/ab-runs/<stamp>-<pid>/`): `report.txt` (its output), `summary.txt` (`same|DIFF|ERROR|cached|control
   <entry>`), `{a,b}.regress.txt` (each side's regress verdict lines; the report's `regress non-PASS` line names
-  its FAIL/MISSING/ERROR entries), `<entry>.diff` and `{a,b}/<entry>/` (+ `.log`) for DIFF/ERROR entries only. A `same` entry's
+  its FAIL/MISSING/ERROR entries), `<entry>.diff` and `{a,b}/<entry>/` (+ `.log`) for DIFF/ERROR entries only (a
+  DIFF from cached sums has `b/` only; `--explain DIR` replays both, REGRESS.md), `binaries.txt` (A and B). A `same` entry's
   run dirs are deleted when it finishes; `--keep-runs` keeps every entry's (debugging). Don't copy run dirs
   out of `out/regress` yourself: `{a,b}/<entry>` are already outside its prune.
 - `det-twice.sh [--keep-runs] <replay> <out-dir> …`: the same rule for `<out-dir>/{a,b}/`.
@@ -73,6 +75,7 @@ Every delete is guarded and logged, so a lost shared dir names its deleter:
 | Script | Use |
 |---|---|
 | `merge-batch.sh` | tracked source of the installed `out/coord/merge-batch.sh` |
+| `wave-daemon.sh`, `wave-checks.sh` | back-to-back waves from main's queue, pre-wave checks, bisect (docs/net/replay/MERGING.md § Wave daemon) |
 | `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push (MERGING.md) |
 | `docs-only.sh <base>` | the docs-only fast path's allowlist |
 | `wave-hashes.sh` | per-entry output digests, `out/wave-hashes/<master>/` |

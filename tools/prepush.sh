@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pre-push check for a fix branch, run once from the worktree root after `git merge origin/master`:
-# commit trailers, then `tools/fixgate.sh --cargo` (build, porttags lint + pins, tests run, clippy: the gate's
+# commit trailers, porttags lint + pins + tests (seconds, no lock: fail before any wait), then `tools/fixgate.sh --cargo` (clippy first, build, porttags lint + pins, tests: the gate's
 # test set and env; the physx,steam clippy pass is the wave's only) over the touched packages and their
 # in-workspace dependents, in ONE build-lock hold.
 # A wave failure holds a retry for everyone: don't push past it.
@@ -135,11 +135,19 @@ for a in "$@"; do
   esac
 done
 cd "$root" || exit 2
+# `<time> <worktree> <stage> <rc> <secs>` per stage (fixgate --cargo appends its own through PREPUSH_LOG)
+export PREPUSH_LOG=$root/out/.prepush.log
+stage() { # stage <name> <cmd…>: run it, log it (not under --dry)
+  local name=$1 t0 rc; shift; t0=$(date +%s)
+  "$@"; rc=$?
+  [ $dry = 1 ] || echo "$(date -Is) $(basename "$root") $name $rc $(($(date +%s) - t0))" >>"$PREPUSH_LOG"
+  return $rc
+}
 git fetch -q origin master
 git merge-base --is-ancestor origin/master HEAD || echo "warning: origin/master is not merged into HEAD"
-check_trailers origin/master..HEAD || exit 1
-check_ab origin/master..HEAD || exit 1
-check_unseen origin/master..HEAD || exit 1
+stage trailers check_trailers origin/master..HEAD || exit 1
+stage ab-trailer check_ab origin/master..HEAD || exit 1
+stage unseen check_unseen origin/master..HEAD || exit 1
 
 # The fixgate set (tools/fixgate.sh) plus rsf-vectors: what main's gate builds.
 gate="rsf-server replay rsf-physics porttags rsf-ai rsf-npc rsf-nav rsf-vehicle rsf-plugins rsf-deploy rsf-farm rsf-io rsf-vectors"
@@ -150,8 +158,9 @@ if [ $all = 1 ]; then
   pk=$gate
 else
   # docs-only paths map to no crate (a README edit put rsf-game, which buildbox can't build, in the set)
-  touched=$(tools/docs-only.sh --code "$(git merge-base origin/master HEAD)" HEAD | while read -r f; do
-    while read -r d n; do [[ $f == "$d"/* ]] && echo "$n"; done <<<"$dirs"; done | sort -u)
+  code=$(tools/docs-only.sh --code "$(git merge-base origin/master HEAD)" HEAD)
+  touched=$(while read -r f; do
+    while read -r d n; do [[ $f == "$d"/* ]] && echo "$n"; done <<<"$dirs"; done <<<"$code" | sort -u)
   # Close over reverse dependencies inside the gate set: a changed API breaks its dependents.
   # space-joined: the `" $pk "` membership tests below miss newline-separated names
   pk=$(echo $touched)
@@ -166,38 +175,34 @@ else
   # clippy -p lints only the named packages: keep touched non-gate crates too (mods/ are wasm-only)
   own=$(echo $(while read -r d n; do [[ $d == crates/* || $d == tools/* ]] && [[ " $(echo $touched) " == *" $n "* ]] && echo "$n"; done <<<"$dirs"))
   pk=$(for n in $pk; do [[ " $gate $own " == *" $n "* ]] && echo "$n"; done)
+  # porttags' tests read other crates' sources and data/ as files, not deps (wave 37: a replay-only push skipped them)
+  [ -n "$code" ] && grep -qx 'tools/porttags porttags' <<<"$dirs" && pk=$(printf '%s\n' $pk porttags | sort -u)
 fi
 log=out/prepush-$(basename "$root"); mkdir -p "$log"
 flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)
 echo "packages: ${pk:-none}" | tr '\n' ' '; echo
 [ $dry = 1 ] && exit 0
 t=$(date +%s)
+# Seconds-long checks before any build-lock wait: a missing #[hit] once failed only after ~66 min (2026-12-09)
+pt=$(stage porttags-build tools/porttags-build.sh 2>"$log/porttags-build.txt") || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
+stage lint "$pt" lint > "$log/lint.txt" 2>&1 || { tail -n 8 "$log/lint.txt"; echo "porttags lint FAIL"; exit 1; }
+stage pins "$pt" pins > "$log/pins.txt" 2>&1 || { tail -n 8 "$log/pins.txt"; echo "porttags pins FAIL"; exit 1; }
+# its tests read other crates' sources as files (replay_unread_data_unnamed caught wave 37 late); ~6 s warm
+stage porttags-test nice -n 10 cargo test -q -j 4 --profile sim -p porttags > "$log/porttags-test.txt" 2>&1 ||
+  { grep -E 'panicked|FAILED|^error' -A 4 "$log/porttags-test.txt" | head -n 16; echo "porttags test FAIL"; exit 1; }
+echo "porttags lint + pins + tests ok in $(($(date +%s) - t)) s"
 # local slot first; buildbox only with 2+ local waiters ahead (2026-12-03: remote holds ~2440 s vs ~740 s local)
 export RBUILD_REMOTE_AHEAD=${RBUILD_REMOTE_AHEAD:-2}
 if [ -n "$pk" ] && [ $quick = 1 ]; then
   # a second rcargo in one hold is re-entrant
-  LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
-    tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1 || exit 12
-    tools/rcargo.sh build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
-  rc=$?
-  case $rc in
-    0) echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the wave)" ;;
-    12) grep -E '^error' -A 3 "$log/check.txt" | head -n 20; echo "cargo check FAIL ($log/check.txt)"; exit 1 ;;
-    *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
-  esac
+  stage check-locked env LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1" ||
+    { grep -E '^error' -A 3 "$log/check.txt" | head -n 20; echo "cargo check FAIL ($log/check.txt)"; exit 1; }
+  echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the wave)"
 elif [ -n "$pk" ]; then
   # The gate's own cargo stage over $pk in one hold; RBUILD_JOBS=6 (buildbox cap).
-  PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
+  # fixgate logs lock-wait (from PREPUSH_REQ) and each of its stages: clippy, build, porttags, pins, test-build, test
+  PREPUSH_REQ=$(date +%s) PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 stage cargo tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
-  echo "prepush PASS"
-  exit 0
-else
-  tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
-    || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
 fi
-pt=${CARGO_TARGET_DIR:-target}/sim/porttags
-"$pt" lint > "$log/lint.txt" 2>&1 || { tail -n 8 "$log/lint.txt"; echo "porttags lint FAIL"; exit 1; }
-"$pt" pins > "$log/pins.txt" 2>&1 || { tail -n 8 "$log/pins.txt"; echo "porttags pins FAIL"; exit 1; }
-echo "porttags lint + pins ok"
 echo "prepush PASS"

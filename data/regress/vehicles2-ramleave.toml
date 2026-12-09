@@ -124,4 +124,5 @@ accepted = [
     "pinned scientist gun hits now land: their bullet impact effects and the wound/death timing after them aren't simulated — let through: differ 54>33; unmapped 19>0",
     "PopulateLoot spans in windows (37b7b4e5a): same wrong trash piles (3 -> 3), different contents — let through: state≠ 352>346",
     "differ 20, state≠ 336 (was 17, 336); all 8 junkyard trucks now match vanilla's entity set, exposing conn 2's remove-pass divergence from step 33 that A's missing trucks offset; owner fix-snapqueue [fix-trucks] — let through: differ 20>17; cause back: ConsoleCommand missing rpc client_batteringramupdate @ -: -; cause back: ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "differ 17, state≠ 333 (was 17, 332); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 333>332",
 ]

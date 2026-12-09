@@ -48,7 +48,7 @@ pub fn fire_gun(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let rig = crate::clocks::sentry::geom::rig(world, e).ok_or("no sentry rig")?;
     on_brain(world, v, |w, e, b| {
         let visible = super::scan::target_visible(w, e, b);
-        crate::clocks::sentry::fire::fire_gun(w, e, rig, b.aim_dir, t, visible, &mut b.misses);
+        crate::clocks::sentry::fire::fire_gun(w, e, rig, crate::clocks::sentry::geom::gun_or(b.gun_ws, b.aim_dir), t, visible, &mut b.misses);
     })
 }
 

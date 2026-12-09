@@ -63,7 +63,9 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
         let pops = &s.handler.populations;
         // A recorded population also covers a LIVE prefab's pin, which `placeable` gives none (IsPopulationSpawn).
         let pop = pop.or_else(|| p.population.and_then(|id| s.handler.by_filename_id(id)));
-        let id = p.population.unwrap_or_else(|| pop.map_or(0, |i| pops[i].def.filename_string_id));
+        // a LIVE prefab's population is skipped for placing, not for its Spawnable.Population
+        let listing = || pops.iter().find(|q| q.prefabs.iter().any(|e| e.id == p.prefab)).map(|q| q.def.filename_string_id);
+        let id = p.population.or_else(|| pop.map(|i| pops[i].def.filename_string_id)).or_else(listing).unwrap_or(0);
         // A container's contents take the ids after its own, at boot and in the window alike.
         world.resource_mut::<NetIds>().rebase(p.uid);
         let ok = crate::entity::associated::from_save(world, p.unsaved, |wd| place(wd, Some(NetId(p.uid)), p.prefab, tf, id, &w, children)).is_some();

@@ -218,6 +218,7 @@ fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &Player
 /// newest net id — never query order, which is archetype-hash order (a replayed window can hold
 /// a save's player and a pinned earlier life). Not ported: destroying any of the user's players
 /// clears the lookup (`Remove(userID)`), so vanilla then finds none.
+/// inlines: BasePlayer.FindSleeping
 #[crate::probe::hit]
 pub fn spawn_player_sleeping(
     world: &mut World,

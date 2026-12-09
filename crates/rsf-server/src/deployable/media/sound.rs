@@ -177,17 +177,36 @@ pub fn set_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: InstrumentTool.Server_PlayNote — `Client_PlayNote` to
-/// the group (the played-notes stats are not kept).
-/// port: StaticInstrument.Server_PlayNote
+/// port: InstrumentTool.Server_PlayNote — the owner's played-note stats, then `Client_PlayNote`
+/// to the group.
+/// port: StaticInstrument.Server_PlayNote — the same for the mounted player.
 #[crate::probe::hit]
 pub fn play_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let (note, kind, octave) = (r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?);
     let velocity = r.f32().or_kick(rpc)?;
+    let player = if ctx::is(world, rpc.target, "StaticInstrument") {
+        crate::vehicle::mount::mounted_on(world, rpc.target)
+    } else {
+        crate::entity::held::owner_player(world, rpc.target)
+    };
+    process_server_played_note(world, rpc.target, player);
     let args = Args::new().i32(note).i32(kind).i32(octave).f32(velocity);
     ctx::rpc_group(world, rpc.target, "Client_PlayNote", args);
     Ok(())
+}
+
+/// port: InstrumentKeyController.ProcessServerPlayedNote — the binding's note stat, then
+/// `played_notes` (Steam and Life).
+#[crate::probe::hit]
+fn process_server_played_note(world: &mut World, instrument: Entity, for_player: Option<Entity>) {
+    let Some(p) = for_player else { return };
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let stat = world.get::<crate::entity::Networkable>(instrument).and_then(|n| prefabs.get(n.prefab_id)?.fields.note_played_stat.clone());
+    if let Some(stat) = stat {
+        crate::entity::life_story::add_life_stat(world, p, &stat, 1);
+    }
+    crate::entity::life_story::add_life_stat(world, p, "played_notes", 1);
 }
 
 /// port: InstrumentTool.Server_StopNote

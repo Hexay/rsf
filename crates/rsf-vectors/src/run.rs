@@ -104,7 +104,7 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
     }
     let mut rep = Report::default();
     for v in vectors {
-        let out = check(port, v, &probed[&run_of(v)]);
+        let out = crate::step::around(v, || check(port, v, &probed[&run_of(v)]));
         let c = rep.per_fn.entry(v.f.clone()).or_default();
         match &out {
             Outcome::Pass => c.pass += 1,

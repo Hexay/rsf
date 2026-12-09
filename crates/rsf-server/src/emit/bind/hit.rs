@@ -10,7 +10,7 @@ use crate::combat::hit::HitInfo;
 use crate::emit::traits::*;
 
 impl EcsCx<'_> {
-    fn hit(&self, h: H) -> &HitInfo {
+    pub(super) fn hit(&self, h: H) -> &HitInfo {
         match h {
             H::Hit(i) => self.hits.get(i as usize).unwrap_or_else(|| unbound("hit handle")),
             _ => unbound(&format!("hit handle {h:?}")),

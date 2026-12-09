@@ -8,6 +8,24 @@ use serde::{Deserialize, Serialize};
 
 /// Entries, one `<name>.toml` each.
 pub const ENTRIES: &str = "data/regress";
+/// The on-demand set (frame-recorded twins kept out of waves): `RSF_REGRESS_SET=data/regress-framed`.
+pub const FRAMED: &str = "data/regress-framed";
+
+/// The entry set this run reads: `RSF_REGRESS_SET` (e.g. [`FRAMED`]), else [`ENTRIES`].
+pub fn entries_dir() -> PathBuf {
+    std::env::var_os("RSF_REGRESS_SET").map_or_else(|| PathBuf::from(ENTRIES), PathBuf::from)
+}
+
+/// Both sets share the store (`out/regress/<name>/`, its inputs and cache), so a name lives in one set only.
+fn check_unique(name: &str) -> Result<(), String> {
+    let here = entries_dir();
+    let other = if here == Path::new(FRAMED) { ENTRIES } else { FRAMED };
+    let dup = Path::new(other).join(format!("{name}.toml"));
+    if dup.exists() {
+        return Err(format!("{name}: in both {} and {}; an entry name lives in one set", here.display(), dup.display()));
+    }
+    Ok(())
+}
 /// Pinned captures, `<name>/`, and each run's replay output (`rundir.rs`).
 pub const STORE: &str = "out/regress";
 
@@ -86,7 +104,7 @@ pub struct Expect {
 /// A checkpoint entry (`<entry>@<k>`) keeps its toml in its store, outside the gate set, until
 /// it is copied into `data/regress/`.
 pub fn toml_path(name: &str) -> PathBuf {
-    let tracked = Path::new(ENTRIES).join(format!("{name}.toml"));
+    let tracked = entries_dir().join(format!("{name}.toml"));
     if name.contains('@') && !tracked.exists() { store(name).join(DERIVED_TOML) } else { tracked }
 }
 
@@ -97,12 +115,14 @@ pub fn store(name: &str) -> PathBuf {
 }
 
 pub fn load(name: &str) -> Result<Entry, String> {
+    check_unique(name)?;
     let p = toml_path(name);
     let s = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
     toml::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))
 }
 
 pub fn save(name: &str, e: &Entry) -> Result<(), String> {
+    check_unique(name)?;
     let p = toml_path(name);
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
@@ -113,7 +133,7 @@ pub fn save(name: &str, e: &Entry) -> Result<(), String> {
 
 /// Every entry name, sorted.
 pub fn names() -> Result<Vec<String>, String> {
-    let Ok(rd) = std::fs::read_dir(ENTRIES) else { return Ok(Vec::new()) };
+    let Ok(rd) = std::fs::read_dir(entries_dir()) else { return Ok(Vec::new()) };
     let mut out: Vec<String> = rd
         .filter_map(Result::ok)
         .filter_map(|d| d.file_name().to_str()?.strip_suffix(".toml").map(str::to_owned))

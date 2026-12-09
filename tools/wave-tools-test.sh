@@ -10,6 +10,8 @@ wt=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$1" || exit 2
 d=$(cd "$1" && pwd)/toy
 rm -rf "${d:?}" && mkdir -p "$d" || exit 2
+# the toy's A/Bs cover every entry it has, which ab-bytes refuses agents; the refusal's own cases unset it
+export AB_FULL_OK=1
 bad=0
 check() { # check <case> <want rc> <cmd…>
   local name=$1 want=$2 rc out; shift 2
@@ -113,21 +115,27 @@ echo '/// port: A.Uninstr' >"$d/crates/a/src/old.rs"
 cb=$(commit ab-base)
 cat >"$d/pt" <<'EOF'
 #!/usr/bin/env bash
-case $STUB in all) echo "porttags select: ALL 2 entries (x changed)" >&2; echo ALL; exit ;; esac
-echo "  why line: x" >&2; echo "  tags: $STUB" >&2; echo "  can: rng_canary" >&2
-case $STUB in A.Old) echo "  e1: covers a changed fn" >&2 ;; esac
+[ "$2" != -v ] || [ "$3" = --targeted ] || { echo "stub: ab-needed must pass --targeted: $*" >&2; exit 9; }
+case $STUB in all) echo "porttags select: ALL 2 entries (x changed)" >&2; set -- A.Old ;; *) set -- "$STUB" ;; esac
+echo "  why line: x" >&2; echo "  tags: $1" >&2; echo "  can: rng_canary" >&2
+case $1 in A.Old) echo "  e1: covers a changed fn" >&2 ;; esac
 echo "porttags select: n of 2" >&2
 EOF
 chmod +x "$d/pt"
 ab() { (cd "$d" && STUB=$1 PORTTAGS=$d/pt tools/ab-needed.sh "$cb" HEAD 2>/dev/null | tr '\n' ' '); }
-check "ab-needed: ALL lists every entry" 0 test "$(ab all)" = "can e1 "
+abw() { (cd "$d" && STUB=$1 PORTTAGS=$d/pt tools/ab-needed.sh "$cb" HEAD 2>&1 >/dev/null); }
+# ALL: the coverage picks + 10 tripwire, never every entry; with t01..t12 there are 14 entries
+touch "$d"/data/regress/t{01,02,03,04,05,06,07,08,09,10,11,12}.toml
+check "ab-needed: ALL = its coverage picks, then 10 tripwire (not all 14)" 0 bash -c "a='$(ab all)'; [[ \$a == 'e1 '* ]] && [ \$(wc -w <<<\"\$a\") = 11 ]"
+check "ab-needed: ALL names the rule: the wave measures movers (WAVE MOVED)" 0 grep -q 'WAVE MOVED <branch>' <(abw all)
+check "ab-needed: uncovered tag present at base = ALL: 10 tripwire, no picks" 0 test "$(ab A.Uninstr | wc -w)" = 10
+mkdir -p "$d/out/merge-wave/20990101-000000" && echo '{"entries":2,"hits":["A.Old"]}' >"$d/out/merge-wave/20990101-000000/coverage.json"
+git -C "$d" rev-list --max-parents=0 HEAD >"$d/out/merge-wave/20990101-000000/head"
+check "ab-needed: uncovered tag instrumented after the last wave's coverage = ALL" 0 grep -q '^ab-needed: ALL: A.Uninstr is in the code' <(abw A.Uninstr)
+rm -f "$d"/data/regress/t{01,02,03,04,05,06,07,08,09,10,11,12}.toml
 check "ab-needed: covered tag" 0 test "$(ab A.Old)" = "e1 "
 check "ab-needed: a canary covering a changed tag" 0 test "$(ab A.Can)" = "can "
 check "ab-needed: new uncovered tag skips" 0 test "$(ab A.New)" = "skip: 1 changed tag(s), none in any entry's coverage (unwired or not replayed) "
-check "ab-needed: uncovered tag present at base = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
-mkdir -p "$d/out/merge-wave/20990101-000000" && echo '{"entries":2,"hits":["A.Old"]}' >"$d/out/merge-wave/20990101-000000/coverage.json"
-git -C "$d" rev-list --max-parents=0 HEAD >"$d/out/merge-wave/20990101-000000/head"
-check "ab-needed: uncovered tag instrumented after the last wave's coverage = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
 echo "$cb" >"$d/out/merge-wave/20990101-000000/head"
 check "ab-needed: uncovered tag already in the last wave's code = not replayed" 0 test "$(ab A.Uninstr)" = "skip: 1 changed tag(s), none in any entry's coverage (unwired or not replayed) "
 rm -rf "${d:?}/out/merge-wave"
@@ -164,6 +172,13 @@ g checkout -q master
 printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; bo) echo can ;; esac\n' >"$d/pt2"
 check "wave-declared: an Oracle-Proof branch declares its select's picks" 0 wd - be=be bs=bs bo=bo
 check "wave-declared: ... and lists what it moved" 0 test "$(wd - be=be bs=bs bo=bo | grep '^oracle-moved')" = "oracle-moved bo can"
+# ba: AB-Skip, its select says ALL. A mover goes to the one pin whose select picks it, else to the ALL ones
+g checkout -q -b ba "$cb"; echo ba >"$d/ba.txt"; g add ba.txt; g commit -q -m $'ba\n\nAB-Skip: wide'; g checkout -q master
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; ba) echo ALL ;; esac\n' >"$d/pt2"
+check "wave-declared: a mover picked by one branch goes to it, not to a select-ALL one" 0 test "$(wd - be=be bs=bs ba=ba | grep '^undeclared')" = "undeclared can bs "
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; ba) echo ALL ;; esac\n' >"$d/pt2"
+check "wave-declared: ... and to the select-ALL ones when no branch picks it" 0 test "$(wd - be=be bs=bs ba=ba | grep '^undeclared')" = "undeclared can ba "
+check "merge-wave: an undeclared mover lands as WAVE MOVED, never a WAVE FAIL hold" 0 bash -c "grep -q 'WAVE MOVED' '$wt/tools/merge-wave.sh' && ! grep -q \"WAVE FAIL .* bytes: moved\" '$wt/tools/merge-wave.sh'"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -316,6 +331,11 @@ check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")
 (cd "$d" && PORTTAGS=$d/pt AB_HELD=1 tools/ab-bytes.sh --out "$d/ab10" "$d/repA" "$d/repB" l m c >/dev/null 2>&1)
 check "ab-bytes: seeded A hits through a det-spawns line shift and a coverage change, not a fn move" 0 \
   test "$(sort "$d/ab10/summary.txt" | tr '\n' ' ')" = "DIFF m cached c cached l "
+abno() { (cd "$d" && AB_FULL_OK= tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
+check "ab-bytes: an agent full A/B is refused (2), naming the targeted set" 0 bash -c "o=\$($(declare -f abno); d='$d'; abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
+printf '#!/usr/bin/env bash\nREP_LTO=off SIDE=b exec %q "$@"\n' "$d/rep" >"$d/repBoff" && chmod +x "$d/repBoff"
+check "ab-bytes: a 13+-entry A/B takes the agent's own lto=off B (no thin B build)" 1 \
+  bash -c "cd '$d' && tools/ab-bytes.sh '$d/repA' '$d/repBoff' e{1..13} 2>&1 | grep -q 'lto=off'"
 printf '#!/usr/bin/env bash\nREP_LTO=off SIDE=a exec %q "$@"\n' "$d/rep" >"$d/repAoff" && chmod +x "$d/repAoff"
 check "ab-bytes: a full A/B with an lto=off A is refused (it never hits the wave's seed)" 2 \
   bash -c "cd '$d' && tools/ab-bytes.sh '$d/repAoff' '$d/repB' e{1..13} 2>/dev/null"
@@ -339,6 +359,16 @@ printf 's kas\nx kold\n' >"$d/covsel.txt"
 (cd "$d" && AB_HELD=1 AB_COVSEL_FILE=$d/covsel.txt tools/ab-bytes.sh --out "$d/ab12" "$d/repA" "$d/repB" s x >/dev/null 2>&1)
 check "ab-covsel: a matching pick is unreached, a stale one replays" 0 test "$(sort "$d/ab12/summary.txt" | tr '\n' ' ')" = "DIFF x unreached s "
 check "ab-covsel: the trailer still counts every entry" 0 grep -q 'AB-Entries: 2 selected' "$d/ab12/report.txt"
+check "tools: ab-split-test.sh parses" 0 bash -n "$wt/tools/ab-split-test.sh"
+. "$wt/tools/ab-split-test.sh"
+check "tools: ab-amiss-test.sh parses" 0 bash -n "$wt/tools/ab-amiss-test.sh"
+. "$wt/tools/ab-amiss-test.sh"
+check "tools: ab-sumdiff-test.sh parses" 0 bash -n "$wt/tools/ab-sumdiff-test.sh"
+. "$wt/tools/ab-sumdiff-test.sh"
+check "tools: ab-timeout-test.sh parses" 0 bash -n "$wt/tools/ab-timeout-test.sh"
+. "$wt/tools/ab-timeout-test.sh"
+check "tools: wave-daemon-test.sh parses" 0 bash -n "$wt/tools/wave-daemon-test.sh"
+. "$wt/tools/wave-daemon-test.sh"
 check "ab-covsel: binaries not from an ancestor pair select nothing" 0 bash -c "cd '$d' && tools/ab-covsel.sh '$d/cs.txt' '$d/repA' '$d/repB' s x 2>/dev/null && test ! -s '$d/cs.txt'"
 # remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
 # (the stub fetches a summary line unless RG_EMPTY: rf-wallrt's remote runs came back rc 1 with none)
@@ -371,7 +401,7 @@ rgs 0 >/dev/null
 check "remote-gate: the ab-cache sync excludes dot-temps" 0 grep -qF -- '--exclude=.* --stats x ' "$rg/rsync.args"
 rm -f "$d/tools/remote-gate.sh"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
-check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
+check "ab-bytes: B differing from a seeded A is DIFF from the sums, A not replayed (REGRESS.md, 2026-12-09)" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a ! -e "$d/ab6/a/x" -a -d "$d/ab6/b/x"
 # queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare
 mv "$d/tools/locked.sh" "$d/locked.sh.ra"
 printf '#!/bin/sh\nshift\nrm -f $GONE\nexec "$@"\n' >"$d/tools/locked.sh"; chmod +x "$d/tools/locked.sh"
@@ -427,7 +457,10 @@ rm -rf "${p:?}" "$p.git" && mkdir -p "$p/tools" || exit 2
 gp() { git -C "$p" "$@"; }
 gp init -q -b master && gp config user.email t@t && gp config user.name t
 cp "$wt/tools/prepush.sh" "$wt/tools/docs-only.sh" "$p/tools/"
-printf '[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n' >"$p/Cargo.toml"
+printf '[workspace]\nresolver = "3"\nmembers = ["crates/*", "tools/porttags"]\n\n[profile.sim]\ninherits = "dev"\n' >"$p/Cargo.toml"
+mkdir -p "$p/tools/porttags/src" &&
+  printf 'fn main() {}\n#[test]\nfn unread() { assert!(std::env::var("PT_TEST_FAIL").unwrap_or_default().is_empty()); }\n' >"$p/tools/porttags/src/main.rs"
+printf '[package]\nname = "porttags"\nversion = "0.1.0"\nedition = "2024"\n' >"$p/tools/porttags/Cargo.toml"
 crate() { # crate <name> [dep]
   mkdir -p "$p/crates/$1/src" && echo 'pub fn f() {}' >"$p/crates/$1/src/lib.rs"
   printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\n\n[dependencies]\n' "$1" >"$p/crates/$1/Cargo.toml"
@@ -447,16 +480,37 @@ check "prepush: a trailer on the tip of a >64 KB log passes (no SIGPIPE under pi
 gp reset -q --hard HEAD~1
 gp commit -q --amend -m $'two\n\nAB-Skip: toy'
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
-check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
+check "prepush: two crates touched, one non-gate: both plus dependents, and porttags" 0 test "$(pp)" = "packages: porttags rsf-farm rsf-physics rsf-server rsf-unity "
 gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
 check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: none "
+# porttags' tests read other crates' sources and data/ as files (wave 37: a replay-only push skipped them)
+gp reset -q --hard origin/master && mkdir -p "$p/data" && echo x >"$p/data/replay-unread.txt" && gp add -A && gp commit -q -m $'data\n\nAB-Skip: toy'
+check "prepush: a data/-only change runs porttags' tests" 0 test "$(pp)" = "packages: porttags "
+gp reset -q --hard origin/master && echo 'pub fn g() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Skip: toy'
+check "prepush: a crate porttags doesn't depend on still runs porttags' tests" 0 test "$(pp)" = "packages: porttags rsf-farm "
+gp reset -q --hard origin/master
 # the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
 printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
-chmod +x "$p/tools/locked.sh"
+mkdir -p "$p/target/sim" && printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
+printf '#!/bin/sh\n[ "$1" = "$PT_FAIL" ] && { echo "lacks #[hit]"; exit 1; }\nexit 0\n' >"$p/target/sim/porttags"
+chmod +x "$p/tools/locked.sh" "$p/tools/porttags-build.sh" "$p/target/sim/porttags"
 echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Entries: 3 selected, 1 changed: e1'
-(cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >/dev/null 2>&1)
+# porttags lint/pins fail in seconds, before any lock wait (2026-12-09: a missing #[hit] failed after ~66 min)
+for c in lint pins test; do
+  rm -f "$p.lk"
+  (cd "$p" && PT_FAIL=$c PT_TEST_FAIL=$([ $c = test ] && echo 1) PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
+  echo "rc=$?" >>"$p.pp"
+  check "prepush: a porttags $c failure exits 1 before any lock request" 0 bash -c "grep -qx 'porttags $c FAIL' '$p.pp' && grep -qx rc=1 '$p.pp' && [ ! -e '$p.lk' ]"
+done
+rm -f "$p/out/.prepush.log"
+(cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
+check "prepush: lint, pins and porttags' tests pass first, then PASS after the cargo stage" 0 bash -c "grep -q '^porttags lint + pins + tests ok' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
+check "prepush: out/.prepush.log gets <time> <worktree> <stage> <rc> <secs> per stage, in order" 0 \
+  test "$(awk '{ print $3 "=" $4 }' "$p/out/.prepush.log" | tr '\n' ' ')" = "trailers=0 ab-trailer=0 unseen=0 porttags-build=0 lint=0 pins=0 porttags-test=0 cargo=0 "
+(cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry >/dev/null 2>&1)
+check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 8
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
-  grep -qx 'build|-p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+  grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
 # fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
 cp "$wt/tools/fixgate.sh" "$p/tools/"
 printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
@@ -471,6 +525,12 @@ check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clipp
 fg '-p rsf-farm -p rsf-server ' 1
 check "fixgate --cargo: clippy level 1 (prepush) skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
 check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0 grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
+check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy ' && test \$(grep -c '^clippy ' '$p.fg') = 1"
+fg '-p rsf-farm ' 2
+check "fixgate --cargo: clippy level 2 (wave) keeps it after the tests" 0 bash -c "head -n 1 '$p.fg' | grep -q '^build ' && tail -n 1 '$p.fg' | grep -q '^clippy '"
+rm -f "$p.fgl"; (cd "$p" && PREPUSH_LOG=$p.fgl PREPUSH_REQ=$(($(date +%s) - 5)) FG_REC=$p.fg PKGS='-p rsf-farm ' CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg 1 >/dev/null 2>&1)
+check "fixgate --cargo: PREPUSH_LOG gets lock-wait, then each stage, clippy first" 0 \
+  bash -c "awk '{ print \$3 }' '$p.fgl' | head -n 3 | tr '\n' ' ' | grep -qx 'lock-wait clippy build ' && awk '\$3 == \"lock-wait\" { exit !(\$5 >= 5) }' '$p.fgl'"
 fg ''
 check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
 check "fixgate: its own (wave) run defaults to clippy level 2" 0 grep -qx 'regress=1 clippy=2' "$p/tools/fixgate.sh"

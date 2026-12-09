@@ -16,8 +16,9 @@ const BAKES: [&str; 8] = ["out/truth", "out/physics", "out/building", "out/comba
 const ENV: [&str; 10] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "RSF_REGRESS_COLLIDERS", "STATEDIFF_EXAMPLES", "RSF_REGRESS_LIVE_ANIMALS", "RSF_RUSTNATIVE", "RSF_REGRESS_FRAME_GRID", "RSF_WATCH"];
 /// `RSF_*` vars left out of the key: prune count; set per child by `run.rs`; the prune lease (a pid); the gate hold;
 /// tools/locked.sh's held locks (a wave's `ab-bytes.sh --seed` runs outside any hold, its A/Bs inside one: every seed missed);
-/// `RSF_LTO`, read only by rsf-server's build.rs (a wave builds and replays with it set, agents without).
-const NEUTRAL: [&str; 6] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::ENV, super::slot::GATE_ENV, "RSF_HELD_LOCKS", "RSF_LTO"];
+/// `RSF_LTO`, read only by rsf-server's build.rs (a wave builds and replays with it set, agents without);
+/// per-entry time limits (tools/ab-bytes.sh sets them, a wave's seed doesn't).
+const NEUTRAL: [&str; 7] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::ENV, super::slot::GATE_ENV, "RSF_HELD_LOCKS", "RSF_LTO", super::run::TIMEOUTS_ENV];
 /// data/ paths no replay opens, left out of the key (its header has the proof).
 const UNREAD: &str = "data/replay-unread.txt";
 /// Cached outcomes kept per entry (newest first): one per recent binary.
@@ -68,10 +69,12 @@ fn inputs(root: &Path, exe: &Path, env: &str) -> Result<String, String> {
     }
     let mut data = Vec::new();
     let entries = root.join(super::entry::ENTRIES);
+    let framed = root.join(super::entry::FRAMED);
     // a ceiling, judged fresh like each entry's [expect], not a replay input
     let known = root.join(super::sendcount::KNOWN);
     let unread = unread(root)?;
-    files(&root.join("data"), &|p| p.starts_with(&entries) || p == known || unread.iter().any(|u| p.starts_with(u)), &mut data);
+    let skip = |p: &Path| p.starts_with(&entries) || p.starts_with(&framed) || p == known || unread.iter().any(|u| p.starts_with(u));
+    files(&root.join("data"), &skip, &mut data);
     for p in data {
         h.update(format!("{}\n{}\n", p.display(), entry::checksum(&p)?).as_bytes());
     }
@@ -215,7 +218,7 @@ mod tests {
     #[test]
     fn trial_switches_change_the_key_and_neutral_vars_do_not() {
         let base = part(&[("HOME", "/x")]);
-        assert_eq!(base, part(&[("RSF_REGRESS_KEEP", "9"), ("RSF_COVERAGE", "/c"), ("RSF_REGRESS_LEASE", "123"), ("RSF_GATE_HELD", "1"), ("RSF_HELD_LOCKS", "gate"), ("RSF_LTO", "thin")]));
+        assert_eq!(base, part(&[("RSF_REGRESS_KEEP", "9"), ("RSF_COVERAGE", "/c"), ("RSF_REGRESS_LEASE", "123"), ("RSF_GATE_HELD", "1"), ("RSF_HELD_LOCKS", "gate"), ("RSF_LTO", "thin"), ("RSF_REGRESS_TIMEOUTS", "/t")]));
         let trial = part(&[("RSF_LIVE_CRITTERS", "1")]);
         assert_ne!(base, trial);
         assert!(trial.ends_with("RSF_LIVE_CRITTERS=\"1\"\n"), "{trial}");

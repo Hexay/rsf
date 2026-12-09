@@ -5,8 +5,10 @@
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs. Not DIFFs, as in wave-hashes.sh:
 # randlog "at" (file:line) and det-spawns "site" line numbers (a site moving to another fn is one) and coverage.json (its +/- fns are listed);
 # probe.fns.json isn't compared.
-# Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
-# this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
+# Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry when this A
+# binary already produced its outputs (same `regress key`): `cached` when B's hash the same, else DIFF with the
+# per-file list and no statediff; `tools/ab-bytes.sh --explain DIR [entry…]` (≤12, small lane) replays both sides of
+# those with statediff into DIR/explain-<stamp>. A key miss replays A.
 # An entry whose cached A coverage reaches no fn A..B changes replays on neither side: `unreached` (tools/ab-covsel.sh;
 # AB_COVSEL=0 opts out).
 # Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
@@ -17,7 +19,7 @@
 # --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
 # keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
 set -u
-seed= preflight=
+seed= preflight= judge_dir= explain=
 while [ $# -gt 0 ]; do
   case $1 in
     --keep-runs) export AB_KEEP_RUNS=1; shift ;;
@@ -26,6 +28,9 @@ while [ $# -gt 0 ]; do
     --trial-truth) AB_TRIAL_TRUTH=$(realpath "$2") && export AB_TRIAL_TRUTH || exit 2; shift 2 ;;
     # tools/locked.sh runs this before queueing a wrapped ab-bytes: the binary refusals below, nothing else
     --preflight) preflight=1; shift ;;
+    # internal: the queueing process judges a split run's replays after the hold (see "Split hold" below)
+    --judge) judge_dir=$2; shift 2 ;;
+    --explain) explain=$(realpath -m "$2"); shift 2 ;;
     *) break ;;
   esac
 done
@@ -98,6 +103,17 @@ store() {
   ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
   ls "$dir"/*.cov.gz 2>/dev/null | grep -vF -f <(awk '$1 == "coverage.json" { print $2 }' "$dir"/*.sums) | xargs -r tools/rm-out.sh
 }
+# timeouts: `<entry> <s>` per entry with ≥5 `[Ns]` in the last 30 waves' regress logs: max(120, 5 × p95), which
+# regress caps at its global 600 s (run.rs limit_in); others keep the 600 s. 20 local timeouts held 600 s slots on 2026-12-08 (research/speed/gate-sinks.md)
+timeouts() {
+  ls -d out/merge-wave/*/ 2>/dev/null | sort | tail -n 30 | while read -r w; do
+    [ -f "$w/regress.txt" ] && awk '$1 ~ /^(PASS|FAIL|WARN)$/ { for (i = 3; i <= NF; i++) if ($i ~ /^\[[0-9.]+s\]$/) print $2, substr($i, 2, length($i) - 3) }' "$w/regress.txt"
+  done | LC_ALL=C sort -k1,1 -k2,2g | awk '
+    function out() { if (n >= 5) { i = int(0.95 * n + 0.999999); t = int(5 * v[i] + 0.999999); print e, (t > 120 ? t : 120) } }
+    $1 != e { if (e != "") out(); e = $1; n = 0 }
+    { v[++n] = $2 }
+    END { if (e != "") out() }'
+}
 # keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then); AB_KEYS=<dir>
 # holds the requester's, as <dir>/<array> (tools/remote-gate.sh: a remote run caches under the requester's inputs)
 keys() {
@@ -106,6 +122,35 @@ keys() {
   # Gotcha: RSF_LTO (build-time only, crates/rsf-server/build.rs) is in a waves' env and in the key's RSF_* part:
   # every wave seed missed every agent's A (2026-12-03); the binary's bytes already carry its LTO
   while read -r e k; do into[$e]=$k; done < <(if [ -n "${AB_KEYS:-}" ]; then cat "$AB_KEYS/$1"; else (cd "${rt:-.}" && env -u RSF_LTO "$2" regress key "${@:3}") 2>/dev/null; fi)
+}
+# a_misses <replay> <entry>…: how many entries have no cached outputs under that binary's key
+a_misses() {
+  local -A ak=()
+  local e n=0
+  keys ak "$1" "${@:2}"
+  for e in "${@:2}"; do [ -s "$cache/$e/${ak[$e]:-none}.sums" ] || n=$((n + 1)); done
+  echo "$n"
+}
+# seeded_master: the newest wave head whose regress seeded out/ab-cache (merge-wave.sh `--seed`)
+seeded_master() {
+  local w
+  for w in $(ls -d out/merge-wave/*/ 2>/dev/null | sort -r); do
+    [ -s "$w/head" ] && grep -q '^ab-bytes --seed: [1-9]' "$w/ab-seed.txt" 2>/dev/null && { head -n 1 "$w/head"; return; }
+  done
+}
+# seeded_note <sha> <entry>…: a warning when that master's archive misses too (the bakes changed since its wave)
+seeded_note() {
+  local r=out/bin/$1/replay n
+  [ -x "$r" ] || return 0
+  n=$(a_misses "$r" "${@:2}")
+  [ $((n * 2)) -ge $(($# - 1)) ] || return 0
+  local w
+  w=$(ls -d out/merge-wave/*/ 2>/dev/null | sort | tail -n 1)
+  if [ -n "$w" ] && [ ! -e "$w/ab-seed.txt" ] && [ $(($(date +%s) - $(stat -c %Y "$w"))) -lt 7200 ]; then
+    printf ' (its archive misses %s too: wave %s is running and changed the bakes; its seed hits once it pushes, so merge that head then)' "$n" "$(basename "$w")"
+  else
+    printf ' (its archive misses %s too: bakes changed since that wave, e.g. a truth install)' "$n"
+  fi
 }
 if [ -n "$seed" ]; then
   [ -n "$preflight" ] && exit 0
@@ -125,15 +170,25 @@ if [ -n "$seed" ]; then
   echo "ab-bytes --seed: $n of ${#sdir[@]} run dirs stored in $cache for $seed"
   exit 0
 fi
+# --explain: both sides of DIFF-from-sums entries (default: all of them in DIR) replayed with statediff, small lane only
+if [ -n "$explain" ]; then
+  [ -s "$explain/binaries.txt" ] || { echo "ab-bytes --explain: no $explain/binaries.txt (not an A/B dir, or one from before --explain)" >&2; exit 2; }
+  mapfile -t ab <"$explain/binaries.txt"
+  if [ $# = 0 ]; then
+    mapfile -t sel < <(grep -l 'A from cached sums' "$explain"/*.diff 2>/dev/null | sed 's#.*/##; s#\.diff$##')
+    set -- "${sel[@]}"
+  fi
+  [ $# -gt 0 ] || { echo "ab-bytes --explain: no DIFF from cached sums in $explain"; exit 0; }
+  [ $# -le 12 ] || { echo "ab-bytes --explain: at most 12 entries (the small lane), got $#: name them" >&2; exit 2; }
+  for x in "${ab[@]}"; do
+    [ -x "$x" ] || { echo "ab-bytes --explain: $x is gone (out/bin pruned); take it again from tools/replay-at.sh <its commit>" >&2; exit 2; }
+  done
+  AB_CACHE=0 AB_OUT=$explain/explain-$(date +%Y%m%d-%H%M%S) exec "$(realpath "$0")" "${ab[0]}" "${ab[1]}" "$@"
+fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
-# an lto=off rsf_server (tools/rustc-wrap.sh) replays ~1.3x slower: a full compare would stretch the gate queue
-if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
-  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B take B from \`tools/replay-at.sh HEAD\` (commit first; it builds RSF_LTO=thin)" >&2
-  exit 2
-fi
-# A too: a private lto=off A also never hits the wave's cache seed, which is keyed by the archived binary's bytes
+# a private lto=off A never hits the wave's cache seed, which is keyed by the archived binary's bytes
 if [ $# -gt 12 ] && "$a" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
   echo "ab-bytes: A ($a) was built with lto=off; for a full A/B take A from \`tools/replay-at.sh <merge base>\` (the wave's archive: its outputs are cached)" >&2
   exit 2
@@ -157,7 +212,12 @@ if [ -z "${AB_HELD:-}" ]; then
   # refused before queueing, not after hours for the gate (fix-car-sim's entry "6")
   bad=$(for e in "$@"; do [ -f "data/regress/$e.toml" ] || printf ' %s' "$e"; done)
   [ -z "$bad" ] || { echo "ab-bytes: no data/regress/<name>.toml for:$bad" >&2; exit 2; }
-  # one full A/B per pushed HEAD (FIX-AGENT-BRIEF.md § Before pushing); controls (A = B) are exempt
+  # no agent full A/Bs: the targeted set (tools/ab-needed.sh), the wave measures the rest; controls (A = B) are exempt
+  if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b" && [ "${AB_FULL_OK:-}" != 1 ]; then
+    echo "ab-bytes: refused: no agent full A/Bs. A/B the set \`tools/ab-needed.sh --tripwire 10 \$(git merge-base origin/master HEAD) HEAD\` prints; the wave measures the rest (FIX-AGENT-BRIEF.md § Before pushing). AB_FULL_OK=1: main only" >&2
+    exit 2
+  fi
+  # one full A/B per pushed HEAD
   if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b"; then
     br=$(git symbolic-ref --short -q HEAD || echo detached) sha=$(git rev-parse HEAD)
     export AB_FULL_REC=out/ab-full/${br//\//_}@$sha
@@ -173,10 +233,26 @@ if [ -z "${AB_HELD:-}" ]; then
     if [ -z "$preflight" ] && [ -n "$ca" ] && [ -n "$mb" ] && [ -n "$ins" ] && ! git diff --quiet "$ca" "$mb" -- $ins 2>/dev/null; then
       echo "ab-bytes: warning: A is ${ca:0:9}'s binary, not the merge base's (${mb:0:9}); a proof's A is \`tools/replay-at.sh $mb\`" >&2
     fi
+    # an A without cached outputs is replayed inside the gate (3064 s in three full A/Bs on 2026-12-08:
+    # research/speed/gate-sinks.md); refused at half its entries or more
+    if [ -z "$preflight" ] && [ "${AB_CACHE:-1}" != 0 ] && [ "${FULL_A_MISS:-}" != 1 ]; then
+      nmiss=$(a_misses "$a" "$@")
+      if [ $((nmiss * 2)) -ge $# ]; then
+        sm=$(seeded_master)
+        if [ -n "$sm" ]; then
+          echo "ab-bytes: refused: A has no cached outputs for $nmiss of $# entries, so the gate would replay A too; merge the newest seeded master ${sm:0:9} (\`git merge $sm\`) and take A = \`tools/replay-at.sh \$(git merge-base HEAD origin/master)\`$(seeded_note "$sm" "$@"), or FULL_A_MISS=1 to run anyway" >&2
+        else
+          echo "ab-bytes: refused: A has no cached outputs for $nmiss of $# entries and no wave has seeded a master (out/merge-wave/*/ab-seed.txt); FULL_A_MISS=1 to run anyway" >&2
+        fi
+        exit 2
+      fi
+    fi
   fi
   [ -n "$preflight" ] && exit 0
   export AB_OUT=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
   mkdir -p "$AB_OUT" || exit 2
+  # the unpinned binaries, for a later --explain (pins go with the compare)
+  printf '%s\n' "$a" "$b" >"$AB_OUT/binaries.txt"
   # entries no changed fn reaches replay on neither side (tools/ab-covsel.sh): med and full A/Bs only, the select costs
   # ~25 s; not with --trial-truth, whose B truth differs
   if [ $# -gt 12 ] && [ "${AB_COVSEL:-1}" != 0 ] && [ -z "${AB_TRIAL_TRUTH:-}${AB_COVSEL_FILE:-}" ] && [ "${AB_CACHE:-1}" != 0 ]; then
@@ -198,7 +274,32 @@ if [ -z "${AB_HELD:-}" ]; then
   # The replay reads only data/ and out/ under its cwd (research/speed/gate-throughput.md § Unread data's strace).
   export AB_TREE=$AB_OUT/tree
   mkdir -p "$AB_TREE" && cp -a --reflink=auto data "$AB_TREE/" && ln -sfn "$(realpath out)" "$AB_TREE/out" || exit 2
-  AB_HELD=1 LOCK_ENTRIES=$# exec tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
+  # Split hold: the held run replays and stores, saves its state and exits, freeing the gate; this process (its pid
+  # leases the run dirs) then judges. Post-replay work held the gate 164-475 s per full A/B (research/speed/gate-sinks.md).
+  AB_HELD=1 AB_SPLIT=$$ LOCK_ENTRIES=$# tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
+  rc=$?
+  # judged here unless the run never split (remote, refused, failed early): then it has said everything itself
+  split=
+  if [ -s "$AB_OUT/.ab-state/state.sh" ]; then
+    split=1
+    if [ $rc = 0 ]; then
+      AB_HELD=1 AB_JUDGE=1 "$self" "$pin/a" "$pin/b" "$@"
+      rc=$?
+    else
+      rc=2
+    fi
+  fi
+  # a verdict (0 same, 1 DIFF) always comes with the trailer line; anything else is no verdict and no record
+  if [ $rc -le 1 ] && ! grep -q '^ab-bytes: trailer' "$AB_OUT/report.txt" 2>/dev/null; then rc=2; fi
+  if [ $rc -gt 1 ]; then
+    grep -q '^ab-bytes: FAILED' "$AB_OUT/report.txt" 2>/dev/null ||
+      echo "ab-bytes: FAILED (rc $rc, no verdict line): no verdict, no trailer; kept in $AB_OUT" | tee -a "$AB_OUT/report.txt" >&2
+    [ -n "${AB_FULL_REC:-}" ] && grep -qF " $AB_OUT" "$AB_FULL_REC" 2>/dev/null && rm_out "$AB_FULL_REC" >/dev/null
+    rm_out "$AB_OUT/bin" "$AB_OUT/tree" "$AB_OUT/.ab-state" >/dev/null
+    [ -n "$split" ] && exit 2
+    exit $rc
+  fi
+  exit $rc
 fi
 [ -n "$preflight" ] && exit 0
 cache=out/ab-cache
@@ -216,7 +317,7 @@ full_rec() { if [ -n "${AB_FULL_REC:-}" ]; then mkdir -p out/ab-full && echo "$(
 nall=$# short=
 # queue-time covsel entries whose A key still matches: dropped here, `unreached` in the summary
 unreached=()
-[ -s "${AB_COVSEL_FILE:-}" ] && mapfile -t unreached < <(cd "$rt" && "$top/tools/ab-covsel.sh" --held "$AB_COVSEL_FILE" "$a" "$@")
+[ -z "${AB_JUDGE:-}" ] && [ -s "${AB_COVSEL_FILE:-}" ] && mapfile -t unreached < <(cd "$rt" && "$top/tools/ab-covsel.sh" --held "$AB_COVSEL_FILE" "$a" "$@")
 if [ ${#unreached[@]} -gt 0 ]; then
   mapfile -t left < <(printf '%s\n' "$@" | grep -vxF -f <(printf '%s\n' "${unreached[@]}"))
   set -- "${left[@]}"
@@ -242,17 +343,33 @@ if [ -n "${AB_REMOTE:-}" ] && [ $# -gt 0 ]; then
   full_rec
   exit $rc
 fi
-log=$(mktemp -d)
-exec > >(tee "$keep/report.txt")
+# a split run's state outlives the held process: kept under the run dir, not tmpfs
+if [ -n "${AB_SPLIT:-}${AB_JUDGE:-}" ]; then
+  log=$keep/.ab-state
+  [ -n "${AB_JUDGE:-}" ] || rm_out "$log" >/dev/null
+  mkdir -p "$log" || exit 2
+  drop_log() { rm_out "$log" >/dev/null; }
+else
+  log=$(mktemp -d)
+  drop_log() { rm -rf "$log"; }
+fi
+if [ -n "${AB_JUDGE:-}" ]; then
+  exec > >(tee -a "$keep/report.txt")
+else
+  exec > >(tee "$keep/report.txt")
+fi
 teepid=$!
-: >"$keep/summary.txt"
-unreached_note
-# other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs)
-export RSF_REGRESS_LEASE=$$
+if [ -z "${AB_JUDGE:-}" ]; then
+  : >"$keep/summary.txt"
+  unreached_note
+fi
+# other runs' prunes keep our dirs until the compare ends (tools/replay/src/regress/lease.rs); split: the queueing pid,
+# which judges after the hold
+export RSF_REGRESS_LEASE=${AB_SPLIT:-$$}
 release() { local d; for d in "${dir_a[@]}" "${dir_b[@]}"; do rm -f "$d/.lease"; done; }
-trap 'release; rm -rf "$log"; unpin' EXIT
+trap 'release; drop_log; unpin' EXIT
 # --trial-truth: B replays on installed truth + the staged files, overlaid only now, inside the hold (tools/truth-trial.sh)
-if [ -n "${AB_TRIAL_TRUTH:-}" ]; then
+if [ -n "${AB_TRIAL_TRUTH:-}" ] && [ -z "${AB_JUDGE:-}" ]; then
   t=$(tools/truth-trial.sh "$AB_TRIAL_TRUTH" "$log/trial") || exit 2
   printf '#!/bin/sh\nRSF_REGRESS_TRUTH=%q exec %q "$@"\n' "$t" "$b" >"$log/b-trial" && chmod +x "$log/b-trial" || exit 2
   echo "trial truth: B on $(ls "$AB_TRIAL_TRUTH" | tr '\n' ' ')over $(realpath "${TRUTH_DIR:-out/truth/26139947}")"
@@ -290,46 +407,83 @@ same_lines() {
        { bad = 1; exit }
        END { exit bad }' "$2" "$1"
 }
+# sum_lines <A sums> <B sums>: same_lines' lines for every output, each mismatch as `DIFF <file>`
+sum_lines() {
+  local at ds
+  at=$(awk '$1 == "randlog.jsonl@" { print $2 }' "$1") ds=$(awk '$1 == "det-spawns.jsonl@" { print $2 }' "$1")
+  awk -v at="$at" -v ds="$ds" 'NR == FNR { b[$1] = $2; next }
+       { seen[$1] = 1 }
+       $1 ~ /@$/ || $1 == "probe.fns.json" { next }
+       b[$1] != "" && b[$1] == $2 { print "  same " $1; next }
+       $1 == "randlog.jsonl" && at != "" && b["randlog.jsonl@"] == at { print "  same " $1 " (except \"at\")"; next }
+       $1 == "det-spawns.jsonl" && ds != "" && b["det-spawns.jsonl@"] == ds { print "  same " $1 " (except \"site\" line numbers; same fns)"; next }
+       $1 == "coverage.json" { print "  coverage not compared (cached A; a hit list, not a byte DIFF)"; next }
+       { print "  DIFF " $1 (b[$1] == "" ? " (no B output)" : "") }
+       END { for (f in b) if (!(f in seen) && f !~ /@$/ && f != "probe.fns.json") print "  DIFF " f " (no A output)" }' "$2" "$1"
+}
 # control <entry>: A and B share a key (a `<base> <base>` run); passed <entry>: that control came out all same
 control() { [ -n "${key_a[$1]:-}" ] && [ "${key_a[$1]}" = "${key_b[$1]:-}" ]; }
 passed() {
   mkdir -p "$cache/$1" && : >"$cache/$1/${key_a[$1]}.ctl"
   ls -t "${cache:?}/$1"/*.ctl | tail -n +13 | xargs -r tools/rm-out.sh
 }
-if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
-rev_a=$(src_rev "$a") rev_b=$(src_rev "$b")
-# hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
-declare -A skip=()
-hit=() miss=() todo_b=()
-for e in "$@"; do
-  k=${key_a[$e]:-}
-  if control "$e" && [ -f "$cache/$e/$k.ctl" ]; then skip[$e]=1; continue; fi
-  todo_b+=("$e")
-  if [ -n "$k" ] && [ -s "$cache/$e/$k.sums" ]; then hit+=("$e"); else miss+=("$e"); fi
-done
-[ ${#skip[@]} -gt 0 ] && echo "control: ${#skip[@]} entries already passed for these keys, not replayed"
-if [ ${#todo_b[@]} -gt 0 ]; then run b "$b" "${todo_b[@]}"; fi
-site_map "$log/map.b" "$rev_b" "${dir_b[@]}"
-for e in "$@"; do
-  [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" "$log/map.b" >"$log/$e.b.sums"
-done
-declare -A cached=()
-rerun=()
-for e in "${hit[@]}"; do
-  if [ -s "$log/$e.b.sums" ] && same_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.same"; then
-    cached[$e]=1
-  else
-    rerun+=("$e")
+if [ -n "${AB_JUDGE:-}" ]; then
+  # the held run's state (below); without it there is nothing to judge: no verdict, no record
+  # shellcheck disable=SC1091
+  [ -s "$log/state.sh" ] && . "$log/state.sh" || { echo "ab-bytes: FAILED: no saved state in $log: no verdict, no trailer"; exit 2; }
+else
+  if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
+  rev_a=$(src_rev "$a") rev_b=$(src_rev "$b")
+  # per-entry limits (tools/replay/src/regress/run.rs RSF_REGRESS_TIMEOUTS; older binaries ignore it)
+  timeouts >"$log/timeouts.txt" && export RSF_REGRESS_TIMEOUTS=$log/timeouts.txt
+  echo "limits: $(grep -cxFf <(printf '%s\n' "$@") <(cut -d' ' -f1 "$log/timeouts.txt")) of $# entries from wave history (max(120 s, 5 × p95), capped at the global timeout); the rest the global timeout"
+  # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
+  declare -A skip=()
+  hit=() miss=() todo_b=()
+  for e in "$@"; do
+    k=${key_a[$e]:-}
+    if control "$e" && [ -f "$cache/$e/$k.ctl" ]; then skip[$e]=1; continue; fi
+    todo_b+=("$e")
+    if [ -n "$k" ] && [ -s "$cache/$e/$k.sums" ]; then hit+=("$e"); else miss+=("$e"); fi
+  done
+  [ ${#skip[@]} -gt 0 ] && echo "control: ${#skip[@]} entries already passed for these keys, not replayed"
+  if [ ${#todo_b[@]} -gt 0 ]; then run b "$b" "${todo_b[@]}"; fi
+  site_map "$log/map.b" "$rev_b" "${dir_b[@]}"
+  for e in "$@"; do
+    [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" "$log/map.b" >"$log/$e.b.sums"
+  done
+  # a hit whose B differs is DIFF from the sums, A not replayed: statediff on demand (--explain; REGRESS.md § Output-digest cache)
+  declare -A cached=() sumdiff=()
+  rerun=()
+  for e in "${hit[@]}"; do
+    if [ -s "$log/$e.b.sums" ] && same_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.same"; then
+      cached[$e]=1
+    elif [ -s "$log/$e.b.sums" ]; then
+      sum_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.sumdiff"
+      sumdiff[$e]=1
+    else
+      rerun+=("$e")
+    fi
+  done
+  todo=("${miss[@]}" "${rerun[@]}")
+  if [ ${#todo[@]} -gt 0 ]; then run a "$a" "${todo[@]}"; fi
+  echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache; ${#hit[@]} had A's outputs; ${#sumdiff[@]} DIFF from cached sums), ${#todo[@]} replayed"
+  site_map "$log/map.a" "$rev_a" "${dir_a[@]}"
+  for e in "$@"; do
+    [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}" "$log/map.b"
+    [ -n "${dir_a[$e]:-}" ] && store "$e" "${key_a[$e]:-}" "${dir_a[$e]}" "$log/map.a"
+  done
+  if [ -n "${AB_SPLIT:-}" ]; then
+    # pins, leases and $log stay for the judge; state.sh last, so a partial save is no state
+    { declare -p dir_a dir_b key_a key_b skip cached sumdiff unreached rev_a rev_b nall short a b
+      printf 'set --'; printf ' %q' "$@"; echo; } >"$log/state.sh.tmp" && mv "$log/state.sh.tmp" "$log/state.sh" || exit 2
+    echo "ab-bytes: replays stored after ${SECONDS}s; gate released, judging outside it"
+    trap - EXIT
+    exec >&-
+    wait "$teepid" 2>/dev/null
+    exit 0
   fi
-done
-todo=("${miss[@]}" "${rerun[@]}")
-if [ ${#todo[@]} -gt 0 ]; then run a "$a" "${todo[@]}"; fi
-echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache; ${#hit[@]} had A's outputs), ${#todo[@]} replayed"
-site_map "$log/map.a" "$rev_a" "${dir_a[@]}"
-for e in "$@"; do
-  [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}" "$log/map.b"
-  [ -n "${dir_a[$e]:-}" ] && store "$e" "${key_a[$e]:-}" "${dir_a[$e]}" "$log/map.a"
-done
+fi
 # cause <ERROR line>: the reason, from the per-entry log it names (regress/run.rs, child.rs)
 cause() {
   local text l p
@@ -356,6 +510,13 @@ judge() {
     echo "  statediff: skipped (A outputs cached, all same)"
     control "$e" && passed "$e"
     verdict[$e]=cached
+    return
+  fi
+  if [ -n "${sumdiff[$e]:-}" ]; then
+    echo "== $e sums:${key_a[$e]} $db"
+    cat "$log/$e.sumdiff"
+    echo "  statediff: not run (A from cached sums, not replayed): tools/ab-bytes.sh --explain $keep $e"
+    verdict[$e]=DIFF
     return
   fi
   if [ -z "$da" ] || [ -z "$db" ]; then
@@ -417,6 +578,7 @@ for e in "$@"; do
   case ${verdict[$e]} in DIFF | ERROR) bad=1; cp "$log/$e.block" "$keep/$e.diff" ;; esac
   settle "$e"
 done
+[ -n "${AB_JUDGE:-}" ] && echo "ab-bytes: judged outside the gate in ${SECONDS}s"
 np=$(for side in a b; do awk -v s=$side '$1 ~ /^(FAIL|MISSING|ERROR)$/ { print s, $1, $2 }' "$log/$side" 2>/dev/null; done)
 if [ -n "$np" ]; then
   n=$(wc -l <<<"$np")

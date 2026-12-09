@@ -19,6 +19,10 @@ struct Shadow {
     uid: u64,
     pos: [u32; 3],
     rot: [u32; 3],
+    /// Deactivated set (entering State_Deactivate) or cleared (leaving it).
+    deactivated: Option<bool>,
+    /// Leaving State_Interested (its exit clears Interested; it sets it mid-state, unrecorded).
+    left_interest: bool,
 }
 
 #[derive(Resource, Default)]
@@ -34,9 +38,18 @@ pub fn init(world: &mut World, puppets: &[u64]) {
     let mut out: Vec<Shadow> = Vec::new();
     for (k, q) in &pins.clocks.gen2_state {
         let Some(uid) = k.parse::<u64>().ok().filter(|u| puppets.contains(u)) else { continue };
+        let mut prev: Option<&str> = None;
         for r in q.iter().filter(|r| r.state.as_deref() != Some("Dead")) {
+            let state = r.state.as_deref();
+            let deactivated = match (prev == Some("Deactivate"), state == Some("Deactivate")) {
+                (_, true) => Some(true),
+                (true, false) => Some(false),
+                _ => None,
+            };
+            let left_interest = prev == Some("Interested") && state != prev;
+            prev = state.or(prev);
             if let (Some(tt), Some(pos), Some(rot)) = (r.tt, r.pos, r.rot) {
-                out.push(Shadow { tt: f64::from(f32::from_bits(tt)), uid, pos, rot });
+                out.push(Shadow { tt: f64::from(f32::from_bits(tt)), uid, pos, rot, deactivated, left_interest });
             }
         }
     }
@@ -56,6 +69,7 @@ pub fn frame(world: &mut World, tracked: impl Fn(&World, u64) -> bool) {
     }
     for s in due {
         let Some(e) = crate::entity::id_pins::pinned_entity(world, s.uid) else { continue };
+        state_flags(world, e, &s);
         // A hidden puppet (no viewer yet, or gone to Limbo) would otherwise wait at its first sighting.
         if tracked(world, s.uid) && world.get::<crate::entity::saved::LimitNetworking>(e).is_none() {
             continue;
@@ -65,5 +79,19 @@ pub fn frame(world: &mut World, tracked: impl Fn(&World, u64) -> bool) {
             tf.rotation = vec3(s.rot);
         }
         colliders::move_colliders(world, e);
+    }
+}
+
+/// A state entry's FSM-set flags on a puppet, seen or not (unsent: a viewer's are its pinned
+/// snapshots').
+fn state_flags(world: &mut World, e: Entity, s: &Shadow) {
+    use crate::base::flags::{RESERVED8, RESERVED12, set_local};
+    let Some(n) = world.get::<crate::entity::Networkable>(e) else { return };
+    let mask = world.resource::<crate::truth::Prefabs>().get(n.prefab_id).map_or(0, super::pins::brain_flags);
+    if let Some(on) = s.deactivated.filter(|_| mask & RESERVED12 != 0) {
+        set_local(world, e, RESERVED12, on);
+    }
+    if s.left_interest && mask & RESERVED8 != 0 {
+        set_local(world, e, RESERVED8, false);
     }
 }

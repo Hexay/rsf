@@ -254,9 +254,18 @@ pub fn send_item_update(world: &mut World, e: Entity) {
     rpc_to_group(world, e, name, msg.to_bytes().unwrap_or_default());
 }
 
+/// Every entity's save passes here; only a `WorldItem` reaches the tagged [`save`].
+pub fn save_world_item(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    if world.get::<WorldItem>(e).is_some() {
+        save(world, e, msg);
+    } else {
+        msg.world_item = None;
+    }
+}
+
 /// port: WorldItem.Save — `worldItem.item`.
 #[crate::probe::hit]
-pub fn save_world_item(world: &World, e: Entity, msg: &mut ProtoEntity) {
+fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     msg.world_item = saved(world, e).map(|item| {
         Box::new(ProtoWorldItem {
             item: Some(Box::new(item)),

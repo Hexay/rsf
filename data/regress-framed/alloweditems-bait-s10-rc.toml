@@ -1,0 +1,72 @@
+note = "hunt-9 s10: fixed by fix-alloweditems (alloweditems-bait-s10); re-capture (ClockTap frames/needs) of alloweditems-bait-s10; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-alloweditems-bait-s10/s1"
+area = "alloweditems"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "9f91789b722d56c5d2fce1c1cb3e990ae477e3dbb1e25da2188a3e376c29b2fb"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "4097e7069a2525eef995b297bfc47fdc31f5262847a966a5e6b23c9193f7f29c"
+"tap.jsonl" = "abd097f4e609286a3e11fa2c1f4a9bfbbbe101307118f58cd6d52748d72bb496"
+"vanilla.log" = "fbe6e722d241e0a0149a52d0854d141d30755ef92ff5544319eea5f76c46b5cd"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "3c28caf8b4b63728feb428e48dd558a674d2348ad36796d605b9dcf93255e204"
+"window.end.sav" = "079493257196ba9e3053c18221248af7ca974e72833fb952fb7b8151c960de61"
+"window.navmesh" = "ff36d5100e023e42484f7fe10a91bb893ad8415256ea075b7452d168976daff3"
+"window.sav" = "ae3b9d4558994e060fd6faecb49d495ee2eb66cf23f36dab7262c711e4ec3f7c"
+
+[expect]
+max_differ = 20
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 59
+absent = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing destroy hatchet.entity @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "rpc addauthorize missing destroy spear_wooden.entity @ playerboat_privilege: -",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc server_getleaderboard missing spawn spear_wooden.entity @ clan_manager: -",
+    "rpc serversetfrequency extra destroy pistol_revolver.entity @ pager.entity: -",
+]
+causes = [
+    "ConsoleCommand extra destroy waterstorage @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (ak#u.glass.entity)",
+    "ConsoleCommand missing rpc client_receiveplayers @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field/birch_small_temp.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc dodemolish missing rpc client_receiveplayers @ loot_barrel_1: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish extra destroy waterstorage @ waterpurifier.deployed: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc requestrespawninformation extra destroy flamethrower_fireball @ -: DoDemolish rejected: CanDemolish",
+    'rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing update @ sled.deployed: -",
+    "rpc rpc_wantspush missing update @ sled.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile extra destroy waterstorage @ recycler_static: -",
+]

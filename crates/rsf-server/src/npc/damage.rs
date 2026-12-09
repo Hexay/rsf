@@ -57,6 +57,9 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if world.get_entity(e).is_ok() {
         super::disk_state::add_bleeding(world, e, info);
     }
+    if info.damage_types.total() > 0.0 {
+        crate::entity::player_life::attacker_shot_hit(world, info);
+    }
     // A killed NPC is destroyed by then: `SignalBroadcast` has no `net`.
     if info.damage_types.total() <= 0.0 || world.get_entity(e).is_err() || dead(world, e) {
         return;
@@ -74,9 +77,24 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     }
     info.damage_types.scale(damage::FUN_WATER, 0.0);
     if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {
+        killer_stats(world, e, info);
         super::corpse::on_killed(world, e);
     } else if is_type(world, e, "HumanNPC") {
         super::brain::on_hurt(world, e, info.initiator);
+    }
+}
+
+/// The killer's part of the NPC's death: BasePlayer.OnDied's `kill_player` stat and
+/// `LifeStoryKill` (a player initiator other than the NPC), then ScientistNPC.OnDied's
+/// `deathStatName` to a non-NPC initiating player.
+fn killer_stats(world: &mut World, e: Entity, info: &HitInfo) {
+    let Some(k) = info.initiator.filter(|&a| a != e && world.get::<crate::entity::player::Player>(a).is_some()) else { return };
+    crate::entity::life_story::add_life_stat(world, k, "kill_player", 1);
+    crate::entity::player_life::life_story_kill(world, k, e);
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let stat = world.get::<Networkable>(e).and_then(|n| prefabs.get(n.prefab_id)?.fields.npc.scientist.as_ref().map(|s| s.death_stat_name.clone()));
+    if let Some(stat) = stat.filter(|_| !super::is(world, k)) {
+        crate::entity::life_story::add_life_stat(world, k, &stat, 1);
     }
 }
 
