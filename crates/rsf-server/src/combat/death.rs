@@ -119,12 +119,8 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     if let Some(k) = killer {
         add_life_stat(world, k, "kill_player", 1);
     }
-    // BasePlayer.LifeStoryKill on the killer.
-    if let Some(k) = killer
-        && let Some(mut p) = world.get_mut::<Player>(k)
-        && let Some(s) = p.life_story.as_mut()
-    {
-        s.killed_players += 1;
+    if let Some(k) = killer {
+        crate::entity::player_life::life_story_kill(world, k, e);
     }
     // Gotcha: a suicide's initiator is the victim — vanilla's SetSeen(self, self) adds a self entry.
     if let Some(k) = initiator.filter(|&a| world.get::<Player>(a).is_some()) {
