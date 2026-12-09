@@ -11,7 +11,7 @@ use crate::entity::bounds::{eyes_position, rotation_of, scale_of};
 use crate::entity::net_cached::{net_cached, with_query};
 use rustc_hash::FxHashSet;
 use crate::entity::player::Player;
-use crate::entity::{NetworkDirty, Networkable, Transform, guards, rpc};
+use crate::entity::{Networkable, Transform, guards, rpc};
 use crate::net::Outbox;
 use crate::physics::Physics;
 use crate::truth::Prefabs;
@@ -225,28 +225,15 @@ pub fn force_update_workbench_flags(world: &mut World, player: Entity) {
     if let Some(mut c) = world.get_mut::<CraftLevel>(player) {
         c.next_check = 0.0;
     }
-    let level = current_craft_level(world, player);
-    let Some(mut p) = world.get_mut::<Player>(player) else {
-        return;
-    };
-    let before = p.flags;
-    for (i, f) in WORKBENCH_FLAGS.iter().enumerate() {
-        p.set(*f, level == (i + 1) as f32);
+    if world.get::<Player>(player).is_some() {
+        crate::emit::live::player::update_workbench_flags(world, player);
     }
-    let (changed, owner) = (p.flags != before, p.owner);
-    if changed {
-        world.entity_mut(player).insert(NetworkDirty);
-    }
-    send_active_workbench_if_changed(world, player, owner);
 }
 
 /// port: BasePlayer.SendActiveWorkbenchIfChanged — `RPC_SetActiveWorkbench(NetworkableId)`.
 #[crate::probe::hit]
-fn send_active_workbench_if_changed(
-    world: &mut World,
-    player: Entity,
-    owner: Option<crate::net::ConnId>,
-) {
+pub(crate) fn send_active_workbench_if_changed(world: &mut World, player: Entity) {
+    let owner = world.get::<Player>(player).and_then(|p| p.owner);
     let bench = cached_bench(world, player)
         .and_then(|b| world.get::<Networkable>(b))
         .map_or(0, |n| n.id.0);
