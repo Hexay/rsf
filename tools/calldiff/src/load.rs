@@ -274,10 +274,10 @@ pub fn load(path: &Path, which: Which, starts: &BTreeMap<u64, f32>, keep: Option
 pub fn nest(calls: &mut [Call]) {
     calls.sort_by_key(|c| c.seq);
     let mut open: Vec<Option<usize>> = Vec::new();
-    for i in 0..calls.len() {
-        let d = calls[i].depth as usize;
+    for (i, c) in calls.iter_mut().enumerate() {
+        let d = c.depth as usize;
         open.resize(d, None);
-        calls[i].parent = open.iter().rev().find_map(|x| *x);
+        c.parent = open.iter().rev().find_map(|x| *x);
         open.push(Some(i));
     }
 }

@@ -73,7 +73,7 @@ fn one_line(p: &Paired, k: &Kind) -> String {
 fn context(p: &Paired, vanilla: bool, at: usize, n: usize) {
     let (calls, side) = if vanilla { (&p.v.calls, "vanilla") } else { (&p.o.calls, "ours") };
     println!("  {side} frame f={:?}, calls {}..{} of {}:", if vanilla { &p.v.f } else { &p.o.f }, at.saturating_sub(n), (at + n + 1).min(calls.len()), calls.len());
-    for i in at.saturating_sub(n)..(at + n + 1).min(calls.len()) {
+    for (i, c) in calls.iter().enumerate().take(at + n + 1).skip(at.saturating_sub(n)) {
         let pair = p.pairs.iter().find(|x| if vanilla { x.0 == i } else { x.1 == i });
         let mark = match pair {
             Some(x) if !x.2.is_empty() => "≠",
@@ -82,7 +82,7 @@ fn context(p: &Paired, vanilla: bool, at: usize, n: usize) {
             None => "+",
         };
         let here = if i == at { ">" } else { " " };
-        println!("   {here}{mark} {}{}", "  ".repeat(calls[i].depth.min(12) as usize), call(&calls[i]));
+        println!("   {here}{mark} {}{}", "  ".repeat(c.depth.min(12) as usize), call(c));
     }
 }
 
