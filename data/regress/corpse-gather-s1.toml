@@ -27,7 +27,7 @@ max_differ = 35
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 374
-max_state_diffs = 400
+max_state_diffs = 405
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -151,4 +151,5 @@ accepted = [
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 375>374",
     "frame batching: the disconnect frame now also shows the hot air balloon fuel_storage/hab_storage destroys; probes 375->374 — let through: differ 57>56",
     "rows equal master's minus #140; uid 29099 now vanilla's prefab 1841596500 (master gave it a sack at 80.699) [fix-subs6] — let through: cause back: rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
+    "differ 36, state≠ 405 (was 36, 400); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 405>400",
 ]

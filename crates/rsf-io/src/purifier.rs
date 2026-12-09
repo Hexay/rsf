@@ -90,7 +90,7 @@ pub fn convert_water(io: &mut Io, id: u64, time_cooked: f32) {
         pm(io, id).dirty_water_processed += num;
         let processed = p(io, id).dirty_water_processed;
         if processed >= 1.0 {
-            let n = (processed.floor() as i32).min(slot0_amount(io, id));
+            let n = rsf_unity::mathf::floor_to_int(processed).min(slot0_amount(io, id));
             num = n as f32;
             use_item(io, id, n);
             pm(io, id).dirty_water_processed -= n as f32;
@@ -101,7 +101,7 @@ pub fn convert_water(io: &mut Io, id: u64, time_cooked: f32) {
         if pending < 1.0 {
             return;
         }
-        let n = pending.floor() as i32;
+        let n = rsf_unity::mathf::floor_to_int(pending);
         pm(io, id).pending_fresh_water -= n as f32;
         match out {
             // vanilla removes another liquid, then adds to the removed item: the storage ends empty
