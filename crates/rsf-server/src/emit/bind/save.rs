@@ -90,7 +90,6 @@ base_saves!(
     impl T_DecayEntity for DecayEntity__Save__nv,
     impl T_HeldEntity for HeldEntity__Save__nv,
     impl T_IOEntity for IOEntity__Save__nv,
-    impl T_PoweredRemoteControlEntity for PoweredRemoteControlEntity__Save__nv,
     impl T_StabilityEntity for StabilityEntity__Save__nv,
     impl T_StorageContainer for StorageContainer__Save__nv
 );

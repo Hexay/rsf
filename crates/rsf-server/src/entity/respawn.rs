@@ -139,8 +139,8 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     switch_group(world, e, LIMBO_GROUP);
     update_network_group(world, e);
     player_init(world, e, conn, &who);
-    let options = !crate::base::respawn::spawn_options(world, who.userid).is_empty();
-    let previous = world.get::<crate::combat::state::CombatState>(e).is_some_and(|s| s.previous_life.is_some());
+    let options = super::player_clothing::has_respawn_options(world, e);
+    let previous = crate::emit::live::player::has_previous_life(world, e);
     if !options && !previous {
         respawn(world, e);
     }

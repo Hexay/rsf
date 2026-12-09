@@ -117,8 +117,8 @@ fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
         .map_or((10.0, 10.0), |h| (h.stamina, h.max_stamina))
 }
 
-/// The vehicle's `UpdateClients` invoke, per class: the ram's always, a horse's while ridden
-/// (`IsLeading` is not ported), the others' only with a driver (a mounted rider for the DPV).
+/// The vehicle's `UpdateClients` invoke, per class: the ram's always, a horse's while ridden or
+/// led, the others' only with a driver (a mounted rider for the DPV).
 pub fn update_clients(world: &mut World, e: Entity) {
     match world.get::<Vehicle>(e).map(|v| v.kind) {
         Some(Kind::BatteringRam) => ram_update_clients(world, e),
@@ -203,7 +203,7 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     }
     let sends = match kind {
         Kind::BatteringRam => true,
-        Kind::Horse => force || super::base_vehicle::any_mounted(world, e),
+        Kind::Horse => force || super::base_vehicle::any_mounted(world, e) || crate::emit::live::getters::horse_is_leading(world, e),
         _ => super::engine::car::has_driver(world, e),
     };
     if !sends {
