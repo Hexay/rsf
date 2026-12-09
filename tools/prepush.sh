@@ -11,6 +11,9 @@ set -uo pipefail
 root=$(git rev-parse --show-toplevel) || exit 2
 
 # Each line of a commit body that names a trailer key must parse the way merge-wave.sh / porttags read it.
+method='[A-Za-z0-9_`<>,.+]+\.[A-Za-z0-9_`<>+]+'
+# Oracle-Proof's tail after `<Type.Method>: ` (a nonzero mismatch count is no proof)
+oracle='[1-9][0-9]* inputs, 0 mismatches \(tools/mono-oracle [^()]+\)'
 # as ab-bytes prints it; tools/wave-declared.sh reads the list after `changed:`
 ab_entries_ok() {
   [[ $1 =~ ^AB-Entries:\ [0-9]+\ selected,\ ([0-9]+)\ changed:\ ?([^[:space:]]*)$ ]] &&
@@ -21,8 +24,8 @@ check_trailers() {
   local range=$1 bad=0 n
   n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
   [ "$n" = 0 ] || { echo "trailers FAIL: $n Claude-Session/Co-Authored-By line(s)"; bad=1; }
-  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add|AB-Entries):')
-  local method='[A-Za-z0-9_`<>,.+]+\.[A-Za-z0-9_`<>+]+' hint='(\([^:()]*\))?'
+  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add|AB-Entries|Oracle-Proof):')
+  local hint='(\([^:()]*\))?'
   local retire='^Regress-Retire: ([^:[:space:]]+): replaced by ([^:[:space:]]+)( .*)?$'
   while IFS= read -r l; do
     [ -n "$l" ] || continue
@@ -32,11 +35,13 @@ check_trailers() {
       Vector-Skip:*) [[ $l =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
       Pin-Add:*) [[ $l =~ ^Pin-Add:\ $method:\ .+ ]] ;;
       AB-Entries:*) ab_entries_ok "$l" ;;
+      Oracle-Proof:*) [[ $l =~ ^Oracle-Proof:\ $method:\ $oracle$ ]] ;;
       *) true ;;
     esac && continue
     # A pushed commit can't be reworded: a malformed line is only a warning once a well-formed one for the same key follows.
     local key=${l%%:*} name want; name=${l#*: }; name=${name%%[ :]*}
     want=": .+"; [ "$key" = Regress-Retire ] && want=": replaced by [^:[:space:]]+( .*)?$"
+    [ "$key" = Oracle-Proof ] && want=": $oracle$"
     local superseded=false
     if [ "$key" = AB-Entries ]; then
       # AB-Entries names no entry: any well-formed one supersedes
@@ -47,7 +52,7 @@ check_trailers() {
     if $superseded; then
       echo "trailers warning (superseded): ${l:0:120}"
     else
-      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; AB-Entries: ab-bytes' trailer line): ${l:0:120}"; bad=1
+      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; AB-Entries: ab-bytes' trailer line; Oracle-Proof: '<Type.Method>: <N> inputs, 0 mismatches (tools/mono-oracle <cmd>)'): ${l:0:120}"; bad=1
     fi
   done <<<"$lines"
   # Regress-Retire: the branch deletes the entry's toml and its twin's toml exists at the tip.
@@ -61,8 +66,28 @@ check_trailers() {
     fi
     git -C "$root" cat-file -e "$tip:$t/$twin.toml" 2>/dev/null || { echo "trailers FAIL: Regress-Retire $old: twin $t/$twin.toml missing"; bad=1; }
   done <<<"$lines"
+  # AB-Skip claims no server change, so it doesn't widen a proof's scope; AB-Entries covers the whole branch
+  grep -qE '^Oracle-Proof:' <<<"$lines" && ! grep -qE '^AB-Entries:' <<<"$lines" &&
+    { oracle_scope "$range" || bad=1; }
   [ $bad = 0 ] && echo "trailers ok"
   return $bad
+}
+
+# An Oracle-Proof stands in for AB-Entries only when the server diff is the named fns' bodies alone
+# (docs/net/replay/MERGING.md § Oracle proofs): `porttags select --strict` must not say ALL, and every port tag it
+# names must be a proven method.
+oracle_scope() {
+  local base=${1%%..*} tip=${1##*..} proven pt out tags extra
+  proven=$(git -C "$root" log --format=%B "$1" | sed -nE "s#^Oracle-Proof: ($method): $oracle\$#\\1#p" | sort -u)
+  pt=${PORTTAGS:-$(cd "$root" && tools/porttags-build.sh)} || { echo "trailers FAIL: Oracle-Proof: porttags build failed"; return 1; }
+  out=$(cd "$root" && "$pt" select --strict -v --base "$base" --head "$tip" 2>&1)
+  if grep -qx ALL <<<"$out"; then
+    echo "trailers FAIL: Oracle-Proof covers port fn bodies only; the diff also changes: $(sed -n 's/^  ALL: //p' <<<"$out" | head -n 3 | paste -sd';')"
+    return 1
+  fi
+  tags=$(sed -n 's/^  tags: //p' <<<"$out" | tr ' ' '\n' | sed 's/(.*//' | grep . | sort -u)
+  extra=$(comm -23 <(echo "$tags") <(echo "$proven") | grep .)
+  [ -z "$extra" ] || { echo "trailers FAIL: Oracle-Proof names no proof for changed port fn(s): $(echo $extra)"; return 1; }
 }
 
 # A code push names its A/B proof (FIX-AGENT-BRIEF.md § Before pushing); the wave reads it (tools/wave-declared.sh).
@@ -71,9 +96,10 @@ check_ab() {
   local base=${1%%..*} tip=${1##*..} msgs
   # captured: `git log | grep -q` under pipefail fails when grep quits before a >64 KB log ends (SIGPIPE)
   msgs=$(git -C "$root" log --format=%B "$1")
-  grep -qE '^(AB-Entries|AB-Skip):' <<<"$msgs" && return 0
+  # an Oracle-Proof's scope was checked with the trailers (oracle_scope)
+  grep -qE '^(AB-Entries|AB-Skip|Oracle-Proof):' <<<"$msgs" && return 0
   (cd "$root" && tools/docs-only.sh "$(git merge-base "$base" "$tip")" "$tip" >/dev/null 2>&1) && return 0
-  echo "trailers FAIL: no AB-Entries (ab-bytes' last line) or AB-Skip line (FIX-AGENT-BRIEF.md § Before pushing)"
+  echo "trailers FAIL: no AB-Entries (ab-bytes' last line), Oracle-Proof or AB-Skip line (FIX-AGENT-BRIEF.md § Before pushing)"
   return 1
 }
 

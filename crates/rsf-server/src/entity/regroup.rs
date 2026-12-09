@@ -85,9 +85,15 @@ fn update_group(world: &mut World, e: Entity, unparented: bool) {
     }
 }
 
-/// `DoServerDestroy`'s `SetParent(null, true)`: `UpdateNetworkGroup` with `parentEntity` cleared.
+/// `DoServerDestroy`'s `SetParent(null, true)`: `UpdateNetworkGroup` with `parentEntity` cleared. A
+/// player regroups to its cell too: one killed away from its viewers' cells (a dead player kicked at
+/// the origin) leaves them with one EntityDestroy, its Kill pair going to the new cell.
 pub fn kill_regroup(world: &mut World, e: Entity) {
-    update_group(world, e, true);
+    if world.get::<super::player::Player>(e).is_some() {
+        super::player::update_network_group(world, e);
+    } else {
+        update_group(world, e, true);
+    }
 }
 
 /// `UpdateNetworkGroup`'s `Invoke(UpdateNetworkGroup, 2f)` for a missing parent.

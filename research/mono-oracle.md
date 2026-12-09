@@ -32,7 +32,7 @@ everything equal; 1 = a mismatch or a missed row; 2 = a setup error.
   `crates/rsf-unity/src/unity_math_cal.json`.
 - Fuzz: 1M inputs per fn (NaN, ±inf, ±0, denormals, halves, ±3 ulps around integers and
   90°/180°/360°, extremes). 10M calls took 5.1 s in total. Result: **no value mismatch in any port**.
-  The one difference is a NaN's bits in `mathf::smooth_step` (below).
+  The one difference was a NaN's bits in `mathf::smooth_step`, since fixed (§ rsf-unity sweep).
 - Instance methods work on objects that `mono_object_new` creates with no ctor. Fields are set
   through `mono_field_set_value`, and struct `this` (Quaternion.get_eulerAngles) works too.
   BallistaGun and ORSwitch are full BaseEntity → BaseNetworkable → MonoBehaviour chains, and their
@@ -56,29 +56,58 @@ harness does the same (`mono.rs`). CoreCLR misses exactly the rows that per-op f
 brief's claim holds: only Mono with Unity's options reproduces vanilla. Example: Repeat(-574.6,
 57.08) gives `42552823` in vanilla and `42552820` under CoreCLR.
 
-## Mismatches found
+## rsf-unity sweep (fix-monooracle2)
 
-- `rsf_unity::mathf::smooth_step` (port: Mathf.SmoothStep): the NaN that comes out can differ in
-  bits when two inputs are NaN. 1,770 of 1M fuzz inputs hit it, e.g. from `ffc00000`, to
-  `7fc00002`, t `007fffff`. Vanilla returns `to`'s NaN (`7fc00002`, the first operand of
-  `to * t + …`); ours returns `from`'s (`ffc00000`), because LLVM reordered the commutative
-  f64 ops. No value differs. This matters only if such a NaN is serialised. Rust does not guarantee
-  which NaN comes out, so a fix would need the order pinned (e.g. by testing for NaN explicitly).
-- Nothing else. The ports with recorded rows were already exact on those rows; the fuzz adds edge
-  inputs the captures never hit (NaN, out-of-range ints, `forward == up` within an ulp, swapped
-  or NaN gun clamps).
+`unity_cases.rs` covers 100 managed rsf-unity ports: Mathf; Vector2 and Vector3 (operators,
+Dot/Cross/Angle/SignedAngle, Lerp, MoveTowards, Project/ProjectOnPlane, SmoothDamp, Min/Max);
+Plane's ctor; Quaternion's Dot, ==, *, Angle, RotateTowards, normalized, Euler and
+LookRotation(fwd); Mathx.Lerp; Vector3Ex; QuaternionEx.LookRotationNormal. Each was fuzzed with
+200k inputs, and the four fixed ones (below) with 1M more. Every bit counts, NaN payloads included.
+A port panic counts as agreeing with a vanilla exception (Mathf.Abs(int.MinValue)).
+
+**Value mismatches.** All of these are now fixed except `lerp` and `inverse_lerp`.
+
+| port | vanilla | fix |
+|---|---|---|
+| `unity::project` (Vector3.Project) | `Dot(v,n)/num` is a float local, rounded before the products | fixed; was 1-ulp off on 39% of inputs |
+| `unity::signed_angle_v` | `Mathf.Sign(NaN)` is -1; the cross terms are wide float locals | fixed: `cross_v` + `mathf::sign` |
+| `mathf::lerp` | Mathf.Lerp evaluates wide: that is `lerp_exact` | **not changed**: 12% of inputs differ |
+| `mathf::inverse_lerp` | likewise: that is `inverse_lerp_exact` | **not changed**: 7.6% differ |
+
+`lerp` and `inverse_lerp` are f32 restatements of the same vanilla methods. Their callers are
+rsf-server metabolism (`update.rs`, `environment.rs`, `attribute.rs`, `radiation.rs`), combat
+`fall.rs` and `wound_recovery.rs`, `deep_sea_life.rs`, `shore_drift.rs`, cargo
+`harbor_proximity_port.rs`, and rsf-npc `npc_player.rs`. Making them exact changes those systems'
+outputs, so it needs its own full A/B. That is a decision for main.
+
+**NaN bits** (the rest of the DIFF rows; values are equal). `smooth_step` and `ln` are fixed: 0
+diffs in 2M and 1M inputs. `ln` of a negative is +NaN in vanilla and -NaN in Rust, which was 45% of
+`ln`'s fuzz inputs. The others fall into two classes:
+- **A signalling NaN passes through unquieted.** In Mono every float load is a `cvtss2sd`, which
+  quiets it. Affected: `clamp01`, `clamp`, `floor`, `ceil`, `abs`, `max`, `min`, `move_towards`,
+  `smooth_damp`, Vector2/Vector3 `neg`, `min` and `max`. About 1.3% of fuzz inputs.
+- **Which NaN wins.** SSE keeps the first NaN operand in evaluation order. A NaN made from non-NaN
+  operands (inf·0, inf−inf) is the default -NaN `ffc00000`. LLVM may commute f64 ops, and Rust
+  makes no promise about NaN bits. Affected: `lerp_exact`, `lerp_unclamped`, `lerp_angle`, Vector2/Vector3 `dot`,
+  `magnitude`, `sqr_magnitude`, `distance`, `angle`, `signed_angle`, `cross`, `scale`, `lerp`,
+  `project`, `project_on_plane`, `smooth_damp`, `plane3`, Quaternion `dot`, `mul`, `rotate`,
+  `normalized`, `mathx_lerp` (2.9%) and `mathx_lerp_v`, `magnitude_xz`, `distance_2d`, `reflect`.
+  Mostly 0.01–0.3% of inputs.
+
+The fix for both classes is `rsf_unity::wide::Wide`: a double with Mono's load, store and SSE NaN
+rules, written in vanilla's operand order (`smooth_step` uses it). Converting a port means
+replacing its `wide(x)` f64 arithmetic with `Wide` ops, mechanically, about 50 fns. Each op gains one
+NaN branch. A NaN reaches the wire only from client-sent floats, so this is parity hygiene and
+not a replay mover. Worth doing in one pass, with the oracle as the check.
 
 ## Engine-call coverage
 
 An icall that is not routed throws `MissingMethodException`. The run reports it as a vanilla error,
-and the Mono log names it ("cant resolve internal call to …"). Routed today (`icalls.rs`, each to
-rsf-unity or a one-line port):
-
-| icall | target |
-|---|---|
-| `Quaternion::Internal_LookRotation_Injected` | `rsf_unity::unity::look_rotation` |
-| `Quaternion::Internal_ToEulerRad_Injected` | `rsf_unity::unity::to_euler_rad` |
-| `Animator::StringToHash_Injected` | CRC-32 of the UTF-8 name; BaseEntity-family static ctors need it |
+and the Mono log names it ("cant resolve internal call to …"). Routed today (`icalls.rs`): the 13
+Quaternion and Vector3 icalls that rsf-unity ports natively (LookRotation, ToEulerRad,
+FromEulerRad, Inverse, Slerp, SlerpUnclamped, Lerp, LerpUnclamped, AngleAxis, FromToRotation;
+Vector3 Slerp, SlerpUnclamped, RotateTowards), plus `Animator::StringToHash_Injected` (CRC-32 of the
+UTF-8 name, which BaseEntity-family static ctors need).
 
 Size of the surface: the decompiled `extern` declarations number 3,831 in UnityEngine.CoreModule,
 519 in Physics, 696 in Animation, 230 in Terrain and 195 in AI. A server fn reaches a small part of
@@ -133,6 +162,68 @@ An estimated order of work: a vector-replay mode that drives the oracle with `pr
 `post` and the return value. Pilot it on rsf-io (engine-free, flat fields, many vectors). Then
 fuzz rsf-io's gates and batteries. The engine-heavy systems (AI, vehicles) need step 2's Transform
 and Physics stubs first.
+
+## Vector mode: rsf-io against vanilla
+
+`mono-oracle vectors [-v] [fn…]` builds each rsf-io vector's `pre` as a managed object graph
+(graph.rs; statics.rs, collections.rs), calls the vanilla method, reads the same member paths back,
+and checks the result with rsf-vectors' own comparison, first against the recorded vector (oracle
+self-check), then side by side with our port. `vector FN [N]` shows one replay. Paths the harness
+can't build are reported as unmodelled, not failures, and aren't read back.
+
+Engine side (engine.rs, vport.rs): fake `m_CachedPtr`s backed by real memory (GetInstanceID reads
+it), GetComponent/transform/gameObject siblings, a parentless Transform, Time from the vector's
+clock, UnityEngine.Random as rsf-io's xorshift seeded from `pre.rng`, PerlinNoise via rsf-unity,
+Debug logging dropped. Gotchas are at their code sites (field owners, cctors, ref statics, v2
+GC handles, dllmap for System.Native).
+
+Self-check on the 3619 rsf-io vectors: 3101 pass. The misses, largest first: FileSystem.Load (no
+asset bundles), engine icalls not stubbed (PhysicsScene.OverlapSphere, Transform
+TransformDirection/TransformPoint/lossyScale, GameObject.GetComponent), Item/ItemContainer
+inventories, derived properties (`healthFraction`), the `IOEntity._processQueues` dictionary.
+478 vectors pass on the port and not on the oracle; all of those are harness gaps.
+
+`mono-oracle vfuzz N [fn|type…]` (default: the logic gates and ElectricBattery). The seeds are
+vectors both sides pass. vfuzz mutates scalar node fields and args, leaving wiring alone (ids,
+slots, io types, powergrid stage), and runs vanilla on the result. Fields vanilla changed (before
+vs after read-back) become a synthetic partial vector checked against the port. `vfuzz 200`: 335
+seeds, 62217 agree, 3 differ, 4780 where vanilla threw (IndexOutOfRange in
+IOEntity.UpdateFromInput on an out-of-range slot; the port skips those).
+
+Findings, fixed in rsf-io:
+- **Float to int conversions.** Mathf.RoundToInt/FloorToInt/CeilToInt and `(int)` casts give
+  `int.MinValue` on x64 Mono for NaN and out-of-range values. Rust's `as` saturates. Fuzz hit:
+  ElectricBattery.ChargeChanged's full-charge flag (Reserved9) at `rustWattSeconds` ≈ 3.4e38.
+  rsf-io had 23 hand-written conversions; all now call rsf-unity's `round_to_int`, `floor_to_int`
+  and `ceil_to_int`.
+
+Not fixed:
+- **Signaling NaN args.** A sNaN arg (`0xff800002`) reaches a field as `0xffc00002` in vanilla,
+  because Mono's float path quiets it. Only client-sent bits can be sNaN.
+
+## Engine stubs ranked by the ports they unlock
+
+`tools/mono-oracle/stubrank.py out/packets/26139947` (after `task rsre -- packet 26139947 all`).
+A ported fn's needs are the engine families among its own and its packet descendants' Externals,
+minus the math already routed; a lower bound (shared globs and the frontier aren't followed).
+Of 5188 ported fns in build 26139947's packets, 3497 need no stub. Adding families greedily:
+
+| + family | unlocks | total |
+|---|---|---|
+| Transform (position/rotation/parent, TransformPoint/Direction) | 420 | 3917 |
+| Time | 194 | 4111 |
+| GameObject/Object (activeSelf, name, Destroy, op_Equality on live objects) | 167 | 4278 |
+| GetComponent / TryGetComponent | 216 | 4494 |
+| Physics (Raycast/Overlap/colliders, via rsf-physics) | 209 | 4703 |
+| Random | 183 | 4886 |
+| other engine | 201 | 5087 |
+| NavMesh, Animation | 101 | 5188 |
+
+Transform dominates every big system (fns needing it: ai 196, events 201, vehicles 167,
+electricity 159). Vehicles is the one system where Physics matters as much (106). The vector
+self-check's misses agree: OverlapSphere, TransformDirection/Point and lossyScale are its
+largest engine gaps. Time, Random, GetComponent and a parentless Transform already exist in the
+vector mode (vport.rs, engine.rs); the next stubs are Transform hierarchy math, then Physics.
 
 ## Rules this harness keeps
 

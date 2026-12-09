@@ -85,7 +85,7 @@ pub fn sun_update(io: &mut Io, env: &mut dyn Env, id: u64) {
                         f = 0.0;
                     }
                 }
-                (p.maximal_power_output as f32 * f * p.health_fraction).floor() as i32
+                rsf_unity::mathf::floor_to_int(p.maximal_power_output as f32 * f * p.health_fraction)
             }
             _ => 0,
         };
