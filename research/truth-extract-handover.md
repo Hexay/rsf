@@ -89,3 +89,13 @@ At master b49a77127, A = default, B = physx build with `+rsf.physx 1`; generic_w
   boot-spawned children join in table-iteration order. Moving the restored decor scale's `EntityScale` insert
   ahead of `init_restored` flipped the pair; fix-treescale now inserts it at restore spawn (no archetype move).
 - So master matches vanilla here by luck. Settle the vanilla key on a det scenario; don't hunt on wall-clock captures.
+
+## Open, handed to fix-det
+- Boot sites after the randall re-record (RSF_TAP_RAND_SITES=*): check ours' grouping per site against the new
+  records, in det-ai-short divergence order: BasePlayer.StartHealth, NPCPlayer.EquipLoadout (vanilla 123 records
+  vs ours' 12 sim calls), EventSchedule.OnEnable, WaterCatcher.ServerInit, DeepSeaManager.ResetTimeToNextOpening.
+  One commit each with a boot.json showing the site pinned; a non-grouping case goes to main with its owner.
+- Done here: TreeEntity (fix-treescale), GrowableEntity (fix-growseed: no boot farm draw).
+- Truth gaps det's corpus needs: never collected from fix-det; dump with tools/truth (TruthMod `o.Run`), stage
+  under out/truth-stage/, main installs.
+- The two Overlap order suspects above (combat3 flush timing, flamepin proxy insertion) on a det scenario.
