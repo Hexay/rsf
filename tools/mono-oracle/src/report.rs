@@ -47,19 +47,26 @@ pub fn check(b: &Bound) -> bool {
     oracle_ok == rows.len()
 }
 
+/// Port vs oracle on `n` generated inputs. Every bit difference fails, NaN payloads included; a
+/// port panic agrees with a vanilla exception (ports panic where vanilla throws).
 pub fn fuzz(b: &Bound, n: u64, seed: u64) -> bool {
     let mut r = Rng::new(0x6d6f_6e6f ^ seed.wrapping_mul(0x9e37_79b9));
-    let (mut same, mut nan_only, mut errs, mut worst) = (0u64, 0u64, 0u64, 0u64);
+    let (mut same, mut nan_only, mut throws, mut worst) = (0u64, 0u64, 0u64, 0u64);
     let mut shown = Vec::new();
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
     for _ in 0..n {
-        let input = (b.case.input)(&mut r);
-        let port = (b.case.port)(&input);
-        let oracle = match b.eval(&input) {
-            Ok(v) => v,
-            Err(e) => {
-                errs += 1;
-                if errs == 1 {
-                    println!("  {} vanilla threw on {}: {e}", b.case.name, hex(&input));
+        let input = b.case.inputs(&mut r);
+        let port = std::panic::catch_unwind(|| (b.case.port)(&input)).ok();
+        let (oracle, port) = match (b.eval(&input), port) {
+            (Ok(o), Some(p)) => (o, p),
+            (Err(_), None) => {
+                throws += 1;
+                continue;
+            }
+            (o, p) => {
+                if shown.len() < 5 {
+                    shown.push(format!("  in {}  vanilla {o:?}  port {}", hex(&input), p.map_or("panicked".into(), |p| hex(&p))));
                 }
                 continue;
             }
@@ -81,19 +88,21 @@ pub fn fuzz(b: &Bound, n: u64, seed: u64) -> bool {
             shown.push(format!("  in {}  vanilla {}  port {}", hex(&input), hex(&oracle), hex(&port)));
         }
     }
-    let bad = n - same - nan_only - errs;
+    std::panic::set_hook(hook);
+    let bad = n - same - nan_only - throws;
+    let verdict = if bad + nan_only == 0 { "ok" } else { "DIFF" };
     println!(
-        "{:24} fuzz {n}  equal {same}  nan-payload-only {nan_only}  MISMATCH {bad} (max {worst} ulp)  vanilla-errors {errs}",
+        "{verdict:4} {:24} fuzz {n}  equal {same}  both-throw {throws}  nan-bits {nan_only}  value/throw {bad} (max {worst} ulp)",
         b.case.name
     );
     shown.iter().for_each(|s| println!("{s}"));
-    bad == 0
+    bad + nan_only == 0
 }
 
 pub fn bench(mono: &Mono, bound: &[Bound], n: u64) -> Result<bool, String> {
     let mut r = Rng::new(7);
     for b in bound {
-        let inputs: Vec<Vec<u32>> = (0..1024).map(|_| (b.case.input)(&mut r)).collect();
+        let inputs: Vec<Vec<u32>> = (0..1024).map(|_| b.case.inputs(&mut r)).collect();
         let t = Instant::now();
         for k in 0..n {
             std::hint::black_box(b.eval(&inputs[k as usize % inputs.len()]).ok());

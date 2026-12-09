@@ -214,6 +214,10 @@ pub struct ClockPins {
     /// The same as (send time on the pins' clock, value), for captures without `frames`.
     #[serde(default)]
     pub tod_t: Vec<(f64, i64)>,
+    /// ToD steps between one player's consecutive probed inventory ticks: (frame, frame, steps),
+    /// indices in `frames` (`tod_phase`).
+    #[serde(default)]
+    pub tod_steps: Vec<(u32, u32, i32)>,
     /// EnvSync's networked `engineTime` by its snapshot's `time` (f32 bits) (`entity::save`).
     #[serde(default)]
     pub engine_times: Vec<(u32, u32)>,

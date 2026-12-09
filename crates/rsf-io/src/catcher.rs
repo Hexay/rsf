@@ -168,7 +168,7 @@ pub fn collect_water(io: &mut Io, env: &mut dyn Env, id: u64) {
                 num2 += engine::climate(io, env, Climate::Snow, pos) * p.rates[3];
             }
         }
-        add_resource(io, id, (p.max_item_to_create * num2).ceil() as i32);
+        add_resource(io, id, rsf_unity::mathf::ceil_to_int(p.max_item_to_create * num2));
     })
 }
 
@@ -184,7 +184,7 @@ pub fn add_resource(io: &mut Io, id: u64, amount: i32) {
             if c(io, id).oil_production_warm_up - io.clock.time > 0.0 {
                 return;
             }
-            amount = (amount as f32 * c(io, id).current_oil_rig_multiplier).round_ties_even() as i32;
+            amount = rsf_unity::mathf::round_to_int(amount as f32 * c(io, id).current_oil_rig_multiplier);
         }
         let Some(short) = c(io, id).item_to_create.clone() else { return };
         if !io.n(id).outputs.is_empty() {
