@@ -2,6 +2,7 @@
 //! `SendChanges`, from the per-player update (`BasePlayer.ConnectedPlayersUpdate`).
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::Vec3 as PVec3;
 
 use super::Metabolism;
@@ -130,14 +131,14 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     let mut m = super::get_mut(world, e);
     m.refresh_calorie_capacity();
     let core = env - m.wetness.value * 34.0;
-    let insulation = (cold * 1.5).clamp(-1.0, 1.0);
+    let insulation = (cold * 1.5).mono_clamp(-1.0, 1.0);
     let chill = inverse_lerp(20.0, -50.0, env);
     let warmth = inverse_lerp(20.0, 30.0, env);
     let target = (core
         + chill * 70.0 * insulation
         + warmth * 10.0 * insulation.abs()
         + m.heartrate.value * 5.0)
-        .clamp(m.temperature.min, m.temperature.max);
+        .mono_clamp(m.temperature.min, m.temperature.max);
     m.temperature.move_towards(target, delta * 5.0);
     if m.temperature.value >= 40.0 {
         comfort_target = 0.0;
@@ -153,7 +154,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         && m.temperature.value >= 10.0
         && m.hydration.value > 40.0
     {
-        // f64 intermediates narrowed at each store: see rsf-unity mathf § exact ports
+        // f64 intermediates narrowed at each store: Mono's evaluation, see rsf_unity::wide
         let w = f64::from;
         let fed = inverse_lerp_exact(m.calories.min, m.calories.max, m.calories.value);
         let mut cost = (5.0 * w(PLAYER_MAX_HEALTH) * w(0.8f32) / 600.0) as f32;
@@ -166,7 +167,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     }
     let effort = speed_2d / max_speed * 0.75;
     m.heartrate
-        .move_towards((0.05 + effort).clamp(0.0, 1.0), delta * 0.1);
+        .move_towards((0.05 + effort).mono_clamp(0.0, 1.0), delta * 0.1);
     if !god {
         let burn = m.heartrate.fraction() * 0.375;
         m.calories.move_towards(0.0, delta * burn);
@@ -186,7 +187,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
             .move_towards(lerp(0.2, 1.0, shiver), delta * 2.0 * shiver);
     }
     if !waterproof && water > 0.0 {
-        m.wetness.value = m.wetness.value.max(water.clamp(m.wetness.min, m.wetness.max));
+        m.wetness.value = m.wetness.value.max(water.mono_clamp(m.wetness.min, m.wetness.max));
     }
     let wet_target = m.wetness.value.max(0.0);
     let wet_target = if waterproof { 0.0 } else { wet_target };
@@ -265,7 +266,7 @@ fn do_metabolism_damage(world: &mut World, e: Entity, delta: f32) {
         }
         let rads = value(world, e, |m| m.radiation_poison.value);
         if rads > 0.0 {
-            let a = (1.0 + (rads / 25.0).clamp(0.0, 1.0) * 5.0) * (delta / 5.0);
+            let a = (1.0 + (rads / 25.0).mono_clamp(0.0, 1.0) * 5.0) * (delta / 5.0);
             hurt(world, e, RADIATION, a, true);
             super::get_mut(world, e).radiation_poison.subtract(a);
         }

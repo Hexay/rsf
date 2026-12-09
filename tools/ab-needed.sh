@@ -2,7 +2,9 @@
 # Whether a change needs a byte A/B (tools/ab-bytes.sh), from `porttags select` (docs/net/replay/REGRESS.md § Selective gate).
 # usage: tools/ab-needed.sh [--tripwire N] <base> <head>   (run inside the checkout; PORTTAGS=<bin> overrides the porttags binary)
 # --tripwire N: N more entries select didn't pick, drawn from <head>'s sha (same head, same draw): select's tripwire.
-# A/B needed: the entries to A/B on stdout, one per line, the reasons on stderr, exit 0 (ALL = every entry).
+# A/B needed: the entries to A/B on stdout, one per line, the reasons on stderr, exit 0.
+# When select says ALL: still a targeted set (its coverage picks + at least 10 tripwire), never every entry; the
+# wave measures the rest (MERGING.md § Declared entries: WAVE MOVED).
 # Not needed: `skip: <reason>` on stdout, exit 3: no changed tag is in any entry's coverage (rng_canary entries'
 # included), each uncovered one is new since <base>, and no entry toml changed. The merge wave's byte ratchet
 # (MERGING.md § Byte ratchet) still checks it.
@@ -16,9 +18,9 @@ pt=${PORTTAGS:-$(tools/porttags-build.sh)} || exit 2
 [ -x "$pt" ] || { echo "ab-needed: no porttags binary at $pt" >&2; exit 2; }
 err=$(mktemp)
 trap 'rm -f "$err"' EXIT
-out=$("$pt" select -v --base "$1" --head "$2" 2>"$err") || { tail -n 3 "$err" >&2; exit 2; }
-all() { echo "ab-needed: ALL: $1" >&2; ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##'; exit 0; }
-[ "$out" = ALL ] && all "$(sed -n 's/^porttags select: ALL //p' "$err")"
+"$pt" select -v --targeted --base "$1" --head "$2" >/dev/null 2>"$err" || { tail -n 3 "$err" >&2; exit 2; }
+wide=$(sed -n 's/^porttags select: ALL //p' "$err")
+all() { [ -n "$wide" ] || wide=$1; }
 # -v: "  tags: …", then "  <entry>: <why>" per picked entry
 tags=$(sed -n 's/^  tags: //p' "$err")
 # Gotcha: a tag in no coverage is either never replayed or only now instrumented (800088ffc added #[hit] to a
@@ -52,14 +54,20 @@ mapfile -t need < <(awk '/^  tags: / { on = 1; next } on && /^  [^ ]+: / { e = $
       *) echo "$e $why" ;;
     esac
   done)
-if [ ${#need[@]} = 0 ]; then
+if [ ${#need[@]} = 0 ] && [ -z "$wide" ]; then
   n=$(wc -w <<<"$tags")
   if [ "$n" = 0 ]; then echo "skip: the diff reaches no port fn the replay runs (tests, tooling, other binaries)"
   else echo "skip: $n changed tag(s), none in any entry's coverage (unwired or not replayed)"; fi
   exit 3
 fi
-printf '%s\n' "${need[@]}" | sed 's/^/ab-needed: /' >&2
-printf '%s\n' "${need[@]}" | cut -d' ' -f1
+if [ -n "$wide" ]; then
+  [ "$trip" -ge 10 ] || trip=10
+  echo "ab-needed: ALL: $wide" >&2
+  echo "ab-needed: A/B only the set below (coverage picks + $trip tripwire), never every entry." >&2
+  echo "ab-needed: the wave measures the rest; a mover you didn't declare lands as WAVE MOVED <branch>: <entries> for you to explain (MERGING.md § Declared entries)" >&2
+fi
+[ ${#need[@]} = 0 ] || printf '%s\n' "${need[@]}" | sed 's/^/ab-needed: /' >&2
+[ ${#need[@]} = 0 ] || printf '%s\n' "${need[@]}" | cut -d' ' -f1
 if [ "$trip" -gt 0 ]; then
   h=$(git rev-parse "$2")
   ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##' | grep -vxF -f <(printf '%s\n' "${need[@]}" | cut -d' ' -f1) |

@@ -27,6 +27,7 @@ pub mod update;
 pub mod weather;
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_proto::generated::protobuf::PlayerMetabolism as ProtoMetabolism;
 
 pub use attribute::{Attribute, Kind};
@@ -196,7 +197,7 @@ pub fn reset(world: &mut World, e: Entity) {
     let mut m = get_mut(world, e);
     m.reset();
     for (a, v) in m.all_mut().into_iter().zip(rolls) {
-        a.value = v.clamp(a.min, a.max);
+        a.value = v.mono_clamp(a.min, a.max);
     }
     m.needs_full_snapshot = true;
 }

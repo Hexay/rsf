@@ -1,0 +1,113 @@
+note = "hunt-12 s15: wound draws end their pinned call (rand::end_call); state 448 -> 153 differences; re-capture (ClockTap frames/needs) of deaths-woundroll-s15; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-deaths-woundroll-s15/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "b7d57b95f091cd7e2e0d9f3476eac44a4b7d483f853dd1341acba95dd33d9486"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a0c3ee9d61aec161772dc934e723a2f7bcbf4b2b59839ff0317d6b89839ff77e"
+"tap.jsonl" = "9b9c9d860b9021c24c4d9c6dcb554699d54766bf4979ad9c9dcfd36dcbf37a6b"
+"vanilla.log" = "31af3f472342b11040ac8eaecb47213406766aea8aa86a35156f0fd328108c99"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "bc2c617e282ddb0227d5224e99fcd1884eac071888c59b744808800753f25116"
+"window.end.sav" = "c79c6624aa2eaaf8dbcdd21de7a2ed90b38805894673f4a18b162721b77fec9c"
+"window.navmesh" = "5114e1cc016011030615d65c43dbf385962fbdd72b270072d3b1d8fa980cdfb1"
+"window.sav" = "e6c687d685d52b09cb42a1476b0e31abaf5879ef853dedd9ceeff7fd4f1cf949"
+
+[expect]
+max_differ = 87
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 66
+absent = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: Workbench.RPC_TechTreeUnlock: tech trees not ported",
+    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_open extra destroy pistol_revolver.entity @ rustigeegg_g.deployed: -",
+    "rpc rpc_openfuel extra spawn pistol_revolver.entity @ smallengine.deployed: -",
+    "rpc rpc_openloot extra destroy pistol_revolver.entity @ workbench3.deployed: -",
+    "rpc rpc_pickupstart extra spawn pistol_revolver.entity @ smallengine.deployed: -",
+    "rpc rpc_pickupstart missing destroy spear_wooden.entity @ rustigeegg_g.deployed: -",
+    "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ reactivetarget_deployed: -",
+    "rpc sv_togglereverse extra destroy pistol_revolver.entity @ smallengine.deployed: -",
+]
+causes = [
+    "ConsoleCommand extra destroy generic_world @ -: -",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy smallengine.deployed @ -: -",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: ChickenCoop.SubmitEggForHatching: no egg in slot #",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc broadcastsignalfromclient missing update @ building_planner.entity: -",
+    "rpc buyitemrentableshop extra rpc client_setjustattacked @ vendingmachine.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodemolish extra rpc client_setjustattacked @ switch: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc client_setjustattacked @ beartrap: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish extra destroy generic_world @ hull.triangle: -",
+    "rpc doimmediatedemolish extra rpc client_setjustattacked @ fishtrophy.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc doimmediatedemolish extra rpc client_setjustattacked @ torchholder.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc doimmediatedemolish missing destroy smallengine.deployed @ smallengine.deployed: DoImmediateDemolish rejected: CanInteract",
+    "rpc ignite extra destroy door.double.hinged.bardoors @ torch.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    'rpc moveitem extra rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc moveitem extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc signalfromserverex @ -: -",
+    "rpc pickup extra destroy generic_world @ generic_world: -",
+    "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
+    "rpc pumpwater extra rpc client_setjustattacked @ watergun.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_broadcast missing rpc signalfromserverex @ vendingmachine.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_openloot extra rpc client_setjustattacked @ goldframe.small: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_openshopnolos missing rpc signalfromserverex @ vendingmachine.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_pickupstart extra rpc client_setjustattacked @ 1module_cockpit: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_pickupstart extra rpc client_setjustattacked @ blue_berry.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_pickupstart extra rpc client_setjustattacked @ chickencoop.deployed: player hurt: #.# type # health # [player #]",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: DoDemolish rejected: CanDemolish",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_reset extra destroy mobileinventory.entity @ reactivetarget_deployed: -",
+    "rpc rpc_updatesplinedistance extra rpc updateditemcontainer @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_wantsdismount extra rpc client_setjustattacked @ 1module_cockpit: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_wantsdismount extra rpc updateditemcontainer @ pooltable.mountable: -",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ 1module_cockpit: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+    "rpc setcurrentuser extra rpc client_setjustattacked @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
+    "rpc startdurationplace extra rpc client_setjustattacked @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_requestfile extra destroy mobileinventory.entity @ handcuffs.entity: -",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ 1module_cockpit: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc turnon extra rpc client_getwoundedinformation @ smallengine.deployed: player hurt: #.# type # health # [player #]",
+]

@@ -55,7 +55,7 @@ pub fn bonus_of(value: f32, carried: f32, amount: i32) -> (i32, f32) {
     let mut carried = carried + extra;
     let mut bonus = 0;
     if carried >= 1.0 {
-        bonus = carried as i32;
+        bonus = crate::math::cast::f32_i32(carried);
         carried -= bonus as f32;
     }
     (bonus, carried)

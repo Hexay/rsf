@@ -1,6 +1,7 @@
 //! Lights and effect machines: candles, search lights, chandeliers, fog and snow machines.
 
 use crate::base::flags::RESERVED5;
+use crate::math::cast::MonoClamp;
 use bevy_ecs::prelude::*;
 
 use super::{Timer, can_build, timer};
@@ -141,7 +142,7 @@ pub fn adjust_chandelier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     let step = if shorten { -CHANDELIER_STEP } else { CHANDELIER_STEP };
-    let new = (length + step).clamp(CHANDELIER_MIN, CHANDELIER_MAX);
+    let new = (length + step).mono_clamp(CHANDELIER_MIN, CHANDELIER_MAX);
     if new != length {
         world.entity_mut(e).insert(ChandelierLength(new));
         let zero = rsf_physics::v3(0.0, 0.0, 0.0);

@@ -29,7 +29,7 @@ max_differ = 40
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 134
+max_state_diffs = 136
 absent = ["ConsoleCommand missing destroy @ -: -"]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: player hurt: # type # health # [player #]",
@@ -64,3 +64,4 @@ causes = [
     "rpc server_setplayerrole extra rpc updateditemcontainer @ clan_manager: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc sv_drink extra spawn lamb @ -: SV_Drink refused at Vec# { x: #.#e-#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
+accepted = ["previousLife.weaponStats on an already-mismatched life: vanilla has an extra death/respawn at ~1796421377 so its previousLife is a 1.5 s life; ours' previousLife is the 67 s life whose revolver shot (bullet_fired 1, matched on both sides) now also records weaponStats — let through: state≠ 138>136"]

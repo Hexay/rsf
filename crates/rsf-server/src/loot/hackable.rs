@@ -176,7 +176,7 @@ pub(crate) fn start_hacking(world: &mut World, e: Entity) {
         h.snapped = snapped;
     }
     let required = required_hack_seconds(world);
-    ctx::rpc_group(world, e, "UpdateHackProgress", Args::new().i32(0).i32(required as i32));
+    ctx::rpc_group(world, e, "UpdateHackProgress", Args::new().i32(0).i32(crate::math::cast::f32_i32(required)));
     refresh_decay(world, e);
 }
 
@@ -261,7 +261,7 @@ fn hack_progress(world: &mut World, e: Entity) {
         ctx::set_local(world, e, HACKING, false);
         ctx::update(world, e);
     }
-    let args = Args::new().i32(seconds as i32).i32(required as i32);
+    let args = Args::new().i32(crate::math::cast::f32_i32(seconds)).i32(crate::math::cast::f32_i32(required));
     ctx::rpc_group(world, e, "UpdateHackProgress", args);
 }
 

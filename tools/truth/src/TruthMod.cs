@@ -18,12 +18,13 @@ namespace Rsf.Truth
 
         public void OnLoaded(OnHarmonyModLoadedArgs args)
         {
-            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed && !MoveOrderOracle.Armed && !ColliderPoseOracle.Armed) return;
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed && !MoveOrderOracle.Armed && !ColliderPoseOracle.Armed && !LiveSpawn.Armed) return;
             try
             {
                 _harmony = new Harmony(HarmonyId);
                 _harmony.Patch(AccessTools.Method(typeof(ServerMgr), "Update"), postfix: new HarmonyMethod(typeof(TruthMod), nameof(UpdatePostfix)));
                 if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1") MapSpawnDump.Arm(_harmony);
+                if (LiveSpawn.Armed) LiveSpawn.Arm(_harmony);
                 if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1" && MonumentTriggerDump.Selected) MonumentTriggerDump.Arm(_harmony);
                 Debug.Log("[rsf-truth] armed");
             }
@@ -91,6 +92,11 @@ namespace Rsf.Truth
             {
                 try { MoveOrderOracle.Run(); }
                 catch (Exception ex) { Debug.LogError("[rsf-truth] move order oracle failed: " + ex); }
+            }
+            if (LiveSpawn.Armed)
+            {
+                try { LiveSpawn.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] live spawn oracle failed: " + ex); }
             }
             if (ColliderPoseOracle.Armed)
             {

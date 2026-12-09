@@ -114,7 +114,7 @@ fn strip(world: &mut World, npc: Entity, c: usize) {
 
 fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
     let short = if it.blueprint { "blueprintbase" } else { it.shortname.as_str() };
-    let amount = if it.blueprint { 1 } else { it.amount as i32 };
+    let amount = if it.blueprint { 1 } else { crate::math::cast::f32_i32(it.amount) };
     let Some(itemid) = world.resource::<ItemDefinitions>().by_name(short).map(|d| d.itemid) else {
         return tracing::warn!("loadout: no item {short}");
     };

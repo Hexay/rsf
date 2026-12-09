@@ -72,6 +72,7 @@ pub fn cl_project(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> 
         return Ok(());
     }
     cleanup_expired(world, player);
+    crate::determinism::det_ids::next_guid(world); // projectileGroupId: see determinism::det_ids
     let source = world.get::<Player>(player).map_or(0, |p| p.userid);
     let mut noted = None;
     for p in &shoot.projectiles {

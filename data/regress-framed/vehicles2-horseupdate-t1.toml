@@ -1,0 +1,69 @@
+note = "hunt-3 s33: RidableHorse CLIENT_HorseUpdate while ridden; seat clipping not run under pins; re-capture (ClockTap frames/needs) of vehicles2-horseupdate"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-vehicles2-horseupdate/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "ecdb4396543b5f14bd1e55a8ca96ecd899141ebd91b2a42f9b74caf644562260"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "72d4d0b70b9c0e935a67550be868d8baef802a2d905937c2a92df1cf91009723"
+"tap.jsonl" = "b2b4ca46162f43517a39e24ad474560dfda89640fd8819d1cdf35abdff8cc575"
+"vanilla.log" = "aadc189ece214217527bc0b1a90243078fecc0918402e634403f5970ea9d2dd4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1faf899ac2dd895651090cc0d6682b7c67686937164c76073f67cd0c38c3aea1"
+"window.end.sav" = "51d5b1173d175b09e6c8d9fb546e5cc0daedf311f701a77c1f0d4d3541853d0c"
+"window.navmesh" = "4bf1d90d20b3c6d68056678ccd18737b7a0953adbf6ece0fcc05ed8ce31782c1"
+"window.sav" = "ff37fccb9127fb0fe3baa1ccab8dcfe073a727fdcdb203ded2f067bfd0b33a41"
+
+[expect]
+max_differ = 31
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 107
+max_state_diffs = 43
+absent = [
+    "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no item #",
+    "rpc itemcmd missing destroy @ -: RPC #: IsActiveItem failed",
+    "rpc server_clearpointsofinterest missing destroy @ -: -",
+    "rpc server_swaproles missing destroy @ clan_manager: RPC_WantsMount: IsVisible(#)",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra effect damage @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy pitchfork.entity @ -: -",
+    "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect damage @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn m249.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clientkeepconnectionalive missing destroy @ -: -",
+    "rpc itemcmd extra rpc signalfromserverex @ -: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc notifydebugcameraended extra rpc client_domugshot @ player: -",
+    "rpc playerrequestedtutorialstart extra rpc updateditemcontainer @ -: -",
+    "rpc rpc_openloot extra rpc updateditemcontainer @ codelockedhackablecrate_oilrig: -",
+    "rpc rpc_wantsmount missing effect bounce @ chair.deployed: RPC_WantsMount: CanInteract",
+    "rpc server_reloadstart extra effect damage @ ballistagun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees missing spawn pistol_revolver.entity @ tree_manager: -",
+    "rpc sv_requestfile missing destroy oceanwreckbuoysmall @ cassetterecorder.weapon: -",
+]

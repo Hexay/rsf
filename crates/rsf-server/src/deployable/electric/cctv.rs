@@ -59,7 +59,7 @@ fn field<'a>(world: &'a World, e: Entity, name: &str) -> Option<&'a serde_json::
 /// first, so without fovScales 0 → -1 but -1 → 0 (a static camera flips on every restart).
 pub fn loaded_zoom(info: &crate::truth::PrefabInfo, zoom: f32) -> i32 {
     let scales = info.io.as_ref().and_then(|m| m.get("fovScales")?.as_array().map(Vec::len)).unwrap_or(0) as i32;
-    let z = zoom as i32;
+    let z = crate::math::cast::f32_i32(zoom);
     if z < 0 { 0 } else { z.min(scales - 1) }
 }
 
@@ -120,7 +120,7 @@ fn cctv_load(world: &mut World, e: Entity, rc: &RCEntity) {
     let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     let zoom = match ctx::prefab(world, e) {
         Some(p) if !live => loaded_zoom(p, rc.zoom),
-        _ => rc.zoom as i32,
+        _ => crate::math::cast::f32_i32(rc.zoom),
     };
     if let Some(mut c) = world.get_mut::<Camera>(e) {
         (c.pitch, c.yaw, c.zoom) = (rc.aim.x, rc.aim.y, zoom);

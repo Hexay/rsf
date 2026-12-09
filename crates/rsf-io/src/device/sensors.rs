@@ -2,6 +2,7 @@
 //! pass on as the vibration level for 3 s while powered).
 
 use crate::base::{self, mark_dirty};
+use rsf_unity::cast::MonoClamp;
 use crate::device::Device;
 use crate::graph::{Io, ON, RESERVED8, Send};
 use crate::kind::Kind;
@@ -89,7 +90,7 @@ pub fn set_off(io: &mut Io, id: u64) {
 pub fn set_range(io: &mut Io, id: u64, value: i32) {
     traced(io, "SeismicSensor.SetRange", Some(id), || vec![("value", int(value))], |io| {
         if let Some(x) = seismic(io, id) {
-            x.range = value.clamp(1, MAX_RANGE);
+            x.range = value.mono_clamp(1, MAX_RANGE);
         }
     })
 }

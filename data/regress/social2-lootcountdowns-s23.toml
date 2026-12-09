@@ -25,7 +25,7 @@ max_differ = 14
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 278
-max_state_diffs = 206
+max_state_diffs = 203
 absent = [
     "ConsoleCommand missing destroy @ -: BasePlayer.Server_RequestLootCountdowns: CallsPerSecond(#)",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",

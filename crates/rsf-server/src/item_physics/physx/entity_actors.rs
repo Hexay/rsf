@@ -273,3 +273,13 @@ pub fn sync_entities(world: &mut World) {
         }
     }
 }
+
+/// The uid of the entity owning contact actor `a` (a dynamic index, or −(static index + 1)).
+pub(super) fn owner_uid(c: &super::cells::Cells, a: i32) -> Option<u64> {
+    let hit = |p: &&Placed| match &p.actor {
+        Actor::Kinematic(id) => u32::try_from(a).is_ok_and(|a| *id == a),
+        Actor::Statics(ids) => a < 0 && ids.iter().any(|&(_, id)| i64::from(id) == -i64::from(a) - 1),
+        Actor::None => false,
+    };
+    c.entities.values().find(hit).map(|p| p.uid)
+}

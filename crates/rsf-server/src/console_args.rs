@@ -217,5 +217,5 @@ pub fn to_float(s: &str) -> f32 {
 /// port: StringExtensions.ToInt(StringView,int) — the default 0:the decimal truncated, clamped to int's range, else 0.
 #[crate::probe::hit]
 pub fn to_int(s: &str) -> i32 {
-    rsf_vectors::cs_parse::decimal(s).map_or(0, |d| d.trunc().clamp(i32::MIN.into(), i32::MAX.into()) as i32)
+    rsf_vectors::cs_parse::decimal(s).map_or(0, |d| d.trunc().clamp(i32::MIN.into(), i32::MAX.into()) as i32) // clamp-ok: i32::MIN..=i32::MAX consts
 }

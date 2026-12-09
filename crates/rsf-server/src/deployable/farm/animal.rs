@@ -5,6 +5,7 @@
 //! (a replay pins the phase: `super::pins`).
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_ai::math::remap_clamped;
 
 use super::{Timer, timer};
@@ -199,7 +200,7 @@ fn w(v: f32) -> f64 {
 
 /// `Mathf.Clamp(v, 0, 100)` of a double expression passed as its float argument.
 fn clamp_stat(v: f64) -> f32 {
-    (v as f32).clamp(0.0, MAX_STAT)
+    (v as f32).mono_clamp(0.0, MAX_STAT)
 }
 
 /// `(float)TimeSince` / `(float)TimeUntil`: `Time.time - time` (or `time - Time.time`), one rounding.

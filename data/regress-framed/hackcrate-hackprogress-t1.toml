@@ -1,0 +1,64 @@
+note = "hunt-2 s29: saved oil-rig crate hacked; UpdateHackProgress 1 Hz broadcast + unlock; re-capture (ClockTap frames/needs) of hackcrate-hackprogress"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-hackcrate-hackprogress/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "8680ce32bdcefa41684ebd546b7b125332fb78900d04e60f4969dbff7a9864d1"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a07f1fd42914fcd8bcf31c26e34532dac52512719000dd013b72740f5e8b1abe"
+"tap.jsonl" = "34cf77b3b35c97aa006372751250294ead5060b13ecce05431bd4fb07480438d"
+"vanilla.log" = "1dcc1033f4182ec4401a0440edf85fa1e9908970fe8a9fd687f87a0fc6f09b30"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "29ad2bb1167b42e1c93930714ce0d21ec2bd8c26af4f488085cd343c328e1578"
+"window.end.sav" = "ebd2e5875911e5c20f5e12a84243b80ed9bd46a3bb383d1775a6b036d56c3cc9"
+"window.navmesh" = "35aeacee642647febbc3288c6f6ce0d2d8e3fd4452608ed6a8d23d9367493311"
+"window.sav" = "3dbd73f9fb277005634753e73a9321692e262434953e2616d06e4172617879c9"
+
+[expect]
+max_differ = 26
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 799
+max_state_diffs = 70
+absent = [
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc rpc_startkeycodeentry missing destroy @ electrical.modularcarlift.deployed: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy rabbit @ -: -",
+    "ConsoleCommand missing effect attack @ -: -",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
+    'ConsoleCommand missing effect fleshbloodimpact @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc doplace missing effect attack @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    'rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc doplace missing effect fleshbloodimpact @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc moveitem missing effect attack @ -: -",
+    "rpc moveitem missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
+    'rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc rpc_wantsmount missing effect fleshbloodimpact @ mortar.entity: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    'rpc server_reloadstart missing effect fleshbloodimpact @ mortar.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc server_switchammoto missing destroy rabbit @ mortar.entity: -",
+    'rpc server_switchammoto missing effect fleshbloodimpact @ mortar.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+]

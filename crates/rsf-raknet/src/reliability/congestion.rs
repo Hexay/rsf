@@ -40,7 +40,7 @@ impl Rtt {
 
     fn rto(&self) -> Duration {
         self.srtt.map_or(INITIAL_RTO, |s| {
-            (s + self.rttvar * 4).clamp(MIN_RTO, MAX_RTO)
+            (s + self.rttvar * 4).clamp(MIN_RTO, MAX_RTO) // clamp-ok: Duration consts, MIN_RTO < MAX_RTO
         })
     }
 }

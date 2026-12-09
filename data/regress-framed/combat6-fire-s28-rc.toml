@@ -1,0 +1,111 @@
+note = "flamethrower FireBall prefabs pinned (saved_fireballs/fireballs): 21 ours-only SetJustAttacked gone; re-capture (ClockTap frames/needs) of combat6-fire-s28; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-combat6-fire-s28/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "8a6de128d1591ab0aa66548e7f87078e34367550ac46611e9aaff88bfbd93163"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e6db9605174078b73e88d14873eb47b3cc23064cb9966d1291ca090270836295"
+"tap.jsonl" = "ebbead0e8b14534c4a6b04a1af43fadcf807602c2247bcec171e1d07d355502c"
+"vanilla.log" = "d85b49c0e12b3bb318bc739df1a8df86780c50874d4472c2170202ed8b47b384"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1443b9d60ff0ae1d3890f6953e74b5efa57c594b118e3dbe7cc81e5c22f8f2c0"
+"window.end.sav" = "1acff327fa49b1caeb7b2b8206c05cff0d74890518aee1aee491de6663cb480b"
+"window.navmesh" = "0079ef0727e3ef48d75eefe88e95723ae23951cfba625026f30a93f0fabfd146"
+"window.sav" = "507e5353c523c70745b141eb5ce6618962de27ad82dab4d2972f4305477df6ad"
+
+[expect]
+max_differ = 92
+max_unmapped = 3
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 64
+absent = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: RPC_WantsDismount: no valid dismount position in the recording (ours: valid false)",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: DismountPlayer: invalid dismount point, killing the player",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing destroy pistol_revolver.entity @ -: MoveItem: no item #",
+    "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc playerattack missing destroy @ player: player hurt: # type # health # [player #]",
+    "rpc playerrequestedtutorialstart missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_makepublic extra console chat.add @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_wantsdismount missing destroy @ 1module_taxi: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsdismount missing destroy pistol_revolver.entity @ 1module_taxi: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
+    "rpc rpc_wantsmount missing destroy @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_reloadstart missing destroy @ ballistagun.static.entity: player hurt: # type # health # [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: SV_Drink refused at Vec# { x: #.#e-#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: DismountPlayer: invalid dismount point, killing the player",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsDismount: no valid dismount position in the recording (ours: valid false)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc dodemolish extra rpc updateditemcontainer @ spookyspeaker: RPC # rejected: MaxDistance(#)",
+    "rpc dodemolish missing destroy @ modular_car_sleepingbag_campervan: DoDemolish rejected: CanDemolish",
+    "rpc issuepetcommand extra rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: RPC # rejected: MaxDistance(#)",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc playerattack extra rpc updateditemcontainer @ player: -",
+    "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
+    "rpc playerrequestedtutorialstart missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_assist extra rpc updateditemcontainer @ -: -",
+    "rpc rpc_destroylock extra rpc updateditemcontainer @ 1module_taxi: -",
+    "rpc rpc_lootplayer extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc rpc_makebed missing destroy pistol_revolver.entity @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_openloot extra rpc updateditemcontainer @ codelockedhackablecrate_oilrig: MoveItem: no item #",
+    "rpc rpc_wantsdismount missing destroy @ chair.deployed: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ 1module_taxi: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancelgesture extra rpc updateditemcontainer @ unknown: RPC #: IsActiveItem failed",
+    "rpc server_createclan extra rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_getlogs extra rpc updateditemcontainer @ clan_manager: -",
+    "rpc server_invite missing rpc updateditemcontainer @ clan_manager: -",
+    "rpc server_reloadstart missing rpc updateditemcontainer @ ballistagun.static.entity: player hurt: # type # health # [player #]",
+    "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
+    "rpc server_setlogo missing destroy sheep @ clan_manager: -",
+]

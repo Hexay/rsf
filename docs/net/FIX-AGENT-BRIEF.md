@@ -19,6 +19,7 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
    its equivalent.
 5. Prefer engine-free crates; replay is for wiring. Port a big system's bounded part, or write up its size.
 - Before any temporary trace: REPLAY.md § Which tool. Never a scratch decoder.
+- Fn-level divergence → `task stepdiff` before reading code by hand (docs/oracle/STEPDIFF.md).
 - Find your runs with `regress mine`, not mtime. Hand-run A/Bs and on/off checks need `--fresh`.
 - Master broke an entry: `tools/regress-bisect.sh` (MERGING.md § Bisect).
 
@@ -49,14 +50,15 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 ## Before pushing (proof: § 2)
 - `tools/ab-needed.sh --tripwire 10 $(git merge-base origin/master HEAD) HEAD`:
   - `skip: <reason>` → no A/B; trailer `AB-Skip: <reason>`.
-  - entry names → byte A/B on them (select's picks + the 10 tripwire).
-  - `ALL`, a truth install, or many entries expected to move → full A/B (every entry, `ls data/regress`).
+  - entry names (on `ALL`: its coverage picks + the 10 tripwire) → byte A/B on exactly those.
+  - No agent full A/Bs: the wave measures the rest (ab-bytes refuses one). A truth install: tell main.
 - A = `tools/replay-at.sh <merge-base sha>`, never a private build, stale base, newest out/bin or dirty tree.
-  B ≤12 entries: your binary; full: `tools/replay-at.sh HEAD` (commit first; an lto=off B is refused).
-- Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`. One A/B per push, after iterating, with its
-  A-vs-A control; a second full one on the same HEAD needs `FULL_AGAIN=1` (logged).
+  B = your own binary.
+- Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`. One A/B per push, after iterating. No A-vs-A
+  control unless a mover is unexplained.
 - Commit ab-bytes' last line as the trailer `AB-Entries: <n> selected, <m> changed: e1,…`. It must list every
-  entry you moved (MERGING.md § Declared entries). prepush fails without it or `AB-Skip`, and on entries master
+  entry you moved. A mover the wave finds outside it lands and comes back as `WAVE MOVED <branch>: <entries>`:
+  explain or fix it forward within one wave (MERGING.md § Declared entries). prepush fails without it or `AB-Skip`, and on entries master
   added since your A/B that select picks: run the ab-bytes line it prints and commit its trailer.
 - A fix confined to port fn bodies the mono-oracle proves bit-exact may carry `Oracle-Proof:` instead
   (MERGING.md § Oracle proofs).
@@ -95,3 +97,5 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   code, never alone.
 - Report ≤20 lines to "main": per cause fixed/partly/not, before→after, shas, scores, clones left,
   deferred work + size, tools used/missing; breadth adds queue position, `TODO(exact)`, `Env`.
+- A fn-level fix's report quotes the stepdiff line that found it, then stepdiff's `no difference: …` line after the fix.
+  It proves the fix only if the value the fix changed is a paired step; `vanilla only` for it is unproven.

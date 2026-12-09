@@ -200,7 +200,7 @@ impl StreamPins {
                 (d <= IMPACT_RANGE).then_some(2)
             }
         };
-        let key = |p: &ImpactPin| rank(p).map(|r| (r, ((p.at - t).abs() / IMPACT_BURST).floor() as i64, p.at));
+        let key = |p: &ImpactPin| rank(p).map(|r| (r, ((p.at - t).abs() / IMPACT_BURST).floor() as i64, p.at)); // as-ok: our pin matching
         let (i, (r, ..)) = impacts
             .iter()
             .enumerate()

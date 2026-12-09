@@ -18,6 +18,14 @@
 
 mod cover;
 mod invoker;
+mod trace;
+
+/// `#[trace_locals]`: stepdiff's per-statement log (`trace`; docs/oracle/STEPDIFF.md).
+#[proc_macro_attribute]
+pub fn trace_locals(_attr: TokenStream, item: TokenStream) -> TokenStream {
+    let f = parse_macro_input!(item as ItemFn);
+    trace::expand(f).into()
+}
 
 use invoker::Opt;
 use proc_macro::TokenStream;
@@ -58,6 +66,7 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let Some(tag) = tag.or_else(|| doc_tag(&f)) else {
         return Error::new_spanned(&f.sig.ident, "#[hit]: no `/// port: Type.Method` doc line").into_compile_error().into();
     };
+    let f = trace::select(&tag, f);
     let ent = host.then(|| quote! { crate::probe::host() });
     let site = Site { loose: true, ent, user: None, prefab: quote! { None }, plain: None };
     let body = wrap(&tag, &f, &site, false, &vector);
@@ -106,7 +115,9 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
     let block = &f.block;
     let invoker = invoker::register(tag, f, vector);
     let inlines = doc_inlines(f);
+    let env_dep = trace::env_dep();
     let reg = quote! {
+        #env_dep
         static __RSF_HIT: crate::probe::Hit = crate::probe::Hit::new(#tag).inlining(&[#(#inlines),*]);
         crate::probe::inventory::submit! { crate::probe::HitRef(&__RSF_HIT) }
         #invoker
@@ -189,6 +200,7 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
         Some(t) => t,
         None => return Err(Error::new_spanned(&f.sig.ident, "#[port]: no `/// port: Type.Method` doc line")),
     };
+    let f = trace::select(&tag, f);
     let plain = ent.as_ref().is_some_and(|e| e.to_string() == "None").then(|| w.clone());
     let site = Site { loose: ent.is_none() || user.is_none(), ent, user, prefab, plain };
     let body = wrap(&tag, &f, &site, true, &vector);

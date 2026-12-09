@@ -21,7 +21,7 @@ impl Convars {
     pub fn set(world: &mut World, name: &str, value: &str) -> bool {
         let Some(field) = name.strip_prefix("heli.") else { return false };
         let mut c = world.get_resource_or_insert_with(Convars::default);
-        let (fl, int) = (value.parse::<f32>().ok(), value.parse::<f32>().ok().map(|v| v as i32));
+        let (fl, int) = (value.parse::<f32>().ok(), value.parse::<f32>().ok().map(|v| v as i32)); // as-ok: convar parse
         match field {
             "lifetimeminutes" => c.lifetime_minutes = fl.unwrap_or(c.lifetime_minutes),
             "guns" => c.guns = int.unwrap_or(c.guns),
