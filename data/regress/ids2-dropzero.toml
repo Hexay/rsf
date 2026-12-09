@@ -24,7 +24,7 @@ console = false
 "window.sav" = "0cb5d1d5c23973e1a537dccdf33517a086c51e2e3b3f0a6c53fa04bc65dd51f2"
 
 [expect]
-max_differ = 18
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -61,17 +61,17 @@ absent = [
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "rpc clientloadingcomplete missing destroy @ -: -",
     "rpc rpc_reqforcemountnearest missing destroy @ player: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc destroyui @ -: -",
-    "rpc itemcmd extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc itemcmd extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no container #",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",

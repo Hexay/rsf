@@ -14,7 +14,8 @@ shift
 case " $* " in
 *" --crate-name rsf_server "*)
     case ${RSF_RUSTC_SLOT:-} in
-    "") RSF_RUSTC_SLOT=held REMOTE_SLOTS=0 LOCK_REMOTE_OK= LOCK_SAME_TREE=$PWD exec "$(dirname "$0")/locked.sh" build "$0" "$rustc" "$@" ;;
+    "") "$(dirname "$0")/out-check.sh" rustc-wrap.sh >/dev/null || exit 2
+        RSF_OUT_CHECKED=1 RSF_RUSTC_SLOT=held REMOTE_SLOTS=0 LOCK_REMOTE_OK= LOCK_SAME_TREE=$PWD exec "$(dirname "$0")/locked.sh" build "$0" "$rustc" "$@" ;;
     held)
         # a check/clippy (metadata only, up to 13.5 GB) takes a heavy slot too, never a thin one (research/speed/build-memory.md § Budget)
         case " $* " in *" --emit=dep-info,metadata "*)
@@ -24,9 +25,9 @@ case " $* " in
         RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= exec "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@" ;;
     thin)
         # HEAVY_SLOTS>2 only: a thin rustc takes slots 1–2 and holds slots 3+ shared, so no other rustc can take them
-        n=${HEAVY_SLOTS:-2}
+        n=${HEAVY_SLOTS:-2} o=$("$(dirname "$0")/out-check.sh" rustc-wrap.sh 2>/dev/null) || exit 2
         set -- env HEAVY_SLOTS=$((n < 2 ? n : 2)) RSF_RUSTC_SLOT=heavy LOCK_SAME_TREE= "$(dirname "$0")/locked.sh" heavy "$0" "$rustc" "$@"
-        while [ "$n" -gt 2 ]; do set -- flock -s "$(dirname "$0")/../out/.heavy$n.lock" "$@"; n=$((n - 1)); done
+        while [ "$n" -gt 2 ]; do set -- flock -s "$o/.heavy$n.lock" "$@"; n=$((n - 1)); done
         exec "$@" ;;
     remote)
         l=${RSF_REMOTE_HEAVY:-$HOME/rsf-build/heavy.lock}
