@@ -27,7 +27,7 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     let log = std::fs::File::create(&log_path).map_err(|err| format!("{}: {err}", log_path.display()))?;
     let mut cmd = spawn::command(name, e, tag, server, log)?;
     let mut child = cmd.spawn().map_err(|err| format!("spawn {}: {err}", cmd.get_program().display()))?;
-    let limit = Duration::from_secs(TIMEOUT_S.load(Ordering::Relaxed));
+    let limit = Duration::from_secs(timeout_for(name));
     let Some(status) = child::wait_bounded(&mut child, limit, &log_path).map_err(|err| err.to_string())? else {
         return Err(format!("replay timed out after {} s, killed (see {})", limit.as_secs(), log_path.display()));
     };
@@ -47,6 +47,36 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
 
 /// Per-entry replay limit (`--timeout S`): a hung replay must not hold the gate lock.
 pub(super) static TIMEOUT_S: AtomicU64 = AtomicU64::new(600);
+
+/// `RSF_REGRESS_TIMEOUTS`: a file of `<entry> <seconds>` lines (tools/ab-bytes.sh writes it from recorded
+/// durations); a listed entry's limit replaces `--timeout` but never exceeds it; any other keeps it.
+pub(super) const TIMEOUTS_ENV: &str = "RSF_REGRESS_TIMEOUTS";
+
+fn timeout_for(name: &str) -> u64 {
+    static MAP: std::sync::OnceLock<std::collections::HashMap<String, u64>> = std::sync::OnceLock::new();
+    let map = MAP.get_or_init(|| {
+        std::env::var_os(TIMEOUTS_ENV)
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .map(|s| parse_timeouts(&s))
+            .unwrap_or_default()
+    });
+    limit_in(map, name, TIMEOUT_S.load(Ordering::Relaxed))
+}
+
+/// An entry without a listed limit (no wave history, e.g. a new entry) keeps the global `--timeout`, never a floor.
+fn limit_in(map: &std::collections::HashMap<String, u64>, name: &str, global: u64) -> u64 {
+    map.get(name).map_or(global, |&t| t.min(global))
+}
+
+fn parse_timeouts(s: &str) -> std::collections::HashMap<String, u64> {
+    s.lines()
+        .filter_map(|l| {
+            let mut w = l.split_whitespace();
+            let (e, t) = (w.next()?, w.next()?.parse().ok()?);
+            (t > 0).then(|| (e.to_string(), t))
+        })
+        .collect()
+}
 
 pub(super) enum Status {
     Pass,
@@ -227,3 +257,25 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
 
 /// `run --cached-only`'s exit code when some entry would need a replay.
 pub const UNCACHED: u8 = 3;
+
+#[cfg(test)]
+mod timeout_tests {
+    #[test]
+    fn parse_timeouts_skips_bad_lines() {
+        let m = super::parse_timeouts("a 120\nb x\nc 0\n\nd 300 extra\n");
+        assert_eq!((m.get("a"), m.get("b"), m.get("c"), m.get("d")), (Some(&120), None, None, Some(&300)));
+    }
+
+    #[test]
+    fn an_unlisted_entry_keeps_the_global_timeout() {
+        let m = super::parse_timeouts("a 120\n");
+        assert_eq!((super::limit_in(&m, "a", 600), super::limit_in(&m, "new-det-entry", 600)), (120, 600));
+        assert_eq!(super::limit_in(&Default::default(), "new-det-entry", 900), 900, "--timeout still applies");
+    }
+
+    #[test]
+    fn a_listed_limit_is_never_looser_than_the_global_timeout() {
+        let m = super::parse_timeouts("wolves 813\n");
+        assert_eq!((super::limit_in(&m, "wolves", 600), super::limit_in(&m, "wolves", 900)), (600, 813));
+    }
+}

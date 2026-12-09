@@ -16,7 +16,7 @@ pub struct FnItem {
     pub lines: (usize, usize),
     /// Where `#[hit]` goes: the signature's first line, below the attributes.
     pub sig_line: usize,
-    /// Carries `#[hit]` or `#[port]`.
+    /// Carries `#[hit]`, `#[port]` or (rsf-unity) `#[cover]`.
     pub instrumented: bool,
     /// Carries `#[port]`: its calls are probe records named by the tag.
     pub port: bool,
@@ -155,7 +155,7 @@ impl FileFns {
             tag: doc_tag(attrs),
             lines: lines(span),
             sig_line,
-            instrumented: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "hit" || s.ident == "port")),
+            instrumented: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| matches!(s.ident.to_string().as_str(), "hit" | "port" | "cover"))),
             port: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "port")),
             exempt: sig.constness.is_some() || body.is_none(),
             refs: refs.0,

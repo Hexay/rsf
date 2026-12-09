@@ -151,7 +151,7 @@ mod tests {
     }
 
     #[test]
-    fn statics_come_first_then_bodies_in_the_pruners_order_through_moves_removes_and_steps() {
+    fn untreed_entity_colliders_come_first_in_slot_order_then_bodies_in_the_pruners_order() {
         let w = PhysicsWorld::new(None, Vec::new());
         let f = QueryFilter::mask(bit(layer::PLAYER_SERVER));
         let all = Volume::Sphere { center: Vec3::ZERO, radius: 500.0 };
@@ -181,7 +181,7 @@ mod tests {
             }
             w.dynamic_after_sync();
             reference.after_sync();
-            let mut want = vec![999, 1000];
+            let mut want = vec![1000, 999];
             want.extend(reference_order(&mut reference));
             assert_eq!(w.overlap_owners_ordered(&all, &f), want, "step {step}");
         }
