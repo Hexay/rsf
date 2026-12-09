@@ -87,7 +87,8 @@ pub fn lockstep_defaults(cfg: &mut crate::ServerConfig) -> Option<Lockstep> {
     if cfg.clock.real == 0.0 {
         cfg.clock.real = cfg.clock.time + LOCKSTEP_REALTIME;
     }
-    cfg.epoch.get_or_insert(LOCKSTEP_EPOCH + LOCKSTEP_REALTIME - cfg.clock.time);
+    // `persist::init` takes `rsf.epoch` at sim second `clock.time`; lockstep's clocks count from 0
+    cfg.epoch.get_or_insert(LOCKSTEP_EPOCH + LOCKSTEP_REALTIME + cfg.clock.time);
     Some(Lockstep(Duration::from_secs_f64(cfg.determ.lockstep)))
 }
 

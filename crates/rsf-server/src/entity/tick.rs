@@ -22,7 +22,7 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
     let Some(&e) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return Ok(());
     };
-    // `now` stays on antihack's clock (rsf-antihack); `lastTickTime` is `Time.time`.
+    // `now` is the group update's clock; `lastTickTime` is `Time.time`.
     let (now, tick_time) = (world.resource::<SimTime>().seconds(), super::attack::attack_time(world));
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return Ok(());
@@ -157,7 +157,7 @@ fn on_receive_tick(
     // Every tick enters the AntiHack tick path, unmoved ones too: its finalize this frame
     // (`antihack::antihack_frame`) is what zeroes `estimatedVelocity` once the player stands
     // still (UpdatePositionFromTick / UpdateRotationFromTick set `TickNeedsFinalizing`).
-    super::antihack::receive_tick(world, e, tick, now);
+    super::antihack::receive_tick(world, e, tick);
     if invalid {
         if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
             crate::conn::kick_player(world, conn, "Kicked: Invalid Rotation");

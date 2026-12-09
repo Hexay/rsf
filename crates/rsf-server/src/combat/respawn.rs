@@ -68,7 +68,7 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
         m.calories.value = calories;
         m.hydration.value = hydration;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::frame_time(world);
     if let Some(mut p) = world.get_mut::<Player>(e)
         && let Some(s) = p.life_story.as_mut()
     {
