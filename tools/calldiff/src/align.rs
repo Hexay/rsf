@@ -1,15 +1,14 @@
-//! Pairs vanilla's and ours' calls frame by frame and finds the first divergent one.
+//! Pairs vanilla's and ours' calls in one frame and finds its first divergent one.
 //!
-//! Frames pair on vanilla's frame `Time.time` (ours' steps folded onto it, `load::fold`). Within
-//! a frame calls pair by (fn, ent through the idmap) in occurrence order, first under the
-//! same caller fn, then anywhere, then by fn alone (`ent` then differs; [`pair`]). A missing call with an
-//! extra twin within `--shift` seconds is `moved` (ours handles packets on its own step grid),
-//! reported apart. Pairs whose order differs from vanilla's count as reorders: reported, never
-//! the divergence.
+//! Frames pair on vanilla's frame `Time.time` (ours' steps folded onto it, `load::fold_key`).
+//! Within a frame calls pair by (fn, ent through the idmap) in occurrence order, first under the
+//! same caller fn, then anywhere, then by fn alone (`ent` then differs; [`pair`]). Moves across
+//! frames: [`super::window`]. Pairs whose order differs from vanilla's count as reorders:
+//! reported, never the divergence.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
-use super::load::{Call, Frame, Side};
+use super::load::{Call, Frame};
 use super::structural::Skip;
 
 pub type Ids<'a> = &'a dyn Fn(u64) -> Option<u64>;
@@ -32,68 +31,9 @@ pub enum Kind {
     Unequal { v: usize, o: usize, fields: Vec<String> },
 }
 
-/// A time shift: vanilla's call in frame `vf`, ours' twin in `of`.
-pub struct Moved {
-    pub vf: usize,
-    pub v: usize,
-    pub of: usize,
-    pub o: usize,
-}
-
-pub struct Aligned {
-    pub frames: Vec<Paired>,
-    pub moved: Vec<Moved>,
-    /// Frames whose paired calls ran in another order than vanilla's: (frame, vanilla idx, ours idx) of the first.
-    pub reorders: Vec<(usize, usize, usize)>,
-    /// `fn.field`s left out ([`blind`]).
-    pub blind: Vec<String>,
-    pub strays: HashSet<(String, u64)>,
-}
-
-/// Both sides' frames by key (`o` already [`super::load::fold`]ed onto vanilla's), over the span
-/// both cover, keeping only `fns`.
-pub fn frames(mut v: Side, o: Side, fns: &HashSet<String>) -> Vec<(u32, Frame, Frame)> {
-    let keep = |fr: &mut Frame| {
-        let gone: Vec<bool> = fr.calls.iter().map(|c| !fns.contains(&c.f)).collect();
-        super::load::remove(&mut fr.calls, &gone);
-    };
-    let mut ours: BTreeMap<u32, Frame> = o.frames;
-    let t = |k: &u32| f32::from_bits(*k);
-    let lo = v.frames.keys().next().map(t).unwrap_or(f32::INFINITY).max(ours.keys().next().map(t).unwrap_or(f32::INFINITY));
-    let hi = v.frames.keys().last().map(t).unwrap_or(f32::NEG_INFINITY).min(ours.keys().last().map(t).unwrap_or(f32::NEG_INFINITY));
-    let mut keys: Vec<u32> = v.frames.keys().chain(ours.keys()).copied().filter(|k| (lo..=hi).contains(&t(k))).collect();
-    keys.sort_by(|a, b| t(a).total_cmp(&t(b)));
-    keys.dedup();
-    keys.into_iter()
-        .map(|k| {
-            let mut vf = v.frames.remove(&k).unwrap_or_default();
-            let mut of = ours.remove(&k).unwrap_or_default();
-            keep(&mut vf);
-            keep(&mut of);
-            (k, vf, of)
-        })
-        .collect()
-}
-
 /// (fn, field)s one side records null in every call of the fn: a value that side cannot
-/// write (vanilla: a non-simple return such as an `ItemContainer`), never compared.
+/// write (vanilla: a non-simple return such as an `ItemContainer`), never compared ([`super::scan`]).
 pub type Blind = HashSet<(String, String)>;
-
-pub fn blind(frames: &[(u32, Frame, Frame)]) -> Blind {
-    let mut out = Blind::new();
-    for side in [0, 1] {
-        let mut seen: HashMap<(&str, &str), bool> = HashMap::new();
-        for (_, v, o) in frames {
-            for c in if side == 0 { &v.calls } else { &o.calls } {
-                for (k, x) in &c.v {
-                    *seen.entry((c.f.as_str(), k.as_str())).or_insert(true) &= x.is_null();
-                }
-            }
-        }
-        out.extend(seen.into_iter().filter(|e| e.1).map(|((f, k), _)| (f.to_owned(), k.to_owned())));
-    }
-    out
-}
 
 /// The fields both recorded that differ; `ent` when both name one and they differ.
 pub fn fields(v: &Call, o: &Call, ids: Ids, blind: &Blind) -> Vec<String> {
@@ -119,7 +59,7 @@ fn comparable(a: &serde_json::Value, b: &serde_json::Value) -> bool {
     }
 }
 
-fn pair(tt: u32, v: Frame, o: Frame, ids: Ids, blind: &Blind) -> Paired {
+pub fn pair(tt: u32, v: Frame, o: Frame, ids: Ids, blind: &Blind) -> Paired {
     let mut used = vec![false; o.calls.len()];
     let mut matched: Vec<Option<usize>> = vec![None; v.calls.len()];
     let caller = |calls: &[Call], i: usize| calls[i].parent.map(|p| calls[p].f.clone());
@@ -157,45 +97,12 @@ fn pair(tt: u32, v: Frame, o: Frame, ids: Ids, blind: &Blind) -> Paired {
     Paired { tt, v, o, pairs, missing, extra }
 }
 
-fn key(c: &Call, ids: Option<Ids>) -> (String, Option<u64>) {
+pub fn key(c: &Call, ids: Option<Ids>) -> (String, Option<u64>) {
     (c.f.clone(), ids.map_or(c.this(), |ids| c.this().and_then(ids).or(c.this())))
 }
 
-/// Missing calls with an extra twin one frame either side: taken out of both lists.
-fn moves(fr: &mut [Paired], ids: Ids, shift: f32) -> Vec<Moved> {
-    let t = |p: &Paired| f32::from_bits(p.tt);
-    let mut out = Vec::new();
-    for vf in 0..fr.len() {
-        let mut k = 0;
-        while k < fr[vf].missing.len() {
-            let v = fr[vf].missing[k];
-            let want = key(&fr[vf].v.calls[v], Some(ids));
-            let at = t(&fr[vf]);
-            let lo = fr.partition_point(|p| t(p) < at - shift);
-            let hi = fr.partition_point(|p| t(p) <= at + shift);
-            let mut near: Vec<usize> = (lo..hi).filter(|&of| of != vf).collect();
-            near.sort_by(|&a, &b| (t(&fr[a]) - at).abs().total_cmp(&(t(&fr[b]) - at).abs()));
-            let twin = near.into_iter().find_map(|of| {
-                let p = fr[of].extra.iter().position(|&o| {
-                    let (f, e) = key(&fr[of].o.calls[o], None);
-                    f == want.0 && (e.is_none() || e == want.1)
-                })?;
-                Some((of, p))
-            });
-            match twin {
-                Some((of, p)) => {
-                    let o = fr[of].extra.remove(p);
-                    fr[vf].missing.remove(k);
-                    out.push(Moved { vf, v, of, o });
-                }
-                None => k += 1,
-            }
-        }
-    }
-    out
-}
-
-fn reorder(p: &Paired) -> Option<(usize, usize)> {
+/// The first pair whose order differs from vanilla's: (vanilla idx, ours idx).
+pub fn reorder(p: &Paired) -> Option<(usize, usize)> {
     let mut sorted: Vec<&(usize, usize, Vec<String>)> = p.pairs.iter().collect();
     sorted.sort_by_key(|x| x.0);
     let mut hi = None;
@@ -208,18 +115,11 @@ fn reorder(p: &Paired) -> Option<(usize, usize)> {
     None
 }
 
-pub fn align(frames: Vec<(u32, Frame, Frame)>, ids: Ids, shift: f32) -> Aligned {
-    let blind = blind(&frames);
-    let mut fr: Vec<Paired> = frames.into_iter().map(|(tt, v, o)| pair(tt, v, o, ids, &blind)).collect();
-    let moved = moves(&mut fr, ids, shift);
-    let reorders = fr.iter().enumerate().filter_map(|(k, p)| reorder(p).map(|(v, o)| (k, v, o))).collect();
-    let mut blind: Vec<String> = blind.into_iter().map(|(f, k)| format!("{f}.{k}")).collect();
-    blind.sort();
-    let strays = super::structural::strays(&fr, ids);
-    Aligned { frames: fr, moved, reorders, blind, strays }
-}
-
 impl Paired {
+    pub fn t(&self) -> f32 {
+        f32::from_bits(self.tt)
+    }
+
     /// This frame's divergences, earliest (in vanilla's call order) first: an extra call sorts
     /// right after the vanilla partner of ours' latest paired call before it.
     /// Without what `skip` leaves out.

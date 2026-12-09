@@ -95,21 +95,59 @@ fn replay_files() -> Vec<(String, String)> {
     out
 }
 
-/// `src` up to its inline `#[cfg(test)]` module, without `#[cfg(test)] mod x;` declarations.
+/// `src` without the lines of its `#[cfg(test)]` items (inline modules included, at any depth); code after one stays.
+/// Unparseable `src` comes back whole: test code counted as live fails loudly, hidden live code wouldn't.
 pub(crate) fn live(src: &str) -> String {
-    let mut out = Vec::new();
-    let mut lines = src.lines().peekable();
-    while let Some(l) = lines.next() {
-        if l.trim() == "#[cfg(test)]" {
-            if lines.peek().is_some_and(|n| n.trim_end().ends_with(';')) {
-                lines.next();
-                continue;
-            }
-            break;
+    let Ok(file) = syn::parse_file(src) else { return src.to_owned() };
+    let mut drop = Vec::new();
+    test_items(&file.items, &mut drop);
+    src.lines()
+        .enumerate()
+        .filter(|(i, _)| !drop.iter().any(|(a, b)| (*a..=*b).contains(&(i + 1))))
+        .map(|(_, l)| l)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// 1-based line spans of the `#[cfg(test)]` items in `items` and their inline modules.
+fn test_items(items: &[syn::Item], out: &mut Vec<(usize, usize)>) {
+    use syn::spanned::Spanned;
+    for item in items {
+        let attrs: &[syn::Attribute] = match item {
+            syn::Item::Const(i) => &i.attrs,
+            syn::Item::Enum(i) => &i.attrs,
+            syn::Item::Fn(i) => &i.attrs,
+            syn::Item::Impl(i) => &i.attrs,
+            syn::Item::Macro(i) => &i.attrs,
+            syn::Item::Mod(i) => &i.attrs,
+            syn::Item::Static(i) => &i.attrs,
+            syn::Item::Struct(i) => &i.attrs,
+            syn::Item::Trait(i) => &i.attrs,
+            syn::Item::Type(i) => &i.attrs,
+            syn::Item::Use(i) => &i.attrs,
+            _ => &[],
+        };
+        let test = attrs.iter().any(|a| a.path().is_ident("cfg") && a.meta.require_list().is_ok_and(|l| l.tokens.to_string() == "test"));
+        if test {
+            out.push((item.span().start().line, item.span().end().line));
+        } else if let syn::Item::Mod(syn::ItemMod { content: Some((_, inner)), .. }) = item {
+            test_items(inner, out);
         }
-        out.push(l);
     }
-    out.join("\n")
+}
+
+#[test]
+fn live_drops_only_test_items() {
+    let src = "fn a() {}\n#[cfg(test)]\nmod t;\n#[cfg(test)]\nmod tests {\n    fn t1() { let _ = \"}\"; }\n}\nfn after_tests() {}\n\
+               mod m {\n    #[cfg(test)]\n    fn nested_test() {}\n    fn nested_live() {}\n}\n#[cfg(test)]\nfn lone_test() {}\nfn last() {}";
+    let l = live(src);
+    for keep in ["fn a()", "fn after_tests()", "mod m {", "fn nested_live()", "fn last()"] {
+        assert!(l.contains(keep), "{keep} dropped:\n{l}");
+    }
+    for gone in ["mod t;", "mod tests", "t1", "nested_test", "lone_test", "cfg(test)"] {
+        assert!(!l.contains(gone), "{gone} kept:\n{l}");
+    }
+    assert_eq!(live("fn broken( {"), "fn broken( {", "unparseable source stays whole");
 }
 
 #[test]

@@ -25,6 +25,6 @@ max_differ = 2
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 22
+max_state_diffs = 20
 absent = []
 causes = ["ConsoleCommand missing rpc addui @ -: -"]
