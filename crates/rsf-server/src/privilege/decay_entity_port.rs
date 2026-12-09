@@ -122,6 +122,7 @@ pub fn get_privilege(world: &World, e: Entity, use_fallback_vis_entities: bool) 
 /// (`npc::navbuild::hooks::on_spawn` is the live hook).
 #[crate::probe::hit]
 pub fn post_init_shared(world: &mut World, e: Entity) {
+    crate::emit::live::hooks::post_init_shared(world, e);
     let mut dw: bevy_ecs::world::DeferredWorld = world.into();
     crate::npc::navbuild::hooks::on_spawn(&mut dw, e);
 }

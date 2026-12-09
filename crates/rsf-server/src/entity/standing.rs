@@ -57,7 +57,7 @@ pub fn standing_on_entity(world: &World, player: Entity, mask: i32) -> Option<En
     if !is_on_ground(world, player) {
         return None;
     }
-    let r = rsf_antihack::PLAYER_RADIUS;
+    let r = crate::emit::live::getters::player_radius(world);
     let origin = position(world, player) + v3(0.0, 0.25 + r, 0.0);
     let phys = world.get_resource::<Physics>()?;
     let hit = phys.world.spherecast(origin, v3(0.0, -1.0, 0.0), r * 0.95, 4.0, &QueryFilter::mask(mask))?;
