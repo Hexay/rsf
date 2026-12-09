@@ -20,19 +20,19 @@ impl T_BaseCombatEntity for EcsCx<'_> {
     }
 
     fn BaseCombatEntity___health(&mut self, this: H) -> f32 {
-        crate::combat::state::health(self.world, self.e(this))
+        crate::combat::state::health(&self.world, self.e(this))
     }
 
     fn set_BaseCombatEntity___health(&mut self, this: H, v: f32) {
         let e = self.e(this);
         match self.world.get_mut::<Player>(e) {
             Some(mut p) => p.health = v,
-            None => crate::combat::hurt::set_health(self.world, e, v),
+            None => crate::combat::hurt::set_health(&mut self.world, e, v),
         }
     }
 
     fn BaseCombatEntity___maxHealth(&mut self, this: H) -> f32 {
-        crate::combat::max_health::base_max_health(self.world, self.e(this))
+        crate::combat::max_health::base_max_health(&self.world, self.e(this))
     }
 
     fn set_BaseCombatEntity___maxHealth(&mut self, this: H, v: f32) {
@@ -40,7 +40,7 @@ impl T_BaseCombatEntity for EcsCx<'_> {
     }
 
     fn BaseCombatEntity__maxHealthOverride(&mut self, this: H) -> f32 {
-        crate::combat::max_health::max_health_override(self.world, self.e(this))
+        crate::combat::max_health::max_health_override(&self.world, self.e(this))
     }
 
     fn set_BaseCombatEntity__maxHealthOverride(&mut self, this: H, v: f32) {
@@ -52,7 +52,7 @@ impl T_BaseCombatEntity for EcsCx<'_> {
         let e = self.e(this);
         match self.world.get::<Player>(e) {
             Some(p) => p.lifestate,
-            None => i32::from(crate::combat::state::is_dead(self.world, e)),
+            None => i32::from(crate::combat::state::is_dead(&self.world, e)),
         }
     }
 
@@ -61,27 +61,27 @@ impl T_BaseCombatEntity for EcsCx<'_> {
         if let Some(mut p) = self.world.get_mut::<Player>(e) {
             p.lifestate = v;
         } else if self.world.get::<crate::combat::hurt::Combat>(e).is_some() {
-            crate::combat::hurt::set_dead(self.world, e, v == life::DEAD);
+            crate::combat::hurt::set_dead(&mut self.world, e, v == life::DEAD);
         } else {
             rsf_emit::unbound("lifestate of an entity without Combat");
         }
     }
 
     fn BaseCombatEntity__get_health(&mut self, this: H) -> f32 {
-        health_port::get_health(self.world, self.e(this))
+        health_port::get_health(&self.world, self.e(this))
     }
 
     fn BaseCombatEntity__set_health(&mut self, this: H, value: f32) {
         let e = self.e(this);
-        health_port::set_health(self.world, e, value);
+        health_port::set_health(&mut self.world, e, value);
     }
 
     fn BaseCombatEntity__IsDead(&mut self, this: H) -> bool {
-        health_port::is_dead(self.world, self.e(this))
+        health_port::is_dead(&self.world, self.e(this))
     }
 
     fn BaseCombatEntity__IsAlive(&mut self, this: H) -> bool {
-        health_port::is_alive(self.world, self.e(this))
+        health_port::is_alive(&self.world, self.e(this))
     }
 
     /// `base.Heal` from BasePlayer.Heal: the emitted BaseCombatEntity body.

@@ -157,8 +157,10 @@ dependencies = [
 name = "mono-oracle"
 version = "0.1.0"
 dependencies = [
+ "rsf-io",
  "rsf-physics",
  "rsf-unity",
+ "rsf-vectors",
  "serde_json",
 ]
 
@@ -222,6 +224,16 @@ dependencies = [
 name = "rsf-farm"
 version = "0.1.0"
 dependencies = [
+ "rsf-vectors",
+ "serde_json",
+]
+
+[[package]]
+name = "rsf-io"
+version = "0.1.0"
+dependencies = [
+ "rsf-physics",
+ "rsf-unity",
  "rsf-vectors",
  "serde_json",
 ]

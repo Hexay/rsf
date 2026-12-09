@@ -23,7 +23,7 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 80
+max_differ = 75
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -243,13 +243,15 @@ absent = [
     "ConsoleCommand extra destroy stag @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc requestanimalstats extra update @ calf: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: CallsPerSecond(#)",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy @ -: MoveItem: no container #",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_lootplayer extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -291,13 +293,11 @@ causes = [
     "rpc issuepetcommand missing console chat.add @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
-    "rpc moveitem missing destroy @ -: MoveItem: no container #",
     "rpc moveitem missing destroy player @ -: -",
     "rpc moveitem missing rpc submarineupdate @ -: -",
     "rpc moveitem missing spawn player @ -: -",
     "rpc performancereport missing rpc forcepositiontoparentoffset @ -: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    "rpc rpc_lootplayer extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_reqforcemountnearest missing rpc client_clearteam @ -: -",
     "rpc rpc_reqforceswapseat extra rpc updateditemcontainer @ -: -",
     "rpc rpc_wantsdismount extra position generic_world @ vineswingmountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

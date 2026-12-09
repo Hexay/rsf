@@ -62,7 +62,11 @@ The user raised our buildbox cap from 16 to 20 GB (2026-12-08). The budget lives
 
 ## Shards (2026-12-08)
 
-A full A/B (tools/ab-shard.sh, run by ab-bytes.sh, `AB_SHARD=0` opts out) is split into two full-class holds:
+Off by default since the rf-wallrt false pass (2026-12-08: both halves never replayed, the merge said "0 DIFF of
+263"); `AB_SHARD=1` opts in until a real sharded run is proven. A failed half (rc > 1, or fewer results than entries)
+now fails the whole A/B: rc 2, no trailer, no full A/B record, and it takes over nothing.
+
+A full A/B (tools/ab-shard.sh, run by ab-bytes.sh with `AB_SHARD=1`) is split into two full-class holds:
 - **Remote half.** `RGATE_SHARE` (30) % of the entries, picked by a stable hash of the name so their pins stay
   synced on buildbox. It queues remote-only, so it starts as soon as the remote gate frees.
 - **Local half.** The rest, local-only (`GATE_REMOTE=0`).

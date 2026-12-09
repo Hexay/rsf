@@ -491,11 +491,3 @@ more = "vanilla"
 worst = 78.0
 owner = "thrown"
 reason = "default mode doesn't simulate dry boats; physx does (1 entries: thrown-rhib-s2)"
-
-[[row]]
-prefab = "assets/prefabs/weapons/waterbucket/waterball.prefab"
-message = "EntityPosition"
-more = "vanilla"
-worst = 54.0
-owner = "thrown"
-reason = "thrown waterball: vanilla sends its flight poses, ours none (1 entries: thrown-rhib-s2)"

@@ -28,13 +28,17 @@ console = false
 "window.sav" = "9da7089877b9f7a9934805633e72cf62c70cce2ad1f8229ed9839aee27d3ad7a"
 
 [expect]
-max_differ = 84
+max_differ = 85
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 1610
 max_state_diffs = 245
-absent = ["ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]"]
+absent = [
+    "ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]",
+    "rpc server_onclientdemorecordingstatechanged missing destroy @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner None, active item Some(#) held None)",
+]
 causes = [
+    "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy chair.deployed @ -: -",
     "ConsoleCommand extra destroy player @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand extra destroy torch.entity @ -: -",
@@ -96,11 +100,12 @@ causes = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelinvitation missing destroy player @ clan_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_clearpointsofinterest missing rpc updateditemcontainer @ -: -",
-    "rpc server_onclientdemorecordingstatechanged missing destroy @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner None, active item Some(#) held None)",
     "rpc server_removepointofinterest missing destroy bandage.entity @ -: BasePlayer.Server_RemovePointOfInterest: CallsPerSecond(#)",
     "rpc server_setplayerrole extra destroy pistol_revolver.entity @ clan_manager: player died: type None initiator # weapon # [player #]",
     "rpc server_switchammoto missing console chat.add @ mortar.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc server_updaterole missing spawn player_corpse @ clan_manager: BasePlayer.Server_RemovePing: CallsPerSecond(#)",
     "rpc setmotiondetection missing destroy catapultseat @ snowmachine: -",
+    "rpc starttutorial extra destroy @ -: -",
     "rpc useother missing destroy building_planner.entity @ bandage.entity: player hurt: # type # health # [player #]",
 ]
+accepted = ["differ 85, state≠ 245 (was 84, 245); a Kill now regroups as vanilla's does; the extra destroys come from a player that should not exist: ours' wounding death lands ~3.9 s after vanilla's, after the client's respawn, so the player stays dead and is killed on disconnect; owner fix-snapqueue [fix-killregroup] — let through: differ 85>84"]

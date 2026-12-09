@@ -23,11 +23,11 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 18
+max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 435
+max_state_diffs = 434
 absent = [
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -49,6 +49,8 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc server_getleaderboard extra rpc updateditemcontainer @ clan_manager: -",
+    "rpc locksign missing destroy @ sign.post.single: -",
+    "rpc server_acceptinvitation missing destroy @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
@@ -59,11 +61,9 @@ causes = [
     "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing update @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
-    "rpc locksign missing destroy @ sign.post.single: -",
     "rpc moveitem missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc server_acceptinvitation missing destroy @ clan_manager: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_attackall missing rpc client_receiveaimdir @ autoturret_deployed: RPC # rejected: MaxDistance(#)",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",

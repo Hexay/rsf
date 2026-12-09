@@ -66,7 +66,20 @@
   use s.collides[wheel layer]; follow_transforms wakes a car whose Transform changes.
 - Queue (main): flare's sub + PT boat only. combat3-groundwatch-s40 (overlap order) moved to fix-truth-extract.
 
-## In progress (fix-flare, branch from b49a77127)
+## Done (push 6, fix-flare): Buoyancy + boat drag under physx
+- physx/water_volumes.rs (stale-OBB WaterVolume grid: OnEnable pose, TestBurst ignores waterEnabled),
+  buoyancy_cycle.rs (Buoyancy.DoCycleBatched mainland batch), buoyancy_defs.rs (buoyancy.json, Start
+  offsets, MotorRowboat.UpdateDrag + buoyancyScale, riderless sub highDrag). State on `Scene.buoyancy`.
+- Checks: out/thrown/dragcheck.py ANSWERS TAG (UpdateDrag vs oracle writes, ≤7e-8 on 40 steps);
+  out/thrown/subframe.py (sub ServerOnly/Buoyancy = root frame); out/thrown/poolvol.py (stale OBB).
+- thrown-rhib-s2 66→76 (47836a05f boats simulated) →84 (vanilla drag): Regress-Accept; the PT boat
+  step-2 gap is the cause. out/thrown/triagediff.py A_REPORT B_REPORT diffs two runs' triage.
+- Open TODO(exact): waves, shore flow, deep-water raycasts, deep sea, Sleep/dying sink, Kayak Low priority,
+  volume order within a grid cell, non-root Buoyancy frames other than SubmarineDuo.
+- Next (new branch from master): PT boat step-2 gap. Align spawns first: live-rhib.script spawns the PT boat
+  at the replay's (-37.33, 15.05, 304.92) but live2-rhib.answers starts at (-39.68, 15.25, 304.49); find why.
+
+## Earlier notes (fix-flare)
 - Flare 3.2 m: not the roll (ours rests within 0.11 m of vanilla's pre-push pose). At t+11.1 s a console
   `entity.spawn SubmarineDuo.entity` (300.98, 2.46, 319.18) lands on it; vanilla's dynamic sub flings it 3 m +z.
 - Ported (main approved): physx/boat.rs admits dry root BaseSubmarine (centreOfMassTransform CoM); a held
@@ -80,6 +93,12 @@
 - Contact trace: `RSF_PX_CONTACTS=1 RSF_PX_TRACE_UIDS=a,b` (physx/contact_trace.rs; positive actor ids
   of other dynamics print as "map/terrain"). Oracle cases out/thrown/oracle/{subpool,rhibpt}.cases
   (DropPile props: `+ -1 entity:` without a Rigidbody); summary `python3 out/thrown/ctsum.py ANSWERS N`.
+- Parked (main: no chasing): gather8's session sub moves 0 then 2 mm on its first sends; no fresh vanilla
+  boot (isolated or live) reproduces it.
+- Live oracle (tools/truth/src/LiveSpawn.cs, `ORACLE=live tools/physics-oracle.sh SCRIPT ANSWERS`;
+  scripts out/thrown/oracle/live-{sub,rhib}.script): no sleep/kinematic at spawn; Buoyancy pushes the
+  "dry" sub (8.5 kN step 1, submerged 0.67); MotorRowboat.UpdateDrag sets angularDamping per step. It is
+  the step-by-step reference for the Buoyancy port (main approved), not the session.
 - Oracle result: isolated vanilla's step-1 contacts = ours (same seps), and isolated vanilla also jumps
   (sub y +0.39). Vanilla's live session does not, so the session differs from Script-mode Simulate
   (FixedUpdate scripts? spawn timing?). drop-spike can't build convex-mesh bodies yet, so ours vs

@@ -26,16 +26,15 @@ console = false
 "window.sav" = "97af44a6ec42910b1fe052ca79f7a763ce6c8177d660dad388afb599b1f50e4b"
 
 [expect]
-max_differ = 5
+max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 6166
 max_state_diffs = 41
-absent = []
+absent = ["rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed"]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc moveitem extra destroy bear @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc moveitem extra destroy building_planner.entity @ -: -",
-    "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]

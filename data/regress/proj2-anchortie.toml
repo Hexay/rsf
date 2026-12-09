@@ -28,7 +28,7 @@ max_differ = 21
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 2731
-max_state_diffs = 92
+max_state_diffs = 94
 absent = [
     "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -92,4 +92,5 @@ accepted = [
     "+6 state, same corpse burst-pairing pattern as inv3-corpseuids-s8 in the batch 15 run (out/b15-diag/wave) [fix-tool3m-pin] — let through: state≠ 101>95",
     "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: probes≠ 3105>2944",
     "differ 35>34; probes≠ 2952>2944: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6927 #34 27.723s rpc doplace | missing: rpc updateditemcontainer(own)  extra: -; missing: rpc updateditemcontainer(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 35>34; probes≠ 2952>2944",
+    "differ 21, state≠ 94 (was 21, 92); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 94>92",
 ]

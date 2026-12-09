@@ -157,6 +157,13 @@ check "wave-declared: undeclared exits 1" 1 wd - be=be bs=bs
 check "wave-declared: a branch without an AB trailer declares all" 0 wd - be=be bs=bs bl=bl
 printf 'bs\tnew\tx.bin\n' >"$d/inst.tsv"
 check "wave-declared: an installing branch declares all" 0 wd inst.tsv be=be bs=bs
+# bo: an Oracle-Proof branch (no agent A/B) declares what its select picks (the stub: can), and the log names it
+g checkout -q -b bo "$cb"; echo bo >"$d/bo.txt"; g add bo.txt
+g commit -q -m $'bo\n\nOracle-Proof: A.Can: 64 inputs, 0 mismatches (tools/mono-oracle can)'
+g checkout -q master
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; bo) echo can ;; esac\n' >"$d/pt2"
+check "wave-declared: an Oracle-Proof branch declares its select's picks" 0 wd - be=be bs=bs bo=bo
+check "wave-declared: ... and lists what it moved" 0 test "$(wd - be=be bs=bs bo=bo | grep '^oracle-moved')" = "oracle-moved bo can"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -334,12 +341,23 @@ check "ab-covsel: a matching pick is unreached, a stale one replays" 0 test "$(s
 check "ab-covsel: the trailer still counts every entry" 0 grep -q 'AB-Entries: 2 selected' "$d/ab12/report.txt"
 check "ab-covsel: binaries not from an ancestor pair select nothing" 0 bash -c "cd '$d' && tools/ab-covsel.sh '$d/cs.txt' '$d/repA' '$d/repB' s x 2>/dev/null && test ! -s '$d/cs.txt'"
 # remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
-printf '#!/bin/sh\nexit $RG_RC\n' >"$d/tools/remote-gate.sh" && chmod +x "$d/tools/remote-gate.sh"
+# (the stub fetches a summary line unless RG_EMPTY: rf-wallrt's remote runs came back rc 1 with none)
+printf '#!/bin/sh\n[ -n "$RG_EMPTY" ] || echo "same x" >"$AB_OUT/summary.txt"\nexit $RG_RC\n' >"$d/tools/remote-gate.sh" && chmod +x "$d/tools/remote-gate.sh"
 abremote() { rm -rf "$d/abrg" && mkdir -p "$d/abrg/bin" && cp "$d/repA" "$d/abrg/bin/a" && cp "$d/repB" "$d/abrg/bin/b" &&
-  (cd "$d" && RG_RC=$1 AB_HELD=1 AB_REMOTE=1 tools/ab-bytes.sh --out "$d/abrg" "$d/abrg/bin/a" "$d/abrg/bin/b" x >/dev/null 2>&1); }
+  (cd "$d" && RG_RC=$1 AB_HELD=1 AB_REMOTE=1 AB_FULL_REC=out/ab-full/rg@$1 tools/ab-bytes.sh --out "$d/abrg" "$d/abrg/bin/a" "$d/abrg/bin/b" x >"$d/abrg.out" 2>&1); }
 check "ab-bytes remote: 74 passes through" 74 abremote 74
 check "ab-bytes remote: ... and keeps <out>/bin for the local rerun" 0 test -x "$d/abrg/bin/a" -a -x "$d/abrg/bin/b"
 check "ab-bytes remote: a finished remote run drops the pins" 0 bash -c "$(declare -f abremote); d='$d'; abremote 0 && test ! -e '$d/abrg/bin'"
+check "ab-bytes remote: rc 1 with no results (rf-wallrt) fails, rc 2" 2 env RG_EMPTY=1 bash -c "$(declare -f abremote); d='$d'; abremote 1"
+check "ab-bytes remote: ... with no trailer" 1 grep -q 'AB-Entries' "$d/abrg.out" "$d/abrg/report.txt"
+check "ab-bytes remote: ... and no full A/B record" 0 test ! -e "$d/out/ab-full/rg@1"
+# a side whose regress prints nothing for its entries: no verdict, no trailer, no record
+printf '#!/usr/bin/env bash\ncase "$1 $2" in "regress run") echo "regress: nothing ran" ;; *) SIDE=b exec %q "$@" ;; esac\n' "$d/rep" >"$d/repBempty"
+chmod +x "$d/repBempty"
+abempty() { (cd "$d" && AB_HELD=1 AB_CACHE=0 AB_FULL_REC=out/ab-full/empty@1 tools/ab-bytes.sh --out "$d/abempty" "$d/repA" "$d/repBempty" s x >/dev/null 2>&1); }
+check "ab-bytes: an empty regress output fails, rc 2" 2 abempty
+check "ab-bytes: ... with no trailer" 1 grep -q 'AB-Entries' "$d/abempty/report.txt"
+check "ab-bytes: ... and no full A/B record" 0 test ! -e "$d/out/ab-full/empty@1"
 rm -f "$d/tools/remote-gate.sh"
 # remote-gate's sync (stub ssh/rsync on PATH): a vanished file (rsync 24) is not a failed sync; ab-cache dot-temps excluded
 rg=$d-rgate; mkdir -p "$rg"
@@ -475,13 +493,20 @@ check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us A
 m=$d-lock
 rm -rf "${m:?}" "$m"-w? && mkdir -p "$m/tools" "$m/out" || exit 2
 cp "$wt/tools/locked.sh" "$wt/tools/lock-class.sh" "$wt/tools/disk-guard.sh" "$wt/tools/out-prune.sh" "$wt/tools/rm-out.sh" "$wt/tools/out-census.sh" "$m/tools/"
+cp "$wt/tools/out-check.sh" "$wt/tools/worktree-add.sh" "$wt/tools/rustc-wrap.sh" "$m/tools/"
 git -C "$m" init -q -b master && git -C "$m" config user.email t@t && git -C "$m" config user.name t
 git -C "$m" add tools && git -C "$m" commit -q -m base
-for w in p s n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
-mkdir "$m-wp/out"; ln -s "$m/out" "$m-ws/out"
+for w in p n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
+check "worktree-add: adds the worktree with the shared out symlink" 0 \
+  sh -c '"$1/tools/worktree-add.sh" "$1-ws" --detach >/dev/null 2>&1 && test "$(readlink "$1-ws/out")" = "$1/out"' _ "$m"
+mkdir "$m-wp/out"
 lk() { (cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true); }
 check "locked.sh: a private out/ is refused" 2 lk "$m-wp"
-check "locked.sh: the refusal names the shared out" 0 grep -q "is not the shared $m/out" <(lk "$m-wp" 2>&1)
+check "locked.sh: the refusal is one line naming worktree-add.sh and the shared out" 0 \
+  test "$(lk "$m-wp" 2>&1 | grep -c "is not the shared out symlink.*tools/worktree-add.sh.*ln -s $m/out")" = 1
+rw() { (cd "$1" && env -u RSF_RUSTC_SLOT LOCK_REPORT_S=3600 tools/rustc-wrap.sh true --crate-name rsf_server); }
+check "rustc-wrap: a private out/ is refused (2)" 2 rw "$m-wp"
+check "rustc-wrap: one line, its own, for a private out/" 0 test "$(rw "$m-wp" 2>&1 | grep -c '^rustc-wrap.sh: .*not the shared out symlink')" = 1 -a "$(rw "$m-wp" 2>&1 | wc -l)" = 1
 check "locked.sh: a symlinked out locks in the main out" 0 lk "$m-ws"
 check "locked.sh: a worktree without out locks in the main out" 0 lk "$m-wn"
 check "locked.sh: both holds logged in the main out" 0 test "$(grep -c '^vanilla ' "$m/out/.locks.log")" = 2 -a ! -e "$m-wn/out" -a ! -e "$m-wp/out/.vanilla.lock"
@@ -489,6 +514,7 @@ check "locked.sh: the main checkout itself" 0 lk "$m"
 check "locked.sh: takes the out/ census in the main out" 0 grep -qE '^\.vanilla\.lock [0-9]+$' "$m/out/.census/now.txt"
 check "locked.sh: each hold also logs a got line naming its pids" 0 \
   test "$(grep -cE '^got vanilla [0-9]+ locker=[0-9]+ [0-9]+ flock=[0-9]+ pid=[0-9]+ [^ ]+ true$' "$m/out/.locks.log")" = 3
+check "locked.sh: a missing out says so in one line" 0 test "$(lk "$m-wn" 2>&1 | grep -c "out is missing.*tools/worktree-add.sh")" = 1
 touch "$m/out/.vanilla.lock.999999999.got" "$m/out/.vanilla.lock.$$.got"
 check "locked.sh: a dead pid's .got stamp is dropped, a live one's kept" 0 \
   sh -c 'cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true && test ! -e out/.vanilla.lock.999999999.got -a -e "out/.vanilla.lock.$2.got"' _ "$m" "$$"
@@ -502,9 +528,14 @@ check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered 
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 # thin: 2 slots (rsf_server thin rustcs, tools/rustc-wrap.sh); a third waits, and thin under heavy is refused
 th() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh thin "$@"); }
-th sleep 3 & th sleep 3 & sleep 0.5
+# holders keep their slot until released and checks start once they hold: no fixed sleep outlasts a loaded box
+hold="until [ -e '$m/hold.release' ]; do sleep 0.05; done"
+holding() { local i; for i in $(seq 1200); do [ "$(ls "$m"/out/.$1*.lock.*.got 2>/dev/null | wc -l)" -ge "$2" ] && return 0; sleep 0.05; done; return 1; }
+release() { touch "$m/hold.release"; wait; rm -f "$m/hold.release"; }
+th sh -c "$hold" & th sh -c "$hold" &
+check "locked.sh thin: 2 holders hold" 0 holding thin 2
 check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
-wait
+release
 check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
 # HEAVY_SLOTS=3: heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
 export HEAVY_SLOTS=3
@@ -513,12 +544,17 @@ tw() { (cd "$m" && RSF_RUSTC_SLOT=thin LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh
 hv() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh heavy "$@"); }
 check "rustc-wrap thin: heavy 3 is held while it runs" 1 tw 'flock -n out/.heavy3.lock true'
 check "rustc-wrap thin: its rustc runs in heavy 1 or 2" 0 tw 'flock -n out/.heavy.lock true && flock -n out/.heavy2.lock true && exit 1; exit 0'
-tw 'sleep 3' & hv sleep 3 & sleep 0.5
+# the thin rustc first, so heavy 3 is its shared hold before the holder picks a slot
+tw "$hold" &
+check "locked.sh heavy: a thin rustc holds heavy 1 or 2" 0 holding heavy 1
+hv sh -c "$hold" &
+check "locked.sh heavy: a thin rustc + 1 holder hold" 0 holding heavy 2
 check "locked.sh heavy: a thin rustc + 1 holder: a third waits (124)" 124 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
-wait
-hv sleep 3 & hv sleep 3 & sleep 0.5
-check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
-wait
+release
+hv sh -c "$hold" & hv sh -c "$hold" &
+check "locked.sh heavy: 2 holders hold" 0 holding heavy 2
+check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 60 bash -c "$(declare -f hv); m=$m; hv true"
+release
 # default 2 slots: an rsf_server check takes one like a codegen rustc, never a thin slot
 unset HEAVY_SLOTS
 ck() { (cd "$m" && RSF_RUSTC_SLOT=held LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server --emit=dep-info,metadata); }

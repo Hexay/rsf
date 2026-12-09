@@ -51,7 +51,7 @@ fn map_entities_after_boot(loaded: bool) -> usize {
     std::fs::create_dir_all(&dir).unwrap();
     let rec = |x: f32| serde_json::json!({"key": format!("rock@{x}"), "prefabID": prefab, "pos": [x, 5.0, 10.0], "rot": [0.0, 0.0, 0.0, 1.0]});
     let dump = serde_json::json!({"seed": seed, "size": size, "entities": [rec(12.0), rec(10.0)]});
-    std::fs::write(dir.join("mapspawn.json"), dump.to_string()).unwrap();
+    std::fs::write(dir.join(format!("mapspawn.{size}.{seed}.json")), dump.to_string()).unwrap();
     w.resource_mut::<crate::config::ServerConfig>().truth = dir.clone();
     w.resource_mut::<crate::persist::Persist>().loaded = loaded;
     // CreateImportantEntities also spawns on a fresh world: count the map's prefab only

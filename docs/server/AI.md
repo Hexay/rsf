@@ -85,20 +85,20 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   writes differing pairs. Recast input per build (`DumpTileGeometry` v3): ours `RSF_NAVGEO_DUMP=<dir>`
   (`build/geo.rs`), vanilla's det capture `RSF_TAP_NAVGEO=<dir>` (tools/tap `NavTileTap`), both
   `f<frame>_<tx>_<ty>_<seq>.geo`; `tools/navgeo-cmp.py` lists the triangles only one side has.
-- Door gates: truth `doornav.json` (tools/truth `DoorNavDump`: per Door prefab its
+- Door gates: truth `doornav.<size>.<seed>.json` (tools/truth `DoorNavDump`: per Door prefab its
   `InitializeNavGate` result — gate, NPC-openable, aperture, leaf rest slabs, each collider's
   door-local bounds and moving flag; per world door its matrix, raw aperture and `GetBakeVolumes`).
   The raw aperture is measured per instance through world matrices (ulps differ by pose); leaf
   slabs come from the prefab's first measurement (`navGateCacheByPrefab`). `build/doors.rs`
   (`RefreshNavAperture`, `TryGetNavDoorwayBakeVolume`, `BuildDoorVolume`, `BuildBakeVolumes`) is
   bit-exact on all world gate doors (`bake_volumes_match_vanilla`, ignored).
-- Collect (`navbuild/gates.rs`, from `<truth>/doornav.json`): a gate door's moving colliders
+- Collect (`navbuild/gates.rs`, from `<truth>/doornav.<size>.<seed>.json`): a gate door's moving colliders
   (matched to library parts by door-local shape centre) and every collider of an NPC-openable
   non-gate door are not sources; gate doors join the tile's set from the overlap, then
   `CollectGateDoorsReaching` (32 m `doorGrid` cells, reach +6, write bounds); their
   `GetBakeVolumes` (all leaves, then all doorways) go to the build. Per-instance raw apertures
   come from the dump's world doors (by position), else the prefab's.
-- Area 62 (`navbuild/modvol.rs`, from `<truth>/modvol.json`, tools/truth `ModVolDump`): colliders
+- Area 62 (`navbuild/modvol.rs`, from `<truth>/modvol.<size>.<seed>.json`, tools/truth `ModVolDump`): colliders
   under a `RustNavmeshModifierVolume` (self or ancestor) are `forceUnwalkable`. Map statics match
   the dump's live entity-less volumes by world shape centre, entity parts the prefab's colliders
   by root-local centre (prefab-asset `enabled` is always false: ignored).
@@ -115,7 +115,7 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
 
 `IndependantNavmesh` (oil rigs, underwater labs, mission dungeons): its own `RustNavmesh` over
 `GetBounds()` (= `OBB(position, size, rotation).ToBounds()`), the default's build params, built by
-the same `BackgroundTileBuilder` pipeline. Data: `<truth>/indnav.json` (tools/truth `IndNavDump`:
+the same `BackgroundTileBuilder` pipeline. Data: `<truth>/indnav.<size>.<seed>.json` (tools/truth `IndNavDump`:
 live transforms, `size`, `canMove`/`forceHiRes`/`buildOnEnable`, owning entity, built tiles with
 data when the dump runs after the build); registry `navbuild/indnav.rs` (missing = none).
 `RustNavigation.RebuildTilesInBounds` rebuilds the independents in bounds first (moving ones
