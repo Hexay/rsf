@@ -85,6 +85,7 @@ impl DotnetRandom {
     }
 
     /// port: System.Random.Next()
+    #[allow(clippy::should_implement_trait)] // .NET's name; an Iterator would never end
     pub fn next(&mut self) -> i32 {
         self.internal_sample()
     }
