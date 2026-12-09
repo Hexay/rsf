@@ -349,8 +349,11 @@ check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")
 (cd "$d" && PORTTAGS=$d/pt AB_HELD=1 tools/ab-bytes.sh --out "$d/ab10" "$d/repA" "$d/repB" l m c >/dev/null 2>&1)
 check "ab-bytes: seeded A hits through a det-spawns line shift and a coverage change, not a fn move" 0 \
   test "$(sort "$d/ab10/summary.txt" | tr '\n' ' ')" = "DIFF m cached c cached l "
-abno() { (cd "$d" && AB_FULL_OK= tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
+abno() { (cd "$d" && AB_FULL_OK= FULL_AGAIN=${FA:-} tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
 check "ab-bytes: an agent full A/B is refused (2), naming the targeted set" 0 bash -c "o=\$($(declare -f abno); d='$d'; abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
+check "ab-bytes: ... FULL_AGAIN=1 doesn't pass it (fix-car-sim's second, physx full, 2026-12-09)" 0 bash -c "o=\$($(declare -f abno); d='$d'; FA=1 abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
+check "ab-bytes: ... nor a direct AB_HELD=1 call" 2 bash -c "cd '$d' && AB_HELD=1 AB_FULL_OK= tools/ab-bytes.sh '$d/repA' '$d/repB' \$(ls data/regress | sed 's/\.toml\$//') >/dev/null 2>&1"
+check "remote-gate: forwards AB_FULL_OK to the host's ab-bytes" 0 test "$(grep -c 'AB_FULL_OK=\${AB_FULL_OK:-}' "$wt/tools/remote-gate.sh")" = 2
 printf '#!/usr/bin/env bash\nREP_LTO=off SIDE=b exec %q "$@"\n' "$d/rep" >"$d/repBoff" && chmod +x "$d/repBoff"
 check "ab-bytes: a 13+-entry A/B takes the agent's own lto=off B (no thin B build)" 1 \
   bash -c "cd '$d' && tools/ab-bytes.sh '$d/repA' '$d/repBoff' e{1..13} 2>&1 | grep -q 'lto=off'"
