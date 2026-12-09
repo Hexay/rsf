@@ -137,7 +137,8 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     let landings = text.as_deref().map(rsf_nav::replay::independent_landings).filter(|l| !l.is_empty());
     let pin = landings.zip(ai.navtiles_gate).map(|(l, g)| navs.boot_pinned(&l, g));
     tracing::info!("navbuild: {} independent navmeshes, {:?} pinned boot tiles", navs.0.len(), pin.as_ref().map(Vec::len));
-    let b = queue::TileBuilder::new(inputs, Grid::new(payload), navs, ai.navtiles_gate, ai.navtiles_sync, check, pin);
+    let sync = ai.navtiles_sync || crate::determinism::unbudgeted(world);
+    let b = queue::TileBuilder::new(inputs, Grid::new(payload), navs, ai.navtiles_gate, sync, check, pin);
     let meshes = b.ind_meshes(ai.rustnative.as_deref());
     world.insert_resource(b);
     meshes

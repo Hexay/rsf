@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 
 use super::cctv::Camera;
-use crate::base::flags::{RESERVED5, RESERVED8};
+use crate::base::flags::RESERVED5;
 use crate::deployable::ctx;
 use crate::entity::player::buttons::FIRE_PRIMARY;
 
@@ -28,7 +28,7 @@ fn accepts_input(world: &World, e: Entity) -> bool {
 /// port: PoweredRemoteControlEntity.CanControl — powered, or a static camera.
 #[crate::probe::hit]
 pub fn can_control(world: &World, e: Entity) -> bool {
-    ctx::has(world, e, RESERVED8) || world.get::<Camera>(e).is_some_and(|c| c.is_static)
+    crate::emit::live::getters::io_is_powered(world, e) || world.get::<Camera>(e).is_some_and(|c| c.is_static)
 }
 
 /// `RemoteControlEntity.FindByID` over the installed cameras: the first by net id.

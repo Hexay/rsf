@@ -177,7 +177,8 @@ pub fn frame(world: &mut World) {
         crate::livestock::overgrazed::expire_loaded(world, now.loaded);
     }
     if !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.spoil_recorded()) {
-        spoil_queue::run(world, spoil_queue::JOBS_PER_FRAME, None);
+        let budget = if crate::determinism::unbudgeted(world) { usize::MAX } else { spoil_queue::JOBS_PER_FRAME };
+        spoil_queue::run(world, budget, None);
     }
     let pins = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded || !p.clocks.vehicle_decay.is_empty());
     let Some(mut c) = pins.map(|mut p| std::mem::take(&mut p.clocks)) else {

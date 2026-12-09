@@ -11,7 +11,7 @@ use rsf_proto::generated::protobuf::{ComputerStation as ProtoStation, Entity as 
 
 use super::cctv_view;
 use super::{Timer, timer};
-use crate::base::flags::{ON, RESERVED2, RESERVED8};
+use crate::base::flags::{ON, RESERVED2};
 use crate::deployable::ctx::{self, Args};
 use crate::entity::save::SaveInfo;
 use crate::entity::secondary as groups;
@@ -215,7 +215,7 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     link_io(world, seat);
     let io = world.get::<Station>(seat).map_or(0, |s| s.spawned_io);
     if let Some(io) = crate::building::vis::entity_of(world, io)
-        && !ctx::has(world, io, RESERVED8)
+        && !crate::emit::live::getters::io_is_powered(world, io)
     {
         crate::vehicle::dismount::dismount_all_players(world, seat);
     }
