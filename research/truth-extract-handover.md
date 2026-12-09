@@ -82,3 +82,10 @@ At master b49a77127, A = default, B = physx build with `+rsf.physx 1`; generic_w
   (EntityPosition ours 94–96, vanilla 0; passed to fix-car-sim). Physx end poses are within ~1 cm and 1°; default
   mode's are exact on s10 with no pins (at_rest/bodies empty).
 - Decision (main): physx stays the long-term exact path; item trajectory work there waits until cars sleep.
+
+## Boot child send order rides bevy table order (for fix-snapqueue)
+- clocks3-loot-w8: vanilla sends catapult.ammo_storage (34856) before catapultseat (34858) in all 9 frames
+  both go out. Ours' order is their group join order (`entity::groups::enter_visibility`, TODO(exact)), and
+  boot-spawned children join in table-iteration order. Moving the restored decor scale's `EntityScale` insert
+  ahead of `init_restored` flipped the pair; fix-treescale now inserts it at restore spawn (no archetype move).
+- So master matches vanilla here by luck. Settle the vanilla key on a det scenario; don't hunt on wall-clock captures.
