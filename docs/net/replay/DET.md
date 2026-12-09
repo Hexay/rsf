@@ -76,4 +76,7 @@ A divergence no row matches is NEW.
   runs inside frame N's update, before its late work.
 - tap-run recreates `OUT`, so recorders write extra files after the run.
 - Calendar code sees 2026-01-01 (`PlayerInventory.IsBirthday` false, no Advent/Halloween).
-- Calldiff probes don't change a det run's outcome (`PROBES=`; narrow globs, cap 1 GB).
+- Calldiff probes don't change a det run's outcome (`PROBES=`). Wide ones (`replay calldiff gen
+  --wide`) need `RSF_PROBE_MAX_MB` raised, and `BOOT_TIMEOUT` past tap-run's 600 s: the boot alone
+  writes hundreds of MB. det-record refuses when free disk would drop below 150 GB plus the cap.
+- `replay calldiff <det entry>` pairs frames by index (`tools/calldiff/src/det.rs`), with no moves.

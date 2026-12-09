@@ -10,6 +10,7 @@
 //! Memory is one frame plus the `--shift` window.
 
 mod align;
+mod det;
 mod fmt;
 mod fns_json;
 mod keying;
@@ -99,6 +100,14 @@ pub fn run(vp: &Path, op: &Path, o: &Opts) -> Result<bool, String> {
     let net = if idmap.is_file() { net_ids(&idmap)? } else { HashMap::new() };
     let starts = load::starts(vp);
     run_with(vp, op, o, &net, &keying::TimeKeys { starts: &starts })
+}
+
+/// A det run (det.jsonl beside `vp`): frames by index, vanilla's net ids on both sides, no moves
+/// (`det.rs`); `Ok(None)` when `vp` isn't one.
+pub fn run_det(vp: &Path, op: &Path, o: &Opts) -> Result<Option<bool>, String> {
+    let Some(start) = det::start(vp) else { return Ok(None) };
+    let o = Opts { shift: 0.0, ..o.clone() };
+    run_with(vp, op, &o, &HashMap::new(), &det::DetKeys { start }).map(Some)
 }
 
 /// [`run`] pairing frames on `keys`' keys.

@@ -51,10 +51,15 @@ fn inputs(pos: &[String]) -> Result<(PathBuf, PathBuf), String> {
 }
 
 fn run(args: &[String]) -> Result<bool, String> {
-    let (pos, flags) = parse_flags(args, &["all", "reads"])?;
+    let (pos, flags) = parse_flags(args, &["all", "reads", "wide"])?;
     if pos.first().map(String::as_str) == Some("gen") {
         return arm::main(&flags).map(|()| true);
     }
     let (vp, op) = inputs(&pos)?;
-    calldiff::run(&vp, &op, &calldiff::Opts::parse(&flags)?)
+    let opts = calldiff::Opts::parse(&flags)?;
+    // a det entry or run (det.jsonl beside its probe.jsonl) pairs frames by index (docs/net/replay/DET.md)
+    match calldiff::run_det(&vp, &op, &opts)? {
+        Some(same) => Ok(same),
+        None => calldiff::run(&vp, &op, &opts),
+    }
 }
