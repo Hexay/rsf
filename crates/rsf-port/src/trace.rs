@@ -8,16 +8,19 @@ use syn::spanned::Spanned;
 use syn::visit_mut::{self, VisitMut};
 use syn::{BinOp, Block, Expr, Item, ItemFn, Pat, ReturnType, Stmt, Type};
 
-pub fn expand(f: ItemFn) -> Tokens {
-    traced(f).into_token_stream()
+/// `ret`: the name the fn's result is logged under (default `return`); a getter ours computes on
+/// demand, named after the field vanilla stores, pairs with that store (STEPDIFF.md § Alignment).
+pub fn expand(f: ItemFn, ret: Option<String>) -> Tokens {
+    traced(f, ret).into_token_stream()
 }
 
-fn traced(mut f: ItemFn) -> ItemFn {
-    let mut t = Tracer { ret: ret_ty(&f.sig.output), in_closure: false };
+fn traced(mut f: ItemFn, ret: Option<String>) -> ItemFn {
+    let name = ret.unwrap_or_else(|| "return".to_owned());
+    let mut t = Tracer { ret: ret_ty(&f.sig.output), name, in_closure: false };
     t.visit_block_mut(&mut f.block);
     if let Some(Stmt::Expr(tail, None)) = f.block.stmts.last_mut() {
         let span = tail.span();
-        *tail = ret_value(span, tail, t.ret.as_ref());
+        *tail = ret_value(span, tail, t.ret.as_ref(), &t.name);
     }
     f
 }
@@ -37,7 +40,7 @@ pub fn select(tag: &str, f: ItemFn) -> ItemFn {
     let list = std::env::var("RSF_TRACE_LOCALS").unwrap_or_default();
     let ty = tag.split_once('.').map_or(tag, |(t, _)| t);
     let hit = list.split(',').map(str::trim).any(|w| w == "*" || w == tag || w.strip_suffix(".*") == Some(ty));
-    if hit { traced(f) } else { f }
+    if hit { traced(f, None) } else { f }
 }
 
 /// Inside a fn body: makes rustc record `RSF_TRACE_LOCALS` as an env dependency of the crate, so
@@ -48,6 +51,7 @@ pub fn env_dep() -> Tokens {
 
 struct Tracer {
     ret: Option<Type>,
+    name: String,
     in_closure: bool,
 }
 
@@ -72,8 +76,8 @@ impl VisitMut for Tracer {
             && let Some(v) = r.expr.as_mut()
         {
             let span = v.span();
-            let ty = if self.in_closure { None } else { self.ret.as_ref() };
-            **v = ret_value(span, v, ty);
+            let (ty, name) = if self.in_closure { (None, "return") } else { (self.ret.as_ref(), self.name.as_str()) };
+            **v = ret_value(span, v, ty, name);
         }
     }
 
@@ -131,9 +135,9 @@ fn record(span: Span, name: &dyn ToString, place: &Tokens) -> Stmt {
     }
 }
 
-/// `{ let __rsf_ret: ty = v; <record "return">; __rsf_ret }`
-fn ret_value(span: Span, v: &Expr, ty: Option<&Type>) -> Expr {
-    let rec = record(span, &"return", &quote_spanned! {span=> __rsf_ret});
+/// `{ let __rsf_ret: ty = v; <record name>; __rsf_ret }`
+fn ret_value(span: Span, v: &Expr, ty: Option<&Type>, name: &str) -> Expr {
+    let rec = record(span, &name, &quote_spanned! {span=> __rsf_ret});
     match ty {
         Some(ty) => syn::parse_quote_spanned! {span=> { let __rsf_ret: #ty = #v; #rec __rsf_ret } },
         None => syn::parse_quote_spanned! {span=> { let __rsf_ret = #v; #rec __rsf_ret } },
