@@ -21,7 +21,7 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 30
+max_differ = 29
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -230,10 +230,10 @@ absent = [
     "rpc rpc_lead missing update @ lamb: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
     'World missing destroy chicken.corpse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc switchammoto missing destroy chicken.corpse @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
-    "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
