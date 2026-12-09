@@ -265,6 +265,7 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
     crate::deployable::traps::on_attacked(world, target, info);
     crate::io::device::reactive_on_attacked(world, target, info);
+    let animal = crate::animal::is(world, target);
     match hurt::on_attacked(world, target, info).killed(target) {
         Some(dead) => on_died(world, dead, info),
         None => {
@@ -272,6 +273,9 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
             crate::clocks::sentry::on_attacked(world, target, info);
             crate::autoturret::on_attacked(world, target, info);
         }
+    }
+    if animal {
+        crate::animal::life_stats::on_attacked(world, info);
     }
     if let Some(n) = node.filter(|&n| world.get_entity(n).is_ok()) {
         ore::on_attacked(world, n, info);
