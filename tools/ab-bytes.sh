@@ -5,8 +5,10 @@
 # Prints `same|DIFF <file>` per output and statediff --ab; exit 1 if any output differs. Not DIFFs, as in wave-hashes.sh:
 # randlog "at" (file:line) and det-spawns "site" line numbers (a site moving to another fn is one) and coverage.json (its +/- fns are listed);
 # probe.fns.json isn't compared.
-# Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry only when
-# this A binary already produced its outputs (same `regress key`) and B's hash the same; anything else replays A.
+# Output-digest cache (out/ab-cache, REGRESS.md § Perf-only changes): A's replay is skipped for an entry when this A
+# binary already produced its outputs (same `regress key`): `cached` when B's hash the same, else DIFF with the
+# per-file list and no statediff; `tools/ab-bytes.sh --explain DIR [entry…]` (≤12, small lane) replays both sides of
+# those with statediff into DIR/explain-<stamp>. A key miss replays A.
 # An entry whose cached A coverage reaches no fn A..B changes replays on neither side: `unreached` (tools/ab-covsel.sh;
 # AB_COVSEL=0 opts out).
 # Kept (DIR, default out/ab-runs/<stamp>-<pid>; tools/README.md § A/B run dirs): report.txt (this output),
@@ -17,7 +19,7 @@
 # --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
 # keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
 set -u
-seed= preflight= judge_dir=
+seed= preflight= judge_dir= explain=
 while [ $# -gt 0 ]; do
   case $1 in
     --keep-runs) export AB_KEEP_RUNS=1; shift ;;
@@ -28,6 +30,7 @@ while [ $# -gt 0 ]; do
     --preflight) preflight=1; shift ;;
     # internal: the queueing process judges a split run's replays after the hold (see "Split hold" below)
     --judge) judge_dir=$2; shift 2 ;;
+    --explain) explain=$(realpath -m "$2"); shift 2 ;;
     *) break ;;
   esac
 done
@@ -156,6 +159,21 @@ if [ -n "$seed" ]; then
   echo "ab-bytes --seed: $n of ${#sdir[@]} run dirs stored in $cache for $seed"
   exit 0
 fi
+# --explain: both sides of DIFF-from-sums entries (default: all of them in DIR) replayed with statediff, small lane only
+if [ -n "$explain" ]; then
+  [ -s "$explain/binaries.txt" ] || { echo "ab-bytes --explain: no $explain/binaries.txt (not an A/B dir, or one from before --explain)" >&2; exit 2; }
+  mapfile -t ab <"$explain/binaries.txt"
+  if [ $# = 0 ]; then
+    mapfile -t sel < <(grep -l 'A from cached sums' "$explain"/*.diff 2>/dev/null | sed 's#.*/##; s#\.diff$##')
+    set -- "${sel[@]}"
+  fi
+  [ $# -gt 0 ] || { echo "ab-bytes --explain: no DIFF from cached sums in $explain"; exit 0; }
+  [ $# -le 12 ] || { echo "ab-bytes --explain: at most 12 entries (the small lane), got $#: name them" >&2; exit 2; }
+  for x in "${ab[@]}"; do
+    [ -x "$x" ] || { echo "ab-bytes --explain: $x is gone (out/bin pruned); take it again from tools/replay-at.sh <its commit>" >&2; exit 2; }
+  done
+  AB_CACHE=0 AB_OUT=$explain/explain-$(date +%Y%m%d-%H%M%S) exec "$(realpath "$0")" "${ab[0]}" "${ab[1]}" "$@"
+fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
@@ -222,6 +240,8 @@ if [ -z "${AB_HELD:-}" ]; then
   [ -n "$preflight" ] && exit 0
   export AB_OUT=${AB_OUT:-$top/out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$}
   mkdir -p "$AB_OUT" || exit 2
+  # the unpinned binaries, for a later --explain (pins go with the compare)
+  printf '%s\n' "$a" "$b" >"$AB_OUT/binaries.txt"
   # entries no changed fn reaches replay on neither side (tools/ab-covsel.sh): med and full A/Bs only, the select costs
   # ~25 s; not with --trial-truth, whose B truth differs
   if [ $# -gt 12 ] && [ "${AB_COVSEL:-1}" != 0 ] && [ -z "${AB_TRIAL_TRUTH:-}${AB_COVSEL_FILE:-}" ] && [ "${AB_CACHE:-1}" != 0 ]; then
@@ -376,6 +396,20 @@ same_lines() {
        { bad = 1; exit }
        END { exit bad }' "$2" "$1"
 }
+# sum_lines <A sums> <B sums>: same_lines' lines for every output, each mismatch as `DIFF <file>`
+sum_lines() {
+  local at ds
+  at=$(awk '$1 == "randlog.jsonl@" { print $2 }' "$1") ds=$(awk '$1 == "det-spawns.jsonl@" { print $2 }' "$1")
+  awk -v at="$at" -v ds="$ds" 'NR == FNR { b[$1] = $2; next }
+       { seen[$1] = 1 }
+       $1 ~ /@$/ || $1 == "probe.fns.json" { next }
+       b[$1] != "" && b[$1] == $2 { print "  same " $1; next }
+       $1 == "randlog.jsonl" && at != "" && b["randlog.jsonl@"] == at { print "  same " $1 " (except \"at\")"; next }
+       $1 == "det-spawns.jsonl" && ds != "" && b["det-spawns.jsonl@"] == ds { print "  same " $1 " (except \"site\" line numbers; same fns)"; next }
+       $1 == "coverage.json" { print "  coverage not compared (cached A; a hit list, not a byte DIFF)"; next }
+       { print "  DIFF " $1 (b[$1] == "" ? " (no B output)" : "") }
+       END { for (f in b) if (!(f in seen) && f !~ /@$/ && f != "probe.fns.json") print "  DIFF " f " (no A output)" }' "$2" "$1"
+}
 # control <entry>: A and B share a key (a `<base> <base>` run); passed <entry>: that control came out all same
 control() { [ -n "${key_a[$1]:-}" ] && [ "${key_a[$1]}" = "${key_b[$1]:-}" ]; }
 passed() {
@@ -404,18 +438,22 @@ else
   for e in "$@"; do
     [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" "$log/map.b" >"$log/$e.b.sums"
   done
-  declare -A cached=()
+  # a hit whose B differs is DIFF from the sums, A not replayed: statediff on demand (--explain; REGRESS.md § Output-digest cache)
+  declare -A cached=() sumdiff=()
   rerun=()
   for e in "${hit[@]}"; do
     if [ -s "$log/$e.b.sums" ] && same_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.same"; then
       cached[$e]=1
+    elif [ -s "$log/$e.b.sums" ]; then
+      sum_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.sumdiff"
+      sumdiff[$e]=1
     else
       rerun+=("$e")
     fi
   done
   todo=("${miss[@]}" "${rerun[@]}")
   if [ ${#todo[@]} -gt 0 ]; then run a "$a" "${todo[@]}"; fi
-  echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache; ${#hit[@]} had A's outputs), ${#todo[@]} replayed"
+  echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache; ${#hit[@]} had A's outputs; ${#sumdiff[@]} DIFF from cached sums), ${#todo[@]} replayed"
   site_map "$log/map.a" "$rev_a" "${dir_a[@]}"
   for e in "$@"; do
     [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}" "$log/map.b"
@@ -423,7 +461,7 @@ else
   done
   if [ -n "${AB_SPLIT:-}" ]; then
     # pins, leases and $log stay for the judge; state.sh last, so a partial save is no state
-    { declare -p dir_a dir_b key_a key_b skip cached unreached rev_a rev_b nall short a b
+    { declare -p dir_a dir_b key_a key_b skip cached sumdiff unreached rev_a rev_b nall short a b
       printf 'set --'; printf ' %q' "$@"; echo; } >"$log/state.sh.tmp" && mv "$log/state.sh.tmp" "$log/state.sh" || exit 2
     echo "ab-bytes: replays stored after ${SECONDS}s; gate released, judging outside it"
     trap - EXIT
@@ -458,6 +496,13 @@ judge() {
     echo "  statediff: skipped (A outputs cached, all same)"
     control "$e" && passed "$e"
     verdict[$e]=cached
+    return
+  fi
+  if [ -n "${sumdiff[$e]:-}" ]; then
+    echo "== $e sums:${key_a[$e]} $db"
+    cat "$log/$e.sumdiff"
+    echo "  statediff: not run (A from cached sums, not replayed): tools/ab-bytes.sh --explain $keep $e"
+    verdict[$e]=DIFF
     return
   fi
   if [ -z "$da" ] || [ -z "$db" ]; then

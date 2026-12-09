@@ -343,6 +343,8 @@ check "tools: ab-split-test.sh parses" 0 bash -n "$wt/tools/ab-split-test.sh"
 . "$wt/tools/ab-split-test.sh"
 check "tools: ab-amiss-test.sh parses" 0 bash -n "$wt/tools/ab-amiss-test.sh"
 . "$wt/tools/ab-amiss-test.sh"
+check "tools: ab-sumdiff-test.sh parses" 0 bash -n "$wt/tools/ab-sumdiff-test.sh"
+. "$wt/tools/ab-sumdiff-test.sh"
 check "ab-covsel: binaries not from an ancestor pair select nothing" 0 bash -c "cd '$d' && tools/ab-covsel.sh '$d/cs.txt' '$d/repA' '$d/repB' s x 2>/dev/null && test ! -s '$d/cs.txt'"
 # remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
 # (the stub fetches a summary line unless RG_EMPTY: rf-wallrt's remote runs came back rc 1 with none)
@@ -375,7 +377,7 @@ rgs 0 >/dev/null
 check "remote-gate: the ab-cache sync excludes dot-temps" 0 grep -qF -- '--exclude=.* --stats x ' "$rg/rsync.args"
 rm -f "$d/tools/remote-gate.sh"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
-check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
+check "ab-bytes: B differing from a seeded A is DIFF from the sums, A not replayed (REGRESS.md, 2026-12-09)" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a ! -e "$d/ab6/a/x" -a -d "$d/ab6/b/x"
 # queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare
 mv "$d/tools/locked.sh" "$d/locked.sh.ra"
 printf '#!/bin/sh\nshift\nrm -f $GONE\nexec "$@"\n' >"$d/tools/locked.sh"; chmod +x "$d/tools/locked.sh"
