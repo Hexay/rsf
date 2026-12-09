@@ -150,8 +150,9 @@ if [ $all = 1 ]; then
   pk=$gate
 else
   # docs-only paths map to no crate (a README edit put rsf-game, which buildbox can't build, in the set)
-  touched=$(tools/docs-only.sh --code "$(git merge-base origin/master HEAD)" HEAD | while read -r f; do
-    while read -r d n; do [[ $f == "$d"/* ]] && echo "$n"; done <<<"$dirs"; done | sort -u)
+  code=$(tools/docs-only.sh --code "$(git merge-base origin/master HEAD)" HEAD)
+  touched=$(while read -r f; do
+    while read -r d n; do [[ $f == "$d"/* ]] && echo "$n"; done <<<"$dirs"; done <<<"$code" | sort -u)
   # Close over reverse dependencies inside the gate set: a changed API breaks its dependents.
   # space-joined: the `" $pk "` membership tests below miss newline-separated names
   pk=$(echo $touched)
@@ -166,6 +167,8 @@ else
   # clippy -p lints only the named packages: keep touched non-gate crates too (mods/ are wasm-only)
   own=$(echo $(while read -r d n; do [[ $d == crates/* || $d == tools/* ]] && [[ " $(echo $touched) " == *" $n "* ]] && echo "$n"; done <<<"$dirs"))
   pk=$(for n in $pk; do [[ " $gate $own " == *" $n "* ]] && echo "$n"; done)
+  # porttags' tests read other crates' sources and data/ as files, not deps (wave 37: a replay-only push skipped them)
+  [ -n "$code" ] && grep -qx 'tools/porttags porttags' <<<"$dirs" && pk=$(printf '%s\n' $pk porttags | sort -u)
 fi
 log=out/prepush-$(basename "$root"); mkdir -p "$log"
 flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)

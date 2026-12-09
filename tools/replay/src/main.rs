@@ -20,6 +20,7 @@
 //! `replay regress pin|run …`: the pinned regression set (`regress/mod.rs`).
 //! `replay statediff …`: end-of-window world-state diff of two saves (`statediff/mod.rs`).
 //! `replay randdiff …`: where two draw logs part (`randdiff/mod.rs`).
+//! `replay calldiff …`: the first call where vanilla's and ours' port-tagged calls part (`calldiff/mod.rs`).
 //! `replay sav near <file.sav> x z r`: saved entities near a point (`sav.rs`).
 //! `replay groups …`: one-sided entity sends, subscription steps and passes (`groups.rs`).
 //! `replay sendcounts <run dir>…`: per paired entity, message counts one side sends ≥3× the other (`sendcounts.rs`).
@@ -35,6 +36,7 @@ mod align;
 mod allow;
 mod animals;
 mod bodies;
+mod calldiff;
 mod causes;
 mod chicken_ticks;
 mod clock_ticks;
@@ -161,6 +163,7 @@ fn main() -> ExitCode {
         Some("regress") => return regress::main(args[1..].to_vec()),
         Some("statediff") => return statediff::main(&args[1..]),
         Some("randdiff") => return randdiff::main(&args[1..]),
+        Some("calldiff") => return calldiff::main(&args[1..]),
         Some("aicmp") => return aicmp::main(&args[1..]),
         Some("spawndiff") => return spawndiff::main(&args[1..]),
         Some("bootpins") => return bootpins::main(&args[1..]),
