@@ -119,9 +119,11 @@ pub fn time(world: &World) -> f32 {
     crate::determinism::start::time(world)
 }
 
-/// `Time.realtimeSinceStartupAsDouble`.
+/// `Time.realtimeSinceStartupAsDouble`: `Time.time` plus the realtime skew then (a replay's
+/// `rt_steps`, else [`crate::sim::RealTimeSkew`]).
 pub fn realtime(world: &World) -> f64 {
-    f64::from(time(world)) + f64::from(world.get_resource::<crate::sim::RealTimeSkew>().map_or(0.0, |s| s.0))
+    let t = time(world);
+    f64::from(t) + f64::from(crate::sim::real_skew(world, t))
 }
 
 /// Replays drive turrets from vanilla's recorded ticks instead.
