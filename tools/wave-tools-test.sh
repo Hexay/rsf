@@ -157,6 +157,13 @@ check "wave-declared: undeclared exits 1" 1 wd - be=be bs=bs
 check "wave-declared: a branch without an AB trailer declares all" 0 wd - be=be bs=bs bl=bl
 printf 'bs\tnew\tx.bin\n' >"$d/inst.tsv"
 check "wave-declared: an installing branch declares all" 0 wd inst.tsv be=be bs=bs
+# bo: an Oracle-Proof branch (no agent A/B) declares what its select picks (the stub: can), and the log names it
+g checkout -q -b bo "$cb"; echo bo >"$d/bo.txt"; g add bo.txt
+g commit -q -m $'bo\n\nOracle-Proof: A.Can: 64 inputs, 0 mismatches (tools/mono-oracle can)'
+g checkout -q master
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; bo) echo can ;; esac\n' >"$d/pt2"
+check "wave-declared: an Oracle-Proof branch declares its select's picks" 0 wd - be=be bs=bs bo=bo
+check "wave-declared: ... and lists what it moved" 0 test "$(wd - be=be bs=bs bo=bo | grep '^oracle-moved')" = "oracle-moved bo can"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -332,14 +339,33 @@ printf 's kas\nx kold\n' >"$d/covsel.txt"
 (cd "$d" && AB_HELD=1 AB_COVSEL_FILE=$d/covsel.txt tools/ab-bytes.sh --out "$d/ab12" "$d/repA" "$d/repB" s x >/dev/null 2>&1)
 check "ab-covsel: a matching pick is unreached, a stale one replays" 0 test "$(sort "$d/ab12/summary.txt" | tr '\n' ' ')" = "DIFF x unreached s "
 check "ab-covsel: the trailer still counts every entry" 0 grep -q 'AB-Entries: 2 selected' "$d/ab12/report.txt"
+check "tools: ab-split-test.sh parses" 0 bash -n "$wt/tools/ab-split-test.sh"
+. "$wt/tools/ab-split-test.sh"
+check "tools: ab-amiss-test.sh parses" 0 bash -n "$wt/tools/ab-amiss-test.sh"
+. "$wt/tools/ab-amiss-test.sh"
+check "tools: ab-sumdiff-test.sh parses" 0 bash -n "$wt/tools/ab-sumdiff-test.sh"
+. "$wt/tools/ab-sumdiff-test.sh"
+check "tools: ab-timeout-test.sh parses" 0 bash -n "$wt/tools/ab-timeout-test.sh"
+. "$wt/tools/ab-timeout-test.sh"
 check "ab-covsel: binaries not from an ancestor pair select nothing" 0 bash -c "cd '$d' && tools/ab-covsel.sh '$d/cs.txt' '$d/repA' '$d/repB' s x 2>/dev/null && test ! -s '$d/cs.txt'"
 # remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
-printf '#!/bin/sh\nexit $RG_RC\n' >"$d/tools/remote-gate.sh" && chmod +x "$d/tools/remote-gate.sh"
+# (the stub fetches a summary line unless RG_EMPTY: rf-wallrt's remote runs came back rc 1 with none)
+printf '#!/bin/sh\n[ -n "$RG_EMPTY" ] || echo "same x" >"$AB_OUT/summary.txt"\nexit $RG_RC\n' >"$d/tools/remote-gate.sh" && chmod +x "$d/tools/remote-gate.sh"
 abremote() { rm -rf "$d/abrg" && mkdir -p "$d/abrg/bin" && cp "$d/repA" "$d/abrg/bin/a" && cp "$d/repB" "$d/abrg/bin/b" &&
-  (cd "$d" && RG_RC=$1 AB_HELD=1 AB_REMOTE=1 tools/ab-bytes.sh --out "$d/abrg" "$d/abrg/bin/a" "$d/abrg/bin/b" x >/dev/null 2>&1); }
+  (cd "$d" && RG_RC=$1 AB_HELD=1 AB_REMOTE=1 AB_FULL_REC=out/ab-full/rg@$1 tools/ab-bytes.sh --out "$d/abrg" "$d/abrg/bin/a" "$d/abrg/bin/b" x >"$d/abrg.out" 2>&1); }
 check "ab-bytes remote: 74 passes through" 74 abremote 74
 check "ab-bytes remote: ... and keeps <out>/bin for the local rerun" 0 test -x "$d/abrg/bin/a" -a -x "$d/abrg/bin/b"
 check "ab-bytes remote: a finished remote run drops the pins" 0 bash -c "$(declare -f abremote); d='$d'; abremote 0 && test ! -e '$d/abrg/bin'"
+check "ab-bytes remote: rc 1 with no results (rf-wallrt) fails, rc 2" 2 env RG_EMPTY=1 bash -c "$(declare -f abremote); d='$d'; abremote 1"
+check "ab-bytes remote: ... with no trailer" 1 grep -q 'AB-Entries' "$d/abrg.out" "$d/abrg/report.txt"
+check "ab-bytes remote: ... and no full A/B record" 0 test ! -e "$d/out/ab-full/rg@1"
+# a side whose regress prints nothing for its entries: no verdict, no trailer, no record
+printf '#!/usr/bin/env bash\ncase "$1 $2" in "regress run") echo "regress: nothing ran" ;; *) SIDE=b exec %q "$@" ;; esac\n' "$d/rep" >"$d/repBempty"
+chmod +x "$d/repBempty"
+abempty() { (cd "$d" && AB_HELD=1 AB_CACHE=0 AB_FULL_REC=out/ab-full/empty@1 tools/ab-bytes.sh --out "$d/abempty" "$d/repA" "$d/repBempty" s x >/dev/null 2>&1); }
+check "ab-bytes: an empty regress output fails, rc 2" 2 abempty
+check "ab-bytes: ... with no trailer" 1 grep -q 'AB-Entries' "$d/abempty/report.txt"
+check "ab-bytes: ... and no full A/B record" 0 test ! -e "$d/out/ab-full/empty@1"
 rm -f "$d/tools/remote-gate.sh"
 # remote-gate's sync (stub ssh/rsync on PATH): a vanished file (rsync 24) is not a failed sync; ab-cache dot-temps excluded
 rg=$d-rgate; mkdir -p "$rg"
@@ -353,7 +379,7 @@ rgs 0 >/dev/null
 check "remote-gate: the ab-cache sync excludes dot-temps" 0 grep -qF -- '--exclude=.* --stats x ' "$rg/rsync.args"
 rm -f "$d/tools/remote-gate.sh"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
-check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
+check "ab-bytes: B differing from a seeded A is DIFF from the sums, A not replayed (REGRESS.md, 2026-12-09)" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a ! -e "$d/ab6/a/x" -a -d "$d/ab6/b/x"
 # queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare
 mv "$d/tools/locked.sh" "$d/locked.sh.ra"
 printf '#!/bin/sh\nshift\nrm -f $GONE\nexec "$@"\n' >"$d/tools/locked.sh"; chmod +x "$d/tools/locked.sh"
@@ -409,7 +435,9 @@ rm -rf "${p:?}" "$p.git" && mkdir -p "$p/tools" || exit 2
 gp() { git -C "$p" "$@"; }
 gp init -q -b master && gp config user.email t@t && gp config user.name t
 cp "$wt/tools/prepush.sh" "$wt/tools/docs-only.sh" "$p/tools/"
-printf '[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n' >"$p/Cargo.toml"
+printf '[workspace]\nresolver = "3"\nmembers = ["crates/*", "tools/porttags"]\n' >"$p/Cargo.toml"
+mkdir -p "$p/tools/porttags/src" && echo 'fn main() {}' >"$p/tools/porttags/src/main.rs"
+printf '[package]\nname = "porttags"\nversion = "0.1.0"\nedition = "2024"\n' >"$p/tools/porttags/Cargo.toml"
 crate() { # crate <name> [dep]
   mkdir -p "$p/crates/$1/src" && echo 'pub fn f() {}' >"$p/crates/$1/src/lib.rs"
   printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\n\n[dependencies]\n' "$1" >"$p/crates/$1/Cargo.toml"
@@ -429,16 +457,30 @@ check "prepush: a trailer on the tip of a >64 KB log passes (no SIGPIPE under pi
 gp reset -q --hard HEAD~1
 gp commit -q --amend -m $'two\n\nAB-Skip: toy'
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
-check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
+check "prepush: two crates touched, one non-gate: both plus dependents, and porttags" 0 test "$(pp)" = "packages: porttags rsf-farm rsf-physics rsf-server rsf-unity "
 gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
 check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: none "
+# porttags' tests read other crates' sources and data/ as files (wave 37: a replay-only push skipped them)
+gp reset -q --hard origin/master && mkdir -p "$p/data" && echo x >"$p/data/replay-unread.txt" && gp add -A && gp commit -q -m $'data\n\nAB-Skip: toy'
+check "prepush: a data/-only change runs porttags' tests" 0 test "$(pp)" = "packages: porttags "
+gp reset -q --hard origin/master && echo 'pub fn g() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Skip: toy'
+check "prepush: a crate porttags doesn't depend on still runs porttags' tests" 0 test "$(pp)" = "packages: porttags rsf-farm "
+gp reset -q --hard origin/master
 # the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
 printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
-chmod +x "$p/tools/locked.sh"
+mkdir -p "$p/target/sim" && printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
+printf '#!/bin/sh\n[ "$1" = "$PT_FAIL" ] && { echo "lacks #[hit]"; exit 1; }\nexit 0\n' >"$p/target/sim/porttags"
+chmod +x "$p/tools/locked.sh" "$p/tools/porttags-build.sh" "$p/target/sim/porttags"
 echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Entries: 3 selected, 1 changed: e1'
-(cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >/dev/null 2>&1)
+# porttags lint/pins fail in seconds, before any lock wait (2026-12-09: a missing #[hit] failed after ~66 min)
+for c in lint pins; do
+  rm -f "$p.lk"; (cd "$p" && PT_FAIL=$c PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1); echo "rc=$?" >>"$p.pp"
+  check "prepush: a porttags $c failure exits 1 before any lock request" 0 bash -c "grep -qx 'porttags $c FAIL' '$p.pp' && grep -qx rc=1 '$p.pp' && [ ! -e '$p.lk' ]"
+done
+(cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
+check "prepush: lint + pins pass first, then PASS after the cargo stage" 0 bash -c "grep -q '^porttags lint + pins ok' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
-  grep -qx 'build|-p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+  grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
 # fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
 cp "$wt/tools/fixgate.sh" "$p/tools/"
 printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
@@ -475,13 +517,20 @@ check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us A
 m=$d-lock
 rm -rf "${m:?}" "$m"-w? && mkdir -p "$m/tools" "$m/out" || exit 2
 cp "$wt/tools/locked.sh" "$wt/tools/lock-class.sh" "$wt/tools/disk-guard.sh" "$wt/tools/out-prune.sh" "$wt/tools/rm-out.sh" "$wt/tools/out-census.sh" "$m/tools/"
+cp "$wt/tools/out-check.sh" "$wt/tools/worktree-add.sh" "$wt/tools/rustc-wrap.sh" "$m/tools/"
 git -C "$m" init -q -b master && git -C "$m" config user.email t@t && git -C "$m" config user.name t
 git -C "$m" add tools && git -C "$m" commit -q -m base
-for w in p s n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
-mkdir "$m-wp/out"; ln -s "$m/out" "$m-ws/out"
+for w in p n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
+check "worktree-add: adds the worktree with the shared out symlink" 0 \
+  sh -c '"$1/tools/worktree-add.sh" "$1-ws" --detach >/dev/null 2>&1 && test "$(readlink "$1-ws/out")" = "$1/out"' _ "$m"
+mkdir "$m-wp/out"
 lk() { (cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true); }
 check "locked.sh: a private out/ is refused" 2 lk "$m-wp"
-check "locked.sh: the refusal names the shared out" 0 grep -q "is not the shared $m/out" <(lk "$m-wp" 2>&1)
+check "locked.sh: the refusal is one line naming worktree-add.sh and the shared out" 0 \
+  test "$(lk "$m-wp" 2>&1 | grep -c "is not the shared out symlink.*tools/worktree-add.sh.*ln -s $m/out")" = 1
+rw() { (cd "$1" && env -u RSF_RUSTC_SLOT LOCK_REPORT_S=3600 tools/rustc-wrap.sh true --crate-name rsf_server); }
+check "rustc-wrap: a private out/ is refused (2)" 2 rw "$m-wp"
+check "rustc-wrap: one line, its own, for a private out/" 0 test "$(rw "$m-wp" 2>&1 | grep -c '^rustc-wrap.sh: .*not the shared out symlink')" = 1 -a "$(rw "$m-wp" 2>&1 | wc -l)" = 1
 check "locked.sh: a symlinked out locks in the main out" 0 lk "$m-ws"
 check "locked.sh: a worktree without out locks in the main out" 0 lk "$m-wn"
 check "locked.sh: both holds logged in the main out" 0 test "$(grep -c '^vanilla ' "$m/out/.locks.log")" = 2 -a ! -e "$m-wn/out" -a ! -e "$m-wp/out/.vanilla.lock"
@@ -489,6 +538,7 @@ check "locked.sh: the main checkout itself" 0 lk "$m"
 check "locked.sh: takes the out/ census in the main out" 0 grep -qE '^\.vanilla\.lock [0-9]+$' "$m/out/.census/now.txt"
 check "locked.sh: each hold also logs a got line naming its pids" 0 \
   test "$(grep -cE '^got vanilla [0-9]+ locker=[0-9]+ [0-9]+ flock=[0-9]+ pid=[0-9]+ [^ ]+ true$' "$m/out/.locks.log")" = 3
+check "locked.sh: a missing out says so in one line" 0 test "$(lk "$m-wn" 2>&1 | grep -c "out is missing.*tools/worktree-add.sh")" = 1
 touch "$m/out/.vanilla.lock.999999999.got" "$m/out/.vanilla.lock.$$.got"
 check "locked.sh: a dead pid's .got stamp is dropped, a live one's kept" 0 \
   sh -c 'cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true && test ! -e out/.vanilla.lock.999999999.got -a -e "out/.vanilla.lock.$2.got"' _ "$m" "$$"
@@ -502,9 +552,14 @@ check "locked.sh gate: its command sees RSF_GATE_HELD (replay takes no filtered 
 check "locked.sh vanilla: no RSF_GATE_HELD" 1 held vanilla
 # thin: 2 slots (rsf_server thin rustcs, tools/rustc-wrap.sh); a third waits, and thin under heavy is refused
 th() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh thin "$@"); }
-th sleep 3 & th sleep 3 & sleep 0.5
+# holders keep their slot until released and checks start once they hold: no fixed sleep outlasts a loaded box
+hold="until [ -e '$m/hold.release' ]; do sleep 0.05; done"
+holding() { local i; for i in $(seq 1200); do [ "$(ls "$m"/out/.$1*.lock.*.got 2>/dev/null | wc -l)" -ge "$2" ] && return 0; sleep 0.05; done; return 1; }
+release() { touch "$m/hold.release"; wait; rm -f "$m/hold.release"; }
+th sh -c "$hold" & th sh -c "$hold" &
+check "locked.sh thin: 2 holders hold" 0 holding thin 2
 check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
-wait
+release
 check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
 # HEAVY_SLOTS=3: heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
 export HEAVY_SLOTS=3
@@ -513,12 +568,17 @@ tw() { (cd "$m" && RSF_RUSTC_SLOT=thin LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh
 hv() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh heavy "$@"); }
 check "rustc-wrap thin: heavy 3 is held while it runs" 1 tw 'flock -n out/.heavy3.lock true'
 check "rustc-wrap thin: its rustc runs in heavy 1 or 2" 0 tw 'flock -n out/.heavy.lock true && flock -n out/.heavy2.lock true && exit 1; exit 0'
-tw 'sleep 3' & hv sleep 3 & sleep 0.5
+# the thin rustc first, so heavy 3 is its shared hold before the holder picks a slot
+tw "$hold" &
+check "locked.sh heavy: a thin rustc holds heavy 1 or 2" 0 holding heavy 1
+hv sh -c "$hold" &
+check "locked.sh heavy: a thin rustc + 1 holder hold" 0 holding heavy 2
 check "locked.sh heavy: a thin rustc + 1 holder: a third waits (124)" 124 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
-wait
-hv sleep 3 & hv sleep 3 & sleep 0.5
-check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 1.5 bash -c "$(declare -f hv); m=$m; hv true"
-wait
+release
+hv sh -c "$hold" & hv sh -c "$hold" &
+check "locked.sh heavy: 2 holders hold" 0 holding heavy 2
+check "locked.sh heavy: no thin rustc: a third holder runs" 0 timeout 60 bash -c "$(declare -f hv); m=$m; hv true"
+release
 # default 2 slots: an rsf_server check takes one like a codegen rustc, never a thin slot
 unset HEAVY_SLOTS
 ck() { (cd "$m" && RSF_RUSTC_SLOT=held LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server --emit=dep-info,metadata); }

@@ -104,7 +104,7 @@ pub fn collect_water(io: &mut Io, env: &mut dyn Env, id: u64) {
             return;
         }
         if rate > 0.0 {
-            add_resource(io, id, (rate * (next / 60.0)).ceil() as i32);
+            add_resource(io, id, rsf_unity::mathf::ceil_to_int(rate * (next / 60.0)));
         } else {
             let amount = (io.world.evaporation_per_minute * (next / 60.0)).ceil();
             remove_resource(io, id, amount);
@@ -121,7 +121,7 @@ fn remove_resource(io: &mut Io, id: u64, amount: f32) {
     let x = lm(io, id);
     x.dirty = true;
     let left = x.item.as_mut().map_or(0, |i| {
-        i.amount -= amount.round_ties_even() as i32;
+        i.amount -= rsf_unity::mathf::round_to_int(amount);
         i.amount
     });
     if left <= 0 {

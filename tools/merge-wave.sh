@@ -110,7 +110,11 @@ blame_regress() {
 undeclared() {
   local e b und=() moved=()
   blamed=() why=undeclared-bytes
-  tools/wave-declared.sh "$log/bytes.txt" "$base" "$man" $(for b in "${merged[@]}"; do echo "$b=${ref_of[$b]}"; done) >"$log/declared.txt" && return 0
+  tools/wave-declared.sh "$log/bytes.txt" "$base" "$man" $(for b in "${merged[@]}"; do echo "$b=${ref_of[$b]}"; done) >"$log/declared.txt"
+  local rc=$? l
+  # moves an Oracle-Proof declared without an agent A/B: main reads them here (MERGING.md § Oracle proofs)
+  while read -r _ b l; do stamp "oracle-proof $b moved: $l"; done < <(grep '^oracle-moved ' "$log/declared.txt")
+  [ $rc = 0 ] && return 0
   mapfile -t und < <(awk '$1 == "undeclared" { print $2 }' "$log/declared.txt")
   [ ${#und[@]} -gt 0 ] || { stamp "declared-entries check failed to run ($log/declared.txt); not blamed"; return 0; }
   tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${und[@]}" >"$log/declared-rerun.txt" 2>&1

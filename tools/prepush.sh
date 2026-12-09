@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pre-push check for a fix branch, run once from the worktree root after `git merge origin/master`:
-# commit trailers, then `tools/fixgate.sh --cargo` (build, porttags lint + pins, tests run, clippy: the gate's
+# commit trailers, porttags lint + pins (seconds, no lock: fail before any wait), then `tools/fixgate.sh --cargo` (build, porttags lint + pins, tests run, clippy: the gate's
 # test set and env; the physx,steam clippy pass is the wave's only) over the touched packages and their
 # in-workspace dependents, in ONE build-lock hold.
 # A wave failure holds a retry for everyone: don't push past it.
@@ -11,6 +11,9 @@ set -uo pipefail
 root=$(git rev-parse --show-toplevel) || exit 2
 
 # Each line of a commit body that names a trailer key must parse the way merge-wave.sh / porttags read it.
+method='[A-Za-z0-9_`<>,.+]+\.[A-Za-z0-9_`<>+]+'
+# Oracle-Proof's tail after `<Type.Method>: ` (a nonzero mismatch count is no proof)
+oracle='[1-9][0-9]* inputs, 0 mismatches \(tools/mono-oracle [^()]+\)'
 # as ab-bytes prints it; tools/wave-declared.sh reads the list after `changed:`
 ab_entries_ok() {
   [[ $1 =~ ^AB-Entries:\ [0-9]+\ selected,\ ([0-9]+)\ changed:\ ?([^[:space:]]*)$ ]] &&
@@ -21,8 +24,8 @@ check_trailers() {
   local range=$1 bad=0 n
   n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
   [ "$n" = 0 ] || { echo "trailers FAIL: $n Claude-Session/Co-Authored-By line(s)"; bad=1; }
-  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add|AB-Entries):')
-  local method='[A-Za-z0-9_`<>,.+]+\.[A-Za-z0-9_`<>+]+' hint='(\([^:()]*\))?'
+  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add|AB-Entries|Oracle-Proof):')
+  local hint='(\([^:()]*\))?'
   local retire='^Regress-Retire: ([^:[:space:]]+): replaced by ([^:[:space:]]+)( .*)?$'
   while IFS= read -r l; do
     [ -n "$l" ] || continue
@@ -32,11 +35,13 @@ check_trailers() {
       Vector-Skip:*) [[ $l =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
       Pin-Add:*) [[ $l =~ ^Pin-Add:\ $method:\ .+ ]] ;;
       AB-Entries:*) ab_entries_ok "$l" ;;
+      Oracle-Proof:*) [[ $l =~ ^Oracle-Proof:\ $method:\ $oracle$ ]] ;;
       *) true ;;
     esac && continue
     # A pushed commit can't be reworded: a malformed line is only a warning once a well-formed one for the same key follows.
     local key=${l%%:*} name want; name=${l#*: }; name=${name%%[ :]*}
     want=": .+"; [ "$key" = Regress-Retire ] && want=": replaced by [^:[:space:]]+( .*)?$"
+    [ "$key" = Oracle-Proof ] && want=": $oracle$"
     local superseded=false
     if [ "$key" = AB-Entries ]; then
       # AB-Entries names no entry: any well-formed one supersedes
@@ -47,7 +52,7 @@ check_trailers() {
     if $superseded; then
       echo "trailers warning (superseded): ${l:0:120}"
     else
-      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; AB-Entries: ab-bytes' trailer line): ${l:0:120}"; bad=1
+      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; AB-Entries: ab-bytes' trailer line; Oracle-Proof: '<Type.Method>: <N> inputs, 0 mismatches (tools/mono-oracle <cmd>)'): ${l:0:120}"; bad=1
     fi
   done <<<"$lines"
   # Regress-Retire: the branch deletes the entry's toml and its twin's toml exists at the tip.
@@ -61,8 +66,28 @@ check_trailers() {
     fi
     git -C "$root" cat-file -e "$tip:$t/$twin.toml" 2>/dev/null || { echo "trailers FAIL: Regress-Retire $old: twin $t/$twin.toml missing"; bad=1; }
   done <<<"$lines"
+  # AB-Skip claims no server change, so it doesn't widen a proof's scope; AB-Entries covers the whole branch
+  grep -qE '^Oracle-Proof:' <<<"$lines" && ! grep -qE '^AB-Entries:' <<<"$lines" &&
+    { oracle_scope "$range" || bad=1; }
   [ $bad = 0 ] && echo "trailers ok"
   return $bad
+}
+
+# An Oracle-Proof stands in for AB-Entries only when the server diff is the named fns' bodies alone
+# (docs/net/replay/MERGING.md § Oracle proofs): `porttags select --strict` must not say ALL, and every port tag it
+# names must be a proven method.
+oracle_scope() {
+  local base=${1%%..*} tip=${1##*..} proven pt out tags extra
+  proven=$(git -C "$root" log --format=%B "$1" | sed -nE "s#^Oracle-Proof: ($method): $oracle\$#\\1#p" | sort -u)
+  pt=${PORTTAGS:-$(cd "$root" && tools/porttags-build.sh)} || { echo "trailers FAIL: Oracle-Proof: porttags build failed"; return 1; }
+  out=$(cd "$root" && "$pt" select --strict -v --base "$base" --head "$tip" 2>&1)
+  if grep -qx ALL <<<"$out"; then
+    echo "trailers FAIL: Oracle-Proof covers port fn bodies only; the diff also changes: $(sed -n 's/^  ALL: //p' <<<"$out" | head -n 3 | paste -sd';')"
+    return 1
+  fi
+  tags=$(sed -n 's/^  tags: //p' <<<"$out" | tr ' ' '\n' | sed 's/(.*//' | grep . | sort -u)
+  extra=$(comm -23 <(echo "$tags") <(echo "$proven") | grep .)
+  [ -z "$extra" ] || { echo "trailers FAIL: Oracle-Proof names no proof for changed port fn(s): $(echo $extra)"; return 1; }
 }
 
 # A code push names its A/B proof (FIX-AGENT-BRIEF.md § Before pushing); the wave reads it (tools/wave-declared.sh).
@@ -71,9 +96,10 @@ check_ab() {
   local base=${1%%..*} tip=${1##*..} msgs
   # captured: `git log | grep -q` under pipefail fails when grep quits before a >64 KB log ends (SIGPIPE)
   msgs=$(git -C "$root" log --format=%B "$1")
-  grep -qE '^(AB-Entries|AB-Skip):' <<<"$msgs" && return 0
+  # an Oracle-Proof's scope was checked with the trailers (oracle_scope)
+  grep -qE '^(AB-Entries|AB-Skip|Oracle-Proof):' <<<"$msgs" && return 0
   (cd "$root" && tools/docs-only.sh "$(git merge-base "$base" "$tip")" "$tip" >/dev/null 2>&1) && return 0
-  echo "trailers FAIL: no AB-Entries (ab-bytes' last line) or AB-Skip line (FIX-AGENT-BRIEF.md § Before pushing)"
+  echo "trailers FAIL: no AB-Entries (ab-bytes' last line), Oracle-Proof or AB-Skip line (FIX-AGENT-BRIEF.md § Before pushing)"
   return 1
 }
 
@@ -124,8 +150,9 @@ if [ $all = 1 ]; then
   pk=$gate
 else
   # docs-only paths map to no crate (a README edit put rsf-game, which buildbox can't build, in the set)
-  touched=$(tools/docs-only.sh --code "$(git merge-base origin/master HEAD)" HEAD | while read -r f; do
-    while read -r d n; do [[ $f == "$d"/* ]] && echo "$n"; done <<<"$dirs"; done | sort -u)
+  code=$(tools/docs-only.sh --code "$(git merge-base origin/master HEAD)" HEAD)
+  touched=$(while read -r f; do
+    while read -r d n; do [[ $f == "$d"/* ]] && echo "$n"; done <<<"$dirs"; done <<<"$code" | sort -u)
   # Close over reverse dependencies inside the gate set: a changed API breaks its dependents.
   # space-joined: the `" $pk "` membership tests below miss newline-separated names
   pk=$(echo $touched)
@@ -140,38 +167,30 @@ else
   # clippy -p lints only the named packages: keep touched non-gate crates too (mods/ are wasm-only)
   own=$(echo $(while read -r d n; do [[ $d == crates/* || $d == tools/* ]] && [[ " $(echo $touched) " == *" $n "* ]] && echo "$n"; done <<<"$dirs"))
   pk=$(for n in $pk; do [[ " $gate $own " == *" $n "* ]] && echo "$n"; done)
+  # porttags' tests read other crates' sources and data/ as files, not deps (wave 37: a replay-only push skipped them)
+  [ -n "$code" ] && grep -qx 'tools/porttags porttags' <<<"$dirs" && pk=$(printf '%s\n' $pk porttags | sort -u)
 fi
 log=out/prepush-$(basename "$root"); mkdir -p "$log"
 flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)
 echo "packages: ${pk:-none}" | tr '\n' ' '; echo
 [ $dry = 1 ] && exit 0
 t=$(date +%s)
+# Seconds-long checks before any build-lock wait: a missing #[hit] once failed only after ~66 min (2026-12-09)
+pt=$(tools/porttags-build.sh 2>"$log/porttags-build.txt") || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
+"$pt" lint > "$log/lint.txt" 2>&1 || { tail -n 8 "$log/lint.txt"; echo "porttags lint FAIL"; exit 1; }
+"$pt" pins > "$log/pins.txt" 2>&1 || { tail -n 8 "$log/pins.txt"; echo "porttags pins FAIL"; exit 1; }
+echo "porttags lint + pins ok in $(($(date +%s) - t)) s"
 # local slot first; buildbox only with 2+ local waiters ahead (2026-12-03: remote holds ~2440 s vs ~740 s local)
 export RBUILD_REMOTE_AHEAD=${RBUILD_REMOTE_AHEAD:-2}
 if [ -n "$pk" ] && [ $quick = 1 ]; then
   # a second rcargo in one hold is re-entrant
-  LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "
-    tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1 || exit 12
-    tools/rcargo.sh build -q -j 4 --profile sim -p porttags > $log/porttags-build.txt 2>&1 || exit 13"
-  rc=$?
-  case $rc in
-    0) echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the wave)" ;;
-    12) grep -E '^error' -A 3 "$log/check.txt" | head -n 20; echo "cargo check FAIL ($log/check.txt)"; exit 1 ;;
-    *) tail -n 5 "$log/porttags-build.txt" 2>/dev/null; echo "build FAIL rc=$rc"; exit 1 ;;
-  esac
+  LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1" ||
+    { grep -E '^error' -A 3 "$log/check.txt" | head -n 20; echo "cargo check FAIL ($log/check.txt)"; exit 1; }
+  echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the wave)"
 elif [ -n "$pk" ]; then
   # The gate's own cargo stage over $pk in one hold; RBUILD_JOBS=6 (buildbox cap).
   PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
-  echo "prepush PASS"
-  exit 0
-else
-  tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p porttags > "$log/porttags-build.txt" 2>&1 \
-    || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
 fi
-pt=${CARGO_TARGET_DIR:-target}/sim/porttags
-"$pt" lint > "$log/lint.txt" 2>&1 || { tail -n 8 "$log/lint.txt"; echo "porttags lint FAIL"; exit 1; }
-"$pt" pins > "$log/pins.txt" 2>&1 || { tail -n 8 "$log/pins.txt"; echo "porttags pins FAIL"; exit 1; }
-echo "porttags lint + pins ok"
 echo "prepush PASS"

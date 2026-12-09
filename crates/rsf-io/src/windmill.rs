@@ -97,7 +97,7 @@ pub fn wind_update(io: &mut Io, env: &mut dyn Env, id: u64) {
         if let Kind::Windmill(w) = &mut io.m(id).kind {
             w.server_wind_speed = speed;
         }
-        let num = (max as f32 * speed).floor() as i32;
+        let num = rsf_unity::mathf::floor_to_int(max as f32 * speed);
         let changed = io.n(id).current_energy != num;
         io.m(id).current_energy = num;
         if changed {

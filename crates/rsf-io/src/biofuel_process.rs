@@ -6,6 +6,7 @@ use crate::biofuel_items::{on_food_added, on_item_added, on_item_removed, set_st
 use crate::graph::Io;
 use crate::kind::Kind;
 use crate::trace::{float, traced};
+use rsf_unity::mathf::floor_to_int;
 
 /// `BiofuelGenerator.StirTime`
 pub const STIR_TIME: f32 = 10.0;
@@ -41,7 +42,7 @@ pub fn process_food(io: &mut Io, id: u64, elapsed: f32) {
                 left -= step;
                 let after = it.cook_time_left;
                 if after > 0.0001 {
-                    if (before / 5.0).floor() as i32 != (after / 5.0).floor() as i32 {
+                    if floor_to_int(before / 5.0) != floor_to_int(after / 5.0) {
                         x.marked = true;
                     }
                     break;
@@ -76,7 +77,7 @@ pub fn output_processed_fuel(io: &mut Io, id: u64) {
             return;
         }
         let x = b(io, id);
-        let n = ((x.processed_fuel + 0.0001).floor() as i32).min(x.stir_charge.floor() as i32).min(output_space(x));
+        let n = floor_to_int(x.processed_fuel + 0.0001).min(floor_to_int(x.stir_charge)).min(output_space(x));
         if n <= 0 {
             return;
         }

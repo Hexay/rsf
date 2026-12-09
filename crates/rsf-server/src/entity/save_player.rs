@@ -61,7 +61,7 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
 /// PersistantPlayer, as for a user with no blueprints row; the owner's cached `missions` from
 /// before the window when pinned (`player_pins`).
 /// TODO(exact): a real user's unlocked blueprints (the blueprints DB is not captured).
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 fn save_persisted(world: &World, e: Entity, p: &Player, info: SaveInfo, bp: &mut BasePlayer) {
     bp.reputation = world.get::<crate::notify::relationship_port::Reputation>(e).map_or(0, |r| r.value);
     if !info.for_disk && p.owner == Some(info.for_connection) {
@@ -73,7 +73,7 @@ fn save_persisted(world: &World, e: Entity, p: &Player, info: SaveInfo, bp: &mut
 }
 
 /// port: BaseCombatEntity.Save
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
     msg.base_combat = Some(Box::new(BaseCombat {
         state: p.lifestate,
@@ -86,7 +86,7 @@ fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
 /// modifiers, the main container and the cached missions; everyone else gets the flag/health
 /// redactions (an admin viewer still sees health and the spectating flag). `heldEntity` is
 /// `svActiveItemID`.
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 fn save_base_player(
     p: &Player,
     inv: Option<&PlayerInventory>,

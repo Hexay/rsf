@@ -22,11 +22,11 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 45
+max_differ = 46
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 491
+max_state_diffs = 375
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -43,7 +43,6 @@ absent = [
     "ConsoleCommand missing rpc sethostilelength @ -: bite # → #: attacker or target not spawned",
     "VoiceData missing rpc client_addnewdeathmarker @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc fogimageupdate missing rpc client_addnewdeathmarker @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no item #",
     "ConsoleCommand extra spawn torch.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
@@ -156,13 +155,16 @@ absent = [
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "rpc playerrequestedtutorialstart extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc pickup missing rpc updateditemcontainer @ generic_world: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: ClanManager.Server_GetLeaderboard: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
@@ -181,8 +183,8 @@ causes = [
     "rpc itemcmd missing rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc moveitem extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc moveitem missing rpc signalfromserverex @ -: MoveItem: no item #",
-    "rpc pickup missing rpc updateditemcontainer @ generic_world: -",
     "rpc pickup missing spawn instant_camera.entity @ generic_world: -",
+    "rpc pickup missing spawn metalshield.entity @ generic_world: -",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc playerattack missing destroy player @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc requestjoingesture missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -205,4 +207,5 @@ accepted = [
     "cause churn from merging fix-cmds+fix-inv3+fix-combat6; differ and state improved [fix-combat6] — let through: cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "OnKilled corpse push: one sphere corpse's pos.x moves (+1 state field) — let through: state≠ 521>520",
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 55>54; cause back: ConsoleCommand extra destroy player @ -: -",
+    "the picked-up metal shield goes to wear as in vanilla (pickup's missing updateditemcontainer gone; player wear sends 23 = vanilla 23, was 17); the 2 new extra (other) sends pair the now-correct wear with ours' pre-existing belt over-send (50 vs vanilla 19); state≠ 491->375 [fix-wearpickup] — let through: differ 47>45; cause back: ConsoleCommand extra rpc updateditemcontainer @ -: -",
 ]

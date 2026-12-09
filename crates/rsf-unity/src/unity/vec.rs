@@ -12,17 +12,20 @@ fn wide(v: f32) -> f64 {
 }
 
 /// port: Vector3.LerpUnclamped
+#[cover]
 pub fn lerp_unclamped_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
     let l = |a: f32, b: f32| (wide(a) + (wide(b) - wide(a)) * wide(t)) as f32;
     v3(l(a.x, b.x), l(a.y, b.y), l(a.z, b.z))
 }
 
 /// port: Vector3.Lerp — `t` clamped.
+#[cover]
 pub fn lerp_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
     lerp_unclamped_v(a, b, mathf::clamp01(t))
 }
 
 /// port: Vector3.ClampMagnitude — unit components times `max` past `max²`.
+#[cover]
 pub fn clamp_magnitude(v: Vec3, max: f32) -> Vec3 {
     let sq = sqr_magnitude(v);
     if wide(sq) > wide(max) * wide(max) {
@@ -33,6 +36,7 @@ pub fn clamp_magnitude(v: Vec3, max: f32) -> Vec3 {
 }
 
 /// port: Vector3.ProjectOnPlane — `v` itself for a normal below `Mathf.Epsilon` squared length.
+#[cover]
 pub fn project_on_plane(v: Vec3, normal: Vec3) -> Vec3 {
     let sq = dot_v(normal, normal);
     if sq < mathf::EPSILON {
@@ -44,17 +48,19 @@ pub fn project_on_plane(v: Vec3, normal: Vec3) -> Vec3 {
 }
 
 /// port: Vector3.Project — zero for a normal below `Mathf.Epsilon` squared length.
+#[cover]
 pub fn project(v: Vec3, normal: Vec3) -> Vec3 {
     let sq = dot_v(normal, normal);
     if sq < mathf::EPSILON {
         return v3(0.0, 0.0, 0.0);
     }
-    let d = dot_v(v, normal);
-    let p = |n: f32| (wide(n) * wide(d) / wide(sq)) as f32;
+    let k = (wide(dot_v(v, normal)) / wide(sq)) as f32;
+    let p = |n: f32| (wide(n) * wide(k)) as f32;
     v3(p(normal.x), p(normal.y), p(normal.z))
 }
 
 /// port: Vector3.SmoothDamp(Vector3,Vector3,ref Vector3,float,float,float) — `vel` = `ref currentVelocity`.
+#[cover]
 pub fn smooth_damp_v(current: Vec3, target: Vec3, vel: &mut Vec3, smooth_time: f32, max_speed: f32, dt: f32) -> Vec3 {
     let w = wide;
     let smooth_time = mathf::max(0.0001, smooth_time);
@@ -83,6 +89,7 @@ pub fn smooth_damp_v(current: Vec3, target: Vec3, vel: &mut Vec3, smooth_time: f
 }
 
 /// port: Vector2.Reflect — on (x, y) pairs.
+#[cover]
 pub fn reflect_2(dir: (f32, f32), normal: (f32, f32)) -> (f32, f32) {
     let dot = (wide(normal.0) * wide(dir.0) + wide(normal.1) * wide(dir.1)) as f32;
     let k = -2.0 * dot;
@@ -91,12 +98,14 @@ pub fn reflect_2(dir: (f32, f32), normal: (f32, f32)) -> (f32, f32) {
 }
 
 /// port: Vector3Ex.MagnitudeXZ — `Mathf.Sqrt` narrows its argument.
+#[cover]
 pub fn magnitude_xz(v: Vec3) -> f32 {
     let sq = (wide(v.x) * wide(v.x) + wide(v.z) * wide(v.z)) as f32;
     wide(sq).sqrt() as f32
 }
 
 /// port: Vector3Ex.Distance2D
+#[cover]
 pub fn distance_2d(a: Vec3, b: Vec3) -> f32 {
     magnitude_xz(v3(a.x - b.x, 0.0, a.z - b.z))
 }

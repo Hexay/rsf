@@ -1,4 +1,4 @@
-//! What `rsre emit` output (out/emit/<crate>/, untracked) needs besides its generated traits: the
+//! What `rsre emit` output (rsf-server's `src/emit/generated/`, or out/emit/<crate>/) needs besides its generated traits: the
 //! [`Core`] binding trait every per-type trait extends, and Mono's exact conversions ([`rt`]).
 //! Design: research/emit/DESIGN.md.
 

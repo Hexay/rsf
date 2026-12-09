@@ -164,7 +164,7 @@ pub fn power_update(io: &mut Io, env: &mut dyn Env, id: u64) {
         let (mounted, turning) = water_wheel_mountable(io, env, id).unwrap_or((false, false));
         let num = if mounted && turning {
             let dt = io.clock.delta * p.manual_power_lerp_speed;
-            lerp(cur as f32, p.max_power_generation_from_manual_use as f32, dt).ceil() as i32
+            rsf_unity::mathf::ceil_to_int(lerp(cur as f32, p.max_power_generation_from_manual_use as f32, dt))
         } else if !mounted && p.is_in_water {
             let mut n = water_flow_alignment(io, id).abs() * p.max_power_generation_from_water as f32;
             if !p.is_in_open_water {
@@ -175,9 +175,9 @@ pub fn power_update(io: &mut Io, env: &mut dyn Env, id: u64) {
             } else if !p.in_river() {
                 n = 0.0;
             }
-            n.clamp(0.0, p.max_power_generation_from_water as f32).ceil() as i32
+            rsf_unity::mathf::ceil_to_int(n.clamp(0.0, p.max_power_generation_from_water as f32))
         } else {
-            lerp(cur as f32, 0.0, io.clock.delta * 5.0).floor() as i32
+            rsf_unity::mathf::floor_to_int(lerp(cur as f32, 0.0, io.clock.delta * 5.0))
         };
         let changed = cur != num;
         io.m(id).current_energy = num;
