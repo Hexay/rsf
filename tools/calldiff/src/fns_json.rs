@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use super::load::{Side, remove};
+use super::load::{Frame, remove};
 
 #[derive(Deserialize)]
 struct FnsJson {
@@ -32,21 +32,21 @@ pub fn inlines(trace: &Path) -> HashSet<(String, String)> {
 
 /// Drops vanilla's calls of a callee ours inlines into its caller (the nearest one not dropped
 /// itself; their callees move up): ours made the call, untagged, inside the host.
-pub fn drop_inlined(side: &mut Side, pairs: &HashSet<(String, String)>) {
-    let callees: HashSet<&str> = pairs.iter().map(|p| p.0.as_str()).collect();
-    for fr in side.frames.values_mut() {
-        // entry order: a caller's verdict is in before its callees'
-        let mut gone = vec![false; fr.calls.len()];
-        for (i, c) in fr.calls.iter().enumerate() {
-            if !callees.contains(c.f.as_str()) {
-                continue;
-            }
-            let mut at = c.parent;
-            while let Some(p) = at.filter(|p| gone[*p]) {
-                at = fr.calls[p].parent;
-            }
-            gone[i] = at.is_some_and(|p| pairs.contains(&(c.f.clone(), fr.calls[p].f.clone())));
-        }
-        remove(&mut fr.calls, &gone);
+pub fn drop_inlined(fr: &mut Frame, pairs: &HashSet<(String, String)>) {
+    if pairs.is_empty() {
+        return;
     }
+    // entry order: a caller's verdict is in before its callees'
+    let mut gone = vec![false; fr.calls.len()];
+    for (i, c) in fr.calls.iter().enumerate() {
+        if !pairs.iter().any(|p| p.0 == c.f) {
+            continue;
+        }
+        let mut at = c.parent;
+        while let Some(p) = at.filter(|p| gone[*p]) {
+            at = fr.calls[p].parent;
+        }
+        gone[i] = at.is_some_and(|p| pairs.contains(&(c.f.clone(), fr.calls[p].f.clone())));
+    }
+    remove(&mut fr.calls, &gone);
 }

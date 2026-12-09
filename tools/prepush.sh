@@ -179,7 +179,10 @@ t=$(date +%s)
 pt=$(tools/porttags-build.sh 2>"$log/porttags-build.txt") || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
 "$pt" lint > "$log/lint.txt" 2>&1 || { tail -n 8 "$log/lint.txt"; echo "porttags lint FAIL"; exit 1; }
 "$pt" pins > "$log/pins.txt" 2>&1 || { tail -n 8 "$log/pins.txt"; echo "porttags pins FAIL"; exit 1; }
-echo "porttags lint + pins ok in $(($(date +%s) - t)) s"
+# its tests read other crates' sources as files (replay_unread_data_unnamed caught wave 37 late); ~6 s warm
+nice -n 10 cargo test -q -j 4 --profile sim -p porttags > "$log/porttags-test.txt" 2>&1 ||
+  { grep -E 'panicked|FAILED|^error' -A 4 "$log/porttags-test.txt" | head -n 16; echo "porttags test FAIL"; exit 1; }
+echo "porttags lint + pins + tests ok in $(($(date +%s) - t)) s"
 # local slot first; buildbox only with 2+ local waiters ahead (2026-12-03: remote holds ~2440 s vs ~740 s local)
 export RBUILD_REMOTE_AHEAD=${RBUILD_REMOTE_AHEAD:-2}
 if [ -n "$pk" ] && [ $quick = 1 ]; then
