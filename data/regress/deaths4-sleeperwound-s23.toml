@@ -24,11 +24,11 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 54
+max_differ = 53
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 95
+max_state_diffs = 96
 absent = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health #.# [player #]",
@@ -249,6 +249,7 @@ absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount extra destroy player @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc server_setplayerrole extra destroy player @ clan_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
@@ -287,7 +288,6 @@ causes = [
     "rpc rpc_opendoor extra effect battering-ram-door-open-end @ batteringram.entity: player hurt: # type # health # [player #]",
     "rpc rpc_reqdorestrainedpush missing effect attack @ -: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat missing effect attack @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
-    "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
     "rpc selectedrpsoption extra spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelgesture missing rpc client_remotecancelledgesture @ -: -",
@@ -310,4 +310,5 @@ accepted = [
     "differ 123->110, state 539->427; causes listed absent return because user 1's join 4 now wakes alive as vanilla's (replay joins: ours e1020 g+794, vanilla e1014 g+794; window probe.jsonl: vanilla's 24030 not hurt while asleep 352.716-352.929, re-entered 352.934) [fix-gatherfarm28-pin] — let through: cause back: ConsoleCommand missing console chat.add @ -: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#); cause back: ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]; cause back: ConsoleCommand missing rpc setinheritedvelocity @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#); cause back: ConsoleCommand missing spawn 50cal.left.entity @ -: RPC_WantsMount: not mounted in the recording [user #]; cause back: rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#); cause back: rpc rpc_wantsdismount missing destroy @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]; cause back: rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]; cause back: rpc server_setplayerrole extra console chat.add @ clan_manager: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
     "vehicles39 ports vanilla's NPC occupancy of the ram's PlayerRepelTrigger (vanilla probe: wolf 26468 IsInterested at 18.091, fixed step 734.0, sets the OnTick phase), removing ours' early ram tick on 34408; differ 124->95, state 544->432, 36 causes gone; the 10 causes back are actions re-paired by that shift (same window, labels only) [fix-vehicles39-pin] — let through: cause back: rpc itemcmd missing destroy @ -: RPC_StartClimb: not mounted",
     "differ 57 (was 65), causes 50 (was 58); cause relabels after restored destroys (e.g. #14's extra destroy player was in A too); owner fix-snapqueue [fix-spawngroup] — let through: cause back: ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "differ 54, state≠ 96 (was 54, 95); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 96>95",
 ]
