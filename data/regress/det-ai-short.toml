@@ -1,0 +1,40 @@
+note = "480 frames, AI awake + spawned animals/scientists, no players (data/det/ai-console.scenario.txt)"
+source = "out/det/id/r1"
+area = "ai"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.2000.2026.289.map"
+moderators = []
+console = false
+
+[replay.det]
+frames = 480
+seed = 1
+dt = 0.03125
+
+[files]
+"det-end.sav" = "ad38a25446590f856565fcb9c11a39826054c8d76674f90a459d4b50acc572f5"
+"det-ids.jsonl" = "f33e7e11de99efdae69df60dae611a677beb5b3d89a79dba8cc0f8f31b57e2ca"
+"det-invokes.txt" = "e9fe18f7cc4ce7657252bc04c98df467f5198e4d772bfad4f22b8cfcff801360"
+"det-rand.jsonl" = "9d0ee897677c77b7e9e89d74d54ad2d31f3209324a988238d967a7b29774ae75"
+"det-spawns.jsonl" = "bcc11ed063b6aeb5605c9dc608ffe1dfd8dea2e2aa81bf36be2771b82a4f7c56"
+"det.jsonl" = "5e375a40e8c8a6012f4d460462b69348ab9ad7635eb6fbfb3d737912f7d88f82"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "4ba3ab68eb62be3b1999c7185a157707a45f6b994eedc0bd6ee6682008971425"
+"scenario.txt" = "bbd701d21e9d974315bb991ca9867dc8fed85787b2ce4638240fa0828c918c4b"
+"server.log" = "e44486ba1dd5e394e0293c2595878c133c2fa62969755714bbafe4ab1341d5d7"
+"tap.jsonl" = "82205fe85f539024559f499469d93e4fdf5b7d37d695f62d478ffabac119cd22"
+"world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 2361
+min_det_prefix = 0
+absent = []
+causes = ["det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/mod.rs:###)"]
