@@ -502,8 +502,13 @@ for c in lint pins test; do
   echo "rc=$?" >>"$p.pp"
   check "prepush: a porttags $c failure exits 1 before any lock request" 0 bash -c "grep -qx 'porttags $c FAIL' '$p.pp' && grep -qx rc=1 '$p.pp' && [ ! -e '$p.lk' ]"
 done
+rm -f "$p/out/.prepush.log"
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
 check "prepush: lint, pins and porttags' tests pass first, then PASS after the cargo stage" 0 bash -c "grep -q '^porttags lint + pins + tests ok' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
+check "prepush: out/.prepush.log gets <time> <worktree> <stage> <rc> <secs> per stage, in order" 0 \
+  test "$(awk '{ print $3 "=" $4 }' "$p/out/.prepush.log" | tr '\n' ' ')" = "trailers=0 ab-trailer=0 unseen=0 porttags-build=0 lint=0 pins=0 porttags-test=0 cargo=0 "
+(cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry >/dev/null 2>&1)
+check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 8
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
   grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
 # fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
@@ -520,6 +525,12 @@ check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clipp
 fg '-p rsf-farm -p rsf-server ' 1
 check "fixgate --cargo: clippy level 1 (prepush) skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
 check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0 grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
+check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy ' && test \$(grep -c '^clippy ' '$p.fg') = 1"
+fg '-p rsf-farm ' 2
+check "fixgate --cargo: clippy level 2 (wave) keeps it after the tests" 0 bash -c "head -n 1 '$p.fg' | grep -q '^build ' && tail -n 1 '$p.fg' | grep -q '^clippy '"
+rm -f "$p.fgl"; (cd "$p" && PREPUSH_LOG=$p.fgl PREPUSH_REQ=$(($(date +%s) - 5)) FG_REC=$p.fg PKGS='-p rsf-farm ' CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg 1 >/dev/null 2>&1)
+check "fixgate --cargo: PREPUSH_LOG gets lock-wait, then each stage, clippy first" 0 \
+  bash -c "awk '{ print \$3 }' '$p.fgl' | head -n 3 | tr '\n' ' ' | grep -qx 'lock-wait clippy build ' && awk '\$3 == \"lock-wait\" { exit !(\$5 >= 5) }' '$p.fgl'"
 fg ''
 check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
 check "fixgate: its own (wave) run defaults to clippy level 2" 0 grep -qx 'regress=1 clippy=2' "$p/tools/fixgate.sh"
