@@ -45,8 +45,8 @@ fn ret_only_difference_gives_way_to_the_callee_that_caused_it() {
     let v = side(vec![(1.0, vec![c(0, "P.Pickup", 0, 7, json!({"ret": 1})), c(1, "P.Ideal", 1, 7, json!({"ret": "wear"}))])]);
     let o = side(vec![(1.0, vec![c(10, "P.Pickup", 0, 7, json!({"ret": 2})), c(11, "P.Ideal", 1, 7, json!({"ret": "belt"}))])]);
     let r = align(frames(v, o, &fns(&["P.Pickup", "P.Ideal"])), &ident, 0.6);
-    let first = r.frames[0].first(&Skip::default()).unwrap();
-    assert_eq!(first, Kind::Unequal { v: 1, o: 1, fields: vec!["ret".into()] });
+    let first = r.frames[0].first(&Skip::default());
+    assert_eq!(first, Some(Kind::Unequal { v: 1, o: 1, fields: vec!["ret".into()] }));
 }
 
 #[test]

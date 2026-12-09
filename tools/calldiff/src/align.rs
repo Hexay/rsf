@@ -140,13 +140,13 @@ fn pair(tt: u32, v: Frame, o: Frame, ids: Ids, blind: &Blind) -> Paired {
         for j in (0..o.calls.len()).rev().filter(|j| !used[*j]) {
             queues.entry(k(&o.calls, j, o.calls[j].ent)).or_default().push(j);
         }
-        for i in 0..v.calls.len() {
-            if matched[i].is_some() {
+        for (i, m) in matched.iter_mut().enumerate() {
+            if m.is_some() {
                 continue;
             }
             let ent = v.calls[i].ent.and_then(ids).or(v.calls[i].ent);
             if let Some(j) = queues.get_mut(&k(&v.calls, i, ent)).and_then(Vec::pop) {
-                matched[i] = Some(j);
+                *m = Some(j);
                 used[j] = true;
             }
         }
