@@ -345,6 +345,8 @@ check "tools: ab-amiss-test.sh parses" 0 bash -n "$wt/tools/ab-amiss-test.sh"
 . "$wt/tools/ab-amiss-test.sh"
 check "tools: ab-sumdiff-test.sh parses" 0 bash -n "$wt/tools/ab-sumdiff-test.sh"
 . "$wt/tools/ab-sumdiff-test.sh"
+check "tools: ab-timeout-test.sh parses" 0 bash -n "$wt/tools/ab-timeout-test.sh"
+. "$wt/tools/ab-timeout-test.sh"
 check "ab-covsel: binaries not from an ancestor pair select nothing" 0 bash -c "cd '$d' && tools/ab-covsel.sh '$d/cs.txt' '$d/repA' '$d/repB' s x 2>/dev/null && test ! -s '$d/cs.txt'"
 # remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
 # (the stub fetches a summary line unless RG_EMPTY: rf-wallrt's remote runs came back rc 1 with none)

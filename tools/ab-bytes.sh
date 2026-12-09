@@ -103,6 +103,17 @@ store() {
   ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
   ls "$dir"/*.cov.gz 2>/dev/null | grep -vF -f <(awk '$1 == "coverage.json" { print $2 }' "$dir"/*.sums) | xargs -r tools/rm-out.sh
 }
+# timeouts: `<entry> <s>` per entry with ≥5 `[Ns]` in the last 30 waves' regress logs: max(120, 5 × p95); others keep
+# regress's 600 s. 20 local timeouts held 600 s slots on 2026-12-08 (research/speed/gate-sinks.md)
+timeouts() {
+  ls -d out/merge-wave/*/ 2>/dev/null | sort | tail -n 30 | while read -r w; do
+    [ -f "$w/regress.txt" ] && awk '$1 ~ /^(PASS|FAIL|WARN)$/ { for (i = 3; i <= NF; i++) if ($i ~ /^\[[0-9.]+s\]$/) print $2, substr($i, 2, length($i) - 3) }' "$w/regress.txt"
+  done | LC_ALL=C sort -k1,1 -k2,2g | awk '
+    function out() { if (n >= 5) { i = int(0.95 * n + 0.999999); t = int(5 * v[i] + 0.999999); print e, (t > 120 ? t : 120) } }
+    $1 != e { if (e != "") out(); e = $1; n = 0 }
+    { v[++n] = $2 }
+    END { if (e != "") out() }'
+}
 # keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then); AB_KEYS=<dir>
 # holds the requester's, as <dir>/<array> (tools/remote-gate.sh: a remote run caches under the requester's inputs)
 keys() {
@@ -423,6 +434,9 @@ if [ -n "${AB_JUDGE:-}" ]; then
 else
   if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
   rev_a=$(src_rev "$a") rev_b=$(src_rev "$b")
+  # per-entry limits (tools/replay/src/regress/run.rs RSF_REGRESS_TIMEOUTS; older binaries ignore it)
+  timeouts >"$log/timeouts.txt" && export RSF_REGRESS_TIMEOUTS=$log/timeouts.txt
+  echo "limits: $(grep -cxFf <(printf '%s\n' "$@") <(cut -d' ' -f1 "$log/timeouts.txt")) of $# entries from wave history (max(120 s, 5 × p95)); the rest the global timeout"
   # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
   declare -A skip=()
   hit=() miss=() todo_b=()
