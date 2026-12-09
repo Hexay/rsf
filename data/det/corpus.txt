@@ -1,6 +1,7 @@
 # Det scenarios (docs/net/replay/DET.md): <name> <area> <bot script | -> <frames>
 # The script is data/repro/<script>.txt run by one bot after a teleport to the bigmap rally; `-` = the
-# console scenario only (data/det/<name>.scenario.txt). Every entry also runs data/det/base.scenario.txt.
+# console scenario only (data/det/<name>.scenario.txt). A bot entry runs its data/det/<name>.scenario.txt
+# when there is one, else data/det/base.scenario.txt.
 gather-nodes      gather   gather          1000
 gather-quarry     gather   quarry          1100
 gather-drops      gather   drops           1400
@@ -32,3 +33,5 @@ io-small          io       io-small        1500
 io-conveyor       io       io-conveyor     4100
 io-tesla          io       io-tesla        800
 io-turret         io       turret-power    1100
+turret-aim        turrets  turret-aim      1900
+critters          ai       critters        2400

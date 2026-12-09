@@ -18,7 +18,9 @@ while read -r name area script frames; do
     bot=$D/scripts/$name.txt
     printf 'teleport -256 440\nwait 2000\n' >$bot
     cat data/repro/$script.txt >>$bot
-    SCENARIO=data/det/base.scenario.txt BOTS=$bot OUT=$D/$name FRAMES=$frames tools/det-record.sh
+    scen=data/det/$name.scenario.txt
+    [ -f "$scen" ] || scen=data/det/base.scenario.txt
+    SCENARIO=$scen BOTS=$bot OUT=$D/$name FRAMES=$frames tools/det-record.sh
   fi
   rc=$?
   echo "$name ($area): rc=$rc"

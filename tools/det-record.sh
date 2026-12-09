@@ -31,7 +31,10 @@ if [ -n "${PROBES:-}" ]; then
   [ "$free" -ge $((150 + RSF_PROBE_MAX_MB / 1024)) ] || die "$free GB free < 150 + the probe cap; clear old probe runs (tools/rm-out.sh)"
 fi
 mkdir -p "$OUT" || exit 1
-OUT=$OUT sh tools/determinism-run.sh &
+# one run per install: the vanilla lock has 2 slots; a second run here would hijack the first's tap and port
+exec 8>"$SERVER_DIR/.det-record.lock"
+flock -n 8 || die "$SERVER_DIR is in use by another det-record"
+OUT=$OUT sh tools/determinism-run.sh 8>&- &
 run=$!
 pids=()
 if [ ${#bots[@]} -gt 0 ]; then
@@ -39,6 +42,7 @@ if [ ${#bots[@]} -gt 0 ]; then
   map=$(realpath "${SAVE%.sav}.map")
   live=$SERVER_DIR/HarmonyMods/rsf-tap/det.jsonl
   until grep -qs '"start"' "$live" || ! kill -0 $run 2>/dev/null; do sleep 1; done
+  kill -0 $run 2>/dev/null || { wait $run; die "vanilla ended before its start frame ($OUT.log)"; }
   mkdir -p "$OUT/bots"
   for k in "${!bots[@]}"; do
     "$client" bot --server 127.0.0.1:${PORT:-29280} --auth loopback --bots 1 --id-base $((1000 * k)) --duration 100000 \
