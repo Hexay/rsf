@@ -28,6 +28,6 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 23
+max_state_diffs = 21
 absent = ["ConsoleCommand extra rpc client_setjustattacked @ -: -"]
 causes = []

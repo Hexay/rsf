@@ -58,6 +58,8 @@ impl SaveInfo {
 /// (`persist::disk` brackets the parts; a part with disk-only fields branches on `for_disk`).
 pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     let net = world.get::<Networkable>(e)?;
+    // the `Save` parts' vanilla `this` (`#[hit(host = true)]`)
+    let _host = crate::probe::host_scope(Some(net.id.0));
     let mut msg = world
         .get::<Restored>(e)
         .map(|r| r.0.clone())
@@ -102,6 +104,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::loot::hackable::save(world, e, info, &mut msg);
     crate::npc::save(world, e, time, &mut msg);
     crate::npc::networking::save(world, e, info, &mut msg);
+    crate::animal::critter_save(world, e, &mut msg);
     crate::livestock::record::save(info, &mut msg);
     crate::events::heli::save(world, e, &mut msg);
     crate::item_physics::gib::save(world, e, &mut msg);
@@ -180,7 +183,7 @@ fn engine_time(world: &World, time: f32, real: f32) -> f32 {
 pub struct PinnedEngineTime(pub f32);
 
 /// port: BaseNetworkable.Save
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntity) {
     msg.base_networkable = Some(Box::new(BaseNetworkable {
         uid: NetworkableId(net.id.0),
@@ -192,7 +195,7 @@ fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntit
 
 /// port: BaseEntity.Save — the pose over what the entity carries; `time` (and `scale`, cleared
 /// by `persist::disk::begin`) are network-only; `scale` = `localScale` when `networkEntityScale`.
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 fn save_base_entity(tf: &Transform, scale: Option<rsf_physics::Vec3>, info: SaveInfo, time: f32, msg: &mut ProtoEntity) {
     let b = msg
         .base_entity

@@ -108,6 +108,10 @@ working tree plus untracked files without `--head`) to entries:
   fn → its `traced` literals; one in a fn without any, or outside fns → every device file's;
   `mod.rs`/`virt.rs` (kind map, dispatch) → ALL. An entry whose coverage predates the io tags is
   picked ("no rsf-io coverage");
+- `crates/rsf-unity/src/` (`porttags/src/unity.rs`): each `/// port:` fn carries `#[cover]` (rsf-port),
+  recorded through `rsf_vectors::cover` (`coverage.json` `unity_cover`). A line in a `#[cover]` fn
+  (doc lines and attributes too) → its tag; any other code line → ALL. An entry whose coverage
+  predates `unity_cover` is picked ("no rsf-unity coverage");
 - other crates' `src/main.rs`, `src/bin/`, `examples/`, `benches/` (not linked into the replay) and
   `select::UNREACHED` (linked, never run by a replay: rsf-client's bot driver) → nothing;
 - tools/replay judge code (regress parent's run/mod/cache/slot/lease/verdict files, not spawn.rs, which builds
