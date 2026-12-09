@@ -2,7 +2,8 @@
 //! booted, filling every saved entity's `_SaveCache`; a disk save (`WarmUpEntityCaches`,
 //! `WriteEntities`) rebuilds only the caches an `InvalidateNetworkCache` cleared since. An entity
 //! never cleared saves as it was at boot: its clock fields read the boot's `cachedTime` (a loaded
-//! loot countdown keeps its saved remainder). Off lockstep, windows pin those fields instead.
+//! loot countdown keeps its saved remainder). Det runs only: a recorded window (lockstep too) pins
+//! those fields from vanilla's saves instead.
 
 use std::cell::RefCell;
 use std::collections::HashSet;
@@ -30,6 +31,9 @@ thread_local! {
 /// port: SaveRestore.GetSaveCache (Bootstrap) — every save-list entity's cache, built now.
 #[crate::probe::hit]
 pub fn build(world: &World) {
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.pins_world() || p.live_save) {
+        return;
+    }
     let clock = world.resource::<SimTime>();
     let info = SaveInfo::disk(clock.seconds(), clock.frame);
     let kept = world.get_resource::<SaveList>().map_or_else(HashSet::new, |list| {
