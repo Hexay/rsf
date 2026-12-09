@@ -82,6 +82,8 @@ pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, bridg
     let (ents, given): (Vec<_>, Vec<_>) = s.v.into_iter().partition(|(_, v)| matches!(v, V::Ent(_)));
     let ents = if p.0.trace {
         head.insert("pt".into(), at.pt.into());
+        head.insert("f".into(), at.frame.into());
+        head.insert("vt".into(), at.vt.map(f32::to_bits).into());
         ents.into_iter().filter_map(|(n, v)| if let V::Ent(e) = v { Some((n.to_owned(), e)) } else { None }).collect()
     } else {
         Vec::new()

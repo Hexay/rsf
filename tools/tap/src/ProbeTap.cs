@@ -33,6 +33,7 @@ namespace Rsf.Tap
             /// `when.args` keys → (root, members) as `Watch`.
             public Dictionary<string, (int Root, string[] Members)> WhenPaths;
             public int Stack;
+            public bool Frame;
             /// Calls in flight of this fn, when some spec is `within` it; the parent's, for that spec.
             public Flight Own, Within;
             public string SpecFn, WithinFn;
@@ -111,6 +112,7 @@ namespace Rsf.Tap
                 When = spec.When,
                 WhenPaths = spec.When?.Args.ToDictionary(a => a.Key, a => Rooted(a.Key)),
                 Stack = spec.Stack,
+                Frame = spec.Frame,
                 SpecFn = spec.Fn,
                 WithinFn = spec.Within,
             };
@@ -156,7 +158,11 @@ namespace Rsf.Tap
             var sb = new StringBuilder(192);
             sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
             ProbeValue.Str(sb, b.Fn);
-            sb.Append(",\"depth\":").Append(_depth++).Append(",\"ent\":");
+            sb.Append(",\"depth\":").Append(_depth++);
+            if (b.Frame)
+                sb.Append(",\"f\":").Append(UnityEngine.Time.frameCount.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"tt\":").Append(((uint)BitConverter.SingleToInt32Bits(UnityEngine.Time.time)).ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"ent\":");
             var owner = ProbeTargets.OwnerOf(__instance);
             if (owner == null && b.Vector != null && __instance is UnityEngine.Component comp) owner = ProbeLocate.Host(comp);
             ProbeValue.Append(sb, owner);

@@ -17,6 +17,7 @@ max = 24                          # vanilla: records per arm (§ Caps, passive c
 when = { ent = [24855], frames = "160-170", args = { amount = 5 } }   # § When
 stack = 4                         # record the caller chain (§ Stacks below)
 callees = 1                       # / callers = N: arm the chain too (§ Call chains)
+frame = true                      # vanilla: stamp `f` (frameCount) and `tt` (Time.time bits); ours: a `+rsf.trace` of this file stamps `f`, `vt` (docs/net/replay/CALLDIFF.md)
 ```
 
 ## Stacks
