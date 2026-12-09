@@ -120,7 +120,7 @@ Walks the first-parent chain good..bad, groups commits that leave the binary's i
 `tools/replay`, `tools/capdiff`, `Cargo.*`) alone into one step, and bisects the steps with the
 archived binaries `out/bin/<sha>/replay` (`merge-wave --push` archives each pushed
 master binary through tools/bin-archive.sh, then its physx build as `out/bin/<sha>/replay-physx` through
-tools/bin-archive-physx.sh, which only warns on failure; tools/bin-prune.sh keeps the newest 15 plus every one still
+tools/bin-archive-physx.sh, detached (it queues for a build slot; log `<wave>/physx-archive.txt`); tools/bin-prune.sh keeps the newest 15 plus every one still
 referenced: the last 48 wave heads, any a live process names, any a queued A/B hardlinked). Only when no archived binary is left in the
 range does it build the middle step (build lock, worktree `../rf-bisect`) and archive it. One
 replay at a time, so no gate lock. Every binary is judged by this checkout's `data/regress/<entry>.toml` (outcomes cached per binary); an
