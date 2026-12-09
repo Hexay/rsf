@@ -25,10 +25,15 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
     found.sort_by_key(|f| f.frame);
     let state = crate::statediff::strict(&store.join("det-end.sav"), &out.join(OURS_END), &store.join(WORLD), &pool)?;
     text += &state.text(20);
+    let boot: Value = std::fs::read_to_string(out.join(super::boot::REPORT)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    let boot_sim: u64 = boot["sim"].as_object().map_or(0, |m| m.values().filter_map(Value::as_u64).sum());
+    if boot_sim > 0 {
+        text = format!("BOOT: {boot_sim} boot draws unpinned (gen sim): {}\n{text}", boot["sim"]);
+    }
     let first = found.first();
     // a boot divergence (frame -1) leaves no exact frame
     let prefix = first.map_or(i64::from(spec.frames) + 1, |f| f.frame.max(0));
-    let exact = first.is_none() && state.totals.differences == 0;
+    let exact = first.is_none() && state.totals.differences == 0 && boot_sim == 0;
     let mut head = format!("det: {}, prefix {prefix} of {} frames\n", if exact { "EXACT" } else { "parts" }, spec.frames + 1);
     for f in &found {
         head += &format!("  first {} at frame {}: {}\n", f.stream, f.frame, f.what);
@@ -41,6 +46,8 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
             "frames": spec.frames + 1,
             "prefix": prefix,
             "exact": exact,
+            "boot_sim": boot_sim,
+            "boot_sim_sites": boot["sim"],
             "first": first.map(|f| json!({ "stream": f.stream, "frame": f.frame, "what": f.what, "context": f.context })),
             "streams": found.iter().map(|f| json!({ "stream": f.stream, "frame": f.frame, "what": f.what })).collect::<Vec<_>>(),
             "state_groups": state.groups.iter().take(20).map(|g| json!([g.prefab, g.path, g.count])).collect::<Vec<_>>(),

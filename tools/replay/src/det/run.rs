@@ -7,7 +7,7 @@ use rsf_server::ServerConfig;
 use rsf_server::determinism::{input, lockstep_defaults, start};
 use rsf_server::sim::SimTime;
 
-use super::{OURS_END, Spec, WORLD, judge, sends};
+use super::{OURS_END, Spec, WORLD, boot, judge, sends};
 use crate::regress::{flag, parse_flags};
 
 pub fn run(args: &[String]) -> Result<(), String> {
@@ -22,7 +22,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
         return Err("--frames N required".into());
     }
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
-    let cfg = config(store, &out, &spec, need("map")?, flag(&flags, "colliders"), flag(&flags, "server").unwrap_or(""))?;
+    let pins = boot::pins(store, &out)?;
+    let server = format!("+rsf.pins {} {}", pins.display(), flag(&flags, "server").unwrap_or(""));
+    let cfg = config(store, &out, &spec, need("map")?, flag(&flags, "colliders"), &server)?;
     drive(cfg, &spec, &out)?;
     judge::write(store, &out, &spec)
 }
@@ -51,6 +53,10 @@ fn config(store: &Path, out: &Path, spec: &Spec, map: &str, colliders: Option<&s
             a.extend([k.to_owned(), p(&store.join(f))]);
         }
     }
+    if store.join(super::PROBES).is_file() {
+        // the capture path only anchors trace.jsonl in the run dir (probe::out_path); lockstep captures nothing
+        a.extend(["+rsf.trace".to_owned(), p(&store.join(super::PROBES)), "+rsf.capture".to_owned(), p(&out.join("capture.jsonl"))]);
+    }
     if let Some(c) = colliders {
         a.extend(["+rsf.colliders".to_owned(), c.to_owned()]);
     }
@@ -67,6 +73,10 @@ fn drive(mut cfg: ServerConfig, spec: &Spec, out: &Path) -> Result<(), String> {
     let w = ls.sim.world_mut();
     w.insert_resource(lockstep);
     start::install(w, spec.dt, &determ);
+    rsf_server::rand::log::flush(w);
+    let randlog = out.join("randlog.jsonl");
+    let boot = boot::report(&randlog, boot::count_lines(&randlog))?;
+    std::fs::write(out.join(boot::REPORT), boot.to_string()).map_err(|e| e.to_string())?;
     let mut sends = sends::Writer::create(&out.join(sends::OURS))?;
     for f in 0..=i64::from(spec.frames) {
         let w = ls.sim.world_mut();

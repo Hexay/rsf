@@ -10,6 +10,7 @@
 //! and sends (bytes, frame and order: `sends.rs`) match on every frame and the end saves have 0
 //! differences (no allow-list); its exact prefix is the frames before the first divergence.
 
+mod boot;
 mod judge;
 pub mod known;
 mod run;
@@ -24,8 +25,10 @@ pub const WORLD: &str = "world.sav";
 /// Ours' end save beside randlog.jsonl and det-spawns.jsonl in the run dir.
 pub const OURS_END: &str = crate::statediff::OURS_END;
 /// The det run's files a det entry stores: required, then optional.
-pub const REQUIRED: [&str; 6] = ["det-rand.jsonl", "det.jsonl", "det-end.sav", "det-spawns.jsonl", "det-invokes.txt", "tap.jsonl"];
-pub const OPTIONAL: [&str; 5] = ["scenario.txt", "det-input.bin", "det-ids.jsonl", "probe.jsonl", "server.log"];
+pub const REQUIRED: [&str; 7] = ["det-rand.jsonl", "det.jsonl", "det-end.sav", "det-spawns.jsonl", "det-invokes.txt", "tap.jsonl", "rand.jsonl"];
+pub const OPTIONAL: [&str; 6] = ["scenario.txt", "det-input.bin", "det-ids.jsonl", PROBES, "probe.jsonl", "server.log"];
+/// The run's probe file (tools/det-record.sh PROBES): ours traces the same fns (`replay calldiff`).
+pub const PROBES: &str = "probes.toml";
 /// Written by tools/det-record.sh: the run's [`Spec`], end-save mode and bot owner ids.
 pub const META: &str = "det-meta.json";
 

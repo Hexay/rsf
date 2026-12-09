@@ -29,6 +29,9 @@ pub struct Outcome {
     pub det_prefix: Option<u64>,
     #[serde(default)]
     pub det_frames: Option<u64>,
+    /// Ours' boot draws no pin covered (`gen: sim`): det-summary fails on any (`crate::det` boot.rs).
+    #[serde(default)]
+    pub det_boot_sim: Option<u64>,
 }
 
 /// `<kind> @ <target>: <reason>` (digits already masked by `causes.rs`).
@@ -56,6 +59,7 @@ pub fn from_report(r: &Value) -> Outcome {
         sendcounts: crate::sendcounts::Measured::default(),
         det_prefix: r["det"]["prefix"].as_u64(),
         det_frames: r["det"]["frames"].as_u64(),
+        det_boot_sim: r["det"]["boot_sim"].as_u64(),
     }
 }
 

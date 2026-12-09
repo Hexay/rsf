@@ -83,6 +83,7 @@ pub fn summary(args: &[String]) -> Result<u8, String> {
     let (mut total, mut exact, mut missing) = (0, 0, Vec::new());
     let (mut prefix_sum, mut frames_sum) = (0u64, 0u64);
     let mut by_owner: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut boot_sim = Vec::new();
     for name in &names {
         let e = entry::load(name)?;
         if e.replay.det.is_none() {
@@ -93,6 +94,9 @@ pub fn summary(args: &[String]) -> Result<u8, String> {
             missing.push(name.clone());
             continue;
         };
+        if let Some(k) = o.det_boot_sim.filter(|&k| k > 0) {
+            boot_sim.push(format!("{name} ({k})"));
+        }
         let (p, n) = (o.det_prefix.unwrap_or(0), o.det_frames.unwrap_or(0));
         prefix_sum += p;
         frames_sum += n;
@@ -115,6 +119,11 @@ pub fn summary(args: &[String]) -> Result<u8, String> {
     println!("det: {exact} of {total} scenarios exact; exact prefix {prefix_sum}/{frames_sum} frames ({pct:.1}%)");
     if !by_owner.is_empty() {
         println!("first divergences by owner: {}", by_owner.iter().map(|(o, n)| format!("{o} {n}")).collect::<Vec<_>>().join(", "));
+    }
+    if !boot_sim.is_empty() {
+        // boot draws are pinned from vanilla's own run (DET.md § Boot): a sim one is a pin that didn't take
+        eprintln!("det-summary: FAIL: boot draws fell to gen sim (unpinned) in {}; see report.txt BOOT", boot_sim.join(", "));
+        return Ok(1);
     }
     Ok(0)
 }

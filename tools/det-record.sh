@@ -24,6 +24,12 @@ if [ ${#bots[@]} -gt 0 ]; then
   # bots need live pacing; the recording replays bit-identically at full speed (research/det-handover.md)
   export LOOPBACK_AUTH=1 OWNERS=$(IFS=,; echo "${owners[*]}") RSF_DET_INPUT=record FPS=32
 fi
+if [ -n "${PROBES:-}" ]; then
+  # the disk is shared with every build: a probe run may take its cap (RSF_PROBE_MAX_MB) and still leave 150 GB
+  export RSF_PROBE_MAX_MB=${RSF_PROBE_MAX_MB:-1024}
+  free=$(df -BG --output=avail out | tail -n 1 | tr -dc 0-9)
+  [ "$free" -ge $((150 + RSF_PROBE_MAX_MB / 1024)) ] || die "$free GB free < 150 + the probe cap; clear old probe runs (tools/rm-out.sh)"
+fi
 mkdir -p "$OUT" || exit 1
 OUT=$OUT sh tools/determinism-run.sh &
 run=$!
@@ -46,6 +52,7 @@ rc=$?
 for p in "${pids[@]}"; do kill $p 2>/dev/null; wait $p 2>/dev/null; done
 # after the run: tap-run recreates OUT
 cp "$SCENARIO" "$OUT/scenario.txt"
+[ -n "${PROBES:-}" ] && cp "$PROBES" "$OUT/probes.toml"
 printf '{"frames":%d,"seed":%d,"dt":%s,"endsave":"boundary","owners":[%s]}\n' "$FRAMES" "$DET_SEED" "$DT" \
   "$(IFS=,; echo "${owners[*]:-}")" >"$OUT/det-meta.json"
 [ -s "$OUT/det-end.sav" ] || { echo "det-record: no det-end.sav (rc=$rc)"; exit 1; }
