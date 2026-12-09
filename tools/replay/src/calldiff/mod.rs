@@ -1,7 +1,7 @@
 //! `replay calldiff`: the first call where ours and vanilla part, frame by frame (tools/calldiff).
 //!
 //! ```text
-//! replay calldiff gen --fns <glob,…> --out F [--stack N]       # the probes file for both sides (arm.rs)
+//! replay calldiff gen --fns <glob,…> --out F [--reads] [--stack N]  # the probes file for both sides (arm.rs)
 //! replay calldiff <vanilla probe.jsonl | dir> <ours trace.jsonl | dir> [calldiff flags]
 //! replay calldiff <regress entry> [calldiff flags]  # out/regress/<e>/probe.jsonl vs this checkout's newest run
 //! replay calldiff <repro run dir r<n>> [calldiff flags]  # its probe.jsonl vs replay/trace.jsonl
@@ -51,7 +51,7 @@ fn inputs(pos: &[String]) -> Result<(PathBuf, PathBuf), String> {
 }
 
 fn run(args: &[String]) -> Result<bool, String> {
-    let (pos, flags) = parse_flags(args, &["all"])?;
+    let (pos, flags) = parse_flags(args, &["all", "reads"])?;
     if pos.first().map(String::as_str) == Some("gen") {
         return arm::main(&flags).map(|()| true);
     }

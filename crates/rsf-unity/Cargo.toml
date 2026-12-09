@@ -13,6 +13,8 @@ doctest = false
 # crate. rsf-farm can't use it: rsf-physics → rsf-assets → rsf-farm.
 [dependencies]
 rsf-physics = { path = "../rsf-physics" }
+rsf-port = { path = "../rsf-port" }
+rsf-vectors = { path = "../rsf-vectors" }
 
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }

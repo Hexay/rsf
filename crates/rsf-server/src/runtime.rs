@@ -103,6 +103,7 @@ impl RunningServer {
         let boot = move || {
             let mut sim = Sim::new(cfg, map, auth, content);
             install_world_data(&mut sim, combat);
+            sim.world_mut().resource_mut::<crate::persist::Persist>().host_date = true;
             if let Some(state) = rcon_state {
                 sim.world_mut().insert_resource(state);
             }

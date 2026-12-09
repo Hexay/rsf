@@ -5,7 +5,7 @@ use std::time::Duration;
 use bevy_ecs::prelude::*;
 use rsf_server::entity::player_cleanup::{BotIds, reserve_bot_ids};
 use rsf_server::entity::player_flags::{has_flags, pf};
-use rsf_server::entity::player_inv_find::is_birthday;
+use rsf_server::entity::player_inv_find::{is_birthday, month_day};
 use rsf_server::entity::player_misc::sanitize_player_name_string;
 use rsf_server::entity::player_move::{get_offset, is_swimming_factor, is_swimming_upright};
 use rsf_server::sim::SimTime;
@@ -51,13 +51,31 @@ fn reserve_bot_ids_frees_the_gaps() {
     assert_eq!(ids.bot_id_counter, 6);
 }
 
-#[test]
-fn birthday_is_7_to_16_december_cached_a_minute() {
+fn birthday_world() -> World {
     let mut world = World::new();
     world.insert_resource(SimTime::default());
-    assert!(is_birthday(&mut world, (12, 7)));
+    world.insert_resource(rsf_server::persist::Persist::default());
+    world
+}
+
+#[test]
+fn birthday_is_7_to_16_december_cached_a_minute() {
+    let mut world = birthday_world();
+    assert!(is_birthday(&mut world, Some((12, 7))));
     // cached: a later date within the minute keeps the answer
-    assert!(is_birthday(&mut world, (1, 1)));
+    assert!(is_birthday(&mut world, Some((1, 1))));
     world.resource_mut::<SimTime>().now = Duration::from_secs(61);
-    assert!(!is_birthday(&mut world, (12, 17)));
+    assert!(!is_birthday(&mut world, Some((12, 17))));
+}
+
+#[test]
+fn birthday_runs_7_to_16_december_on_vanillas_date() {
+    // 2026-12-<d> 00:00:00 UTC, or its 23:59:59
+    let at = |d: u32, end: bool| 1_796_083_200 + (d - 1) * 86_400 + if end { 86_399 } else { 0 };
+    assert_eq!(month_day(at(1, false)), (12, 1));
+    assert_eq!(month_day(1_793_404_800), (10, 31));
+    for (t, want) in [(at(6, true), false), (at(7, false), true), (at(16, true), true), (at(17, false), false), (1_793_404_800, false)] {
+        assert_eq!(is_birthday(&mut birthday_world(), Some(month_day(t))), want, "{t} = {:?}", month_day(t));
+    }
+    assert!(!is_birthday(&mut birthday_world(), None), "an unrecorded date is no birthday");
 }

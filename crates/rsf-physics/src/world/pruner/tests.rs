@@ -104,6 +104,13 @@ fn an_entity_collider_takes_the_captures_leaf_else_a_new_proxy() {
     let mut by_key: Vec<i32> = preorder.iter().rev().copied().collect();
     by_key.sort_by_key(|&i| t.overlap_key(i));
     assert_eq!(by_key, preorder);
+    let mut walked = Vec::new();
+    let all = crate::math::Aabb::new(crate::math::v3(-50.0, -50.0, -50.0), crate::math::v3(50.0, 50.0, 50.0));
+    t.walk_overlap(&all, |l| {
+        walked.push(l);
+        false
+    });
+    assert_eq!(walked, preorder.iter().map(|&i| t.leaves[i as usize]).collect::<Vec<_>>());
     t.remove_entity(1);
     t.move_entity(p, &ball(20.0), &ball(20.0).geom.aabb());
     seen.clear();
