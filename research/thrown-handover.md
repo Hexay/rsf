@@ -103,31 +103,12 @@
 - LiveSpawn logs `off` (randomOffset bits) per wp line. RSF_DIAG_BUOY_OFFSETS is a local diagnostic only.
 
 ## Earlier notes (fix-flare)
-- Flare 3.2 m: not the roll (ours rests within 0.11 m of vanilla's pre-push pose). At t+11.1 s a console
-  `entity.spawn SubmarineDuo.entity` (300.98, 2.46, 319.18) lands on it; vanilla's dynamic sub flings it 3 m +z.
-- Ported (main approved): physx/boat.rs admits dry root BaseSubmarine (centreOfMassTransform CoM); a held
-  boat/sub's track pins are reference only (`boat::reference`, physx-boat lines). Kinematic-target and
-  step-ahead variants were reverted (placement guesses).
-- Open: our sub depenetrates violently from step 1 (vanilla: 2 mm first step); flare now 4.36 m (-x).
-  Grid 0.036 s off vanilla's: merge fix-car-sim18 (e789c77ab) when it lands, re-measure.
-- Both cases are a console-spawned vehicle overlapping bodies: sub 34498 into pool 34493 meshes (L8/L21,
-  sep -1.0) + mortar 34491 + terrain; RHIB 32266 into PT boat 32215 (sep -1.09) + recycler, biofuel
-  generator, smart alarm, woodbox. PT boat step 1 matches vanilla to 3 cm, then ours 0.45 m/step vs 0.24.
-- Contact trace: `RSF_PX_CONTACTS=1 RSF_PX_TRACE_UIDS=a,b` (physx/contact_trace.rs; positive actor ids
-  of other dynamics print as "map/terrain"). Oracle cases out/thrown/oracle/{subpool,rhibpt}.cases
-  (DropPile props: `+ -1 entity:` without a Rigidbody); summary `python3 out/thrown/ctsum.py ANSWERS N`.
-- Parked (main: no chasing): gather8's session sub moves 0 then 2 mm on its first sends; no fresh vanilla
-  boot (isolated or live) reproduces it.
-- Live oracle (tools/truth/src/LiveSpawn.cs, `ORACLE=live tools/physics-oracle.sh SCRIPT ANSWERS`;
-  scripts out/thrown/oracle/live-{sub,rhib}.script): no sleep/kinematic at spawn; Buoyancy pushes the
-  "dry" sub (8.5 kN step 1, submerged 0.67); MotorRowboat.UpdateDrag sets angularDamping per step. It is
-  the step-by-step reference for the Buoyancy port (main approved), not the session.
-- Oracle result: isolated vanilla's step-1 contacts = ours (same seps), and isolated vanilla also jumps
-  (sub y +0.39). Vanilla's live session does not, so the session differs from Script-mode Simulate
-  (FixedUpdate scripts? spawn timing?). drop-spike can't build convex-mesh bodies yet, so ours vs
-  oracle in isolation is unmeasured.
-  Tools: `target/release/rsf-physics list --library … --prefix … --detail`; out/thrown/track.py TAP UID;
-  out/thrown/entpose.py TAP UID… (first snapshot pose); drop-spike: crates/rsf-physx/target/release.
+- physx/boat.rs admits dry root BaseSubmarine; held boat/sub track pins are reference only (`boat::reference`).
+- Cases: sub 34498 into pool 34493 (L8/L21 meshes) + mortar + terrain; RHIB 32266 into PT boat 32215
+  (sep -1.09). PT boat step 1 matches vanilla to 3 cm, then ours 0.45 m/step vs 0.24 (next after the sub).
+- Contact trace: `RSF_PX_CONTACTS=1 RSF_PX_TRACE_UIDS=a,b` (physx/contact_trace.rs); oracle cases
+  out/thrown/oracle/{subpool,rhibpt}.cases; live oracle LiveSpawn.cs (`ORACLE=live`, scripts live-{sub,rhib}).
+- Tools: `rsf-physics list --library … --prefix … --detail`; out/thrown/{track,entpose,ctsum}.py.
 
 ## Done (push 5, fix-waterball): waterball flight sends (liquid/throw.rs)
 - WaterBall is `syncPosition`: spawn starts its position tick (`start_synced`); `throw::fly` moves it each
