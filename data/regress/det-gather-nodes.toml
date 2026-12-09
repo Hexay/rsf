@@ -1,0 +1,40 @@
+note = "data/det/corpus.txt gather-nodes: one bot, data/repro/gather.txt at the rally"
+source = "out/det/scen/gather-nodes"
+area = "gather"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[replay.det]
+frames = 1000
+seed = 1
+dt = 0.03125
+
+[files]
+"det-end.sav" = "8d89e780081490f2653e9e3f611ab824d21a982d73e614d8c2a3d136394d5981"
+"det-ids.jsonl" = "d4947af07147190398002fca223257c6ed51996cb7e1cd8bdb0c7f193aa0d2fa"
+"det-input.bin" = "c7e167b046a3a93370f6bba4ec9eed7e828f9c2e6c79089bd5765c481656f60e"
+"det-invokes.txt" = "4e62a3e7d7acceef40dc75fc2d36d97b64675f5ed59e0344ad3ad0302e088eb4"
+"det-rand.jsonl" = "9df0910db13c6cbf884bda58b4bdeeba1bf264fe1733274c6587eda7dae8cb30"
+"det-spawns.jsonl" = "774facd5c4816b9cb5f25443b0a20584e620caedfddd25dbbc0294a0948fa188"
+"det.jsonl" = "2b735952e424c7a0e00d3c2a0aab70adb360e7cd5d176ae1b9e0333ac3e794bc"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
+"server.log" = "62ce93a5e4e43087aff3f5b83208aeda6ab206fd80d33470de5c5cc69b362955"
+"tap.jsonl" = "58d37d0b05636dd51ec7da15cf7fd90201c26b6be9fca2bb773f5258070e6512"
+"world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 2399
+min_det_prefix = 0
+absent = []
+causes = ["det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,##.#,-###.# (crates/rsf-server/src/entity/mod.rs:###)"]

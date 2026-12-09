@@ -1,0 +1,53 @@
+#!/bin/bash
+# One det scenario (docs/net/replay/DET.md): tools/determinism-run.sh with the corpus settings
+# (boundary end save, draw census, invoke list, spawn log), the console SCENARIO and optional bots
+# whose input InputLock records (det-input.bin), plus det-meta.json for `replay regress pin-det`.
+# usage (env, from the checkout root, backgrounded):
+#   OUT=out/det/scen/<name> SCENARIO=<steps.txt> [BOTS="<script> …"] [FRAMES=4800] [DET_SEED=1]
+#   [SAVE=out/det/world/proceduralmap.2000.2026.289.sav SEED=2026 SIZE=2000] [SERVER_DIR=…] [TAP_BIN=…]
+#   [PROBES=<probes.toml>] [CLIENT=target/sim/rsf-client] tools/locked.sh vanilla tools/det-record.sh
+# Bot k (0-based) is SteamID 76561190000000000 + 1000k, an owner on both sides.
+set -u
+die() { echo "det-record: $*" >&2; exit 2; }
+[ -n "${OUT:-}" ] && [ -n "${SCENARIO:-}" ] || die "OUT and SCENARIO required"
+[ -e "$OUT" ] && die "$OUT exists"
+export SAVE=${SAVE:-out/det/world/proceduralmap.2000.2026.289.sav} SEED=${SEED:-2026} SIZE=${SIZE:-2000}
+export FRAMES=${FRAMES:-4800} DET_SEED=${DET_SEED:-1} DT=${DT:-0.03125}
+export SERVER_DIR=${SERVER_DIR:-/srv/agents/work/rust-builds/26139947-det}
+export RSF_DET_ENDSAVE=boundary RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-$FRAMES RSF_DET_SPAWNS=$FRAMES
+export RSF_SCENARIO=$(realpath "$SCENARIO") || die "no scenario $SCENARIO"
+base=76561190000000000
+bots=(${BOTS:-})
+owners=()
+for k in "${!bots[@]}"; do owners+=($((base + 1000 * k))); done
+if [ ${#bots[@]} -gt 0 ]; then
+  # bots need live pacing; the recording replays bit-identically at full speed (research/det-handover.md)
+  export LOOPBACK_AUTH=1 OWNERS=$(IFS=,; echo "${owners[*]}") RSF_DET_INPUT=record FPS=32
+fi
+mkdir -p "$OUT" || exit 1
+OUT=$OUT sh tools/determinism-run.sh &
+run=$!
+pids=()
+if [ ${#bots[@]} -gt 0 ]; then
+  client=$(realpath "${CLIENT:-target/sim/rsf-client}") || die "no client"
+  map=$(realpath "${SAVE%.sav}.map")
+  live=$SERVER_DIR/HarmonyMods/rsf-tap/det.jsonl
+  until grep -qs '"start"' "$live" || ! kill -0 $run 2>/dev/null; do sleep 1; done
+  mkdir -p "$OUT/bots"
+  for k in "${!bots[@]}"; do
+    "$client" bot --server 127.0.0.1:${PORT:-29280} --auth loopback --bots 1 --id-base $((1000 * k)) --duration 100000 \
+      --map "$map" --script "${bots[$k]}" --out "$OUT/bots" >"$OUT/bots/bot$k.log" 2>&1 &
+    pids+=($!)
+    sleep 4
+  done
+fi
+wait $run
+rc=$?
+for p in "${pids[@]}"; do kill $p 2>/dev/null; wait $p 2>/dev/null; done
+# after the run: tap-run recreates OUT
+cp "$SCENARIO" "$OUT/scenario.txt"
+printf '{"frames":%d,"seed":%d,"dt":%s,"endsave":"boundary","owners":[%s]}\n' "$FRAMES" "$DET_SEED" "$DT" \
+  "$(IFS=,; echo "${owners[*]:-}")" >"$OUT/det-meta.json"
+[ -s "$OUT/det-end.sav" ] || { echo "det-record: no det-end.sav (rc=$rc)"; exit 1; }
+echo "det-record: $OUT rc=$rc"
+exit $rc

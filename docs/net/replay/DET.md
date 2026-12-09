@@ -1,0 +1,79 @@
+# Det scenarios
+
+The yardstick since 2026-12-08: vanilla runs in the tap's deterministic mode (docs/net/TAP.md §
+Deterministic mode), ours replays it in lockstep on vanilla's frames, with no pins and no timing
+inference. A scenario is **exact** when every frame matches and the end saves are equal. Its
+**exact prefix** is the number of frames before the first divergence.
+
+## Record
+
+`tools/det-record.sh` (env: `OUT SCENARIO [BOTS FRAMES DET_SEED SAVE …]`, under
+`tools/locked.sh vanilla`) runs `tools/determinism-run.sh` with the corpus settings. It records:
+
+- the boundary end save;
+- the draw census;
+- the invoke list;
+- the spawn log;
+- the console `SCENARIO`;
+- each bot's input (InputLock `record`; bots need live pacing, `FPS=32`; the recording replays
+  bit-identically at full speed);
+- `det-meta.json` (frames, seed, dt, owners).
+
+Bot k is SteamID `76561190000000000 + 1000k`, an owner on both sides.
+
+`tools/det-corpus.sh [name…]` records `data/det/corpus.txt` into `out/det/scen/<name>/`, skipping
+names it already recorded. A bot entry runs `data/repro/<script>.txt` after a teleport to the bigmap
+rally (-256, 440); `-` runs the entry's console scenario alone. The world is the bigmap (2000/2026,
+build 26139947), with its navmesh cache.
+
+Reproducibility check before trusting a recording setup: 3 runs plus `replay statediff` with an
+empty allow-list (research/det-handover.md § Step 1).
+
+## Pin and run
+
+`replay regress pin-det <det run dir> <name> --world <boot .sav> --map F [--area A] [--note T]`
+copies the run (`crate::det::REQUIRED`/`OPTIONAL`) and the boot save into `out/regress/<name>/`.
+It writes `data/regress/<name>.toml` with `[replay.det]` and sets `rng_canary` (every `--quick`
+tier runs it).
+
+The entry's child is `replay det run` (`tools/replay/src/det/`):
+
+- ours boots `world.sav` with `+rsf.lockstep`, the seed, `+rsf.detinput` and `+rsf.scenario`;
+- it steps frames 0..=N and saves;
+- it runs with `+rsf.physx 1`, since no pins place bodies.
+
+It runs `<replay>-physx`, the same commit built with `rsf-server/physx`. `tools/det-build.sh
+<checkout> <bin>` builds it. merge-wave, fixgate, replay-at (archives it as `out/bin/<sha>/replay-physx`)
+and ab-bytes (pins it as `<out>/bin/{a,b}-physx`) call it when `data/regress` holds det entries. A
+failed physx build leaves `<bin>-physx.failed`: det entries report it as ERROR and the rest run.
+
+## Judge
+
+The streams, each giving its first divergent frame (ours' step = vanilla frame + 1):
+
+- **draws**: the census against ours' randlog (`randdiff::det`);
+- **spawns**: net-id takes, spawns and kills (`spawndiff`);
+- **sends**: per connection, every server→client message's bytes, frame and order (`det/sends.rs`).
+  A same-frame swap counts as a divergence.
+
+The end saves are compared with `statediff::strict`: vanilla's ids on both sides, no allow-list. The
+exact prefix is the earliest first divergence. A boot divergence (frame -1) gives prefix 0.
+report.json's `det` carries `prefix`, `frames`, `exact`, `first`, and `streams` (every stream's first).
+Regress ratchets `min_det_prefix`: a lower prefix is worse, and `--update` raises the floor.
+
+`replay regress det-summary [name…]` reports this binary's cached outcomes (`regress run` first):
+
+- each entry, exact or its prefix, with its first divergence;
+- that divergence matched against `det/known.rs`, the ours-side det settings not mirrored yet, each
+  with its owning line;
+- the total exact and prefix.
+
+A divergence no row matches is NEW.
+
+## Gotchas
+
+- The end save must be `RSF_DET_ENDSAVE=boundary`; `pin-det` refuses others. The default end save
+  runs inside frame N's update, before its late work.
+- tap-run recreates `OUT`, so recorders write extra files after the run.
+- Calendar code sees 2026-01-01 (`PlayerInventory.IsBirthday` false, no Advent/Halloween).
+- Calldiff probes don't change a det run's outcome (`PROBES=`; narrow globs, cap 1 GB).

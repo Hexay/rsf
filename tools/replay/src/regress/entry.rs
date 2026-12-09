@@ -58,6 +58,9 @@ pub struct Replay {
     pub save_end: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save_mark: Option<String>,
+    /// A det entry (`crate::det`): ours in lockstep from the det run's boot save; the marks are unused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub det: Option<crate::det::Spec>,
 }
 
 /// Ceilings; `regress run --update` lowers them to the current numbers, never raises them;
@@ -72,6 +75,9 @@ pub struct Expect {
     /// not checked (a pin without end saves).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_state_diffs: Option<u64>,
+    /// A det entry's exact prefix floor (`crate::det`): fewer frames before the first divergence = regressed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_det_prefix: Option<u64>,
     /// Cause keys (`outcome::cause_key`), matched as substrings: any present = regressed.
     #[serde(default)]
     pub absent: Vec<String>,

@@ -18,6 +18,7 @@
 //! `--vectors <system>`: data/vector-probes/server/<system>.toml (`probes_vectors.rs`).
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 //! `replay regress pin|run …`: the pinned regression set (`regress/mod.rs`).
+//! `replay det run …`: a det regress entry's child (`det/mod.rs`).
 //! `replay statediff …`: end-of-window world-state diff of two saves (`statediff/mod.rs`).
 //! `replay randdiff …`: where two draw logs part (`randdiff/mod.rs`).
 //! `replay sav near <file.sav> x z r`: saved entities near a point (`sav.rs`).
@@ -40,6 +41,7 @@ mod chicken_ticks;
 mod clock_ticks;
 mod decay_ticks;
 mod decode;
+mod det;
 mod client;
 mod drive;
 mod draws;
@@ -166,6 +168,7 @@ fn main() -> ExitCode {
         Some("bootpins") => return bootpins::main(&args[1..]),
         Some("actions") => return actions::main(&args[1..]),
         Some("firstdiv") => return firstdiv::main(&args[1..]),
+        Some("det") => return det::main(&args[1..]),
         Some("joins") => return joins::main(&args[1..]),
         Some("groups") => return groups::main(&args[1..]),
         Some("sendcounts") => return sendcounts::main(&args[1..]),

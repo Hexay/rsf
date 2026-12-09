@@ -190,9 +190,22 @@ if [ -z "${AB_HELD:-}" ]; then
   # pinned while queued: out/bin's pruner deleted a waiting A/B's A (fix-subsorder, 2026-12-03)
   pin=$AB_OUT/bin
   mkdir -p "$pin" || exit 2
+  # det entries run <bin>-physx (tools/det-build.sh): built here for this checkout's own binary, before the queue
+  det=$(for e in "$@"; do grep -qs '^\[replay\.det\]' "data/regress/$e.toml" && echo 1; done | head -n 1)
   for s in a b; do
     x=${!s}
     ln -f "$x" "$pin/$s" 2>/dev/null || cp --reflink=auto "$x" "$pin/$s" || exit 2
+    [ -n "$det" ] || continue
+    [ -x "$x-physx" ] || [ -e "$x-physx.failed" ] || [ "$(realpath "$x")" != "$(realpath "${CARGO_TARGET_DIR:-target}/sim/replay")" ] ||
+      tools/det-build.sh "$top" "$x"
+    if [ -x "$x-physx" ]; then
+      ln -f "$x-physx" "$pin/$s-physx" 2>/dev/null || cp --reflink=auto "$x-physx" "$pin/$s-physx" || exit 2
+    elif [ -e "$x-physx.failed" ]; then
+      cp "$x-physx.failed" "$pin/$s-physx.failed" || exit 2
+    else
+      echo "ab-bytes: $s ($x) has no det child $x-physx; take it from tools/replay-at.sh or run tools/det-build.sh <checkout> $x" >&2
+      exit 2
+    fi
   done
   # and data/ (entry tomls, allow-lists, schema): a master merge while queued retired an entry (fix-queue ab8b).
   # The replay reads only data/ and out/ under its cwd (research/speed/gate-throughput.md § Unread data's strace).

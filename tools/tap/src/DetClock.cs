@@ -12,8 +12,9 @@ namespace Rsf.Tap
 {
     /// <summary>
     /// RSF_DETERMINISM's wall-clock replacements: every call site in the game assemblies that reads
-    /// realtime, Stopwatch, DateTime.Now, Environment.TickCount or seeds System.Random from the clock is
-    /// rewritten to a frame clock (Time.frameCount × the fixed step). Unity's Time getters are
+    /// realtime, Stopwatch, DateTime[Offset].Now/UtcNow, Environment.TickCount, Time.frameCount or seeds
+    /// System.Random from the clock is rewritten to a frame clock (frames since start × the fixed step;
+    /// frameCount to FrameBase + frames since start). Unity's Time getters are
     /// InternalCalls Harmony can't patch, so the callers are transpiled instead. See
     /// research/determinism-spike.md.
     /// </summary>
@@ -35,6 +36,12 @@ namespace Rsf.Tap
         public static double Timestamp() => (Epoch - DateTime.UnixEpoch).TotalSeconds + Seconds;
         public static DateTime UtcNow() => Epoch.AddSeconds(Seconds);
         public static DateTime Now() => UtcNow();
+        public static DateTimeOffset OffsetUtcNow() => new DateTimeOffset(UtcNow());
+        /// Time.frameCount from the start frame: FrameBase + frames since start (boot's count follows the
+        /// disk). FrameBase is above any boot count, so frame stamps taken during boot never equal one
+        /// after, and FrameBase % 64 == 0 keeps AntiHack's terrain timeslice on the start-relative frame.
+        internal const int FrameBase = 1 << 24;
+        public static int FrameCount() => Wall ? Time.frameCount : FrameBase + (Time.frameCount - StartFrame);
         public static int TickCount() => (int)(Seconds * 1000);
         public static long GetTimestamp() => Wall ? Stopwatch.GetTimestamp() : (long)(Seconds * Stopwatch.Frequency);
         // Within one frame no time passes: every frame budget is unlimited.
@@ -50,15 +57,47 @@ namespace Rsf.Tap
         public static float UntilToFloat(RealTimeUntil ts) => UntilTime(ref ts) - Realtime();
         public static RealTimeUntil FloatToUntil(float v) { var r = default(RealTimeUntil); UntilTime(ref r) = Realtime() + v; return r; }
 
-        public static System.Random NewRandom() => new System.Random(Seed + 7919 * ++_randoms);
+        /// new System.Random(): the n-th call since the start frame's Reseed.
+        public static System.Random NewRandom()
+        {
+            LogId("random", ++_randoms);
+            return new System.Random(Seed + 7919 * _randoms);
+        }
 
-        /// Guid.NewGuid (respawn ids, …): the n-th call since the start frame's Reseed.
-        internal static int Guids;
+        /// Guid.NewGuid (respawn ids, EventRecord, projectile groups, …): the n-th call since the start
+        /// frame's Reseed. Bytes are System.Random.NextBytes, no v4 bits.
+        private static int _guids;
         public static Guid NewGuid()
         {
+            LogId("guid", ++_guids);
             var b = new byte[16];
-            new System.Random(Seed * 31 + 104729 * ++Guids).NextBytes(b);
+            new System.Random(Seed * 31 + 104729 * _guids).NextBytes(b);
             return new Guid(b);
+        }
+
+        /// At the start frame (DetMode.Reseed): both counters from 0, and det-ids.jsonl from here on.
+        internal static void ResetIds(string dir)
+        {
+            _randoms = _guids = 0;
+            _ids = new System.IO.StreamWriter(System.IO.Path.Combine(dir, "det-ids.jsonl"), false, new System.Text.UTF8Encoding(false), 1 << 14);
+        }
+
+        internal static void CloseIds()
+        {
+            _ids?.Dispose();
+            _ids = null;
+        }
+
+        private static System.IO.StreamWriter _ids;
+
+        /// det-ids.jsonl: {"f","kind","n","caller"}, the caller being the first frame outside DetClock.
+        private static void LogId(string kind, int n)
+        {
+            if (_ids == null) return;
+            // a transpiled caller runs as Harmony's replacement: name the original
+            var m = Harmony.GetOriginalMethodFromStackframe(new StackFrame(2, false));
+            var caller = m == null ? "?" : m.DeclaringType?.FullName + "." + m.Name;
+            _ids.WriteLine($"{{\"f\":{Time.frameCount - StartFrame},\"kind\":\"{kind}\",\"n\":{n},\"caller\":\"{caller}\"}}");
         }
 
         private static readonly Dictionary<MethodBase, MethodInfo> Map = new Dictionary<MethodBase, MethodInfo>();
@@ -81,6 +120,9 @@ namespace Rsf.Tap
             Add(AccessTools.PropertyGetter(typeof(Network.TimeEx), "currentTimestamp"), nameof(Timestamp));
             Add(AccessTools.PropertyGetter(typeof(DateTime), "Now"), nameof(Now));
             Add(AccessTools.PropertyGetter(typeof(DateTime), "UtcNow"), nameof(UtcNow));
+            Add(AccessTools.PropertyGetter(typeof(DateTimeOffset), "UtcNow"), nameof(OffsetUtcNow));
+            Add(AccessTools.PropertyGetter(typeof(DateTimeOffset), "Now"), nameof(OffsetUtcNow));
+            Add(AccessTools.PropertyGetter(time, "frameCount"), nameof(FrameCount));
             Add(AccessTools.PropertyGetter(typeof(Environment), "TickCount"), nameof(TickCount));
             Add(AccessTools.Method(typeof(Stopwatch), "GetTimestamp"), nameof(GetTimestamp));
             Add(AccessTools.PropertyGetter(typeof(Stopwatch), "Elapsed"), nameof(Elapsed));

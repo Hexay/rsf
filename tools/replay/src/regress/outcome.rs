@@ -24,6 +24,11 @@ pub struct Outcome {
     /// Per-entity send-count gaps, judged against `sendcount::KNOWN` (`sendcount.rs`).
     #[serde(default)]
     pub sendcounts: crate::sendcounts::Measured,
+    /// A det entry's exact prefix (frames before the first divergence) and frame count (`crate::det`).
+    #[serde(default)]
+    pub det_prefix: Option<u64>,
+    #[serde(default)]
+    pub det_frames: Option<u64>,
 }
 
 /// `<kind> @ <target>: <reason>` (digits already masked by `causes.rs`).
@@ -49,6 +54,8 @@ pub fn from_report(r: &Value) -> Outcome {
         state_diffs: r["state"]["totals"]["differences"].as_u64(),
         causes,
         sendcounts: crate::sendcounts::Measured::default(),
+        det_prefix: r["det"]["prefix"].as_u64(),
+        det_frames: r["det"]["frames"].as_u64(),
     }
 }
 
@@ -71,6 +78,7 @@ pub fn baseline(o: &Outcome) -> Expect {
         max_kicked: o.kicked,
         max_unequal_probes: o.unequal_probes,
         max_state_diffs: o.state_diffs,
+        min_det_prefix: o.det_prefix,
         absent: Vec::new(),
         causes: o.causes.clone(),
         accepted: Vec::new(),
@@ -103,6 +111,12 @@ pub fn judge(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
         (None, Some(now)) => better.push(format!("state≠ {now} unchecked")),
         _ => {}
     }
+    match (e.min_det_prefix, o.det_prefix) {
+        (Some(min), Some(now)) if now < min => worse.push(format!("prefix {now}<{min}")),
+        (Some(min), Some(now)) if now > min => better.push(format!("prefix {now}>{min}")),
+        (Some(_), None) => worse.push("prefix not measured".into()),
+        _ => {}
+    }
     for a in &e.absent {
         if let Some(c) = o.causes.iter().find(|c| c.contains(a.as_str())) {
             worse.push(format!("cause back: {c}"));
@@ -132,6 +146,10 @@ pub fn tighten(e: &Expect, o: &Outcome) -> Expect {
             (Some(max), Some(now)) => Some(max.min(now)),
             (max, now) => max.or(now),
         },
+        min_det_prefix: match (e.min_det_prefix, o.det_prefix) {
+            (Some(min), Some(now)) => Some(min.max(now)),
+            (min, now) => min.or(now),
+        },
         absent,
         causes: o.causes.clone(),
         accepted: e.accepted.clone(),
@@ -144,6 +162,7 @@ pub fn accept(e: &Expect, o: &Outcome, reason: &str, worse: &[String]) -> Expect
     let mut t = tighten(e, o);
     (t.max_differ, t.max_unmapped, t.max_kicked, t.max_unequal_probes) = (o.differ, o.unmapped, o.kicked, o.unequal_probes);
     t.max_state_diffs = o.state_diffs.or(t.max_state_diffs);
+    t.min_det_prefix = o.det_prefix.or(t.min_det_prefix);
     t.absent.retain(|a| !o.causes.iter().any(|c| c.contains(a.as_str())));
     if !worse.is_empty() {
         t.accepted.push(format!("{reason} — let through: {}", worse.join("; ")));
@@ -153,6 +172,10 @@ pub fn accept(e: &Expect, o: &Outcome, reason: &str, worse: &[String]) -> Expect
 
 pub fn summary(o: &Outcome) -> String {
     let state = o.state_diffs.map_or(String::new(), |n| format!(", {n} state≠"));
+    if let (Some(p), Some(n)) = (o.det_prefix, o.det_frames) {
+        let state = o.state_diffs.map_or(String::new(), |n| format!(", {n} state≠"));
+        return format!("det prefix {p}/{n}{state}, {} causes", o.causes.len());
+    }
     let van = if o.kicked_vanilla > 0 { format!(" (+{} as vanilla)", o.kicked_vanilla) } else { String::new() };
     format!(
         "{}/{} differ, {} unmapped, {} kicked{van}, {} probes≠{state}, {} causes",

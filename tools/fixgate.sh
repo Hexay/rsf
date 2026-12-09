@@ -86,6 +86,8 @@ LOCK_REMOTE_OK=1 tools/locked.sh build "$0" --cargo "$log" "$clippy" || { echo "
 if [ -n "$regress" ]; then
   t=$(date +%s)
   bin=${CARGO_TARGET_DIR:-target}/sim/replay
+  # det entries' physx child, after the build stage's lock (no-op without det entries; a failure fails only those)
+  tools/det-build.sh "$PWD" "$bin" || echo "det-build FAIL: det entries will error ($(cat "$bin-physx.failed" 2>/dev/null))"
   if [ $# = 0 ] && [ -z "${FULL:-}" ]; then
     vec=() && [ -f "$log/vectors.json" ] && vec=(--vectors "$log/vectors.json")
     sel=$("${CARGO_TARGET_DIR:-target}/sim/porttags" select -v "${vec[@]}" 2>"$log/select.txt") || { echo "select FAIL"; tail -n 3 "$log/select.txt"; exit 1; }

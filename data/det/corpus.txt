@@ -1,0 +1,34 @@
+# Det scenarios (docs/net/replay/DET.md): <name> <area> <bot script | -> <frames>
+# The script is data/repro/<script>.txt run by one bot after a teleport to the bigmap rally; `-` = the
+# console scenario only (data/det/<name>.scenario.txt). Every entry also runs data/det/base.scenario.txt.
+gather-nodes      gather   gather          1000
+gather-quarry     gather   quarry          1100
+gather-drops      gather   drops           1400
+build-boxopen     build    box-open        500
+build-repair      build    repair          1600
+build-siege       build    siege           1200
+build-siegeboom   build    siege-explosive 1400
+build-elevator    build    elevator        1500
+combat-rocket     combat   rocket-ground   1000
+combat-droploot   combat   drop-loot       1100
+combat-catapult   combat   catapult        1500
+combat-armor      combat   hab-armor       900
+ai-animals        ai       animals         3400
+ai-hunt           ai       hunt            1400
+ai-bears          ai       hunt-bears      1400
+ai-livestock      ai       livestock-spawn 2000
+ai-console        ai       -               4800
+vehicle-drive     vehicle  drive           700
+vehicle-crash     vehicle  car-crash       900
+vehicle-wear      vehicle  car-spawn-wear  700
+vehicle-sub       vehicle  sub-split       1200
+loot-ammo         loot     ammo-merge      1000
+loot-keycard      loot     keycard         1200
+loot-vend         loot     io-vend         800
+tod-temperature   tod      temperature     2100
+tod-noon          tod      tod-noon        2400
+tod-sprinkler     tod      sprinkler       1500
+io-small          io       io-small        1500
+io-conveyor       io       io-conveyor     4100
+io-tesla          io       io-tesla        800
+io-turret         io       turret-power    1100

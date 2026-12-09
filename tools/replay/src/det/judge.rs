@@ -1,0 +1,74 @@
+//! A det run judged against its vanilla run: per stream (draws, spawns) the first divergent frame,
+//! the end saves' differences, and the exact prefix. Writes the run dir's report.json (regress
+//! reads `totals`, `state`, `causes` and `det`) and report.txt.
+
+use std::path::Path;
+
+use capdiff::names::Names;
+use serde_json::{Value, json};
+
+use super::{OURS_END, Spec, WORLD};
+use crate::spawndiff::first::{First, firsts};
+
+/// Ours' frame = vanilla's + 1 (boot is ours' frame 0).
+const OFFSET: i64 = 1;
+
+pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
+    let pool = Names::load(&format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH)).unwrap_or_default();
+    let mut text = String::new();
+    let mut found = Vec::new();
+    let (draws, draws_text) = draws(store, out, spec)?;
+    text += &draws_text;
+    found.extend(draws);
+    found.extend(firsts(&store.join("det-spawns.jsonl"), &out.join("det-spawns.jsonl"), OFFSET, 0.01, &pool)?);
+    found.extend(super::sends::first(store, out)?);
+    found.sort_by_key(|f| f.frame);
+    let state = crate::statediff::strict(&store.join("det-end.sav"), &out.join(OURS_END), &store.join(WORLD), &pool)?;
+    text += &state.text(20);
+    let first = found.first();
+    // a boot divergence (frame -1) leaves no exact frame
+    let prefix = first.map_or(i64::from(spec.frames) + 1, |f| f.frame.max(0));
+    let exact = first.is_none() && state.totals.differences == 0;
+    let mut head = format!("det: {}, prefix {prefix} of {} frames\n", if exact { "EXACT" } else { "parts" }, spec.frames + 1);
+    for f in &found {
+        head += &format!("  first {} at frame {}: {}\n", f.stream, f.frame, f.what);
+    }
+    let report = json!({
+        "totals": { "actions": 0, "differ": 0, "unmapped": 0, "kicked": 0 },
+        "state": { "totals": { "differences": state.totals.differences } },
+        "causes": first.map(cause).into_iter().collect::<Vec<_>>(),
+        "det": {
+            "frames": spec.frames + 1,
+            "prefix": prefix,
+            "exact": exact,
+            "first": first.map(|f| json!({ "stream": f.stream, "frame": f.frame, "what": f.what, "context": f.context })),
+            "streams": found.iter().map(|f| json!({ "stream": f.stream, "frame": f.frame, "what": f.what })).collect::<Vec<_>>(),
+            "state_groups": state.groups.iter().take(20).map(|g| json!([g.prefab, g.path, g.count])).collect::<Vec<_>>(),
+        },
+    });
+    let put = |f: &str, s: String| std::fs::write(out.join(f), s).map_err(|e| format!("{}: {e}", out.join(f).display()));
+    put("report.json", serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?)?;
+    put("report.txt", head.clone() + &text)?;
+    print!("{head}");
+    Ok(())
+}
+
+/// Vanilla's census (keyed by det-invokes.txt beside it) against ours' randlog.
+fn draws(store: &Path, out: &Path, spec: &Spec) -> Result<(Vec<First>, String), String> {
+    let ours = crate::randdiff::load(&out.join("randlog.jsonl"))?;
+    let (text, json, _) = crate::randdiff::det::diff(&store.join("det-rand.jsonl"), &ours, OFFSET, i64::from(spec.frames))?;
+    let first = json["first"]["frame"].as_i64().map(|frame| First {
+        stream: "draws",
+        frame,
+        what: text.lines().next().unwrap_or_default().to_owned(),
+        context: text.lines().skip(1).take(5).map(str::to_owned).collect(),
+    });
+    Ok((first.into_iter().collect(), text))
+}
+
+/// The first divergence as a regress cause: its stream and text with numbers masked (net ids,
+/// frames and counts move between runs without being a new cause).
+fn cause(f: &First) -> Value {
+    let masked: String = f.what.chars().map(|c| if c.is_ascii_digit() { '#' } else { c }).collect();
+    json!({ "kind": "det", "target": f.stream, "reason": masked })
+}
