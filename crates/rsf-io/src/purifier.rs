@@ -4,6 +4,7 @@
 //! powered one converts every `ConvertInterval` while powered.
 
 use crate::graph::{Io, RESERVED1, RESERVED8, Send};
+use rsf_unity::cast::MonoClamp;
 use crate::liquid::{self, l, lm};
 use crate::trace::{flag, traced};
 
@@ -109,7 +110,7 @@ pub fn convert_water(io: &mut Io, id: u64, time_cooked: f32) {
             Some(_) => {
                 let y = lm(io, s);
                 if let Some(i) = y.item.as_mut() {
-                    i.amount = (i.amount + n).clamp(0, y.max_stack);
+                    i.amount = (i.amount + n).mono_clamp(0, y.max_stack);
                 }
                 y.dirty = true;
             }

@@ -48,12 +48,15 @@ pub struct Step {
     pub look: Option<[f32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub swim: Option<f32>,
+    /// A snapshot's `BaseEntity.flags`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flags: Option<i32>,
 }
 
 impl Step {
     /// An `EntityPosition` pose (no viewer: `SendNetworkUpdate_Position` reaches every subscriber).
     pub fn position(t: f64, pos: [f32; 3], rot: [f32; 3]) -> Step {
-        Step { t, pos, rot, group: None, viewer: 0, cached: false, join: false, tt: None, look: None, swim: None }
+        Step { t, pos, rot, group: None, viewer: 0, cached: false, join: false, tt: None, look: None, swim: None, flags: None }
     }
 
     /// A snapshot pose `p` delivered (`users`: `capdiff::session::users`).
@@ -63,6 +66,7 @@ impl Step {
         Some(Step {
             look: target.map(|s| [s.look_direction.x, s.look_direction.y, s.look_direction.z]),
             swim: target.map(|s| s.desired_swim_depth),
+            flags: Some(b.flags),
             t,
             pos: [b.pos.x, b.pos.y, b.pos.z],
             rot: [b.rot.x, b.rot.y, b.rot.z],

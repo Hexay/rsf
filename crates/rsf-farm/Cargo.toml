@@ -6,6 +6,8 @@ version.workspace = true
 publish.workspace = true
 
 [dependencies]
+rsf-cast = { path = "../rsf-cast" }
+rsf-port = { path = "../rsf-port" }
 rsf-vectors = { path = "../rsf-vectors" }
 serde_json = "1"
 

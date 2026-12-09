@@ -82,7 +82,7 @@ pub fn gather_static_cameras(world: &mut World, e: Entity) {
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let found = crate::building::vis::entities(world, phys, pos, s.gather_radius, GATHER_MASK);
     for c in found {
-        let Some(id) = world.get::<super::cctv::Camera>(c).filter(|c| c.is_static).map(|c| c.identifier.clone()) else { continue };
+        let Some(id) = world.get::<super::cctv::Camera>(c).filter(|_| crate::emit::live::rc::is_static(world, c)).map(|c| c.identifier.clone()) else { continue };
         if !world.get::<Station>(e).is_some_and(|s| s.bookmarks.contains(&id)) {
             force_add_bookmark(world, e, &id);
         }

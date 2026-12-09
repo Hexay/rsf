@@ -28,7 +28,7 @@ max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 28
+max_state_diffs = 24
 absent = [
     "rpc onprojectileattack missing destroy bear @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -62,4 +62,7 @@ causes = [
     "rpc startreload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
 ]
-accepted = ["fix-clocks: antihack on realtime (AntiHack.cs:609/1790); the capture's per-frame realtime can't carry the mid-frame stamp/check reads: the 2 s UsedAdminCheat window is read at 2.00066 s, one tick early — let through: differ 42>0; state≠ 28>27; cause back: rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range; cause back: rpc onprojectileattack missing effect generic1 @ -: -; cause back: rpc onprojectileattack missing effect generic2 @ -: -; cause back: rpc onprojectileattack missing effect generic3 @ -: -; cause back: rpc onprojectileattack missing effect generic4 @ -: -; cause back: rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -; cause back: rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -"]
+accepted = [
+    "fix-clocks: antihack on realtime (AntiHack.cs:609/1790); the capture's per-frame realtime can't carry the mid-frame stamp/check reads: the 2 s UsedAdminCheat window is read at 2.00066 s, one tick early — let through: differ 42>0; state≠ 28>27; cause back: rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range; cause back: rpc onprojectileattack missing effect generic1 @ -: -; cause back: rpc onprojectileattack missing effect generic2 @ -: -; cause back: rpc onprojectileattack missing effect generic3 @ -: -; cause back: rpc onprojectileattack missing effect generic4 @ -: -; cause back: rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -; cause back: rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "fix-clocks: antihack on realtime (AntiHack.cs:609/1790); the capture's per-frame realtime can't carry the mid-frame stamp/check reads: the 2 s UsedAdminCheat window is read at 2.00066 s, one tick early [fix-rtsources] — let through: cause back: rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range; cause back: rpc onprojectileattack missing effect generic1 @ -: -; cause back: rpc onprojectileattack missing effect generic2 @ -: -; cause back: rpc onprojectileattack missing effect generic3 @ -: -; cause back: rpc onprojectileattack missing effect generic4 @ -: -; cause back: rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -; cause back: rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+]

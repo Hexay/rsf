@@ -3,6 +3,7 @@
 //! it and bleed it back. A wheel's rotating player (distance, alive) is the host's: [`ROTATE_CHECK`].
 
 use crate::graph::{Io, RESERVED1, RESERVED4, Send};
+use rsf_unity::cast::MonoClamp;
 use crate::kind::Kind;
 use crate::trace::{float, int, traced};
 
@@ -118,7 +119,7 @@ pub fn add_energy(io: &mut Io, id: u64, amount: f32) {
         s.last_energy_time = now;
     }
     if amount > 0.0 {
-        d.stored_energy = (d.stored_energy + amount).clamp(0.0, d.energy_for_open);
+        d.stored_energy = (d.stored_energy + amount).mono_clamp(0.0, d.energy_for_open);
     }
 }
 
@@ -159,7 +160,7 @@ pub fn server_update(io: &mut Io, id: u64) {
             {
                 give = 0.0;
             }
-            d.stored_energy = (d.stored_energy - give).clamp(0.0, d.energy_for_open);
+            d.stored_energy = (d.stored_energy - give).mono_clamp(0.0, d.energy_for_open);
             if give > 0.0 {
                 push_outputs(io, id, -give, true);
             }
@@ -170,7 +171,7 @@ pub fn server_update(io: &mut Io, id: u64) {
 
 /// `Vector3.Lerp` (unclamped t is clamped by Unity: t = Clamp01).
 fn lerp3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
-    let t = t.clamp(0.0, 1.0);
+    let t = t.mono_clamp(0.0, 1.0);
     [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }
 

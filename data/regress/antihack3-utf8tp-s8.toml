@@ -28,7 +28,7 @@ max_differ = 25
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 125
+max_state_diffs = 126
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -222,4 +222,5 @@ accepted = [
     "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: state≠ 189>188",
     "vehicles47 per-frame group invoke: conn 19 own switch Ready+5 ms (tap Ready+10, 16 Hz pass +12); missing spawn player follows ours' 2 other GroupChanges at Ready+8 ms that the tap has at +117 ms (pre-existing) — let through: cause back: rpc server_requesttrees missing spawn player @ tree_manager: -",
     "differ 30, state≠ 126 (was 29, 126); join EnterGame admission one frame later (0.231 -> 0.236 s), client_receivevalidmissionstates leaves ConsoleCommand #2's window; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 30>29; cause back: ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "differ 25, state≠ 126 (was 25, 125); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 126>125",
 ]

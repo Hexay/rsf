@@ -28,7 +28,7 @@ max_differ = 44
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 137
+max_state_diffs = 135
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
@@ -265,4 +265,5 @@ accepted = [
     "prefab-inactive hurt triggers stay off as in vanilla; differ 71→67, one earlier cause (conveyor filter update) back [fix-gatherfarm7] — let through: cause back: rpc rpc_changefilters missing update @ industrialconveyor.deployed: -; cause back: rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "the fixed destroy leaves the row's rest on a previously-seen cause key; differ is lower — let through: cause back: ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "probes≠ 410>307: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3680 #37 17.824s rpc switchammoto | missing: update(target)  extra: - [fix-gatherfarm34-pin] — let through: probes≠ 410>307",
+    "differ 44, state≠ 138 (was 44, 137); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 138>137",
 ]

@@ -3,6 +3,7 @@
 //! speed cap, brake; the wheel torques are PhysX), `DoWeapons`, `DoHealing`.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::{Vec3 as PVec3, v3};
 
 use super::movement::{self, direction_2d, forward, path_complete, right};
@@ -145,7 +146,7 @@ fn avoid_obstacles(world: &World, e: Entity, b: &mut Bradley, scale: f32) -> f32
     let (point, owner) = match started_in {
         Some(c) => {
             let bb = c.geom.aabb();
-            (v3(origin.x.clamp(bb.min.x, bb.max.x), origin.y.clamp(bb.min.y, bb.max.y), origin.z.clamp(bb.min.z, bb.max.z)), c.owner)
+            (v3(origin.x.mono_clamp(bb.min.x, bb.max.x), origin.y.mono_clamp(bb.min.y, bb.max.y), origin.z.mono_clamp(bb.min.z, bb.max.z)), c.owner)
         }
         None => match phys.game().trace(origin, fwd, 3.0, 20.0, mask, me) {
             Some(hit) => (hit.point, hit.owner),

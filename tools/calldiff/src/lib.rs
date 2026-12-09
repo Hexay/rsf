@@ -4,20 +4,34 @@
 //!
 //! An engine-free crate so iterating on the analysis builds only it: `cargo run -p calldiff --
 //! <probe.jsonl> <trace.jsonl> …`; `replay calldiff` resolves entries and run dirs, then calls [`run`].
+//!
+//! Both files stream (multi-GB det captures): pass 1 [`scan`]s each side whole, pass 2 pairs
+//! frame by frame and keeps only tallies ([`pass::summarize`]), pass 3 re-reads up to the pick.
+//! Memory is one frame plus the `--shift` window.
 
 mod align;
+mod fmt;
+mod fns_json;
+mod keying;
 mod load;
+mod pass;
+mod records;
 mod report;
+mod scan;
+mod site;
+mod stepdiff;
+mod stream;
 mod structural;
 #[cfg(test)]
 mod tests;
+mod window;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-pub const USAGE: &str = "[--idmap F] [--user SteamID] [--shift 0.15] [--from S] [--context 4] [--next 5] [--all] [--json F]";
+pub const USAGE: &str = "[--idmap F] [--user SteamID] [--shift 0.15] [--from S] [--context 4] [--next 5] [--all] [--json F] [--build B]";
 
 #[derive(Debug, Clone)]
 pub struct Opts {
@@ -33,12 +47,14 @@ pub struct Opts {
     /// Structural and per-frame fns may be the divergence too.
     pub all: bool,
     pub json: Option<PathBuf>,
+    /// The decompile the report points into (`out/decomp/<build>`); default the newest there.
+    pub build: Option<String>,
 }
 
 impl Opts {
     /// From `--key value` pairs (`all` a switch); unknown keys are an error.
     pub fn parse(flags: &[(String, String)]) -> Result<Self, String> {
-        let mut o = Self { idmap: None, user: None, shift: 0.15, from: 0.0, context: 4, next: 5, all: false, json: None };
+        let mut o = Self { idmap: None, user: None, shift: 0.15, from: 0.0, context: 4, next: 5, all: false, json: None, build: None };
         for (k, v) in flags {
             let num = |what: &str| format!("--{k}: {what}");
             match k.as_str() {
@@ -50,6 +66,7 @@ impl Opts {
                 "next" => o.next = v.parse().map_err(|_| num("a count"))?,
                 "all" => o.all = true,
                 "json" => o.json = Some(v.into()),
+                "build" => o.build = Some(v.clone()),
                 _ => return Err(format!("unknown flag --{k}; {USAGE}")),
             }
         }
@@ -82,34 +99,49 @@ pub fn run(vp: &Path, op: &Path, o: &Opts) -> Result<bool, String> {
     let idmap = o.idmap.clone().unwrap_or_else(|| op.with_file_name("idmap.json"));
     let net = if idmap.is_file() { net_ids(&idmap)? } else { HashMap::new() };
     let starts = load::starts(vp);
-    let mut v = load::load(vp, load::Which::Vanilla, &starts)?;
-    if v.frames.is_empty() {
-        return Err(format!("{}: no frame-stamped records ({} without): capture with `replay calldiff gen` probes (`frame = true`)", vp.display(), v.unstamped));
-    }
-    let mut keys: Vec<f32> = starts.values().copied().chain(v.frames.keys().map(|k| f32::from_bits(*k))).collect();
-    keys.sort_by(f32::total_cmp);
-    keys.dedup();
-    let mut ours = load::fold(load::load(op, load::Which::Ours, &starts)?, &keys);
-    if ours.frames.is_empty() {
-        return Err(format!("{}: no records inside the window ({} outside): replay with --server \"+rsf.trace <gen file>\"", op.display(), ours.unstamped));
-    }
-    let armed = load::armed(op);
-    let fns: HashSet<String> = match &armed {
-        Some(a) => a.iter().filter(|f| v.fns.contains(*f) || ours.fns.contains(*f)).cloned().collect(),
-        None => v.fns.intersection(&ours.fns).cloned().collect(),
+    run_with(vp, op, o, &net, &keying::TimeKeys { starts: &starts })
+}
+
+/// [`run`] pairing frames on `keys`' keys.
+fn run_with(vp: &Path, op: &Path, o: &Opts, net: &HashMap<u64, u64>, keys: &dyn keying::Keying) -> Result<bool, String> {
+    let armed = fns_json::armed(op);
+    let inlines = fns_json::inlines(op);
+    let sc = scan::scan(vp, op, keys, o.user, armed.as_ref())?;
+    let Some(vspan) = sc.vspan else {
+        return Err(format!("{}: no frame-stamped records ({} without): capture with `replay calldiff gen` probes (`frame = true`)", vp.display(), sc.v_unstamped));
     };
-    let mut unported: Vec<String> = v.fns.iter().filter(|f| !fns.contains(*f)).cloned().collect();
+    let Some(ospan) = sc.ospan else {
+        return Err(format!("{}: no records inside the window ({} outside): replay with --server \"+rsf.trace <gen file>\"", op.display(), sc.o_unstamped));
+    };
+    let fns: HashSet<String> = match &armed {
+        Some(a) => a.iter().filter(|f| sc.vfns.contains(*f) || sc.ofns.contains(*f)).cloned().collect(),
+        None => sc.vfns.intersection(&sc.ofns).cloned().collect(),
+    };
+    let mut unported: Vec<String> = sc.vfns.iter().filter(|f| !fns.contains(*f)).cloned().collect();
     unported.sort();
-    let head = report::Head { vanilla: vp.to_path_buf(), ours: op.to_path_buf(), armed: armed.is_some(), fns: fns.len(), unported, v_capped: v.capped };
-    if let Some(u) = o.user {
-        load::for_user(&mut v, u);
-        load::for_user(&mut ours, u);
-    }
     let get = |x: u64| Some(net.get(&x).copied().unwrap_or(x));
-    let res = align::align(align::frames(v, ours, &fns), &get, o.shift);
-    let same = report::print(&head, &res, o);
+    let o_ents: HashSet<u64> = sc.o_user_ents.iter().copied().chain(sc.v_user_ents.iter().map(|e| net.get(e).copied().unwrap_or(*e))).collect();
+    let prep = stream::Prep { armed: armed.as_ref(), fns: &fns, inlines: &inlines, user: o.user.map(|u| (u, &sc.v_user_ents, &o_ents)) };
+    let cx = pass::Ctx { ids: &get, blind: &sc.blind, shift: o.shift, span: (vspan.0.max(ospan.0), vspan.1.min(ospan.1)) };
+    let sum = pass::summarize(&mut stream::join(vp, op, keys, &sc.vkeys, &prep)?, &cx)?;
+    let skip = structural::skip(&sum.rows, sum.frames, &sum.strays, o.all);
+    // blind is judged over the whole capture; list only fns the compared frames call
+    let called: HashSet<&str> = sum.rows.iter().map(|r| r.f.as_str()).collect();
+    let mut blind: Vec<String> = sc.blind.iter().filter(|(f, _)| called.contains(f.as_str())).map(|(f, k)| format!("{f}.{k}")).collect();
+    blind.sort();
+    let head = report::Head { vanilla: vp.to_path_buf(), ours: op.to_path_buf(), armed: armed.is_some(), fns: fns.len(), unported, v_capped: sc.v_capped, blind, record: op.with_file_name("calldiff.first.json") };
+    let pick = pass::pick(&mut stream::join(vp, op, keys, &sc.vkeys, &prep)?, &cx, &skip, o.from, o.next)?;
+    let same = report::print(&head, &sum, &skip, pick.as_ref(), o);
+    match &pick {
+        Some(pk) => {
+            let r = stepdiff::record(vp, op, o.build.as_deref(), &pk.p, &pk.k);
+            std::fs::write(&head.record, serde_json::to_string_pretty(&r).unwrap_or_default()).map_err(|e| format!("{}: {e}", head.record.display()))?;
+        }
+        // a stale record would name a divergence this run no longer has
+        None => _ = std::fs::remove_file(&head.record),
+    }
     if let Some(j) = &o.json {
-        let s = serde_json::to_string_pretty(&report::json(&res, o)).unwrap_or_default();
+        let s = serde_json::to_string_pretty(&report::json(&head, &sum, &skip, pick.as_ref(), o)).unwrap_or_default();
         std::fs::write(j, s).map_err(|e| format!("{}: {e}", j.display()))?;
     }
     Ok(same)

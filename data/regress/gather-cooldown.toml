@@ -25,7 +25,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 39
+max_state_diffs = 38
 absent = [
     "rpc playerattack extra effect birdemission @ douglas_fir_d: -",
     "rpc playerattack missing effect generic1 @ sulfur-ore: AntiHack CooldownHack: T-#.#s (pickaxe.entity)",

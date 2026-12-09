@@ -209,7 +209,7 @@ pub fn physics_tick(s: &mut PooltableState, cv: &PoolConVars, host: &mut dyn Poo
     let Some(engine) = physics_engine.as_mut().filter(|e| e.is_ready()) else { return };
     let moving = engine.has_moving_balls();
     if moving {
-        let n = ((host.time_as_double() - *last_physics_time) / f64::from(rate)) as i32;
+        let n = crate::math::cast::f64_i32((host.time_as_double() - *last_physics_time) / f64::from(rate));
         let n = n.clamp(0, 32);
         for _ in 0..n {
             let mut on = |e: &mut Engine, ev: EngineEvent| {

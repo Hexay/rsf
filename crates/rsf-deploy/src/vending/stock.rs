@@ -8,10 +8,7 @@ use super::flags::{RESERVED1, RESERVED5};
 use super::{BLUEPRINT_BASE, Machine, SCRAP, SellOrder, Stack, VendingEnv, marker, pending, pricing};
 use crate::env::{traced, traced_on};
 
-/// `Mathf.RoundToInt`: `Math.Round` on the double, ties to even.
-pub(crate) fn round_to_int(f: f32) -> i32 {
-    f64::from(f).round_ties_even() as i32
-}
+pub(crate) use rsf_unity::mathf::round_to_int;
 
 /// port: VendingMachine.GetTotalPriceForOrder(int, float) — a zero multiplier counts as 1.
 pub fn get_total_price_for_order(env: &mut dyn VendingEnv, amount: i32, multiplier: f32) -> i32 {

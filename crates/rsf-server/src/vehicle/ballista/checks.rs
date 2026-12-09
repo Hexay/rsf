@@ -185,7 +185,7 @@ fn sweep_rotate(world: &World, e: Entity, gun: &mut Gun, node: usize, target: Qu
     }
     let k = std::f32::consts::PI / 180.0;
     let arc = (wide(u::angle(start, target)) * wide(k) * wide(reach)) as f32;
-    let steps = 1.max(((wide(arc) / wide(0.025)) as f32).ceil() as i32);
+    let steps = 1.max(crate::math::mathf::ceil_to_int((wide(arc) / wide(0.025)) as f32));
     let padding = (wide(arc) / wide(steps as f32) * 0.5) as f32;
     let blocked = (1..=steps).find(|&j| {
         let from = ((wide(j as f32) - 1.0) / wide(steps as f32)) as f32;

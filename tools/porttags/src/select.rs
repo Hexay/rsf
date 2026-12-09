@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::diff::{self, Ranges};
 use crate::entries::{self, ENTRIES};
-use crate::{fns, graph, io};
+use crate::{fns, graph, io, unity};
 
 const SERVER_SRC: &str = "crates/rsf-server/src/";
 /// The regress replays' probe config (tools/replay/src/probe_report.rs DEFAULT).
@@ -33,6 +33,7 @@ pub const UNREAD_NAMERS: &[(&str, &str)] = &[
     ("tools/replay/src/probes_gen.rs", "`replay probes-gen`"),
     ("tools/replay/src/probes_vectors.rs", "`replay probes-gen --vectors`"),
     ("tools/replay/src/calldiff/arm.rs", "`replay calldiff gen`"),
+    ("tools/calldiff/src/stepdiff.rs", "calldiff's report (the vector probe file to re-arm)"),
     ("tools/fidelity/src/cli/compare.rs", "a module of fidelity's main.rs, not its lib"),
     ("tools/fidelity/src/cli/passes.rs", "a module of fidelity's main.rs, not its lib"),
     ("tools/fidelity/src/cli/settings.rs", "a module of fidelity's main.rs, not its lib"),
@@ -54,6 +55,8 @@ struct Sel {
     base: Option<String>,
     /// Some tags are rsf-io device names (`io.rs`).
     io: bool,
+    /// Some tags are rsf-unity `#[cover]` fns' (`unity.rs`).
+    unity: bool,
     off: Option<Vec<(String, String)>>,
     strict: bool,
 }
@@ -118,6 +121,8 @@ pub struct Opts<'a> {
     pub vectors: Option<&'a str>,
     pub strict: bool,
     pub coverage: Option<&'a str>,
+    /// On ALL, print `ALL` on stderr's summary line but still the coverage picks on stdout: the wave measures the rest.
+    pub targeted: bool,
 }
 
 pub fn select(o: &Opts) -> Result<u8, String> {
@@ -146,10 +151,13 @@ pub fn select(o: &Opts) -> Result<u8, String> {
         if verbose {
             sel.all.iter().for_each(|r| eprintln!("  ALL: {r}"));
         }
-        println!("ALL");
-        return Ok(0);
+        if !o.targeted {
+            println!("ALL");
+            return Ok(0);
+        }
     }
     if let Some(status) = vectors
+        && sel.all.is_empty()
         && sel.entries.is_empty()
         && !sel.tags.is_empty()
         && crate::vectors::all_pass(status, &sel.tags)?
@@ -167,8 +175,9 @@ pub fn select(o: &Opts) -> Result<u8, String> {
         } else {
             match entries::coverage(n, o.coverage) {
                 None => "no coverage",
-                Some((_, false)) if sel.io => "no rsf-io coverage",
-                Some((hits, _)) if hits.iter().any(|h| sel.tags.contains(h)) => "covers a changed fn",
+                Some(c) if sel.io && !c.io => "no rsf-io coverage",
+                Some(c) if sel.unity && !c.unity => "no rsf-unity coverage",
+                Some(c) if c.hits.iter().any(|h| sel.tags.contains(h)) => "covers a changed fn",
                 Some(_) => continue,
             }
         };
@@ -243,6 +252,15 @@ fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ra
                 sel.why.push(format!("{path}: {} traced device fns", t.len()));
                 sel.tags.extend(t);
                 sel.io = true;
+            }
+            Err(r) => sel.all(r),
+        }
+    } else if path.starts_with(unity::SRC) && path.ends_with(".rs") {
+        match unity::tags(path, rev, ranges, whole) {
+            Ok(t) => {
+                sel.why.push(format!("{path}: {} #[cover] fns", t.len()));
+                sel.tags.extend(t);
+                sel.unity = true;
             }
             Err(r) => sel.all(r),
         }

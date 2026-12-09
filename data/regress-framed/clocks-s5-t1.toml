@@ -1,0 +1,61 @@
+note = "hunt-2 s5: saved clocks (loot countdowns, re-based timers, sidecar bike, vending nextRefresh, relationships) on vanilla's boot clock + save gap; re-capture (ClockTap frames/needs) of clocks-s5"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-clocks-s5/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "9112b91546b36075db42aa69281011eb63fbe530b62e6e1ba8e87f1796812bff"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a322d91a7b7263bf70303e41bbbe87674b97727848f8c6548aea52b520c594d3"
+"tap.jsonl" = "d6748ddac7ced33ff24d62814c53cec474a209ba6c0f4d27cf315041061e2c87"
+"vanilla.log" = "4dfe755f384363db72e363ec7e5794335f3eb62969ab9b4013b8ded2e166944f"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "0152effa7a4ee2e94ab8a33ca9b65bd60ce0cd1ccbeb2f4db715b985ff4d2a9d"
+"window.end.sav" = "a7e171ca627f789f605b083a256cc232decdfcc1eb9a744e202bb6d79082d89f"
+"window.navmesh" = "55506763cc7fc12424d773889938cb5df580830ad90d785b9b0098ec9cf37168"
+"window.sav" = "d5da6e06eed45f9e9f54c4d87f8d52e97e8fd1532eb4da0477d7ded9b372c05d"
+
+[expect]
+max_differ = 26
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 48
+absent = []
+causes = [
+    "ConsoleCommand extra destroy goldframe.xxl @ -: door RPC #: MaxDistance(#)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy fishing_rod.entity @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateitem @ -: -",
+    "ConsoleCommand missing rpc updateitem @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing spawn survey_crater @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc dodrop extra effect survey_charge_stick @ survey_charge: -",
+    "rpc doimmediatedemolish extra effect survey_charge_stick @ command.block.deployed: -",
+    "rpc itemcmd missing rpc updateitem @ -: -",
+    "rpc moveitem missing effect electric-spotlight-reorient @ -: DoDemolish rejected: CanDemolish",
+    "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack missing spawn survey_crater @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc rpc_joingame missing rpc client_resetline @ pooltable.deployed: -",
+    "rpc rpc_wantsmount extra rpc client_domugshot @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing effect electric-spotlight-reorient @ cannon.deployed: DoDemolish rejected: CanDemolish",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
+    "rpc sv_requestfile missing rpc client_resetline @ smallcandleset: -",
+    "rpc svswitch missing rpc updateditemcontainer @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
+    "rpc throwcontents extra rpc updateditemcontainer @ waterjug.entity: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc unlocksign missing destroy goldframe.xxl @ goldframe.xxl: -",
+]

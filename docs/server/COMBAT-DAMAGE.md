@@ -53,8 +53,9 @@ Part of docs/server/COMBAT.md (vanilla citations, damage data, hit bones there).
 - Life story counters (`entity::life_story::update`, port of LifeStoryUpdate): every frame,
   before the frame's messages, each connected player's life adds `Time.deltaTime` to
   `secondsAlive`, to `secondsWilderness` / `secondsInBase` (building-authed at its bounds) / the
-  mount's counter once UpdateTimeCategory flagged it (not ported: `secondsInMonument`, needs
-  MonumentInfo bounds; swimming), to `secondsSleeping`
+  mount's counter / `secondsInMonument` (topology 0x400 or a shouldDisplayOnMap monument's
+  bounds, per-world `monuments.{size}.{seed}.json`) / `secondsSwimming` once UpdateTimeCategory
+  flagged it, to `secondsSleeping`
   while asleep, else `estimatedSpeed × dt` (on the ground) to `metersRun`/`metersWalked`.
   Offline sleepers count nothing. A replayed window with SaveClockTap `frames` runs vanilla's
   frames instead (`clocks::frames`: each frame's f32 `deltaTime` once the next frame began, shifted
@@ -65,6 +66,12 @@ Part of docs/server/COMBAT.md (vanilla citations, damage data, hit bones there).
   last packet and its save (`life_story::at_save`). Captures without per-packet `f`/`tt` stamps
   keep ±1–3 frames per join/respawn/leave boundary. A sleeper loaded into a window starts with
   the category where it lies (vanilla's long-lived object kept its flags; `time_category`).
+- Life story stats (`entity::player_life`, ports of LifeStoryShotFired/ShotHit/Kill): `weaponStats`
+  per short prefab name, `killedPlayers`/`killedScientists`/`killedAnimals`; animal and scientist
+  `deathStatName` (`animal::life_stats`, `npc::damage::killer_stats`); instrument notes
+  (`deployable::media::sound`). Not ported (host feature absent): excavator (official-server
+  gate), vine distance, horse, recycler, blueprints, missions, fishing, shark, tunnel dweller,
+  cards, MLRS.
   `estimatedVelocity` divides by the tick's dt
   per component, as Unity's `Vector3 / float` (not × 1/dt).
   `timeBorn` is `Epoch.Current` on vanilla's recorded wall clock (`persist::epoch_at`, pins

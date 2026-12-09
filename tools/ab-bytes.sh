@@ -103,6 +103,17 @@ store() {
   ls -t "${dir:?}"/*.sums | tail -n +201 | xargs -r tools/rm-out.sh
   ls "$dir"/*.cov.gz 2>/dev/null | grep -vF -f <(awk '$1 == "coverage.json" { print $2 }' "$dir"/*.sums) | xargs -r tools/rm-out.sh
 }
+# timeouts: `<entry> <s>` per entry with ≥5 `[Ns]` in the last 30 waves' regress logs: max(120, 5 × p95), which
+# regress caps at its global 600 s (run.rs limit_in); others keep the 600 s. 20 local timeouts held 600 s slots on 2026-12-08 (research/speed/gate-sinks.md)
+timeouts() {
+  ls -d out/merge-wave/*/ 2>/dev/null | sort | tail -n 30 | while read -r w; do
+    [ -f "$w/regress.txt" ] && awk '$1 ~ /^(PASS|FAIL|WARN)$/ { for (i = 3; i <= NF; i++) if ($i ~ /^\[[0-9.]+s\]$/) print $2, substr($i, 2, length($i) - 3) }' "$w/regress.txt"
+  done | LC_ALL=C sort -k1,1 -k2,2g | awk '
+    function out() { if (n >= 5) { i = int(0.95 * n + 0.999999); t = int(5 * v[i] + 0.999999); print e, (t > 120 ? t : 120) } }
+    $1 != e { if (e != "") out(); e = $1; n = 0 }
+    { v[++n] = $2 }
+    END { if (e != "") out() }'
+}
 # keys <array> <binary> <entry>…: none from a binary older than `regress key` (no caching then); AB_KEYS=<dir>
 # holds the requester's, as <dir>/<array> (tools/remote-gate.sh: a remote run caches under the requester's inputs)
 keys() {
@@ -177,12 +188,7 @@ fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
-# an lto=off rsf_server (tools/rustc-wrap.sh) replays ~1.3x slower: a full compare would stretch the gate queue
-if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
-  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B take B from \`tools/replay-at.sh HEAD\` (commit first; it builds RSF_LTO=thin)" >&2
-  exit 2
-fi
-# A too: a private lto=off A also never hits the wave's cache seed, which is keyed by the archived binary's bytes
+# a private lto=off A never hits the wave's cache seed, which is keyed by the archived binary's bytes
 if [ $# -gt 12 ] && "$a" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
   echo "ab-bytes: A ($a) was built with lto=off; for a full A/B take A from \`tools/replay-at.sh <merge base>\` (the wave's archive: its outputs are cached)" >&2
   exit 2
@@ -206,7 +212,12 @@ if [ -z "${AB_HELD:-}" ]; then
   # refused before queueing, not after hours for the gate (fix-car-sim's entry "6")
   bad=$(for e in "$@"; do [ -f "data/regress/$e.toml" ] || printf ' %s' "$e"; done)
   [ -z "$bad" ] || { echo "ab-bytes: no data/regress/<name>.toml for:$bad" >&2; exit 2; }
-  # one full A/B per pushed HEAD (FIX-AGENT-BRIEF.md § Before pushing); controls (A = B) are exempt
+  # no agent full A/Bs: the targeted set (tools/ab-needed.sh), the wave measures the rest; controls (A = B) are exempt
+  if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b" && [ "${AB_FULL_OK:-}" != 1 ]; then
+    echo "ab-bytes: refused: no agent full A/Bs. A/B the set \`tools/ab-needed.sh --tripwire 10 \$(git merge-base origin/master HEAD) HEAD\` prints; the wave measures the rest (FIX-AGENT-BRIEF.md § Before pushing). AB_FULL_OK=1: main only" >&2
+    exit 2
+  fi
+  # one full A/B per pushed HEAD
   if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b"; then
     br=$(git symbolic-ref --short -q HEAD || echo detached) sha=$(git rev-parse HEAD)
     export AB_FULL_REC=out/ab-full/${br//\//_}@$sha
@@ -423,6 +434,9 @@ if [ -n "${AB_JUDGE:-}" ]; then
 else
   if [ "${AB_CACHE:-1}" != 0 ]; then keys key_a "$a" "$@"; keys key_b "$b" "$@"; fi
   rev_a=$(src_rev "$a") rev_b=$(src_rev "$b")
+  # per-entry limits (tools/replay/src/regress/run.rs RSF_REGRESS_TIMEOUTS; older binaries ignore it)
+  timeouts >"$log/timeouts.txt" && export RSF_REGRESS_TIMEOUTS=$log/timeouts.txt
+  echo "limits: $(grep -cxFf <(printf '%s\n' "$@") <(cut -d' ' -f1 "$log/timeouts.txt")) of $# entries from wave history (max(120 s, 5 × p95), capped at the global timeout); the rest the global timeout"
   # hits are picked before B stores anything: a same-binary control compares against an earlier run, never itself
   declare -A skip=()
   hit=() miss=() todo_b=()

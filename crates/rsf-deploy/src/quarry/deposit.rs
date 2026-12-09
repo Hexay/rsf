@@ -55,13 +55,13 @@ pub trait DepositEnv {
 
 /// port: ResourceDepositManager.GetIndexFrom — truncating casts and division, so cell 0 spans ±20 m.
 pub fn index_from(x: f32, z: f32) -> (i32, i32) {
-    ((x as i32) / 20, (z as i32) / 20)
+    (rsf_unity::cast::f32_i32(x) / 20, rsf_unity::cast::f32_i32(z) / 20)
 }
 
-/// `(int)new Vector2(ix, iz).Seed(World.Seed + World.Salt)`; a negative sum wraps as Mono's float→uint.
+/// `(int)new Vector2(ix, iz).Seed(World.Seed + World.Salt)`.
 pub fn cell_seed(cell: (i32, i32), world_seed: u32, salt: u32) -> i32 {
     let v = cell.0 as f32 * 10.0 + cell.1 as f32 * 100.0;
-    world_seed.wrapping_add(salt).wrapping_add(v as i64 as u32) as i32
+    world_seed.wrapping_add(salt).wrapping_add(rsf_unity::cast::f32_u32(v)) as i32
 }
 
 /// port: ResourceDepositManager.CreateFromPosition — the cell's deposit (the caller files it under

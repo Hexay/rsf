@@ -70,6 +70,7 @@ pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
 /// `limitNetworking` puts it in Limbo; clearing the flag (`OnNetworkLimitEnd`, `UpdateNetworkGroup`)
 /// moves it to the spawn point's cell (GroupChange to its viewers), and PlayerInit's switch back to
 /// Limbo destroys it on them.
+/// inlines: BaseNetworkable.Spawn, BasePlayer.ServerInit
 #[crate::probe::hit]
 pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) -> Entity {
     let pinned = world.get_resource_mut::<SpawnPins>().and_then(|mut p| p.take_new_player(who.userid));
@@ -138,8 +139,8 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     switch_group(world, e, LIMBO_GROUP);
     update_network_group(world, e);
     player_init(world, e, conn, &who);
-    let options = !crate::base::respawn::spawn_options(world, who.userid).is_empty();
-    let previous = world.get::<crate::combat::state::CombatState>(e).is_some_and(|s| s.previous_life.is_some());
+    let options = super::player_clothing::has_respawn_options(world, e);
+    let previous = crate::emit::live::player::has_previous_life(world, e);
     if !options && !previous {
         respawn(world, e);
     }
@@ -170,7 +171,9 @@ pub fn respawn(world: &mut World, e: Entity) {
 /// then the snapshot to the group and RPC StartLoading. No metabolism or modifiers yet (TODO);
 /// `respawnId` is disk-only. Still at a position where `UpdateNetworkGroup` throws (an
 /// `OnInvalidPosition` death there): `SetParent(null)`'s throws after the first flags, the
-/// player stays dead and EnterGame follows.
+/// player stays dead and EnterGame follows. Its own `RemovePlayerRigidbody` before StartSleeping
+/// is StartSleeping's (`remove_from_triggers`).
+/// inlines: BasePlayer.RemovePlayerRigidbody
 #[crate::probe::hit]
 pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     let throws = world

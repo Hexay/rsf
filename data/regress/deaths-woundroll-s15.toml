@@ -27,7 +27,7 @@ max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 76
+max_state_diffs = 71
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -135,4 +135,7 @@ causes = [
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
 ]
-accepted = ["differ 19, state≠ 76 (was 19, 74); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 76>74"]
+accepted = [
+    "differ 19, state≠ 76 (was 19, 74); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 76>74",
+    "differ 19, state≠ 77 (was 19, 76); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 77>76",
+]

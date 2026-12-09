@@ -31,7 +31,7 @@ pub fn step(c: &Cookable, item: &Item, temperature: f32, delta: f32) -> Step {
         return Step::Cooking { flag, left, dirty };
     }
     let over = -left;
-    let count = (1 + (over / c.cook_time).floor() as i32).min(item.amount);
+    let count = (1 + crate::math::mathf::floor_to_int(over / c.cook_time)).min(item.amount);
     Step::Cooked { flag, count, left: c.cook_time - over % c.cook_time }
 }
 
@@ -39,7 +39,7 @@ pub fn step(c: &Cookable, item: &Item, temperature: f32, delta: f32) -> Step {
 /// it.
 pub fn become_amount(c: &Cookable, count: i32, roll: impl FnOnce() -> f32) -> i32 {
     let total = c.amount_of_become * count as f32;
-    let n = total.floor() as i32;
+    let n = crate::math::mathf::floor_to_int(total);
     if total != n as f32 && roll() < total - n as f32 { n + 1 } else { n }
 }
 

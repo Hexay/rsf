@@ -36,7 +36,7 @@ pub fn test_is_building_inside_something(cx: &Cx, ray_origin: Vec3, deploy: Vec3
         user: None,
         v: vec![("deployPos", deploy.into()), ("target.ray.origin", ray_origin.into())],
     });
-    let in_monument = cx.world.get_resource::<Monuments>().is_some_and(|m| m.0.iter().any(|o| o.contains(deploy)));
+    let in_monument = cx.world.get_resource::<Monuments>().is_some_and(|m| m.obbs.iter().any(|o| o.contains(deploy)));
     let inside = BUILD_INSIDE_CHECK > 0
         && !in_monument
         && is_inside_mesh(cx, deploy)

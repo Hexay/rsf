@@ -140,6 +140,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         install_start_invokes(world);
         crate::spawn_group::tick::install(world);
     }
+    super::det_ids::reseed(world, seed);
     if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
         continue_ids_after(world, uid);
     }

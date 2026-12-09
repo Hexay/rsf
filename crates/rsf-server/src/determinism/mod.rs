@@ -8,6 +8,7 @@ pub mod boot_queue;
 pub mod census;
 mod census_chain;
 pub mod census_pairs;
+pub mod det_ids;
 pub mod important;
 pub mod input;
 mod place;

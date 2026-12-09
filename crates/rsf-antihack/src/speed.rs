@@ -1,6 +1,7 @@
 //! Speedhack: horizontal distance per finalize against a speed budget, with a clamped
 //! carry-over accumulator (AntiHack.AreSpeeding, AntiHack.cs:1310, and its jobs).
 
+use rsf_cast::MonoClamp;
 use rsf_physics::{PhysicsWorld, Vec3, v3};
 
 use crate::config::Config;
@@ -10,7 +11,7 @@ use crate::state::AntiHackState;
 
 /// `Mathf.Lerp`: `t` clamped to 0..1.
 fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * t.clamp(0.0, 1.0)
+    a + (b - a) * t.mono_clamp(0.0, 1.0)
 }
 
 /// `BasePlayerJobs.RDC`: running, ducking, crawling blend factors.
@@ -132,17 +133,17 @@ impl AntiHackState {
         }
         .max(0.1);
         let cap = forgiveness + cfg.speedhack_forgiveness.max(0.1);
-        s.distance = s.distance.clamp(-cap, cap);
+        s.distance = s.distance.mono_clamp(-cap, cap);
         let extra = if s.extra_speed_time > 0.0 {
             s.extra_speed * dt
         } else {
             0.0
         };
-        s.distance = (s.distance - budget - extra).clamp(-cap, cap);
+        s.distance = (s.distance - budget - extra).mono_clamp(-cap, cap);
         if s.distance > forgiveness {
             return true;
         }
-        s.distance = (s.distance + dist).clamp(-cap, cap);
+        s.distance = (s.distance + dist).mono_clamp(-cap, cap);
         s.distance > forgiveness
     }
 }

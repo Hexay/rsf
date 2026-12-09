@@ -4,6 +4,8 @@
 //! (four walls, the sea floor cube). docs/server/EVENTS.md § Deep sea.
 
 use std::collections::HashMap;
+
+use crate::math::cast::MonoClamp;
 use std::sync::Arc;
 
 use base64::Engine;
@@ -141,15 +143,15 @@ pub fn blit(b: &Baked, res: usize, x: f32, z: f32, yaw: f32, mut action: impl Fn
     let (ac, as_) = (cos.abs(), sin.abs());
     let ex = (f64::from(ac) * f64::from(half) + f64::from(as_) * f64::from(half)) as f32;
     let ey = (f64::from(as_) * f64::from(half) + f64::from(ac) * f64::from(half)) as f32;
-    let fl = |v: f64| (v as f32).floor() as i32;
-    let ce = |v: f64| (v as f32).ceil() as i32;
+    let fl = |v: f64| crate::math::mathf::floor_to_int(v as f32);
+    let ce = |v: f64| crate::math::mathf::ceil_to_int(v as f32);
     let (left, right) = (fl(f64::from(cx) - f64::from(ex)), ce(f64::from(cx) + f64::from(ex)));
     let (top, bottom) = (fl(f64::from(cy) - f64::from(ey)), ce(f64::from(cy) + f64::from(ey)));
     let n = res as i32;
     if right < 0 || left >= n || bottom < 0 || top >= n {
         return;
     }
-    let c = |v: i32| v.clamp(0, n - 1);
+    let c = |v: i32| v.mono_clamp(0, n - 1);
     let pivot = f64::from(dim as f32 * 0.5);
     for zz in c(top)..=c(bottom) {
         for i in c(left)..=c(right) {
@@ -157,7 +159,7 @@ pub fn blit(b: &Baked, res: usize, x: f32, z: f32, yaw: f32, mut action: impl Fn
             let bz = ((f64::from(zz as f32) + 0.5) - f64::from(cy)) as f32;
             let sx = ((f64::from(cos) * f64::from(a) - f64::from(sin) * f64::from(bz)) / f64::from(scale)) as f32;
             let sz = ((f64::from(sin) * f64::from(a) + f64::from(cos) * f64::from(bz)) / f64::from(scale)) as f32;
-            let (u, v) = ((pivot + f64::from(sx)) as i32, (pivot + f64::from(sz)) as i32);
+            let (u, v) = (crate::math::cast::f64_i32(pivot + f64::from(sx)), crate::math::cast::f64_i32(pivot + f64::from(sz)));
             if (0..dim as i32).contains(&u) && (0..dim as i32).contains(&v) {
                 action(v as usize * dim + u as usize, zz as usize * res + i as usize);
             }

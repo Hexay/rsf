@@ -51,6 +51,22 @@ pub struct Step {
     pub look: Option<[f32; 3]>,
     #[serde(default)]
     pub swim: Option<f32>,
+    /// A snapshot's `BaseEntity.flags`; a puppet takes its brain's networked bits ([`brain_flags`]).
+    #[serde(default)]
+    pub flags: Option<i32>,
+}
+
+/// The flags a critter's or swimming NPC's FSM sets (`SetNetworkedFlag`): CritterAnimal's
+/// Interested (Reserved8) and Deactivated (Reserved12), SwimmingNPC's Deactivated (Reserved12).
+pub fn brain_flags(p: &crate::truth::PrefabInfo) -> i32 {
+    use crate::base::flags::{RESERVED8, RESERVED12};
+    if p.is("CritterAnimal") {
+        RESERVED8 | RESERVED12
+    } else if p.is("SwimmingNPC") {
+        RESERVED12
+    } else {
+        0
+    }
 }
 
 /// A `GroupChange` vanilla sent, to no viewer too (tools/replay `Regroup`): a switch without a

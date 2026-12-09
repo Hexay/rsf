@@ -16,7 +16,16 @@
 //! `Entity` ones, loose; docs/net/PROBES.md § Trace); `#[port]` does all three too. Every non-const `/// port:` fn of rsf-server carries one
 //! of the two (`porttags lint`). Both also register the fn's vector invoker (`invoker`).
 
+mod cover;
 mod invoker;
+mod trace;
+
+/// `#[trace_locals]`: stepdiff's per-statement log (`trace`; docs/oracle/STEPDIFF.md).
+#[proc_macro_attribute]
+pub fn trace_locals(_attr: TokenStream, item: TokenStream) -> TokenStream {
+    let f = parse_macro_input!(item as ItemFn);
+    trace::expand(f).into()
+}
 
 use invoker::Opt;
 use proc_macro::TokenStream;
@@ -57,11 +66,19 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let Some(tag) = tag.or_else(|| doc_tag(&f)) else {
         return Error::new_spanned(&f.sig.ident, "#[hit]: no `/// port: Type.Method` doc line").into_compile_error().into();
     };
+    let f = trace::select(&tag, f);
     let ent = host.then(|| quote! { crate::probe::host() });
     let site = Site { loose: true, ent, user: None, prefab: quote! { None }, plain: None };
     let body = wrap(&tag, &f, &site, false, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     quote! { #(#attrs)* #vis #sig #body }.into()
+}
+
+/// `#[cover]`: the coverage bit alone, for `/// port:` fns outside rsf-server (`cover.rs`).
+#[proc_macro_attribute]
+pub fn cover(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let f = parse_macro_input!(item as ItemFn);
+    cover::expand(&attr.into(), &f).unwrap_or_else(Error::into_compile_error).into()
 }
 
 /// What a `#[port]` knows of the call beyond its params (`#[hit]`: nothing).
@@ -97,8 +114,11 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
     });
     let block = &f.block;
     let invoker = invoker::register(tag, f, vector);
+    let inlines = doc_inlines(f);
+    let env_dep = trace::env_dep();
     let reg = quote! {
-        static __RSF_HIT: crate::probe::Hit = crate::probe::Hit::new(#tag);
+        #env_dep
+        static __RSF_HIT: crate::probe::Hit = crate::probe::Hit::new(#tag).inlining(&[#(#inlines),*]);
         crate::probe::inventory::submit! { crate::probe::HitRef(&__RSF_HIT) }
         #invoker
     };
@@ -180,6 +200,7 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
         Some(t) => t,
         None => return Err(Error::new_spanned(&f.sig.ident, "#[port]: no `/// port: Type.Method` doc line")),
     };
+    let f = trace::select(&tag, f);
     let plain = ent.as_ref().is_some_and(|e| e.to_string() == "None").then(|| w.clone());
     let site = Site { loose: ent.is_none() || user.is_none(), ent, user, prefab, plain };
     let body = wrap(&tag, &f, &site, true, &vector);
@@ -219,6 +240,21 @@ fn doc_tag(f: &ItemFn) -> Option<String> {
         let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '+'))).unwrap_or(rest.len());
         Some(rest[..end].trim_end_matches('.').to_owned())
     })
+}
+
+/// The `/// inlines: Type.Method, …` lines: vanilla callees this fn's body does itself
+/// (docs/net/replay/CALLDIFF.md § Inlined callees).
+fn doc_inlines(f: &ItemFn) -> Vec<String> {
+    f.attrs
+        .iter()
+        .filter(|a| a.path().is_ident("doc"))
+        .filter_map(|a| {
+            let Meta::NameValue(nv) = &a.meta else { return None };
+            let line = lit_str(&nv.value).ok()?;
+            Some(line.trim_start().strip_prefix("inlines:")?.split(',').map(|t| t.trim().trim_end_matches('.').to_owned()).filter(|t| !t.is_empty()).collect::<Vec<_>>())
+        })
+        .flatten()
+        .collect()
 }
 
 /// A Rust parameter name as C# spells it: `deploy_pos` → `deployPos`; `_` alone → empty.

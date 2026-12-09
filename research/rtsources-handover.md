@@ -44,8 +44,9 @@ must match tools/tap/src/DetClock.cs (fix-det). Fix ported sites on the wrong cl
 
 ## Open gaps
 
-- Facepunch.Unity (Facepunch.Math.Epoch) is a DetClock target but not in rsre's index; its
-  callers are missing from the table (next task).
+- Facepunch.Unity indexed by rsre since fix-rsreunity; its sources (Epoch.Current, RealTimeSince/
+  Until operators) are in the table: every ported caller reads epoch_now / realtime (ok-ep, ok-rt).
+  The shared out/decomp/26139947/index.json is re-snapshotted (`--no-source`) once it lands.
 - DateTimeOffset.UtcNow/Now (det gap 3b): ours has no lockstep clock for it.
 - Time.frameCount (det gap 13): only the terrain timeslice reads start::frame_count;
   clocks/mod.rs:165 terrain_checks pin could become the formula. ItemModConsumeChance seeds from it.

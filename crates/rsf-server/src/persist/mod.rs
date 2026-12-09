@@ -25,7 +25,7 @@ use crate::config::ServerConfig;
 use crate::world::sav::{SavFile, SaveExtraData};
 
 /// The world file and the save clock, plus what the header carries across saves.
-#[derive(Resource, Debug, Clone)]
+#[derive(Resource, Debug, Clone, Default)]
 pub struct Persist {
     /// `rsf.persist`: where the world is written; `None` saves nothing.
     pub path: Option<PathBuf>,
@@ -43,12 +43,16 @@ pub struct Persist {
     pub epoch0: f64,
     /// The world came from a save (`SaveRestore.Load`'s result).
     pub loaded: bool,
+    /// A live server: vanilla's `DateTime.Now` is this host's clock (`player_inv_find::vanilla_today`).
+    pub host_date: bool,
+    /// `IsBirthday`'s statics. Here, not a resource of their own: see entity/net_cached.rs.
+    pub birthday: crate::entity::player_inv_find::BirthdayCheck,
 }
 
 impl Persist {
     /// `Epoch.Current` at sim time `t`.
     pub fn epoch_at(&self, t: f32) -> u32 {
-        (self.epoch0 + f64::from(t)).max(0.0) as u32
+        (self.epoch0 + f64::from(t)).max(0.0) as u32 // as-ok: wall clock
     }
 }
 
@@ -72,9 +76,9 @@ pub fn epoch_at(world: &World, t: f32) -> u32 {
     let wall = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| &p.clocks.wall);
     let t64 = f64::from(t);
     if let Some(&[_, off]) = wall.and_then(|w| w.iter().take_while(|p| p[0] <= t64).last().or(w.first())) {
-        return (t64 + off).max(0.0) as u32;
+        return (t64 + off).max(0.0) as u32; // as-ok: wall clock
     }
-    world.get_resource::<Persist>().map_or(t as u32, |p| p.epoch_at(t))
+    world.get_resource::<Persist>().map_or(t as u32, |p| p.epoch_at(t)) // as-ok: wall clock
 }
 
 fn unix_now() -> f64 {
@@ -117,9 +121,10 @@ pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
         backups: cfg.save_backup_count,
         last_save: 0.0,
         extra,
-        created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32),
+        created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32), // as-ok: wall clock
         epoch0,
         loaded: save.is_some(),
+        ..Default::default()
     });
     world.init_resource::<save_list::SaveList>();
 }
@@ -149,6 +154,8 @@ pub fn save_now(world: &mut World) -> bool {
     }) else {
         return false;
     };
+    // EventRecord.New("save")'s guid: see determinism::det_ids
+    crate::determinism::det_ids::next_guid(world);
     let Some(path) = p.path.as_deref() else {
         return false;
     };

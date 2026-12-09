@@ -100,7 +100,7 @@ impl VertexFormat {
             Self::UInt16 => u16::from_le_bytes([b[0], b[1]]) as u32,
             Self::SInt16 => i16::from_le_bytes([b[0], b[1]]) as i32 as u32,
             Self::UInt32 | Self::SInt32 => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
-            _ => self.read_f32(b) as u32,
+            _ => self.read_f32(b) as u32, // as-ok: texture decode, not C#
         }
     }
 }

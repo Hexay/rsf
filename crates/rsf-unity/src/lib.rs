@@ -2,10 +2,16 @@
 //! `unity_math_cal.json`, tests/). Engine-free crates call these instead of hand-writing Unity math;
 //! rsf-server re-exports them as `math::{mathf, unity, rot, dotnet_sort}`.
 //!
-//! `/// port:` fns here carry no `#[hit]` (rsf-server's probe attribute): a change in this crate
-//! selects ALL regress entries (docs/net/replay/REGRESS.md § Selective gate).
+//! `/// port:` fns here carry `#[cover]` (rsf-port): a change inside one selects the regress entries
+//! that reached it; any other change selects ALL (docs/net/replay/REGRESS.md § Selective gate).
+
+#[macro_use]
+extern crate rsf_port;
 
 pub mod arr;
+pub use rsf_cast as cast;
+pub mod dotnet_guid;
+pub mod dotnet_random;
 pub mod dotnet_sort;
 pub mod mathf;
 pub mod perlin;

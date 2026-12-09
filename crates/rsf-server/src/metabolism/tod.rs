@@ -22,7 +22,7 @@ pub use super::tod_curve::TimeCurves;
 /// port: DateTime.AddHours (Mono): whole milliseconds, rounded half away from zero.
 #[crate::probe::hit]
 fn add_hours(ticks: i64, hours: f64) -> i64 {
-    ticks + (hours * 3_600_000.0 + if hours >= 0.0 { 0.5 } else { -0.5 }) as i64 * TICKS_PER_MS
+    ticks + crate::math::cast::f64_i64(hours * 3_600_000.0 + if hours >= 0.0 { 0.5 } else { -0.5 }) * TICKS_PER_MS
 }
 
 /// `TOD_CycleParameters`: the date (days since 0001-01-01) and `Hour`.
@@ -110,9 +110,9 @@ impl TodClock {
         let num = self.curves.inverse(hour) + delta;
         let d = self.curves.curve(num) - hour;
         if num >= 24.0 {
-            d + ((num as i32) / 24 * 24) as f32
+            d + (crate::math::cast::f32_i32(num) / 24 * 24) as f32
         } else if num < 0.0 {
-            d + (((num as i32) / 24 - 1) * 24) as f32
+            d + ((crate::math::cast::f32_i32(num) / 24 - 1) * 24) as f32
         } else {
             d
         }
@@ -129,7 +129,7 @@ impl TodClock {
         let rate = 1440.0 / day_length;
         let mut left = self.fraction + delta;
         let mut minutes = 0;
-        for _ in 0..(left / STEP).floor() as i32 + 1 {
+        for _ in 0..crate::math::mathf::floor_to_int(left / STEP) + 1 {
             let step = if left >= STEP { STEP } else { 0.0 };
             let hours = self.apply_time_curve(step * rate / 3600.0);
             let old = self.cycle.ticks();

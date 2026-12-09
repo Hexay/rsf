@@ -142,6 +142,8 @@ fn validate_connecting(world: &mut World, r: TicketResponse) -> bool {
 /// connected player's session (ticket cancelled when its Steam quits, a VAC or publisher ban).
 #[crate::probe::hit]
 fn on_validate_auth_ticket_response(world: &mut World, r: TicketResponse) {
+    // RustPlatformHooks.AuthSessionValidated's Analytics.Azure.OnSteamAuth guid: see determinism::det_ids
+    crate::determinism::det_ids::next_guid(world);
     if validate_connecting(world, r) {
         return;
     }

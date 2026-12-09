@@ -61,10 +61,10 @@ pub(super) fn print_winners_and_award(world: &mut World, hunt: Entity) {
         let Some(p) = crate::admin::find_by_id(world, h.userid) else { continue };
         let def = world.resource::<crate::truth::ItemDefinitions>().by_name(short).map(|d| (d.itemid, d.display_name.clone()));
         let Some((id, display)) = def else { continue };
-        if let Some(item) = crate::gather::give::create(world, id, *amount as i32) {
+        if let Some(item) = crate::gather::give::create(world, id, crate::math::cast::f32_i32(*amount)) {
             crate::gather::give::give_item(world, p, item, GiveReason::PickedUp);
         }
-        crate::conn::chat::chat_add(world, p, fill(REWARD, &[(*amount as i32).to_string(), display]));
+        crate::conn::chat::chat_add(world, p, fill(REWARD, &[crate::math::cast::f32_i32(*amount).to_string(), display]));
     }
 }
 

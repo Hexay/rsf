@@ -45,6 +45,35 @@ Landed results, newest last; details live in each round's commit message (`git l
   DisconnectReason; maxpacketspersecond_* else; counted after the handler, never World) and
   ClientReady's Welcoming check before the read. Fixed on fix-readyflood (`conn/flood.rs`).
 
+## Bandit sentry (fix-sentrywake)
+- Restored turrets without lockstep were inert: `autoturret::schedule::server_init` returned for
+  every restored turret. Now only lockstep (vanilla's boot draw) or ClockTap replay skip it. Otherwise
+  the turret schedules its own dues from an unpinned phase (TODO(exact): vanilla drew it at boot,
+  before the save). That phase comes from its own sim stream, `AutoTurret.ServerInit.restored`. Sim
+  streams are keyed by site, not key; sharing the site's stream shifted an in-window turret's
+  SendAimDir phase (vehicles-ramupdate #91). hackcrate-hackprogress: too_far 193 → 52, differ 24 → 8, and 37409 dies to
+  sentry 1393. probes≠ rose 145 → 1558: BallistaGun/mortar ulp diffs are now reached.
+- AimConeUtil probe site: `weapons::launcher::aim_cone_direction`. Custom probe config:
+  data/probes.toml plus that Port, passed with `--probes`.
+- UpdateAiming is ported (`clocks/sentry/geom.rs::update_aiming`, Brain `gun_ws`, Sentry `gun`).
+  The gun lerps with Mathx.Lerp only while `!=` (Unity eq, dot > 0.999999), so it rests at a
+  history-dependent residual. turret-hostile-s7 inputVec.x for vanilla/ours: 0.11306/0.11317,
+  0.10133/0.10160, 0.11478/0.11322 (it was a constant 0.11588). The wall-clock residual stays
+  (main: don't tune). Measure on a det scenario once fix-det has the det kind.
+- TODO(exact) in geom.rs: Merged rigs lerp the pitch's local rotation, and Separate rigs take the
+  initial rotations as identity.
+
+## TinCanAlarm (fix-tincan)
+- `deployable/electric/tin_can.rs`: the state lives in the `Restored` record's `tinCanAlarm` (the
+  racks' pattern, DEPLOYABLES.md); Save writes it. OnGroundMissing kills (Gib) on the can's watch,
+  else CutWire (RPC_TriggerAlarm, endPoint 0, update); OnAttacked (damage, not Heat) triggers.
+- Watch 0 is the can's `groundWatch`, 1 the `wireGroundWatch` ("EndPoint"). CutWire deactivates the
+  wire tip's GameObject, so its GroundWatch stops running (BroadcastMessage skips inactive ones):
+  `GroundWatchFails.1` marks inactive watches. Without it ours re-alarmed every check.
+- Not ported: the trip volume (OnObjectAdded on BasePlayer/Door/BaseNpc/BaseNPC2/BaseVehicle/
+  Elevator/Lift, 1 s debounce per entity), ThrowLoadedItem, RPC_SetEndPoint re-arm. Remaining misses
+  are trip cases: clocks5-hunt-s1-tt #66/#67, combat6-bites-s25 #104, world-paint #128.
+
 ## Round 9o (fix-spawngroup, fix-killregroup)
 - fix-spawngroup (5ddf23189): SpawnNewPlayer goes Limbo → cell → Limbo (`respawn.rs`
   `update_network_group` before `player_init`); its 4 relabels are owner fix-snapqueue.
@@ -91,3 +120,7 @@ fix-groupsched 670051ee8 stays unpushed (steers toward the recording).
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: needs a gather-tap recapture
   (net-handover.md § Update-frame gap).
 - rsf-vehicle's crane port is unwired (fix-queue).
+- Owned next (det strategy, main): det boot order on det-ai-short. Vanilla: map entities, their
+  ServerInit children, beehives, SpawnGroup.SpawnInitial; ours makes beehives before the children
+  (fix-det's write-up, `tools/det-phases.py`). Then the tincan trip volume, det-turret-aim residuals,
+  fix-det's ranked turret/sentry divergences, signalfromserverex. Wall-clock items above wait.

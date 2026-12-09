@@ -77,9 +77,10 @@ impl PlayerInventory {
     }
 }
 
-/// port: PlayerInventory.GiveDefaultItems — `Strip`, then rock and torch into the belt, each
-/// created with its held entity and `SetItemOwnership(player, BornPhrase)`; no game-mode
-/// loadouts, client skins (`client.rockskin`), birthday cake or XMas snowballs.
+/// port: PlayerInventory.GiveDefaultItems — `Strip`, then rock and torch into the belt, then
+/// on a birthday (vanilla's date, `player_inv_find::vanilla_today`) a cake to the belt and a
+/// party hat to the wear container, and with `XMas.enabled` three snowballs to the belt; each
+/// via [`try_give_item`]. No game-mode loadouts or client skins (`client.rockskin`).
 #[crate::probe::hit]
 pub fn give_default_items(world: &mut World, player: Entity) {
     let held: Vec<Entity> = world
@@ -103,21 +104,36 @@ pub fn give_default_items(world: &mut World, player: Entity) {
         inv.active_item = 0;
     }
     for short in ["rock", "torch"] {
-        let Some(item) = create_item(world, short) else {
-            tracing::error!("GiveDefaultItems: no item definition {short}");
-            continue;
-        };
-        let mut item = item;
-        crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_BORN);
-        let held = item.held_entity;
-        let given = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-            world
-                .get_mut::<PlayerInventory>(player)
-                .is_some_and(|mut inv| inv.containers.give(&defs, item, Some(moves::BELT)).is_ok())
-        });
-        if given && held != 0 {
-            held::set_owner_player(world, super::NetId(held), player);
+        try_give_item(world, player, short, moves::BELT);
+    }
+    let today = super::player_inv_find::vanilla_today(world);
+    if super::player_inv_find::is_birthday(world, today) && !super::player_flags::is_in_tutorial(world, player) {
+        try_give_item(world, player, "cakefiveyear", moves::BELT);
+        try_give_item(world, player, "partyhat", moves::WEAR);
+    }
+    if super::player_inv_find::is_christmas(world) && !super::player_flags::is_in_tutorial(world, player) {
+        for _ in 0..3 {
+            try_give_item(world, player, "snowball", moves::BELT);
         }
+    }
+}
+
+/// GiveDefaultItems' local `TryGiveItem`: created with its held entity, `SetItemOwnership(player,
+/// BornPhrase)`, given to `container`.
+fn try_give_item(world: &mut World, player: Entity, short: &str, container: usize) {
+    let Some(mut item) = create_item(world, short) else {
+        tracing::error!("GiveDefaultItems: no item definition {short}");
+        return;
+    };
+    crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_BORN);
+    let held = item.held_entity;
+    let given = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        world
+            .get_mut::<PlayerInventory>(player)
+            .is_some_and(|mut inv| inv.containers.give(&defs, item, Some(container)).is_ok())
+    });
+    if given && held != 0 {
+        held::set_owner_player(world, super::NetId(held), player);
     }
 }
 

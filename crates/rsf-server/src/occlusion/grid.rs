@@ -35,7 +35,7 @@ impl Grid {
     #[crate::probe::hit]
     pub fn empty(size: u32) -> Self {
         let s = size as f32;
-        let ceil = |v: f32, r: f32| ((v / r).ceil() as i32).max(1);
+        let ceil = |v: f32, r: f32| crate::math::mathf::ceil_to_int(v / r).max(1);
         let chunks = [ceil(s, CHUNK), ceil(MAX_Y as f32, CHUNK), ceil(s, CHUNK)];
         Self {
             chunks,
@@ -73,7 +73,7 @@ impl Grid {
     /// port: ServerOcclusion.GetSubGrid(Vector3) — `None` outside, or at the (0,0,0) default.
     #[crate::probe::hit]
     pub fn sub_grid(&self, p: Vec3) -> Option<Cell> {
-        let axis = |v: f32, a: f32| (v / SUB + a / SUB).round_ties_even() as i32;
+        let axis = |v: f32, a: f32| crate::math::mathf::round_to_int(v / SUB + a / SUB);
         let c = [axis(p.x, self.axis[0]), axis(p.y, self.axis[1]), axis(p.z, self.axis[2])];
         (self.valid(c) && c != [0, 0, 0]).then_some(c)
     }

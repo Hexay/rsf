@@ -25,9 +25,10 @@ pub(crate) mod rf;
 pub mod search_light_aim;
 pub mod target_colliders;
 pub mod target_hit;
+pub mod tin_can;
 mod turret;
 
-pub use cctv::{loaded_zoom, update_rc_access};
+pub use cctv::{Camera, loaded_zoom, update_rc_access};
 pub use lights::ChandelierLength;
 pub use rf::detonator_set_held;
 pub use turret::add_self_authorize;
@@ -164,6 +165,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     cctv::save(world, e, info, msg);
     computer::save(world, e, info, msg);
     rf::pager_save(world, e, msg);
+    tin_can::save(world, e, msg);
     super::sam::save(world, e, msg);
 }
 

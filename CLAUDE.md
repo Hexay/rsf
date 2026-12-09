@@ -16,6 +16,7 @@ From-scratch server + headless client for Facepunch's Rust, in Rust; parity firs
 - `crates/rsf-plugins` + `dotnet/` — Oxide host, built from source, never vendored — docs/server/PLUGINS.md.
 - Vectors (`crates/rsf-vectors`, `task vectors`) — docs/net/PROBES.md § Vectors, § World check.
 - `tools/replay` — vanilla session re-sent to ours; regress set `data/regress/` — docs/net/REPLAY.md (§ Which tool first), docs/corpus/CORPUS.md.
+- `task stepdiff` — first differing statement of a port vs vanilla on one vector — docs/oracle/STEPDIFF.md.
 - `tools/botfarm` (+ `repro`), `tools/capdiff`, `tools/fuzz` — docs/net/BOTFARM-RUN.md, docs/net/REPRO.md, docs/net/CAPDIFF.md, docs/server/FUZZ.md.
 - `tools/modscan` (research/12-mod-compat.md), `tools/bench` (docs/client/BENCH.md).
 - `tools/rsre/` (decompile, xref, packet, ledger), `tools/truth/` (→ `out/truth/<build>/`, never tracked),

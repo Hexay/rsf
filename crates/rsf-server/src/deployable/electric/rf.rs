@@ -3,6 +3,7 @@
 //! remember their frequency.
 
 use crate::base::flags::{RESERVED5};
+use crate::math::cast::MonoClamp;
 use bevy_ecs::prelude::*;
 
 use super::can_build;
@@ -28,7 +29,7 @@ fn rf(world: &World, e: Entity) -> Rf {
 /// port: RFManager.ClampFrequency
 #[crate::probe::hit]
 fn clamp(f: i32) -> i32 {
-    f.clamp(*FREQS.start(), *FREQS.end())
+    f.mono_clamp(*FREQS.start(), *FREQS.end())
 }
 
 /// `RFManager.minFreq..=maxFreq`.

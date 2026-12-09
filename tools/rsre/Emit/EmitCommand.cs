@@ -32,6 +32,12 @@ internal static class EmitCommand
         foreach (var t in targets)
         {
             var tag = TagOf(t);
+            // one Unity math per method: callers reach rsf-unity's port through the map
+            if (unity.Ports(t.Key))
+            {
+                rows.Add(new EmitRow(t.Key, tag, "", 0, new List<string>(), "rsf-unity ports it: not emitted"));
+                continue;
+            }
             try
             {
                 var fn = loader.Load(t.Assembly, t.Token);

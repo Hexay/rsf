@@ -65,7 +65,7 @@ pub fn apply(c: &mut TodClock, phase: Phase, length: Option<f32>) {
                 let mut r = l.clone();
                 if u >= 0.0 {
                     let steps = (u / f64::from(STEP)).floor();
-                    (0..steps as u32).for_each(|_| _ = r.frame(STEP, length));
+                    (0..steps as u32).for_each(|_| _ = r.frame(STEP, length)); // as-ok: our phase search
                     r.fraction = (u - steps * f64::from(STEP)) as f32;
                 } else {
                     r.hold = -u as f32;
@@ -153,7 +153,7 @@ fn narrow_by_steps(pairs: &[(u32, u32, i32)], dts: &[f32], start: usize, base: &
         for &dt in &dts[start..=last] {
             let before = r.fraction + dt;
             r.frame(dt, length);
-            count += ((before - r.fraction) / STEP).round() as i32;
+            count += ((before - r.fraction) / STEP).round() as i32; // as-ok: our phase search
             steps.push(count);
         }
         steps
@@ -180,7 +180,7 @@ fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<f64> {
     let mut r = c.loaded.as_deref()?.clone();
     r.fraction = 0.0;
     let mut steps: HashMap<i64, f64> = HashMap::from([(r.binary(), 0.0)]);
-    for n in 1..=(end / f64::from(STEP)) as u32 {
+    for n in 1..=(end / f64::from(STEP)) as u32 { // as-ok: our phase search
         r.frame(STEP, length);
         steps.entry(r.binary()).or_insert(f64::from(n));
     }

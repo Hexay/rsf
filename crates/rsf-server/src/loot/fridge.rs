@@ -60,7 +60,7 @@ pub(crate) fn settings(world: &World, e: Entity) -> Option<Settings> {
     Some(Settings {
         min: n("minSecondsBetweenRefresh") as f32,
         max: n("maxSecondsBetweenRefresh") as f32,
-        refreshes_for_full: n("refreshesForFullRefresh") as i32,
+        refreshes_for_full: n("refreshesForFullRefresh") as i32, // as-ok: JSON decode
         initial: b("initialLootSpawn"),
         block_input: b("blockPlayerItemInput"),
         requires_power: b("requiresPowerToOpen"),

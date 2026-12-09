@@ -4,6 +4,8 @@
 
 use std::collections::HashMap;
 
+use crate::math::cast::MonoClamp;
+
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
 use rsf_plugins::Hook;
@@ -155,7 +157,7 @@ pub fn charge_think(world: &mut World, e: Entity) {
     if is_powered(world, e) && has_supplies_remaining(&d, &s) {
         s.charge += dt;
     }
-    s.charge = s.charge.clamp(0.0, charge_needed());
+    s.charge = s.charge.mono_clamp(0.0, charge_needed());
     world.entity_mut(e).insert(s);
     let flagged = ctx::set_local(world, e, RESERVED7, s.charge >= charge_needed());
     if flagged || before != s.charge {

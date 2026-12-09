@@ -214,7 +214,7 @@ impl Pixels {
                 .iter()
                 .flat_map(|c| {
                     let f = u16::from_le_bytes([c[0], c[1]]) as f32 * (1.0 / 65535.0);
-                    ((f * 32766.0 + 0.5) as i16).to_le_bytes()
+                    ((f * 32766.0 + 0.5) as i16).to_le_bytes() // as-ok: f in [0, 1]
                 })
                 .collect());
         }
@@ -248,7 +248,7 @@ fn rebase_heights(shorts: &[u8], base: f32, range: f32) -> Vec<u8> {
         .flat_map(|c| {
             let y = base + i16::from_le_bytes([c[0], c[1]]) as f32 / 32766.0 * range;
             let s = ((y - MAP_BASE) / MAP_RANGE * 32766.0).round();
-            (s.clamp(0.0, 32766.0) as i16).to_le_bytes()
+            (s.clamp(0.0, 32766.0) as i16).to_le_bytes() // as-ok: clamped
         })
         .collect()
 }

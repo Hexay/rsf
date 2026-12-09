@@ -1,4 +1,10 @@
-use crate::tagline::{fix_src, multi};
+use crate::tagline::{fix_src, inlines_line, multi};
+
+#[test]
+fn inlines_lines_list_their_callees() {
+    assert_eq!(inlines_line("    /// inlines: BasePlayer.FindSleeping, A.B."), Some(vec!["BasePlayer.FindSleeping".into(), "A.B".into()]));
+    assert_eq!(inlines_line("/// port: A.B"), None);
+}
 
 #[test]
 fn multi_reads_separators_and_qualifies_bare_names() {
