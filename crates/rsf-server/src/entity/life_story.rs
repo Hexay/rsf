@@ -140,6 +140,7 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
     credit(s, cat.in_category, dt, move_speed, (sleeping, running));
     cat.next_update -= dt * if move_speed > 0.1 { 1.0 } else { 0.25 };
     if cat.next_update <= 0.0 && !cat.queued {
+        // TODO(exact): unpinned, so a category sample after a teleport lands at another time; pin from vanilla's UpdateRichPresenceState sends
         cat.next_update = 7.0 + 7.0 * crate::rand::unpinned_range(world, "BasePlayer.LifeStoryUpdate", 0.2, 1.0);
         cat.queued = true;
     }
