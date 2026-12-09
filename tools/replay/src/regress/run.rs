@@ -78,28 +78,6 @@ fn parse_timeouts(s: &str) -> std::collections::HashMap<String, u64> {
         .collect()
 }
 
-#[cfg(test)]
-mod timeout_tests {
-    #[test]
-    fn parse_timeouts_skips_bad_lines() {
-        let m = super::parse_timeouts("a 120\nb x\nc 0\n\nd 300 extra\n");
-        assert_eq!((m.get("a"), m.get("b"), m.get("c"), m.get("d")), (Some(&120), None, None, Some(&300)));
-    }
-
-    #[test]
-    fn an_unlisted_entry_keeps_the_global_timeout() {
-        let m = super::parse_timeouts("a 120\n");
-        assert_eq!((super::limit_in(&m, "a", 600), super::limit_in(&m, "new-det-entry", 600)), (120, 600));
-        assert_eq!(super::limit_in(&Default::default(), "new-det-entry", 900), 900, "--timeout still applies");
-    }
-
-    #[test]
-    fn a_listed_limit_is_never_looser_than_the_global_timeout() {
-        let m = super::parse_timeouts("wolves 813\n");
-        assert_eq!((super::limit_in(&m, "wolves", 600), super::limit_in(&m, "wolves", 900)), (600, 813));
-    }
-}
-
 pub(super) enum Status {
     Pass,
     Fail,
@@ -279,3 +257,26 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
 
 /// `run --cached-only`'s exit code when some entry would need a replay.
 pub const UNCACHED: u8 = 3;
+
+// Gotcha: stays last; porttags judged_tests::live drops everything after a #[cfg(test)] block
+#[cfg(test)]
+mod timeout_tests {
+    #[test]
+    fn parse_timeouts_skips_bad_lines() {
+        let m = super::parse_timeouts("a 120\nb x\nc 0\n\nd 300 extra\n");
+        assert_eq!((m.get("a"), m.get("b"), m.get("c"), m.get("d")), (Some(&120), None, None, Some(&300)));
+    }
+
+    #[test]
+    fn an_unlisted_entry_keeps_the_global_timeout() {
+        let m = super::parse_timeouts("a 120\n");
+        assert_eq!((super::limit_in(&m, "a", 600), super::limit_in(&m, "new-det-entry", 600)), (120, 600));
+        assert_eq!(super::limit_in(&Default::default(), "new-det-entry", 900), 900, "--timeout still applies");
+    }
+
+    #[test]
+    fn a_listed_limit_is_never_looser_than_the_global_timeout() {
+        let m = super::parse_timeouts("wolves 813\n");
+        assert_eq!((super::limit_in(&m, "wolves", 600), super::limit_in(&m, "wolves", 900)), (600, 813));
+    }
+}
