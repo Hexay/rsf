@@ -41,6 +41,11 @@ Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get wo
   every `RSF_*` var); an entry's own `server = [...]` under `[replay]` goes after it.
 - **Staged truth:** `RSF_REGRESS_TRUTH=<dir>` replays on a staged dump; for a data A/B use `ab-bytes.sh
   --trial-truth` (docs/truth/TRUTH-EXTRACTOR.md § Trial truth).
+- **Framed set:** `data/regress-framed/` holds frame-recorded twins (ClockTap `frames`/`needs`, calldiff
+  `frame` probes; research/recapture-handover.md) kept out of waves, full A/Bs and `ab-needed`, which read only
+  `data/regress/`. Run or pin them on demand with `RSF_REGRESS_SET=data/regress-framed replay regress run|pin …`.
+  Both sets share the store `out/regress/<name>/`, so a name lives in one set only (`entry::check_unique`
+  refuses a duplicate); moving an entry between sets is a `git mv` of its toml.
 
 ### Outcome cache (`regress/cache.rs`)
 
@@ -48,7 +53,7 @@ A `--fast` window replay is deterministic, so `run` stores each entry's numbers 
 `out/regress/<name>/cache/<key>.json` (newest 6 kept) and reuses them: the key hashes the replay
 binary's bytes, the entry's `[replay]` section and pinned checksums, the bakes it reads
 (`out/{truth,physics,building,combat,climate,occlusion,ledger}`, by path + size + mtime), every
-`data/` file outside `data/regress/` and data/replay-sendcount-known.toml, `STATEDIFF_EXAMPLES` and every `RSF_*` env var set
+`data/` file outside `data/regress/`, `data/regress-framed/` and data/replay-sendcount-known.toml, `STATEDIFF_EXAMPLES` and every `RSF_*` env var set
 (trial switches such as `RSF_LIVE_CRITTERS` included; not `RSF_REGRESS_KEEP`/`RSF_COVERAGE`/`RSF_REGRESS_LEASE`). Ceilings are judged fresh on every run (`--update`, `--accept` included),
 pinned files are still verified, and a reused line ends `[…s cached]` with no `last-<pid>/` output.
 `--fresh` replays anyway (the output dir for a FAIL you want to read). `--cached-only` replays
