@@ -21,7 +21,6 @@ use std::path::PathBuf;
 use bevy_ecs::prelude::*;
 
 use crate::config::ServerConfig;
-use crate::sim::SimTime;
 use crate::world::sav::{SavFile, SaveExtraData};
 
 /// The world file and the save clock, plus what the header carries across saves.
@@ -60,9 +59,10 @@ pub fn live_snapshot(world: &World) -> bool {
 }
 
 /// `Epoch.Current`: the startup wall clock plus sim time, so saved times stay comparable after a
-/// restart; sim seconds without [`Persist`].
+/// restart; sim seconds without [`Persist`]. Lockstep's is on vanilla's `Time.time`, which SimTime
+/// runs a step ahead of (DetClock's `UtcNow` is a function of the frame).
 pub fn epoch_now(world: &World) -> u32 {
-    epoch_at(world, world.resource::<SimTime>().seconds())
+    epoch_at(world, crate::determinism::start::frame_time(world))
 }
 
 /// `Epoch.Current` at sim time `t`: a replayed window's on vanilla's recorded wall clock (its
