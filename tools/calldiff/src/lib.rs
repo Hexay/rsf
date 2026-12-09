@@ -12,6 +12,7 @@
 mod align;
 mod fmt;
 mod fns_json;
+mod keying;
 mod load;
 mod pass;
 mod records;
@@ -97,9 +98,14 @@ pub fn run(vp: &Path, op: &Path, o: &Opts) -> Result<bool, String> {
     let idmap = o.idmap.clone().unwrap_or_else(|| op.with_file_name("idmap.json"));
     let net = if idmap.is_file() { net_ids(&idmap)? } else { HashMap::new() };
     let starts = load::starts(vp);
+    run_with(vp, op, o, &net, &keying::TimeKeys { starts: &starts })
+}
+
+/// [`run`] pairing frames on `keys`' keys.
+fn run_with(vp: &Path, op: &Path, o: &Opts, net: &HashMap<u64, u64>, keys: &dyn keying::Keying) -> Result<bool, String> {
     let armed = fns_json::armed(op);
     let inlines = fns_json::inlines(op);
-    let sc = scan::scan(vp, op, &starts, o.user, armed.as_ref())?;
+    let sc = scan::scan(vp, op, keys, o.user, armed.as_ref())?;
     let Some(vspan) = sc.vspan else {
         return Err(format!("{}: no frame-stamped records ({} without): capture with `replay calldiff gen` probes (`frame = true`)", vp.display(), sc.v_unstamped));
     };
@@ -119,9 +125,9 @@ pub fn run(vp: &Path, op: &Path, o: &Opts) -> Result<bool, String> {
     let o_ents: HashSet<u64> = sc.o_user_ents.iter().copied().chain(sc.v_user_ents.iter().map(|e| net.get(e).copied().unwrap_or(*e))).collect();
     let prep = stream::Prep { armed: armed.as_ref(), fns: &fns, inlines: &inlines, user: o.user.map(|u| (u, &sc.v_user_ents, &o_ents)) };
     let cx = pass::Ctx { ids: &get, blind: &sc.blind, shift: o.shift, span: (vspan.0.max(ospan.0), vspan.1.min(ospan.1)) };
-    let sum = pass::summarize(&mut stream::join(vp, op, &starts, &sc.vkeys, &prep)?, &cx)?;
+    let sum = pass::summarize(&mut stream::join(vp, op, keys, &sc.vkeys, &prep)?, &cx)?;
     let skip = structural::skip(&sum.rows, sum.frames, &sum.strays, o.all);
-    let pick = pass::pick(&mut stream::join(vp, op, &starts, &sc.vkeys, &prep)?, &cx, &skip, o.from, o.next)?;
+    let pick = pass::pick(&mut stream::join(vp, op, keys, &sc.vkeys, &prep)?, &cx, &skip, o.from, o.next)?;
     let same = report::print(&head, &sum, &skip, pick.as_ref(), o);
     if let Some(j) = &o.json {
         let s = serde_json::to_string_pretty(&report::json(&sum, &skip, pick.as_ref(), o)).unwrap_or_default();

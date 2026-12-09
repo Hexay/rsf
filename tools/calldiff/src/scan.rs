@@ -6,14 +6,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use super::align::Blind;
-use super::load::fold_key;
+use super::keying::Keying;
 use super::records::{self, Rec, Which};
 
 #[derive(Default)]
 pub struct Scan {
-    /// Vanilla's frame keys (`Time.time`), sorted: [`super::load::starts`], else a frame's latest `tt`.
+    /// Vanilla's frame keys ([`Keying`]), sorted.
     pub vkeys: Vec<f32>,
-    /// First and last frame key with records; ours' folded onto `vkeys`.
+    /// First and last frame key with records.
     pub vspan: Option<(f32, f32)>,
     pub ospan: Option<(f32, f32)>,
     pub vfns: HashSet<String>,
@@ -85,17 +85,17 @@ fn span(keys: impl Iterator<Item = f32>) -> Option<(f32, f32)> {
     keys.fold(None, |a, k| Some(a.map_or((k, k), |(lo, hi): (f32, f32)| (lo.min(k), hi.max(k)))))
 }
 
-pub fn scan(vp: &Path, op: &Path, starts: &BTreeMap<u64, f32>, user: Option<u64>, armed: Option<&HashSet<String>>) -> Result<Scan, String> {
+pub fn scan(vp: &Path, op: &Path, keys: &dyn Keying, user: Option<u64>, armed: Option<&HashSet<String>>) -> Result<Scan, String> {
     let v = side(vp, Which::Vanilla, user, armed)?;
-    let vkey = |(f, tt): (&u64, &u32)| starts.get(f).copied().unwrap_or(f32::from_bits(*tt));
-    let mut vkeys: Vec<f32> = v.frames.iter().map(vkey).chain(starts.values().copied()).collect();
+    let vkey = |(f, tt): (&u64, &u32)| keys.vanilla(*f, *tt);
+    let mut vkeys: Vec<f32> = v.frames.iter().filter_map(vkey).chain(keys.extra()).collect();
     vkeys.sort_by(f32::total_cmp);
     vkeys.dedup();
     let o = side(op, Which::Ours, user, None)?;
     let blind = [&v.nulls, &o.nulls].into_iter().flatten().flat_map(|(f, per)| per.iter().filter(|e| *e.1).map(|(k, _)| (f.clone(), k.clone()))).collect();
     Ok(Scan {
-        vspan: span(v.frames.iter().map(vkey)),
-        ospan: span(o.frames.values().filter_map(|tt| fold_key(&vkeys, f32::from_bits(*tt)))),
+        vspan: span(v.frames.iter().filter_map(vkey)),
+        ospan: span(o.frames.iter().filter_map(|(f, vt)| keys.ours(&vkeys, *f, *vt))),
         vkeys,
         vfns: v.fns,
         ofns: o.fns,

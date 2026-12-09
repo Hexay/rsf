@@ -2,11 +2,12 @@
 //! a time. Each side's file is in frame order (records are written at call exit, on the main
 //! thread), so a frame is complete once the next one's first record is read.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 use std::iter::Peekable;
 use std::path::{Path, PathBuf};
 
-use super::load::{Call, Frame, fold_key, merge_partials, nest};
+use super::keying::Keying;
+use super::load::{Call, Frame, merge_partials, nest};
 use super::records::{self, Rec, Records, Which};
 
 /// Frames by vanilla key, in key order: (key bits, vanilla's frame, ours' steps folded onto it).
@@ -32,8 +33,8 @@ struct SideFrames<'a> {
     path: PathBuf,
     recs: Peekable<Records>,
     which: Which,
-    starts: &'a BTreeMap<u64, f32>,
-    /// Ours folds onto these (vanilla's keys, sorted).
+    keys: &'a dyn Keying,
+    /// Vanilla's keys, sorted ([`Keying::ours`]).
     vkeys: &'a [f32],
     armed: Option<&'a HashSet<String>>,
     last: f32,
@@ -67,12 +68,10 @@ impl SideFrames<'_> {
             }
             let Some((frame, tt, calls)) = cur else { return Ok(None) };
             let key = match self.which {
-                Which::Vanilla => self.starts.get(&frame).copied().unwrap_or(f32::from_bits(tt)),
-                Which::Ours => match fold_key(self.vkeys, f32::from_bits(tt)) {
-                    Some(k) => k,
-                    None => continue,
-                },
+                Which::Vanilla => self.keys.vanilla(frame, tt),
+                Which::Ours => self.keys.ours(self.vkeys, frame, tt),
             };
+            let Some(key) = key else { continue };
             if key < self.last {
                 return Err(format!("{}: frame {frame} (t {key}) after t {}: records out of frame order", self.path.display(), self.last));
             }
@@ -90,9 +89,9 @@ pub struct Joined<'a> {
     prep: &'a Prep<'a>,
 }
 
-pub fn join<'a>(vp: &Path, op: &Path, starts: &'a BTreeMap<u64, f32>, vkeys: &'a [f32], prep: &'a Prep<'a>) -> Result<Joined<'a>, String> {
+pub fn join<'a>(vp: &Path, op: &Path, keys: &'a dyn Keying, vkeys: &'a [f32], prep: &'a Prep<'a>) -> Result<Joined<'a>, String> {
     let side = |p: &Path, which, armed| -> Result<SideFrames<'a>, String> {
-        Ok(SideFrames { path: p.to_path_buf(), recs: records::open(p, which)?.peekable(), which, starts, vkeys, armed, last: f32::NEG_INFINITY })
+        Ok(SideFrames { path: p.to_path_buf(), recs: records::open(p, which)?.peekable(), which, keys, vkeys, armed, last: f32::NEG_INFINITY })
     };
     let mut v = side(vp, Which::Vanilla, prep.armed)?;
     let mut o = side(op, Which::Ours, None)?;
