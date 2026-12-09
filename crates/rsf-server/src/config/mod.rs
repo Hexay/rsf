@@ -70,6 +70,8 @@ pub struct ServerConfig {
     pub query: bool,
     /// `rsf.physx` (cargo feature `physx`): dropped items are PhysX bodies (`item_physics::physx`).
     pub physx: bool,
+    /// `rsf.physx.rides` (with `rsf.physx`): helis are dynamic PhysX actors (`item_physics::physx::rides`).
+    pub physx_rides: bool,
     /// `server.queryport`; 0 (vanilla's default) answers on the game port.
     pub query_port: u16,
     /// `rsf.save <path>`: a vanilla `.sav` of this map whose world entities are restored.
@@ -161,6 +163,7 @@ impl ServerConfig {
             watch: None,
             query: true,
             physx: false,
+            physx_rides: false,
             query_port: 0,
             save: None,
             truth: PathBuf::from(DEFAULT_TRUTH),

@@ -98,7 +98,7 @@ pub fn qmul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
 
 /// The body's enabled, non-trigger colliders as PhysX shapes in the actor frame; `round_at` = the
 /// body's world pose for Setup::world_round (`local_pose::unity`).
-pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape>, String> {
+pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape<'static>>, String> {
     let mut out = Vec::new();
     for c in colliders.iter().filter(|c| c.enabled && !c.trigger) {
         let p: Vec<f32> = c.params.iter().take(6).filter_map(|w| hex(w).ok()).collect();

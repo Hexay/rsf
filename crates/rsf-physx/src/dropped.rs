@@ -63,7 +63,7 @@ pub fn body_parts(parts: &[PlacedPart], at: [f32; 3], q: [f32; 4], layer: u32) -
 }
 
 /// `body_parts`' shapes in the actor frame.
-pub fn body_shapes(parts: &[StaticActor]) -> Vec<Shape> {
+pub fn body_shapes(parts: &[StaticActor]) -> Vec<Shape<'_>> {
     parts
         .iter()
         .map(|a| {
