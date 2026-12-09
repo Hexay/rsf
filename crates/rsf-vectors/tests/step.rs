@@ -52,7 +52,7 @@ fn message(ok: bool) -> String {
         return "no".into();
     }
     let n = 2;
-    format!("{n}").into()
+    n.to_string()
 }
 
 #[test]
