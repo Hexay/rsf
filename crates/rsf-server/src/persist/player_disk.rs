@@ -141,6 +141,8 @@ pub(crate) fn life_story_proto(world: &World, s: &LifeStory) -> PlayerLifeStory 
     l.seconds_sleeping = s.seconds_sleeping;
     l.seconds_wilderness = s.seconds_wilderness;
     l.seconds_in_base = s.seconds_in_base;
+    l.seconds_in_monument = s.seconds_in_monument;
+    l.seconds_swimming = s.seconds_swimming;
     l.meters_walked = s.meters_walked;
     l.meters_run = s.meters_run;
     l.seconds_flying = s.seconds_flying;
@@ -149,6 +151,9 @@ pub(crate) fn life_story_proto(world: &World, s: &LifeStory) -> PlayerLifeStory 
     l.total_damage_taken = s.total_damage_taken;
     l.total_healing = s.total_healing;
     l.killed_players = s.killed_players;
+    l.killed_scientists = s.killed_scientists;
+    l.killed_animals = s.killed_animals;
+    l.weapon_stats = s.weapon_stats.clone();
     l.generic_stats = s.generic_stats.clone();
     l
 }

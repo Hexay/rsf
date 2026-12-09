@@ -28,7 +28,7 @@ max_differ = 17
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 137
+max_state_diffs = 139
 absent = [
     "ConsoleCommand extra console note.craft_done @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -102,4 +102,7 @@ causes = [
     "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #))  part None at None, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
 ]
-accepted = ["differ 19, state≠ 137 (was 18, 137); moveitem #15 destroys building_planner tagged held instead of other: its held/other class at destroy follows the moved update frame; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 19>18"]
+accepted = [
+    "differ 19, state≠ 137 (was 18, 137); moveitem #15 destroys building_planner tagged held instead of other: its held/other class at destroy follows the moved update frame; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 19>18",
+    "secondsInMonument after a teleport into a displayed monument: LifeStoryUpdate's 7-14 s nextTimeCategoryUpdate draw is unpinned_range, so ours samples the category at another time than vanilla (respawn-inside cases match bit-exact); owner fix-metabpin, TODO(exact) at the draw — let through: state≠ 139>137",
+]

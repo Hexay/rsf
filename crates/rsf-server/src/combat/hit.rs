@@ -126,6 +126,12 @@ impl HitInfo {
         h
     }
 
+    /// Vanilla's `HitInfo.Weapon` for a non-melee hit: only a projectile hit sets it
+    /// (`firedProjectile.weaponSource`); FlameThrower's and explosives' RadiusDamage leave it null.
+    pub fn projectile_weapon(&self) -> Option<Entity> {
+        self.projectile.as_ref().and(self.weapon)
+    }
+
     /// port: HitInfo.attackNormal
     #[crate::probe::hit]
     pub fn attack_normal(&self) -> PVec3 {
