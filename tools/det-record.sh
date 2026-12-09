@@ -5,7 +5,7 @@
 # usage (env, from the checkout root, backgrounded):
 #   OUT=out/det/scen/<name> SCENARIO=<steps.txt> [BOTS="<script> …"] [FRAMES=4800] [DET_SEED=1]
 #   [SAVE=out/det/world/proceduralmap.2000.2026.289.sav SEED=2026 SIZE=2000] [SERVER_DIR=…] [TAP_BIN=…]
-#   [PROBES=<probes.toml>] [CLIENT=target/sim/rsf-client] tools/locked.sh vanilla tools/det-record.sh
+#   [PROBES=<probes.toml> [PROBE_BOOT=1]] [CLIENT=target/sim/rsf-client] tools/locked.sh vanilla tools/det-record.sh
 # Bot k (0-based) is SteamID 76561190000000000 + 1000k, an owner on both sides.
 set -u
 die() { echo "det-record: $*" >&2; exit 2; }
@@ -27,6 +27,8 @@ fi
 if [ -n "${PROBES:-}" ]; then
   # the disk is shared with every build: a probe run may take its cap (RSF_PROBE_MAX_MB) and still leave 150 GB
   export RSF_PROBE_MAX_MB=${RSF_PROBE_MAX_MB:-1024}
+  # PROBE_BOOT=1 records the boot too: once per (install, map, save) as the shared boot reference
+  [ "${PROBE_BOOT:-}" = 1 ] || export RSF_PROBE_FROM=start
   free=$(df -BG --output=avail out | tail -n 1 | tr -dc 0-9)
   [ "$free" -ge $((150 + RSF_PROBE_MAX_MB / 1024)) ] || die "$free GB free < 150 + the probe cap; clear old probe runs (tools/rm-out.sh)"
 fi

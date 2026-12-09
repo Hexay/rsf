@@ -75,8 +75,13 @@ A divergence no row matches is NEW.
 - The end save must be `RSF_DET_ENDSAVE=boundary`; `pin-det` refuses others. The default end save
   runs inside frame N's update, before its late work.
 - tap-run recreates `OUT`, so recorders write extra files after the run.
+- Det vanilla runs with `+app.port -1` (tools/tap-run.sh): Rust+ would fetch a fresh `app.serverid`
+  per run over HTTP and replicate it to every client. Boot is otherwise identical across scenarios on
+  one (install, map, save), apart from the wall and raw-frame fields (`t`, `rt`, `drts`, `f`, `sf`).
 - Calendar code sees 2026-01-01 (`PlayerInventory.IsBirthday` false, no Advent/Halloween).
 - Calldiff probes don't change a det run's outcome (`PROBES=`). Wide ones (`replay calldiff gen
-  --wide`) need `RSF_PROBE_MAX_MB` raised, and `BOOT_TIMEOUT` past tap-run's 600 s: the boot alone
-  writes hundreds of MB. det-record refuses when free disk would drop below 150 GB plus the cap.
+  --wide`) need `RSF_PROBE_MAX_MB` raised. det-record records from the start frame
+  (`RSF_PROBE_FROM=start`, about 2.3 GB per scenario-minute). Boot is the same in every scenario (see
+  above), so a wide boot is recorded once per (install, map, save) with `PROBE_BOOT=1` (18.6 GB; set
+  `BOOT_TIMEOUT` past tap-run's 600 s). det-record refuses when free disk would drop below 150 GB plus the cap.
 - `replay calldiff <det entry>` pairs frames by index (`tools/calldiff/src/det.rs`), with no moves.

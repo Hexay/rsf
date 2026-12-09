@@ -105,6 +105,7 @@ namespace Rsf.Tap
                     SpawnOrder.Apply();
                     Reseed();
                 }
+                ProbeTap.Release();
                 _out.WriteLine($"{{\"start\":{_startFrame},\"tt\":{Bits(Time.time)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"capture\":{Bits(Time.captureDeltaTime)},\"maxdt\":{Bits(Time.maximumDeltaTime)},\"fixed\":{Bits(Time.fixedDeltaTime)},\"todfrac\":{Bits(TodFraction())},\"navbuilding\":{UnityNavBuilding().Count}}}");
             }
             var f = Time.frameCount - _startFrame;
