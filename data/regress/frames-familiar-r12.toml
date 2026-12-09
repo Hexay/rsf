@@ -2,7 +2,6 @@ note = "fix-tapframes: 3 bots, familiarity.txt; tap with server-send frames (sf/
 source = "out/botfarm/tapframes/r12"
 
 [replay]
-frame_grid = true
 from_mark = "start-4"
 to_mark = "end-4"
 map = "proceduralmap.2000.2026.289.map"
@@ -12,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
@@ -30,6 +30,6 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 29
+max_state_diffs = 28
 absent = []
 causes = []

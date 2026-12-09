@@ -2,7 +2,6 @@ note = "fix-recapture recap1 s11: 3 bots, botfarm gaps template (bigmap, fresh b
 source = "/srv/agents/work/rustframework/out/botfarm/recap1/s11"
 
 [replay]
-frame_grid = true
 from_mark = "start-11"
 to_mark = "end-11"
 map = "proceduralmap.2000.2026.289.map"
@@ -13,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "1cfe6e4e5193c62f2bbbed665fbb4cbc23386c773101c3b1a8965c72789b2f5d"
@@ -27,7 +27,7 @@ console = false
 "window.sav" = "664e05e47162eec02e25d1511d494048739529ca596f914b72b5c64b8b374d01"
 
 [expect]
-max_differ = 30
+max_differ = 29
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -37,6 +37,7 @@ absent = [
     "ConsoleCommand missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
     "rpc rpc_startclimb missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand extra destroy metalshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing update @ cassetterecorder.weapon: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -50,7 +51,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc broadcastsignalfromclient missing update @ cassetterecorder.weapon: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc onfeedbackreport extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

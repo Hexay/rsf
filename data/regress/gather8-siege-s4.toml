@@ -2,7 +2,6 @@ note = "fix-recapture recap1 s4: 3 bots, botfarm siege template (bigmap, fresh b
 source = "/srv/agents/work/rustframework/out/botfarm/recap1/s4"
 
 [replay]
-frame_grid = true
 from_mark = "start-4"
 to_mark = "end-4"
 map = "proceduralmap.2000.2026.289.map"
@@ -13,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "ce13b9ce52f61e47fe3796dbc3407ed3268763b3b1934d205546912bea38c414"
@@ -30,8 +30,8 @@ console = false
 max_differ = 17
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 3682
-max_state_diffs = 26
+max_unequal_probes = 2889
+max_state_diffs = 24
 absent = ["ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]"]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
