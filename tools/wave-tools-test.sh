@@ -339,6 +339,14 @@ printf 's kas\nx kold\n' >"$d/covsel.txt"
 (cd "$d" && AB_HELD=1 AB_COVSEL_FILE=$d/covsel.txt tools/ab-bytes.sh --out "$d/ab12" "$d/repA" "$d/repB" s x >/dev/null 2>&1)
 check "ab-covsel: a matching pick is unreached, a stale one replays" 0 test "$(sort "$d/ab12/summary.txt" | tr '\n' ' ')" = "DIFF x unreached s "
 check "ab-covsel: the trailer still counts every entry" 0 grep -q 'AB-Entries: 2 selected' "$d/ab12/report.txt"
+check "tools: ab-split-test.sh parses" 0 bash -n "$wt/tools/ab-split-test.sh"
+. "$wt/tools/ab-split-test.sh"
+check "tools: ab-amiss-test.sh parses" 0 bash -n "$wt/tools/ab-amiss-test.sh"
+. "$wt/tools/ab-amiss-test.sh"
+check "tools: ab-sumdiff-test.sh parses" 0 bash -n "$wt/tools/ab-sumdiff-test.sh"
+. "$wt/tools/ab-sumdiff-test.sh"
+check "tools: ab-timeout-test.sh parses" 0 bash -n "$wt/tools/ab-timeout-test.sh"
+. "$wt/tools/ab-timeout-test.sh"
 check "ab-covsel: binaries not from an ancestor pair select nothing" 0 bash -c "cd '$d' && tools/ab-covsel.sh '$d/cs.txt' '$d/repA' '$d/repB' s x 2>/dev/null && test ! -s '$d/cs.txt'"
 # remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
 # (the stub fetches a summary line unless RG_EMPTY: rf-wallrt's remote runs came back rc 1 with none)
@@ -371,7 +379,7 @@ rgs 0 >/dev/null
 check "remote-gate: the ab-cache sync excludes dot-temps" 0 grep -qF -- '--exclude=.* --stats x ' "$rg/rsync.args"
 rm -f "$d/tools/remote-gate.sh"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
-check "ab-bytes: B differing from a seeded A replays A for the diff" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a -d "$d/ab6/a/x"
+check "ab-bytes: B differing from a seeded A is DIFF from the sums, A not replayed (REGRESS.md, 2026-12-09)" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a ! -e "$d/ab6/a/x" -a -d "$d/ab6/b/x"
 # queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare
 mv "$d/tools/locked.sh" "$d/locked.sh.ra"
 printf '#!/bin/sh\nshift\nrm -f $GONE\nexec "$@"\n' >"$d/tools/locked.sh"; chmod +x "$d/tools/locked.sh"
@@ -427,7 +435,9 @@ rm -rf "${p:?}" "$p.git" && mkdir -p "$p/tools" || exit 2
 gp() { git -C "$p" "$@"; }
 gp init -q -b master && gp config user.email t@t && gp config user.name t
 cp "$wt/tools/prepush.sh" "$wt/tools/docs-only.sh" "$p/tools/"
-printf '[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n' >"$p/Cargo.toml"
+printf '[workspace]\nresolver = "3"\nmembers = ["crates/*", "tools/porttags"]\n' >"$p/Cargo.toml"
+mkdir -p "$p/tools/porttags/src" && echo 'fn main() {}' >"$p/tools/porttags/src/main.rs"
+printf '[package]\nname = "porttags"\nversion = "0.1.0"\nedition = "2024"\n' >"$p/tools/porttags/Cargo.toml"
 crate() { # crate <name> [dep]
   mkdir -p "$p/crates/$1/src" && echo 'pub fn f() {}' >"$p/crates/$1/src/lib.rs"
   printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2024"\n\n[dependencies]\n' "$1" >"$p/crates/$1/Cargo.toml"
@@ -447,16 +457,30 @@ check "prepush: a trailer on the tip of a >64 KB log passes (no SIGPIPE under pi
 gp reset -q --hard HEAD~1
 gp commit -q --amend -m $'two\n\nAB-Skip: toy'
 pp() { (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>/dev/null | grep '^packages:'); }
-check "prepush: two crates touched, one non-gate: both plus dependents" 0 test "$(pp)" = "packages: rsf-farm rsf-physics rsf-server rsf-unity "
+check "prepush: two crates touched, one non-gate: both plus dependents, and porttags" 0 test "$(pp)" = "packages: porttags rsf-farm rsf-physics rsf-server rsf-unity "
 gp reset -q --hard origin/master && echo r >"$p/crates/rsf-farm/README.md" && gp add -A && gp commit -q -m readme
 check "prepush: a crate's .md only checks nothing" 0 test "$(pp)" = "packages: none "
+# porttags' tests read other crates' sources and data/ as files (wave 37: a replay-only push skipped them)
+gp reset -q --hard origin/master && mkdir -p "$p/data" && echo x >"$p/data/replay-unread.txt" && gp add -A && gp commit -q -m $'data\n\nAB-Skip: toy'
+check "prepush: a data/-only change runs porttags' tests" 0 test "$(pp)" = "packages: porttags "
+gp reset -q --hard origin/master && echo 'pub fn g() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Skip: toy'
+check "prepush: a crate porttags doesn't depend on still runs porttags' tests" 0 test "$(pp)" = "packages: porttags rsf-farm "
+gp reset -q --hard origin/master
 # the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
 printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
-chmod +x "$p/tools/locked.sh"
+mkdir -p "$p/target/sim" && printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
+printf '#!/bin/sh\n[ "$1" = "$PT_FAIL" ] && { echo "lacks #[hit]"; exit 1; }\nexit 0\n' >"$p/target/sim/porttags"
+chmod +x "$p/tools/locked.sh" "$p/tools/porttags-build.sh" "$p/target/sim/porttags"
 echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Entries: 3 selected, 1 changed: e1'
-(cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >/dev/null 2>&1)
+# porttags lint/pins fail in seconds, before any lock wait (2026-12-09: a missing #[hit] failed after ~66 min)
+for c in lint pins; do
+  rm -f "$p.lk"; (cd "$p" && PT_FAIL=$c PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1); echo "rc=$?" >>"$p.pp"
+  check "prepush: a porttags $c failure exits 1 before any lock request" 0 bash -c "grep -qx 'porttags $c FAIL' '$p.pp' && grep -qx rc=1 '$p.pp' && [ ! -e '$p.lk' ]"
+done
+(cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
+check "prepush: lint + pins pass first, then PASS after the cargo stage" 0 bash -c "grep -q '^porttags lint + pins ok' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
-  grep -qx 'build|-p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+  grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
 # fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
 cp "$wt/tools/fixgate.sh" "$p/tools/"
 printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"

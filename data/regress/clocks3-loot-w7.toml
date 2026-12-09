@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "de664525354d8fd0bc2946ec9527907c60001c090b270fbed5103fd38b64c834"
@@ -25,7 +26,7 @@ console = false
 "window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
 
 [expect]
-max_differ = 27
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -55,6 +56,7 @@ absent = [
     "rpc useself missing rpc client_setjustattacked @ honeybandage.entity: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/io/kinetic/wheelswitch.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc updatephonename extra update @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -80,5 +82,4 @@ causes = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc updatephonename extra update @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
 ]

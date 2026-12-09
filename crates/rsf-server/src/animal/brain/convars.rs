@@ -18,7 +18,7 @@ pub struct AiConvars {
     /// `OnNavmeshSaveGateLifted`, wall-clock in vanilla).
     pub navtiles_gate: Option<u64>,
     /// `rsf.navtiles.sync 1`: every rebuild builds and lands at its request (the det run's
-    /// tools/tap `DetMode` forces `synchronous`), not at the frame's end.
+    /// tools/tap `DetMode` forces `synchronous`), not at the frame's end. On under `rsf.lockstep`.
     pub navtiles_sync: bool,
     /// `rsf.rustnative <libRustNative.so>`: the player's install's library (never shipped).
     pub rustnative: Option<PathBuf>,

@@ -7,7 +7,7 @@ use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::Elevator as ProtoElevator;
 
 use super::statics::{StaticFloors, set_shaft};
-use crate::base::flags::{RESERVED1, RESERVED3};
+use crate::base::flags::RESERVED3;
 use crate::deployable::ctx;
 use crate::entity::{NetId, Networkable};
 
@@ -44,7 +44,7 @@ pub fn load(world: &mut World, e: Entity, m: &ProtoElevator) {
 /// port: ElevatorStatic.Save — the top's `floorList` (valid floors), `floorDisplay`.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, m: &mut ProtoElevator) {
-    if ctx::has(world, e, RESERVED1)
+    if crate::emit::live::getters::elevator_is_top(world, e)
         && let Some(f) = world.get::<StaticFloors>(e)
     {
         m.floor_list = f.0.iter().filter_map(|&x| world.get::<Networkable>(x)).map(|n| NetworkableId(n.id.0)).collect();

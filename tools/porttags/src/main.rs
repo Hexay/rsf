@@ -69,6 +69,7 @@ mod vectors;
 mod verified;
 #[cfg(test)]
 mod tests;
+mod unity;
 
 use std::process::ExitCode;
 

@@ -21,6 +21,21 @@
 - Vectors: none capture either fn (no probe). Unit: tests/server/unit/emit_deep_sea.rs (default OBB = origin
   only; mode picks bounds). deepsea vector suites (RSF_VECTORS=DeepSea) pass; metabolism_weather passes.
 
+## Batch 2 (580f44234)
+- live/getters.rs: IOEntity.IsPowered (elevator mod/lift, computer, cctv_view, refrigeration), Elevator.get_IsTop
+  (elevator mod/statics/static_load, map_post), RidableHorse.get_IsForSale (vehicle_hurt), get_HasDoubleSaddle
+  (engine/horse.rs re-export), BasePlayer.GetRadius (standing, server_fall's RADIUS const gone).
+- live/hooks.rs (empty base virtuals): PatrolHelicopterAI.State_Idle_Leave/State_Patrol_Leave (heli/states.rs),
+  BaseNetworkable.PostInitShared (DecayEntity's base call), ResetSyncVars (Recycler's), BaseVehicleModule.
+  PostConditionalRefresh (camper.rs dispatcher, before the camper override).
+- Picked from the 191 bound-now fns whose vanilla callers are ported in rsf-server. Not wireable: callers in
+  rsf-io/-deploy/-vehicle/-ai (no rsf-server dep), world-less sites (navbuild `skipped`, Sail flags, horse decay
+  records), virtuals with unmodelled overrides (IsRootEntity, AllowOverlappingSpawns, ForceSurfaceAmount).
+- Census false-unported: tags without namespace/getter prefix (`QuaternionEx.LookRotationForcedUp` vs
+  `UnityEngine.QuaternionEx…`, `DecayEntity.BypassInsideDecayMultiplier` vs `get_…`). Emitted
+  LookRotationForcedUp uses `look_rotation_fwd(up)` / `native::look_rotation` where rsf-unity's hand port uses
+  `look_rotation(up, UP)` / `unity::look_rotation`: unverified difference, harness it before wiring either way.
+
 ## A/B
 - Full byte A/B (Cargo.toml → ALL): 3fb0d505c vs ce1dbba80, 0 DIFF of 263 (out/ab-runs/20261208-172123-2566274).
   No control (main: only on unexplained movers).
