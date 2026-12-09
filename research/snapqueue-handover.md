@@ -49,7 +49,9 @@ Landed results, newest last; details live in each round's commit message (`git l
 - Restored turrets without lockstep were inert: `autoturret::schedule::server_init` returned for
   every restored turret. Now only lockstep (vanilla's boot draw) or ClockTap replay skip it. Otherwise
   the turret schedules its own dues from an unpinned phase (TODO(exact): vanilla drew it at boot,
-  before the save). hackcrate-hackprogress: too_far 193 → 52, differ 24 → 8, and 37409 dies to
+  before the save). That phase comes from its own sim stream, `AutoTurret.ServerInit.restored`. Sim
+  streams are keyed by site, not key; sharing the site's stream shifted an in-window turret's
+  SendAimDir phase (vehicles-ramupdate #91). hackcrate-hackprogress: too_far 193 → 52, differ 24 → 8, and 37409 dies to
   sentry 1393. probes≠ rose 145 → 1558: BallistaGun/mortar ulp diffs are now reached.
 - AimConeUtil probe site: `weapons::launcher::aim_cone_direction`. Custom probe config:
   data/probes.toml plus that Port, passed with `--probes`.
