@@ -118,15 +118,17 @@ fn run_with(vp: &Path, op: &Path, o: &Opts, net: &HashMap<u64, u64>, keys: &dyn 
     };
     let mut unported: Vec<String> = sc.vfns.iter().filter(|f| !fns.contains(*f)).cloned().collect();
     unported.sort();
-    let mut blind: Vec<String> = sc.blind.iter().filter(|(f, _)| fns.contains(f)).map(|(f, k)| format!("{f}.{k}")).collect();
-    blind.sort();
-    let head = report::Head { vanilla: vp.to_path_buf(), ours: op.to_path_buf(), armed: armed.is_some(), fns: fns.len(), unported, v_capped: sc.v_capped, blind };
     let get = |x: u64| Some(net.get(&x).copied().unwrap_or(x));
     let o_ents: HashSet<u64> = sc.o_user_ents.iter().copied().chain(sc.v_user_ents.iter().map(|e| net.get(e).copied().unwrap_or(*e))).collect();
     let prep = stream::Prep { armed: armed.as_ref(), fns: &fns, inlines: &inlines, user: o.user.map(|u| (u, &sc.v_user_ents, &o_ents)) };
     let cx = pass::Ctx { ids: &get, blind: &sc.blind, shift: o.shift, span: (vspan.0.max(ospan.0), vspan.1.min(ospan.1)) };
     let sum = pass::summarize(&mut stream::join(vp, op, keys, &sc.vkeys, &prep)?, &cx)?;
     let skip = structural::skip(&sum.rows, sum.frames, &sum.strays, o.all);
+    // blind is judged over the whole capture; list only fns the compared frames call
+    let called: HashSet<&str> = sum.rows.iter().map(|r| r.f.as_str()).collect();
+    let mut blind: Vec<String> = sc.blind.iter().filter(|(f, _)| called.contains(f.as_str())).map(|(f, k)| format!("{f}.{k}")).collect();
+    blind.sort();
+    let head = report::Head { vanilla: vp.to_path_buf(), ours: op.to_path_buf(), armed: armed.is_some(), fns: fns.len(), unported, v_capped: sc.v_capped, blind };
     let pick = pass::pick(&mut stream::join(vp, op, keys, &sc.vkeys, &prep)?, &cx, &skip, o.from, o.next)?;
     let same = report::print(&head, &sum, &skip, pick.as_ref(), o);
     if let Some(j) = &o.json {
