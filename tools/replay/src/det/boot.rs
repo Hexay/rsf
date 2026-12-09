@@ -1,8 +1,9 @@
 //! Boot draws: vanilla's before det's start-frame InitState are initial state, pinned from the run's
 //! own rand.jsonl (an observed state, not steering); exactness is required from the start frame on.
-//! The cut: the first rand.jsonl call starting at the census's seeded state (its frame-0 record's
-//! `s1`) is the first after InitState. Gotcha: rand.jsonl's draws after it don't follow the seeded
-//! chain in file order (isolated and late-logged calls), so only this first match is a boundary.
+//! The cut: the last rand.jsonl call starting at the census's seeded state (its frame-0 record's
+//! `s1`) is the first after InitState. Gotchas: boot starts from that same state too (Unity's initial
+//! state, and a reset before LocalClock.Add; all callers taped, `RSF_TAP_RAND_SITES=*`), so earlier
+//! matches are boot; the census has the state once, so nothing after the start returns to it.
 
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
@@ -31,7 +32,7 @@ pub fn pins(store: &Path, out: &Path) -> Result<PathBuf, String> {
         return Err(format!("{}: no rand.jsonl (boot pins); re-pin the entry", store.display()));
     }
     let recs = draws::load(&store.join("tap.jsonl").display().to_string())?;
-    let cut = recs.iter().position(|r| r.s0 == seeded).ok_or("rand.jsonl: no call starts at the census's seeded state")?;
+    let cut = recs.iter().rposition(|r| r.s0 == seeded).ok_or("rand.jsonl: no call starts at the census's seeded state")?;
     let mut calls: BTreeMap<String, Vec<[u32; 8]>> = BTreeMap::new();
     for r in draws::outermost(&recs[..cut]) {
         let ([a, b, c, d], [e, f, g, h]) = (r.s0, r.s1);
