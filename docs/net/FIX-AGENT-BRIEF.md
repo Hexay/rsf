@@ -3,8 +3,8 @@
 The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 
 ## Setup
-- `git -C /srv/agents/work/rustframework worktree add /srv/agents/work/rf-<area> -b fix-<area> origin/master`,
-  then `ln -s /srv/agents/work/rustframework/out /srv/agents/work/rf-<area>/out`. Build there.
+- `/srv/agents/work/rustframework/tools/worktree-add.sh /srv/agents/work/rf-<area> -b fix-<area> origin/master`
+  (git worktree add + the shared `out` symlink; without it locked.sh/rustc-wrap.sh refuse or warn). Build there.
 - Never write in main's checkout (logs included); your files go in `out/<area>/`. Push `fix-<area>`; never
   merge into master; stage only your files.
 - Read docs/net/REPLAY.md § Which tool and your area doc (docs/server/SERVER.md § Subsystem index).

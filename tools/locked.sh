@@ -53,8 +53,10 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 # out/ (rf-gen2fsm-base, 2026-11-26) gave its builds private slots beside everyone else's. Outside git: $root.
 base=$root
 common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && base=$(dirname "$common")
-if [ -e "$root/out" ] && [ "$(realpath "$root/out")" != "$(realpath -m "$base/out")" ]; then
-  echo "locked.sh: $root/out is not the shared $base/out; its locks would be private. Replace it with a symlink: ln -s $base/out $root/out" >&2
+# RSF_OUT_CHECKED: rustc-wrap.sh checked it already (one line per rustc, not two)
+if [ -n "${RSF_OUT_CHECKED:-}" ]; then
+  unset RSF_OUT_CHECKED
+elif ! "$root/tools/out-check.sh" locked.sh >/dev/null; then
   exit 2
 fi
 xrels=()
