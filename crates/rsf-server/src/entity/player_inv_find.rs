@@ -43,8 +43,9 @@ pub fn add_backpack_contents_to_list<'a>(inv: &'a PlayerInventory, items: &mut V
     }
 }
 
-/// `PlayerInventory`'s statics behind `IsBirthday` (`forceBirthday`, `nextCheckTime`, `wasBirthday`).
-#[derive(Resource, Debug, Clone, Copy, Default)]
+/// `PlayerInventory`'s statics behind `IsBirthday` (`forceBirthday`, `nextCheckTime`,
+/// `wasBirthday`), kept on `Persist`.
+#[derive(Debug, Clone, Copy, Default)]
 pub struct BirthdayCheck {
     pub force_birthday: bool,
     pub next_check_time: f32,
@@ -56,7 +57,8 @@ pub struct BirthdayCheck {
 #[crate::probe::hit]
 pub fn is_birthday(world: &mut World, today: Option<(u32, u32)>) -> bool {
     let time = crate::determinism::start::time(world);
-    let mut c = world.get_resource_or_insert_with(BirthdayCheck::default);
+    let Some(mut p) = world.get_resource_mut::<crate::persist::Persist>() else { return false };
+    let c = &mut p.birthday;
     if c.force_birthday {
         return true;
     }
@@ -69,18 +71,15 @@ pub fn is_birthday(world: &mut World, today: Option<(u32, u32)>) -> bool {
     c.was_birthday
 }
 
-/// Marks a server whose `DateTime.Now` is this host's clock (the runtime); tests have none.
-#[derive(Resource, Debug, Clone, Copy, Default)]
-pub struct HostDate;
-
 /// Vanilla's `DateTime.Now` (month, day): in a replay the capture's recorded wall clock (`wall`
 /// pins through `persist::epoch_now`), never the replaying machine's; `None` when the capture
-/// recorded none (pre-`frames` captures, all from November) or without [`HostDate`].
+/// recorded none (pre-`frames` captures, all from November) or off a live server
+/// (`Persist::host_date`; tests).
 /// Gotcha: `DateTime.Now` is local time; the capture hosts (and the devbox) run UTC.
 pub fn vanilla_today(world: &World) -> Option<(u32, u32)> {
     let known = match world.get_resource::<crate::gather::pins::SpawnPins>() {
         Some(p) => !p.clocks.wall.is_empty(),
-        None => world.contains_resource::<HostDate>(),
+        None => world.get_resource::<crate::persist::Persist>().is_some_and(|p| p.host_date),
     };
     known.then(|| month_day(crate::persist::epoch_now(world)))
 }
@@ -141,6 +140,7 @@ mod tests {
     fn birthday(today: Option<(u32, u32)>) -> bool {
         let mut w = World::new();
         w.insert_resource(crate::sim::SimTime::default());
+        w.insert_resource(crate::persist::Persist::default());
         is_birthday(&mut w, today)
     }
 

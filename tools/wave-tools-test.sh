@@ -157,6 +157,13 @@ check "wave-declared: undeclared exits 1" 1 wd - be=be bs=bs
 check "wave-declared: a branch without an AB trailer declares all" 0 wd - be=be bs=bs bl=bl
 printf 'bs\tnew\tx.bin\n' >"$d/inst.tsv"
 check "wave-declared: an installing branch declares all" 0 wd inst.tsv be=be bs=bs
+# bo: an Oracle-Proof branch (no agent A/B) declares what its select picks (the stub: can), and the log names it
+g checkout -q -b bo "$cb"; echo bo >"$d/bo.txt"; g add bo.txt
+g commit -q -m $'bo\n\nOracle-Proof: A.Can: 64 inputs, 0 mismatches (tools/mono-oracle can)'
+g checkout -q master
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; bo) echo can ;; esac\n' >"$d/pt2"
+check "wave-declared: an Oracle-Proof branch declares its select's picks" 0 wd - be=be bs=bs bo=bo
+check "wave-declared: ... and lists what it moved" 0 test "$(wd - be=be bs=bs bo=bo | grep '^oracle-moved')" = "oracle-moved bo can"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
