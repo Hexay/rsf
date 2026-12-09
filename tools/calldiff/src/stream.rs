@@ -99,12 +99,24 @@ pub fn join<'a>(vp: &Path, op: &Path, keys: &'a dyn Keying, vkeys: &'a [f32], pr
     Ok(Joined { v, o, vnext, onext, prep })
 }
 
+/// Calls one key may gather: a frozen clock (a det capture's boot under time keys) would put a
+/// whole boot under one key, in memory at once.
+const MAX_FRAME_CALLS: usize = 2_000_000;
+
 fn gather(s: &mut SideFrames, next: &mut Option<Raw>, key: u32) -> Result<Frame, String> {
     let mut fr = Frame::default();
     while next.as_ref().is_some_and(|n| n.0 == key) {
         let Some((_, f, calls)) = next.take() else { break };
         fr.f.push(f);
         fr.calls.extend(calls);
+        if fr.calls.len() > MAX_FRAME_CALLS {
+            return Err(format!(
+                "{}: over {MAX_FRAME_CALLS} calls share frame key {} (frames {}..{f}): a frozen clock? det captures pair by frame index (det mode)",
+                s.path.display(),
+                f32::from_bits(key),
+                fr.f[0]
+            ));
+        }
         *next = s.next()?;
     }
     Ok(fr)
