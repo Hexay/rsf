@@ -588,6 +588,9 @@ fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
     if let (Some(look), Some(swim)) = (s.look, s.swim) {
         crate::npc::networking::pin_target_state(world, e, look, swim);
     }
+    if let Some(f) = s.flags {
+        pin_brain_flags(world, e, f);
+    }
     colliders::move_colliders(world, e);
     let group = s.group.unwrap_or_else(|| grid_group(world, e));
     if hidden {
@@ -606,6 +609,17 @@ fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
         world.entity_mut(e).insert(NetworkDirty);
     } else {
         send_network_update_position(world, e);
+    }
+}
+
+/// A snapshot's brain-set flags ([`super::pins::brain_flags`]) on the puppet, unsent: the step's own
+/// send carries them.
+fn pin_brain_flags(world: &mut World, e: Entity, f: i32) {
+    let Some(n) = world.get::<Networkable>(e) else { return };
+    let mask = world.resource::<crate::truth::Prefabs>().get(n.prefab_id).map_or(0, super::pins::brain_flags);
+    let cur = crate::base::flags::get(world, e);
+    for bit in (0..32).map(|i| 1i32 << i).filter(|b| mask & b != 0 && (cur ^ f) & b != 0) {
+        crate::base::flags::set_local(world, e, bit, f & bit != 0);
     }
 }
 
