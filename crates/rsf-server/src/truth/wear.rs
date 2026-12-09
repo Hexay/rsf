@@ -1,5 +1,6 @@
-//! What `BasePlayer.UpdateMoveSpeedFromClothing` reads of a worn item: its `ItemModWearable`
-//! and an armour insert's `ItemModArmorInsert.SpeedReduction` (items.json components).
+//! A wearable's `ItemModWearable` as `BasePlayer.UpdateMoveSpeedFromClothing` and
+//! `PlayerInventory.GetIdealPickupContainer` read it, its `ItemModBackpack` volume, and an armour
+//! insert's `ItemModArmorInsert.SpeedReduction` (items.json components).
 
 use serde_json::{Map, Value};
 
@@ -16,6 +17,9 @@ pub struct Wear {
     pub movement: Option<String>,
     /// Has an `ItemModContainerArmorSlot` (its inserts' speed reductions add up).
     pub armor_slot: bool,
+    pub equip_on_pickup: bool,
+    /// `ItemModBackpack.containerVolumeWhenFilled`.
+    pub backpack_filled_volume: Option<i32>,
 }
 
 fn of<'a>(components: &'a [Map<String, Value>], ty: &str) -> Option<&'a Map<String, Value>> {
@@ -36,6 +40,8 @@ pub fn parse(components: &[Map<String, Value>]) -> Option<Wear> {
         weight: f("weight"),
         movement,
         armor_slot: of(components, "ItemModContainerArmorSlot").is_some(),
+        equip_on_pickup: b("equipOnPickup"),
+        backpack_filled_volume: of(components, "ItemModBackpack").and_then(|c| c.get("containerVolumeWhenFilled")?.as_i64()).map(|v| v as i32),
     })
 }
 

@@ -40,7 +40,7 @@
 # kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full delay stayed
 # +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
 # Small lane: gate has a second slot, out/regress/.gate-small.lock, for small and med ab-bytes.sh/det-twice.sh/`replay
-# regress run|pin`/`task regress --` holds only (not waves or full holds, or other commands), at most 3 replays (LOCK_GATE_JMAX=3, a
+# regress run|pin`/`task regress --` holds and small-1 one-vanilla `botfarm --run` captures only (not waves or full holds, or other commands), at most 3 replays (LOCK_GATE_JMAX=3, a
 # regress run's -j capped: tools/lock-class.sh lane2_cmd; logged `[lane2]`); a med uses it only while the main slot is
 # busy. Small holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md);
 # meds 9.3 h per 24 h with the lane 94% idle (research/speed/iteration-2026-12-04.md).
@@ -53,8 +53,10 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 # out/ (rf-gen2fsm-base, 2026-11-26) gave its builds private slots beside everyone else's. Outside git: $root.
 base=$root
 common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && base=$(dirname "$common")
-if [ -e "$root/out" ] && [ "$(realpath "$root/out")" != "$(realpath -m "$base/out")" ]; then
-  echo "locked.sh: $root/out is not the shared $base/out; its locks would be private. Replace it with a symlink: ln -s $base/out $root/out" >&2
+# RSF_OUT_CHECKED: rustc-wrap.sh checked it already (one line per rustc, not two)
+if [ -n "${RSF_OUT_CHECKED:-}" ]; then
+  unset RSF_OUT_CHECKED
+elif ! "$root/tools/out-check.sh" locked.sh >/dev/null; then
   exit 2
 fi
 xrels=()
@@ -222,7 +224,7 @@ prio=2
 case ${cls%% *} in small | med) prio=1 ;; esac
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
-[ $prio = 1 ] && small_lane "$@" && lane2=${xlocks[0]:-}
+[ $prio = 1 ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
 prefer=${RBUILD_PREFER:-local}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")

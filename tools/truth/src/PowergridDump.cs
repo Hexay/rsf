@@ -79,7 +79,7 @@ namespace Rsf.Truth
             tree["seed"] = (long)World.Seed;
             tree["size"] = (long)World.Size;
             tree["spawns"] = list;
-            o.Write("powerlinespawns.json", tree, list.Count);
+            o.Write($"powerlinespawns.{World.Size}.{World.Seed}.json", tree, list.Count);
         }
 
         private static (float, float, float) Key(object o)

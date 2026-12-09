@@ -27,7 +27,7 @@ max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 290
+max_state_diffs = 276
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -201,4 +201,5 @@ accepted = [
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: cause back: rpc rpc_openfuel missing update @ scraptransporthelicopter: -",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: cause back: ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each [fix-inv5] — let through: cause back: ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "differ 30, state≠ 291 (was 30, 290); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 291>290",
 ]

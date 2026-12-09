@@ -22,7 +22,8 @@ use crate::loot::{CustomerInventory, LootInventory};
 use crate::sim::SimTime;
 use crate::vehicle::horse_inventory::HorseInventories;
 
-/// Jobs per frame without recorded ones. Vanilla's RunList stops after
+/// Jobs per frame without recorded ones, outside lockstep (`determinism::unbudgeted`: the whole
+/// list once). Vanilla's RunList stops after
 /// `server.foodSpoilingBudgetMs` (0.05 ms) of wall time; the captures' recorded jobs put that at
 /// 2–17 items a frame (median ~7). Gotcha: the per-item interval sets the f32 rounding of each
 /// deduction (PERSISTENCE.md § Disk form).

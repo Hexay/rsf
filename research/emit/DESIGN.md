@@ -143,6 +143,33 @@ where it occurs, and the statement becomes `todo!("emit: <construct>")`. This co
 and any Unity member without a tagged rsf-unity port. The fn still compiles. The report counts
 methods with at least one `todo!` and ranks the constructs.
 
+## Committed
+
+The user approved committing emitted bodies (2026-12-08): a mechanical translation, like the lifted
+UnityPlayer code. Never C# text in tracked files, comments included.
+
+- **Generated:** `crates/rsf-server/src/emit/generated/` (`traits`, `emitted`, `defaults`, `field_bind`,
+  `proto_bind`, `table`). Never hand-edit: `task emit:gen` (`tools/emit-gen.sh`) rewrites it from the build's
+  IL. The set is every fn the `data/vectors/server` suites name plus every `/// port:` tag under
+  `src/emit/live/`; one set, so the hand binding compiles against one trait surface. The emitted fns are
+  generic, so only the ones a wrapper calls are compiled to code; the vector harness (`harness.rs`, the table)
+  stays behind `--features emit`.
+- **Live wrappers:** ported code never names `emit_*`. It calls the wrapper in `src/emit/live/<area>.rs`,
+  which carries the `/// port: T.M — emitted` tag and `#[crate::probe::hit]`. porttags and coverage see
+  the wrapper like any other port, so `porttags lint`, the census and `port:queue` count it.
+  `generated/` has no `/// port:` lines (`/// emit:` headers).
+- **Binding:** the same `EcsCx` and `bind/` the vector harness uses. A caller holding only `&World` uses
+  `EcsCx::shared`; a member that writes the world is then `unbound` (a panic), never a no-op, so a live
+  wrapper only gets a shared cx when its tests and vectors show it reads.
+- **Adding a fn:** write its wrapper (tag, `#[hit]`, the Rust signature callers want), run
+  `task emit:gen`, and bind every member its body reaches on the live path: a live `unbound` panics.
+  Vectors or a `Vector-Skip` as for any port; wiring is a behaviour change (byte A/B).
+- **Replacing with a hand port:** move the tag and `#[hit]` to the hand port (or give the wrapper the hand
+  body), delete the wrapper, run `task emit:gen` (the fn leaves the set unless a vector suite names it,
+  where the harness then checks the hand port against it: CORE.md).
+- **State:** an emitted body's statics and fields live where the hand ports keep theirs (a field on an
+  existing resource or component); never a new Resource or component (bevy order).
+
 ## Gates
 
 - `tools/rsre.Tests/EmitTests.cs` asserts the exact Rust for each shape in `EmitFixtures.cs`.

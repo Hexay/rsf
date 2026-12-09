@@ -3,7 +3,8 @@
 use super::{EcsCx, H};
 use crate::emit::traits::*;
 use crate::entity::player::Player;
-use crate::entity::{player_flags, player_move};
+use crate::entity::{estimated, player_flags, player_move};
+use rsf_physics::Vec3;
 
 impl EcsCx<'_> {
     fn player(&mut self, this: H) -> bevy_ecs::world::Mut<'_, Player> {
@@ -22,7 +23,7 @@ impl T_BasePlayer for EcsCx<'_> {
     }
 
     fn BasePlayer__HasPlayerFlag__BasePlayer_PlayerFlags(&mut self, this: H, f: i32) -> bool {
-        player_flags::has_player_flag(self.world, self.e(this), f)
+        player_flags::has_player_flag(&self.world, self.e(this), f)
     }
 
     /// `[AggressiveInlining]`: vanilla records no call, so not through the probed `has_flags`
@@ -32,35 +33,95 @@ impl T_BasePlayer for EcsCx<'_> {
     }
 
     fn BasePlayer__IsSleeping(&mut self, this: H) -> bool {
-        player_flags::is_sleeping(self.world, self.e(this))
+        player_flags::is_sleeping(&self.world, self.e(this))
     }
 
     fn BasePlayer__IsIncapacitated(&mut self, this: H) -> bool {
-        player_flags::is_incapacitated(self.world, self.e(this))
+        player_flags::is_incapacitated(&self.world, self.e(this))
     }
 
     fn BasePlayer__IsWounded(&mut self, this: H) -> bool {
-        crate::combat::wounded::is_wounded(self.world, self.e(this))
+        crate::combat::wounded::is_wounded(&self.world, self.e(this))
     }
 
     fn BasePlayer__IsCrawling__0(&mut self, this: H) -> bool {
-        crate::combat::wounded::is_crawling(self.world, self.e(this))
+        crate::combat::wounded::is_crawling(&self.world, self.e(this))
     }
 
     fn BasePlayer__GetMounted(&mut self, this: H) -> H {
-        H::of(player_flags::get_mounted(self.world, self.e(this)))
+        H::of(player_flags::get_mounted(&self.world, self.e(this)))
     }
 
     fn BasePlayer__GetMountedVehicle(&mut self, this: H) -> H {
-        H::of(player_flags::get_mounted_vehicle(self.world, self.e(this)))
+        H::of(player_flags::get_mounted_vehicle(&self.world, self.e(this)))
     }
 
     fn BasePlayer__get_isMounted(&mut self, this: H) -> bool {
-        player_flags::is_mounted(self.world, self.e(this))
+        player_flags::is_mounted(&self.world, self.e(this))
     }
 
     fn BasePlayer__IsSwimming__System_Single(&mut self, water_factor: f32) -> bool {
         player_move::is_swimming_factor(water_factor)
+    }
+
+    /// `None` = `NegativeInfinity`; a replay's pinned start when ours has none.
+    fn BasePlayer__lastWoundedStartTime(&mut self, this: H) -> f32 {
+        crate::combat::wounded::wounded_start(&self.world, self.e(this)).unwrap_or(f32::NEG_INFINITY)
+    }
+
+    fn set_BasePlayer__lastWoundedStartTime(&mut self, this: H, v: f32) {
+        let e = self.e(this);
+        crate::combat::state::state(&mut self.world, e).wounding.started = Some(v);
+    }
+
+    fn BasePlayer__EligibleForWounding(&mut self, this: H, info: H) -> bool {
+        let (e, info) = (self.e(this), self.hit(info).clone());
+        crate::combat::wounded::eligible_hooked(&mut self.world, e, &info)
+    }
+
+    fn BasePlayer__BecomeWounded(&mut self, this: H, info: H) {
+        let (e, info) = (self.e(this), (info != H::Null).then(|| self.hit(info).clone()));
+        crate::combat::wounded::become_wounded(&mut self.world, e, info.as_ref())
+    }
+
+    fn BasePlayer___estimatedVelocity_k__BackingField(&mut self, this: H) -> Vec3 {
+        estimated::stored(&self.world, self.e(this)).velocity
+    }
+
+    fn set_BasePlayer___estimatedVelocity_k__BackingField(&mut self, this: H, v: Vec3) {
+        let e = self.e(this);
+        estimated::store(&mut self.world, e, |s| s.velocity = v);
+    }
+
+    fn BasePlayer___estimatedSpeed_k__BackingField(&mut self, this: H) -> f32 {
+        estimated::stored(&self.world, self.e(this)).speed
+    }
+
+    fn set_BasePlayer___estimatedSpeed_k__BackingField(&mut self, this: H, v: f32) {
+        let e = self.e(this);
+        estimated::store(&mut self.world, e, |s| s.speed = v);
+    }
+
+    /// Not stored: derived from the velocity (`estimated::speed_2d_of`), as every vanilla store keeps it.
+    fn BasePlayer___estimatedSpeed2D_k__BackingField(&mut self, this: H) -> f32 {
+        estimated::speed_2d_of(estimated::stored(&self.world, self.e(this)).velocity)
+    }
+
+    fn set_BasePlayer___estimatedSpeed2D_k__BackingField(&mut self, _: H, _: f32) {}
+
+    fn BasePlayer__get_currentCraftLevel(&mut self, this: H) -> f32 {
+        let e = self.e(this);
+        crate::craft::workbench::current_craft_level(&mut self.world, e)
+    }
+
+    fn BasePlayer__SetPlayerFlag(&mut self, this: H, f: i32, b: bool) {
+        let e = self.e(this);
+        crate::entity::sash::set_player_flag(&mut self.world, e, f, b)
+    }
+
+    fn BasePlayer__SendActiveWorkbenchIfChanged(&mut self, this: H) {
+        let e = self.e(this);
+        crate::craft::workbench::send_active_workbench_if_changed(&mut self.world, e)
     }
 
     fn BasePlayer__IsSwimming__System_Single_System_Single_System_Boolean(&mut self, water_factor: f32, upright_collider_height: f32, was_swimming: bool) -> bool {

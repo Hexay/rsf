@@ -11,18 +11,18 @@ use crate::loot::fridge::{self, ELAPSED, Fridge, Settings};
 impl EcsCx<'_> {
     fn fridge<T>(&self, this: H, f: impl FnOnce(&Fridge) -> T) -> T {
         let e = self.e(this);
-        fridge::settings(self.world, e).unwrap_or_else(|| unbound(&format!("fridge state of {this:?}")));
-        f(&fridge::state(self.world, e))
+        fridge::settings(&self.world, e).unwrap_or_else(|| unbound(&format!("fridge state of {this:?}")));
+        f(&fridge::state(&self.world, e))
     }
 
     fn fridge_set(&mut self, this: H, f: impl FnOnce(&mut Fridge)) {
         let e = self.e(this);
-        fridge::settings(self.world, e).unwrap_or_else(|| unbound(&format!("fridge state of {this:?}")));
-        fridge::update(self.world, e, f);
+        fridge::settings(&self.world, e).unwrap_or_else(|| unbound(&format!("fridge state of {this:?}")));
+        fridge::update(&mut self.world, e, f);
     }
 
     fn fridge_settings<T>(&self, this: H, f: impl FnOnce(&Settings) -> T) -> T {
-        f(&fridge::settings(self.world, self.e(this)).unwrap_or_else(|| unbound(&format!("fridge settings of {this:?}"))))
+        f(&fridge::settings(&self.world, self.e(this)).unwrap_or_else(|| unbound(&format!("fridge settings of {this:?}"))))
     }
 
     /// `this`'s entity when `action` is its `actionRefreshLoot`.
@@ -31,7 +31,7 @@ impl EcsCx<'_> {
             unbound(&format!("invoke of {action:?}"));
         }
         let e = self.e(this);
-        fridge::settings(self.world, e).unwrap_or_else(|| unbound("actionRefreshLoot off a fridge"));
+        fridge::settings(&self.world, e).unwrap_or_else(|| unbound("actionRefreshLoot off a fridge"));
         e
     }
 }
@@ -39,17 +39,17 @@ impl EcsCx<'_> {
 impl T_RespawnableLootFridge for EcsCx<'_> {
     fn RespawnableLootFridge__AdvanceRefreshCycle(&mut self, this: H, full_spawn: bool) {
         let e = self.e(this);
-        fridge::advance_refresh_cycle(self.world, e, full_spawn);
+        fridge::advance_refresh_cycle(&mut self.world, e, full_spawn);
     }
 
     fn RespawnableLootFridge__CancelLootRefreshCountdown(&mut self, this: H) {
         let e = self.e(this);
-        fridge::cancel_countdown(self.world, e);
+        fridge::cancel_countdown(&mut self.world, e);
     }
 
     fn RespawnableLootFridge__StartLootRefreshCountdown(&mut self, this: H, countdown_length: Option<f32>) {
         let e = self.e(this);
-        fridge::start_countdown(self.world, e, countdown_length);
+        fridge::start_countdown(&mut self.world, e, countdown_length);
     }
 
     fn RespawnableLootFridge__get_FullRefreshInterval(&mut self, this: H) -> i32 {
@@ -123,7 +123,7 @@ impl T_RespawnableLootFridge for EcsCx<'_> {
     /// Ours keeps no flag: the countdown's invoke is it.
     fn RespawnableLootFridge__isLootCountdownRunning(&mut self, this: H) -> bool {
         let e = self.e(this);
-        crate::loot::refresh::running(self.world, e).is_some()
+        crate::loot::refresh::running(&self.world, e).is_some()
     }
 
     fn set_RespawnableLootFridge__isLootCountdownRunning(&mut self, this: H, v: bool) {
@@ -152,17 +152,17 @@ impl T_RespawnableLootFridge for EcsCx<'_> {
 impl T_FacepunchBehaviour for EcsCx<'_> {
     fn FacepunchBehaviour__Invoke__System_Action_System_Single(&mut self, this: H, action: H, time: f32) {
         let e = self.refresh_loot_of(this, action);
-        fridge::invoke_refresh_loot(self.world, e, time);
+        fridge::invoke_refresh_loot(&mut self.world, e, time);
     }
 
     fn FacepunchBehaviour__IsInvoking(&mut self, this: H, action: H) -> bool {
         let e = self.refresh_loot_of(this, action);
-        crate::loot::refresh::running(self.world, e).is_some()
+        crate::loot::refresh::running(&self.world, e).is_some()
     }
 
     fn FacepunchBehaviour__CancelInvoke(&mut self, this: H, action: H) {
         let e = self.refresh_loot_of(this, action);
-        fridge::cancel_refresh_loot(self.world, e);
+        fridge::cancel_refresh_loot(&mut self.world, e);
     }
 }
 
@@ -172,6 +172,6 @@ impl T_UnityEngine_Random for EcsCx<'_> {
         if self.site.is_empty() {
             unbound("Random.Range outside an emitted body");
         }
-        crate::rand::range(self.world, self.site, min, max)
+        crate::rand::range(&mut self.world, self.site, min, max)
     }
 }

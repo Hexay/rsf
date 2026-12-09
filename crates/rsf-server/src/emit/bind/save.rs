@@ -44,7 +44,7 @@ impl EcsCx<'_> {
         // untraced: the hand check's chain_msg runs after its callees are read, so its layer ports aren't callees
         let msg = {
             let _untraced = crate::probe::muted();
-            crate::entity::save::save(self.world, e, info)
+            crate::entity::save::save(&self.world, e, info)
         };
         let msg = msg.unwrap_or_else(|| unbound("base Save: this is not networkable"));
         self.with_msg(m, |e: &mut ProtoEntity| *e = msg);

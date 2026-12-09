@@ -96,6 +96,7 @@ pub struct ItemDefinition {
     pub world_model_overrides: Vec<u32>,
     /// `Traits` has `TraitFlag.Meat` (`NpcFoodManager.IsFood`).
     pub meat: bool,
+    pub volume: i32,
 }
 
 impl ItemDefinition {

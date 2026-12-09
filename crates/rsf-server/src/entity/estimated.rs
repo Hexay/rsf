@@ -26,17 +26,40 @@ crate::probe::inventory::submit! {
     }
 }
 
-/// port: BasePlayer.UpdateEstimatedVelocity
+/// port: BasePlayer.UpdateEstimatedVelocity — the stores through the emitted setters.
 #[crate::probe::port(this = e)]
 pub fn update(world: &mut World, e: Entity, last_pos: PVec3, current_pos: PVec3, delta_time: f32) {
+    use crate::emit::live::player as live;
     let d = current_pos - last_pos;
     let dt = delta_time;
     let velocity = rsf_physics::v3(d.x / dt, d.y / dt, d.z / dt);
     let speed = magnitude(velocity);
-    world.entity_mut(e).insert(EstimatedVelocity {
-        velocity,
-        speed: if speed < 0.01 { 0.0 } else { speed },
-    });
+    live::set_estimated_velocity(world, e, velocity);
+    live::set_estimated_speed(world, e, if speed < 0.01 { 0.0 } else { speed });
+    live::set_estimated_speed_2d(world, e, speed_2d_of(velocity));
+}
+
+/// The stored fields (zero before the first finalize and after a respawn).
+pub fn stored(world: &World, e: Entity) -> EstimatedVelocity {
+    world.get::<EstimatedVelocity>(e).copied().unwrap_or_default()
+}
+
+/// One field store; the component's first insert is the first store.
+pub fn store(world: &mut World, e: Entity, f: impl FnOnce(&mut EstimatedVelocity)) {
+    match world.get_mut::<EstimatedVelocity>(e) {
+        Some(mut s) => f(&mut s),
+        None => {
+            let mut s = EstimatedVelocity::default();
+            f(&mut s);
+            world.entity_mut(e).insert(s);
+        }
+    }
+}
+
+/// `estimatedVelocity.Magnitude2D()` (below 0.01: 0).
+pub fn speed_2d_of(v: PVec3) -> f32 {
+    let s = rsf_unity::unity::magnitude_xz(v);
+    if s < 0.01 { 0.0 } else { s }
 }
 
 /// The finalized tick's `TickDeltaTime`: ours, or a replay's pinned vanilla one for that path
@@ -53,17 +76,12 @@ pub fn reset(world: &mut World, e: Entity) {
     }
 }
 
-/// `estimatedSpeed2D`: `UpdateEstimatedVelocity`'s `estimatedVelocity.Magnitude2D()` (below 0.01: 0).
 pub fn speed_2d(world: &World, e: Entity) -> f32 {
-    let v = get(world, e).velocity;
-    let s = (v.x * v.x + v.z * v.z).sqrt();
-    if s < 0.01 { 0.0 } else { s }
+    crate::emit::live::player::estimated_speed_2d(world, e)
 }
 
-/// `estimatedVelocity` (zero before the first finalize and after a respawn).
+/// `estimatedVelocity` and `estimatedSpeed`, through their emitted getters.
 pub fn get(world: &World, e: Entity) -> EstimatedVelocity {
-    world
-        .get::<EstimatedVelocity>(e)
-        .copied()
-        .unwrap_or_default()
+    use crate::emit::live::player as live;
+    EstimatedVelocity { velocity: live::estimated_velocity(world, e), speed: live::estimated_speed(world, e) }
 }

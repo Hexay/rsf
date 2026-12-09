@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "c31265616352bfa5ae9d7c8a4648197ac3224931ded988f6e7e13de2b6f39cb8"
 
 [expect]
-max_differ = 26
+max_differ = 25
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 73
+max_state_diffs = 58
 absent = [
     "rpc requestrespawninformation extra spawn mortarpattern @ -: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
@@ -72,9 +72,9 @@ absent = [
     "rpc server_deleterole extra spawn american_beech_e @ clan_manager: -",
     'rpc server_getscoreevents missing rpc client_clearteam @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc server_receivemugshot extra rpc client_clearteam @ -: -",
+    "ConsoleCommand extra destroy player @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",

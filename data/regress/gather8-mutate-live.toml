@@ -35,11 +35,11 @@ server = [
 "window.sav" = "5e45c5ce22a4ad2250ef0db728b730aa8d9759fe3fad9ed5f12acda325c8f4b3"
 
 [expect]
-max_differ = 26
+max_differ = 23
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 114
+max_state_diffs = 113
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -50,9 +50,10 @@ absent = [
     "rpc rpc_lootplayer missing spawn survey_crater @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc requestparachutedeploy missing destroy @ -: -",
     "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_equip extra destroy player @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
@@ -65,7 +66,6 @@ causes = [
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: player hurt: #.# type # health # [player #]",
-    "rpc rpc_equip extra destroy player @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_reqremovecuffs missing effect decal_bullet_flesh_entry_01 @ player: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ 2module_camper: player hurt: #.# type # health # [player #]",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",

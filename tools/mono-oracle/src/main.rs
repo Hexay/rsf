@@ -4,13 +4,30 @@
 //! usage: mono-oracle check|fuzz [N]|bench|floatcheck [case…]
 //!   RSF_MONO_INSTALL = the Rust install to read Mono + Managed from (default build 26139947's).
 
+mod api;
 mod cases;
+mod codec;
+mod collections;
+mod statics;
+mod engine;
 mod icalls;
 mod inputs;
 mod mono;
+mod objects;
 mod oracle;
+mod reflect;
 mod report;
 mod rows;
+mod stepdiff;
+mod steplog;
+mod steppick;
+mod stepvanilla;
+mod unity_cases;
+mod value;
+mod vcmd;
+mod vfuzz;
+mod vport;
+mod graph;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -34,11 +51,43 @@ fn run() -> Result<bool, String> {
         }
         None => 200_000,
     };
+    if cmd == "steppick" {
+        let [f, spec, dir] = args.as_slice() else { return Err("steppick FN INPUT DIR".into()) };
+        let dir = PathBuf::from(dir);
+        let v = steppick::pick(f, spec, &dir.join("extract"))?;
+        steppick::write(&v, &dir.join("input"))?;
+        println!("{}", v.src);
+        return Ok(true);
+    }
     let install = PathBuf::from(std::env::var("RSF_MONO_INSTALL").unwrap_or(DEFAULT_INSTALL.into()));
     let started = std::time::Instant::now();
     let mono = Mono::open(&install)?;
     icalls::install(&mono);
+    vport::install(&mono);
+    engine::install(&mono);
+    steplog::install(&mono);
     eprintln!("mono up in {:?} ({})", started.elapsed(), install.display());
+    if cmd == "vector" {
+        let f = args.first().ok_or("vector FN [N]")?;
+        return vcmd::show(&mono, &vectors_root(), f, n as usize);
+    }
+    if cmd == "steprun" {
+        let f = args.first().ok_or("steprun FN [N] (after rsre steptrace; RSF_MONO_MANAGED = its overlay)")?;
+        let sites = std::env::var("RSF_STEP_SITES").map_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../out/stepdiff/26139947/sites.json"), PathBuf::from);
+        return stepvanilla::run(&mono, &vectors_root(), f, &sites, n as usize);
+    }
+    if cmd == "stepdiff" {
+        let [f, dir] = args.as_slice() else { return Err("stepdiff FN DIR (tools/stepdiff.sh runs it)".into()) };
+        return stepdiff::run(&mono, f, std::path::Path::new(dir));
+    }
+    if cmd == "vfuzz" {
+        return vfuzz::run(&mono, &vectors_root(), n, args);
+    }
+    if cmd == "vectors" {
+        let verbose = args.iter().any(|a| a == "-v");
+        let only = args.into_iter().filter(|a| a != "-v").collect();
+        return vcmd::run(&mono, &vectors_root(), only, verbose);
+    }
     let all = cases::all();
     let picked: Vec<&Case> = all.iter().filter(|c| args.is_empty() || args.iter().any(|a| a == c.name)).collect();
     let mut bound = Vec::new();
@@ -53,6 +102,14 @@ fn run() -> Result<bool, String> {
         "bench" => report::bench(&mono, &bound, n),
         "floatcheck" => report::floatcheck(&bound),
         _ => Err(format!("unknown command {cmd}")),
+    }
+}
+
+/// The repo's data/vectors (this binary lives at tools/mono-oracle/target/<profile>/).
+fn vectors_root() -> PathBuf {
+    match std::env::var_os("RSF_VECTORS_ROOT") {
+        Some(p) => p.into(),
+        None => PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors"),
     }
 }
 

@@ -197,6 +197,10 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet()?)));
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
+        let tod_steps = crate::clock_ticks::tod_steps(&all_clocks, recs, cx.wall.first().map_or(0.0, |w| w[1]));
+        if !tod_steps.is_empty() {
+            ct.set("tod_steps", serde_json::json!(tod_steps));
+        }
         let engine_times = crate::clock_ticks::engine_times(sent());
         let steps = crate::clock_ticks::rt_steps(&all_clocks, &engine_times, start_clocks.time);
         if !steps.is_empty() {
@@ -299,7 +303,12 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     let kicked = reports.iter().filter(|r| r.kicked.is_some()).count();
     _ = writeln!(text, "\n== totals: {} connections, {actions} actions, {differ} differ, {unmapped} unmapped, {kicked} kicked", reports.len());
     for c in grouped.iter().take(20) {
-        _ = writeln!(text, "  {}× {} on {} — {}", c.count, c.key.kind, c.key.target, c.key.reason);
+        let why = match (c.key.reason.as_str(), c.upstream.first()) {
+            (r, None) => r.to_owned(),
+            ("-", Some((u, n))) => format!("upstream: {u} ({n})"),
+            (r, Some((u, n))) => format!("{r}; upstream: {u} ({n})"),
+        };
+        _ = writeln!(text, "  {}× {} on {} — {why}", c.count, c.key.kind, c.key.target);
     }
     let mut json = json!({
         "mode": "multi",

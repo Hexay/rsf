@@ -28,7 +28,7 @@ max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 91
+max_state_diffs = 97
 absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",
@@ -164,4 +164,6 @@ accepted = [
     "the hurt-tick hold moves player 34773's ram-repel death one frame later; statediff --ab master vs branch differs only in its previousLife.secondsAlive/secondsWilderness, the 2 rows that leave state≠ against vanilla's window.end.sav (193->191); the returned cause is action #77's key now being that hurt line, 1 ms after the command, same missing destroys [fix-gatherfarm30-pin] — let through: cause back: ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
     "state 159 -> 160 (differ 48 -> 47): player 34773's previousLife.secondsAlive/secondsWilderness (vanilla 2.570991) moved, i.e. the NPC-shot death landed in another frame; …3312 #71 33.882s spawn row re-pairs [fix-gatherfarm34-pin] — let through: state≠ 160>159",
     "DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: state≠ 172>158",
+    "differ 26, state≠ 93 (was 26, 91); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 93>91",
+    "differ 26, state≠ 97 (was 26, 93); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 97>93",
 ]

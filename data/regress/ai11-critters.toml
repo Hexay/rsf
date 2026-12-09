@@ -25,7 +25,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 80
+max_state_diffs = 78
 absent = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",

@@ -2,88 +2,36 @@
 //! process. Assemblies are read from the install at runtime; nothing is copied.
 
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-pub type P = *mut c_void;
-
-unsafe extern "C" {
-    fn dlopen(file: *const c_char, mode: c_int) -> P;
-    fn dlsym(handle: P, name: *const c_char) -> P;
-    fn dlerror() -> *const c_char;
-}
+use crate::api::{Api, dlerror, dlopen};
+pub use crate::api::P;
 
 const RTLD_NOW: c_int = 2;
 const RTLD_GLOBAL: c_int = 0x100;
 /// `MonoTypeEnum::MONO_TYPE_VOID`.
 const TYPE_VOID: c_int = 1;
 
-macro_rules! api {
-    ($($name:ident: fn($($a:ty),*) $(-> $r:ty)?;)*) => {
-        struct Api { $($name: unsafe extern "C" fn($($a),*) $(-> $r)?,)* }
-        impl Api {
-            fn load(h: P) -> Result<Api, String> {
-                Ok(Api { $($name: {
-                    // SAFETY: h is a live dlopen handle and the name is NUL-terminated.
-                    let s = unsafe { dlsym(h, concat!(stringify!($name), "\0").as_ptr().cast()) };
-                    if s.is_null() { return Err(format!("libmono lacks {}", stringify!($name))); }
-                    // SAFETY: the symbol has this C signature (mono/jit/jit.h, mono/metadata/*.h).
-                    unsafe { std::mem::transmute::<P, unsafe extern "C" fn($($a),*) $(-> $r)?>(s) }
-                },)* })
-            }
-        }
-    };
-}
-
-api! {
-    mono_jit_parse_options: fn(c_int, *mut *mut c_char);
-    mono_set_dirs: fn(*const c_char, *const c_char);
-    mono_set_assemblies_path: fn(*const c_char);
-    mono_jit_init_version: fn(*const c_char, *const c_char) -> P;
-    mono_domain_assembly_open: fn(P, *const c_char) -> P;
-    mono_assembly_get_image: fn(P) -> P;
-    mono_class_from_name: fn(P, *const c_char, *const c_char) -> P;
-    mono_method_desc_new: fn(*const c_char, c_int) -> P;
-    mono_method_desc_search_in_class: fn(P, P) -> P;
-    mono_method_desc_free: fn(P);
-    mono_method_signature: fn(P) -> P;
-    mono_signature_get_return_type: fn(P) -> P;
-    mono_signature_get_params: fn(P, *mut P) -> P;
-    mono_type_get_type: fn(P) -> c_int;
-    mono_type_is_byref: fn(P) -> c_int;
-    mono_class_from_mono_type: fn(P) -> P;
-    mono_class_value_size: fn(P, *mut u32) -> c_int;
-    mono_runtime_invoke: fn(P, P, *mut P, *mut P) -> P;
-    mono_object_unbox: fn(P) -> P;
-    mono_object_new: fn(P, P) -> P;
-    mono_class_get_field_from_name: fn(P, *const c_char) -> P;
-    mono_field_set_value: fn(P, P, P);
-    mono_object_to_string: fn(P, *mut P) -> P;
-    mono_string_to_utf8: fn(P) -> *mut c_char;
-    mono_add_internal_call: fn(*const c_char, *const c_void);
-    mono_gchandle_new: fn(P, c_int) -> u32;
-    mono_method_get_unmanaged_thunk: fn(P) -> P;
-}
-
 pub struct Mono {
-    api: Api,
-    domain: P,
+    pub(crate) api: Api,
+    pub(crate) domain: P,
     managed: std::path::PathBuf,
 }
 
 /// A resolved method: its byte sizes, from the signature.
 pub struct Method {
-    raw: P,
+    pub(crate) raw: P,
     /// Per parameter: (value size, byref).
     pub params: Vec<(usize, bool)>,
     pub ret: usize,
 }
 
-#[derive(Clone, Copy)]
-pub struct Class(P);
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Class(pub P);
 
-/// A managed object pinned by a GC handle for the process's life.
+/// A managed object pinned by a GC handle until [`Mono::unpin_all`] (vector mode, per replay).
 #[derive(Clone, Copy)]
-pub struct Obj(P);
+pub struct Obj(pub P);
 
 impl Obj {
     pub fn ptr(self) -> P {
@@ -91,8 +39,17 @@ impl Obj {
     }
 }
 
-fn cstr(s: &str) -> CString {
+pub(crate) fn cstr(s: &str) -> CString {
     CString::new(s).unwrap_or_default()
+}
+
+/// A Mono-owned C string (Mono's allocator; leaked, these are short and rare).
+pub(crate) fn owned(c: *const c_char) -> String {
+    if c.is_null() {
+        return String::new();
+    }
+    // SAFETY: Mono returns NUL-terminated UTF-8.
+    unsafe { CStr::from_ptr(c) }.to_string_lossy().into_owned()
 }
 
 impl Mono {
@@ -105,18 +62,27 @@ impl Mono {
         let h = unsafe { dlopen(lib.as_ptr(), RTLD_NOW | RTLD_GLOBAL) };
         if h.is_null() {
             // SAFETY: dlerror returns a NUL-terminated message after a failed dlopen.
-            return Err(unsafe { CStr::from_ptr(dlerror()) }.to_string_lossy().into_owned());
+            return Err(owned(unsafe { dlerror() }));
         }
         let api = Api::load(h)?;
-        let managed = data.join("Managed");
+        // RSF_MONO_MANAGED: an overlay (rsre steptrace's), never written into the install
+        let managed = std::env::var_os("RSF_MONO_MANAGED").map_or_else(|| data.join("Managed"), PathBuf::from);
         let (m, etc) = (cstr(&managed.to_string_lossy()), cstr(&data.join("MonoBleedingEdge/etc").to_string_lossy()));
         // Gotcha: UnityPlayer.so passes this; without it Mono rounds every f32 op (CoreCLR-like), not vanilla.
-        let mut opt = *b"-O=-float32\0";
-        let mut argv = [opt.as_mut_ptr().cast::<c_char>()];
+        let mut opts: Vec<CString> = std::env::var("RSF_MONO_OPTS").unwrap_or_default().split_whitespace().map(cstr).collect();
+        if std::env::var_os("RSF_MONO_FLOAT32").is_none() {
+            opts.push(cstr("-O=-float32"));
+        }
+        let mut argv: Vec<*mut c_char> = opts.iter().map(|o| o.as_ptr().cast_mut()).collect();
+        // as UnityPlayer.so's dllmap: corlib's System.Native P/Invokes (Random's seed, file APIs)
+        let native = cstr(&data.join("MonoBleedingEdge/x86_64/libmono-native.so").to_string_lossy());
         // SAFETY: Mono's documented embedding sequence; the strings outlive the calls.
         let domain = unsafe {
-            if std::env::var_os("RSF_MONO_FLOAT32").is_none() {
-                (api.mono_jit_parse_options)(1, argv.as_mut_ptr());
+            if !argv.is_empty() {
+                (api.mono_jit_parse_options)(argv.len() as c_int, argv.as_mut_ptr());
+            }
+            for dll in [c"System.Native", c"System.Net.Security.Native"] {
+                (api.mono_dllmap_insert)(std::ptr::null_mut(), dll.as_ptr(), std::ptr::null(), native.as_ptr(), std::ptr::null());
             }
             (api.mono_set_dirs)(m.as_ptr(), etc.as_ptr());
             (api.mono_set_assemblies_path)(m.as_ptr());
@@ -148,33 +114,57 @@ impl Mono {
     /// `desc` as Mono's method descriptions: `Repeat(single,single)`, `ClampPitch`.
     pub fn method(&self, class: Class, desc: &str) -> Result<Method, String> {
         let d = cstr(&format!(":{desc}"));
-        // SAFETY: desc and class are valid; the signature walk follows mono_signature_get_params' iterator contract.
-        unsafe {
+        // SAFETY: desc and class are valid.
+        let raw = unsafe {
             let md = (self.api.mono_method_desc_new)(d.as_ptr(), 0);
             let raw = (self.api.mono_method_desc_search_in_class)(md, class.0);
             (self.api.mono_method_desc_free)(md);
-            if raw.is_null() {
-                return Err(format!("no method {desc}"));
-            }
+            raw
+        };
+        if raw.is_null() {
+            return Err(format!("no method {desc}"));
+        }
+        Ok(self.method_of(raw))
+    }
+
+    pub(crate) fn method_of(&self, raw: P) -> Method {
+        let params = self.param_types(raw).into_iter().map(|t| (self.type_size(t), self.is_byref(t))).collect();
+        let rt = self.return_type(raw);
+        // SAFETY: rt is the method's return MonoType.
+        let ret = if unsafe { (self.api.mono_type_get_type)(rt) } == TYPE_VOID { 0 } else { self.type_size(rt) };
+        Method { raw, params, ret }
+    }
+
+    pub(crate) fn param_types(&self, raw: P) -> Vec<P> {
+        let mut out = Vec::new();
+        // SAFETY: raw is a resolved method; the walk follows mono_signature_get_params' iterator contract.
+        unsafe {
             let sig = (self.api.mono_method_signature)(raw);
-            let mut params = Vec::new();
             let mut it: P = std::ptr::null_mut();
             loop {
                 let t = (self.api.mono_signature_get_params)(sig, &mut it);
                 if t.is_null() {
                     break;
                 }
-                params.push((self.type_size(t), (self.api.mono_type_is_byref)(t) != 0));
+                out.push(t);
             }
-            let rt = (self.api.mono_signature_get_return_type)(sig);
-            let ret = if (self.api.mono_type_get_type)(rt) == TYPE_VOID { 0 } else { self.type_size(rt) };
-            Ok(Method { raw, params, ret })
         }
+        out
     }
 
-    fn type_size(&self, t: P) -> usize {
+    pub(crate) fn return_type(&self, raw: P) -> P {
+        // SAFETY: raw is a resolved method.
+        unsafe { (self.api.mono_signature_get_return_type)((self.api.mono_method_signature)(raw)) }
+    }
+
+    pub(crate) fn is_byref(&self, t: P) -> bool {
+        // SAFETY: t is a live MonoType.
+        unsafe { (self.api.mono_type_is_byref)(t) != 0 }
+    }
+
+    pub(crate) fn type_size(&self, t: P) -> usize {
         let mut align = 0u32;
-        // SAFETY: t is a MonoType from a live signature.
+        // SAFETY: t is a live MonoType.
         unsafe { (self.api.mono_class_value_size)((self.api.mono_class_from_mono_type)(t), &mut align) as usize }
     }
 
@@ -185,14 +175,7 @@ impl Mono {
             return Err(format!("arity: {} args / {} ret bytes for {:?} / {}", args.len(), ret.len(), m.params, m.ret));
         }
         let mut ptrs: Vec<P> = args.iter_mut().map(|a| a.as_mut_ptr().cast()).collect();
-        let mut exc: P = std::ptr::null_mut();
-        // SAFETY: each pointer addresses a buffer of the parameter's value size (checked by the caller's layout).
-        let out = unsafe {
-            (self.api.mono_runtime_invoke)(m.raw, this, ptrs.as_mut_ptr(), &mut exc)
-        };
-        if !exc.is_null() {
-            return Err(self.describe(exc));
-        }
+        let out = self.invoke(m.raw, this, &mut ptrs)?;
         if m.ret > 0 {
             // SAFETY: a value-typed return comes back boxed; its payload is m.ret bytes.
             unsafe { std::ptr::copy_nonoverlapping((self.api.mono_object_unbox)(out).cast::<u8>(), ret.as_mut_ptr(), m.ret) };
@@ -200,18 +183,25 @@ impl Mono {
         Ok(())
     }
 
+    /// `mono_runtime_invoke`: value-type args by pointer, reference args as the object pointer
+    /// itself; the return is boxed (value types) or the object (null for void).
+    pub(crate) fn invoke(&self, raw: P, this: P, args: &mut [P]) -> Result<P, String> {
+        let mut exc: P = std::ptr::null_mut();
+        // SAFETY: the caller lays args out per the method's signature.
+        let out = unsafe { (self.api.mono_runtime_invoke)(raw, this, args.as_mut_ptr(), &mut exc) };
+        if exc.is_null() { Ok(out) } else { Err(self.describe(exc)) }
+    }
+
     fn describe(&self, exc: P) -> String {
         let mut inner: P = std::ptr::null_mut();
         // SAFETY: exc is a live managed exception object.
-        unsafe {
-            let s = (self.api.mono_object_to_string)(exc, &mut inner);
-            if s.is_null() {
-                return "exception (ToString threw)".into();
-            }
-            let c = (self.api.mono_string_to_utf8)(s);
-            let text = CStr::from_ptr(c).to_string_lossy();
-            text.lines().next().unwrap_or("exception").to_string()
+        let s = unsafe { (self.api.mono_object_to_string)(exc, &mut inner) };
+        if s.is_null() {
+            return "exception (ToString threw)".into();
         }
+        // SAFETY: s is a live MonoString.
+        let text = owned(unsafe { (self.api.mono_string_to_utf8)(s) });
+        text.lines().take(8).collect::<Vec<_>>().join(" | ")
     }
 
     /// An uninitialised instance (no constructor runs, as Unity's own deserialiser does), pinned.
@@ -221,8 +211,7 @@ impl Mono {
         if o.is_null() {
             return Err("mono_object_new failed".into());
         }
-        // SAFETY: o is a fresh managed object.
-        unsafe { (self.api.mono_gchandle_new)(o, 1) };
+        self.pin(o);
         Ok(Obj(o))
     }
 

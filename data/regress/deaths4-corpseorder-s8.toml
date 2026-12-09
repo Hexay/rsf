@@ -25,11 +25,11 @@ frame_grid = true
 "window.sav" = "49d725aa65e232eecfcfa12b887e1c212930b2af42005d8e9e70b6ce90963e6c"
 
 [expect]
-max_differ = 19
+max_differ = 17
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 69
+max_state_diffs = 61
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -41,6 +41,8 @@ absent = [
     "rpc updateaccessoryonitem extra destroy stag @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "rpc notifydebugcameraended missing destroy @ -: -",
+    "rpc server_getclanmetadata extra destroy player @ clan_manager: -",
+    "rpc serverrpc_underwearchange extra destroy player @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
@@ -57,7 +59,5 @@ causes = [
     "rpc requestparachutedeploy missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc rpc_reqdorestrainedpush missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_getclanmetadata extra destroy player @ clan_manager: -",
-    "rpc serverrpc_underwearchange extra destroy player @ -: -",
 ]
 accepted = ["differ 22, state≠ 69 (was 22, 68); metabolism temperature (already off) moves with the unpinned tick count after the join; owner metabolism cadence pin (fix-gridphase follow-up a) [fix-gridphase] — let through: state≠ 69>68"]

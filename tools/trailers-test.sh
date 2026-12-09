@@ -37,3 +37,30 @@ ab "AB-Entries: 252 selected, 0 changed" "AB-Entries: 252 selected, 0 changed:"
 check "trailers: a malformed AB-Entries superseded by a well-formed one passes" 0 tr_
 ab "AB-Entries: 3 selected, 2 changed: a"
 check "trailers: AB-Entries whose list misses a changed entry fails" 1 tr_
+
+# Oracle-Proof over a stub `porttags select --strict -v`: OSTUB=all is a diff outside port fn bodies, else the
+# changed tags
+cat >"$r/pt" <<'EOF'
+#!/usr/bin/env bash
+case $OSTUB in
+  all) echo "  ALL: crates/rsf-server/src/x.rs: fn y changed, not a port fn's body (--strict)" >&2; echo ALL ;;
+  *) echo "  tags: $OSTUB" >&2 ;;
+esac
+EOF
+chmod +x "$r/pt"
+op() { OSTUB=$1 PORTTAGS=$r/pt tr_; }
+proof="Oracle-Proof: BasePlayer.Hurt: 4096 inputs, 0 mismatches (tools/mono-oracle hurt)"
+ab "$proof"
+check "trailers: Oracle-Proof whose diff is the proven fn's body passes" 0 op "BasePlayer.Hurt"
+check "trailers: ... a tag's overload hint doesn't matter" 0 op "BasePlayer.Hurt(HitInfo)"
+check "trailers: Oracle-Proof with a diff outside port fn bodies fails" 1 op all
+check "trailers: ... naming why" 0 bash -c "$(declare -f tr_ op); r='$r' base='$base'; op all | grep -q 'not a port fn'"
+check "trailers: Oracle-Proof that leaves a changed port fn unproven fails" 1 op "BasePlayer.Hurt BasePlayer.Heal"
+ab "$proof" "AB-Entries: 3 selected, 0 changed:"
+check "trailers: Oracle-Proof beside AB-Entries: the A/B covers the rest" 0 op all
+ab "Oracle-Proof: BasePlayer.Hurt: 4096 inputs, 2 mismatches (tools/mono-oracle hurt)"
+check "trailers: Oracle-Proof with mismatches is malformed" 1 op "BasePlayer.Hurt"
+ab "Oracle-Proof: BasePlayer.Hurt: 4096 inputs, 0 mismatches"
+check "trailers: Oracle-Proof without its mono-oracle command is malformed" 1 op "BasePlayer.Hurt"
+ab "Oracle-Proof: Hurt: 0 inputs, 0 mismatches (tools/mono-oracle hurt)"
+check "trailers: Oracle-Proof without Type.Method or with 0 inputs is malformed" 1 op "BasePlayer.Hurt"

@@ -28,7 +28,7 @@ max_differ = 37
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 41
+max_state_diffs = 40
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy tool_camera @ -: -",
@@ -93,4 +93,5 @@ accepted = [
     "metab2 ServerFall port meets s38's invalid-position player: one cause gone, one state field more (pos.y/temperature of the fallen player) [fix-metab2] — let through: state≠ 74>73",
     "exact PhysX terrain sweeps: same NoClip rejection at the same tick, only the diagnostic force-cast time/stacked box in the cause text differs; state≠ down — let through: cause back: ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field/oak_e.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "differ 37>35: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …0908 #75 41.348s ConsoleCommand | missing: rpc updateditemcontainer(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 37>35",
+    "differ 37, state≠ 40 (was 37, 39); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 40>39",
 ]

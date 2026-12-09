@@ -197,7 +197,7 @@ fn npc_combat_matches_vanilla() {
         c.ai.npcs = Some(npcs.into());
         // SpawnHandler's animals (f2014 on) get live brains
         c.ai.prefabs = Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl").into());
-        // a staged truth dump (doornav.json, modvol.json) before it replaces out/truth
+        // a staged truth dump (doornav/modvol.<size>.<seed>.json) before it replaces out/truth
         if let Ok(t) = std::env::var("RSF_WORLD_TRUTH") {
             c.truth = t.into();
         }

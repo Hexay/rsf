@@ -143,6 +143,8 @@ namespace Rsf.Truth
             o.Run("basefields", BaseFieldDump.BaseFields);
             o.Run("fieldposes", BaseFieldDump.FieldPoses);
             o.Run("clothingmovement", ClothingMovementDump.ClothingMovement);
+            o.Run("buoyancy", BuoyancyDump.Prefabs);
+            o.Run("instruments", InstrumentDump.Prefabs);
             o.Run("prefabcomps", PrefabCompDump.PrefabComps);
             o.Run("prefabattributes", PrefabCompDump.PrefabAttributes);
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);

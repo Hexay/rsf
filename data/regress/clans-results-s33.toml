@@ -22,11 +22,11 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 26
+max_differ = 25
 max_unmapped = 2
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 150
+max_state_diffs = 148
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
@@ -101,10 +101,10 @@ absent = [
     "ConsoleCommand extra spawn hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn player @ -: -",
     "rpc rpc_wantsdismount extra spawn player @ chair.deployed: -",
+    "ConsoleCommand missing destroy player @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing rpc addui @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",

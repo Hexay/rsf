@@ -32,7 +32,7 @@ max_differ = 39
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 254
-max_state_diffs = 107
+max_state_diffs = 102
 absent = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",

@@ -45,6 +45,37 @@ Landed results, newest last; details live in each round's commit message (`git l
   DisconnectReason; maxpacketspersecond_* else; counted after the handler, never World) and
   ClientReady's Welcoming check before the read. Fixed on fix-readyflood (`conn/flood.rs`).
 
+## Bandit sentry (fix-sentrywake)
+- Restored turrets without lockstep were inert: `autoturret::schedule::server_init` returned for
+  every restored turret. Now only lockstep (vanilla's boot draw) or ClockTap replay skip it. Otherwise
+  the turret schedules its own dues from an unpinned phase (TODO(exact): vanilla drew it at boot,
+  before the save). That phase comes from its own sim stream, `AutoTurret.ServerInit.restored`. Sim
+  streams are keyed by site, not key; sharing the site's stream shifted an in-window turret's
+  SendAimDir phase (vehicles-ramupdate #91). hackcrate-hackprogress: too_far 193 → 52, differ 24 → 8, and 37409 dies to
+  sentry 1393. probes≠ rose 145 → 1558: BallistaGun/mortar ulp diffs are now reached.
+- AimConeUtil probe site: `weapons::launcher::aim_cone_direction`. Custom probe config:
+  data/probes.toml plus that Port, passed with `--probes`.
+- UpdateAiming is ported (`clocks/sentry/geom.rs::update_aiming`, Brain `gun_ws`, Sentry `gun`).
+  The gun lerps with Mathx.Lerp only while `!=` (Unity eq, dot > 0.999999), so it rests at a
+  history-dependent residual. turret-hostile-s7 inputVec.x for vanilla/ours: 0.11306/0.11317,
+  0.10133/0.10160, 0.11478/0.11322 (it was a constant 0.11588). The wall-clock residual stays
+  (main: don't tune). Measure on a det scenario once fix-det has the det kind.
+- TODO(exact) in geom.rs: Merged rigs lerp the pitch's local rotation, and Separate rigs take the
+  initial rotations as identity.
+
+## Round 9o (fix-spawngroup, fix-killregroup)
+- fix-spawngroup (5ddf23189): SpawnNewPlayer goes Limbo → cell → Limbo (`respawn.rs`
+  `update_network_group` before `player_init`); its 4 relabels are owner fix-snapqueue.
+- clocks-s5 relabel: ours' realtime runs 0.44 s short between conn 2's first tick and its teleport
+  (1.911 vs 2.349 s), so ours stays in UsedAdminCheat's 2 s window and accepts a too_far tick.
+  ShouldIgnore's stamp is vanilla's; handed to fix-clocks.
+- fix-killregroup: `kill_regroup` regroups a dying player too (DoServerDestroy's SetParent(null) →
+  UpdateNetworkGroup); viewers outside the new cell get one destroy, not the Kill pair.
+  Accepts: gather8-mutate-s5 (vanilla's occlusion destroy before the kick is missing),
+  clocks5-hunt-s3-tt (ours' wounding death lands ~3.9 s late, after the client's respawn).
+- NaN teleports end at the origin in both. In probes, `SendNetworkGroupChange` at depth 2 under
+  `BaseNetworkable.Kill` marks the regroup.
+
 ## Needs FrameGrid capture
 s7/s38 have no `frames` records but an unbroken `needs` chain, so fix-clocks' derived grid covers
 them (out/clocks/needschain.py); combat-kill-s3 has neither and needs a recapture. Branch
@@ -68,7 +99,16 @@ fix-groupsched 670051ee8 stays unpushed (steers toward the recording).
 - Dismount view_angles (queue 4b): ours zeroes them; vanilla's DismountObject/SetMounted path.
 - New in-window players' reputation (`RelationshipManager.UpdateReputations` → -1; main routed it).
 - Vanilla destroys 2 chicken corpses ours doesn't (drops-backpack-s21, inv2-sash-s28); main routes it.
-- AntiHack too_far divergences at hang-spread-s29 #24 and netvis-reconnect #20; main routes it.
+- AntiHack too_far force-loop cluster (owner fix-snapqueue, next): ~910 differ over 149 entries
+  (rf-metabpin out/metabpin/causerank.txt); split ours-rejects-vanilla-accepts from downstream.
+  Earlier sightings: hang-spread-s29 #24, netvis-reconnect #20. Clock inputs go to fix-clocks via main.
+- Occlusion doesn't hide a player that jumps to the origin (gather8-mutate-s5, owner fix-snapqueue).
+- Wounding death ~3.9 s late in clocks5-hunt-s3-tt (rsfbot3, 33555), so the client's respawn is
+  ignored (owner fix-snapqueue, after too_far unless it feeds it): check WoundingTick's duration
+  draw and cadence (calldiff if probed, else rsre xref + randdiff).
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: needs a gather-tap recapture
   (net-handover.md § Update-frame gap).
 - rsf-vehicle's crane port is unwired (fix-queue).
+- Owned next: the small too_far loops (clocks2-warp-s13; NoClip on codelockedhackablecrate,
+  siegetower, rhib and submarine); the wounding death 3.9 s late in clocks5-hunt-s3-tt; occlusion
+  not hiding a player that jumps to the origin (gather8-mutate-s5).

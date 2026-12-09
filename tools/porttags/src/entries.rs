@@ -23,10 +23,18 @@ pub fn canary(name: &str) -> bool {
 }
 
 /// The tags `<dir>/<name>/coverage.json` holds (dir: out/regress, the entry's newest plain replay, unless
-/// `--coverage` names one side's run dirs) and whether they include rsf-io's traced names; `None` without one.
-pub fn coverage(name: &str, dir: Option<&str>) -> Option<(BTreeSet<String>, bool)> {
+/// `--coverage` names one side's run dirs); `None` without one.
+pub fn coverage(name: &str, dir: Option<&str>) -> Option<Coverage> {
     let path = format!("{}/{name}/coverage.json", dir.unwrap_or(STORE));
     let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
     let hits = v["hits"].as_array()?.iter().filter_map(|h| h.as_str().map(str::to_owned)).collect();
-    Some((hits, v["io_instrumented"].as_u64().is_some_and(|n| n > 0)))
+    Some(Coverage { hits, io: v["io_instrumented"].as_u64().is_some_and(|n| n > 0), unity: v["unity_cover"].as_bool() == Some(true) })
+}
+
+pub struct Coverage {
+    pub hits: BTreeSet<String>,
+    /// It includes rsf-io's traced names.
+    pub io: bool,
+    /// It includes rsf-unity's `#[cover]` tags (older replays never recorded them).
+    pub unity: bool,
 }

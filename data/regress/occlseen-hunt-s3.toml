@@ -29,11 +29,11 @@ console = false
 "window.sav" = "c7a0814115a7c8daf9160195dbe3a16495226f5546e79320655ae1fff0ce3d9d"
 
 [expect]
-max_differ = 20
+max_differ = 17
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 65
+max_state_diffs = 64
 absent = [
     "EAC extra spawn reinforcedwoodshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc dodemolish missing destroy @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
@@ -42,9 +42,11 @@ absent = [
     "ConsoleCommand missing destroy @ -: -",
     'ConsoleCommand missing destroy @ -: RPC_ChangeCode refused (locked true, code "#", guest false, has code true)',
     "rpc broadcastsignalfromclient missing destroy @ -: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc moveitem extra destroy player @ -: MoveItem: no container #",
+    "rpc serverfractionalreloadinsert extra destroy player @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
 ]
 causes = [
-    "ConsoleCommand extra destroy player @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -55,12 +57,10 @@ causes = [
     "ConsoleCommand missing spawn player @ -: RPC #: IsActiveItem failed",
     "EAC missing destroy @ -: RPC #: IsActiveItem failed",
     "rpc broadcastsignalfromclient extra console chat.add @ torch.entity: -",
-    "rpc moveitem extra destroy player @ -: MoveItem: no container #",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc serverfractionalreloadinsert extra destroy player @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc setshellfuselength missing update @ mortarpattern: -",
 ]

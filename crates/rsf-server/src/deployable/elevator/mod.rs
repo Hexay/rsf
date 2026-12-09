@@ -17,6 +17,7 @@ use rsf_proto::generated::protobuf::{Elevator as ProtoElevator, ElevatorLift as 
 
 use crate::base::flags::{BUSY, RESERVED1, RESERVED5, RESERVED8};
 use crate::deployable::ctx;
+use crate::emit::live::getters::{elevator_is_top, io_is_powered as is_powered};
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 pub use links::{Dir, broadcast, in_direction};
 
@@ -76,11 +77,6 @@ pub fn floor(world: &World, e: Entity) -> i32 {
 
 fn position(world: &World, e: Entity) -> Vec3 {
     world.get::<Transform>(e).map_or(Vec3::ZERO, |t| t.position.into())
-}
-
-/// `IsPowered()` (Reserved8).
-fn is_powered(world: &World, e: Entity) -> bool {
-    ctx::has(world, e, RESERVED8)
 }
 
 /// port: Elevator.GetWorldSpaceFloorPosition — `FloorHeight` (3 unless overridden) per floor
@@ -184,7 +180,7 @@ pub fn call_elevator(world: &mut World, e: Entity) {
     }
     let to = floor(world, e);
     for x in broadcast(world, e) {
-        if ctx::has(world, x, RESERVED1) {
+        if elevator_is_top(world, x) {
             lift::request_move_lift_to(world, x, to);
         }
     }
