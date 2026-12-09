@@ -97,8 +97,9 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
     });
     let block = &f.block;
     let invoker = invoker::register(tag, f, vector);
+    let inlines = doc_inlines(f);
     let reg = quote! {
-        static __RSF_HIT: crate::probe::Hit = crate::probe::Hit::new(#tag);
+        static __RSF_HIT: crate::probe::Hit = crate::probe::Hit::new(#tag).inlining(&[#(#inlines),*]);
         crate::probe::inventory::submit! { crate::probe::HitRef(&__RSF_HIT) }
         #invoker
     };
@@ -219,6 +220,21 @@ fn doc_tag(f: &ItemFn) -> Option<String> {
         let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '+'))).unwrap_or(rest.len());
         Some(rest[..end].trim_end_matches('.').to_owned())
     })
+}
+
+/// The `/// inlines: Type.Method, …` lines: vanilla callees this fn's body does itself
+/// (docs/net/replay/CALLDIFF.md § Inlined callees).
+fn doc_inlines(f: &ItemFn) -> Vec<String> {
+    f.attrs
+        .iter()
+        .filter(|a| a.path().is_ident("doc"))
+        .filter_map(|a| {
+            let Meta::NameValue(nv) = &a.meta else { return None };
+            let line = lit_str(&nv.value).ok()?;
+            Some(line.trim_start().strip_prefix("inlines:")?.split(',').map(|t| t.trim().trim_end_matches('.').to_owned()).filter(|t| !t.is_empty()).collect::<Vec<_>>())
+        })
+        .flatten()
+        .collect()
 }
 
 /// A Rust parameter name as C# spells it: `deploy_pos` → `deployPos`; `_` alone → empty.

@@ -1,7 +1,8 @@
-//! `replay calldiff gen --fns <glob,…> [--ledger F] [--exclude F] [--stack N] [--out F]`: a probes
-//! file arming every `/// port:` method the globs match, uncapped and frame-stamped (`frame =
-//! true`), for one capture on both sides. data/probes.exclude.txt applies to globs only: a fn
-//! named exactly is armed even when excluded (its per-frame cost is the caller's choice).
+//! `replay calldiff gen --fns <glob,…> [--reads] [--ledger F] [--exclude F] [--stack N] [--out F]`:
+//! a probes file arming every `/// port:` method the globs match, uncapped and frame-stamped
+//! (`frame = true`), for one capture on both sides. data/probes.exclude.txt and, without
+//! `--reads`, the reads ([`is_read`]) apply to globs only: a fn named exactly is armed anyway
+//! (its per-frame cost is the caller's choice).
 
 use std::fmt::Write as _;
 
@@ -15,13 +16,14 @@ pub fn main(flags: &[(String, String)]) -> Result<(), String> {
     let excl = excludes(&std::fs::read_to_string(excl_path).map_err(|e| format!("{excl_path}: {e}"))?);
     let stack: usize = flag(flags, "stack").unwrap_or("0").parse().map_err(|_| "--stack: a count")?;
     let out = flag(flags, "out").ok_or("calldiff gen: --out <probes.toml>")?;
+    let reads = flags.iter().any(|(k, _)| k == "reads");
     let PortFns { build, fns, .. } = port_fns(ledger)?;
-    let mut s = format!("# `replay calldiff gen --fns {}` over {ledger} (build {build}); docs/net/REPLAY.md § Which tool.\n\n", pats.join(","));
+    let mut s = format!("# `replay calldiff gen --fns {}{}` over {ledger} (build {build}); docs/net/REPLAY.md § Which tool.\n\n", pats.join(","), if reads { " --reads" } else { "" });
     let mut n = 0;
     let mut unmatched: Vec<&str> = pats.iter().copied().filter(|p| !p.contains('*')).collect();
     for (f, tags) in &fns {
         let exact = pats.contains(&f.as_str());
-        if !exact && !(pats.iter().any(|p| glob(p, f)) && !excl.iter().any(|p| glob(p, f))) {
+        if !exact && !(pats.iter().any(|p| glob(p, f)) && !excl.iter().any(|p| glob(p, f)) && (reads || !is_read(f))) {
             continue;
         }
         unmatched.retain(|p| p != f);
@@ -46,4 +48,27 @@ pub fn main(flags: &[(String, String)]) -> Result<(), String> {
         println!("not a resolved `/// port:` method (never armed): {unmatched:?}");
     }
     Ok(())
+}
+
+/// A pure accessor or lookup by name (`IsDead`, `HasPlayerFlag`, `GetParentEntity`, `ToPlayer`,
+/// `FindItemByUID`, …). Armed, they are most of a capture's calls and slow vanilla's frames
+/// ~2.6× (fix-recapture, dropmove-eggs-s35), which moves a wall-clock capture's timing.
+pub fn is_read(f: &str) -> bool {
+    let m = f.rsplit('.').next().unwrap_or(f);
+    ["Is", "Has", "Get", "Can", "Should", "Supports", "Equal", "To", "Find"]
+        .iter()
+        .any(|p| m.strip_prefix(p).is_some_and(|r| r.starts_with(|c: char| c.is_ascii_uppercase())))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn reads_are_accessor_and_lookup_names() {
+        for f in ["BaseCombatEntity.IsDead", "BasePlayer.ToPlayer", "BaseNetworkable.EqualNetID", "ItemContainer.FindItemByUID", "Item.IsValid"] {
+            assert!(super::is_read(f), "{f}");
+        }
+        for f in ["BasePlayer.Toggle", "BasePlayer.Heal", "Item.Getaway", "PlayerInventory.GiveDefaultItems", "BaseNetworkable.Save"] {
+            assert!(!super::is_read(f), "{f}");
+        }
+    }
 }
