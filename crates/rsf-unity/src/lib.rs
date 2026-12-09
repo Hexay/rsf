@@ -6,6 +6,8 @@
 //! selects ALL regress entries (docs/net/replay/REGRESS.md § Selective gate).
 
 pub mod arr;
+pub mod dotnet_guid;
+pub mod dotnet_random;
 pub mod dotnet_sort;
 pub mod mathf;
 pub mod perlin;

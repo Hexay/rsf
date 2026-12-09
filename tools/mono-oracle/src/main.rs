@@ -9,6 +9,7 @@ mod cases;
 mod codec;
 mod collections;
 mod statics;
+mod sysrandom;
 mod engine;
 mod icalls;
 mod inputs;
@@ -57,6 +58,9 @@ fn run() -> Result<bool, String> {
     if cmd == "vector" {
         let f = args.first().ok_or("vector FN [N]")?;
         return vcmd::show(&mono, &vectors_root(), f, n as usize);
+    }
+    if cmd == "sysrandom" {
+        return sysrandom::run(&mono, n);
     }
     if cmd == "vfuzz" {
         return vfuzz::run(&mono, &vectors_root(), n, args);
