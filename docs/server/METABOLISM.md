@@ -27,7 +27,11 @@ PlayerInventory.cs (GetDropVelocity).
   ClockTap `tod_frac` (recorded at each disk save's `EnvSync.Save`, keyed by the saved dateTime),
   else from vanilla's networked dateTime samples (`clock_ticks.tod`, `tod_phase.rs`, logs "TOD
   timeFraction pinned"): the lowest phase they all allow (often a wide range; the range's middle
-  measured worse). With the true fraction every frame's hour equals vanilla's TOD_Time.Update
+  measured worse). Probed captures narrow that range first with `clock_ticks.tod_steps`. Vanilla's
+  `PlayerInventory.UpdateContainer` temperature moves in whole ToD steps, so the steps between one
+  player's consecutive inventory ticks (the change ÷ the local per-step change; pairs matched by
+  0.08–0.12 s spacing and near temperature, ambiguous ones dropped) must equal the steps the clock
+  takes between those frames. The log prints both ranges, or says no steps were probed. With the true fraction every frame's hour equals vanilla's TOD_Time.Update
   probe. Captures without recorded frames (older botfarm hunts) pin a
   head start instead: each sample's send time on the pins' clock (`clock_ticks.tod_t`, 2.5 ms
   capture latency measured on frame captures) and its step count from the load bound the clock's

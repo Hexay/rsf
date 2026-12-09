@@ -61,6 +61,7 @@ causes = [
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
     "rpc requestrespawninformation missing rpc onrespawninformation @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_clearmapmarkers missing destroy @ -: bite # → #: target not spawned",
     "rpc server_notifywoundedopen extra destroy spear_wooden.entity @ door.hinged.industrial_a_c: -",
 ]
 accepted = [
