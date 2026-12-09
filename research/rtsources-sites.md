@@ -1,7 +1,7 @@
 # Realtime-source sites (build 26139947)
 
 Every vanilla caller of a realtime source (out/rtaudit/*.txt, `task rsre -- xref 26139947 callers …`), ours' port site
-and what ours returns under `rsf.lockstep` against tools/tap DetClock. Verdicts: FIXED 27, budget 7, log 20, n/a 4, ok 1, ok-rt 127, rel 5, timeout 1, unported 277, unwired 13, wall 56.
+and what ours returns under `rsf.lockstep` against tools/tap DetClock. Verdicts: FIXED 27, budget 7, log 34, n/a 11, ok 3, ok-ep 15, ok-rt 129, rel 5, timeout 1, unported 312, unwired 15, wall 58.
 Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 
 | vanilla caller | source | ours | verdict |
@@ -28,6 +28,7 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | AntiHack.TestAreFlying | rt |  | FIXED: antihack::clock (LastInAirTime) |
 | AppIOEntity.GetBuildingPrivilege | rt | rsf-io/src/remote.rs:46 | FIXED: io::clock realtime (was SimTime's, a step ahead in lockstep) |
 | AttackEntity.CalculateCooldownTime | unscaled | rsf-server/src/entity/attack.rs:32 | ok: callers pass start::time (unscaled=false) or unscaled_time (reload) |
+| Auth_CentralizedBans.CheckIfPlayerBanned | Epoch |  | unported |
 | Auth_PremiumServer.Run | rtD |  | unported |
 | Auth_Steam.Run | sw.Elapsed | rsf-server/src/conn/auth/routine.rs:27 | timeout 30 s: det never times out; ours has no wall timeout |
 | AutoTurret.IdleTick | rtD | rsf-server/src/autoturret/aim.rs:125 | ok-rt |
@@ -87,6 +88,9 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | BasePlayer.GetHostileDuration | TimeEx.ts |  | unported |
 | BasePlayer.IsHostile | TimeEx.ts | rsf-server/src/combat/state.rs:175 | rel: as EnterGame; non-player arm ok-rt |
 | BasePlayer.IsHostilePaused | rt | rsf-server/src/entity/player_state.rs:51 | ok-rt |
+| BasePlayer.LifeStoryLogDeath | Epoch | rsf-server/src/combat/death.rs:47 | ok-ep (death.rs timeDied = epoch_now) |
+| BasePlayer.LifeStoryStart | Epoch | rsf-server/src/entity/player_life.rs:101 | unwired (no caller); RespawnAt's born is start::frame_time, saved via epoch_at |
+| BasePlayer.Load | rtu,rtu= | rsf-server/src/persist/sleeper.rs:88 | ok: a loaded currentLife keeps its timeBorn (life_story_proto); timeUntilLoadingExpires via player_disk/save_clock |
 | BasePlayer.MarkHostileFor | TimeEx.ts | rsf-server/src/combat/state.rs:155 | rel: as EnterGame; non-player arm ok-rt |
 | BasePlayer.MarkRespawn | rt | rsf-server/src/entity/player_lookup.rs:109 | ok-rt |
 | BasePlayer.MarkSuicide | rt | rsf-server/src/entity/player_lookup.rs:96 | ok-rt |
@@ -95,6 +99,8 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | BasePlayer.OnProjectileRicochet | rt | rsf-server/src/guns/update.rs:235 | ok-rt (fired::expired) |
 | BasePlayer.OnProjectileUpdate | rt | rsf-server/src/guns/update.rs:52 | ok-rt (fired::expired) |
 | BasePlayer.RecentlyInAir | rt | rsf-antihack/src/state.rs:179 | FIXED: antihack::clock |
+| BasePlayer.Save | rtu | rsf-server/src/entity/save_player.rs:59 | ok: timeUntilLoadingExpires via save_clock (0 for a player of this run) |
+| BasePlayer.SendRespawnOptions | Epoch | rsf-server/src/combat/respawn.rs:95 | ok-ep (fadeIn on epoch_now) |
 | BasePlayer.ServerNoteFiredProjectile | rt |  | unported |
 | BasePlayer.ServerUpdatePlayerMutes | DTO.UtcNow,rt | rsf-server/src/admin/mute.rs:86 | ok-rt |
 | BasePlayer.SetHostileDuration | TimeEx.ts |  | unported |
@@ -114,17 +120,23 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | BaseSiegeWeapon.ServerInit | rt |  | unported |
 | BaseVehicle.IsDespawnEligable | rt | rsf-server/src/vehicle/owner.rs:54 | ok-rt |
 | BaseVehicle.SetupOwner | rt | rsf-server/src/vehicle/owner.rs:39 | ok-rt |
-| BenchmarkInfo.Update | Now |  | unported |
+| BenchmarkInfo.Update | Now,rts,rts= |  | unported |
 | BiofuelGenerator.Stir | rt | rsf-io/src/biofuel_process.rs:129 | FIXED: io::clock realtime (was SimTime's, a step ahead in lockstep) |
 | BiofuelGenerator.UpdateStirCharge | rt | rsf-io/src/biofuel_process.rs:116 | FIXED: io::clock realtime (was SimTime's, a step ahead in lockstep) |
+| Bootstrap.LogLoadingStep | rts,rts= |  | unported |
+| Bootstrap.Start | rts,rts= |  | unported |
+| BuildingPrivlidge.ClearAuthList | Epoch | rsf-server/src/privilege/cupboard.rs:253 | ok-ep (cupboard::epoch = epoch_now) |
 | BuildingPrivlidge.GetProtectedMinutes | rt | rsf-server/src/privilege/upkeep.rs:247 | ok-rt |
 | BuildingPrivlidge.MarkProtectedMinutesDirty | rt |  | unported |
+| BuildingPrivlidge.RecalculateGroupUpkeep | Epoch | rsf-server/src/privilege/cupboard.rs:125 | ok-ep (cupboard::epoch) |
+| BuildingPrivlidge.RemovePlayer | Epoch | rsf-server/src/privilege/cupboard.rs:239 | ok-ep (cupboard::epoch) |
 | BuriedItem.Create | DTO.UtcNow | rsf-server/src/deployable/small/buried_items_port.rs:92 | unwired (BuriedItems not spawned) |
 | BuriedItems.PruneExpiredItems | DTO.UtcNow | rsf-server/src/deployable/small/buried_items_port.rs:183 | unwired |
 | BuriedItems.Register | DTO.UtcNow | rsf-server/src/deployable/small/buried_items_port.rs:136 | unwired |
 | BuriedItems.Save | DTO.UtcNow | rsf-server/src/deployable/small/buried_items_port.rs:244 | unwired |
 | CarPhysics..ctor | rt | rsf-vehicle/src/car_physics_update.rs:10 | FIXED: lastMovingTime stamped with realtime (was Time.time; vanilla's sleep check then waits ~3610 s in det) |
 | ClanAsyncResult.get_Elapsed | sw.Elapsed |  | unported |
+| ClanManager.Server_GetLeaderboard | rts,rts= | rsf-server/src/clans/rpc.rs:231 | ok-rt (clans::now real = realtime) |
 | ClanUtility.Timestamp | DTO.UtcNow |  | wall: not rewritten (Rust.Clans) |
 | CodeLock.UnlockWithCode | rt | rsf-server/src/base/code_lock.rs:194 | ok-rt |
 | CollectableEasterEgg.RPC_PickUp | rt | rsf-server/src/events/hunt/eggs.rs:173 | ok-rt |
@@ -137,7 +149,7 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | CompanionServer.CameraRendererManager.CompleteRenderers | sw.Elapsed |  | unported |
 | CompanionServer.Cameras.CameraRenderer.CanRender | TimeEx.rt |  | unported |
 | CompanionServer.Cameras.CameraRenderer.CompleteRender | TimeEx.rt |  | unported |
-| CompanionServer.Listener.Update | sw.Elapsed |  | unported |
+| CompanionServer.Listener.Update | rts,rts=,sw.Elapsed |  | unported |
 | CompanionServer.NotificationList.SendNotification | TimeEx.rt |  | unported |
 | CompanionServer.SubscriberList.Add | TimeEx.rt |  | unported |
 | CompanionServer.SubscriberList.CleanupExpired | TimeEx.rt,sw.Elapsed |  | unported |
@@ -146,13 +158,21 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | CompanionServer.SubscriberList.Send | TimeEx.rt |  | unported |
 | CompanionServer.TokenBucket.Reset | TimeEx.rt |  | unported |
 | CompanionServer.TokenBucket.Update | TimeEx.rt |  | unported |
+| CompanionServer.Util.BroadcastTeamChat | Epoch |  | unported |
 | ComputerStation.AddBookmark | rt | rsf-server/src/deployable/electric/computer_rpc.rs:71 | ok-rt |
 | ComputerStation.CanAddBookmark | rt |  | unported |
 | ConVar.Admin.ServerInfo | UtcNow,rt |  | unported |
+| ConVar.Admin.SetUserAuthorized | Epoch |  | unported |
+| ConVar.Admin.TryGetBanExpiry | Epoch | rsf-server/src/admin/kick.rs:59 | ok-ep (callers pass users::now = epoch_now) |
 | ConVar.Admin.mute | DTO.UtcNow | rsf-server/src/admin/mute.rs:37 | FIXED via epoch_now (users::now): was SimTime, a step ahead of vanilla's frame |
+| ConVar.Admin.skick | Epoch | rsf-server/src/admin/kick.rs:35 | n/a: the Epoch read is the chat record (unported) |
 | ConVar.App.GetPublicIPAsync | sw.Elapsed |  | unported |
+| ConVar.Chat.Broadcast | Epoch |  | unported |
+| ConVar.Chat.RecordPlayerAction | Epoch | rsf-server/src/conn/chat_history_port.rs:48 | unwired (no caller) |
+| ConVar.Chat.sayAs | Epoch | rsf-server/src/conn/chat_say.rs:102 | ok-ep (rcon::chat stamps users::now) |
 | ConVar.Chat.sayImpl | rt | rsf-server/src/conn/chat_say.rs:62 | ok-rt (chat_say.rs:76) |
 | ConVar.Debugging.console_spam | sw.Ms |  | unported |
+| ConVar.Decay.addfakeauthhistory | Epoch |  | unported |
 | ConVar.DoorStress.BuildEnvRoutine | rt |  | unported |
 | ConVar.DoorStress.MeasurePlacement | sw.Elapsed |  | unported |
 | ConVar.DoorStress.MeasureRoutine | rt,sw.Elapsed |  | unported |
@@ -171,6 +191,8 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | ConVar.Satellite.LaunchValidated | sw.Elapsed |  | unported |
 | ConVar.Server.save | sw.Elapsed |  | unported |
 | ConVar.Softcore.raidwindow_status | Now |  | unported |
+| ConnectionAuth.GetMinClientRequirement | rts,rts= |  | unported |
+| ConnectionAuth.OnNewConnection | Epoch | rsf-server/src/conn/handshake.rs:101 | ok-ep (ban expiry on users::now) |
 | ConnectionQueue.AddReservation | rt | rsf-server/src/conn/connection_queue_port.rs:160 | unwired (port fns, no caller) |
 | ConnectionQueue.CanJumpQueue | rt | rsf-server/src/conn/connection_queue_port.rs:192 | unwired |
 | ConnectionQueue.CleanupExpiredReservedSlots | rt | rsf-server/src/conn/connection_queue_port.rs:173 | unwired |
@@ -182,6 +204,8 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | ConsoleSystem.LogToFile | UtcNow |  | unported |
 | ConsoleSystem.OpenLogFile | UtcNow |  | unported |
 | ContainerCorpse.GetCachedTc | rt |  | unported |
+| DeliveryDrone.Setup | rts= |  | unported |
+| DeliveryDrone.Think | rts,rts= |  | unported |
 | DirectoryEx.Backup | Now |  | unported |
 | Door.RPC_KnockDoor | rt | rsf-server/src/base/door.rs:158 | ok-rt |
 | Door.RPC_OpenDoor | rt | rsf-server/src/base/door.rs:84 | ok-rt (touch_decay) |
@@ -209,10 +233,21 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | FIMSpace.FProceduralAnimation.LegsAnimator.Leg.StepEventRestore | unscaled | rsf-vehicle/src/legs/leg_glue.rs:187 | ok-rt |
 | FIMSpace.FProceduralAnimation.LegsAnimator.Leg.StepEventSentInCustomWay | unscaled |  | unported |
 | FPSText.Update | sw.Elapsed |  | unported |
+| Facepunch.BenchmarkData.Frame | rt |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.BenchmarkData.WriteJSON | Now |  | log: Facepunch.Unity telemetry/reporting |
 | Facepunch.CardGames.CardGameController.ReceivedInputFromPlayer | unscaled |  | unported |
 | Facepunch.CardGames.CardGameController.TryStartNewRound | unscaled |  | unported |
 | Facepunch.CardGames.CardPlayerData.AddUser | unscaled | rsf-server/src/deployable/games/card_data_port.rs:151 | ok-rt |
 | Facepunch.CardGames.CardPlayerData.HasBeenIdleFor | unscaled | rsf-server/src/deployable/games/card_data_port.rs:145 | ok-rt |
+| Facepunch.CrashSessionMarker.RefreshFromServerTags | rt |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.CrashSessionMarker.Start | UtcNow |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.ExceptionReporter.SendReport | rt |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.ExceptionReporter.ShouldReportAgain | sw.Elapsed |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.Manifest.LoadManifest | UtcNow |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.Math.Epoch.get_Current | UtcNow |  | n/a: a source itself (Facepunch.Unity, which DetClock rewrites) |
+| Facepunch.MinidumpScanner.ScanAndUploadAsync | UtcNow |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.Output.LogHandler | Epoch |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.Performance.Frame | sw.Elapsed |  | log: Facepunch.Unity telemetry/reporting |
 | Facepunch.RCon.BanIP | rt |  | unported |
 | Facepunch.RCon.IsBanned | rt |  | unported |
 | Facepunch.RCon.OnCommand | sw.Elapsed |  | unported |
@@ -245,6 +280,10 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | Facepunch.Rust.Profiling.RuntimeProfiler.SerializeInvokeExecutionTime | sw.Elapsed |  | unported |
 | Facepunch.Rust.Profiling.RuntimeProfiler.WriteFrameData | UtcNow,sw.Elapsed |  | unported |
 | Facepunch.Unity.RenderInfo.GenerateReport | Now |  | unported |
+| Facepunch.WebUtil.DownloadString | sw.Elapsed |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.WebUtil.Post | sw.Elapsed |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.WebUtil.PostAsync | sw.Elapsed |  | log: Facepunch.Unity telemetry/reporting |
+| Facepunch.WebUtil.PostDataAsync | sw.Elapsed |  | log: Facepunch.Unity telemetry/reporting |
 | FileEx.Backup | Now |  | unported |
 | FileSystem_Warmup.PrefabWarmup | sw.Elapsed |  | unported |
 | FileSystem_Warmup.RunForAssets | sw.Elapsed |  | unported |
@@ -298,11 +337,18 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | LiquidWeapon.OnCooldown | rt |  | unported |
 | LiquidWeapon.StartCooldown | rt |  | unported |
 | LoadBalancer.LateUpdate | sw.Elapsed |  | unported |
+| LocalClan..ctor | rts= |  | wall: not rewritten (Rust.Clans.Local) |
+| LocalClan.RefreshIfStale | rts,rts= | rsf-server/src/clans/backend.rs:163 | wall: not rewritten (Rust.Clans.Local) |
 | LocalClan.SendChatMessage | DTO.UtcNow |  | wall: not rewritten (Rust.Clans.Local) |
 | MagnetCrane.PlayerServerInput | rt | rsf-vehicle/src/crane_input.rs:13 | ok-rt (crane env real_time) |
 | MagnetCrane.ServerInit | rt | rsf-server/src/vehicle/crane_params.rs:20 | ok-rt |
 | MagnetCrane.VehicleFixedUpdate | rt | rsf-vehicle/src/crane_port.rs:155 | ok-rt |
+| MarketTerminal.GetDeliveryEligibleVendingMachines | rts,rts= |  | unported |
+| MenuDiskData.AddRecentServer | Epoch |  | unported |
 | MenuTip.Update | rt |  | unported |
+| MissionObjective_HurtMissionEntity.DoServerThink | rts,rts= |  | unported |
+| MissionObjective_KillEntity.DoServerThink | rts,rts= |  | unported |
+| MissionObjective_MountMissionEntity.DoServerThink | rts,rts= |  | unported |
 | MixingTable.StartMixing | rt |  | unported |
 | MixingTable.TickMix | rt |  | unported |
 | ModularCar.ServerInit | rt | rsf-vehicle/src/ground.rs:166 | ok-rt |
@@ -337,10 +383,24 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | Network.TimeAverageValueData.Calculate | TimeEx.rt | rsf-server/src/entity/time_average.rs:13 | wall: not rewritten (Facepunch.Network) |
 | Network.TimeEx.get_currentTimestamp | DTO.UtcNow |  | wall: not rewritten (Facepunch.Network) |
 | Network.TimeEx.get_realtimeSinceStartup | sw.Elapsed |  | wall: not rewritten (Facepunch.Network) |
+| NexusClanWrapper..ctor | rts= |  | unported |
+| NexusClanWrapper.RefreshIfStale | rts,rts= |  | unported |
 | NexusClanWrapper.SendChatMessage | DTO.UtcNow |  | unported |
 | NexusDB.SeenJournaled | DTO.UtcNow |  | unported |
-| NexusFerry.Initialize | DTO.UtcNow |  | unported |
+| NexusFerry.Initialize | DTO.UtcNow,rts= |  | unported |
+| NexusFerry.ServerInit | rts= |  | unported |
+| NexusFerry.UpdateNextScheduleIndex | rts |  | unported |
+| NexusServer..cctor | rts= |  | unported |
+| NexusServer.AddZonePlayerManifest | rts= |  | unported |
+| NexusServer.CallRpcImpl | rtu= |  | unported |
+| NexusServer.CheckForRpcTimeouts | rts,rts=,rtu |  | unported |
+| NexusServer.RebuildPlayerManifestIfDirty | rts= |  | unported |
+| NexusServer.RefreshCompanionVariables | rts,rts= |  | unported |
+| NexusServer.RefreshZoneStatus | rts,rts= |  | unported |
+| NexusServer.RemoveInvalidPlayerManifests | rts |  | unported |
 | NexusServer.TransferEntityImpl | DTO.UtcNow |  | unported |
+| NexusServer.TryGetZoneStatus | rts= |  | unported |
+| NexusServer.UpdatePlayerManifest | rts,rts= |  | unported |
 | NexusServer.get_NeedTransferFlush | DTO.UtcNow |  | unported |
 | NexusServer.get_NeedsJournalFlush | DTO.UtcNow |  | unported |
 | ObjectWorkQueue.RunQueue | sw.Elapsed | rsf-server/src/io/industrial/mod.rs:38 | budget: fix-detqueues |
@@ -353,17 +413,17 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | PatrolHelicopterAI.DangerZone.IsStale | rt |  | unported |
 | PatrolHelicopterAI.DangerZone.set_Score | rt |  | unported |
 | PatrolHelicopterAI.FireRocket | rt | rsf-server/src/events/heli/strafe.rs:210 | ok-rt |
-| PatrolHelicopterAI.GetTime | rt | rsf-server/src/events/heli/states.rs:44 | ok-rt |
+| PatrolHelicopterAI.GetTime | rt | rsf-server/src/events/heli/states.rs:46 | ok-rt |
 | PatrolHelicopterAI.InitializeAI | rt | rsf-server/src/events/heli/init_port.rs:7 | ok-rt |
-| PatrolHelicopterAI.OrbitInit | rt | rsf-server/src/events/heli/states.rs:202 | ok-rt |
-| PatrolHelicopterAI.OrbitUpdate | rt | rsf-server/src/events/heli/states.rs:221 | ok-rt |
+| PatrolHelicopterAI.OrbitInit | rt | rsf-server/src/events/heli/states.rs:204 | ok-rt |
+| PatrolHelicopterAI.OrbitUpdate | rt | rsf-server/src/events/heli/states.rs:223 | ok-rt |
 | PatrolHelicopterAI.StartSpinout | rt | rsf-server/src/events/heli/death.rs:55 | ok-rt |
 | PatrolHelicopterAI.StartStrafe | rt | rsf-server/src/events/heli/strafe.rs:38 | ok-rt |
 | PatrolHelicopterAI.State_Death_Think | rt | rsf-server/src/events/heli/death.rs:70 | ok-rt |
 | PatrolHelicopterAI.State_OrbitStrafe_Enter | rt | rsf-server/src/events/heli/strafe.rs:139 | ok-rt |
 | PatrolHelicopterAI.State_OrbitStrafe_Leave | rt | rsf-server/src/events/heli/strafe.rs:199 | ok-rt |
 | PatrolHelicopterAI.State_OrbitStrafe_Think | rt | rsf-server/src/events/heli/strafe.rs:164 | ok-rt (rocket_ready) |
-| PatrolHelicopterAI.State_Patrol_Think | rt | rsf-server/src/events/heli/states.rs:140 | ok-rt |
+| PatrolHelicopterAI.State_Patrol_Think | rt | rsf-server/src/events/heli/states.rs:142 | ok-rt |
 | PatrolHelicopterAI.State_Strafe_Leave | rt | rsf-server/src/events/heli/strafe.rs:61 | ok-rt |
 | PatrolHelicopterAI.State_Strafe_Think | rt | rsf-server/src/events/heli/strafe.rs:98 | ok-rt (rocket_ready) |
 | PatrolHelicopterAI.TryStrafePlayer | rt |  | unported |
@@ -393,8 +453,12 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | RaidWindow.IsWindowOpenNow | Now |  | unported |
 | RaidWindow.NextChangeUnixUtc | Now |  | unported |
 | RaidWindow.SecondsUntilNextChange | Now |  | unported |
+| RealTimeSince.ToString | rt |  | n/a: a source itself (Facepunch.Unity, which DetClock rewrites) |
+| RealTimeSince.op_Implicit | rt |  | n/a: a source itself (Facepunch.Unity, which DetClock rewrites) |
 | RealTimeSinceEx.ToString | TimeEx.rt |  | unported |
 | RealTimeSinceEx.op_Implicit | TimeEx.rt |  | unported |
+| RealTimeUntil.ToString | rt |  | n/a: a source itself (Facepunch.Unity, which DetClock rewrites) |
+| RealTimeUntil.op_Implicit | rt |  | n/a: a source itself (Facepunch.Unity, which DetClock rewrites) |
 | ReclaimManager.TickEntries | rt |  | unported |
 | RelationshipManager.CleanupOldContacts | rt | rsf-server/src/notify/relationship_port.rs:190 | ok-rt |
 | RelationshipManager.CreateTeam | rt | rsf-server/src/teams/mod.rs:107 | ok-rt |
@@ -451,6 +515,7 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | SaveRestore.InitializeEntitySupports | sw.Elapsed | rsf-server/src/stability/mod.rs:75 | log: profiling/timing only |
 | SaveRestore.Load | UtcNow,sw.Elapsed | rsf-server/src/children/restored.rs:24 | ok-rt |
 | SaveRestore.Save | sw.Elapsed | rsf-server/src/persist/mod.rs:139 | log: profiling/timing only |
+| SaveRestore.SaveRegularly | rts,rts= | rsf-server/src/persist/mod.rs:167 | ok-rt |
 | SaveRestore.WarmUpEntityCaches | sw.Elapsed | rsf-server/src/livestock/save_pose.rs:30 | log: profiling/timing only |
 | SeekingServerProjectile.UpdateTarget | rt |  | unported |
 | ServerConsole.UpdateStatus | rt |  | unported |
@@ -466,8 +531,14 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | ServerOcclusion.ReadGridFromFile | sw.Elapsed | rsf-server/src/occlusion/grid.rs:48 | log: profiling/timing only |
 | ServerPerformance.DoReport | Now |  | unported |
 | ServerPerformance.Start | Now |  | unported |
+| ServerProfiler..cctor | rtu= |  | unported |
+| ServerProfiler.ExportRecording | rtu= |  | unported |
+| ServerProfiler.OnFrameEnd | rtu |  | unported |
+| ServerProfiler.ResetExportInterval | rtu= |  | unported |
 | ServerProfiler.SlowScopeRecorder..ctor | Now |  | unported |
 | ServerProfiler.SlowScopeRecorder.System.IDisposable.Dispose | Now |  | wall: not rewritten (mscorlib) |
+| ServerUsers.BanListString | Epoch | rsf-server/src/users/mod.rs:156 | ok-ep (callers pass users::now) |
+| ServerUsers.User.get_IsExpired | Epoch | rsf-server/src/users/mod.rs:47 | ok-ep (callers pass users::now) |
 | Shield.ShieldBlockTick | rt |  | unported |
 | SimpleShark.AttackState.State_Think | rt |  | unported |
 | SimpleShark.CanAttack | rt | rsf-ai/src/animal/shark.rs:109 | ok-rt |
@@ -533,12 +604,20 @@ Regenerate: out/rtaudit/{sites,classify,asm,table}.py (handover § Regenerate).
 | UnityEngine.SystemClock.get_now | Now |  | wall: not rewritten (UnityEngine.CoreModule) |
 | UnityEngine.UnitySynchronizationContext.ExecutePendingTasks | sw.Ms |  | wall: not rewritten (UnityEngine.CoreModule) |
 | UnityEngine.WaitForSecondsRealtime.get_keepWaiting | rt |  | wall: not rewritten (UnityEngine.CoreModule) |
+| UnityEngine.WaitForSecondsRealtimeEx.get_keepWaiting | rt |  | n/a: a source itself (Facepunch.Unity, which DetClock rewrites) |
 | UnityEngine.WaitUntil.GetTime | rtD |  | wall: not rewritten (UnityEngine.CoreModule) |
 | UnityEngine.WaitWhile.GetTime | rtD |  | wall: not rewritten (UnityEngine.CoreModule) |
+| UserPersistance.SetPlayerInfo | Epoch |  | unported |
 | VDDraw.GetNewLogFilePath | Now |  | unported |
 | VDDraw.StopRecording | sw.Ms |  | unported |
+| VendingMachine.AddPurchaseHistory | Epoch | rsf-deploy/src/vending/transaction.rs:136 | ok-ep (vending env epoch = epoch_now) |
+| VendingMachine.GetBestSoldItems | Epoch | rsf-deploy/src/vending/history.rs:46 | ok-ep (vending_admin passes epoch_now) |
+| VendingMachine.GetMostRevenueGeneratingItems | Epoch | rsf-deploy/src/vending/history.rs:60 | ok-ep (vending_admin passes epoch_now) |
+| VendingMachine.GetPeakSaleHourTimestamp | Epoch | rsf-deploy/src/vending/history.rs:75 | ok-ep (vending_admin passes epoch_now) |
+| VendingMachine.GetRecentPurchases | Epoch | rsf-deploy/src/vending/history.rs:41 | ok-ep (vending_admin passes epoch_now) |
 | WaterSystem.UpdateOceanSimulation | rt | rsf-server/src/world/water_system_port.rs:108 | ok-rt |
 | WipeTimer.GetTimeSpanUntilWipe | DTO.UtcNow |  | unported |
+| WipeTimer.GetWipeTime | Epoch |  | unported |
 | WipeTimer.PrintWipe | DTO.UtcNow |  | unported |
 | World.Spawn | sw.Elapsed |  | unported |
 | World.SpawnPrefab | sw.Elapsed |  | unported |

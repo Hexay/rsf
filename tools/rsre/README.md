@@ -141,7 +141,7 @@ unresolved, so it can gate CI.
 - Operators by CLR name: `Vector3.op_Equality`, `Quaternion.op_Multiply(Quaternion,Vector3)`.
 - `crates/**/tests/` is skipped (macro fixtures such as `A.Ported`).
 - `assemblies.json` holds the game's, Rust.Clans*, the UnityEngine modules rsf-unity ports, mscorlib,
-  firstpass (TOD_*), Steamworks and Fleck. Adding one takes a re-snapshot (`--no-source` is enough for the
+  firstpass (TOD_*), Steamworks, Fleck and Facepunch.Unity (`Epoch`, `RealTimeSince`: DetClock rewrites it). Adding one takes a re-snapshot (`--no-source` is enough for the
   ledger); coverage % is over all of them, so it isn't comparable across that change.
 - A tag naming only a type resolves to nothing (an error): `/// port: ServerMgr's …` used to port
   all 57 ServerMgr methods. Tag each method, or word a type-level note so it isn't a `/// port:` line.
