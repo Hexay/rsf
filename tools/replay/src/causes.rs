@@ -93,9 +93,12 @@ pub fn key(a: &Action, prefabs: &HashMap<u64, String>) -> Key {
     Key { kind: format!("{} {kind}", a.label), target, reason }
 }
 
+/// A group's upstream causes and how many of its actions each explains.
+type Upstreams<'a> = BTreeMap<&'a str, usize>;
+
 /// Every counted differing action of every connection, grouped; most frequent first.
 pub fn group(reports: &[(u64, &LifeReport, &HashMap<u64, String>)]) -> Vec<Cause> {
-    let mut by: BTreeMap<Key, (Vec<(u64, usize)>, BTreeMap<&str, usize>)> = BTreeMap::new();
+    let mut by: BTreeMap<Key, (Vec<(u64, usize)>, Upstreams)> = BTreeMap::new();
     for &(conn, r, prefabs) in reports {
         for a in r.actions.iter().filter(|a| a.differs()) {
             let (actions, up) = by.entry(key(a, prefabs)).or_default();
