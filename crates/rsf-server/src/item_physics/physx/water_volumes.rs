@@ -32,6 +32,7 @@ pub(super) struct Volume {
 }
 
 /// port: NativeGrid.Clamp — truncation, clamped to the grid (`CellColumns` = 253).
+#[crate::probe::hit]
 fn clamp(input: f32) -> i32 {
     let columns = (WORLD / CELL + 0.5) as i32;
     (input as i32).clamp(0, columns - 1)
@@ -88,6 +89,7 @@ pub(super) fn collect(world: &mut World) -> Vec<Volume> {
 
 /// port: WaterVolumeBurst.CheckCutOffPlanesBurst — inside when below every plane; the lowest
 /// plane facing against the volume's `up` bounds the bottom.
+#[crate::probe::hit]
 fn below_planes(v: &Volume, pos: Vec3) -> Option<f32> {
     let mut bottom = f32::MAX;
     for &(p, q, up) in &v.planes {

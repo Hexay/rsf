@@ -207,6 +207,7 @@ pub(super) fn vehicle_drag(world: &mut World) {
 }
 
 /// port: MotorRowboat.UpdateDrag, then `VehicleFixedUpdate`'s live `buoyancyScale`.
+#[crate::probe::hit]
 fn motor_rowboat(world: &mut World, e: Entity, id: u32, d: crate::truth::vehicle::RowboatDrag) {
     use rsf_unity::mathf::inverse_lerp_exact as inverse_lerp;
     let on = crate::entity::state_port::has_flag(world, e, crate::base::flags::ON);
@@ -235,6 +236,7 @@ fn motor_rowboat(world: &mut World, e: Entity, id: u32, d: crate::truth::vehicle
 
 /// port: BaseSubmarine.VehicleFixedUpdate's drag: `IsMovingOrOn` (not asleep, or on) sets
 /// `ArtificialHeight` and `normalDrag` with a driver, `highDrag` (Awake's drag × 2.5) without.
+#[crate::probe::hit]
 fn submarine(world: &mut World, e: Entity, id: u32, normal: f32) {
     let moving_or_on = !crate::entity::state_port::has_flag(world, e, crate::base::flags::RESERVED7) || crate::entity::state_port::has_flag(world, e, crate::base::flags::ON);
     let driver = moving_or_on && crate::vehicle::has_driver(world, e);
@@ -249,6 +251,7 @@ fn submarine(world: &mut World, e: Entity, id: u32, normal: f32) {
 }
 
 /// port: Buoyancy.UpdateSubmergedState's underwater drag swap.
+#[crate::probe::hit]
 pub(super) fn underwater_drag(s: &mut Scene, e: Entity, id: u32, submerged: bool, drag: f32) {
     let Some(b) = s.buoyancy.get_mut(&e) else { return };
     let (linear, angular) = if submerged {

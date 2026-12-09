@@ -74,6 +74,7 @@ fn gather(world: &mut World) -> Vec<Instance> {
 
 /// port: WaterSystem.GetHeightArray + WaterLevelBurst.GetBuoyancyWaterInfoBatched, every point of
 /// every instance in one batch.
+#[crate::probe::hit]
 fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<WaterInfo> {
     let heights = crate::world::terrain_meta_maps::height_map(world);
     let water = crate::world::terrain_meta_maps::water_map(world);
@@ -144,6 +145,7 @@ fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<Wa
 /// port: BuoyancyForceAccumulationBurst.Compute for one instance, then the batch's apply loop:
 /// splash effects, `AddForce` / `AddTorque`, `submergedFraction`, the water timers and
 /// `UpdateSubmergedState`'s underwater drag.
+#[crate::probe::hit]
 fn apply(world: &mut World, inst: &Instance, infos: &[WaterInfo], time: f32) {
     let def = inst.def;
     let Some(st) = world.get_non_send::<Scene>().and_then(|s| s.buoyancy.get(&inst.e).cloned()) else { return };
