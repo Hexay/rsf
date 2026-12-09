@@ -40,7 +40,7 @@
 # kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full delay stayed
 # +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
 # Small lane: gate has a second slot, out/regress/.gate-small.lock, for small and med ab-bytes.sh/det-twice.sh/`replay
-# regress run|pin`/`task regress --` holds only (not waves or full holds, or other commands), at most 3 replays (LOCK_GATE_JMAX=3, a
+# regress run|pin`/`task regress --` holds and small-1 one-vanilla `botfarm --run` captures only (not waves or full holds, or other commands), at most 3 replays (LOCK_GATE_JMAX=3, a
 # regress run's -j capped: tools/lock-class.sh lane2_cmd; logged `[lane2]`); a med uses it only while the main slot is
 # busy. Small holds waited out a running full A/B: 5.7 h per 12 h for 0.2 h of work (research/speed/gate-queue.md);
 # meds 9.3 h per 24 h with the lane 94% idle (research/speed/iteration-2026-12-04.md).
@@ -222,11 +222,11 @@ prio=2
 case ${cls%% *} in small | med) prio=1 ;; esac
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
-[ $prio = 1 ] && small_lane "$@" && lane2=${xlocks[0]:-}
+[ $prio = 1 ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
 prefer=${RBUILD_PREFER:-local}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
-  # a full A/B tries buildbox first while its probe passes (no remote build running, load ok), local as fallback:
+  # a full A/B tries buildbox first while its probe passes (room under the cap, load ok), local as fallback:
   # 2026-12-01..08 small A/Bs queued 170 h behind 24 h of local full holds while buildbox sat 62% idle
   prefer=${RBUILD_PREFER:-remote}
   touch "${rall[0]}" || exit 2

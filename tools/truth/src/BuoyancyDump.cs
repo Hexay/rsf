@@ -1,0 +1,113 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Rsf.Truth
+{
+    /// <summary>
+    /// buoyancy.json: per entity prefab path, every <c>Buoyancy</c> (server prefab, after PreProcess's
+    /// <c>SavePointData</c>) with its serialized fields, private <c>pointData</c> as stored and <c>points</c> in
+    /// order; and every <c>PaddlingPool</c>'s water fields and its WaterVolume's prefab state (an instance keeps
+    /// each child's template <c>activeSelf</c>). Floats are f32 bits as hex (WorldBoundsDump.Bits).
+    /// </summary>
+    internal static class BuoyancyDump
+    {
+        private static readonly System.Reflection.FieldInfo PointData =
+            typeof(Buoyancy).GetField("pointData", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+        public static void Prefabs(Out o)
+        {
+            var prefabs = Out.Obj();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                if (go == null) continue;
+                var entry = Out.Obj();
+                var bs = new List<object>();
+                foreach (var b in go.GetComponentsInChildren<Buoyancy>(true)) bs.Add(OneBuoyancy(b, go.transform));
+                if (bs.Count > 0) entry["buoyancy"] = bs;
+                var pools = new List<object>();
+                foreach (var p in go.GetComponentsInChildren<PaddlingPool>(true)) pools.Add(OnePool(p, go.transform));
+                if (pools.Count > 0) entry["paddlingPool"] = pools;
+                if (entry.Count > 0) prefabs[e.Key] = entry;
+            }
+            var tree = Out.Obj();
+            tree["prefabs"] = prefabs;
+            o.Write("buoyancy.json", tree, prefabs.Count);
+        }
+
+        private static SortedDictionary<string, object> OneBuoyancy(Buoyancy b, Transform root)
+        {
+            var d = Out.Obj();
+            d["$path"] = Path(root, b.transform);
+            d["buoyancyScale"] = WorldBoundsDump.Bits(b.buoyancyScale);
+            d["scaleForceWithMass"] = b.scaleForceWithMass;
+            d["doEffects"] = b.doEffects;
+            d["flowMovementScale"] = WorldBoundsDump.Bits(b.flowMovementScale);
+            d["requiredSubmergedFraction"] = WorldBoundsDump.Bits(b.requiredSubmergedFraction);
+            d["useUnderwaterDrag"] = b.useUnderwaterDrag;
+            d["underwaterDrag"] = WorldBoundsDump.Bits(b.underwaterDrag);
+            d["wavesEffect"] = WorldBoundsDump.Bits(b.wavesEffect);
+            d["FlowForceDisabled"] = b.FlowForceDisabled;
+            var impacts = new List<object>();
+            foreach (var r in b.waterImpacts ?? new GameObjectRef[0]) impacts.Add(r != null ? r.resourcePath : null);
+            d["waterImpacts"] = impacts;
+            d["rigidBody"] = b.rigidBody != null ? Path(root, b.rigidBody.transform) : null;
+            var data = new List<object>();
+            if (PointData.GetValue(b) is Buoyancy.BuoyancyPointData[] pd)
+                foreach (var p in pd)
+                    data.Add(new SortedDictionary<string, object>(System.StringComparer.Ordinal)
+                    {
+                        ["localPosition"] = WorldBoundsDump.V(p.localPosition), ["rootToPoint"] = WorldBoundsDump.V(p.rootToPoint),
+                    });
+            d["pointData"] = data;
+            var points = new List<object>();
+            foreach (var p in b.points ?? new BuoyancyPoint[0])
+                points.Add(p == null ? null : new SortedDictionary<string, object>(System.StringComparer.Ordinal)
+                {
+                    ["buoyancyForce"] = WorldBoundsDump.Bits(p.buoyancyForce), ["size"] = WorldBoundsDump.Bits(p.size),
+                    ["waveScale"] = WorldBoundsDump.Bits(p.waveScale), ["waveFrequency"] = WorldBoundsDump.Bits(p.waveFrequency),
+                    ["doSplashEffects"] = p.doSplashEffects, ["$path"] = Path(root, p.transform),
+                });
+            d["points"] = points;
+            return d;
+        }
+
+        private static SortedDictionary<string, object> OnePool(PaddlingPool p, Transform root)
+        {
+            var d = Out.Obj();
+            d["$path"] = Path(root, p.transform);
+            d["minimumWaterHeight"] = WorldBoundsDump.Bits(p.minimumWaterHeight);
+            d["maximumWaterHeight"] = WorldBoundsDump.Bits(p.maximumWaterHeight);
+            d["alignWaterUp"] = p.alignWaterUp;
+            d["poolWaterVolume"] = p.poolWaterVolume != null ? Path(root, p.poolWaterVolume) : null;
+            d["poolWaterVolumeLocalPosition"] = p.poolWaterVolume != null ? WorldBoundsDump.V(p.poolWaterVolume.localPosition) : null;
+            var wv = p.waterVolume;
+            if (wv != null)
+                d["waterVolume"] = new SortedDictionary<string, object>(System.StringComparer.Ordinal)
+                {
+                    ["$path"] = Path(root, wv.transform), ["waterEnabled"] = wv.waterEnabled,
+                    ["activeSelf"] = wv.gameObject.activeSelf, ["activeAtInstantiate"] = ActiveBelow(root, wv.transform),
+                    ["enabled"] = wv.enabled,
+                    ["waterBoundsCenter"] = WorldBoundsDump.V(wv.WaterBounds.center), ["waterBoundsSize"] = WorldBoundsDump.V(wv.WaterBounds.size),
+                };
+            else d["waterVolume"] = null;
+            return d;
+        }
+
+        // A prefab asset's activeInHierarchy is always false; an instance under an active root takes every activeSelf below it.
+        private static bool ActiveBelow(Transform root, Transform t)
+        {
+            for (; t != null && t != root; t = t.parent)
+                if (!t.gameObject.activeSelf) return false;
+            return true;
+        }
+
+        private static string Path(Transform root, Transform t)
+        {
+            var parts = new List<string>();
+            for (; t != null && t != root; t = t.parent) parts.Add(t.name);
+            parts.Reverse();
+            return string.Join("/", parts);
+        }
+    }
+}

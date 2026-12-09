@@ -29,7 +29,7 @@ console = false
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 93
+max_differ = 86
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -56,6 +56,14 @@ absent = [
     "rpc rpc_receivedartthrow extra destroy pistol_revolver.entity @ dartboard.deployed: -",
     "rpc rpc_reqforceswapseat extra spawn woodenshield.entity @ player: -",
     "rpc server_purchase missing destroy pistol_revolver.entity @ marketterminal: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing destroy @ trumpet.weapon: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_cancelpendingwire missing destroy @ pipetool.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_updatevolume missing destroy @ boombox.deployed: -",
+    "rpc serversendvoicemail missing destroy @ mobilephone.weapon: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",

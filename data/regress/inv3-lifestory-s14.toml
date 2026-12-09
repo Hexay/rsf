@@ -23,7 +23,7 @@ console = false
 "window.sav" = "734830997c6ba24cf9e760c3d811b3abbb7ae9b11994a67017529f7e049f771d"
 
 [expect]
-max_differ = 21
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 556
@@ -70,6 +70,7 @@ absent = [
     "rpc rpc_wantsmount extra destroy wolf2 @ mortar.entity: -",
     'rpc doplace extra rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     'rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", ""))',
+    "rpc useother missing destroy @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -91,7 +92,6 @@ causes = [
     "rpc doplace missing rpc updateditemcontainer @ building_planner.entity: -",
     'rpc moveitem missing effect attack @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc server_requesttrees missing rpc client_batteringramupdate @ tree_manager: -",
-    "rpc useother missing destroy @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]
 accepted = [
     "capsule sweeps PhysX-exact (anchor/shell probes≠ down); mounted riders' positions shift by ulps, so occlusion/network-visibility timing of players moves (destroy/spawn groups) — let through: differ 52>34",

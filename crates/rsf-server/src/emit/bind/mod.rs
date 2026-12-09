@@ -4,6 +4,7 @@
 //! checks one emitted body at a time (research/emit/CORE.md § Handles).
 
 mod combat;
+mod deep_sea;
 mod entity;
 mod flags;
 mod fridge;
@@ -26,7 +27,7 @@ mod proto {
     use rsf_proto::generated::protobuf as P;
     #[allow(unused_imports)]
     use rsf_physics::{Quat, Vec3};
-    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-vectors/proto_bind.rs"));
+    include!("../generated/proto_bind.rs");
 }
 
 #[allow(non_snake_case, clippy::all)]
@@ -38,7 +39,7 @@ mod fields {
     use rsf_physics::{Quat, Vec3};
     #[allow(unused_imports)]
     use rsf_unity::unity::{Bounds, Matrix4x4, Ray, Vec2};
-    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-vectors/field_bind.rs"));
+    include!("../generated/field_bind.rs");
 }
 
 pub use save::SaveArg;
@@ -77,6 +78,8 @@ pub enum H {
     Part(Entity, &'static str),
     /// The vector's by-value `this`, a plain class with no host (`AStarNode`; `obj.rs`).
     Obj,
+    /// An `OBB` value the cx holds (`deep_sea.rs`).
+    Obb(u32),
 }
 
 impl H {
@@ -85,11 +88,38 @@ impl H {
     }
 }
 
+/// The world an [`EcsCx`] binds: a `&World` caller's cx ([`EcsCx::shared`]) runs only members that
+/// read; one that writes is a binding gap there (`unbound`), never a silent no-op.
+pub enum Wa<'w> {
+    Mut(&'w mut World),
+    Ref(&'w World),
+}
+
+impl std::ops::Deref for Wa<'_> {
+    type Target = World;
+    fn deref(&self) -> &World {
+        match self {
+            Wa::Mut(w) => w,
+            Wa::Ref(w) => w,
+        }
+    }
+}
+
+impl std::ops::DerefMut for Wa<'_> {
+    fn deref_mut(&mut self) -> &mut World {
+        match self {
+            Wa::Mut(w) => w,
+            Wa::Ref(_) => unbound("a member that writes the world, from a shared-world cx"),
+        }
+    }
+}
+
 pub struct EcsCx<'w> {
-    pub world: &'w mut World,
+    pub world: Wa<'w>,
     /// `transform.hasChanged`, which ours holds no flag for: vanilla's pre value, then what the body set.
     has_changed: std::collections::HashMap<Entity, bool>,
     hits: Vec<crate::combat::hit::HitInfo>,
+    obbs: Vec<rsf_physics::vanilla::Obb>,
     msgs: Vec<msg::Place>,
     save: Option<(crate::entity::save::SaveInfo, H)>,
     scopes: Vec<crate::entity::flags_port::FlagsUpdateScope>,
@@ -106,7 +136,15 @@ const ROOTS: &[&str] = &["BaseNetworkable", "BaseMonoBehaviour", "FacepunchBehav
 
 impl<'w> EcsCx<'w> {
     pub fn new(world: &'w mut World) -> Self {
-        Self { world, has_changed: Default::default(), hits: Vec::new(), msgs: Vec::new(), save: None, scopes: Vec::new(), obj: None, via_registry: false, site: "" }
+        Self::on(Wa::Mut(world))
+    }
+
+    pub fn shared(world: &'w World) -> Self {
+        Self::on(Wa::Ref(world))
+    }
+
+    fn on(world: Wa<'w>) -> Self {
+        Self { world, has_changed: Default::default(), hits: Vec::new(), obbs: Vec::new(), msgs: Vec::new(), save: None, scopes: Vec::new(), obj: None, via_registry: false, site: "" }
     }
 
     pub fn hold_hit(&mut self, h: crate::combat::hit::HitInfo) -> H {
@@ -138,12 +176,12 @@ impl<'w> EcsCx<'w> {
         match h {
             H::Null => false,
             H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) | H::Part(e, _) => self.world.get_entity(e).is_ok(),
-            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Obj => true,
+            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Obj | H::Obb(_) => true,
         }
     }
 
     fn is_a(&self, e: Entity, ty: &str) -> bool {
-        ROOTS.contains(&ty) || crate::deployable::ctx::is(self.world, e, ty)
+        ROOTS.contains(&ty) || crate::deployable::ctx::is(&self.world, e, ty)
     }
 }
 

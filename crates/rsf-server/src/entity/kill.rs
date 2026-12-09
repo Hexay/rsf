@@ -75,6 +75,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     }
     crate::vehicle::car_body_detach::destroyed(world, e);
     crate::animal::brain::food::destroy_shared(world, e);
+    crate::deep_sea_portals::on_kill(world, e);
     crate::animal::brain::fire::remove(world, e);
     crate::parent::on_parent_removed(world, e);
     crate::events::heli::on_parent_removed(world, e);

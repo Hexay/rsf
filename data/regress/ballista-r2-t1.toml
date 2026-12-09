@@ -27,12 +27,17 @@ console = false
 "window.sav" = "52860e3b83376cf21f3897459e7584bcbf573e731e0b07868218c7d25e88e569"
 
 [expect]
-max_differ = 22
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 333
 max_state_diffs = 117
-absent = ["ConsoleCommand missing spawn building_planner.entity @ -: -"]
+absent = [
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy @ -: -",
+]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

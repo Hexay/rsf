@@ -187,7 +187,18 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   ignoreAboveGroundPlayers paths. Open: convex MeshCollider volumes (underwater labs, oilrig tubes: no
   meshes), entity volumes (`$entity`), a non-player's cache, radiation zones ours evaluates by reach
   (vanilla: trigger membership) so the cache can refresh on other frames. No corpus entry reaches it.
-- Next: IsEffectVisibleTo + EnvironmentVolumeCheck (push 15), DeepSeaManager.IsInsidePortal.
+
+## Push 15–17
+
+- fix-crane: MagnetCrane input, engine requirements, fixed update (vehicle/engine/crane.rs) and save;
+  physics hooks are TODO(exact) no-ops (commit body lists them). Crane fields 3859/3927 vs truth.
+- fix-effectvis: BaseEntity.IsEffectVisibleTo (guns/broadcast.rs, both SignalBroadcast lists);
+  SpawnHandler EnvironmentVolumeCheck (populate/validate.rs over env_volumes::check_obb).
+- fix-enginesplit: engine `server_init` moved verbatim to vehicle/engine/init.rs (mod.rs under 300).
+  ab27 (full, vs da79932a0): only randlog's `at` moved (the DPV ServerInit draw); state, draws equal.
+- Open: ours draws VehicleTerrainHandler.DoTerrainCheck where vanilla's census has none. RandCensus
+  patches every Random caller, so vanilla really never draws: its vehicles stay IsStationary
+  (Reserved7). Next: Reserved7 at load, then equipOnPickup (branch wearpickup), DeepSeaManager.IsInsidePortal.
 
 ## Skipped (with reason)
 
@@ -208,3 +219,12 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
 - SprayCanColorChangeEntityComponent.Server_UpdateColor: needs EntityColorSwapLookup's datasets (not dumped).
 - FindBone/BuildBoneDictionary/BoneDictionary.FindBone: ours keys bones by hash (truth bones.json).
 - Gen2 nav save gate / AnyRegistered / AddSingleBuiltTileOnMainThread / MeshCache.TryGet: nav save not modelled.
+
+## Push 18 (fix-wearpickup)
+
+- GetIdealPickupContainer's equipOnPickup branch (item/give.rs) + Item.GetItemVolume; "dropped" =
+  `gather::give::give_world_item` (WorldItem.Pickup only). ab30 (full): gather8-auto-s8 better;
+  combat2-deathmarker-s3 Regress-Accept (a359's wear sends 23 = vanilla's 23, A 17; the new extras pair
+  ours' belt over-send, 50 vs vanilla 19). Open: the worn shield's `metalshield.entity` spawn;
+  tryWearClothing / BackpackOverflow / CanWearItem left to fix-emit.
+- Next: occlseen-hunt-s2 (holster invoke at the add/remove site, holster.rs watch_holdables), Reserved7.

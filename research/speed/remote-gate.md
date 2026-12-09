@@ -21,9 +21,10 @@ Precondition: the same binary and inputs must give the same bytes on both hosts.
 - **Probe.** The probe's verdict is cached in out/.rgate.state (30 s when up, 60 s when down). Every refusal is logged to out/.locks.log as `rgate-down <epoch> <tree> <reason>`.
 - **Refusal reasons:**
   - a bench lock (`~/bench*.lock`, including bench-rsf-overload) is held;
-  - a remote build holds ~/rsf-build/slot1.lock (sharing it keeps our use under 16 GB of memory);
-  - load1 is 10 or more (`RGATE_LOAD_MAX`);
-  - MemAvailable is under 10 GB (`RGATE_MEM_MIN_GB`).
+  - no replay -j fits under the 20 GB cap (§ Sharing);
+  - load1, less a running remote build's `RBUILD_JOBS` (4), is 10 or more (`RGATE_LOAD_MAX`);
+  - MemAvailable, less a running remote build's unspent reserve, is under 10 GB (`RGATE_MEM_MIN_GB`).
+  The start re-checks the room and the memory floor.
 - **Per-job sync, with --delete, into ~/rsf-gate/tree:** the requester's data/, ab-bytes.sh and rm-out.sh, the 8 bake dirs, and the entries' pins (excluding run dirs) and ab-cache dirs.
   - Binaries go to bin/<sha256 prefix>/ and are uploaded only once.
   - Vanilla's .so lives only in ~/rsf-gate/native.
@@ -32,13 +33,51 @@ Precondition: the same binary and inputs must give the same bytes on both hosts.
   - The keys are the requester's, passed as `AB_KEYS`, so a remote run reads and stores out/ab-cache under the local inputs.
   - Keys are computed before and after the sync. If a bake moved in between, it syncs again, up to 3 times. Without that check, a wave's truth install landing mid-sync would cache outputs under the wrong key.
 - **Running the job.**
-  - The whole A/B runs on buildbox at -j 4, nice 10, both sides of every entry, so no verdict mixes hosts.
+  - The whole A/B runs on buildbox at nice 10, both sides of every entry, so no verdict mixes hosts. Its -j is
+    4 alone, 2 beside a remote build (§ Sharing).
   - The job is detached, with the same orphan and bench-SIGSTOP handling as remote builds (tools/remote-host-lib.sh).
 - **What comes back.**
   - The --out dir: report, summary, regress logs and DIFF/ERROR run dirs, with paths rewritten to the local dir.
   - New out/ab-cache files.
   - A `rgate` line in out/.locks.log: sync/run/fetch seconds, MB up/down, rc.
 - **Failure.** Exit 74 before the job starts sends the waiter back to the queue for a local slot.
+
+## Sharing (2026-12-08)
+
+The user raised our buildbox cap from 16 to 20 GB (2026-12-08). The budget lives in tools/remote-host-lib.sh
+`gate_room`:
+
+| Consumer | Reserve | Measured |
+|---|---|---|
+| One remote build (`BB_BUILD_GB`) | 16 GB | rsf_server rustc peaks 13.7-16.0 GB RSS (research/speed/agent-time.md) |
+| One gate replay job (`BB_JOB_MB`) | 1.7 GB | 1.1-1.7 GB RSS per replay on buildbox; -j 4 peaked at 6.7 GB in all |
+
+- **Alone**, the gate also takes ~/rsf-build/slot1.lock and runs at -j 4 (6.8 GB), so no remote build starts beside it.
+  Old build hosts on unmerged branches see a busy slot, as before.
+- **Beside a build**, it leaves the slot to the build and runs at (20 − 16) / 1.7 = -j 2, about 3.4 GB.
+  MemAvailable, less whatever the build hasn't yet reached of its 16 GB, must still be 10 GB at the probe and again
+  at the start.
+- **A build starting beside a gate** (`remote-build-host.sh start`) needs MemAvailable ≥ 16 + `RBUILD_MEM_MIN_GB` (4).
+- There is still one remote build slot, so at most one remote rsf_server rustc. The gate never compiles.
+
+## Shards (2026-12-08)
+
+Off by default since the rf-wallrt false pass (2026-12-08: both halves never replayed, the merge said "0 DIFF of
+263"); `AB_SHARD=1` opts in until a real sharded run is proven. A failed half (rc > 1, or fewer results than entries)
+now fails the whole A/B: rc 2, no trailer, no full A/B record, and it takes over nothing.
+
+A full A/B (tools/ab-shard.sh, run by ab-bytes.sh with `AB_SHARD=1`) is split into two full-class holds:
+- **Remote half.** `RGATE_SHARE` (30) % of the entries, picked by a stable hash of the name so their pins stay
+  synced on buildbox. It queues remote-only, so it starts as soon as the remote gate frees.
+- **Local half.** The rest, local-only (`GATE_REMOTE=0`).
+- **Takeover.** When one half ends while the other hasn't begun its hold (no `<out>/<half>/.held`), it cancels that
+  half and requeues it on the lane that just freed.
+- **Merge.** Both halves merge into the one `--out` dir: summary, report, regress logs, DIFF run dirs and the trailer.
+  `ab-shard` lines in out/.locks.log give each half's entries and seconds and the wall time.
+- **No split.** When the probe says buildbox is unreachable or benched, the A/B runs as one local hold.
+
+The 30 % share comes from buildbox's ~2.4× slower replays (§ Measurements): 0.3 × 2.4 ≈ 0.7, so both halves end
+about together.
 
 ## Measurements
 

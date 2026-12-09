@@ -37,7 +37,7 @@ a spawned recycler also sets `RecyclerTypeSyncVar` from truth `recyclerType` and
 fuse decay (`io/grid_decay.rs`): a burnt-out fuse drops at the box's front (`Item.Drop`).
 Lockstep: the decay tick from the start invoke list (`determinism::start` TABLE), ServerTick
 every frame by `io::grid`. A fresh world (no save) creates the manager and spawns
-`powergrid_powerline_io.static` at truth powerlinespawns.json's poses when it is that world's
+`powergrid_powerline_io.static` at truth powerlinespawns.<size>.<seed>.json's poses
 (`io/grid_spawn.rs`). Convars from `ConsoleVars` (`powergrid.*`).
 
 - Vectors (arithmetic): `vector::powergrid`, probes `data/vector-probes/io-powergrid.toml`,
