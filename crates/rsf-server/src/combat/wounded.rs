@@ -53,6 +53,7 @@ pub(super) fn now(world: &World) -> f32 {
 /// `lastWoundedStartTime` (`realtimeSinceStartup`): ours, else a replay's pinned one; `None` = never.
 pub(crate) fn wounded_start(world: &World, e: Entity) -> Option<f32> {
     world.get::<CombatState>(e).and_then(|s| s.wounding.started).or_else(|| {
+        // TODO(exact): a ResetWoundingVars without forget_wound (RecoverFromWounded) still reads the pin where vanilla reads -inf.
         let userid = world.get::<Player>(e)?.userid;
         super::pins::wounded_before(world, userid)
     })

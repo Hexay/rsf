@@ -58,7 +58,7 @@ pub fn store(world: &mut World, e: Entity, f: impl FnOnce(&mut EstimatedVelocity
 
 /// `estimatedVelocity.Magnitude2D()` (below 0.01: 0).
 pub fn speed_2d_of(v: PVec3) -> f32 {
-    let s = (v.x * v.x + v.z * v.z).sqrt();
+    let s = rsf_unity::unity::magnitude_xz(v);
     if s < 0.01 { 0.0 } else { s }
 }
 
