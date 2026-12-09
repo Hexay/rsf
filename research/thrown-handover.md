@@ -79,6 +79,24 @@
   volume order within a grid cell, non-root Buoyancy frames other than SubmarineDuo.
 - Next (new branch from master): PT boat step-2 gap. Align spawns first: live-rhib.script spawns the PT boat
   at the replay's (-37.33, 15.05, 304.92) but live2-rhib.answers starts at (-39.68, 15.25, 304.49); find why.
+  fix-car-sim is making rsf_physx::Shape into Shape<'a> (`Shape::mesh(&verts, &tris)`), with `Built::shapes()` replacing
+  `.shapes`: don't store Shapes or read `Built.shapes` in new code; keep the buffers' owner, build on demand.
+
+## In progress (fix-subdepen, from fix-flare): sub depenetration
+- Vanilla is not reproducible here: live2 vs live3 of out/thrown/oracle/live-sub.script (same poses, static
+  mortar/pool) give step-1 v (-0.38, 0.46, 0.01) vs (0.006, 0.002, 0.044); BuoyancyPoint offsets (Random
+  state) differ, force 8766 vs 8477 N, and the sub starts 1.02 m deep in the pool walls. The session is a
+  third outcome (0 then 2 mm). So gather8-auto-s8 and thrown-rhib-s2 are tripwires, not targets (main).
+- Det proof: `drop-spike out/thrown/oracle/subpool.answers --map out/m2-26139947-2000/proceduralmap.2000.2026.289.map`
+  (the oracle ran on 2000/2026; the default map panics in check::terrain). Bodies now take convex
+  MeshColliders (replay::BodyShapes). for_case's dedup dropped the pool's Pool_Collider/Metal_Collider
+  (layer 8; they share Wood_Collider's transform); fixed. Then step-1 contacts match: 53/53 points
+  within 1e-4 m, same normals and separations (`RSF_CT_FLAT=1 RSF_PX_CONTACTS=1 … --contacts`).
+  Impulses differ and the step-1 pose is off by 0.18 m: the solver sees a different pair order (vanilla:
+  static B, terrain, A, C, each split per sub shape). `--vanilla-ids` doesn't change it. Next: pair/constraint order.
+- fix-det's vehicle-sub has no sub (teleports only). Record our own det sub scenario after fix-det lands
+  (data/det/corpus.txt + <name>.scenario.txt, `tools/locked.sh vanilla tools/det-corpus.sh <name>`).
+- LiveSpawn logs `off` (randomOffset bits) per wp line. RSF_DIAG_BUOY_OFFSETS is a local diagnostic only.
 
 ## Earlier notes (fix-flare)
 - Flare 3.2 m: not the roll (ours rests within 0.11 m of vanilla's pre-push pose). At t+11.1 s a console

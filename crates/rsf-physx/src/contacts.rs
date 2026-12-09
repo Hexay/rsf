@@ -101,6 +101,30 @@ pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticAc
     Ok(())
 }
 
+/// Each vanilla point beside our nearest (position distance + normal mismatch), then ours unmatched.
+fn print_matched(k: usize, van: &[Point], ours: &[Point]) {
+    let cost = |a: &Point, b: &Point| (0..3).map(|c| (a[c] - b[c]).powi(2)).sum::<f32>().sqrt() + (0..3).map(|c| (a[3 + c] - b[3 + c]).abs()).sum::<f32>();
+    let mut used = vec![false; ours.len()];
+    println!("  ct {k:3} van {} pts, ours {} pts", van.len(), ours.len());
+    for (j, a) in van.iter().enumerate() {
+        let best = (0..ours.len()).filter(|&i| !used[i]).min_by(|&x, &y| cost(a, &ours[x]).total_cmp(&cost(a, &ours[y])));
+        match best {
+            Some(i) => {
+                used[i] = true;
+                let b = &ours[i];
+                println!(
+                    "     {j:2}<->{i:2} d {:.1e} n {:?} sep van {:.4} our {:.4} imp van {:?} our {:?}",
+                    cost(a, b), &a[3..6], a[6], b[6], &a[7..10], &b[7..10]
+                );
+            }
+            None => println!("     {j:2} van {} (ours none)", fmt(a)),
+        }
+    }
+    for (i, b) in ours.iter().enumerate().filter(|(i, _)| !used[*i]) {
+        println!("     {i:2} our {} (van none)", fmt(b));
+    }
+}
+
 fn fmt(p: &Point) -> String {
     format!("p {:?} n {:?} sep {:e} imp {:?}", &p[0..3], &p[3..6], p[6], &p[7..10])
 }
@@ -110,6 +134,13 @@ fn fmt(p: &Point) -> String {
 pub fn print_step(k: usize, van: &[PairReport], ours: &[PairReport], tag: i32, id: i32) {
     let v: Vec<_> = van.iter().filter(|p| p.a == tag || p.b == tag).collect();
     let o: Vec<_> = ours.iter().filter(|p| p.a == id || p.b == id).collect();
+    // `RSF_CT_FLAT=1`: all points per side, each vanilla point matched to our nearest (ours group
+    // by actor, vanilla by shape, and report order differs).
+    if std::env::var_os("RSF_CT_FLAT").is_some() {
+        let all = |ps: &[&PairReport]| ps.iter().flat_map(|p| p.points.iter().copied()).collect::<Vec<Point>>();
+        print_matched(k, &all(&v), &all(&o));
+        return;
+    }
     if v.is_empty() && o.is_empty() {
         return;
     }

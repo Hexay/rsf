@@ -96,11 +96,54 @@ pub fn qmul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     ]
 }
 
+/// A body's shapes plus the mesh buffers their `verts`/`tris` point into; drop it only after
+/// `add_dynamic` has cooked them.
+pub struct BodyShapes {
+    pub shapes: Vec<Shape>,
+    _meshes: Vec<(Vec<f32>, Vec<u32>)>,
+}
+
+/// A dumped MeshCollider's params (DropOracle.Col): convex, cookingOptions, name, nverts, verts, ntris, indices.
+fn mesh_collider(c: &Collider) -> Result<(Shape, Vec<f32>, Vec<u32>), String> {
+    let p = &c.params;
+    let what = || format!("MeshCollider {}", p.get(2).map_or("?", |s| s.as_str()));
+    if p.len() < 4 || p[0] != "1" {
+        return Err(format!("{}: only readable convex meshes are supported ({:?})", what(), &p[..4.min(p.len())]));
+    }
+    let cook: u32 = p[1].parse().map_err(|e| format!("{}: {e}", what()))?;
+    let nv: usize = p[3].parse().map_err(|e| format!("{}: {e}", what()))?;
+    let verts = p.get(4..4 + 3 * nv).ok_or_else(|| format!("{}: short verts", what()))?.iter().map(|w| hex(w)).collect::<Result<Vec<f32>, _>>()?;
+    let nt: usize = p.get(4 + 3 * nv).ok_or_else(|| format!("{}: no tris", what()))?.parse().map_err(|e| format!("{}: {e}", what()))?;
+    let tris = p.get(5 + 3 * nv..5 + 3 * nv + 3 * nt).ok_or_else(|| format!("{}: short tris", what()))?.iter().map(|w| w.parse::<u32>().map_err(|e| format!("{}: {e}", what()))).collect::<Result<Vec<u32>, _>>()?;
+    let mut s = Shape::new(Shape::CONVEX, 0.0, 0.0, 0.0);
+    s.scale = c.lossy;
+    s.cook_flags = cook;
+    s.nverts = nv as u32;
+    s.ntris = nt as u32;
+    Ok((s, verts, tris))
+}
+
 /// The body's enabled, non-trigger colliders as PhysX shapes in the actor frame; `round_at` = the
 /// body's world pose for Setup::world_round (`local_pose::unity`).
-pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape>, String> {
+pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<BodyShapes, String> {
     let mut out = Vec::new();
+    let mut meshes = Vec::new();
     for c in colliders.iter().filter(|c| c.enabled && !c.trigger) {
+        if c.kind == "MeshCollider" {
+            let (mut s, verts, tris) = mesh_collider(c)?;
+            let p = match round_at {
+                Some((at, q)) => crate::local_pose::unity(at, q, c.rel_p),
+                None => c.rel_p,
+            };
+            s.pose = [p[0], p[1], p[2], c.rel_q[0], c.rel_q[1], c.rel_q[2], c.rel_q[3]];
+            s.contact_offset = c.contact_offset;
+            s.layer = c.layer;
+            material(&mut s, c.material);
+            (s.verts, s.tris) = (verts.as_ptr(), tris.as_ptr());
+            meshes.push((verts, tris));
+            out.push(s);
+            continue;
+        }
         let p: Vec<f32> = c.params.iter().take(6).filter_map(|w| hex(w).ok()).collect();
         let mut ls = c.lossy.map(f32::abs);
         match scale_mode {
@@ -141,7 +184,7 @@ pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, sc
         material(&mut s, c.material);
         out.push(s);
     }
-    Ok(out)
+    Ok(BodyShapes { shapes: out, _meshes: meshes })
 }
 
 /// Adds `statics` (DropOracle's ground box when empty) and the body; returns the world and the body's id.
@@ -212,7 +255,7 @@ pub fn add_body(world: &mut World, b: &BodyDump, colliders: &[Collider], s0: [f3
     };
     let round_at = setup.world_round.then_some(([s0[0], s0[1], s0[2]], [s0[3], s0[4], s0[5], s0[6]]));
     let shapes = shapes(colliders, round_at, setup.scale_mode)?;
-    world.add_dynamic([s0[0], s0[1], s0[2], s0[3], s0[4], s0[5], s0[6]], &shapes, &body)
+    world.add_dynamic([s0[0], s0[1], s0[2], s0[3], s0[4], s0[5], s0[6]], &shapes.shapes, &body)
 }
 
 pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticActor]) -> Result<Vec<State>, String> {
