@@ -47,7 +47,7 @@ pub fn train_engine_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bo
 /// port: RidableHorse.Hurt — nothing while `IsForSale` (`Reserved2`).
 #[crate::probe::hit]
 pub fn ridable_horse_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bool {
-    !crate::base::flags::has(world, e, crate::base::flags::RESERVED2) && vehicle_base(world, e, info)
+    !crate::emit::live::getters::horse_is_for_sale(world, e) && vehicle_base(world, e, info)
 }
 
 /// port: ModularCar.Hurt — alive, not transfer protected and no Decay: `PropagateDamageToModules(info, 0.5 / n,
