@@ -72,8 +72,9 @@
   offsets, MotorRowboat.UpdateDrag + buoyancyScale, riderless sub highDrag). State on `Scene.buoyancy`.
 - Checks: out/thrown/dragcheck.py ANSWERS TAG (UpdateDrag vs oracle writes, ≤7e-8 on 40 steps);
   out/thrown/subframe.py (sub ServerOnly/Buoyancy = root frame); out/thrown/poolvol.py (stale OBB).
-- thrown-rhib-s2 66→76 (47836a05f boats simulated) →84 (vanilla drag): Regress-Accept; the PT boat
-  step-2 gap is the cause. out/thrown/triagediff.py A_REPORT B_REPORT diffs two runs' triage.
+- Default full A/B (A = bcdf8b9d9, B = 2fae03baa, out/thrown/ab-full6): 263 entries, 0 changed.
+- Physx: thrown-rhib-s2 differ 66→76 (47836a05f, boats simulated) →84 (vanilla drag), state≠ 348→395;
+  cause is the PT boat step-2 gap. Physx 82-entry A/B bcdf8b9d9 vs HEAD: out/thrown/pxab7. out/thrown/triagediff.py A_REPORT B_REPORT diffs two runs' triage.
 - Open TODO(exact): waves, shore flow, deep-water raycasts, deep sea, Sleep/dying sink, Kayak Low priority,
   volume order within a grid cell, non-root Buoyancy frames other than SubmarineDuo.
 - Next (new branch from master): PT boat step-2 gap. Align spawns first: live-rhib.script spawns the PT boat
