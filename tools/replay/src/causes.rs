@@ -19,8 +19,6 @@ pub struct Key {
     pub kind: String,
     pub target: String,
     pub reason: String,
-    /// `upstream.rs`'s cause when `reason` is `-`; not in regress cause keys.
-    pub upstream: String,
 }
 
 /// Where a rejection's message starts in a formatted log line.
@@ -43,6 +41,10 @@ pub struct Cause {
     pub count: usize,
     /// `(conn, action n)` of each occurrence, in report order.
     pub actions: Vec<(u64, usize)>,
+    /// `upstream.rs`'s causes of the actions no non-hurt validate line explains, most frequent first;
+    /// not part of the key, so regress cause keys stay as they were.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub upstream: Vec<(String, usize)>,
 }
 
 /// Entity → short prefab name, from everything the session's server sent.
@@ -86,20 +88,31 @@ pub fn key(a: &Action, prefabs: &HashMap<u64, String>) -> Key {
         (None, None) => "none".into(),
     };
     let target = a.target.map_or("-".into(), |t| prefabs.get(&t).cloned().unwrap_or_else(|| "unknown".into()));
-    let reason = validate_reason(&a.log).unwrap_or_else(|| "-".into());
-    let upstream = a.upstream.clone().unwrap_or_else(|| "-".into());
-    Key { kind: format!("{} {kind}", a.label), target, reason, upstream }
+    // gotcha: hurt lines stay in `reason` (regress cause keys: a moved key reads as "cause back"); `upstream` skips them
+    let reason = a.log.iter().find_map(|l| l.split_once(VALIDATE).map(|(_, m)| mask(m))).unwrap_or_else(|| "-".into());
+    Key { kind: format!("{} {kind}", a.label), target, reason }
 }
 
 /// Every counted differing action of every connection, grouped; most frequent first.
 pub fn group(reports: &[(u64, &LifeReport, &HashMap<u64, String>)]) -> Vec<Cause> {
-    let mut by: BTreeMap<Key, Vec<(u64, usize)>> = BTreeMap::new();
+    let mut by: BTreeMap<Key, (Vec<(u64, usize)>, BTreeMap<&str, usize>)> = BTreeMap::new();
     for &(conn, r, prefabs) in reports {
         for a in r.actions.iter().filter(|a| a.differs()) {
-            by.entry(key(a, prefabs)).or_default().push((conn, a.n));
+            let (actions, up) = by.entry(key(a, prefabs)).or_default();
+            actions.push((conn, a.n));
+            if let Some(u) = &a.upstream {
+                *up.entry(u.as_str()).or_default() += 1;
+            }
         }
     }
-    let mut out: Vec<Cause> = by.into_iter().map(|(key, actions)| Cause { key, count: actions.len(), actions }).collect();
+    let mut out: Vec<Cause> = by
+        .into_iter()
+        .map(|(key, (actions, up))| {
+            let mut upstream: Vec<(String, usize)> = up.into_iter().map(|(u, n)| (u.to_owned(), n)).collect();
+            upstream.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+            Cause { key, count: actions.len(), actions, upstream }
+        })
+        .collect();
     out.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.key.cmp(&b.key)));
     out
 }
