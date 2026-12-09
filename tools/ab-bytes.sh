@@ -109,6 +109,35 @@ keys() {
   # every wave seed missed every agent's A (2026-12-03); the binary's bytes already carry its LTO
   while read -r e k; do into[$e]=$k; done < <(if [ -n "${AB_KEYS:-}" ]; then cat "$AB_KEYS/$1"; else (cd "${rt:-.}" && env -u RSF_LTO "$2" regress key "${@:3}") 2>/dev/null; fi)
 }
+# a_misses <replay> <entry>…: how many entries have no cached outputs under that binary's key
+a_misses() {
+  local -A ak=()
+  local e n=0
+  keys ak "$1" "${@:2}"
+  for e in "${@:2}"; do [ -s "$cache/$e/${ak[$e]:-none}.sums" ] || n=$((n + 1)); done
+  echo "$n"
+}
+# seeded_master: the newest wave head whose regress seeded out/ab-cache (merge-wave.sh `--seed`)
+seeded_master() {
+  local w
+  for w in $(ls -d out/merge-wave/*/ 2>/dev/null | sort -r); do
+    [ -s "$w/head" ] && grep -q '^ab-bytes --seed: [1-9]' "$w/ab-seed.txt" 2>/dev/null && { head -n 1 "$w/head"; return; }
+  done
+}
+# seeded_note <sha> <entry>…: a warning when that master's archive misses too (the bakes changed since its wave)
+seeded_note() {
+  local r=out/bin/$1/replay n
+  [ -x "$r" ] || return 0
+  n=$(a_misses "$r" "${@:2}")
+  [ $((n * 2)) -ge $(($# - 1)) ] || return 0
+  local w
+  w=$(ls -d out/merge-wave/*/ 2>/dev/null | sort | tail -n 1)
+  if [ -n "$w" ] && [ ! -e "$w/ab-seed.txt" ] && [ $(($(date +%s) - $(stat -c %Y "$w"))) -lt 7200 ]; then
+    printf ' (its archive misses %s too: wave %s is running and changed the bakes; its seed hits once it pushes, so merge that head then)' "$n" "$(basename "$w")"
+  else
+    printf ' (its archive misses %s too: bakes changed since that wave, e.g. a truth install)' "$n"
+  fi
+}
 if [ -n "$seed" ]; then
   [ -n "$preflight" ] && exit 0
   [ -x "$seed" ] && [ $# -ge 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
@@ -174,6 +203,20 @@ if [ -z "${AB_HELD:-}" ]; then
     # shellcheck disable=SC2086
     if [ -z "$preflight" ] && [ -n "$ca" ] && [ -n "$mb" ] && [ -n "$ins" ] && ! git diff --quiet "$ca" "$mb" -- $ins 2>/dev/null; then
       echo "ab-bytes: warning: A is ${ca:0:9}'s binary, not the merge base's (${mb:0:9}); a proof's A is \`tools/replay-at.sh $mb\`" >&2
+    fi
+    # an A without cached outputs is replayed inside the gate (3064 s in three full A/Bs on 2026-12-08:
+    # research/speed/gate-sinks.md); refused at half its entries or more
+    if [ -z "$preflight" ] && [ "${AB_CACHE:-1}" != 0 ] && [ "${FULL_A_MISS:-}" != 1 ]; then
+      nmiss=$(a_misses "$a" "$@")
+      if [ $((nmiss * 2)) -ge $# ]; then
+        sm=$(seeded_master)
+        if [ -n "$sm" ]; then
+          echo "ab-bytes: refused: A has no cached outputs for $nmiss of $# entries, so the gate would replay A too; merge the newest seeded master ${sm:0:9} (\`git merge $sm\`) and take A = \`tools/replay-at.sh \$(git merge-base HEAD origin/master)\`$(seeded_note "$sm" "$@"), or FULL_A_MISS=1 to run anyway" >&2
+        else
+          echo "ab-bytes: refused: A has no cached outputs for $nmiss of $# entries and no wave has seeded a master (out/merge-wave/*/ab-seed.txt); FULL_A_MISS=1 to run anyway" >&2
+        fi
+        exit 2
+      fi
     fi
   fi
   [ -n "$preflight" ] && exit 0

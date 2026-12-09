@@ -14,7 +14,8 @@ rest per A/B), out/speed/gate2/idle.py (main-slot busy, idle with waiters).
 - **A-side replays:** key misses (no cached outputs for the A key) cost 3064 s in three runs (ab27, ab-kr2, pxab18;
   pxab18's A is a physx feature build, which no wave seeds). Key hits whose B differs replayed A only for statediff:
   defab18 171 entries / 4216 s, metabpin 77, ab-sg 84.
-- **Timeouts:** 20 local and 7 remote entries hit the fixed 600 s limit; normal entries take ≤34 s.
+- **Timeouts:** 20 local and 7 remote entries hit the fixed 600 s limit. In the 113 wave regress logs of 12-01..08,
+  most entries take ≤34 s, while AI entries reach 100–207 s (ai9-wolves 207, ai14-wolfpack 162).
 - **Waves:** 12 waves × ~12 min regress hold = 21% of the main slot. Spacing is main's call (≥45 min, no tooling).
 
 ## Ranked fixes (approved by main, in this order)
@@ -47,3 +48,16 @@ ab-bytes and this one gave the same summary and trailer (rc 1). Split runs: the 
 after 307 s / 269 s", then "judged outside the gate in 8 s / 6 s"; no state, pins or tree left. Here the judge is ~40%
 of the ~21 s post-replay time. On a full A/B it scales with DIFF entries (one statediff each) and settle's
 rm of every run dir. Both lines are now in every report, so each full A/B records its own split.
+
+## A-miss refusal (#1)
+
+At queue time a full A/B (cache on) computes A's keys (`regress key`, ~8 s for 263 entries) and is refused when half or
+more have no cached sums. The message names the newest wave head with a non-empty ab-seed to merge, and says when that
+head misses too: a newer wave dir without ab-seed.txt is a running wave whose truth install moved the bakes (retry
+after it pushes), else the bakes changed since (a truth install). `FULL_A_MISS=1` overrides. Tests:
+tools/ab-amiss-test.sh.
+
+E2E (out/speed/amiss-e2e, 2026-12-09 01:30): A c5220e45a, B = master, all 263 entries: refused in 21 s, no gate
+request, no run dir. All 263 missed, and so did the newest seeded master 92d94ca96: wave 20261209-011341 was running
+and had rewritten out/truth/26139947/{monuments.*,instruments}.json after 92d94ca96's 00:34 seed. That A/B would have
+replayed A for every entry inside the gate (~15 min of main slot).
