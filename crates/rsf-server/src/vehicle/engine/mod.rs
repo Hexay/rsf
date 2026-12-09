@@ -151,6 +151,8 @@ pub fn fixed_update(world: &mut World) {
 }
 
 fn fixed_step(world: &mut World, dt: f32) {
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::cars_before_fixed_update(world);
     let mut due: Vec<(u64, Entity, Kind)> = with_query::<(Entity, &Networkable, &Engine), (), _>(world, |q, w| q.iter(w).map(|(e, n, en)| (n.id.0, e, en.0.kind)).collect());
     due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     // a replay's pinned bodies have no Engine; their VehicleFixedUpdate seat checks still run

@@ -57,7 +57,7 @@ fn use_fuel(io: &mut Io, id: u64, seconds: f32) -> bool {
     let Some(x) = fog(io, id).filter(|x| x.fuel >= 1) else { return false };
     x.pending_fuel += seconds * x.fuel_per_sec;
     if x.pending_fuel >= 1.0 {
-        let n = x.pending_fuel.floor() as i32;
+        let n = rsf_unity::mathf::floor_to_int(x.pending_fuel);
         x.fuel -= n;
         x.fuel_used += n;
         x.pending_fuel -= n as f32;
