@@ -1,17 +1,14 @@
 # rsre emit over the ECS: a hand-port bug finder
 
 Design: DESIGN.md. Pilot on rsf-io: PILOT.md. Build 26139947.
-Reproduce: `tools/emit-vectors.sh [<suite>…]`, then
-`cargo test --profile sim -p rsf-server --features emit --test emit_vectors -- --nocapture`. Run the
-test locally, because it includes the untracked out/emit/rsf-server-vectors. Pass `RSF_EMIT_DIRS` for
-the same suites you emitted.
+Reproduce: `cargo test --profile sim -p rsf-server --features emit --test emit_vectors -- --nocapture`
+(`RSF_EMIT_DIRS` narrows the suites); `task emit:gen` first when the suites or the binding changed.
 
 ## What it does
 
-`tools/emit-vectors.sh` emits every vanilla fn the `data/vectors/server` suites name. That is 533
-fns, 516 of them free of `todo!`. A script hint table picks overloads by the vectors' recorded args.
-The generated code goes into `out/emit/rsf-server-vectors/` and stays untracked until the user
-approves committing it.
+`task emit:gen` emits every vanilla fn the `data/vectors/server` suites name, plus the live wrappers'
+(DESIGN.md § Committed), into the committed `crates/rsf-server/src/emit/generated/`. A script hint
+table picks overloads by the vectors' recorded args.
 
 The test runs every vector twice: once through the hand port, and once with each emitted fn's
 invoker swapped in (`ServerPort::with_emitted()`). The binding routes every callee to its hand

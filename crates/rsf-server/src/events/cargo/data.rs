@@ -108,29 +108,11 @@ fn avoid(c: &Value) -> Option<Avoid> {
     Some(Avoid { center, radius: bits(c.get("radius")?)? * scale })
 }
 
-/// Startup: the loaded world's `<truth>/cargo.<size>.<seed>.json` (patrol path and harbors are per
-/// world). Panics when the truth dump covers this world (its monuments.<size>.<seed>.json exists)
-/// but lacks it; a world the dump never ran on (tests' synthetic maps) gets empty data: no patrol
-/// path, the ship stays put.
+/// Startup: the loaded world's `<truth>/cargo.<size>.<seed>.json` (`truth::per_world::require`;
+/// patrol path and harbors are per world). Without it: no patrol path, the ship stays put.
 pub fn install(world: &mut World) {
-    let truth = world.resource::<crate::config::ServerConfig>().truth.clone();
-    let data = match world.get_resource::<crate::world::WorldInfo>() {
-        Some(w) => {
-            let path = truth.join(cargo_file(w.size, w.seed));
-            match CargoData::load(&path) {
-                Ok(d) => d,
-                Err(e) if truth.join(format!("monuments.{}.{}.json", w.size, w.seed)).exists() => panic!("cargo: {e} (tools/truth CargoDump on this world)"),
-                Err(e) => {
-                    tracing::debug!("cargo: {e}");
-                    CargoData::default()
-                }
-            }
-        }
-        None => CargoData::default(),
-    };
+    let data = crate::truth::per_world::require(world, "cargo").map_or_else(CargoData::default, |path| {
+        CargoData::load(&path).unwrap_or_else(|e| panic!("cargo: {e} (tools/truth CargoDump on this world)"))
+    });
     world.insert_resource(data);
-}
-
-pub fn cargo_file(size: u32, seed: u32) -> String {
-    format!("cargo.{size}.{seed}.json")
 }

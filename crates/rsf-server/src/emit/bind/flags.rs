@@ -20,7 +20,7 @@ fn mode(m: i32) -> FlagsUpdateMode {
 
 impl EcsCx<'_> {
     pub(super) fn start_set_flags(&mut self, this: H, m: i32) -> H {
-        let scope = flags_port::start_set_flags(self.world, self.e(this), mode(m));
+        let scope = flags_port::start_set_flags(&self.world, self.e(this), mode(m));
         self.scopes.push(scope);
         H::Scope(self.scopes.len() as u32 - 1)
     }
@@ -35,10 +35,10 @@ impl EcsCx<'_> {
 
 impl T_BaseEntity_FlagsUpdateScope for EcsCx<'_> {
     fn BaseEntity_FlagsUpdateScope__Set(&mut self, this: H, f: i32, b: bool, recursive: bool) {
-        self.scope(this).set(self.world, f, b, recursive);
+        self.scope(this).set(&mut self.world, f, b, recursive);
     }
 
     fn BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(&mut self, this: H) {
-        self.scope(this).dispose(self.world);
+        self.scope(this).dispose(&mut self.world);
     }
 }

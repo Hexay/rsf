@@ -15,13 +15,13 @@ impl EcsCx<'_> {
         let H::Hit(i) = h else { unbound(&format!("hit handle {h:?}")) };
         let Self { world, hits, .. } = self;
         let hit = hits.get_mut(i as usize).unwrap_or_else(|| unbound("hit handle"));
-        f(&mut **world, hit)
+        f(world, hit)
     }
 
     /// A BaseVehicle's `OwnerEntry` (the field defaults without one), else `None`.
     pub(super) fn owner_entry(&self, this: H) -> Option<OwnerEntry> {
         let e = self.e(this);
-        crate::deployable::ctx::is(self.world, e, "BaseVehicle").then(|| self.world.get::<OwnerEntry>(e).copied().unwrap_or_default())
+        crate::deployable::ctx::is(&self.world, e, "BaseVehicle").then(|| self.world.get::<OwnerEntry>(e).copied().unwrap_or_default())
     }
 
     /// `f` on a BaseVehicle's `OwnerEntry`, inserted if it had none.
@@ -41,7 +41,7 @@ impl T_BaseModularVehicle for EcsCx<'_> {
     /// Virtual: ModularCar's override (BaseModularVehicle's own is not ported).
     fn BaseModularVehicle__ModuleHurt(&mut self, this: H, hurt_module: H, info: H) {
         let (car, module) = (self.e(this), self.e(hurt_module));
-        if !crate::deployable::ctx::is(self.world, car, "ModularCar") {
+        if !crate::deployable::ctx::is(&self.world, car, "ModularCar") {
             unbound("BaseModularVehicle.ModuleHurt off a ModularCar");
         }
         self.with_hit(info, |w, h| car_damage::car_module_hurt(w, car, module, h));
@@ -89,11 +89,11 @@ impl T_BaseVehicleModule for EcsCx<'_> {
     }
 
     fn BaseVehicleModule__get_Vehicle(&mut self, this: H) -> H {
-        H::of(crate::vehicle::base_vehicle::module_vehicle(self.world, self.e(this)))
+        H::of(crate::vehicle::base_vehicle::module_vehicle(&self.world, self.e(this)))
     }
 
     fn BaseVehicleModule__get_IsOnAVehicle(&mut self, this: H) -> bool {
-        crate::vehicle::base_vehicle::is_on_a_vehicle(self.world, self.e(this))
+        crate::vehicle::base_vehicle::is_on_a_vehicle(&self.world, self.e(this))
     }
 }
 
