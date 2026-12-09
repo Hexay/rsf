@@ -62,7 +62,8 @@ if [ ${#need[@]} = 0 ] && [ -z "$wide" ]; then
 fi
 if [ -n "$wide" ]; then
   [ "$trip" -ge 10 ] || trip=10
-  echo "ab-needed: ALL ($wide): A/B only the set below (coverage picks + $trip tripwire), never every entry." >&2
+  echo "ab-needed: ALL: $wide" >&2
+  echo "ab-needed: A/B only the set below (coverage picks + $trip tripwire), never every entry." >&2
   echo "ab-needed: the wave measures the rest; a mover you didn't declare lands as WAVE MOVED <branch>: <entries> for you to explain (MERGING.md § Declared entries)" >&2
 fi
 [ ${#need[@]} = 0 ] || printf '%s\n' "${need[@]}" | sed 's/^/ab-needed: /' >&2

@@ -97,3 +97,4 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   code, never alone.
 - Report ≤20 lines to "main": per cause fixed/partly/not, before→after, shas, scores, clones left,
   deferred work + size, tools used/missing; breadth adds queue position, `TODO(exact)`, `Env`.
+- A fn-level fix's report quotes the stepdiff line that found it, then stepdiff's `no difference: …` line after the fix.

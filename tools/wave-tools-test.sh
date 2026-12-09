@@ -131,7 +131,7 @@ check "ab-needed: ALL names the rule: the wave measures movers (WAVE MOVED)" 0 g
 check "ab-needed: uncovered tag present at base = ALL: 10 tripwire, no picks" 0 test "$(ab A.Uninstr | wc -w)" = 10
 mkdir -p "$d/out/merge-wave/20990101-000000" && echo '{"entries":2,"hits":["A.Old"]}' >"$d/out/merge-wave/20990101-000000/coverage.json"
 git -C "$d" rev-list --max-parents=0 HEAD >"$d/out/merge-wave/20990101-000000/head"
-check "ab-needed: uncovered tag instrumented after the last wave's coverage = ALL" 0 grep -q '^ab-needed: ALL (A.Uninstr is in the code' <(abw A.Uninstr)
+check "ab-needed: uncovered tag instrumented after the last wave's coverage = ALL" 0 grep -q '^ab-needed: ALL: A.Uninstr is in the code' <(abw A.Uninstr)
 rm -f "$d"/data/regress/t{01,02,03,04,05,06,07,08,09,10,11,12}.toml
 check "ab-needed: covered tag" 0 test "$(ab A.Old)" = "e1 "
 check "ab-needed: a canary covering a changed tag" 0 test "$(ab A.Can)" = "can "
