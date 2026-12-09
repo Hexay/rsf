@@ -43,6 +43,8 @@ resolution, `trace::flush`). Into `trace.jsonl` beside probe.jsonl. Separate fro
 `+rsf.probes`, so regress's probes≠ never moves. Off, a `#[hit]` call costs one relaxed load of
 its static; armed, only the named fns build records. The log line lists configured fns with no
 `#[hit]`/`#[port]`. Through the replay: `--server "+rsf.trace F"`. `probe/trace.rs`.
+Also `f` (step), `vt` (vanilla's `Time.time` bits, null outside replays), and `trace.fns.json` (the
+armed fns) beside it, for `replay calldiff` (docs/net/replay/CALLDIFF.md).
 - Nested types: tags keep `+` (`Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.
   EvaluateInternal`).
 - `t` = ours' epoch (`+rsf.epoch`, replays 1800000000) + sim time; records of the boot frame all

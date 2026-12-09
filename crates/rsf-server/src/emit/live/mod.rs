@@ -3,3 +3,5 @@
 //! replaces the wrapper's body and drops its file (research/emit/DESIGN.md § Committed).
 
 pub mod deep_sea;
+pub mod getters;
+pub mod hooks;

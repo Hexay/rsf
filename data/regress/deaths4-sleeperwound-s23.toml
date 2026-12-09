@@ -24,7 +24,7 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 54
+max_differ = 53
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -249,6 +249,7 @@ absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount extra destroy player @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc server_setplayerrole extra destroy player @ clan_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
@@ -287,7 +288,6 @@ causes = [
     "rpc rpc_opendoor extra effect battering-ram-door-open-end @ batteringram.entity: player hurt: # type # health # [player #]",
     "rpc rpc_reqdorestrainedpush missing effect attack @ -: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat missing effect attack @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
-    "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
     "rpc selectedrpsoption extra spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelgesture missing rpc client_remotecancelledgesture @ -: -",

@@ -10,6 +10,7 @@ base64 = "0.22"
 blake3 = "1.8.7"
 bevy_ecs ={ version = "0.20.0", default-features = false, features = ["std"] }
 bytes = "1.12.1"
+calldiff = { path = "../calldiff" }
 capdiff = { path = "../capdiff" }
 rsf-client = { path = "../../crates/rsf-client", default-features = false }
 rsf-net = { path = "../../crates/rsf-net" }

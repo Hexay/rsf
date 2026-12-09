@@ -180,31 +180,57 @@ pub struct Holdables(Vec<(usize, u64, i32)>);
 
 /// port: PlayerInventory.OnItemAddedOrRemoved's holdable parts — a holdable item entering or
 /// leaving main, belt or wear (re)schedules `UpdatedVisibleHolsteredItems` 0.1 s out, and one
-/// entering shows the sash (`sash::on_item_added`). Detected at the end of each frame from the
-/// containers' contents; moves within one container are not add/removes. A player's first
-/// frame only records them (loaded and new inventories).
+/// entering shows the sash (`sash::on_item_added`). Detected from the containers' contents after
+/// each message, for the players it touched ([`watch_touched`]: arrival order, as vanilla's in-RPC Invoke) and
+/// at the end of each frame (query order, for the rest); moves within one container are not
+/// add/removes. A player's first frame only records them (loaded and new inventories).
 #[crate::probe::hit]
 pub fn watch_holdables(world: &mut World) {
     type Q = (Entity, &'static PlayerInventory, Option<&'static Holdables>);
     let now: Vec<(Entity, Holdables, Option<Holdables>)> = with_query::<Q, (), _>(world, |q, world| {
         let defs = world.resource::<ItemDefinitions>();
         q.iter(world)
-            .map(|(e, inv, old)| {
-                let mut v: Vec<(usize, u64, i32)> = inv
-                    .containers
-                    .0
-                    .iter()
-                    .enumerate()
-                    .flat_map(|(ci, c)| c.items.iter().map(move |i| (ci, i)))
-                    .filter(|(_, i)| defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
-                    .map(|(ci, i)| (ci, i.uid, i.itemid))
-                    .collect();
-                v.sort_unstable();
-                (e, Holdables(v), old.cloned())
-            })
+            .map(|(e, inv, old)| (e, holdables(defs, inv), old.cloned()))
             .filter(|(_, new, old)| old.as_ref() != Some(new))
             .collect()
     });
+    apply(world, now);
+}
+
+/// [`watch_holdables`] for the players whose inventory one message touched (changed after `since`).
+/// TODO(exact): vanilla Invokes per add/remove, so a message whose net holdables are unchanged
+/// (added then removed) still re-times the pending invoke; and two players touched by one message
+/// go in query order, not the order of their adds/removes.
+pub fn watch_touched(world: &mut World, since: bevy_ecs::change_detection::Tick) {
+    use bevy_ecs::change_detection::DetectChanges;
+    let now = world.read_change_tick();
+    type Q = (Entity, Ref<'static, PlayerInventory>, &'static Holdables);
+    let touched: Vec<(Entity, Holdables, Option<Holdables>)> = with_query::<Q, (), _>(world, |q, world| {
+        let defs = world.resource::<ItemDefinitions>();
+        q.iter(world)
+            .filter(|(_, inv, _)| inv.last_changed().is_newer_than(since, now))
+            .map(|(e, inv, old)| (e, holdables(defs, &inv), Some(old.clone())))
+            .filter(|(_, new, old)| old.as_ref() != Some(new))
+            .collect()
+    });
+    apply(world, touched);
+}
+
+fn holdables(defs: &ItemDefinitions, inv: &PlayerInventory) -> Holdables {
+    let mut v: Vec<(usize, u64, i32)> = inv
+        .containers
+        .0
+        .iter()
+        .enumerate()
+        .flat_map(|(ci, c)| c.items.iter().map(move |i| (ci, i)))
+        .filter(|(_, i)| defs.get(i.itemid).is_some_and(|d| d.held_entity.is_some()))
+        .map(|(ci, i)| (ci, i.uid, i.itemid))
+        .collect();
+    v.sort_unstable();
+    Holdables(v)
+}
+
+fn apply(world: &mut World, now: Vec<(Entity, Holdables, Option<Holdables>)>) {
     for (e, new, old) in now {
         world.entity_mut(e).insert(new.clone());
         let Some(old) = old else { continue };

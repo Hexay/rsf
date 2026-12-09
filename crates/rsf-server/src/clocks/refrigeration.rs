@@ -56,7 +56,7 @@ fn spoil_modifier(world: &World, e: Entity) -> Option<f32> {
     if !p.is("Fridge") && !p.is("VendingMachine") {
         return None;
     }
-    if !crate::base::flags::has(world, e, crate::base::flags::RESERVED8) {
+    if !crate::emit::live::getters::io_is_powered(world, e) {
         return Some(1.0);
     }
     let field = p.io.as_ref().and_then(|m| m.get("PoweredFoodSpoilageRateMultiplier")?.as_f64());

@@ -131,6 +131,7 @@ pub fn auto_load_sync_vars(world: &mut World, e: Entity, msg: &ProtoEntity) -> b
 /// port: Recycler.ResetSyncVars — both 0 (after base).
 #[crate::probe::hit]
 pub fn reset_sync_vars(world: &mut World, e: Entity) {
+    crate::emit::live::hooks::reset_sync_vars(world, e);
     if let Some(b) = sync_vars::bytes_mut(world, e).filter(|b| b.len() >= 8) {
         b[..8].fill(0);
     }
