@@ -84,6 +84,7 @@ pub fn gun_or(gun: Option<Quat>, aim: Vec3) -> Quat {
 /// quaternion `==` tolerance (~0.16°), so it rests short of it (see docs/server/TURRETS.md).
 /// TODO(exact): Merged rigs lerp the pitch's local rotation; lerping its world rotation is the
 /// same rotation up to rounding (`gunAimInitialPitchOrTotalRot` is not read off the bundles).
+#[crate::probe::hit]
 pub fn update_aiming(gun: &mut Option<Quat>, aim: Vec3, speed: f32, dt: f32) {
     if aim == Vec3::ZERO {
         return;
