@@ -224,6 +224,7 @@ pub fn fire_client_projectile(world: &mut World, player: Entity, e: Entity, args
         return Ok(());
     }
     cleanup_expired(world, player);
+    crate::determinism::det_ids::next_guid(world); // projectileGroupId: see determinism::det_ids
     let from = source(world, player);
     for p in &shoot.projectiles {
         if has_fired(world, player, p.projectile_id) {
