@@ -10,6 +10,8 @@ wt=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$1" || exit 2
 d=$(cd "$1" && pwd)/toy
 rm -rf "${d:?}" && mkdir -p "$d" || exit 2
+# the toy's A/Bs cover every entry it has, which ab-bytes refuses agents; the refusal's own cases unset it
+export AB_FULL_OK=1
 bad=0
 check() { # check <case> <want rc> <cmd…>
   local name=$1 want=$2 rc out; shift 2
@@ -113,21 +115,27 @@ echo '/// port: A.Uninstr' >"$d/crates/a/src/old.rs"
 cb=$(commit ab-base)
 cat >"$d/pt" <<'EOF'
 #!/usr/bin/env bash
-case $STUB in all) echo "porttags select: ALL 2 entries (x changed)" >&2; echo ALL; exit ;; esac
-echo "  why line: x" >&2; echo "  tags: $STUB" >&2; echo "  can: rng_canary" >&2
-case $STUB in A.Old) echo "  e1: covers a changed fn" >&2 ;; esac
+[ "$2" != -v ] || [ "$3" = --targeted ] || { echo "stub: ab-needed must pass --targeted: $*" >&2; exit 9; }
+case $STUB in all) echo "porttags select: ALL 2 entries (x changed)" >&2; set -- A.Old ;; *) set -- "$STUB" ;; esac
+echo "  why line: x" >&2; echo "  tags: $1" >&2; echo "  can: rng_canary" >&2
+case $1 in A.Old) echo "  e1: covers a changed fn" >&2 ;; esac
 echo "porttags select: n of 2" >&2
 EOF
 chmod +x "$d/pt"
 ab() { (cd "$d" && STUB=$1 PORTTAGS=$d/pt tools/ab-needed.sh "$cb" HEAD 2>/dev/null | tr '\n' ' '); }
-check "ab-needed: ALL lists every entry" 0 test "$(ab all)" = "can e1 "
+abw() { (cd "$d" && STUB=$1 PORTTAGS=$d/pt tools/ab-needed.sh "$cb" HEAD 2>&1 >/dev/null); }
+# ALL: the coverage picks + 10 tripwire, never every entry; with t01..t12 there are 14 entries
+touch "$d"/data/regress/t{01,02,03,04,05,06,07,08,09,10,11,12}.toml
+check "ab-needed: ALL = its coverage picks, then 10 tripwire (not all 14)" 0 bash -c "a='$(ab all)'; [[ \$a == 'e1 '* ]] && [ \$(wc -w <<<\"\$a\") = 11 ]"
+check "ab-needed: ALL names the rule: the wave measures movers (WAVE MOVED)" 0 grep -q 'WAVE MOVED <branch>' <(abw all)
+check "ab-needed: uncovered tag present at base = ALL: 10 tripwire, no picks" 0 test "$(ab A.Uninstr | wc -w)" = 10
+mkdir -p "$d/out/merge-wave/20990101-000000" && echo '{"entries":2,"hits":["A.Old"]}' >"$d/out/merge-wave/20990101-000000/coverage.json"
+git -C "$d" rev-list --max-parents=0 HEAD >"$d/out/merge-wave/20990101-000000/head"
+check "ab-needed: uncovered tag instrumented after the last wave's coverage = ALL" 0 grep -q '^ab-needed: ALL: A.Uninstr is in the code' <(abw A.Uninstr)
+rm -f "$d"/data/regress/t{01,02,03,04,05,06,07,08,09,10,11,12}.toml
 check "ab-needed: covered tag" 0 test "$(ab A.Old)" = "e1 "
 check "ab-needed: a canary covering a changed tag" 0 test "$(ab A.Can)" = "can "
 check "ab-needed: new uncovered tag skips" 0 test "$(ab A.New)" = "skip: 1 changed tag(s), none in any entry's coverage (unwired or not replayed) "
-check "ab-needed: uncovered tag present at base = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
-mkdir -p "$d/out/merge-wave/20990101-000000" && echo '{"entries":2,"hits":["A.Old"]}' >"$d/out/merge-wave/20990101-000000/coverage.json"
-git -C "$d" rev-list --max-parents=0 HEAD >"$d/out/merge-wave/20990101-000000/head"
-check "ab-needed: uncovered tag instrumented after the last wave's coverage = ALL" 0 test "$(ab A.Uninstr)" = "can e1 "
 echo "$cb" >"$d/out/merge-wave/20990101-000000/head"
 check "ab-needed: uncovered tag already in the last wave's code = not replayed" 0 test "$(ab A.Uninstr)" = "skip: 1 changed tag(s), none in any entry's coverage (unwired or not replayed) "
 rm -rf "${d:?}/out/merge-wave"
@@ -164,6 +172,13 @@ g checkout -q master
 printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; bo) echo can ;; esac\n' >"$d/pt2"
 check "wave-declared: an Oracle-Proof branch declares its select's picks" 0 wd - be=be bs=bs bo=bo
 check "wave-declared: ... and lists what it moved" 0 test "$(wd - be=be bs=bs bo=bo | grep '^oracle-moved')" = "oracle-moved bo can"
+# ba: AB-Skip, its select says ALL. A mover goes to the one pin whose select picks it, else to the ALL ones
+g checkout -q -b ba "$cb"; echo ba >"$d/ba.txt"; g add ba.txt; g commit -q -m $'ba\n\nAB-Skip: wide'; g checkout -q master
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; ba) echo ALL ;; esac\n' >"$d/pt2"
+check "wave-declared: a mover picked by one branch goes to it, not to a select-ALL one" 0 test "$(wd - be=be bs=bs ba=ba | grep '^undeclared')" = "undeclared can bs "
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; ba) echo ALL ;; esac\n' >"$d/pt2"
+check "wave-declared: ... and to the select-ALL ones when no branch picks it" 0 test "$(wd - be=be bs=bs ba=ba | grep '^undeclared')" = "undeclared can ba "
+check "merge-wave: an undeclared mover lands as WAVE MOVED, never a WAVE FAIL hold" 0 bash -c "grep -q 'WAVE MOVED' '$wt/tools/merge-wave.sh' && ! grep -q \"WAVE FAIL .* bytes: moved\" '$wt/tools/merge-wave.sh'"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -316,6 +331,11 @@ check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")
 (cd "$d" && PORTTAGS=$d/pt AB_HELD=1 tools/ab-bytes.sh --out "$d/ab10" "$d/repA" "$d/repB" l m c >/dev/null 2>&1)
 check "ab-bytes: seeded A hits through a det-spawns line shift and a coverage change, not a fn move" 0 \
   test "$(sort "$d/ab10/summary.txt" | tr '\n' ' ')" = "DIFF m cached c cached l "
+abno() { (cd "$d" && AB_FULL_OK= tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
+check "ab-bytes: an agent full A/B is refused (2), naming the targeted set" 0 bash -c "o=\$($(declare -f abno); d='$d'; abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
+printf '#!/usr/bin/env bash\nREP_LTO=off SIDE=b exec %q "$@"\n' "$d/rep" >"$d/repBoff" && chmod +x "$d/repBoff"
+check "ab-bytes: a 13+-entry A/B takes the agent's own lto=off B (no thin B build)" 1 \
+  bash -c "cd '$d' && tools/ab-bytes.sh '$d/repA' '$d/repBoff' e{1..13} 2>&1 | grep -q 'lto=off'"
 printf '#!/usr/bin/env bash\nREP_LTO=off SIDE=a exec %q "$@"\n' "$d/rep" >"$d/repAoff" && chmod +x "$d/repAoff"
 check "ab-bytes: a full A/B with an lto=off A is refused (it never hits the wave's seed)" 2 \
   bash -c "cd '$d' && tools/ab-bytes.sh '$d/repAoff' '$d/repB' e{1..13} 2>/dev/null"
@@ -347,6 +367,8 @@ check "tools: ab-sumdiff-test.sh parses" 0 bash -n "$wt/tools/ab-sumdiff-test.sh
 . "$wt/tools/ab-sumdiff-test.sh"
 check "tools: ab-timeout-test.sh parses" 0 bash -n "$wt/tools/ab-timeout-test.sh"
 . "$wt/tools/ab-timeout-test.sh"
+check "tools: wave-daemon-test.sh parses" 0 bash -n "$wt/tools/wave-daemon-test.sh"
+. "$wt/tools/wave-daemon-test.sh"
 check "ab-covsel: binaries not from an ancestor pair select nothing" 0 bash -c "cd '$d' && tools/ab-covsel.sh '$d/cs.txt' '$d/repA' '$d/repB' s x 2>/dev/null && test ! -s '$d/cs.txt'"
 # remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
 # (the stub fetches a summary line unless RG_EMPTY: rf-wallrt's remote runs came back rc 1 with none)
