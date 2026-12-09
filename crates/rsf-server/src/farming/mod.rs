@@ -27,7 +27,7 @@ use rsf_farm::props::Plants;
 pub use convars::FarmConvars;
 pub use invokes::{rain_factor, run_method, run_update};
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
-use crate::rand::{self, Draw, SiteRng};
+use crate::rand::{self, SiteRng};
 use crate::sim::SimTime;
 
 /// The draw site of every farm draw (vanilla's global `Random`), named for the plant tick that
