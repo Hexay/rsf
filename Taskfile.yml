@@ -213,6 +213,10 @@ tasks:
     desc: 'data/oracle/*.toml (or NAMES) → one truth-only vanilla boot (world 1000/12345) → data/oracle/*.jsonl; SERVER_DIR = your install clone; background it'
     cmds: ['tools/locked.sh vanilla sh tools/oracle-run.sh {{.NAMES}}']
 
+  stepdiff:
+    desc: 'first differing statement of one fn, vanilla vs ours, on one vector: task stepdiff -- <Type.Method> --input <probe.jsonl#seq|vectors.jsonl#src|calldiff.first.json> (docs/oracle/STEPDIFF.md)'
+    cmds: ['STEPDIFF_CWD={{.USER_WORKING_DIR}} sh tools/stepdiff.sh {{.CLI_ARGS}}']
+
   vectors:capture:
     desc: 'deterministic vanilla + scenario + vector probes → data/vectors (SYSTEM=electricity; background it)'
     cmds: ['SYSTEM={{.SYSTEM}} tools/locked.sh vanilla sh tools/vectors-run.sh']
