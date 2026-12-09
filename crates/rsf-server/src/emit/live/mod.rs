@@ -5,3 +5,4 @@
 pub mod deep_sea;
 pub mod getters;
 pub mod hooks;
+pub mod player;

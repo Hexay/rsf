@@ -97,15 +97,15 @@ pub fn proof<'a>(
     rev: &str,
     coverage: Option<Option<&str>>,
 ) -> Result<(BTreeSet<&'a String>, BTreeSet<&'a String>), String> {
-    let vectors = census_names(verified::vectors_at(rev)?);
+    let vectors = canonical(census_names(verified::vectors_at(rev)?), census);
     let covered = called(tags, census);
     let Some(arg) = coverage else {
         return Ok((covered.clone(), verified::verified(&covered, &vectors)));
     };
     let cov = coverage::load(arg, rev)?;
     println!("coverage: {}", cov.from);
-    let hits = census_names(cov.hits);
-    let suspect = census_names(shared::suspect_tags(Some(rev))?);
+    let hits = canonical(census_names(cov.hits), census);
+    let suspect = canonical(census_names(shared::suspect_tags(Some(rev))?), census);
     let honest: BTreeSet<String> = vectors.iter().chain(hits.difference(&suspect)).cloned().collect();
     let ver = verified::verified(&covered, &honest);
     let all = verified::verified(&covered, &vectors.union(&hits).cloned().collect());
@@ -177,8 +177,70 @@ pub fn tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
     Ok(census_names(tags))
 }
 
+/// The spellings a tag may give census method `n` (`NS.T.get_P`), each with whether it drops a
+/// namespace: the full type or the type without leading namespaces (`T.get_P`), the member or a
+/// property accessor's property (`T.P`). rsre's TagResolver resolves the same spellings.
+fn spellings(n: &str) -> Vec<(String, bool)> {
+    let Some((ty, m)) = n.rsplit_once('.') else { return vec![(n.to_owned(), false)] };
+    let mut members = vec![m];
+    members.extend(m.strip_prefix("get_").or_else(|| m.strip_prefix("set_")));
+    let mut types = vec![(ty, false)];
+    types.extend(ty.match_indices('.').map(|(i, _)| (&ty[i + 1..], true)));
+    types.iter().flat_map(|&(t, short)| members.iter().map(move |m| (format!("{t}.{m}"), short))).collect()
+}
+
+/// Census methods by spelling; a namespace-dropped spelling names a method only when no other
+/// census method shares it (`Item.amount` must not count `ProtoBuf.Item.get_amount`).
+pub struct Spelled<'a>(BTreeMap<String, Vec<(&'a String, bool)>>);
+
+impl<'a> Spelled<'a> {
+    pub fn new(census: &'a BTreeMap<String, Called>) -> Self {
+        let mut by: BTreeMap<String, Vec<(&'a String, bool)>> = BTreeMap::new();
+        for n in census.keys() {
+            for (s, short) in spellings(n) {
+                by.entry(s).or_default().push((n, short));
+            }
+        }
+        Spelled(by)
+    }
+
+    /// The census methods `name` spells: those of its full type, else the namespace-dropped ones
+    /// when they share one type (a property's two accessors).
+    pub fn census_of(&self, name: &str) -> Vec<&'a String> {
+        let Some(c) = self.0.get(name) else { return Vec::new() };
+        let full: Vec<&'a String> = c.iter().filter(|(_, short)| !short).map(|(n, _)| *n).collect();
+        if !full.is_empty() {
+            return full;
+        }
+        let ty = |n: &str| n.rsplit_once('.').map(|(t, _)| t.to_owned());
+        let types: BTreeSet<_> = c.iter().map(|(n, _)| ty(n)).collect();
+        if types.len() == 1 { c.iter().map(|(n, _)| *n).collect() } else { Vec::new() }
+    }
+
+    /// `names` (tags, vectors, hits) plus the census methods each spells.
+    pub fn canonical(&self, names: BTreeSet<String>) -> BTreeSet<String> {
+        let matched: Vec<String> = names.iter().flat_map(|s| self.census_of(s)).cloned().collect();
+        names.into_iter().chain(matched).collect()
+    }
+
+    /// Census method → the first of `names` spelling it.
+    pub fn spelled_by<'n>(&self, names: &'n BTreeSet<String>) -> BTreeMap<&'a String, &'n String> {
+        let mut out = BTreeMap::new();
+        for s in names {
+            for n in self.census_of(s) {
+                out.entry(n).or_insert(s);
+            }
+        }
+        out
+    }
+}
+
+pub fn canonical(names: BTreeSet<String>, census: &BTreeMap<String, Called>) -> BTreeSet<String> {
+    Spelled::new(census).canonical(names)
+}
+
 pub fn called<'a>(tags: &BTreeSet<String>, census: &'a BTreeMap<String, Called>) -> BTreeSet<&'a String> {
-    census.keys().filter(|n| tags.contains(*n)).collect()
+    Spelled::new(census).spelled_by(tags).into_keys().collect()
 }
 
 /// Per first-parent commit: tags it adds, how many of them vanilla calls, added lines.
@@ -192,7 +254,7 @@ fn merge_yield(commits: &[Commit], census: &BTreeMap<String, Called>) -> Result<
         let d = diff::git(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
         let side = |s: char| d.lines().filter(move |l| l.starts_with(s) && !l.starts_with("+++") && !l.starts_with("---")).map(|l| &l[1..]);
         let new: BTreeSet<String> = line_tags(side('+')).difference(&line_tags(side('-'))).cloned().collect();
-        let hits = new.iter().filter(|t| census.contains_key(*t)).count();
+        let hits = called(&new, census).len();
         println!("{:<11}  {:<28} {:>5} {:>7} {:>6}", utc(c.time), b, new.len(), hits, side('+').count());
         n += 1;
         none += usize::from(hits == 0);
@@ -238,6 +300,22 @@ mod tests {
         );
         let want = ["A.B", "A.C", "BaseEntity.HasFlag", "M.Save"].map(str::to_owned);
         assert_eq!(t, BTreeSet::from(want));
+    }
+
+    #[test]
+    fn tags_spell_census_names_loosely() {
+        let census: BTreeMap<String, Called> =
+            ["UnityEngine.QuaternionEx.LookRotationForcedUp", "DecayEntity.get_BypassInsideDecayMultiplier", "A.B.get_C", "NS.A.B.set_C", "X.Y", "Item.get_amount", "ProtoBuf.Item.get_amount", "P.Q.R", "S.Q.R"]
+                .into_iter()
+                .map(|n| (n.to_owned(), Called::default()))
+                .collect();
+        let tags = BTreeSet::from(["QuaternionEx.LookRotationForcedUp", "DecayEntity.BypassInsideDecayMultiplier", "A.B.C", "Y", "Item.amount", "Q.R"].map(str::to_owned));
+        let got: Vec<&str> = called(&tags, &census).into_iter().map(String::as_str).collect();
+        // `Q.R` is P's or S's: neither counts
+        assert_eq!(got, ["A.B.get_C", "DecayEntity.get_BypassInsideDecayMultiplier", "Item.get_amount", "UnityEngine.QuaternionEx.LookRotationForcedUp"]);
+        let lone: BTreeMap<String, Called> = ["NS.T.get_P", "NS.T.set_P"].into_iter().map(|n| (n.to_owned(), Called::default())).collect();
+        assert_eq!(called(&BTreeSet::from(["T.P".to_owned()]), &lone).len(), 2);
+        assert!(canonical(BTreeSet::from(["DecayEntity.BypassInsideDecayMultiplier".to_owned()]), &census).contains("DecayEntity.get_BypassInsideDecayMultiplier"));
     }
 
     #[test]

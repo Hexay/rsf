@@ -117,16 +117,20 @@ pub fn unvectored(rev: &str, cov: Option<&str>) -> Result<u8, String> {
     let census = census_methods()?;
     let raw = progress::raw_tags_at(rev)?;
     let spelled: BTreeMap<String, &String> = raw.iter().map(|t| (progress::census_name(t), t)).collect();
-    let covered = progress::called(&progress::census_names(raw.clone()), &census);
-    let hits = progress::census_names(coverage::load(cov, rev)?.hits);
-    let vectors = progress::census_names(verified::vectors_at(rev)?);
+    let tags = progress::census_names(raw.clone());
+    let sp = progress::Spelled::new(&census);
+    let by_tag = sp.spelled_by(&tags);
+    let covered: BTreeSet<&String> = by_tag.keys().copied().collect();
+    let hits = sp.canonical(progress::census_names(coverage::load(cov, rev)?.hits));
+    let vectors = sp.canonical(progress::census_names(verified::vectors_at(rev)?));
     let mut out: Vec<(&String, &Called)> =
         covered.iter().filter(|n| hits.contains(**n) && !vectors.contains(**n)).map(|n| (*n, &census[*n])).collect();
     out.sort_by(|a, b| b.1.calls.cmp(&a.1.calls).then(a.0.cmp(b.0)));
     eprintln!("porttags unvectored: {} of {} covered census methods are wired (hit) with no vector", out.len(), covered.len());
     for (n, c) in out {
         let sys = if c.systems.is_empty() { "-".to_owned() } else { c.systems.iter().cloned().collect::<Vec<_>>().join(",") };
-        println!("{}\t{}\t{sys}", spelled.get(n).map_or(n.as_str(), |s| s.as_str()), c.calls);
+        let tag = by_tag.get(n).and_then(|t| spelled.get(*t));
+        println!("{}\t{}\t{sys}", tag.map_or(n.as_str(), |s| s.as_str()), c.calls);
     }
     Ok(0)
 }
