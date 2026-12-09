@@ -72,7 +72,7 @@ fn gather(world: &mut World) -> Vec<Instance> {
     out
 }
 
-/// port: WaterSystem.GetHeightArray
+/// port: WaterSystem.GetHeightArray(ref NativeArray,ref NativeArray,ref NativeArray,ref NativeArray,ref NativeArray,bool)
 /// port: WaterLevelBurst.GetBuoyancyWaterInfoBatched
 /// Both over every point of every instance in one batch.
 #[crate::probe::hit]
