@@ -27,7 +27,7 @@ pub mod target_colliders;
 pub mod target_hit;
 mod turret;
 
-pub use cctv::{loaded_zoom, update_rc_access};
+pub use cctv::{Camera, loaded_zoom, update_rc_access};
 pub use lights::ChandelierLength;
 pub use rf::detonator_set_held;
 pub use turret::add_self_authorize;
