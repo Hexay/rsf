@@ -101,7 +101,7 @@ impl PhysicsWorld {
         self.scan_pruners(volume, filter, &mut |r, _| found(r)) || self.overlap_triggers(volume, filter, &mut found)
     }
 
-    /// port: NpSceneQueries overlap (NpSceneQueries.cpp:766-806) — the static pruner, then the
+    /// PhysX's scene overlap (NpSceneQueries.cpp:766-806): the static pruner, then the
     /// dynamic pruner's bodies; `found` gets each collider with its owner (terrain: 0) until it
     /// returns `true`. With the world's tree the static pruner is terrain, map statics and entity
     /// colliders off a Rigidbody in BVHPruner::overlap order, then statics the tree doesn't hold;

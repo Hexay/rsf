@@ -99,7 +99,7 @@ impl StaticTree {
         self.walk_query(Query::new(origin, [0.0; 3], dir, dist), dist, leaf);
     }
 
-    /// port: Sq::BVHPruner::overlap (0x1f90f10) — stack DFS: a passing node descends into child1 with
+    /// Sq::BVHPruner::overlap (UnityPlayer.so 0x1f90f10): stack DFS: a passing node descends into child1 with
     /// child2 pushed (tested when popped), a passing leaf reports and the walk pops; `leaf` returns
     /// `true` to stop. The node test is `query`'s AABB against the node box, looser than the
     /// geometry's own test; the narrow phase drops the extra leaves, so the order of reported ones holds.
