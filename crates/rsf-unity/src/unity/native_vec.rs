@@ -71,6 +71,7 @@ const PARALLEL: f32 = f32::from_bits(0x3f7f_ff58);
 
 /// port: Vector3.SlerpUnclamped — native `Slerp` (UnityPlayer.so 0xc11b70): near-zero or parallel
 /// inputs lerp; otherwise `a` turns about the axis by `acos·t` and takes the lerped magnitude.
+#[cover]
 pub fn slerp_unclamped_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
     let (la, lb) = (dot(a, a).sqrt(), dot(b, b).sqrt());
     if EPSILON > la || EPSILON > lb {
@@ -93,6 +94,7 @@ pub fn slerp_unclamped_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
 }
 
 /// port: Vector3.Slerp — the icall clamps `t` (`t < 0 ? 0 : min(1, t)`, NaN kept).
+#[cover]
 pub fn slerp_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
     let t = t.clamp(0.0, 1.0);
     slerp_unclamped_v(a, b, t)
@@ -100,6 +102,7 @@ pub fn slerp_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
 
 /// port: Vector3.RotateTowards (native; the opposite-direction branch is Unity's reference source,
 /// not checked against the disassembly)
+#[cover]
 pub fn rotate_towards(from: Vec3, to: Vec3, max_rad: f32, max_mag: f32) -> Vec3 {
     let (lm, rm) = (dot(from, from).sqrt(), dot(to, to).sqrt());
     if !(lm > EPSILON && rm > EPSILON) {

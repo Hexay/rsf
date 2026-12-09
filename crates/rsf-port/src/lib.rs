@@ -16,6 +16,7 @@
 //! `Entity` ones, loose; docs/net/PROBES.md § Trace); `#[port]` does all three too. Every non-const `/// port:` fn of rsf-server carries one
 //! of the two (`porttags lint`). Both also register the fn's vector invoker (`invoker`).
 
+mod cover;
 mod invoker;
 
 use invoker::Opt;
@@ -62,6 +63,13 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let body = wrap(&tag, &f, &site, false, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     quote! { #(#attrs)* #vis #sig #body }.into()
+}
+
+/// `#[cover]`: the coverage bit alone, for `/// port:` fns outside rsf-server (`cover.rs`).
+#[proc_macro_attribute]
+pub fn cover(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let f = parse_macro_input!(item as ItemFn);
+    cover::expand(&attr.into(), &f).unwrap_or_else(Error::into_compile_error).into()
 }
 
 /// What a `#[port]` knows of the call beyond its params (`#[hit]`: nothing).
