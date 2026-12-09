@@ -24,9 +24,6 @@ const RADIATION: usize = 13;
 /// `BasePlayer.PlayerFlags.NoSprint`.
 const NO_SPRINT: i32 = 0x2000;
 
-/// `BasePlayer.GetMaxSpeed` without clothing, held-item or modifier scales.
-const MAX_SPEED: f32 = 5.5;
-
 /// port: BasePlayer.ConnectedPlayersUpdate.UpdateMetabolism — `metabolism.ServerUpdate(
 /// Player.serverTickInterval)` of the players `entity::admission` admitted this frame, alive and in
 /// game. Gotcha: a player is admitted only every second interval (GatherPlayersToUpdate advances
@@ -127,6 +124,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     let (cold, waterproof) = clothing(world, e);
     let since_attacked = seconds_since_attacked(world, e);
     let (speed, speed_2d) = speeds(world, e);
+    let max_speed = crate::entity::player_move::get_max_speed(world, e);
     let health_fraction = health(world, e) / PLAYER_MAX_HEALTH;
     let water = water_factor(world, e);
     let mut m = super::get_mut(world, e);
@@ -166,7 +164,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         m.calories.subtract(cost * delta);
         m.hydration.subtract((w(cost) * w(delta) * w(0.2f32)) as f32);
     }
-    let effort = speed_2d / MAX_SPEED * 0.75;
+    let effort = speed_2d / max_speed * 0.75;
     m.heartrate
         .move_towards((0.05 + effort).clamp(0.0, 1.0), delta * 0.1);
     if !god {
