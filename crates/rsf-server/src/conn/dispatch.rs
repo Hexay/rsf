@@ -16,7 +16,11 @@ pub fn on_network_message(world: &mut World) {
     for ev in events {
         match ev {
             NetEvent::Connected { conn, addr } => handshake::on_new_connection(world, conn, addr),
-            NetEvent::Message { conn, data } => route(world, conn, &data),
+            NetEvent::Message { conn, data } => {
+                let since = world.increment_change_tick();
+                route(world, conn, &data);
+                crate::entity::holster::watch_touched(world, since);
+            }
             NetEvent::Disconnected { conn, reason } => on_disconnected(world, conn, &reason),
         }
         crate::plugins::after_message(world);

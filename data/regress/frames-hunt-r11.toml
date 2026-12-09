@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
@@ -29,7 +30,7 @@ max_differ = 29
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 40
+max_state_diffs = 39
 absent = []
 causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
