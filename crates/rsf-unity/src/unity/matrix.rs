@@ -15,6 +15,7 @@ fn wide(v: f32) -> f64 {
 }
 
 /// port: Matrix4x4.TRS (`QuaternionToMatrix`, columns scaled, translation in column 3)
+#[cover]
 pub fn trs(pos: Vec3, q: Quat, s: Vec3) -> Matrix4x4 {
     let (x, y, z) = (q.x * 2.0, q.y * 2.0, q.z * 2.0);
     let (xx, yy, zz) = (q.x * x, q.y * y, q.z * z);
@@ -39,6 +40,7 @@ fn det3(c: &[Vec3; 3]) -> f32 {
 /// port: Matrix4x4.rotation (get) — the upper 3x3 as is when its determinant is 1 within 1e-6, else
 /// with unit columns when that makes it so; a singular or mirrored matrix takes the player's SVD
 /// rotation (`generated::matrix_svd`, fed the full columns: row 3 rides in lane 3).
+#[cover]
 pub fn rotation(m: &Matrix4x4) -> Quat {
     const EPS: f32 = 1e-6;
     let mut c = [v3(m[0][0], m[1][0], m[2][0]), v3(m[0][1], m[1][1], m[2][1]), v3(m[0][2], m[1][2], m[2][2])];
@@ -60,16 +62,19 @@ pub fn rotation(m: &Matrix4x4) -> Quat {
 }
 
 /// port: Matrix4x4.op_Multiply(Matrix4x4,Matrix4x4)
+#[cover]
 pub fn mul(a: &Matrix4x4, b: &Matrix4x4) -> Matrix4x4 {
     std::array::from_fn(|r| std::array::from_fn(|c| (0..4).fold(0.0, |s, k| s + wide(a[r][k]) * wide(b[k][c])) as f32))
 }
 
 /// port: Matrix4x4.op_Multiply(Matrix4x4,Vector4)
+#[cover]
 pub fn mul_v4(m: &Matrix4x4, v: [f32; 4]) -> [f32; 4] {
     std::array::from_fn(|r| (0..4).fold(0.0, |s, k| s + wide(m[r][k]) * wide(v[k])) as f32)
 }
 
 /// port: Matrix4x4.MultiplyPoint — projective: x, y, z times `1 / w`.
+#[cover]
 pub fn multiply_point(m: &Matrix4x4, p: Vec3) -> Vec3 {
     let row = |r: &[f32; 4]| (wide(r[0]) * wide(p.x) + wide(r[1]) * wide(p.y) + wide(r[2]) * wide(p.z) + wide(r[3])) as f32;
     let k = 1.0 / row(&m[3]);
@@ -77,6 +82,7 @@ pub fn multiply_point(m: &Matrix4x4, p: Vec3) -> Vec3 {
 }
 
 /// port: Matrix4x4.op_Equality — per column `Vector4 ==` (squared distance below 1e-10).
+#[cover]
 pub fn eq(a: &Matrix4x4, b: &Matrix4x4) -> bool {
     (0..4).all(|c| {
         let d: [f32; 4] = std::array::from_fn(|r| a[r][c] - b[r][c]);
@@ -97,6 +103,7 @@ pub struct Bounds {
 
 /// port: BoundsEx.Transform — the center through the matrix, extents as the abs sum of the
 /// transformed axis extents.
+#[cover]
 pub fn bounds_transform(b: Bounds, m: &Matrix4x4) -> Bounds {
     let r = rows3(m);
     let center = multiply_point_3x4(&r, b.center);

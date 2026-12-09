@@ -64,6 +64,7 @@ pub fn write_hits(path: &Path) -> std::io::Result<()> {
     let (io_all, io_hit) = rsf_io::cover::hits();
     hit.extend(io_hit);
     hit.extend(rsf_vectors::cover::hits());
-    let json = serde_json::json!({ "instrumented": all.len(), "io_instrumented": io_all, "hits": hit });
+    // unity_cover: rsf-unity's `#[cover]` fns record here (porttags treats older files as uncovered for them)
+    let json = serde_json::json!({ "instrumented": all.len(), "io_instrumented": io_all, "unity_cover": true, "hits": hit });
     std::fs::write(path, json.to_string())
 }
