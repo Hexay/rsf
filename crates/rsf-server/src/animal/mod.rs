@@ -9,6 +9,7 @@ pub mod bite;
 pub mod brain;
 pub mod chicken;
 pub mod corpse;
+pub mod life_stats;
 pub mod pins;
 pub mod puppet;
 pub mod shadow;
@@ -41,13 +42,28 @@ pub fn display_name(world: &World, prefab: u32) -> String {
 /// port: BaseCombatEntity.OnDied for a `BaseNPC2` — its `FSMComponent.OnDied` keeps it alive for
 /// `State_Dead.OnStateEnter`: the corpse when its type has one, else `Kill`. A brained animal
 /// dies through its FSM (`brain::on_died`: the death clip, then the corpse); otherwise the clip
-/// is skipped and the corpse drops at once. No achievements, stats or life story.
+/// is skipped and the corpse drops at once. The attacker's stats first (`life_stats`); no
+/// achievements.
 #[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
+    life_stats::on_died(world, e, info);
     if world.get::<brain::Brain>(e).is_some() {
         return brain::on_died(world, e, info);
     }
     if !corpse::start_ragdoll(world, e) {
         crate::entity::kill::kill(world, e);
+    }
+}
+
+/// port: Rust.Ai.Gen2.CritterAnimal.AutoSaveSyncVars — always written: an unnamed critter's
+/// `AnimalName` is `NetWrite.String(null)`, a 0 length (a loaded one keeps its record's bytes).
+/// Frog overrides it to write nothing.
+#[crate::probe::hit]
+pub fn critter_save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    if !crate::deployable::ctx::is(world, e, "CritterAnimal") || crate::deployable::ctx::is(world, e, "Frog") {
+        return;
+    }
+    if let Some(b) = msg.base_entity.as_deref_mut().filter(|b| b.sync_vars.is_none()) {
+        b.sync_vars = Some(vec![0; 4]);
     }
 }

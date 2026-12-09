@@ -21,12 +21,14 @@ pub fn store(q: Quat) -> Quat {
 
 /// port: Transform.get_rotation — of the chain's last node (identity for an empty chain). Child-upward:
 /// vanilla's mortar pitch (8 levels) and FirePoint (9) poses match it, not root-down.
+#[cover]
 pub fn world_rotation(chain: &[Local]) -> Quat {
     let Some((node, ancestors)) = chain.split_last() else { return Quat::IDENTITY };
     ancestors.iter().rev().fold(node.rotation, |q, a| mul(a.rotation, scale_mul_quat(a.scale, q)))
 }
 
 /// port: Transform.get_position — of the chain's last node (zero for an empty chain).
+#[cover]
 pub fn world_position(chain: &[Local]) -> Vec3 {
     let Some((node, ancestors)) = chain.split_last() else { return Vec3::ZERO };
     ancestors.iter().rev().fold(node.position, |p, a| {
@@ -38,18 +40,21 @@ pub fn world_position(chain: &[Local]) -> Vec3 {
 /// port: Transform.set_rotation — `rotation = q` on the chain's last node: the local rotation it stores — `q` unwound
 /// by each ancestor's inverse, root first (vanilla's mortar pitch writes, hunt-12 s4; inverting
 /// the composed parent rotation instead is an ulp off).
+#[cover]
 pub fn local_for_world(chain: &[Local], q: Quat) -> Quat {
     let ancestors = &chain[..chain.len() - 1];
     store(ancestors.iter().fold(q, |q, a| mul(a.rotation.conjugate(), q)))
 }
 
 /// port: Transform.InverseTransformDirection(Vector3) — on the chain's last node.
+#[cover]
 pub fn inverse_transform_direction(chain: &[Local], v: Vec3) -> Vec3 {
     chain.iter().fold(v, |v, n| rotate_native(n.rotation.conjugate(), v))
 }
 
 /// port: Transform.InverseTransformPoint(Vector3) — on the chain's last node [inferred: per level as
 /// `inverse_transform_direction`; not in the oracle].
+#[cover]
 pub fn inverse_transform_point(chain: &[Local], p: Vec3) -> Vec3 {
     chain.iter().fold(p, |p, n| {
         let r = rotate_native(n.rotation.conjugate(), p - n.position);
@@ -58,12 +63,14 @@ pub fn inverse_transform_point(chain: &[Local], p: Vec3) -> Vec3 {
 }
 
 /// port: Transform.TransformDirection(Vector3) — on the chain's last node.
+#[cover]
 pub fn transform_direction(chain: &[Local], v: Vec3) -> Vec3 {
     chain.iter().rev().fold(v, |v, n| rotate_native(n.rotation, v))
 }
 
 /// port: Transform.TransformPoint(Vector3) — on the chain's last node [inferred: the per-level step of
 /// `world_position`; not in the oracle — checked by the planner's probe pairs instead].
+#[cover]
 pub fn transform_point(chain: &[Local], p: Vec3) -> Vec3 {
     chain.iter().rev().fold(p, |p, n| {
         let r = rotate_native(n.rotation, p.mul_elem(n.scale));
@@ -110,6 +117,7 @@ pub enum Space {
 /// port: Transform.Rotate(Vector3,float,Space) — on the chain's last node; its new localRotation.
 /// `RotateAroundInternal` premultiplies the world rotation and stores it as `rotation = …`, one
 /// normalize at the end (UnityPlayer.so 0xd1afa0).
+#[cover]
 pub fn rotate(chain: &[Local], axis: Vec3, degrees: f32, space: Space) -> Quat {
     let axis = if space == Space::Local { transform_direction(chain, axis) } else { axis };
     let rad = degrees * (std::f32::consts::PI / 180.0);

@@ -20,8 +20,12 @@ sentries).
   attacker (`melee::on_attacked` → `sentry::on_attacked`).
 - `TargetTick` on the 0.2 s `RunScheduledTick` grid: phase from the last recorded idle tick
   (the tap records no target ticks); a recorded idle tick while ours has a target runs
-  `TargetTick` instead. `FireGun` from the centre muzzle with the gun converged on `aimDir`
-  (`UpdateAiming` at speed 35 over a ≥ 0.03 s step reaches its goal), 300 m `TraceAll`, damage
+  `TargetTick` instead. `FireGun` from the centre muzzle along the gun, not `aimDir`:
+  `UpdateAiming` (`geom::update_aiming`, every `ServerDo`, here every frame) lerps it at speed
+  35 (15 idle) only while Unity's quaternion `!=` holds (dot ≤ 1 − 1e-6, ~0.16°), so it rests
+  short of `aimDir` by a history-dependent residual that flips hits (turret-hostile-s7: vanilla's
+  gun x 0.11306 / 0.11501 / 0.11478 on one fixed target). Det frames make the residual
+  vanilla's; wall-clock entries keep a different one. 300 m `TraceAll`, damage
   `15 × Random.Range(0.9, 1.1)` (halved for a non-target player), forced damage after 2 misses,
   `Hurt(5)` on a blocked sleeping target, `CLIENT_FireGun(muzzle name, end point)`.
 - Draws: the aim cone is pinned (`AimConeUtil.GetModifiedAimConeDirection` in the capture's

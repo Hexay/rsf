@@ -31,8 +31,15 @@ pub fn setup(capture: &str, flag: Option<&str>, warp: &Warp) -> Option<Setup> {
 }
 
 impl Setup {
-    pub fn server_args(&self) -> [String; 2] {
-        ["+rsf.probes".into(), self.config.display().to_string()]
+    /// `+rsf.probes`; a `calldiff gen` file (`frame = true`) also arms ours' trace of it (`replay calldiff`).
+    pub fn server_args(&self) -> Vec<String> {
+        let cfg = self.config.display().to_string();
+        let calldiff = std::fs::read_to_string(&self.config).is_ok_and(|s| s.lines().any(|l| l.trim() == "frame = true"));
+        let mut v = vec!["+rsf.probes".into(), cfg.clone()];
+        if calldiff {
+            v.extend(["+rsf.trace".into(), cfg]);
+        }
+        v
     }
 
     /// Vanilla's records on the capture's warped clock (`warp.rs`).

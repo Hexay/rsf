@@ -11,11 +11,17 @@ pub struct Hit {
     on: AtomicBool,
     /// `+rsf.trace` names this fn (`trace::install`).
     armed: AtomicBool,
+    /// Its `/// inlines:` tags: vanilla callees its body does itself.
+    pub(super) inlines: &'static [&'static str],
 }
 
 impl Hit {
     pub const fn new(tag: &'static str) -> Self {
-        Self { tag, on: AtomicBool::new(false), armed: AtomicBool::new(false) }
+        Self { tag, on: AtomicBool::new(false), armed: AtomicBool::new(false), inlines: &[] }
+    }
+
+    pub const fn inlining(self, inlines: &'static [&'static str]) -> Self {
+        Self { inlines, ..self }
     }
 
     #[inline]
@@ -58,6 +64,7 @@ pub fn write_hits(path: &Path) -> std::io::Result<()> {
     let (io_all, io_hit) = rsf_io::cover::hits();
     hit.extend(io_hit);
     hit.extend(rsf_vectors::cover::hits());
-    let json = serde_json::json!({ "instrumented": all.len(), "io_instrumented": io_all, "hits": hit });
+    // unity_cover: rsf-unity's `#[cover]` fns record here (porttags treats older files as uncovered for them)
+    let json = serde_json::json!({ "instrumented": all.len(), "io_instrumented": io_all, "unity_cover": true, "hits": hit });
     std::fs::write(path, json.to_string())
 }

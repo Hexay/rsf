@@ -24,6 +24,7 @@ fn seat_config(world: &World, module: Entity) -> Option<SeatConfig> {
 /// The virtual `PostConditionalRefresh`: only the camper's overrides the empty base. The class check
 /// stays out of the port so its `#[hit]` fires for campers only.
 pub fn post_conditional_refresh(world: &mut World, module: Entity) {
+    crate::emit::live::hooks::module_post_conditional_refresh(world, module);
     if crate::vehicle::prefab(world, module).is_some_and(|i| i.is("VehicleModuleCamper")) {
         camper_post_conditional_refresh(world, module);
     }

@@ -11610,6 +11610,85 @@ pub fn emit_WorldSplineData__GetPointCubicHermite<C: Cx>(cx: &mut C, this: C::R,
     unreachable!()
 }
 
+/// emit: BaseNetworkable.PostInitShared — `BaseNetworkable::PostInitShared()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
+pub fn emit_BaseNetworkable__PostInitShared<C: Cx>(cx: &mut C, this: C::R) {
+    return;
+}
+
+/// emit: BaseNetworkable.ResetSyncVars — `BaseNetworkable::ResetSyncVars()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
+pub fn emit_BaseNetworkable__ResetSyncVars<C: Cx>(cx: &mut C, this: C::R) {
+    return;
+}
+
+/// emit: BasePlayer.ApplyWoundedStartTime — `BasePlayer::ApplyWoundedStartTime()` (IL hash bc53c4ecc6181ce66476116db45d38b6)
+pub fn emit_BasePlayer__ApplyWoundedStartTime<C: Cx>(cx: &mut C, this: C::R) {
+    { let t0 = cx.UnityEngine_Time__get_realtimeSinceStartup(); cx.set_BasePlayer__lastWoundedStartTime(this, t0) };
+    return;
+}
+
+/// emit: BasePlayer.GetRadius — `BasePlayer::GetRadius()` (IL hash 23f24d97132880d81f291ba1edb7caf7)
+pub fn emit_BasePlayer__GetRadius<C: Cx>(cx: &mut C) -> f32 {
+    return 0.5f32;
+    unreachable!()
+}
+
+/// emit: BasePlayer.WoundInsteadOfDying — `BasePlayer::WoundInsteadOfDying(HitInfo)` (IL hash 1f6d0ff6bc335fc1dbcccb2273bba091)
+pub fn emit_BasePlayer__WoundInsteadOfDying<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) -> bool {
+    if !cx.BasePlayer__EligibleForWounding(this, info) {
+        return false;
+    }
+    cx.BasePlayer__BecomeWounded(this, info);
+    return true;
+    unreachable!()
+}
+
+/// emit: BasePlayer.get_TimeSinceWoundedStarted — `BasePlayer::get_TimeSinceWoundedStarted()` (IL hash e7c1747e2c53a47479a5d035b926226e)
+pub fn emit_BasePlayer__get_TimeSinceWoundedStarted<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return (((cx.UnityEngine_Time__get_realtimeSinceStartup() as f64) - (cx.BasePlayer__lastWoundedStartTime(this) as f64)) as f32);
+    unreachable!()
+}
+
+/// emit: BasePlayer.get_estimatedSpeed — `BasePlayer::get_estimatedSpeed()` (IL hash 35faadabae6b3c80733acee30edde148)
+pub fn emit_BasePlayer__get_estimatedSpeed<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BasePlayer___estimatedSpeed_k__BackingField(this);
+    unreachable!()
+}
+
+/// emit: BasePlayer.get_estimatedSpeed2D — `BasePlayer::get_estimatedSpeed2D()` (IL hash 0851b9846c6c4c92eadabab676948979)
+pub fn emit_BasePlayer__get_estimatedSpeed2D<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BasePlayer___estimatedSpeed2D_k__BackingField(this);
+    unreachable!()
+}
+
+/// emit: BasePlayer.get_estimatedVelocity — `BasePlayer::get_estimatedVelocity()` (IL hash 6b66e7312b68f9a0b45497020563102d)
+pub fn emit_BasePlayer__get_estimatedVelocity<C: Cx>(cx: &mut C, this: C::R) -> Vec3 {
+    return cx.BasePlayer___estimatedVelocity_k__BackingField(this);
+    unreachable!()
+}
+
+/// emit: BasePlayer.set_estimatedSpeed — `BasePlayer::set_estimatedSpeed(System.Single)` (IL hash eaf70a1581046aab6d053b6031efd21d)
+pub fn emit_BasePlayer__set_estimatedSpeed<C: Cx>(cx: &mut C, this: C::R, mut value: f32) {
+    cx.set_BasePlayer___estimatedSpeed_k__BackingField(this, value);
+    return;
+}
+
+/// emit: BasePlayer.set_estimatedSpeed2D — `BasePlayer::set_estimatedSpeed2D(System.Single)` (IL hash 5d7ca46ebc68b67a373117a4db611a6f)
+pub fn emit_BasePlayer__set_estimatedSpeed2D<C: Cx>(cx: &mut C, this: C::R, mut value: f32) {
+    cx.set_BasePlayer___estimatedSpeed2D_k__BackingField(this, value);
+    return;
+}
+
+/// emit: BasePlayer.set_estimatedVelocity — `BasePlayer::set_estimatedVelocity(UnityEngine.Vector3)` (IL hash f839a88fa842ebba93f00ec612ca880b)
+pub fn emit_BasePlayer__set_estimatedVelocity<C: Cx>(cx: &mut C, this: C::R, mut value: Vec3) {
+    cx.set_BasePlayer___estimatedVelocity_k__BackingField(this, value);
+    return;
+}
+
+/// emit: BaseVehicleModule.PostConditionalRefresh — `BaseVehicleModule::PostConditionalRefresh()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
+pub fn emit_BaseVehicleModule__PostConditionalRefresh<C: Cx>(cx: &mut C, this: C::R) {
+    return;
+}
+
 /// emit: DeepSeaManager.IsInsidePortal — `DeepSeaManager::IsInsidePortal(UnityEngine.Vector3,DeepSeaPortal/PortalModeEnum)` (IL hash b8c116d530db4dfa3d5539c6d500cb3a)
 pub fn emit_DeepSeaManager__IsInsidePortal__UnityEngine_Vector3_DeepSeaPortal_PortalModeEnum<C: Cx>(cx: &mut C, mut position: Vec3, mut portalMode: i32) -> bool {
     if (portalMode == 1i32) {
@@ -11633,5 +11712,50 @@ pub fn emit_DeepSeaPortal__InitBounds<C: Cx>(cx: &mut C, this: C::R) {
         }
     }
     return;
+}
+
+/// emit: Elevator.get_IsTop — `Elevator::get_IsTop()` (IL hash 0a349630425969f8405870ab477718b4)
+pub fn emit_Elevator__get_IsTop<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return cx.BaseEntity__HasFlag(this, 128i32);
+    unreachable!()
+}
+
+/// emit: IOEntity.IsPowered — `IOEntity::IsPowered()` (IL hash bc916f94580062b875bab5cafe938448)
+pub fn emit_IOEntity__IsPowered<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return cx.BaseEntity__HasFlag(this, 65536i32);
+    unreachable!()
+}
+
+/// emit: PatrolHelicopterAI.State_Idle_Leave — `PatrolHelicopterAI::State_Idle_Leave()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
+pub fn emit_PatrolHelicopterAI__State_Idle_Leave<C: Cx>(cx: &mut C, this: C::R) {
+    return;
+}
+
+/// emit: PatrolHelicopterAI.State_Patrol_Leave — `PatrolHelicopterAI::State_Patrol_Leave()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
+pub fn emit_PatrolHelicopterAI__State_Patrol_Leave<C: Cx>(cx: &mut C, this: C::R) {
+    return;
+}
+
+/// emit: PlayerMetabolism.UpdateWorkbenchFlags — `PlayerMetabolism::UpdateWorkbenchFlags()` (IL hash 48f1efa693f75e5bcf0b20b8d41af029)
+pub fn emit_PlayerMetabolism__UpdateWorkbenchFlags<C: Cx>(cx: &mut C, this: C::R) {
+    let mut currentCraftLevel: f32 = 0.0f32;
+    currentCraftLevel = { let t0 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__get_currentCraftLevel(t0) };
+    { let t1 = cx.BaseMetabolism_BasePlayer__owner(this); let t2 = ((currentCraftLevel as f64) == (1.0f32 as f64)); cx.BasePlayer__SetPlayerFlag(t1, 1048576i32, t2) };
+    { let t3 = cx.BaseMetabolism_BasePlayer__owner(this); let t4 = ((currentCraftLevel as f64) == (2.0f32 as f64)); cx.BasePlayer__SetPlayerFlag(t3, 2097152i32, t4) };
+    { let t5 = cx.BaseMetabolism_BasePlayer__owner(this); let t6 = ((currentCraftLevel as f64) == (3.0f32 as f64)); cx.BasePlayer__SetPlayerFlag(t5, 4194304i32, t6) };
+    { let t7 = cx.BaseMetabolism_BasePlayer__owner(this); cx.BasePlayer__SendActiveWorkbenchIfChanged(t7) };
+    return;
+}
+
+/// emit: RidableHorse.get_HasDoubleSaddle — `RidableHorse::get_HasDoubleSaddle()` (IL hash 6160a851c6744c9dbc4104d774a543cd)
+pub fn emit_RidableHorse__get_HasDoubleSaddle<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return cx.BaseEntity__HasFlag(this, 262144i32);
+    unreachable!()
+}
+
+/// emit: RidableHorse.get_IsForSale — `RidableHorse::get_IsForSale()` (IL hash a823e9396057ca5b31be3ab2f53e73b4)
+pub fn emit_RidableHorse__get_IsForSale<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return cx.BaseEntity__HasFlag(this, 256i32);
+    unreachable!()
 }
 

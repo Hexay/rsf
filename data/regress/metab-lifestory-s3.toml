@@ -28,7 +28,7 @@ max_differ = 14
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1749
-max_state_diffs = 93
+max_state_diffs = 90
 absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",

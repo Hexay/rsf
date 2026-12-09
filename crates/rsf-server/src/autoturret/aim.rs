@@ -33,7 +33,7 @@ pub fn eye(world: &World, e: Entity) -> Vec3 {
 /// `eyePos.position` of a player turret or a sentry (its gun converged on `aimDir`).
 pub fn eye_of(world: &World, e: Entity, b: &Brain) -> Vec3 {
     match sentry_geom::rig(world, e) {
-        Some(rig) => sentry_geom::eye(world, e, rig, b.aim_dir),
+        Some(rig) => sentry_geom::eye(world, e, rig, sentry_geom::gun_or(b.gun_ws, b.aim_dir)),
         None => eye(world, e),
     }
 }
@@ -56,7 +56,11 @@ pub fn angle_to(world: &World, e: Entity, b: &Brain, at: Vec3) -> f32 {
 /// port: AutoTurret.UpdateAiming — Merged rig.
 #[crate::probe::hit]
 fn update_aiming(world: &World, e: Entity, b: &mut Brain, has_target: bool, dt: f32) {
-    if b.aim_dir == Vec3::ZERO || !b.player {
+    if !b.player {
+        sentry_geom::update_aiming(&mut b.gun_ws, b.aim_dir, sentry_geom::aim_speed(has_target), dt);
+        return;
+    }
+    if b.aim_dir == Vec3::ZERO {
         return;
     }
     let speed = match (super::is_being_controlled(b), has_target) {

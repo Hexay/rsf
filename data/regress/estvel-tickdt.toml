@@ -29,7 +29,7 @@ max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1589
-max_state_diffs = 440
+max_state_diffs = 439
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -89,4 +89,5 @@ causes = [
 accepted = [
     "subscription-pass pin / per-session group invokes: player visibility edges at re-phased pass boundaries (rows in commit trailers) — let through: differ 31>30",
     "differ 35>31; probes≠ 1593>1590; state≠ 476>475: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …1736 #81 66.344s rpc server_requestmarkers | missing: -  extra: rpc updateditemcontainer(other) [fix-gatherfarm34-pin] — let through: differ 35>31; probes≠ 1593>1590; state≠ 476>475",
+    "differ 31, state≠ 441 (was 31, 440); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 441>440",
 ]

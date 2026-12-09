@@ -30,6 +30,6 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 45
+max_state_diffs = 42
 absent = []
 causes = []

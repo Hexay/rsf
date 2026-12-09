@@ -83,6 +83,18 @@ At master b49a77127, A = default, B = physx build with `+rsf.physx 1`; generic_w
   mode's are exact on s10 with no pins (at_rest/bodies empty).
 - Decision (main): physx stays the long-term exact path; item trajectory work there waits until cars sleep.
 
+## Overlap order (fix-overlaporder)
+
+- Ported: one BVHPruner::overlap walk for `vis::entities` and `overlap_owners_ordered`; table and caveats in
+  research/physics/query-order.md (inversions vs vanilla 1134 → 1114, 2 entries away).
+- The 2 away are not the appended-statics TODO(exact) (overlap.rs): their swapped sends are entities only.
+  sja2-flamepin-s10: four fresh fireball children, vanilla 13,11,14,12 vs ours 13,12,14,11, so new proxies
+  land elsewhere in our tree than PhysX's (pruner/entities.rs TODO(exact): bounds / insertion). vehicles-ramupdate:
+  two entity destroys swap. Not traced further (main: stop).
+- combat3-groundwatch-s40's drumkit/autoturret GroundWatch order is unchanged by the port. Suspect: when pending
+  static moves flush relative to the 32 kept map entities (`DynamicSet::flush_static_moves`). Main: don't hunt it
+  on the wall-clock capture; check it when a det scenario shows it.
+
 ## Boot child send order rides bevy table order (for fix-snapqueue)
 - clocks3-loot-w8: vanilla sends catapult.ammo_storage (34856) before catapultseat (34858) in all 9 frames
   both go out. Ours' order is their group join order (`entity::groups::enter_visibility`, TODO(exact)), and

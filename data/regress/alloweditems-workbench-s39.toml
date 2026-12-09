@@ -28,7 +28,7 @@ max_differ = 33
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 1343
-max_state_diffs = 173
+max_state_diffs = 177
 absent = [
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
@@ -136,4 +136,5 @@ accepted = [
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: cause back: ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: cause back: ConsoleCommand missing destroy wolf2 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]',
     "probes≠ 1363>1291; state≠ 173>172: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); no mine-only rows (probe/state ulps only) [fix-gatherfarm34-pin] — let through: probes≠ 1363>1291; state≠ 173>172",
+    "differ 33, state≠ 177 (was 33, 173); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 177>173",
 ]

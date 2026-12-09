@@ -23,7 +23,7 @@ pub fn exit_current_state(world: &mut World, h: &mut PatrolHeli) {
     h.state = State::Idle;
 }
 
-/// port: PatrolHelicopterAI.OnCurrentStateExit — Idle, Move and Patrol (and Death's default) leave nothing.
+/// port: PatrolHelicopterAI.OnCurrentStateExit — Move (and Death's default) leave nothing.
 #[crate::probe::hit]
 fn on_current_state_exit(world: &mut World, h: &mut PatrolHeli) {
     match h.state {
@@ -31,7 +31,9 @@ fn on_current_state_exit(world: &mut World, h: &mut PatrolHeli) {
         State::Strafe => strafe::strafe_leave(world, h),
         State::OrbitStrafe => strafe::orbit_strafe_leave(world, h),
         State::Flee => super::flee::flee_leave(world, h),
-        State::Idle | State::Move | State::Patrol | State::Death => {}
+        State::Idle => crate::emit::live::hooks::heli_idle_leave(world),
+        State::Patrol => crate::emit::live::hooks::heli_patrol_leave(world),
+        State::Move | State::Death => {}
     }
 }
 
