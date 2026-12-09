@@ -112,7 +112,7 @@ pass() {
   [ -s "$dir/stop" ] && return 1
   paused && return 1
   [ -s "$q" ] || return 0
-  flock -n "$g/out/coord/.wave.lock" true || return 0
+  flock -n "$g/out/coord/.wave.lock" true || { [ -z "$dry" ] || echo "a wave holds out/coord/.wave.lock: none starts"; return 0; }
   [ -n "$dry" ] || gate_first
   plan || return 1
   if [ -n "$dry" ]; then echo "would run: ${run[*]}"; return 0; fi
