@@ -253,8 +253,7 @@ pub fn charge_changed(io: &mut Io, id: u64, old: f32) {
             n.set(RESERVED5, half);
             n.set(RESERVED6, very);
         }
-        // Mathf.RoundToInt = Math.Round: ties to even
-        let full = ((bt.rust_watt_seconds / 60.0) as f64).round_ties_even() as i32 as f32 >= bt.max_capactiy_seconds / 60.0;
+        let full = rsf_unity::mathf::round_to_int(bt.rust_watt_seconds / 60.0) as f32 >= bt.max_capactiy_seconds / 60.0;
         let was = n.has(RESERVED9);
         let flip = if full && !was {
             true

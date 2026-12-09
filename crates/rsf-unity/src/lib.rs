@@ -11,3 +11,4 @@ pub mod mathf;
 pub mod perlin;
 pub mod rot;
 pub mod unity;
+pub mod wide;

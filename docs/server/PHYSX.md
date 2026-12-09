@@ -249,10 +249,15 @@ Details: docs/archive/physx/physx-stage14.md.
   38513's pin identically ("no population, spawn group or live root"), so the pairing differs at
   the end save. Pin drops at uids 38263/38265/38295/38356/38367 also flip between "uid taken" and
   "no population". Physx mode spawns or kills something that shifts uid allocation. Not traced.
-- combat4-climate-s38, physx mode: the modular cars send more EntityPosition updates than vanilla
-  (state≠ 364 against the ratchet's 217). Not traced. The body at x = 1e30 there is vanilla's too:
-  the player is moved to 1e30, dies, and corpse 43282 and backpack 43284 spawn there and die by
-  `OnInvalidPosition`; ours kills the backpack a step or two later (net_position), never networked.
+- A replay's boot starts physics on the fixed grid in physx mode only (item_physics `step_fixed`).
+  Default mode still runs 50 catch-up steps (3.1 s) at boot; switching it moves item EntityPosition
+  stamps in 156 entries and hurt-fire-s33's probes≠ 644→660 (fix-car-sim18 A/B). In physx mode the
+  catch-up let parked cars roll without CarPhysics' brakes (combat4's 11967 slid 2.6 m).
+- A live save's car with `Reserved7` (ModularCar.DetermineIfStationary) joins the scene asleep. It is
+  the save's only trace of `IsSleeping`; a car awake in vanilla at the mark settles a few mm here.
+- combat4-climate-s38, physx mode: the body at x = 1e30 is vanilla's too: the player is moved to
+  1e30, dies, and corpse 43282 and backpack 43284 spawn there and die by `OnInvalidPosition`; ours
+  kills the backpack a step or two later (net_position), never networked.
 - `BiomeVisuals` `EnvironmentVolumeOverrides` read the biome map (TODO(exact)); no switch the bake
   keeps has one.
 
