@@ -72,8 +72,9 @@ fn gather(world: &mut World) -> Vec<Instance> {
     out
 }
 
-/// port: WaterSystem.GetHeightArray + WaterLevelBurst.GetBuoyancyWaterInfoBatched, every point of
-/// every instance in one batch.
+/// port: WaterSystem.GetHeightArray
+/// port: WaterLevelBurst.GetBuoyancyWaterInfoBatched
+/// Both over every point of every instance in one batch.
 #[crate::probe::hit]
 fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<WaterInfo> {
     let heights = crate::world::terrain_meta_maps::height_map(world);
