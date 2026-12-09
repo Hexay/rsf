@@ -67,7 +67,7 @@ pub fn set_vibration_level(io: &mut Io, id: u64, value: i32) {
             return;
         }
         if num > vibration(io, id) as f32 {
-            set_vibration(io, id, num.round_ties_even() as i32);
+            set_vibration(io, id, rsf_unity::mathf::round_to_int(num));
             io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, true));
             mark_dirty(io, id);
         }

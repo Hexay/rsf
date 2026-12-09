@@ -161,7 +161,7 @@ pub fn tick_water_pressure(io: &mut Io, id: u64) {
         let pct = pressure_as_percentage(io, id);
         let x = t(io, id);
         x.flow_rate_per_minute = max_flow * pct;
-        let num = (x.flow_rate_per_minute as f64).ceil() as i32;
+        let num = rsf_unity::mathf::ceil_to_int(x.flow_rate_per_minute);
         let refresh = num != x.latest_flow_rate;
         x.latest_flow_rate = num;
         let on = x.pressure > 0.0;
