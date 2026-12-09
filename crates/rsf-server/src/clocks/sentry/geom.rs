@@ -74,33 +74,60 @@ pub fn rig(world: &World, e: Entity) -> Option<&'static Rig> {
     }
 }
 
-/// The gun's world pose once `UpdateAiming` has converged on `aim` (`Mathx.Lerp` at speed 35
-/// over a 0.03–0.05 s `ServerDo` step clamps to the goal): (pitch pivot, gun rotation).
-fn gun(world: &World, e: Entity, rig: &Rig, aim: Vec3) -> (Vec3, Quat) {
+/// The gun's world rotation (`gunAimTotalRotWS`; Merged rigs: the pitch's world rotation),
+/// converged on `aim` until `UpdateAiming` first runs (a replay starts mid-session).
+pub fn gun_or(gun: Option<Quat>, aim: Vec3) -> Quat {
+    gun.unwrap_or_else(|| unity::look_rotation(aim, Vec3::UP))
+}
+
+/// port: AutoTurret.UpdateAiming — the gun turns toward `aim` only while further than Unity's
+/// quaternion `==` tolerance (~0.16°), so it rests short of it (see docs/server/TURRETS.md).
+/// TODO(exact): Merged rigs lerp the pitch's local rotation; lerping its world rotation is the
+/// same rotation up to rounding (`gunAimInitialPitchOrTotalRot` is not read off the bundles).
+pub fn update_aiming(gun: &mut Option<Quat>, aim: Vec3, speed: f32, dt: f32) {
+    if aim == Vec3::ZERO {
+        return;
+    }
+    let want = unity::look_rotation(aim, Vec3::UP);
+    match *gun {
+        None => *gun = Some(want),
+        Some(g) if !unity::eq(g, want) => *gun = Some(unity::mathx_lerp(g, want, speed, dt)),
+        Some(_) => {}
+    }
+}
+
+/// `UpdateAiming`'s speed: 35 with a target, 15 idle (sentries are never controlled).
+pub fn aim_speed(has_target: bool) -> f32 {
+    if has_target { 35.0 } else { 15.0 }
+}
+
+/// The gun's world pose: (pitch pivot, pitch rotation). Separate rigs split the total into
+/// `gunAimYawRotLS` / `gunAimPitchOrTotalRotLS` by its euler angles, dropping roll.
+/// TODO(exact): `gunAimInitialYawRot` and the pitch's initial rotation taken as identity.
+fn gun(world: &World, e: Entity, rig: &Rig, total: Quat) -> (Vec3, Quat) {
     let root = position(world, e).unwrap_or_default();
     let rot = rotation_of(world, e);
-    let total = unity::look_rotation(aim, Vec3::UP);
     let pivot = root + unity::rotate(rot, rig.pivot);
     let Some(pitch) = rig.pitch else {
         return (pivot, total);
     };
-    let flat = v3(aim.x, 0.0, aim.z);
-    let yaw = if flat == Vec3::ZERO { rot } else { unity::look_rotation(flat, Vec3::UP) };
-    (pivot + unity::rotate(yaw, pitch), total)
+    let angles = unity::euler_angles(unity::mul(unity::inverse(rot), total));
+    let yaw = unity::mul(rot, unity::euler(v3(0.0, angles.y, 0.0)));
+    (pivot + unity::rotate(yaw, pitch), unity::mul(yaw, unity::euler(v3(angles.x, 0.0, 0.0))))
 }
 
 /// port: NPCAutoTurret.GetCenterMuzzle — (position, forward).
 #[crate::probe::hit]
-pub fn center_muzzle(world: &World, e: Entity, rig: &Rig, aim: Vec3) -> (Vec3, Vec3) {
-    let (pitch, q) = gun(world, e, rig, aim);
+pub fn center_muzzle(world: &World, e: Entity, rig: &Rig, total: Quat) -> (Vec3, Vec3) {
+    let (pitch, q) = gun(world, e, rig, total);
     (pitch + unity::rotate(q, rig.center), unity::rotate(q, unity::FORWARD))
 }
 
 /// `eyePos.position`.
-pub fn eye(world: &World, e: Entity, rig: &Rig, aim: Vec3) -> Vec3 {
+pub fn eye(world: &World, e: Entity, rig: &Rig, total: Quat) -> Vec3 {
     match rig.eye {
         Eye::Gun(off) => {
-            let (pitch, q) = gun(world, e, rig, aim);
+            let (pitch, q) = gun(world, e, rig, total);
             pitch + unity::rotate(q, off)
         }
         Eye::Root(off) => position(world, e).unwrap_or_default() + unity::rotate(rotation_of(world, e), off),

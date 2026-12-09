@@ -80,7 +80,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let mut dues = [0.0; 3];
     let actions = [action_server_think(), action_server_do(), action_send_aim_dir()];
     for (i, (method, (repeat, random))) in actions.into_iter().zip(TIMING).enumerate() {
-        // Gotcha: a restored turret's phase was drawn at vanilla's boot, before the save; unpinned.
+        // TODO(exact): heuristic phase; vanilla drew a restored turret's at its boot, before the save.
         let initial = if restored {
             crate::rand::unpinned_range(world, "AutoTurret.ServerInit", 0.0, 1.0)
         } else {
