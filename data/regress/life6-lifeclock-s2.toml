@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 42
+max_differ = 39
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1477
@@ -59,11 +59,12 @@ absent = [
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "ConsoleCommand missing destroy paintballgun.entity @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc moveitem missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy paintballgun.entity @ -: -",
@@ -80,7 +81,6 @@ causes = [
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra destroy generic_deploy @ -: -",
     "rpc moveitem extra destroy hammer.entity @ -: -",
-    "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",

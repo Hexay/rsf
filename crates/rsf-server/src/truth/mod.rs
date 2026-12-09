@@ -53,6 +53,7 @@ pub mod npc_fields;
 mod optional_tables;
 pub mod modular_car;
 pub mod parent_triggers;
+pub mod per_world;
 pub mod prefab_attributes;
 pub mod prefab_comps;
 pub mod prefabs;

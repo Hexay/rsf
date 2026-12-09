@@ -16,7 +16,7 @@ impl EcsCx<'_> {
 
     fn obj_spline(&self) -> crate::truth::trains::SplineData {
         let o = self.obj.as_ref().unwrap_or_else(|| unbound("WorldSplineData this"));
-        crate::vector::trains::spline_of(self.world, o).unwrap_or_else(|e| unbound(&format!("WorldSplineData this: {e}")))
+        crate::vector::trains::spline_of(&self.world, o).unwrap_or_else(|e| unbound(&format!("WorldSplineData this: {e}")))
     }
 }
 
@@ -35,7 +35,7 @@ impl T_WorldSplineData for EcsCx<'_> {
 fn should_add(cx: &mut EcsCx, entity: H) -> bool {
     match entity {
         H::Null => false,
-        H::Ent(e) => crate::entity::is_valid(cx.world, Some(e)),
+        H::Ent(e) => crate::entity::is_valid(&cx.world, Some(e)),
         h => unbound(&format!("ShouldAdd of {h:?}")),
     }
 }

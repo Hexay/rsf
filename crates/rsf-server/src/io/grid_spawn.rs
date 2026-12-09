@@ -1,6 +1,5 @@
 //! A fresh world's PowergridManager: `ServerMgr.CreateImportantEntity<PowergridManager>` and its
-//! ServerInit's powerline access points (truth powerlinespawns.json, for the world it was dumped
-//! on). A loaded save brings its own manager and access points.
+//! ServerInit's powerline access points (truth powerlinespawns.<size>.<seed>.json). A loaded save brings its own manager and access points.
 
 use bevy_ecs::prelude::*;
 
@@ -13,8 +12,8 @@ const ACCESS_POINT: &str = "assets/prefabs/io/electric/generators/powergrid_powe
 /// The world's `PowerlinePowergridAccessPointSpawn` poses (position, rotation quaternion), when
 /// the truth dump is of this world.
 fn spawns(world: &World) -> Vec<([f32; 3], [f32; 4])> {
-    let dir = world.resource::<crate::config::ServerConfig>().truth.join("powerlinespawns.json");
-    let Some(v) = std::fs::read_to_string(dir).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) else { return Vec::new() };
+    let Some(path) = crate::truth::per_world::require(world, "powerlinespawns") else { return Vec::new() };
+    let Some(v) = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) else { return Vec::new() };
     let info = world.resource::<crate::world::WorldInfo>();
     let int = |k: &str| v.get(k).and_then(|x| x.as_u64());
     if int("seed") != Some(u64::from(info.seed)) || int("size") != Some(u64::from(info.size)) {

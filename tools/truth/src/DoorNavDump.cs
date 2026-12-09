@@ -66,7 +66,9 @@ namespace Rsf.Truth
             tree["prefabs"] = prefabs;
             tree["doors"] = doors;
             tree["failed"] = failed;
-            o.Write("doornav.json", tree, prefabs.Count + doors.Count);
+            // `World` alone is this class's World(Door)
+            uint size = global::World.Size, seed = global::World.Seed;
+            o.Write($"doornav.{size}.{seed}.json", tree, prefabs.Count + doors.Count);
         }
 
         private static SortedDictionary<string, object> Prefab(string path, Door d, string source)

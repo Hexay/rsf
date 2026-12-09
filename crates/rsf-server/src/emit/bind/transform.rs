@@ -24,7 +24,7 @@ impl EcsCx<'_> {
 
     /// `rotation * dir`, the engine's direction getters (`transform.forward` …).
     fn direction(&self, h: H, dir: Vec3) -> Vec3 {
-        rotate_native(bounds::world_frame(self.world, self.tf(h)).1, dir)
+        rotate_native(bounds::world_frame(&self.world, self.tf(h)).1, dir)
     }
 }
 
@@ -36,11 +36,11 @@ impl T_UnityEngine_Component for EcsCx<'_> {
 
 impl T_UnityEngine_Transform for EcsCx<'_> {
     fn UnityEngine_Transform__get_position(&mut self, this: H) -> Vec3 {
-        bounds::world_frame(self.world, self.tf(this)).0
+        bounds::world_frame(&self.world, self.tf(this)).0
     }
 
     fn UnityEngine_Transform__get_rotation(&mut self, this: H) -> Quat {
-        bounds::world_frame(self.world, self.tf(this)).1
+        bounds::world_frame(&self.world, self.tf(this)).1
     }
 
     fn UnityEngine_Transform__get_localPosition(&mut self, this: H) -> Vec3 {
@@ -48,7 +48,7 @@ impl T_UnityEngine_Transform for EcsCx<'_> {
     }
 
     fn UnityEngine_Transform__get_localRotation(&mut self, this: H) -> Quat {
-        bounds::transform_rotation(self.world, self.tf(this))
+        bounds::transform_rotation(&self.world, self.tf(this))
     }
 
     fn UnityEngine_Transform__get_forward(&mut self, this: H) -> Vec3 {
@@ -81,7 +81,7 @@ impl T_UnityEngine_TransformHandle for EcsCx<'_> {
     }
 
     fn UnityEngine_TransformHandle__get_localRotation(&mut self, this: H) -> Quat {
-        bounds::transform_rotation(self.world, self.tf(this))
+        bounds::transform_rotation(&self.world, self.tf(this))
     }
 }
 
@@ -91,6 +91,6 @@ impl T_Extend_TransformEx_Unsafe for EcsCx<'_> {
     }
 
     fn Extend_TransformEx_Unsafe__GetLocalRotMT(&mut self, handle: &mut H) -> Quat {
-        bounds::transform_rotation(self.world, self.tf(*handle))
+        bounds::transform_rotation(&self.world, self.tf(*handle))
     }
 }

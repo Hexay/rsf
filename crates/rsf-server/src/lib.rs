@@ -39,7 +39,6 @@ pub mod deep_sea_terrain;
 pub mod deployable;
 pub mod determinism;
 pub mod director;
-#[cfg(feature = "emit")]
 pub mod emit;
 pub mod entity;
 pub mod events;
