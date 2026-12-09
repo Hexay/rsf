@@ -63,8 +63,9 @@ A green wave with changed entries then checks them against what its branches dec
   picks it, else those whose select says ALL (one pin where possible). Those entries rerun once `--fresh`
   (`declared-rerun.txt`); an entry whose rerun doesn't repeat its bytes is nondeterminism and names nobody.
 - The wave measures movers (user-approved 2026-12-09; no agent full A/Bs): a repeated undeclared move lands
-  (ceilings already held: a worse entry is a regress FAIL) and prints `WAVE MOVED <b>: <entries>` per suspect
-  (`<wave>/moved.txt`, `out/merge-wave/moved.log`; merge-batch echoes it). The pin explains or fixes it forward
+  (ceilings already held: a worse entry is a regress FAIL) and prints `WAVE MOVED <b>: <entries>` per picking branch,
+  and one `WAVE MOVED <entries> (unattributed: <select-ALL branches>)` for the rest (`tools/wave-declared.sh --moved`;
+  `<wave>/moved.txt`, `out/merge-wave/moved.log`; merge-batch echoes it once). The pin explains or fixes it forward
   within one wave. An undeclared move with no suspect (`-`) is a select miss: it lands, prints `WAVE WARN select-miss <entries>`
   (merge-batch echoes it after VERIFIED) and appends to `out/merge-wave/select-miss.log`, which
   `tools/select-audit.sh` lists. Read the run dirs with `statediff --ab`.

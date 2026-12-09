@@ -66,7 +66,8 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Order-sensitive change (component insert/remove, query shape, HashMap walk, sort ties): wide byte A/B +
   `tools/det-twice.sh`.
 - After your last `git merge origin/master`: `tools/prepush.sh` once, backgrounded. Push on PASS; re-run after
-  a new commit or `merge-tree` overlap; don't chase master.
+  a new commit or `merge-tree` overlap; don't chase master. It fails an unmarked `.clamp(` (tools/clampcheck.py,
+  before any lock) and float->int `as` (tools/floatcast.sh, in its build hold): use rsf_cast / `.mono_clamp(` or mark `as-ok:` / `clamp-ok: <why>`.
 - Trailers (prepush parses them):
   - `Vector-Skip: <T.M>: <why>`: new vanilla-called port without vectors.
   - `Pin-Add: <T.M>: <why>` + a pins.toml entry per pin section read; unseedable state only.

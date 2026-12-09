@@ -97,7 +97,7 @@ judge() {
       pause "no result line for $p in $log"; return
     fi
   done
-  grep -E '^WAVE (MOVED|WARN) ' "$log" | while read -r _ kind rest; do event "$kind $rest"; done
+  grep -E '^WAVE (MOVED|WARN) ' "$log" | awk '!seen[$0]++' | while read -r _ kind rest; do event "$kind $rest"; done
   if [ ${#un[@]} -ge 2 ]; then
     printf '%s\n' "${un[@]:0:$(((${#un[@]} + 1) / 2))}" >"$next"
     event "BISECT ${un[*]:0:$(((${#un[@]} + 1) / 2))} | ${un[*]:$(((${#un[@]} + 1) / 2))}"

@@ -128,11 +128,9 @@ undeclared() {
   local miss; miss=$(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] && $3 == "-" { print $2 }' <(printf '%s\n' "${moved[@]}") "$log/declared.txt" | paste -sd' ')
   [ -n "$miss" ] && { echo "WAVE WARN select-miss $miss"; echo "${log##*/} ${base:0:9}..$(git rev-parse --short=9 HEAD) $miss" >>out/merge-wave/select-miss.log; }
   # the wave measures movers: ceilings held (no regress FAIL), so they land and go back to their pin to explain
-  while read -r b es; do
-    echo "WAVE MOVED $b:$es" | tee -a "$log/moved.txt"
-    echo "${log##*/} $b$es" >>out/merge-wave/moved.log
-  done < <(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] { for (i = 3; i <= NF; i++) if ($i != "-") s[$i] = s[$i] " " $2 }
-                END { for (b in s) print b s[b] }' <(printf '%s\n' "${moved[@]}") "$log/declared.txt" | sort)
+  tools/wave-declared.sh --moved "$log/declared.txt" "${moved[@]}" >"$log/moved.txt"
+  cat "$log/moved.txt"
+  sed "s/^WAVE MOVED /${log##*/} /" "$log/moved.txt" >>out/merge-wave/moved.log
   return 0
 }
 
