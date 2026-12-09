@@ -9,8 +9,19 @@ that have no `frames`: out/clocks/needschain.txt (`no-needs`, `broken`) plus fix
 (out/clocks/gridderive-d58.txt, ranked by placement-only frame-grid sensitivity) and fix-metabpin's 11 (no ClockTap
 `inventory`). Main's 2026-12-09 switch (research/audit-2026-12-08.md): det-vanilla scenarios become the yardstick; the
 6-bot hunt-1 windows and the repros are HELD until fix-det reports on det vanilla on bigmap.
+**Ended 2026-12-09 (review cut to det scenarios): wall-clock recapture work stops with this push.** The held work below
+is a record only; pick it up only as det scenarios.
 
 ## What landed in this push (82 new entries, no old entry touched)
+
+- Where: 80 in data/regress-framed/ (on demand: `RSF_REGRESS_SET=data/regress-framed replay regress run|pin`,
+  REGRESS.md § Framed set; outside waves/A-Bs). 2 in data/regress: dropmove-eggs-s35-rc, clocks3-loot-s30-rc, the
+  only twins with fns no other entry hits (ComputerStation.StopControl, Networkable.SwitchSecondaryGroup,
+  SamSite.HasAmmo; out/recapture/newcov.txt). Main: the 82 cost +60% gate time (2866 s vs 4789 s for 263), and add
+  3 fns in total.
+- Twin cost: ~1.9x its old entry. Not calldiff probes (61 calldiff twins 36.0 s, 4 probes.auto -rc 34.1 s, t1 31.2 s):
+  the recorded ClockTap windows themselves.
+- The 65 -rc were re-pinned on a5ffd41e5 (fix-heal, birthday items): mean state≠ ~800 → 66 (repin.log).
 
 - 17 `<old>-t1`: fix-clocks' 12-04 captures out/botfarm/t1-<old>/s1 (frames + needs + terrain, no occl_seen),
   pinned as-is on fix-clocks' word. Only 3-bot windows: hunt-1's 4 (building-demolish-s1, social-relationships-s2,
@@ -26,8 +37,8 @@ that have no `frames`: out/clocks/needschain.txt (`no-needs`, `broken`) plus fix
   files (ProbeConfig.cs/ProbeTap.cs frame stamps, det A/B by fix-calldiff) and RSF_PROBE_MAX_MB=3000.
   Without calldiff probes: alloweditems-bait-s10, combat6-fire-s28, dropmove-eggs-s35 (rc2), items-woundsave-s32.
 - Birthday: every -rc capture is dated 2026-12-08/09, inside PlayerInventory.IsBirthday (Dec 7-16): vanilla gives
-  cakefiveyear + partyhat on each spawn, ours not until fix-hurt lands. The -rc notes say so; read their state≠ (~450-2500
-  vs the t1s' 25-150) after fix-hurt.
+  cakefiveyear + partyhat on each spawn; ours does since fix-heal (a5ffd41e5), which the re-pin used. Captures made
+  Dec 7-16 replay right only on a binary with fix-heal.
 
 ## Pacing checks (pace.py: ClockTap frames dts)
 
@@ -64,6 +75,9 @@ count): 1 flood + 2 / 1 state. Next: BOTS=6 batch2.sh combat-kill-s3 3 (held wit
 - batch2.sh (BOTS, PROBES env) under `locked.sh vanilla … locked.sh gate` with LOCK_ENTRIES=1: since fix-capturelane
   (c1efb9846) a one-vanilla `botfarm --run` takes the gate's small lane (captures went from ~1/h to ~10/h).
 - Pins: pin.sh from the private cwd out/recapture/pcwd (own out/regress), master's replay (replay-at HEAD); new names
-  copied into shared out/regress (cp to .tmp + mv).
+  copied into shared out/regress (cp to .tmp + mv). Re-pin: repin.sh from pcwd2 (data -> the worktree's data, so
+  the tomls land in place; `regress pin` refuses an existing toml, so it removes it first).
+- Gotcha: pcwd's data/ was a copy taken at 5cf938740, so the first pins replayed on stale data; pcwd2 links the
+  worktree's data instead.
 - Logs: out/recapture/{q1,q1a,q5,pair,pair2}.log (one line per capture with frames/needs/occl_seen/kicks),
   pins-{t1,rc,q5}.log (pin lines), log/ (per-run botfarm logs).
