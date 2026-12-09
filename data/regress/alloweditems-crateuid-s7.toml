@@ -28,7 +28,7 @@ max_differ = 39
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 160
+max_state_diffs = 157
 absent = [
     "ConsoleCommand missing effect waterthrow3p @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",

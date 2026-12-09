@@ -43,8 +43,9 @@ pub fn add_backpack_contents_to_list<'a>(inv: &'a PlayerInventory, items: &mut V
     }
 }
 
-/// `PlayerInventory`'s statics behind `IsBirthday` (`forceBirthday`, `nextCheckTime`, `wasBirthday`).
-#[derive(Resource, Debug, Clone, Copy, Default)]
+/// `PlayerInventory`'s statics behind `IsBirthday` (`forceBirthday`, `nextCheckTime`,
+/// `wasBirthday`), kept on `Persist`.
+#[derive(Debug, Clone, Copy, Default)]
 pub struct BirthdayCheck {
     pub force_birthday: bool,
     pub next_check_time: f32,
@@ -52,11 +53,12 @@ pub struct BirthdayCheck {
 }
 
 /// port: PlayerInventory.IsBirthday — 7–16 December, re-read once a minute.
-/// `today` is `DateTime.Now`'s (month, day).
+/// `today` is `DateTime.Now`'s (month, day) ([`vanilla_today`]; `None`: not a birthday).
 #[crate::probe::hit]
-pub fn is_birthday(world: &mut World, today: (u32, u32)) -> bool {
+pub fn is_birthday(world: &mut World, today: Option<(u32, u32)>) -> bool {
     let time = crate::determinism::start::time(world);
-    let mut c = world.get_resource_or_insert_with(BirthdayCheck::default);
+    let Some(mut p) = world.get_resource_mut::<crate::persist::Persist>() else { return false };
+    let c = &mut p.birthday;
     if c.force_birthday {
         return true;
     }
@@ -64,9 +66,29 @@ pub fn is_birthday(world: &mut World, today: (u32, u32)) -> bool {
         return c.was_birthday;
     }
     c.next_check_time = time + 60.0;
-    let (month, day) = today;
+    let (month, day) = today.unwrap_or_default();
     c.was_birthday = month == 12 && (7..=16).contains(&day);
     c.was_birthday
+}
+
+/// Vanilla's `DateTime.Now` (month, day): in a replay the capture's recorded wall clock (`wall`
+/// pins through `persist::epoch_now`), never the replaying machine's; `None` when the capture
+/// recorded none (pre-`frames` captures, all from November) or off a live server
+/// (`Persist::host_date`; tests).
+/// Gotcha: `DateTime.Now` is local time; the capture hosts (and the devbox) run UTC.
+pub fn vanilla_today(world: &World) -> Option<(u32, u32)> {
+    let known = match world.get_resource::<crate::gather::pins::SpawnPins>() {
+        Some(p) => !p.clocks.wall.is_empty(),
+        None => world.get_resource::<crate::persist::Persist>().is_some_and(|p| p.host_date),
+    };
+    known.then(|| month_day(crate::persist::epoch_now(world)))
+}
+
+/// (month, day) of a Unix time, UTC.
+pub fn month_day(unix: u32) -> (u32, u32) {
+    let epoch_day = crate::plugins::effects::days_from_civil(1970, 1, 1);
+    let (_, m, d) = crate::metabolism::tod::Cycle { day: epoch_day + i64::from(unix / 86_400), hour: 0.0 }.date();
+    (m as u32, d as u32)
 }
 
 /// `XMas.enabled` (default false).

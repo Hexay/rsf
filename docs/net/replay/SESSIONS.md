@@ -93,7 +93,16 @@ unchanged (the gate's).
   with the target's vanilla id). `start` = the session's unix start: an action happened at
   `start + report.window[0] + vanilla_t` on the tap clock. A cause (`causes.rs`) groups differing actions by `<action>
   missing|extra <first key's message kind>`, the target's prefab (`player` for players) and our
-  first `rsf_server::validate` line in the window, digits masked; most frequent first.
+  first `rsf_server::validate` line in the window that is not a hurt line (`player hurt`, `metabolism
+  hurt`: in almost every window), digits masked; most frequent first.
+- **upstream**: an action with no such line gets one (`upstream.rs`; per action and per cause, not in
+  regress cause keys), first that applies: its own RPC or console command has no handler in ours
+  (the server's "has no M1 handler" / "not handled" line); the life's first divergence, when it has a
+  reason and comes no later (`after the first divergence: <reason>`); else the first differing
+  key's message followed to the other side — its entity never networked there, the same message
+  sent earlier/later (bucketed), or never sent. RPCs and console commands carry their send sites
+  `[vanilla: Type::Method,…; ours: file,…]` from `data/replay-send-sites.tsv` (`tools/send-sites.sh`
+  regenerates it from the reports' causes; `-`: no string literal of the name there).
 
 A preconnected player missing from the window's save (e.g. the default save) rejoins as a new
 player and differs on its missing inventory.

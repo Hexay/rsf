@@ -14,6 +14,7 @@ internal static class Program
         rsre census <build> <census.json> [--systems <toml>] [--repo <path>] [--out <dir>]
         rsre queue <build> [<system|Type.Method>] [--ready] [--top <n>] [--census <json>] [--systems <toml>] [--repo <path>]
         rsre emit <build> [<Type.Method>…] [--crate <name>] [--to <dir>] [--bind <dir> --bind-type <ty>] [--ilast] [--repo <path>]
+        rsre steptrace <build> <Type::Method key> [--depth <n>] [--to <dir>]
         """;
 
     public static int Main(string[] args)
@@ -40,6 +41,7 @@ internal static class Program
                 "census" => Packet.CensusCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
                 "queue" => Packet.QueueCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
                 "emit" => Emit.EmitCommand.Run(Load(outRoot, opts.Positional(0)), repo, opts),
+                "steptrace" => StepTrace.StepTraceCommand.Run(Load(outRoot, opts.Positional(0)), outRoot, opts),
                 _ => Fail(Usage),
             };
         }
@@ -85,7 +87,7 @@ internal sealed class Options
     }
 
     private static bool IsValued(string name) =>
-        name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo" or "--systems" or "--census" or "--top" or "--report" or "--crate" or "--to" or "--bind" or "--bind-type";
+        name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo" or "--systems" or "--census" or "--top" or "--report" or "--crate" or "--to" or "--bind" or "--bind-type" or "--depth";
 
     public string Positional(int i) => PositionalOrNull(i) ?? throw new ArgumentException("missing argument " + (i + 1));
     public string? PositionalOrNull(int i) => i < _positional.Count ? _positional[i] : null;

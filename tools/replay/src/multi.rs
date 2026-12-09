@@ -303,7 +303,12 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     let kicked = reports.iter().filter(|r| r.kicked.is_some()).count();
     _ = writeln!(text, "\n== totals: {} connections, {actions} actions, {differ} differ, {unmapped} unmapped, {kicked} kicked", reports.len());
     for c in grouped.iter().take(20) {
-        _ = writeln!(text, "  {}× {} on {} — {}", c.count, c.key.kind, c.key.target, c.key.reason);
+        let why = match (c.key.reason.as_str(), c.upstream.first()) {
+            (r, None) => r.to_owned(),
+            ("-", Some((u, n))) => format!("upstream: {u} ({n})"),
+            (r, Some((u, n))) => format!("{r}; upstream: {u} ({n})"),
+        };
+        _ = writeln!(text, "  {}× {} on {} — {why}", c.count, c.key.kind, c.key.target);
     }
     let mut json = json!({
         "mode": "multi",

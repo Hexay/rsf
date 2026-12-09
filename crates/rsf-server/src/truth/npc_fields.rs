@@ -72,6 +72,8 @@ pub struct ScientistFields {
     /// `radioChatterType == Idle`: SetChatterType(Idle) then never queues chatter.
     pub chatter_idle: bool,
     pub chatter_effects: Vec<String>,
+    /// `deathStatName`.
+    pub death_stat_name: String,
 }
 
 pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
@@ -84,6 +86,7 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
             idle_chatter: (c("x", 10.0), c("y", 15.0)),
             chatter_idle: v.get("radioChatterType").and_then(Value::as_str) == Some("Idle"),
             chatter_effects: effects.into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect(),
+            death_stat_name: v.get("deathStatName").and_then(Value::as_str).unwrap_or_default().to_owned(),
         }),
         boat_scientist: is("BoatAI").then(|| v.get("_scientistPrefab")?.as_str().filter(|s| !s.is_empty()).map(str::to_owned)).flatten(),
         boat_ai: is("BoatAI").then(|| BoatAiFields {
