@@ -42,6 +42,8 @@ pub struct Brain {
     gun_ls: Quat,
     /// `gunAimYawRotLS` (Separate rigs only).
     gun_yaw_ls: Quat,
+    /// A sentry's gun (`clocks::sentry::geom::gun_or`).
+    pub(crate) gun_ws: Option<Quat>,
     pub target: Option<Entity>,
     next_vis: f64,
     last_seen: f64,
@@ -85,6 +87,7 @@ impl Brain {
             last_server_tick: 0.0,
             gun_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
             gun_yaw_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
+            gun_ws: None,
             target: None,
             next_vis: 0.0,
             last_seen: 0.0,
