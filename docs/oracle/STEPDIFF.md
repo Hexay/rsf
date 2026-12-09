@@ -67,10 +67,7 @@ ours' last traced step: the line ours died on, or the one after it.
 
 ## Proof
 
-- **FlameTurret.MovementUpdate, f32::clamp** (fix-flameclamp, pre-fix code; the data/vectors
-  vector with `arc` set to -45, kept in out/): `ours panicked at vanilla step 5 of 5
-  (Vector3.y)`, at FlameTurret.MovementUpdate's C# line 11 (Mathf.Clamp, = -45), with the 3 steps
-  before it equal and ours' last at flame.rs:139, the line above its `f32::clamp`.
+- **FlameTurret.MovementUpdate, f32::clamp**: § Worked example.
 - **BasePlayer.UpdateEstimatedVelocity** (passive-gather `r2#371247`, a moving player): no
   difference, 4 steps each; estimatedSpeed2D vanilla only (ours computes it on read).
 - **PlayerMetabolism.RunMetabolism, the heal f32-in-f64** (fix-heal): not reproduced. No vector
@@ -78,3 +75,18 @@ ours' last traced step: the line ours died on, or the one after it.
   (GetMaxCalories, its MetabolismAttributes unset). Needs a captured RunMetabolism vector.
 
 ## Worked example
+
+fix-flameclamp's bug, from its pre-fix code: vfuzz found that a plugin-set negative `arc` crashes
+ours' FlameTurret sweep. Input: `data/vectors/FlameTurret.MovementUpdate.jsonl`'s first vector
+with the turret's `arc` set to `0xc2340000` (-45), saved under out/. rsf-deploy's ports carry no
+`#[hit]`, so `#[rsf_port::trace_locals]` went on `movement_update` for the run.
+
+```sh
+task stepdiff -- FlameTurret.MovementUpdate --input out/<you>/FlameTurret.MovementUpdate.jsonl
+```
+
+The report: `ours panicked at vanilla step 5 of 5 (Vector3.y)`. That is vanilla's store at
+FlameTurret.MovementUpdate's C# line 11 (Mathf.Clamp to ±arc, = -45; Mathf.Clamp only compares, so
+min > max is no error). The three steps before it are equal on both sides (lastMovementUpdate, aimDir,
+turnDir), and ours' last is flame.rs:139: the next line, `f32::clamp`, panics on min > max. Fix:
+`rsf_unity::mathf::clamp`, then `tools/mono-oracle vfuzz` as its Oracle-Proof.
