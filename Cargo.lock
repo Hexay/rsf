@@ -5170,6 +5170,8 @@ name = "rsf-unity"
 version = "0.1.0"
 dependencies = [
  "rsf-physics",
+ "rsf-port",
+ "rsf-vectors",
  "serde",
  "serde_json",
 ]
