@@ -78,7 +78,7 @@ pub fn g(io: &mut Io, id: u64) -> &mut GearBox {
 /// port: ItemRestrictedWheelSwitch.ConsumptionAmount
 pub fn consumption(gear: &GearBox, flags: i32) -> i32 {
     crate::trace::mark("ItemRestrictedWheelSwitch.ConsumptionAmount");
-    if flags & BEING_ROTATED == 0 { 0 } else { gear.power_output.ceil() as i32 }
+    if flags & BEING_ROTATED == 0 { 0 } else { rsf_unity::mathf::ceil_to_int(gear.power_output) }
 }
 
 /// port: ItemRestrictedWheelSwitch.BeginRotate — powered and not already turning.

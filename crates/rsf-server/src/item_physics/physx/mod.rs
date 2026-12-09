@@ -78,17 +78,32 @@ fn init(world: &mut World) -> Result<(), String> {
     Ok(())
 }
 
+/// Vanilla's scene exists from boot: the first fixed step (or car FixedUpdate) makes ours, whatever the save
+/// holds. False when PhysX failed and is now off.
+fn ensure_scene(world: &mut World) -> bool {
+    if world.get_non_send::<Scene>().is_some() {
+        return true;
+    }
+    let Err(e) = init(world) else { return true };
+    tracing::error!("physx: {e}; PhysX off, later drops use the sphere");
+    if let Some(mut c) = world.get_resource_mut::<ServerConfig>() {
+        c.physx = false;
+    }
+    false
+}
+
+/// Before a fixed step's VehicleFixedUpdates: cars join the scene first, as a Unity car's Rigidbody exists when
+/// its scripts run (its first step brakes, not rolls free).
+pub fn cars_before_fixed_update(world: &mut World) {
+    if enabled(world) && !cars::wanted(world).is_empty() && ensure_scene(world) {
+        cars::sync(world);
+    }
+}
+
 /// One fixed step ending at physics time `now`: new bodies in, gone ones out, the statics
 /// around them loaded, the scene stepped, poses written back.
 pub fn simulate(world: &mut World, now: f32) {
-    // vanilla's scene exists from boot: the first fixed step makes ours, whatever the save holds
-    if world.get_non_send::<Scene>().is_none()
-        && let Err(e) = init(world)
-    {
-        tracing::error!("physx: {e}; PhysX off, later drops use the sphere");
-        if let Some(mut c) = world.get_resource_mut::<ServerConfig>() {
-            c.physx = false;
-        }
+    if !ensure_scene(world) {
         return;
     }
     buoyancy::pinned_wakes(world);
