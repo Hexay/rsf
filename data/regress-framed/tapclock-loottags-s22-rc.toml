@@ -1,4 +1,4 @@
-note = "loot draws tagged by container: unnetworked 30438 keeps its SpawnLoot draws; re-capture (ClockTap frames/needs) of tapclock-loottags-s22; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "loot draws tagged by container: unnetworked 30438 keeps its SpawnLoot draws; re-capture (ClockTap frames/needs) of tapclock-loottags-s22; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-tapclock-loottags-s22/s1"
 
 [replay]
@@ -25,48 +25,59 @@ console = false
 "window.sav" = "23743c6694d968e29485ecfdc621a12159e581f9e05a6e4569b8da5a5d561484"
 
 [expect]
-max_differ = 62
+max_differ = 52
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 356
-max_state_diffs = 506
-absent = ["rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed"]
-causes = [
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+max_state_diffs = 82
+absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Jack O Lantern Happy"))',
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc onprojectileattack missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsmount missing destroy @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc startreload missing destroy @ pistol_revolver.entity: -",
+    "rpc swaphotbar missing destroy cake.entity @ -: -",
+]
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_horseupdate @ -: -",
+    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_horseupdate @ -: DoPlace rejected: no target entity",
+    "ConsoleCommand missing rpc client_horseupdate @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc client_stopleading @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc client_horseupdate @ piano.deployed: player hurt: # type # health #.# [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: RPC_WantsMount: not mounted in the recording [user #]",
-    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Jack O Lantern Happy"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing rpc client_horseupdate @ building_planner.entity: DoPlace rejected: no target entity",
     'rpc doplace missing rpc client_horseupdate @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     'rpc doplace missing rpc client_horseupdate @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doplace missing rpc client_horseupdate @ building_planner.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc moveitem missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc onprojectileattack missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload extra rpc forceresetrotation @ pistol_revolver.entity: -",
     "rpc requestrespawninformation extra rpc updateditemcontainer @ -: -",
     "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ hotairballoon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -75,14 +86,11 @@ causes = [
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsdismount missing rpc client_horseupdate @ piano.deployed: -",
     "rpc rpc_wantsdismount missing rpc client_horseupdate @ piano.deployed: player hurt: # type # health #.# [player #]",
-    "rpc rpc_wantsmount missing destroy @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy building_planner.entity @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_horseupdate @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_lead missing rpc client_horseupdate @ ridablehorse: -",
     "rpc server_onclientdemorecordingstatechanged missing destroy wolf2 @ -: -",
     "rpc server_stopnote missing rpc client_horseupdate @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc startreload missing destroy @ pistol_revolver.entity: -",
     "rpc startreload missing effect handcuffs-break @ pistol_revolver.entity: -",
-    "rpc swaphotbar missing destroy cake.entity @ -: -",
 ]

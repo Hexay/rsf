@@ -1,4 +1,4 @@
-note = "hunt-10 s11: riders put off a descended vine the next frame (VineMountable.ProcessMovement), no terrain kill; re-capture (ClockTap frames/needs) of vines-descend-s11; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "hunt-10 s11: riders put off a descended vine the next frame (VineMountable.ProcessMovement), no terrain kill; re-capture (ClockTap frames/needs) of vines-descend-s11; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-vines-descend-s11/s1"
 area = "vines"
 
@@ -26,19 +26,27 @@ console = false
 "window.sav" = "7fb8d56fcda18c482e491484b7b18d7617f92c9ac95e9c0f1f156bf321206e10"
 
 [expect]
-max_differ = 45
+max_differ = 41
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 495
+max_state_diffs = 63
 absent = [
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rhib/rhib.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc dodemolish missing rpc rpcsyncjoints @ boombox.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc rpcsyncjoints @ tincan.alarm.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing rpc rpcsyncjoints @ tincan.alarm.deployed: DoDemolish rejected: CanDemolish",
+    "rpc milkcow missing destroy @ cow: player hurt: # type # health # [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy hatchet.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc onfeedbackreport missing destroy @ -: -",
+    "rpc requestanimalstats missing destroy @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot missing rpc rpcsyncjoints @ boombox.deployed: -",
     "rpc rpc_pickupstart missing rpc rpcsyncjoints @ boombox.deployed: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
@@ -54,8 +62,6 @@ causes = [
     "ConsoleCommand extra destroy rabbit @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy cupboard.tool.deployed @ -: -",
     "ConsoleCommand missing destroy rabbit @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy rabbit @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -65,18 +71,15 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: CanInteract",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "rpc addauthorize missing update @ cupboard.tool.deployed: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsPush: refused",
-    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rhib/rhib.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing rpc updateitem @ -: -",
-    "rpc milkcow missing destroy @ cow: player hurt: # type # health # [player #]",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem missing destroy hatchet.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc milkcow missing rpc updateditemcontainer @ cow: player hurt: # type # health # [player #]",
     "rpc onfeedbackreport missing rpc updateditemcontainer @ -: -",
     "rpc playerrequestedtutorialstart missing rpc updateditemcontainer @ -: -",
-    "rpc requestanimalstats missing destroy @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestanimalstats missing rpc updateditemcontainer @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_openloot missing console gametip.showtoast_translated @ cupboard.tool.deployed: -",
     "rpc rpc_receivedartthrow extra destroy rabbit @ dartboard.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

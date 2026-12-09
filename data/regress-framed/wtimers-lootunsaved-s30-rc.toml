@@ -1,4 +1,4 @@
-note = "hunt-10 s30: unsaved SpawnGroup containers refresh at vanilla loot ticks, compost cookTime, arctic Refrigerated: trash-pile loot 62 -> 2; re-capture (ClockTap frames/needs) of wtimers-lootunsaved-s30; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "hunt-10 s30: unsaved SpawnGroup containers refresh at vanilla loot ticks, compost cookTime, arctic Refrigerated: trash-pile loot 62 -> 2; re-capture (ClockTap frames/needs) of wtimers-lootunsaved-s30; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-netids-containers-s30/s1"
 
 [replay]
@@ -25,13 +25,19 @@ console = false
 "window.sav" = "b3ca34dcbbad15cf54233c648ad9bbe69ce4e781c64576ae268104a1cf377430"
 
 [expect]
-max_differ = 64
+max_differ = 56
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 571
+max_state_diffs = 112
 absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -43,12 +49,20 @@ absent = [
     "rpc doimmediatedemolish missing destroy @ torchholder.deployed: -",
     "rpc imagerequested missing rpc rpcsyncjoints @ photo.entity: -",
     "rpc itemcmd missing rpc rpcsyncjoints @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc onprojectileupdate missing rpc rpcsyncjoints @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy reinforcedwoodshield.entity @ cassetterecorder.deployed: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_wantsmount missing destroy cake.entity @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_clearpointsofinterest missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "rpc serversetfireworkdesign missing rpc rpcsyncjoints @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "rpc sv_requestfile missing destroy cake.entity @ modular_car_radio: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc rpcsyncjoints @ item.painted.storage: -",
     "rpc sv_requestfile missing rpc rpcsyncjoints @ photo.entity: -",
+    "rpc swaphotbar missing destroy cake.entity @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc togglefiremode missing rpc rpcsyncjoints @ paintballgun.entity: -",
+    "rpc togglepilotlight missing destroy @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -57,18 +71,14 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_jungle_forest_saplings/hura_crepitans_sapling_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ lr300.entity: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: -",
     "rpc doimmediatedemolish missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
@@ -77,10 +87,8 @@ causes = [
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem extra spawn door.double.hinged.bardoors @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc moveitem missing effect fleshbloodimpact @ -: -",
-    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc playerattack extra destroy wolf2 @ player: player hurt: # type # health #.# [player #]",
     "rpc reload extra rpc updateditemcontainer @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "rpc rpc_diedwithkeypadopen missing update @ electrical.modularcarlift.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
@@ -88,8 +96,8 @@ causes = [
     "rpc rpc_pickupstart extra rpc updateditemcontainer @ chickencoop.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_wantsmount extra rpc updateditemcontainer @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing destroy cake.entity @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_clearpointsofinterest missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_clearpointsofinterest missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_lead missing rpc updateditemcontainer @ ridablehorse: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
@@ -97,7 +105,6 @@ causes = [
     "rpc setfogoff extra rpc updateditemcontainer @ fogmachine: -",
     "rpc submiteggforhatching missing rpc updateditemcontainer @ chickencoop.deployed: ChickenCoop.SubmitEggForHatching: no egg in slot #",
     "rpc sv_requestfile extra destroy wolf2 @ gearbox: player hurt: # type # health #.# [player #]",
-    "rpc sv_requestfile missing destroy cake.entity @ modular_car_radio: player hurt: #.# type # health #.# [player #]",
-    "rpc swaphotbar missing destroy cake.entity @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-    "rpc togglepilotlight missing destroy @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ modular_car_radio: player hurt: #.# type # health #.# [player #]",
+    "rpc togglepilotlight missing rpc updateditemcontainer @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
 ]

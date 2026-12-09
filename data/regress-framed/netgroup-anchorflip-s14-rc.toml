@@ -1,4 +1,4 @@
-note = "mortar rider: anchor snap must not flip-flop by an ulp (gun colliders move in place); rider group-update timing = vanilla's; re-capture (ClockTap frames/needs) of netgroup-anchorflip-s14; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "mortar rider: anchor snap must not flip-flop by an ulp (gun colliders move in place); rider group-update timing = vanilla's; re-capture (ClockTap frames/needs) of netgroup-anchorflip-s14; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-netgroup-anchorflip-s14/s1"
 area = "netgroup"
 
@@ -26,35 +26,40 @@ console = false
 "window.sav" = "e605c8fc43162df129aa8dc0519d5a8cd9ca0347012e915d4ea29ff783a1c12b"
 
 [expect]
-max_differ = 27
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1643
-max_state_diffs = 470
-absent = ["ConsoleCommand missing destroy @ -: -"]
-causes = [
-    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn bush_spicebush_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+max_state_diffs = 44
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'ConsoleCommand missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
-    'rpc doplace extra spawn foundation @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc doplace missing destroy @ building_planner.entity: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc moveitem extra destroy building_planner.entity @ -: -",
-    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Blocked by Paddling Pool"))',
     "rpc moveitem missing destroy @ -: SERVER_CancelReload: attribute guard",
     "rpc moveitem missing destroy hatchet.entity @ -: -",
     'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc onprojectilericochet missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc server_reloadstart missing destroy @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn bush_spicebush_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace extra spawn foundation @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    'rpc moveitem missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc rpc_switch extra rpc updateditemcontainer @ simpleswitch_lightswitch: -",
     "rpc server_reloadstart extra update @ ballistagun.static.entity: -",
-    "rpc server_reloadstart missing destroy @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
 ]

@@ -1,4 +1,4 @@
-note = "hunt-7 s39 (siege): pinned loot barrels/crates and NPCs whose items' held entities vanilla never saves (Item.SetParent ForbidHeldEntitySaving); end-save <extra> 119 -> 8; re-capture (ClockTap frames/needs) of held-loot-s39; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "hunt-7 s39 (siege): pinned loot barrels/crates and NPCs whose items' held entities vanilla never saves (Item.SetParent ForbidHeldEntitySaving); end-save <extra> 119 -> 8; re-capture (ClockTap frames/needs) of held-loot-s39; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-held-loot-s39/s1"
 
 [replay]
@@ -25,34 +25,38 @@ console = false
 "window.sav" = "1e0f3c49b923f14fc3b7bc96462d5a3367c4ead37fc6be4acdf538a075ebca2f"
 
 [expect]
-max_differ = 30
+max_differ = 16
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 5051
-max_state_diffs = 471
-absent = []
-causes = [
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+max_state_diffs = 47
+absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing destroy cake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'rpc doplace extra destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
-    "rpc doplace missing effect attack @ building_planner.entity: player hurt: # type # health #.# [player #]",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem missing destroy hatchet.entity @ -: -",
-    "rpc moveitem missing effect attack @ -: player hurt: # type # health #.# [player #]",
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health # [player #]",
-    "rpc server_requesttrees missing destroy building_planner.entity @ tree_manager: -",
     "rpc server_switchammoto missing destroy @ mortar.entity: -",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    "rpc doplace missing effect attack @ building_planner.entity: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing effect attack @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc server_requesttrees missing destroy building_planner.entity @ tree_manager: -",
 ]

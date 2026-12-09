@@ -1,4 +1,4 @@
-note = "loaded sleeper previousLife kept on rejoin; re-capture (ClockTap frames/needs) of inv3-lifestory-s14; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "loaded sleeper previousLife kept on rejoin; re-capture (ClockTap frames/needs) of inv3-lifestory-s14; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-inv3-lifestory-s14/s1"
 
 [replay]
@@ -25,15 +25,12 @@ console = false
 "window.sav" = "3174663d0cc029757605ab3bd4b1196a8fa79f63c0d3e1df5f03b2e7f6589b7c"
 
 [expect]
-max_differ = 19
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1391
-max_state_diffs = 458
-absent = []
-causes = [
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+max_state_diffs = 29
+absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -41,13 +38,17 @@ causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy @ -: -",
-    "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc moveitem missing destroy hatchet.entity @ -: -",
     'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc server_reloadstart missing destroy @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc server_reloadstart missing destroy @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
 ]

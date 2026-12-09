@@ -1,4 +1,4 @@
-note = "hunt-4 s30: live-save foundations keep their open demolish/rotate windows (29 flag diffs); re-capture (ClockTap frames/needs) of social2-demolish-s30; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "hunt-4 s30: live-save foundations keep their open demolish/rotate windows (29 flag diffs); re-capture (ClockTap frames/needs) of social2-demolish-s30; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-social2-demolish-s30/s1"
 
 [replay]
@@ -25,14 +25,28 @@ console = false
 "window.sav" = "a9824e1a9874be29b4c94879549e037b0e6c0d5bf9faa05b63dcb37fe4e24d1f"
 
 [expect]
-max_differ = 35
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1637
-max_state_diffs = 494
+max_state_diffs = 47
 absent = [
     "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy detonator.entity @ -: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc broadcastsignalfromclient missing destroy @ lr300.entity: -",
+    'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc rpc_pickup missing destroy @ collectableegg: -",
+    "rpc rpc_wantsmount missing destroy cake.entity @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_getleaderboard missing destroy @ clan_manager: -",
+    "rpc server_setenginestatus missing destroy @ jackhammer.entity: -",
+    "rpc server_setspinbutton missing destroy @ minigun.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -40,31 +54,20 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing console chat.add @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy detonator.entity @ -: -",
-    "ConsoleCommand missing destroy hatchet.entity @ -: -",
-    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (paintballgun.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: DoDemolish rejected: CanDemolish",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ lr300.entity: -",
     "rpc doimmediatedemolish extra effect generic1 @ torchholder.deployed: AntiHack ProjectileHack: Missing ID (#)",
-    'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc moveitem missing destroy building_planner.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc reload extra rpc updateditemcontainer @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "rpc rpc_diedwithkeypadopen missing update @ electrical.modularcarlift.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc rpc_pickup missing destroy @ collectableegg: -",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
-    "rpc rpc_wantsmount missing destroy cake.entity @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_getleaderboard missing destroy @ clan_manager: -",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
-    "rpc server_setenginestatus missing destroy @ jackhammer.entity: -",
-    "rpc server_setspinbutton missing destroy @ minigun.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
 ]

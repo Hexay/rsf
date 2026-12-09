@@ -1,4 +1,4 @@
-note = "standalone engine/taxi modules spawned in-window: health, socketIndex, simpleUID, mountPoints; re-capture (ClockTap frames/needs) of shapes-modules-s17; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "standalone engine/taxi modules spawned in-window: health, socketIndex, simpleUID, mountPoints; re-capture (ClockTap frames/needs) of shapes-modules-s17; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-shapes-modules-s17/s1"
 
 [replay]
@@ -25,35 +25,42 @@ console = false
 "window.sav" = "685be80914fbeee59fe54e620da8124e91f30568dcbdb56b931a5c7cf9f7106e"
 
 [expect]
-max_differ = 31
+max_differ = 28
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 528
-absent = ["ConsoleCommand missing destroy @ -: -"]
+max_state_diffs = 59
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_pickupstart missing destroy cake.entity @ player: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing destroy cake.entity @ vineswingmountable: player hurt: # type # health # [player #]",
+    "rpc sv_requestfile missing destroy @ hotairballoon: player hurt: # type # health # [player #]",
+]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc dodemolish missing update @ electrical.modularcarlift.deployed: DoDemolish rejected: CanDemolish",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
-    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc reload extra rpc client_domugshot @ pistol_revolver.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_eatfruit extra rpc updateditemcontainer @ corn.entity: -",
-    "rpc rpc_pickupstart missing destroy cake.entity @ player: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ player: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_takecloneall missing rpc updateditemcontainer @ corn.entity: -",
-    "rpc rpc_wantsmount missing destroy cake.entity @ vineswingmountable: player hurt: # type # health # [player #]",
     "rpc rpc_wantsmount missing rpc rpc_triggeralarm @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: player hurt: # type # health # [player #]",
     "rpc server_deleterole extra rpc client_domugshot @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra rpc updateditemcontainer @ hazmat_youtooz.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc sv_requestfile missing destroy @ hotairballoon: player hurt: # type # health # [player #]",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ hotairballoon: player hurt: # type # health # [player #]",
 ]

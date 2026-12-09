@@ -1,4 +1,4 @@
-note = "Food.Consume eats the held pie (hunt-10 s5); re-capture (ClockTap frames/needs) of itemact-consume-s5; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "Food.Consume eats the held pie (hunt-10 s5); re-capture (ClockTap frames/needs) of itemact-consume-s5; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-itemact-consume-s5/s1"
 
 [replay]
@@ -25,12 +25,22 @@ console = false
 "window.sav" = "489fc9a54f5ade8ccf9dd52b444211feaae6ca22d3eb42344ec1478cca17fa8d"
 
 [expect]
-max_differ = 42
+max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 447
+max_state_diffs = 36
 absent = [
+    "ConsoleCommand missing destroy @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc serverfractionalreloadinsert missing destroy @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc sv_togglereverse missing destroy @ smallengine.deployed: -",
     "rpc useother missing destroy @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]
@@ -38,12 +48,7 @@ causes = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "ConsoleCommand missing destroy hatchet.entity @ -: -",
+    "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect bounce @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc endhosting @ -: -",
@@ -54,19 +59,16 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc doimmediatedemolish extra rpc updateditemcontainer @ wall.frame.shopfront.metal: -",
     "rpc doimmediatedemolish missing rpc updateditemcontainer @ refinery_small_deployed: -",
     "rpc doplace missing rpc rpc_triggeralarm @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     'rpc moveitem missing effect bounce @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_diedwithkeypadopen missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
-    "rpc serverfractionalreloadinsert missing destroy @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc sv_requestfile extra rpc client_setjustattacked @ anchor.deployed: -",
     "rpc sv_togglereverse missing rpc updateditemcontainer @ smallengine.deployed: -",
     "rpc useother missing rpc updateditemcontainer @ syringe_medical.entity: RPC #: IsActiveItem failed",

@@ -1,4 +1,4 @@
-note = "hunt-11 s1: player corpse gathered by melee (HumanBodyResourceDispenser + fat, IsOnMovingObject skips the collider check): #117 humanmeat x2, corpse health 88.89; re-capture (ClockTap frames/needs) of corpse-gather-s1; captured 2026-12-09/10 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "hunt-11 s1: player corpse gathered by melee (HumanBodyResourceDispenser + fat, IsOnMovingObject skips the collider check): #117 humanmeat x2, corpse health 88.89; re-capture (ClockTap frames/needs) of corpse-gather-s1; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-corpse-gather-s1/s1"
 
 [replay]
@@ -25,45 +25,50 @@ console = false
 "window.sav" = "b26e3b3ca618097bf48a6800502f59c22fef667bc021dc5fc1f8958d8a8b9972"
 
 [expect]
-max_differ = 42
-max_unmapped = 1
+max_differ = 25
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 604
+max_state_diffs = 51
 absent = [
+    "ConsoleCommand missing destroy cake.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
+    "ConsoleCommand missing spawn cake.entity @ -: AntiHack ReloadHack: Request skipped (legacybow.entity)",
     "rpc broadcastsignalfromclient missing rpc rpcsyncjoints @ motorbike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc dodemolish missing destroy spear_wooden.entity @ torchholder.deployed: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc doimmediatedemolish extra destroy pistol_revolver.entity @ torchholder.deployed: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_pickupstart missing destroy cake.entity @ wantedposter.wantedposter3: -",
     "rpc rpc_pickupstart missing destroy player_temp_ragdoll @ microphonestand.deployed: -",
     "rpc rpc_wantsdismount missing destroy player_temp_ragdoll @ motorbike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsdismount missing rpc rpcsyncjoints @ microphonestand.deployed: -",
     "rpc rpc_wantsmount missing rpc rpcsyncjoints @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc rpcsyncjoints @ motorbike: -",
+    "rpc server_adminupdateidentifier missing destroy spear_wooden.entity @ drone.deployed: -",
+    "rpc server_requestdetach missing destroy spear_wooden.entity @ ridablehorse: -",
+    "rpc server_setcolor missing destroy spear_wooden.entity @ clan_manager: -",
+    "rpc server_setid extra destroy pistol_revolver.entity @ drone.deployed: -",
     "rpc setmode missing rpc rpcsyncjoints @ microphonestand.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc sv_requestfile missing destroy spear_wooden.entity @ timer: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing destroy cake.entity @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
-    "ConsoleCommand missing spawn cake.entity @ -: AntiHack ReloadHack: Request skipped (legacybow.entity)",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "rpc dodemolish extra rpc updateditemcontainer @ laserlight.deployed: DoDemolish rejected: CanDemolish",
-    "rpc dodemolish missing destroy spear_wooden.entity @ torchholder.deployed: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ drone.storage: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
-    "rpc doimmediatedemolish extra destroy pistol_revolver.entity @ torchholder.deployed: -",
     "rpc doimmediatedemolish missing rpc updateditemcontainer @ laserlight.deployed: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc droprpc missing effect handcuffs-break @ community: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc moveitem missing rpc forceresetrotation @ -: RPC_WantsPush: refused",
     "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
-    "rpc rpc_pickupstart missing destroy cake.entity @ wantedposter.wantedposter3: -",
     "rpc rpc_pickupstart missing rpc forceresetrotation @ lamb: RPC_WantsPush: refused",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
@@ -71,13 +76,8 @@ causes = [
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantspush missing rpc client_bodyvelocity @ ridablehorse: RPC_WantsPush: refused",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_adminupdateidentifier missing destroy spear_wooden.entity @ drone.deployed: -",
-    "rpc server_requestdetach missing destroy spear_wooden.entity @ ridablehorse: -",
-    "rpc server_setcolor missing destroy spear_wooden.entity @ clan_manager: -",
-    "rpc server_setid extra destroy pistol_revolver.entity @ drone.deployed: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_openstorage missing console gametip.showtoast_translated @ drone.deployed: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ pooltable.mountable: -",
-    "rpc sv_requestfile missing destroy spear_wooden.entity @ timer: -",
     "rpc sv_requestfile missing effect handcuffs-break @ fishtrophy.deployed: -",
 ]

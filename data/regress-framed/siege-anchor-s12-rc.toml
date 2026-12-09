@@ -1,4 +1,4 @@
-note = "hunt-7 s12: ballista mount anchors on foundations; PhysX-exact mesh SphereCast (gun 34333 anchor equals vanilla all window); re-capture (ClockTap frames/needs) of siege-anchor-s12; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "hunt-7 s12: ballista mount anchors on foundations; PhysX-exact mesh SphereCast (gun 34333 anchor equals vanilla all window); re-capture (ClockTap frames/needs) of siege-anchor-s12; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-siege-anchor-s12/s1"
 
 [replay]
@@ -25,39 +25,46 @@ console = false
 "window.sav" = "8b809b5fe42d90a04511dfec1783fa876679ed9b00c9d18d8433efd7112f52f6"
 
 [expect]
-max_differ = 34
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 505
-absent = ["rpc startreload missing destroy @ pistol_revolver.entity: AntiHack ProjectileHack: Missing ID (#)"]
-causes = [
-    "ConsoleCommand extra rpc signalfromserverex @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+max_state_diffs = 62
+absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "ConsoleCommand missing destroy @ -: SERVER_FireClientProjectile: attribute guard",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (legacybow.entity)",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'rpc broadcastsignalfromclient missing destroy @ pumpkin_basket.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "rpc dodrink extra rpc updateditemcontainer @ waterjug.entity: -",
-    "rpc locksign extra update @ reactivetarget_deployed: -",
     "rpc moveitem extra spawn hatchet.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra spawn hatchet.entity @ -: player hurt: #.# type # health #.# [player #]",
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc moveitem missing destroy hatchet.entity @ -: -",
     "rpc moveitem missing destroy hatchet.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: #.# }, max: Vec# { x: #.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing destroy @ player: player hurt: # type # health # [player #]",
     "rpc rpc_wantsmount missing destroy cake.entity @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc server_onclientdemorecordingstatechanged extra rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
     "rpc serverfractionalreloadinsert missing destroy @ legacybow.entity: AntiHack ReloadHack: Fractional reload not allowed (legacybow.entity)",
+    "rpc startreload missing destroy @ pistol_revolver.entity: AntiHack ProjectileHack: Missing ID (#)",
+]
+causes = [
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (legacybow.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: SERVER_FireClientProjectile: attribute guard",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc dodrink extra rpc updateditemcontainer @ waterjug.entity: -",
+    "rpc locksign extra update @ reactivetarget_deployed: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc server_onclientdemorecordingstatechanged extra rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ legacybow.entity: AntiHack ReloadHack: Fractional reload not allowed (legacybow.entity)",
     "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: AntiHack ProjectileHack: Missing ID (#)",
 ]

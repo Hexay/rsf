@@ -1,4 +1,4 @@
-note = "car module and balloon decay on recorded DecayTick runs; re-capture (ClockTap frames/needs) of decay-vehicles-s20; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "car module and balloon decay on recorded DecayTick runs; re-capture (ClockTap frames/needs) of decay-vehicles-s20; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-decay-vehicles-s20/s1"
 
 [replay]
@@ -25,25 +25,27 @@ console = false
 "window.sav" = "0fef208b8c3334d8e056e45fae91fb01b6155f0e0d68192aece927d151629f5b"
 
 [expect]
-max_differ = 21
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 522
-absent = ["rpc itemcmd missing destroy @ -: -"]
-causes = [
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+max_state_diffs = 64
+absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc dodemolish extra rpc forcepositiontoparentoffset @ hab_storage: DoDemolish rejected: CanDemolish",
-    "rpc itemcmd missing rpc updateditemcontainer @ -: -",
+    "rpc itemcmd missing destroy @ -: -",
     "rpc moveitem missing destroy hatchet.entity @ -: -",
     "rpc moveitem missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc moveitem missing destroy hatchet.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc sv_requestfile missing update @ dpv.deployed: -",
     "rpc switchammoto missing destroy @ homing_missile_launcher.entity: -",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodemolish extra rpc forcepositiontoparentoffset @ hab_storage: DoDemolish rejected: CanDemolish",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: -",
+    "rpc sv_requestfile missing update @ dpv.deployed: -",
 ]

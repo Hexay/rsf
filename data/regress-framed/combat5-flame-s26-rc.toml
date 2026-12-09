@@ -1,4 +1,4 @@
-note = "FlameThrower port: 10 vanilla-only heat SetJustAttacked (FlameTick RadiusDamage) paired; re-capture (ClockTap frames/needs) of combat5-flame-s26; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "FlameThrower port: 10 vanilla-only heat SetJustAttacked (FlameTick RadiusDamage) paired; re-capture (ClockTap frames/needs) of combat5-flame-s26; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-combat5-flame-s26/s1"
 
 [replay]
@@ -25,38 +25,39 @@ console = false
 "window.sav" = "88c6f615b75bc536036aabefbb5221a135f632c176299b42b9be0cad12775e67"
 
 [expect]
-max_differ = 43
+max_differ = 35
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 640
+max_state_diffs = 148
 absent = [
     "ConsoleCommand extra destroy metalshield.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc bowreload missing destroy @ compound_bow.entity: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy spear_wooden.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc onplayerlanded extra destroy pistol_revolver.entity @ -: -",
     "rpc rpc_wantsmount missing destroy @ cannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_unlocksculpture missing destroy @ sculpture.rock.deployed: -",
+    "rpc swaphotbar missing destroy cake.entity @ -: DoDemolish rejected: CanDemolish",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/tool cupboard/cupboard.tool.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarinesolo.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: SERVER_ReloadStart: attribute guard",
     "ConsoleCommand missing destroy cupboard.tool.deployed @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc clientloadingcomplete missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doreload extra destroy cupboard.tool.deployed @ flamethrower.entity: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc itemcmd missing destroy cupboard.tool.deployed @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem missing destroy spear_wooden.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy wood-collectable @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "rpc onplayerlanded extra destroy pistol_revolver.entity @ -: -",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc removeselfauthorize missing update @ cupboard.tool.deployed: -",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ magnetcrane.entity: AntiHack ReloadHack: Request skipped (paintballgun.entity)",
@@ -79,5 +80,4 @@ causes = [
     "rpc sv_requestfile missing rpc client_resetline @ telephone.deployed: -",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc sv_unlocksculpture missing rpc updateditemcontainer @ sculpture.rock.deployed: -",
-    "rpc swaphotbar missing destroy cake.entity @ -: DoDemolish rejected: CanDemolish",
 ]

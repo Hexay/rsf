@@ -1,4 +1,4 @@
-note = "hunt-8 s40: dropped items and bags on vanilla's recorded poses (item_tracks); cassette allowedItems; re-capture (ClockTap frames/needs) of itemphys-poses-s40; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "hunt-8 s40: dropped items and bags on vanilla's recorded poses (item_tracks); cassette allowedItems; re-capture (ClockTap frames/needs) of itemphys-poses-s40; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-itemphys-poses-s40/s1"
 area = "itemphys"
 
@@ -26,12 +26,26 @@ console = false
 "window.sav" = "ff49437dde8d4d4586c28853b5539390a569d6917d83234fe3d5d4a7aad04788"
 
 [expect]
-max_differ = 80
+max_differ = 79
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 691
-absent = ["ConsoleCommand missing destroy @ -: DoDemolish rejected: CanDemolish"]
+max_state_diffs = 85
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: -",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "rpc broadcastsignalfromclient missing destroy @ krieg_chainsword.entity: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_requestcancelgame missing destroy cake.entity @ pooltable.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_tryopenwithkeycode missing destroy @ 2module_fuel_tank: player hurt: # type # health # [player #]",
+]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc onrespawninformation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -39,11 +53,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing destroy cake.entity @ -: -",
-    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: -",
     "ConsoleCommand missing destroy chainsaw.entity @ -: Chainsaw.DoReload: attacking or outside the reload window",
     "ConsoleCommand missing destroy grenade.beancan.entity @ -: -",
@@ -55,27 +64,28 @@ causes = [
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc directionaldamage @ -: -",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: Chainsaw.DoReload: attacking or outside the reload window",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateitem @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn easter_basket.entity @ -: -",
     "rpc assigntofriend missing destroy building_planner.entity @ modular_car_sleepingbag_campervan: -",
-    "rpc broadcastsignalfromclient missing destroy @ krieg_chainsword.entity: player hurt: # type # health # [player #]",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ instant_camera.entity: -",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ krieg_chainsword.entity: player hurt: # type # health # [player #]",
     "rpc doimmediatedemolish extra rpc updateditemcontainer @ mixingtable.deployed: -",
     "rpc doimmediatedemolish missing effect genericplacement @ xmas.advanced.lights.deployed: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc doimmediatedemolish missing effect tree-impact @ jukebox.deployed: -",
-    "rpc itemcmd missing destroy @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd missing destroy grenade.beancan.entity @ -: -",
     "rpc itemcmd missing destroy rock.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd missing rpc updateitem @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy chainsaw.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy rock.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -89,8 +99,8 @@ causes = [
     "rpc rpc_pickupstart missing effect genericplacement @ sam_site_turret_deployed: AntiHack MeleeHack: Entity hit too far from collider",
     "rpc rpc_pickupstart missing effect tree-impact @ simplechicken.entity: -",
     "rpc rpc_pickupstart missing rpc signalfromserverex @ locker.deployed: -",
-    "rpc rpc_requestcancelgame missing destroy cake.entity @ pooltable.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_tryopenwithkeycode missing destroy @ 2module_fuel_tank: player hurt: # type # health # [player #]",
+    "rpc rpc_requestcancelgame missing rpc updateditemcontainer @ pooltable.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_tryopenwithkeycode missing rpc updateditemcontainer @ 2module_fuel_tank: player hurt: # type # health # [player #]",
     "rpc server_requestmultiplierchange missing spawn survey_crater @ slotmachine: player hurt: # type # health #.# [player #]",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "rpc server_stopengine missing destroy chainsaw.entity @ krieg_chainsword.entity: -",

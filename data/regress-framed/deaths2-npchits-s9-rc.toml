@@ -1,4 +1,4 @@
-note = "hunt-13 s9: junkpile scientist never networked to its target; probe-pinned NPC hits; re-capture (ClockTap frames/needs) of deaths2-npchits-s9; captured 2026-12-09/10 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "hunt-13 s9: junkpile scientist never networked to its target; probe-pinned NPC hits; re-capture (ClockTap frames/needs) of deaths2-npchits-s9; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-deaths2-npchits-s9/s1"
 
 [replay]
@@ -25,34 +25,37 @@ console = false
 "window.sav" = "14239ecb9520321e531e3d0526058abd5de3e0731013ac26baca9d64ade89177"
 
 [expect]
-max_differ = 28
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 5529
-max_state_diffs = 580
-absent = []
+max_state_diffs = 39
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc server_reloadstart missing destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc server_reloadstart missing destroy spear_wooden.entity @ mortar.entity: -",
+    "rpc server_switchammoto missing destroy spear_wooden.entity @ mortar.entity: -",
+]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn creosote_bush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra console chat.add @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: -",
-    "rpc moveitem missing destroy @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
-    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc rpc_wantsdismount extra update @ mortar.entity: -",
-    'rpc server_reloadstart missing destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "rpc server_reloadstart missing destroy spear_wooden.entity @ mortar.entity: -",
-    "rpc server_switchammoto missing destroy spear_wooden.entity @ mortar.entity: -",
+    "rpc server_switchammoto extra rpc updateditemcontainer @ mortar.entity: -",
 ]

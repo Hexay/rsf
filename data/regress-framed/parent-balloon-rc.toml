@@ -1,4 +1,4 @@
-note = "hot air balloon TriggerParent: player parented ~65.5 s, unparented by teleport; extra fptpo 17->15; re-capture (ClockTap frames/needs) of parent-balloon; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+note = "hot air balloon TriggerParent: player parented ~65.5 s, unparented by teleport; extra fptpo 17->15; re-capture (ClockTap frames/needs) of parent-balloon; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
 source = "/srv/agents/work/rustframework/out/botfarm/rc-parent-balloon/s1"
 
 [replay]
@@ -25,43 +25,51 @@ console = false
 "window.sav" = "a433ac928f5eb43894b98d38875856927bf5d3a2a21f3011724acbbcea9fe120"
 
 [expect]
-max_differ = 45
+max_differ = 40
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 583
-absent = ["ConsoleCommand missing destroy @ -: -"]
+max_state_diffs = 52
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc cleararea missing destroy @ boatbuildingstation.deployed: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc moveitem extra destroy hatchet.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
+    "rpc moveitem missing destroy @ -: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc moveitem missing destroy generic_deploy @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc repairitem extra spawn hatchet.entity @ repairbench_deployed: -",
+    "rpc server_changewallpapertoolskin missing destroy cake.entity @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc server_requestdata missing destroy @ electric.fairylights.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc cleararea missing destroy @ boatbuildingstation.deployed: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ wallpaper.tool.entity: -",
+    "rpc cleararea missing rpc updateditemcontainer @ boatbuildingstation.deployed: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc clearlist missing rpc client_receiveaimdir @ autoturret_deployed: -",
-    "rpc moveitem extra destroy hatchet.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
-    "rpc moveitem missing destroy @ -: IOEntity.Server_RequestData: IsVisible(#.#)",
-    "rpc moveitem missing destroy generic_deploy @ -: player hurt: # type # health #.# [player #]",
-    "rpc moveitem missing destroy hatchet.entity @ -: -",
-    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc moveitem missing effect small-boat-push-land @ -: RHIB.Server_Release: IsVisible(#.#)",
+    "rpc moveitem missing rpc updateditemcontainer @ -: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra position generic_world @ oak_b: PlayerAttack: IsActiveItem failed",
-    "rpc repairitem extra spawn hatchet.entity @ repairbench_deployed: -",
     "rpc rpc_openadmin extra rpc updateditemcontainer @ vendingmachine.deployed: -",
     "rpc rpc_openshop missing rpc updateditemcontainer @ vendingmachine.deployed: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
-    "rpc server_changewallpapertoolskin missing destroy cake.entity @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc server_changewallpapertoolskin missing rpc updateditemcontainer @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_createclan extra rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_getlogs missing rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_requestdata missing destroy @ electric.fairylights.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc server_requestdata missing rpc forcepositiontoparentoffset @ electric.fairylights.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_setmotd missing rpc updateditemcontainer @ clan_manager: -",
     "rpc sv_requestfile missing effect small-boat-push-land @ map: -",
