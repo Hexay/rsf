@@ -3,6 +3,7 @@
 //! sleepers for players who left. Design, the vanilla comparison and how a new entity type
 //! opts in: docs/server/PERSISTENCE.md.
 
+pub mod boot_cache;
 pub mod clocks;
 pub mod compare;
 pub mod disk;
