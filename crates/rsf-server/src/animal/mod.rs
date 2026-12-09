@@ -54,9 +54,10 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
 
 /// port: Rust.Ai.Gen2.CritterAnimal.AutoSaveSyncVars — always written: an unnamed critter's
 /// `AnimalName` is `NetWrite.String(null)`, a 0 length (a loaded one keeps its record's bytes).
+/// Frog overrides it to write nothing.
 #[crate::probe::hit]
 pub fn critter_save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
-    if !crate::deployable::ctx::is(world, e, "CritterAnimal") {
+    if !crate::deployable::ctx::is(world, e, "CritterAnimal") || crate::deployable::ctx::is(world, e, "Frog") {
         return;
     }
     if let Some(b) = msg.base_entity.as_deref_mut().filter(|b| b.sync_vars.is_none()) {
