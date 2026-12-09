@@ -22,7 +22,7 @@ namespace Rsf.Truth
     /// FixedUpdate) and `post <tag> <k>` (after the physics step) with pose, velocities, sleeping,
     /// kinematic and Buoyancy state, `wp <tag> <i>` per buoyancy point before the step (its world
     /// position; WaterLevel.GetWaterInfo surface/depth with waves+volumes and without volumes;
-    /// TerrainMeta water map and height map), and a `w` line for every Rigidbody/Transform write on
+    /// TerrainMeta water map and height map; `off` = BuoyancyPoint.randomOffset bits), and a `w` line for every Rigidbody/Transform write on
     /// a spawned body (method, args, three callers).
     /// </summary>
     [DefaultExecutionOrder(-32000)]
@@ -159,7 +159,8 @@ namespace Rsf.Truth
                   .Append(" vol ").Append(wv.isValid ? 1 : 0).Append(' ').Append(F(wv.surfaceLevel)).Append(' ').Append(F(wv.currentDepth))
                   .Append(" novol ").Append(wn.isValid ? 1 : 0).Append(' ').Append(F(wn.surfaceLevel)).Append(' ').Append(F(wn.currentDepth))
                   .Append(" watermap ").Append(TerrainMeta.WaterMap != null ? F(TerrainMeta.WaterMap.GetHeight(p)) : "-")
-                  .Append(" height ").Append(F(TerrainMeta.HeightMap.GetHeight(p))).Append('\n');
+                  .Append(" height ").Append(F(TerrainMeta.HeightMap.GetHeight(p)))
+                  .Append(" off ").Append(BitConverter.SingleToInt32Bits(t.B.points[i].randomOffset).ToString("x8")).Append('\n');
             }
         }
 
