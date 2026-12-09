@@ -10,13 +10,15 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Read docs/net/REPLAY.md § Which tool and your area doc (docs/server/SERVER.md § Subsystem index).
 
 ## Loop
-1. Triage row (`out/botfarm/<run>/triage.md`) → offline repro → first divergence.
-2. Vanilla: packet first (§ 1), then `out/decomp/26139947/src/Assembly-CSharp/`, `task rsre -- xref`.
-   Unclear: dump or probe vanilla (§ 4); never guess.
-3. Fix with `/// port: T.M` (+`#[port]`); repro until gone; check its other windows. Fast loop:
-   `regress checkpoint <entry> --at-firstdiv` → `tools/retry.sh <entry>@k` (entries pinned with segments).
-4. `task port:queue -- <x> --ready`, callees first. Never approximate an unported callee: port it or tag
-   its equivalent.
+1. Take the top unowned row of `out/det/queue.tsv` (docs/net/replay/DET-LOOP.md; status `ready`,
+   `stepped:differs` or `stepped:unproven`). Its fn, site and scenarios are your scope.
+2. Run its `stepdiff` column: the first differing statement names the fix (docs/oracle/STEPDIFF.md).
+   `unproven` (ours skipped a `pre` field): make that field settable first. Vanilla unclear: packet (§ 1),
+   `out/decomp/26139947/src/`, `task rsre -- xref`; dump or probe it (§ 4); never guess.
+3. Fix at the `/// port: T.M` site (+`#[port]`). Never approximate an unported callee: port it
+   (`task port:queue -- <x> --ready`, callees first) or tag its equivalent.
+4. Proof: stepdiff on the same record says `no difference`; `replay regress run <det-entry>` for the row's
+   scenarios grows each exact prefix (the det gate fails any that shrinks). Then § Before pushing.
 5. Prefer engine-free crates; replay is for wiring. Port a big system's bounded part, or write up its size.
 - Before any temporary trace: REPLAY.md § Which tool. Never a scratch decoder.
 - Fn-level divergence → `task stepdiff` before reading code by hand (docs/oracle/STEPDIFF.md).

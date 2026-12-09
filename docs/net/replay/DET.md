@@ -62,6 +62,8 @@ The end saves are compared with `statediff::strict`: vanilla's ids on both sides
 exact prefix is the earliest first divergence. A boot divergence (frame -1) gives prefix 0.
 report.json's `det` carries `prefix`, `frames`, `exact`, `first`, and `streams` (every stream's first).
 Regress ratchets `min_det_prefix`: a lower prefix is worse, and `--update` raises the floor.
+That is a det entry's only gate (`outcome::judge_det`): a correct upstream fix can raise state
+diffs or bring a cause back as the next divergence surfaces, so those are reported, not worse.
 
 `replay regress det-summary [name…]` reports this binary's cached outcomes (`regress run` first):
 
