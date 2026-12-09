@@ -26,7 +26,7 @@ namespace Rsf.Tap
         private static int _randoms;
 
         /// Frozen at Boot through loading (its frame count follows disk and threads), then Boot +
-        /// Step per frame from the server-start frame. Stopwatches keep wall time while loading.
+        /// Step per frame from the server-start frame.
         internal const double Boot = 3600;
         internal static int StartFrame = -1;
         private static bool Wall => StartFrame < 0;
@@ -44,10 +44,10 @@ namespace Rsf.Tap
         public static int FrameCount() => Wall ? Time.frameCount : FrameBase + (Time.frameCount - StartFrame);
         public static int TickCount() => (int)(Seconds * 1000);
         public static long GetTimestamp() => Wall ? Stopwatch.GetTimestamp() : (long)(Seconds * Stopwatch.Frequency);
-        // Within one frame no time passes: every frame budget is unlimited.
-        public static TimeSpan Elapsed(Stopwatch sw) => Wall ? sw.Elapsed : TimeSpan.Zero;
-        public static long ElapsedMs(Stopwatch sw) => Wall ? sw.ElapsedMilliseconds : 0;
-        public static long ElapsedTicks(Stopwatch sw) => Wall ? sw.ElapsedTicks : 0;
+        // Within one frame no time passes: every frame budget is unlimited, boot's too (docs/net/replay/DET.md § Gotchas).
+        public static TimeSpan Elapsed(Stopwatch sw) => TimeSpan.Zero;
+        public static long ElapsedMs(Stopwatch sw) => 0;
+        public static long ElapsedTicks(Stopwatch sw) => 0;
         // RealTimeSince/Until's operators are small enough for Mono to inline their original IL
         // into callers, past the transpiled body: their callers are rewritten too.
         private static readonly AccessTools.StructFieldRef<RealTimeSince, float> SinceTime = AccessTools.StructFieldRefAccess<RealTimeSince, float>("time");

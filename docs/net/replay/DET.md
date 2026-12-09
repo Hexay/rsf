@@ -78,6 +78,11 @@ A divergence no row matches is NEW.
 - Det vanilla runs with `+app.port -1` (tools/tap-run.sh): Rust+ would fetch a fresh `app.serverid`
   per run over HTTP and replicate it to every client. Boot is otherwise identical across scenarios on
   one (install, map, save), apart from the wall and raw-frame fields (`t`, `rt`, `drts`, `f`, `sf`).
+- Stopwatch `Elapsed*` reads 0 from boot on (DetClock), so boot's frame-budget slicing is one slice
+  (World.Spawn, FileSystem_Warmup, PrefabPoolWarmup, work queues). Before that, wall-timed slices moved
+  draws between sites (PuzzleReset.ResetTimer vs LocalClock.Add). Boot has no Stopwatch deadline
+  wait in the rewritten assemblies; `GetTimestamp` (profiling only) stays wall-timed through boot.
+  Out of scope, wall-timed by design: UnityEngine's UnitySynchronizationContext budget, Network.*, Steamworks.
 - Calendar code sees 2026-01-01 (`PlayerInventory.IsBirthday` false, no Advent/Halloween).
 - Calldiff probes don't change a det run's outcome (`PROBES=`). Wide ones (`replay calldiff gen
   --wide`) need `RSF_PROBE_MAX_MB` raised. det-record records from the start frame

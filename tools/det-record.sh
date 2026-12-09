@@ -14,6 +14,8 @@ die() { echo "det-record: $*" >&2; exit 2; }
 export SAVE=${SAVE:-out/det/world/proceduralmap.2000.2026.289.sav} SEED=${SEED:-2026} SIZE=${SIZE:-2000}
 export FRAMES=${FRAMES:-4800} DET_SEED=${DET_SEED:-1} DT=${DT:-0.03125}
 export SERVER_DIR=${SERVER_DIR:-/srv/agents/work/rust-builds/26139947-det}
+# every UnityEngine.Random caller: boot pins need each site vanilla draws from
+export RSF_TAP_RAND_SITES='*'
 export RSF_DET_ENDSAVE=boundary RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-$FRAMES RSF_DET_SPAWNS=$FRAMES
 export RSF_SCENARIO=$(realpath "$SCENARIO") || die "no scenario $SCENARIO"
 base=76561190000000000
