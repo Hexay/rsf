@@ -81,7 +81,7 @@ impl ColliderLibrary {
     /// For each nested entity, the saved entity (index into `saved`: prefab, position) the save
     /// respawns it as, or `None` (kept, or the pairing missed: callers log those).
     pub fn pair_saved(&self, nested: &[NestedEntity], saved: &[(u32, Vec3)]) -> Vec<Option<Pair>> {
-        let cell = |p: Vec3| ((p.x.floor()) as i32, (p.y.floor()) as i32, (p.z.floor()) as i32);
+        let cell = |p: Vec3| ((p.x.floor()) as i32, (p.y.floor()) as i32, (p.z.floor()) as i32); // as-ok: our own grid
         let mut grid: HashMap<(i32, i32, i32), Vec<usize>> = HashMap::new();
         for (k, (_, p)) in saved.iter().enumerate() {
             grid.entry(cell(*p)).or_default().push(k);

@@ -1,0 +1,12 @@
+[package]
+name = "rsf-cast"
+description = "C#'s float->int casts as x64 Mono JITs them (rsf_unity::cast); a leaf so rsf-physics and rsf-farm can use it"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true

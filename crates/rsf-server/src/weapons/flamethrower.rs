@@ -100,7 +100,7 @@ fn reduce_ammo(world: &mut World, w: Entity, f: &FlameThrowerFields, firing_time
     if s.ammo_remainder < 1.0 {
         return;
     }
-    let mut n = s.ammo_remainder.floor() as i32;
+    let mut n = crate::math::mathf::floor_to_int(s.ammo_remainder);
     s.ammo_remainder -= n as f32;
     if s.ammo_remainder >= 1.0 {
         n += 1;

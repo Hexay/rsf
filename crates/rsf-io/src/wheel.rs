@@ -3,6 +3,7 @@
 //! host's, made at `ServerInit`.
 
 use crate::base::mark_dirty;
+use rsf_unity::cast::MonoClamp;
 use crate::env::Env;
 use crate::graph::{Io, Send};
 use crate::kind::{self, Kind};
@@ -175,7 +176,7 @@ pub fn power_update(io: &mut Io, env: &mut dyn Env, id: u64) {
             } else if !p.in_river() {
                 n = 0.0;
             }
-            rsf_unity::mathf::ceil_to_int(n.clamp(0.0, p.max_power_generation_from_water as f32))
+            rsf_unity::mathf::ceil_to_int(n.mono_clamp(0.0, p.max_power_generation_from_water as f32))
         } else {
             rsf_unity::mathf::floor_to_int(lerp(cur as f32, 0.0, io.clock.delta * 5.0))
         };

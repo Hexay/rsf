@@ -23,7 +23,7 @@ fn hex(s: &str) -> Option<f32> {
 }
 
 fn cell(p: [f32; 3]) -> (i32, i32, i32) {
-    let c = |x: f32| (x / 4.0).floor() as i32;
+    let c = |x: f32| crate::math::mathf::floor_to_int(x / 4.0);
     (c(p[0]), c(p[1]), c(p[2]))
 }
 

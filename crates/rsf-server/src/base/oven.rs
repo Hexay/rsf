@@ -129,7 +129,7 @@ pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     if !restored {
         for (name, amount) in &f.startup_contents {
             let id = world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid);
-            if let Some(item) = id.and_then(|id| crate::item_create::create(world, id, *amount as i32)) {
+            if let Some(item) = id.and_then(|id| crate::item_create::create(world, id, crate::math::cast::f32_i32(*amount))) {
                 // A startup item that does not fit is lost, as `MoveToContainer`'s false.
                 let _ = super::oven_items::move_into(world, e, item, -1, None);
             }

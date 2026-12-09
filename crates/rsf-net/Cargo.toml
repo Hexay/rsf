@@ -6,6 +6,7 @@ publish.workspace = true
 
 [dependencies]
 rsf-proto = { path = "../rsf-proto" }
+rsf-cast = { path = "../rsf-cast" }
 
 [lints]
 workspace = true

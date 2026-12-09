@@ -47,7 +47,7 @@ pub fn apply_pending_kicks(world: &mut World) {
 pub fn log_status(connections: Res<Connections>, players: Query<&Player>, time: Res<SimTime>) {
     let t = time.seconds();
     // Every 60 s is enough for a log line; the schedule is 1 Hz.
-    if (t as u64).is_multiple_of(60) {
+    if (t as u64).is_multiple_of(60) { // as-ok: our log cadence
         tracing::info!(
             "{:.0}s: {} connections, {} players",
             t,

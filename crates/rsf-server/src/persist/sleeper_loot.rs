@@ -3,6 +3,7 @@
 //! putting items into a sleeper.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::player::{Player, flags};
@@ -77,7 +78,7 @@ pub fn move_from(world: &mut World, looter: Entity, src: Entity, uid: u64, conta
     if slot < -1 {
         return true;
     }
-    let take = if amount <= 0 { item.amount } else { amount.clamp(1, item.amount) };
+    let take = if amount <= 0 { item.amount } else { amount.mono_clamp(1, item.amount) };
     let (had, answer) = (item.amount, crate::plugins::stack_hooks::item_split(world, src, &item, take));
     if take < item.amount {
         // Item.SplitItem: the part taken is a new item.

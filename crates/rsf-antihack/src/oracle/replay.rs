@@ -35,7 +35,7 @@ fn restore(
         last_admin_cheat_time: ps[3].0,
         tick_distance_pausetime: ps[4].0,
         unparent_time: ps[5].0,
-        last_violation_type: AntiHackType::from_i32(ps[6].0 as i32),
+        last_violation_type: AntiHackType::from_i32(ps[6].0 as i32), // as-ok: decodes a recorded enum
     };
     st.noclip = NoclipState {
         vehicle_pause_time: nc[0].0,

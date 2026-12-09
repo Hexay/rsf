@@ -141,7 +141,7 @@ pub fn init(world: &mut World) {
 pub fn now(world: &World) -> Now {
     let sim = world.resource::<SimTime>().seconds();
     let unix = world.get_resource::<crate::persist::Persist>().map_or_else(wall_clock, |p| p.epoch0 + f64::from(sim));
-    Now { ms: (unix * 1000.0) as i64, real: crate::sim::realtime(world) }
+    Now { ms: (unix * 1000.0) as i64, real: crate::sim::realtime(world) } // as-ok: wall clock
 }
 
 fn wall_clock() -> f64 {

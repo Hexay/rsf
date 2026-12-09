@@ -161,7 +161,7 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
             info.point_start.z,
         ));
         args.extend((info.damage_types.majority() as i32).to_le_bytes());
-        args.extend((total.ceil() as i32).to_le_bytes());
+        args.extend(crate::math::mathf::ceil_to_int(total).to_le_bytes());
         owner_rpc(world, e, "DirectionalDamage", args);
     }
     let blow = DeathBlow::from(world, Some(info));

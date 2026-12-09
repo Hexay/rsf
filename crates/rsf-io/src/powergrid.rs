@@ -66,7 +66,7 @@ pub fn powerline_energy(inserted: usize, sockets: i32, c: &GridConvars) -> i32 {
         return 0;
     }
     let t = if sockets > 1 { ((n - 1) as f32 / (sockets - 1) as f32).clamp(0.0, 1.0) } else { 0.0 };
-    lerp(c.base_output as f32, c.max_output as f32, t) as i32
+    rsf_unity::cast::f32_i32(lerp(c.base_output as f32, c.max_output as f32, t))
 }
 
 /// port: SeedRandom.Wanghash01

@@ -3,6 +3,7 @@
 //! ordinary networkables in their grid groups (`saved`); this is the extra far-LOD channel.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_proto::Message;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{Half3, Tree, TreeList};
@@ -55,9 +56,9 @@ impl TreeManager {
     #[crate::probe::hit]
     pub(super) fn cell_of(&self, pos: Vec3) -> (i32, i32) {
         let half = self.world_size / 2.0;
-        let x = (pos.x + half).clamp(0.0, self.world_size - 1.0);
-        let z = (pos.z + half).clamp(0.0, self.world_size - 1.0);
-        ((x / self.cell_size) as i32, (z / self.cell_size) as i32)
+        let x = (pos.x + half).mono_clamp(0.0, self.world_size - 1.0);
+        let z = (pos.z + half).mono_clamp(0.0, self.world_size - 1.0);
+        (crate::math::cast::f32_i32(x / self.cell_size), crate::math::cast::f32_i32(z / self.cell_size))
     }
 
     pub fn trees_in_cell(&self, index: usize) -> Option<&[u8]> {
@@ -86,8 +87,8 @@ pub(super) fn tree_record(net: &Networkable, pos: Vec3, scale: f32) -> Tree {
 #[crate::probe::hit]
 pub fn init_tree_grid(world: &mut World) {
     let size = world.resource::<WorldInfo>().size as f32;
-    let mut grid = (size / CELL_SIZE).ceil() as i32;
-    grid = grid.clamp(1, MAX_GRID);
+    let mut grid = crate::math::mathf::ceil_to_int(size / CELL_SIZE);
+    grid = grid.mono_clamp(1, MAX_GRID);
     let cell_size = if grid == MAX_GRID {
         (size / grid as f32).ceil()
     } else {

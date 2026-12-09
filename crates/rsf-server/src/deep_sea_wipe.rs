@@ -43,7 +43,7 @@ impl crate::vector::FromValue for WipeStep {
 /// active players inside the deep sea, then each floating city's `TriggerWipeAlarm`.
 fn on_wipe_step_reached(world: &mut World, _e: Entity, step: WipeStep) {
     if let Some((token, english)) = &step.message {
-        let minutes = ((step.time_left / 60.0).ceil() as i32).max(1).to_string();
+        let minutes = crate::math::mathf::ceil_to_int(step.time_left / 60.0).max(1).to_string();
         for p in crate::admin::active_players(world) {
             if crate::deep_sea::is_entity_inside_deep_sea(world, p) {
                 crate::base::toast_overlay(world, p, BLUE_LONG, (token, english), true, std::slice::from_ref(&minutes));

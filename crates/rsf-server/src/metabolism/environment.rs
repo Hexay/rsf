@@ -4,6 +4,7 @@
 //! entities carrying [`TemperatureTrigger`] / [`ComfortTrigger`]; nothing here knows ovens.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::Vec3 as PVec3;
 
 use crate::entity::Transform;
@@ -114,10 +115,10 @@ fn temperature_at_hour(world: &mut World, e: Entity, hour: Option<f32>) -> f32 {
 #[crate::probe::hit]
 pub fn calculate_comfort(t: &ComfortTrigger, center: PVec3, at: PVec3, others: f32) -> f32 {
     let d = distance(center, at);
-    let inner = t.min_comfort_range.clamp(0.0, t.trigger_size);
+    let inner = t.min_comfort_range.mono_clamp(0.0, t.trigger_size);
     let span = t.trigger_size - inner;
     let max = if span > 0.0 { d / span } else { 0.0 };
-    let falloff = 1.0 - (d - inner).clamp(0.0, max);
+    let falloff = 1.0 - (d - inner).mono_clamp(0.0, max);
     (t.base_comfort + 0.25 * others) * falloff
 }
 

@@ -22,17 +22,12 @@ pub fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
 
 /// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even.
 pub fn round_to_int(f: f32) -> i32 {
-    cvt(f64::from(f).round_ties_even())
+    rsf_cast::f64_i32(f64::from(f).round_ties_even())
 }
 
 /// port: Mathf.CeilToInt
 pub fn ceil_to_int(f: f32) -> i32 {
-    cvt(f64::from(f).ceil())
-}
-
-/// Mono's `(int)double` (x86 cvttsd2si): NaN and out-of-range give int.MinValue, not a saturated value.
-fn cvt(d: f64) -> i32 {
-    if (-2_147_483_648.0..2_147_483_648.0).contains(&d) { d as i32 } else { i32::MIN }
+    rsf_cast::f64_i32(f64::from(f).ceil())
 }
 
 /// port: Mathf.Min(float,float) — `a < b ? a : b`.

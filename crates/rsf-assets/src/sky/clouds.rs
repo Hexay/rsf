@@ -106,7 +106,7 @@ fn noise(v: Option<&Value<'_>>) -> NoiseLayer {
         floor: f(v, "Floor"),
         frequency: vec_n(v.and_then(|v| v.get("Frequency"))),
         offset: vec_n(v.and_then(|v| v.get("Offset"))),
-        octaves: f(v, "Octaves") as i32,
+        octaves: f(v, "Octaves") as i32, // as-ok: JSON decode
         rotation: f(v, "Rotation"),
         exponent: f(v, "Exponent"),
     }
