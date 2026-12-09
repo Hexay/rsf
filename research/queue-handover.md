@@ -228,3 +228,15 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   ours' belt over-send, 50 vs vanilla 19). Open: the worn shield's `metalshield.entity` spawn;
   tryWearClothing / BackpackOverflow / CanWearItem left to fix-emit.
 - Next: occlseen-hunt-s2 (holster invoke at the add/remove site, holster.rs watch_holdables), Reserved7.
+
+## Push 19 (fix-holsterorder)
+
+- occlseen-hunt-s2: UpdatedVisibleHolsteredItems is scheduled after each message for every player whose
+  inventory it changed (`holster::watch_touched`, change tick bumped per message in conn/dispatch.rs), so
+  in arrival order as vanilla's in-RPC Invoke; the frame-end `watch_holdables` stays for the rest.
+  ab32 (full): 59 entries' ours.jsonl reordered, all pass. Shows on occlseen-hunt-s2 once fix-worldtruth lands.
+- TODO(exact) gaps: vanilla's InvokeHandler.QueueAdd re-adds a pending invoke per add/remove, so a
+  message whose net holdables are unchanged still re-times it (ours: net diff; tracking events needs the
+  ~56 direct item-list mutation sites); two players touched by one message go in query order.
+- Queue: belt UpdatedItemContainer over-send (50 vs vanilla 19, combat2-deathmarker-s3), worn shield's
+  metalshield.entity, Reserved7 leftovers after fix-car-sim18, queue18, GenerateOceanPatrolPath.
