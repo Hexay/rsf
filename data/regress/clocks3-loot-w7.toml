@@ -2,6 +2,7 @@ note = "fix-tapframes: recapture of clocks3-loot-s30 (botfarm reach, 3 bots) wit
 source = "out/botfarm/tapframes-loot/s7"
 
 [replay]
+frame_grid = true
 from_mark = "start-7"
 to_mark = "end-7"
 map = "proceduralmap.2000.2026.289.map"

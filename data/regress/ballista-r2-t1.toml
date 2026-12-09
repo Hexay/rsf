@@ -3,6 +3,7 @@ source = "/srv/agents/work/rustframework/out/botfarm/t1-ballista-r2/s1"
 area = "siege"
 
 [replay]
+frame_grid = true
 from_mark = "start-1"
 to_mark = "end-1"
 map = "proceduralmap.2000.2026.289.map"
@@ -41,6 +42,8 @@ causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn halloween-stone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "ConsoleCommand missing rpc setinheritedvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -53,6 +56,7 @@ causes = [
     'rpc doplace extra spawn foundation @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy stag @ -: -",
     "rpc server_reloadstart missing destroy @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: -",
