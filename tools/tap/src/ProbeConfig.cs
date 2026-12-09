@@ -37,6 +37,8 @@ namespace Rsf.Tap
         public string Within;
         /// Writes a call only when its `ret` differs from that entity's last written one (`changes`).
         public bool Changes;
+        /// Stamps `f` (Time.frameCount) and `tt` (Time.time bits) for `replay calldiff` (`frame`).
+        public bool Frame;
         public bool IsVector => State.Length > 0 || Statics.Length > 0 || Clock || Rng || Save;
     }
 
@@ -80,6 +82,7 @@ namespace Rsf.Tap
                     case "when": cur.When = When(v); break;
                     case "within": cur.Within = Str(v); break;
                     case "changes": cur.Changes = Bool(v, "changes"); break;
+                    case "frame": cur.Frame = Bool(v, "frame"); break;
                     case "callees":
                     case "callers": throw new FormatException($"probes: {cur.Fn}: {t}: expand first (botfarm probes-expand)");
                     case "state": cur.State = Array(v); break;

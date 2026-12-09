@@ -5,7 +5,6 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
 
 use super::{Networkable, Transform};
-use crate::base::flags::RESERVED1;
 use crate::deployable::ctx;
 
 fn pos(world: &World, e: Entity) -> Vec3 {
@@ -27,7 +26,7 @@ pub fn update_floor_positions(world: &mut World, placed: &[Entity]) {
 #[crate::probe::hit]
 pub fn elevator_static(world: &mut World, e: Entity) {
     if ctx::is(world, e, "ElevatorStatic") {
-        let top = ctx::has(world, e, RESERVED1);
+        let top = crate::emit::live::getters::elevator_is_top(world, e);
         crate::deployable::elevator::update_child_entities(world, e, top);
     }
 }

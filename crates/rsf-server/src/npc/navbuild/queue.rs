@@ -2,7 +2,7 @@
 //! collects (a re-request cancels the pending one and queues last), each collect builds at once
 //! and lands on the next `TickOnMainThread`, or at the boot save's gate lift
 //! (`rsf.navtiles.gate`). Vanilla's worker threads and ms budgets are wall-clock; ours lands every
-//! result one frame after its collect.
+//! result one frame after its collect, or at its request under `rsf.navtiles.sync`/lockstep (det).
 
 use std::sync::Arc;
 

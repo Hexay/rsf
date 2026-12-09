@@ -11,6 +11,8 @@ if [ "${1:-}" = --cargo ]; then
   # clippy: 0 none, 1 clippy (prepush), 2 + the physx,steam pass (wave; it never caught a bug in prepush, 2026-11-24..12-08)
   log=$2; clippy=$3
   pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm -p rsf-io}
+  # porttags' tests read other crates' sources as files: they run whatever PKGS names (wave 37)
+  [[ " $pk " == *" -p porttags "* ]] || pk="-p porttags $pk"
   bdir=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
   run() {
     local name=$1 t=$(date +%s) rc gone; shift

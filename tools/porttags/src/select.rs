@@ -32,6 +32,7 @@ pub const UNREAD_NAMERS: &[(&str, &str)] = &[
     ("crates/rsf-server/src/vector/statics.rs", "the vector harness (`replay vectors`)"),
     ("tools/replay/src/probes_gen.rs", "`replay probes-gen`"),
     ("tools/replay/src/probes_vectors.rs", "`replay probes-gen --vectors`"),
+    ("tools/replay/src/calldiff/arm.rs", "`replay calldiff gen`"),
     ("tools/fidelity/src/cli/compare.rs", "a module of fidelity's main.rs, not its lib"),
     ("tools/fidelity/src/cli/passes.rs", "a module of fidelity's main.rs, not its lib"),
     ("tools/fidelity/src/cli/settings.rs", "a module of fidelity's main.rs, not its lib"),
