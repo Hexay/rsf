@@ -23,10 +23,18 @@ pub struct Row {
     pub vframes: usize,
 }
 
-/// Every fn's row, worst first; the structural ones are `is(row)`.
-pub fn rows(frames: &[Paired]) -> Vec<Row> {
-    let mut m: HashMap<&str, Row> = HashMap::new();
-    for p in frames {
+/// Per-fn rows and [`Skip::strays`]' evidence, frame by frame.
+#[derive(Default)]
+pub struct Tally {
+    rows: HashMap<String, Row>,
+    /// (fn, ent) vanilla calls, ent mapped to ours'.
+    vanilla: HashSet<(String, u64)>,
+    /// Ours' (fn, ent): frames it is called in.
+    ours: HashMap<(String, u64), usize>,
+}
+
+impl Tally {
+    pub fn add(&mut self, p: &Paired, ids: &dyn Fn(u64) -> Option<u64>) {
         let mut here: HashMap<&str, (usize, usize, bool)> = HashMap::new();
         p.v.calls.iter().for_each(|c| here.entry(&c.f).or_default().0 += 1);
         p.o.calls.iter().for_each(|c| here.entry(&c.f).or_default().1 += 1);
@@ -36,17 +44,33 @@ pub fn rows(frames: &[Paired]) -> Vec<Row> {
             }
         }
         for (f, (v, o, uneq)) in here {
-            let r = m.entry(f).or_insert_with(|| Row { f: f.to_owned(), ..Row::default() });
+            if !self.rows.contains_key(f) {
+                self.rows.insert(f.to_owned(), Row { f: f.to_owned(), ..Row::default() });
+            }
+            let Some(r) = self.rows.get_mut(f) else { continue };
             r.vanilla += v;
             r.ours += o;
             r.frames += 1;
             r.vframes += usize::from(v > 0);
             r.parting += usize::from(v != o || uneq);
         }
+        for k in p.v.calls.iter().filter_map(|c| Some((c.f.as_str(), c.ent.and_then(ids)?))) {
+            if !self.vanilla.contains(&(k.0.to_owned(), k.1)) {
+                self.vanilla.insert((k.0.to_owned(), k.1));
+            }
+        }
+        let here: HashSet<(&str, u64)> = p.o.calls.iter().filter_map(|c| Some((c.f.as_str(), c.ent?))).collect();
+        here.into_iter().for_each(|(f, e)| *self.ours.entry((f.to_owned(), e)).or_default() += 1);
     }
-    let mut out: Vec<Row> = m.into_values().collect();
-    out.sort_by(|a, b| b.parting.cmp(&a.parting).then(a.f.cmp(&b.f)));
-    out
+
+    /// Every fn's row, worst first (the structural ones are `is(row)`), and the strays.
+    pub fn finish(self) -> (Vec<Row>, HashSet<(String, u64)>) {
+        let mut rows: Vec<Row> = self.rows.into_values().collect();
+        rows.sort_by(|a, b| b.parting.cmp(&a.parting).then(a.f.cmp(&b.f)));
+        let called: HashSet<&str> = self.vanilla.iter().map(|k| k.0.as_str()).collect();
+        let strays = self.ours.iter().filter(|(k, n)| **n >= 3 && called.contains(k.0.as_str()) && !self.vanilla.contains(*k)).map(|(k, _)| k.clone()).collect();
+        (rows, strays)
+    }
 }
 
 pub fn is(r: &Row) -> bool {
@@ -70,22 +94,9 @@ pub struct Skip {
     pub cadence: HashSet<String>,
     /// [`unreached`].
     pub unreached: HashSet<String>,
-    /// [`strays`].
+    /// Ours' (fn, ent) called in ≥ 3 frames on an entity vanilla never calls the fn on: a hit
+    /// before the type check (`save_world_item` for every entity), not a divergence; listed to fix the tag.
     pub strays: HashSet<(String, u64)>,
-}
-
-/// Ours' (fn, ent) called in ≥ 3 frames on an entity vanilla never calls the fn on: a hit before
-/// the type check (`save_world_item` for every entity), not a divergence; listed to fix the tag.
-pub fn strays(frames: &[Paired], ids: &dyn Fn(u64) -> Option<u64>) -> HashSet<(String, u64)> {
-    let mut vanilla: HashSet<(&str, u64)> = HashSet::new();
-    let mut ours: HashMap<(&str, u64), usize> = HashMap::new();
-    for p in frames {
-        p.v.calls.iter().filter_map(|c| Some((c.f.as_str(), c.ent.and_then(ids)?))).for_each(|k| _ = vanilla.insert(k));
-        let here: HashSet<(&str, u64)> = p.o.calls.iter().filter_map(|c| Some((c.f.as_str(), c.ent?))).collect();
-        here.into_iter().for_each(|k| *ours.entry(k).or_default() += 1);
-    }
-    let called: HashSet<&str> = vanilla.iter().map(|k| k.0).collect();
-    ours.into_iter().filter(|(k, n)| *n >= 3 && called.contains(k.0) && !vanilla.contains(k)).map(|((f, e), _)| (f.to_owned(), e)).collect()
 }
 
 impl Skip {
@@ -94,15 +105,14 @@ impl Skip {
     }
 }
 
-pub fn skip(rows: &[Row], r: &super::align::Aligned, all: bool) -> Skip {
+pub fn skip(rows: &[Row], frames: usize, strays: &HashSet<(String, u64)>, all: bool) -> Skip {
     if all {
         return Skip::default();
     }
-    let frames = r.frames.len();
     Skip {
         fns: rows.iter().filter(|r| is(r)).map(|r| r.f.clone()).collect(),
         unreached: rows.iter().filter(|r| unreached(r)).map(|r| r.f.clone()).collect(),
         cadence: rows.iter().filter(|r| r.vframes * 10 >= frames * 9).map(|r| r.f.clone()).collect(),
-        strays: r.strays.clone(),
+        strays: strays.clone(),
     }
 }
