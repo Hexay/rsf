@@ -89,7 +89,7 @@ impl LifeStory {
 pub struct TimeCategory {
     next_update: f32,
     queued: bool,
-    current: i32,
+    pub(crate) current: i32,
     in_category: i32,
 }
 
@@ -249,9 +249,11 @@ fn time_category(world: &World, e: Entity) -> TimeCategory {
 fn update_time_category(world: &mut World, e: Entity) {
     let Some(mut cat) = world.get::<TimeCategory>(e).copied() else { return };
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
-    let previous = cat.current;
+    let previous = crate::emit::live::player::current_time_category(world, e);
+    let current = category(world, e);
+    crate::emit::live::player::set_current_time_category(world, e, current);
     cat.queued = false;
-    cat.current = category(world, e);
+    cat.current = current;
     let Some(mut p) = world.get_mut::<Player>(e) else { return };
     let conn = p.owner;
     let sent = p.life_story.as_ref().is_some_and(|s| s.sent_category.is_some());

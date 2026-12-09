@@ -154,14 +154,13 @@ impl Sim {
             tracing::warn!("scenario: {e}");
         }
         crate::events::load_data(&mut world);
-        crate::lifecycle::init_restored(&mut world);
         if let Some(layers) = &content.layers {
             world.insert_resource(layers.clone());
-        }
-        crate::events::install(&mut world);
-        if let Some(layers) = &content.layers {
+            // SaveRestore.Load's Spawn(): InitShared (the decor scale) precedes each ServerInit (TreeEntity's addition pose)
             crate::populate::apply_restored_scale(&mut world, layers);
         }
+        crate::lifecycle::init_restored(&mut world);
+        crate::events::install(&mut world);
         crate::plugins::boot(&mut world);
         // a server boot (spawn populations loaded) runs `start::install(_free)` next
         let booting = content.spawns.is_some();

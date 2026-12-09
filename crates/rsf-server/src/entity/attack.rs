@@ -60,9 +60,8 @@ pub fn desync_raw(world: &World, player: Entity) -> Option<f32> {
 #[crate::probe::hit]
 pub fn cache_desync(world: &mut World, player: Entity) {
     let (now, delta) = (attack_time(world), world.resource::<SimTime>().delta);
-    if let Some(mut p) = world.get_mut::<Player>(player) {
-        let since = p.last_tick_time.map_or(0.0, |t| now - t);
-        p.desync_time_raw = (since - delta).max(0.0);
+    if let Some(since) = world.get::<Player>(player).map(|p| p.last_tick_time.map_or(0.0, |t| now - t)) {
+        crate::emit::live::player::set_desync_time_raw(world, player, (since - delta).max(0.0));
     }
 }
 
