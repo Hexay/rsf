@@ -14,7 +14,13 @@ fn a_report_gives_its_board_row_and_totals() {
     let row = board::row("det-x", &r).unwrap_or_else(|| panic!("no row"));
     assert_eq!((row.prefix, row.stream.as_str(), row.frame, row.what.as_str()), (40, "draws", 40, "a b"));
     let exact = board::row("det-y", &json!({"det": {"frames": 11, "prefix": 11, "exact": true, "first": null}})).unwrap_or_else(|| panic!("no row"));
-    assert_eq!(board::totals(&[row, exact]), "1/2 exact, prefix 51/1012 frames");
+    assert_eq!(row.boot, None);
+    assert_eq!(board::totals(&[row.clone(), exact.clone()]), "1/2 exact, prefix 51/1012 frames");
+    let booting = board::row("det-z", &json!({"det": {"frames": 11, "prefix": 0, "exact": false, "boot_takes": 812, "boot_div_id": 21512,
+        "first": {"stream": "takes", "frame": -1, "what": "missing"}}})).unwrap_or_else(|| panic!("no row"));
+    assert_eq!(booting.boot, Some((812, 21512)));
+    assert!(board::line(&booting).starts_with("det-z\t11\t0\tfalse\t812\t21512\ttakes\t-1\t"));
+    assert_eq!(board::totals(&[row, exact, booting]), "1/3 exact, prefix 51/1023 frames, 1 at boot (812 takes match)");
     assert!(board::row("bot", &json!({"totals": {}})).is_none());
 }
 

@@ -15,7 +15,8 @@ Run it from a clean checkout at the master sha. `--dirty` is for testing the too
 
 1. **Board.** `replay regress run` every `data/regress/det-*.toml` with `out/bin/<sha>/replay`. Each
    scenario's report.json `det` gives one row of `out/det/board/<sha>.tsv`: scenario, frames, exact
-   prefix, exact, and the first stream, frame and divergence.
+   prefix, exact, boot takes matched and boot divergence id (`-` once boot matches; DET.md § Judge),
+   and the first stream, frame and divergence.
 2. **Diagnose** each non-exact scenario at its first divergent frame `at`:
    - No wide-probe recording of it yet: queue a vanilla re-run with every probe armed
      (`out/det/probe/<recording>/<scenario>/wide`). The re-run replays the scenario's `det-input.bin`

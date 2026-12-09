@@ -61,6 +61,9 @@ The streams, each giving its first divergent frame (ours' step = vanilla frame +
 The end saves are compared with `statediff::strict`: vanilla's ids on both sides, no allow-list. The
 exact prefix is the earliest first divergence. A boot divergence (frame -1) gives prefix 0.
 report.json's `det` carries `prefix`, `frames`, `exact`, `first`, and `streams` (every stream's first).
+While boot diverges it also carries `boot_takes`, the boot takes paired before the first unpaired one,
+and `boot_div_id`, that take's id (`spawndiff::first::boot`), so boot work shows while the prefix is 0.
+They are not gated.
 Regress ratchets `min_det_prefix`: a lower prefix is worse, and `--update` raises the floor.
 That is a det entry's only gate (`outcome::judge_det`): a correct upstream fix can raise state
 diffs or bring a cause back as the next divergence surfaces, so those are reported, not worse.
