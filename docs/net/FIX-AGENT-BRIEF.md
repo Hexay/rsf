@@ -19,6 +19,7 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
    its equivalent.
 5. Prefer engine-free crates; replay is for wiring. Port a big system's bounded part, or write up its size.
 - Before any temporary trace: REPLAY.md § Which tool. Never a scratch decoder.
+- Fn-level divergence → `task stepdiff` before reading code by hand (docs/oracle/STEPDIFF.md).
 - Find your runs with `regress mine`, not mtime. Hand-run A/Bs and on/off checks need `--fresh`.
 - Master broke an entry: `tools/regress-bisect.sh` (MERGING.md § Bisect).
 
