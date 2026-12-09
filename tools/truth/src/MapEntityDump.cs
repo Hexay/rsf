@@ -35,7 +35,7 @@ namespace Rsf.Truth
             tree["seed"] = World.Seed;
             tree["size"] = World.Size;
             tree["entities"] = sorted;
-            o.Write("mapentities.json", tree, sorted.Count);
+            o.Write($"mapentities.{World.Size}.{World.Seed}.json", tree, sorted.Count);
         }
 
         private static string Hex(float v) => BitConverter.SingleToInt32Bits(v).ToString("x8");

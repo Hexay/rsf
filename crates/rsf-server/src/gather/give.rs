@@ -58,6 +58,16 @@ pub fn give_split(world: &mut World, player: Entity, mut item: Item, reason: Giv
 /// `harvest.<shortname>` (life stat; no Steam/server stats or missions yet).
 #[crate::probe::hit]
 pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReason) {
+    give(world, player, item, reason, false);
+}
+
+/// [`give_item`] of a picked-up world item: still `IsDroppedInWorld` (WorldItem.Pickup gives it
+/// before the entity dies), so an `equipOnPickup` wearable goes to the wear container.
+pub fn give_world_item(world: &mut World, player: Entity, item: Item) {
+    give(world, player, item, GiveReason::PickedUp, true);
+}
+
+fn give(world: &mut World, player: Entity, item: Item, reason: GiveReason, dropped: bool) {
     let (itemid, amount) = (item.itemid, item.amount);
     if matches!(reason, GiveReason::ResourceHarvested) {
         let short = world.resource::<ItemDefinitions>().get(itemid).map(|d| d.shortname.clone());
@@ -67,10 +77,10 @@ pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReas
     }
     let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
         if let Some(inv) = w.get::<PlayerInventory>(player) {
-            _ = inv.containers.clone().give_gated(w.resource::<ItemDefinitions>(), item.clone(), None, gate);
+            _ = inv.containers.clone().give_gated(w.resource::<ItemDefinitions>(), item.clone(), None, dropped, gate);
         }
     });
-    match place(world, player, item, |c, defs, item| c.give_gated(defs, item, None, &mut gate)) {
+    match place(world, player, item, |c, defs, item| c.give_gated(defs, item, None, dropped, &mut gate)) {
         Ok(()) => command(
             world,
             player,

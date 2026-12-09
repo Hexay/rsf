@@ -229,8 +229,9 @@ generated per-type traits, from the decompiler's ILAst (`Emit/`).
 - rsf-io pilot: `tools/emit-io.sh` → `tools/emit-check.sh` → `tools/emit-ab.sh` (emitted vs hand on
   every io vector; `--features emit`).
 - rsf-server: `tools/emit-server.sh` emits every tag and type-checks it (`tools/emit-check`);
-  `tools/emit-vectors.sh` emits every fn the server vector suites name for the ECS binding, the
-  hand-port bug finder (research/emit/CORE.md).
+  `task emit:gen` (`tools/emit-gen.sh`) emits every fn the server vector suites name plus the live
+  wrappers' into the committed `crates/rsf-server/src/emit/generated/` (research/emit/DESIGN.md
+  § Committed, CORE.md).
 - Emitter tests: `tools/rsre.Tests/EmitTests.cs` over `EmitFixtures.cs`.
 
 ## queue

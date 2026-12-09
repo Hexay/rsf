@@ -1,4 +1,4 @@
-//! The generated table (`out/emit/rsf-server-vectors/table.rs`) as vector invokers: arguments decoded
+//! The generated table (`generated/table.rs`) as vector invokers: arguments decoded
 //! as the hand ports' invokers decode them (`vector::Dec`), `this` as an [`H::Ent`], the emitted body
 //! run on [`EcsCx`], its return encoded as theirs (`vector::ret_json`).
 
@@ -50,7 +50,7 @@ impl Ret for H {
             H::Str(s) => return Some(V::Str(s.to_string())),
             H::Subs(e) => return (&crate::probe::Arg(&super::bind::subscribers(world, e))).probe_arg(),
             H::Conn(c) => return (&crate::probe::Arg(&Some(c))).probe_arg(),
-            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Part(..) | H::Obj => return None,
+            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Part(..) | H::Obj | H::Obb(_) => return None,
         };
         (&crate::probe::Arg(&e)).probe_arg().or_else(|| (&crate::probe::EntOf(&e)).probe_ent())
     }
@@ -220,4 +220,4 @@ macro_rules! emit_table {
     };
 }
 
-include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/emit/rsf-server-vectors/table.rs"));
+include!("generated/table.rs");

@@ -58,7 +58,7 @@ PlayerInventory.cs (GetDropVelocity).
   jumps to it while in the sea, `AirFactor` 0 when fully under. Bots respawn on beaches knee-deep,
   so their wet cores go cold within ticks.
 - Radiation zones (`metabolism::radiation`): monument `TriggerRadiation` volumes from truth
-  radiation.json (dumped on bigmap 2026/2000: water treatment, radtown_small_3, satellite dish,
+  radiation.<size>.<seed>.json (2000/2026: water treatment, radtown_small_3, satellite dish,
   sphere tank, underwater lab modules), placed at each `.map` record of that monument;
   `radiationLevel` = max `GetRadiationForPosition` at the player's position with
   `RadiationProtection`. Not modelled: monuments absent from that world, entity-carried

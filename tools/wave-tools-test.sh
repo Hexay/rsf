@@ -157,6 +157,13 @@ check "wave-declared: undeclared exits 1" 1 wd - be=be bs=bs
 check "wave-declared: a branch without an AB trailer declares all" 0 wd - be=be bs=bs bl=bl
 printf 'bs\tnew\tx.bin\n' >"$d/inst.tsv"
 check "wave-declared: an installing branch declares all" 0 wd inst.tsv be=be bs=bs
+# bo: an Oracle-Proof branch (no agent A/B) declares what its select picks (the stub: can), and the log names it
+g checkout -q -b bo "$cb"; echo bo >"$d/bo.txt"; g add bo.txt
+g commit -q -m $'bo\n\nOracle-Proof: A.Can: 64 inputs, 0 mismatches (tools/mono-oracle can)'
+g checkout -q master
+printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; bo) echo can ;; esac\n' >"$d/pt2"
+check "wave-declared: an Oracle-Proof branch declares its select's picks" 0 wd - be=be bs=bs bo=bo
+check "wave-declared: ... and lists what it moved" 0 test "$(wd - be=be bs=bs bo=bo | grep '^oracle-moved')" = "oracle-moved bo can"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -334,12 +341,23 @@ check "ab-covsel: a matching pick is unreached, a stale one replays" 0 test "$(s
 check "ab-covsel: the trailer still counts every entry" 0 grep -q 'AB-Entries: 2 selected' "$d/ab12/report.txt"
 check "ab-covsel: binaries not from an ancestor pair select nothing" 0 bash -c "cd '$d' && tools/ab-covsel.sh '$d/cs.txt' '$d/repA' '$d/repB' s x 2>/dev/null && test ! -s '$d/cs.txt'"
 # remote slot: a 74 (never started there) keeps the queue-time pins for locked.sh's local rerun; a run there drops them
-printf '#!/bin/sh\nexit $RG_RC\n' >"$d/tools/remote-gate.sh" && chmod +x "$d/tools/remote-gate.sh"
+# (the stub fetches a summary line unless RG_EMPTY: rf-wallrt's remote runs came back rc 1 with none)
+printf '#!/bin/sh\n[ -n "$RG_EMPTY" ] || echo "same x" >"$AB_OUT/summary.txt"\nexit $RG_RC\n' >"$d/tools/remote-gate.sh" && chmod +x "$d/tools/remote-gate.sh"
 abremote() { rm -rf "$d/abrg" && mkdir -p "$d/abrg/bin" && cp "$d/repA" "$d/abrg/bin/a" && cp "$d/repB" "$d/abrg/bin/b" &&
-  (cd "$d" && RG_RC=$1 AB_HELD=1 AB_REMOTE=1 tools/ab-bytes.sh --out "$d/abrg" "$d/abrg/bin/a" "$d/abrg/bin/b" x >/dev/null 2>&1); }
+  (cd "$d" && RG_RC=$1 AB_HELD=1 AB_REMOTE=1 AB_FULL_REC=out/ab-full/rg@$1 tools/ab-bytes.sh --out "$d/abrg" "$d/abrg/bin/a" "$d/abrg/bin/b" x >"$d/abrg.out" 2>&1); }
 check "ab-bytes remote: 74 passes through" 74 abremote 74
 check "ab-bytes remote: ... and keeps <out>/bin for the local rerun" 0 test -x "$d/abrg/bin/a" -a -x "$d/abrg/bin/b"
 check "ab-bytes remote: a finished remote run drops the pins" 0 bash -c "$(declare -f abremote); d='$d'; abremote 0 && test ! -e '$d/abrg/bin'"
+check "ab-bytes remote: rc 1 with no results (rf-wallrt) fails, rc 2" 2 env RG_EMPTY=1 bash -c "$(declare -f abremote); d='$d'; abremote 1"
+check "ab-bytes remote: ... with no trailer" 1 grep -q 'AB-Entries' "$d/abrg.out" "$d/abrg/report.txt"
+check "ab-bytes remote: ... and no full A/B record" 0 test ! -e "$d/out/ab-full/rg@1"
+# a side whose regress prints nothing for its entries: no verdict, no trailer, no record
+printf '#!/usr/bin/env bash\ncase "$1 $2" in "regress run") echo "regress: nothing ran" ;; *) SIDE=b exec %q "$@" ;; esac\n' "$d/rep" >"$d/repBempty"
+chmod +x "$d/repBempty"
+abempty() { (cd "$d" && AB_HELD=1 AB_CACHE=0 AB_FULL_REC=out/ab-full/empty@1 tools/ab-bytes.sh --out "$d/abempty" "$d/repA" "$d/repBempty" s x >/dev/null 2>&1); }
+check "ab-bytes: an empty regress output fails, rc 2" 2 abempty
+check "ab-bytes: ... with no trailer" 1 grep -q 'AB-Entries' "$d/abempty/report.txt"
+check "ab-bytes: ... and no full A/B record" 0 test ! -e "$d/out/ab-full/empty@1"
 rm -f "$d/tools/remote-gate.sh"
 # remote-gate's sync (stub ssh/rsync on PATH): a vanished file (rsync 24) is not a failed sync; ab-cache dot-temps excluded
 rg=$d-rgate; mkdir -p "$rg"

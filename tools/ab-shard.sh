@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A full tools/ab-bytes.sh A/B split across the local main gate slot and the remote gate (research/speed/remote-gate.md
-# § Shards); ab-bytes.sh runs it for a full A/B. AB_SHARD=0 opts out.
+# § Shards); ab-bytes.sh runs it for a full A/B with AB_SHARD=1 (off by default, see there).
 # usage: tools/ab-shard.sh <replay-A> <replay-B> <entry>…   (AB_OUT: the merged --out dir)
 # RGATE_SHARE % of the entries (30: buildbox replays ~2.4x slower; picked by a stable hash of the name, so their pins
 # stay synced there) queue remote-only, the rest local-only, as two full-class holds that start whenever their slot
@@ -31,6 +31,14 @@ half() {
   pid[$n]=$!
 }
 started() { [ -e "$out/$1/.held" ]; }
+# ok <half>: it ended rc 0/1 with one summary line per entry (a remote half that never replayed came back rc 1 with
+# none, and the merge reported "0 DIFF of 263": rf-wallrt, 2026-12-08)
+results() { cat "$out/$1/summary.txt" 2>/dev/null | grep -c .; }
+ok() {
+  local n
+  n=$([ "$1" = rem ] && echo ${#rem[@]} || echo ${#loc[@]})
+  [ "${rc[$1]}" -le 1 ] && [ "$(results "$1")" = "$n" ]
+}
 t0=$(date +%s)
 half loc loc "${loc[@]}"
 half rem rem "${rem[@]}"
@@ -43,8 +51,8 @@ while [ ${#rc[@]} -lt 2 ]; do
   rc[$n]=$r t1[$n]=$(date +%s)
   unset "pid[$n]"
   o=$([ "$n" = loc ] && echo rem || echo loc)
-  # the other half still queued: this lane just freed, so it runs there instead
-  if [ -n "${pid[$o]:-}" ] && ! started "$o"; then
+  # the other half still queued: this lane just freed (and works), so it runs there instead
+  if [ -n "${pid[$o]:-}" ] && ok "$n" && ! started "$o"; then
     kill -TERM -- -"${pid[$o]}" 2>/dev/null
     wait "${pid[$o]}" 2>/dev/null
     if ! started "$o"; then
@@ -54,6 +62,8 @@ while [ ${#rc[@]} -lt 2 ]; do
     fi
   fi
 done
+failed=()
+for n in loc rem; do ok "$n" || failed+=("$n half: rc ${rc[$n]}, $(results "$n") results of $([ "$n" = rem ] && echo ${#rem[@]} || echo ${#loc[@]}) entries ($out/$n.out)"); done
 for n in loc rem; do
   d=$out/$n
   # renamed once merged: tools/gate-stats.sh counts every summary.txt
@@ -66,7 +76,11 @@ for n in loc rem; do
   { echo "== shard $n ($([ "$n" = rem ] && echo ${#rem[@]} || echo ${#loc[@]}) entries, rc ${rc[$n]})"; cat "$d/report.txt" 2>/dev/null; } >>"$out/report.txt"
 done
 w() { echo $((${t1[$1]} - t0)); }
-echo "ab-shard $(date +%s) $(basename "$top") loc=${#loc[@]}:$(w loc)s:rc${rc[loc]} rem=${#rem[@]}:$(w rem)s:rc${rc[rem]} ran-elsewhere=$stolen wall=$(($(date +%s) - t0))s" >>out/.locks.log
+echo "ab-shard $(date +%s) $(basename "$top") loc=${#loc[@]}:$(w loc)s:rc${rc[loc]} rem=${#rem[@]}:$(w rem)s:rc${rc[rem]} ran-elsewhere=$stolen wall=$(($(date +%s) - t0))s$([ ${#failed[@]} -gt 0 ] && echo " FAILED")" >>out/.locks.log
+if [ ${#failed[@]} -gt 0 ]; then
+  printf 'ab-shard: FAILED, no verdict and no trailer: %s\n' "${failed[@]}" | tee -a "$out/report.txt" >&2
+  exit 2
+fi
 {
   echo "ab-shard: local ${#loc[@]} entries in $(w loc) s, remote ${#rem[@]} in $(w rem) s$([ "$stolen" != - ] && echo "; the $stolen half ran on the other lane")"
   echo "ab-bytes: $(grep -c '^DIFF' "$out/summary.txt") DIFF, $(grep -c '^ERROR' "$out/summary.txt") ERROR of $# entries; kept in $out"

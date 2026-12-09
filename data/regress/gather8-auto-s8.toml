@@ -26,11 +26,11 @@ console = false
 "window.sav" = "8de818ec0ff8b859b9df567b3e9b882a23732b699263ea6f877af54858cc991b"
 
 [expect]
-max_differ = 78
+max_differ = 77
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 374
-max_state_diffs = 387
+max_state_diffs = 364
 absent = [
     "ConsoleCommand missing console chat.add @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -47,6 +47,7 @@ absent = [
     "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc dodemolish extra destroy woodenshield.entity @ spraylinedecal: -",
+    "ConsoleCommand missing spawn woodenshield.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -69,7 +70,6 @@ causes = [
     "ConsoleCommand missing spawn cowbell.weapon @ -: -",
     "ConsoleCommand missing spawn tool_camera @ -: -",
     "ConsoleCommand missing spawn woodbox_deployed @ -: -",
-    "ConsoleCommand missing spawn woodenshield.entity @ -: -",
     "rpc broadcastsignalfromclient missing console echo @ submarineduo.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc clproject missing destroy tool_camera @ pistol_revolver.entity: -",
