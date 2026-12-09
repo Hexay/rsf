@@ -11,11 +11,17 @@ pub struct Hit {
     on: AtomicBool,
     /// `+rsf.trace` names this fn (`trace::install`).
     armed: AtomicBool,
+    /// Its `/// inlines:` tags: vanilla callees its body does itself.
+    pub(super) inlines: &'static [&'static str],
 }
 
 impl Hit {
     pub const fn new(tag: &'static str) -> Self {
-        Self { tag, on: AtomicBool::new(false), armed: AtomicBool::new(false) }
+        Self { tag, on: AtomicBool::new(false), armed: AtomicBool::new(false), inlines: &[] }
+    }
+
+    pub const fn inlining(self, inlines: &'static [&'static str]) -> Self {
+        Self { inlines, ..self }
     }
 
     #[inline]

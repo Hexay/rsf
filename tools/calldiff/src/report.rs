@@ -5,9 +5,11 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 
-use super::align::{Aligned, Kind, Paired};
+use super::align::{Kind, Paired};
+use super::fmt::{call, one_line, val};
 use super::load::{Call, path};
-use super::structural;
+use super::pass::{Pick, Summary};
+use super::structural::{self, Skip};
 use crate::Opts;
 
 pub struct Head {
@@ -19,30 +21,8 @@ pub struct Head {
     /// Vanilla fns ours cannot record (not armed / never seen).
     pub unported: Vec<String>,
     pub v_capped: usize,
-}
-
-/// A probe value for reading: f32/f64 hex bits as numbers.
-fn val(v: &Value) -> String {
-    match v {
-        Value::String(s) if s.starts_with("0x") && s.len() == 10 => u32::from_str_radix(&s[2..], 16).map_or(s.clone(), |b| format!("{}", f32::from_bits(b))),
-        Value::String(s) if s.starts_with("0x") && s.len() == 18 => u64::from_str_radix(&s[2..], 16).map_or(s.clone(), |b| format!("{}", f64::from_bits(b))),
-        Value::Array(a) => format!("[{}]", a.iter().map(val).collect::<Vec<_>>().join(",")),
-        v => v.to_string(),
-    }
-}
-
-pub fn call(c: &Call) -> String {
-    let mut s = c.f.clone();
-    if let Some(e) = c.ent {
-        s += &format!(" ent={e}");
-    }
-    if let Some(u) = c.user {
-        s += &format!(" user={u}");
-    }
-    for (k, v) in &c.v {
-        s += &format!(" {k}={}", val(v));
-    }
-    s
+    /// `fn.field`s left out (`align::Blind`).
+    pub blind: Vec<String>,
 }
 
 fn chain(calls: &[Call], i: usize) -> String {
@@ -55,18 +35,6 @@ fn chain(calls: &[Call], i: usize) -> String {
         s += &format!("   stack: {}", calls[i].stack.join(" ← "));
     }
     s
-}
-
-fn tt(p: &Paired) -> f32 {
-    f32::from_bits(p.tt)
-}
-
-fn one_line(p: &Paired, k: &Kind) -> String {
-    match k {
-        Kind::Missing { v } => format!("missing on ours: {}", call(&p.v.calls[*v])),
-        Kind::Extra { o } => format!("extra on ours: {}", call(&p.o.calls[*o])),
-        Kind::Unequal { v, fields, .. } => format!("{} differs in {}", p.v.calls[*v].f, fields.join(",")),
-    }
 }
 
 /// The frame's calls around `at` on one side, marked: `=` paired, `≠` differs, `-` missing, `+` extra.
@@ -86,75 +54,82 @@ fn context(p: &Paired, vanilla: bool, at: usize, n: usize) {
     }
 }
 
-/// Prints the report; true when nothing differs.
-/// The frames the pick looks at: from `--from` seconds past the first compared frame.
-fn picked<'a>(r: &'a Aligned, o: &Opts) -> impl Iterator<Item = &'a Paired> {
-    let cut = r.frames.first().map_or(0.0, |p| tt(p) + o.from);
-    r.frames.iter().filter(move |p| tt(p) >= cut)
+/// Seconds since the first compared frame.
+fn rel(s: &Summary, t: f32) -> f32 {
+    t - s.span.map_or(0.0, |x| x.0)
 }
 
-/// Window-relative seconds of `p` (since the first compared frame).
-fn rel(r: &Aligned, p: &Paired) -> f32 {
-    tt(p) - r.frames.first().map_or(0.0, tt)
+fn list(s: &HashSet<String>) -> Vec<String> {
+    let mut v: Vec<String> = s.iter().cloned().collect();
+    v.sort();
+    v
 }
 
-pub fn print(h: &Head, r: &Aligned, o: &Opts) -> bool {
-    let (n, next, all) = (o.context, o.next, o.all);
-    let (vc, oc): (usize, usize) = r.frames.iter().fold((0, 0), |a, p| (a.0 + p.v.calls.len(), a.1 + p.o.calls.len()));
-    let count = |f: fn(&Paired) -> usize| r.frames.iter().map(f).sum::<usize>();
-    let (miss, extra, uneq) = (count(|p| p.missing.len()), count(|p| p.extra.len()), count(|p| p.pairs.iter().filter(|x| !x.2.is_empty()).count()));
+/// The divergent fn's sites: ours' `/// port:` lines, vanilla's decompiled method.
+fn sites(p: &Paired, k: &Kind, build: Option<&str>) -> (String, Vec<String>, Option<String>) {
+    let f = p.fn_of(k).to_owned();
+    let (o, v) = (super::site::ours(&f), super::site::vanilla(&f, build));
+    (f, o, v)
+}
+
+fn head(h: &Head, s: &Summary, skip: &Skip) {
     println!("calldiff: vanilla {} vs ours {}", h.vanilla.display(), h.ours.display());
-    let span = (r.frames.first().map(tt), r.frames.last().map(tt));
+    let (lo, hi) = s.span.unwrap_or((0.0, 0.0));
     println!(
-        "  {} frames (tt {:?}..{:?}), {} fns compared ({}), calls vanilla {vc} / ours {oc}: {miss} missing, {extra} extra, {uneq} unequal, {} moved (twin within --shift), {} frames reordered",
-        r.frames.len(),
-        span.0.unwrap_or(0.0),
-        span.1.unwrap_or(0.0),
+        "  {} frames (tt {lo:?}..{hi:?}), {} fns compared ({}), calls vanilla {} / ours {}: {} missing, {} extra, {} unequal, {} moved (twin within --shift), {} frames reordered",
+        s.frames,
         h.fns,
         if h.armed { "ours' armed" } else { "seen on both sides: no trace.fns.json" },
-        r.moved.len(),
-        r.reorders.len()
+        s.vcalls,
+        s.ocalls,
+        s.missing,
+        s.extra,
+        s.unequal,
+        s.moved,
+        s.reorders
     );
+    let few = |v: &[String], n: usize| v.iter().take(n).cloned().collect::<Vec<_>>().join(", ");
     if !h.unported.is_empty() {
-        println!("  vanilla fns ours cannot record ({}, not compared): {}", h.unported.len(), h.unported.iter().take(12).cloned().collect::<Vec<_>>().join(", "));
+        println!("  vanilla fns ours cannot record ({}, not compared): {}", h.unported.len(), few(&h.unported, 12));
     }
-    if !r.blind.is_empty() {
-        println!("  fields one side always records null, not compared ({}): {}", r.blind.len(), r.blind.iter().take(12).cloned().collect::<Vec<_>>().join(", "));
+    if !h.blind.is_empty() {
+        println!("  fields one side always records null, not compared ({}): {}", h.blind.len(), few(&h.blind, 12));
     }
     if h.v_capped > 0 {
         println!("  WARN vanilla capped {} records: occurrence pairing is unreliable (gen files are uncapped)", h.v_capped);
     }
-    let rows = structural::rows(&r.frames);
-    let skip = structural::skip(&rows, r, all);
     if !skip.strays.is_empty() {
-        let mut s: Vec<String> = skip.strays.iter().map(|(f, e)| format!("{f} ent={e}")).collect();
-        s.sort();
-        println!("  ours' hits on entities vanilla never calls them on, not picked (tag before the type check?; {}): {}", s.len(), s.iter().take(8).cloned().collect::<Vec<_>>().join(", "));
+        let mut st: Vec<String> = skip.strays.iter().map(|(f, e)| format!("{f} ent={e}")).collect();
+        st.sort();
+        println!("  ours' hits on entities vanilla never calls them on, not picked (tag before the type check?; {}): {}", st.len(), few(&st, 8));
     }
     if !skip.fns.is_empty() {
         println!("  structural (parting in most frames calling them; not picked, --all to include): {} fns, worst:", skip.fns.len());
-        for row in rows.iter().filter(|x| skip.fns.contains(&x.f)).take(8) {
+        for row in s.rows.iter().filter(|x| skip.fns.contains(&x.f)).take(8) {
             println!("    {:>6} vanilla {:>6} ours, parting {}/{} frames  {}", row.vanilla, row.ours, row.parting, row.frames, row.f);
         }
     }
     if !skip.unreached.is_empty() {
-        let mut u: Vec<&structural::Row> = rows.iter().filter(|x| skip.unreached.contains(&x.f) && !skip.fns.contains(&x.f)).collect();
+        let mut u: Vec<&structural::Row> = s.rows.iter().filter(|x| skip.unreached.contains(&x.f) && !skip.fns.contains(&x.f)).collect();
         u.sort_by_key(|x| (x.vanilla, x.f.clone()));
-        let list: Vec<String> = u.iter().map(|x| format!("{}×{}", x.f, x.vanilla)).collect();
-        println!("  never called by ours, not picked (tag gap or inlined; fewest calls first, {}): {}", list.len(), list.iter().take(25).cloned().collect::<Vec<_>>().join(", "));
+        let l: Vec<String> = u.iter().map(|x| format!("{}×{}", x.f, x.vanilla)).collect();
+        println!("  never called by ours, not picked (tag gap or inlined; fewest calls first, {}): {}", l.len(), few(&l, 25));
     }
     if !skip.cadence.is_empty() {
-        let mut c: Vec<&String> = skip.cadence.iter().collect();
-        c.sort();
-        println!("  per-frame fns (counts not compared, values are): {}", c.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", "));
+        println!("  per-frame fns (counts not compared, values are): {}", list(&skip.cadence).join(", "));
     }
-    let mut firsts = picked(r, o).filter_map(|p| p.first(&skip).map(|k| (p, k)));
-    let Some((p, k)) = firsts.next() else {
+}
+
+/// Prints the report; true when nothing differs.
+pub fn print(h: &Head, s: &Summary, skip: &Skip, pick: Option<&Pick>, o: &Opts) -> bool {
+    head(h, s, skip);
+    let n = o.context;
+    let Some(Pick { p, k, rest }) = pick else {
         println!("== no divergent call");
         return true;
     };
-    println!("== first divergent call: frame tt={} (+{:.3} s; vanilla f={:?}, ours f={:?})", tt(p), rel(r, p), p.v.f, p.o.f);
-    match &k {
+    println!("== first divergent call: frame tt={} (+{:.3} s; vanilla f={:?}, ours f={:?})", p.t(), rel(s, p.t()), p.v.f, p.o.f);
+    match k {
         Kind::Missing { v } => {
             println!("  MISSING on ours: {}", call(&p.v.calls[*v]));
             println!("  vanilla path: {}", chain(&p.v.calls, *v));
@@ -184,45 +159,39 @@ pub fn print(h: &Head, r: &Aligned, o: &Opts) -> bool {
             context(p, false, *o, n);
         }
     }
-    let others: Vec<Kind> = p.diffs(&skip).into_iter().filter(|x| *x != k).collect();
+    let (f, ours, vanilla) = sites(p, k, o.build.as_deref());
+    println!("== {f}");
+    println!("  ours' port site: {}", if ours.is_empty() { "(no `/// port:` line)".to_owned() } else { ours.join(", ") });
+    println!("  vanilla: {}", vanilla.unwrap_or_else(|| "(not in out/decomp: `task rsre -- snapshot`, or `rsre show <build> <fn>`)".into()));
+    let others: Vec<Kind> = p.diffs(skip).into_iter().filter(|x| x != k).collect();
     if !others.is_empty() {
         println!("== the frame's other divergences ({}):", others.len());
         others.iter().take(12).for_each(|x| println!("  {}", one_line(p, x)));
     }
-    let rest: Vec<String> = firsts.take(next).map(|(p, k)| format!("  tt={} (+{:.3}) {}", tt(p), rel(r, p), one_line(p, &k))).collect();
     if !rest.is_empty() {
         println!("== next frames' first divergences");
-        rest.iter().for_each(|l| println!("{l}"));
+        rest.iter().for_each(|(t, l)| println!("  tt={t} (+{:.3}) {l}", rel(s, *t)));
     }
-    if let Some(m) = r.moved.first() {
-        let (a, b) = (&r.frames[m.vf], &r.frames[m.of]);
-        println!("== first moved call (not counted): vanilla tt={} {} | ours tt={} {}", tt(a), call(&a.v.calls[m.v]), tt(b), call(&b.o.calls[m.o]));
+    if let Some((vt, vc, ot, oc)) = &s.first_moved {
+        println!("== first moved call (not counted): vanilla tt={vt} {} | ours tt={ot} {}", call(vc), call(oc));
     }
-    if let Some(&(f, v, o)) = r.reorders.first() {
-        let p = &r.frames[f];
-        println!("== first reorder (not counted): tt={} vanilla #{v} {} ran before ours' #{o} on ours", tt(p), p.v.calls[v].f);
+    if let Some((t, v, f, o)) = &s.first_reorder {
+        println!("== first reorder (not counted): tt={t} vanilla #{v} {f} ran before ours' #{o} on ours");
     }
     false
 }
 
-pub fn json(r: &Aligned, o: &Opts) -> Value {
-    let rows = structural::rows(&r.frames);
-    let skip = structural::skip(&rows, r, o.all);
+pub fn json(s: &Summary, skip: &Skip, pick: Option<&Pick>, o: &Opts) -> Value {
     let c = |c: &Call| json!({"fn": c.f, "ent": c.ent, "user": c.user, "v": c.v, "path": c.stack});
-    let first = picked(r, o).find_map(|p| {
-        let k = p.first(&skip)?;
-        let (kind, v, o) = match &k {
+    let first = pick.map(|Pick { p, k, .. }| {
+        let (kind, v, oc) = match k {
             Kind::Missing { v } => ("missing", Some(c(&p.v.calls[*v])), None),
             Kind::Extra { o } => ("extra", None, Some(c(&p.o.calls[*o]))),
             Kind::Unequal { v, o, .. } => ("unequal", Some(c(&p.v.calls[*v])), Some(c(&p.o.calls[*o]))),
         };
-        let fields = if let Kind::Unequal { fields, .. } = &k { fields.clone() } else { Vec::new() };
-        Some(json!({"tt": tt(p), "vanilla_f": p.v.f, "ours_f": p.o.f, "kind": kind, "vanilla": v, "ours": o, "fields": fields}))
+        let fields = if let Kind::Unequal { fields, .. } = k { fields.clone() } else { Vec::new() };
+        let (_, ours, vanilla) = sites(p, k, o.build.as_deref());
+        json!({"tt": p.t(), "vanilla_f": p.v.f, "ours_f": p.o.f, "kind": kind, "vanilla": v, "ours": oc, "fields": fields, "port_sites": ours, "decomp": vanilla})
     });
-    let sorted = |s: HashSet<String>| {
-        let mut v: Vec<String> = s.into_iter().collect();
-        v.sort();
-        v
-    };
-    json!({"frames": r.frames.len(), "moved": r.moved.len(), "reorders": r.reorders.len(), "structural": sorted(skip.fns), "unreached": sorted(skip.unreached),"per_frame": sorted(skip.cadence), "first": first})
+    json!({"frames": s.frames, "moved": s.moved, "reorders": s.reorders, "structural": list(&skip.fns), "unreached": list(&skip.unreached), "per_frame": list(&skip.cadence), "first": first})
 }

@@ -44,7 +44,9 @@ pub fn install(world: &mut World, cfg: &ServerConfig) {
     tracing::info!("trace: {} fns armed → {}; no #[hit]/#[port] fn for: {missing:?}", armed.len(), path.display());
     // `replay calldiff`: a vanilla call of an armed fn ours never made is a missing call, not an unported one
     let fns_path = path.with_file_name("trace.fns.json");
-    if let Err(e) = std::fs::write(&fns_path, serde_json::json!({ "armed": armed }).to_string()) {
+    let inlines: std::collections::BTreeMap<&str, &[&str]> =
+        hit::all().filter(|h| !h.inlines.is_empty()).filter_map(|h| Some((tc.0.get(h.tag)?.f.as_str(), h.inlines))).collect();
+    if let Err(e) = std::fs::write(&fns_path, serde_json::json!({ "armed": armed, "inlines": inlines }).to_string()) {
         tracing::error!("{}: {e}", fns_path.display());
     }
     let epoch0 = world.resource::<crate::persist::Persist>().epoch0;

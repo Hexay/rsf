@@ -166,8 +166,15 @@ pub fn raw_tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
     Ok(raw_line_tags(diff::git(&args)?.lines()))
 }
 
+/// The ported methods at `rev`: its tags and its `/// inlines:` callees.
 pub fn tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
-    Ok(census_names(raw_tags_at(rev)?))
+    let mut args = vec!["grep", "-h", "-E", r"///\s*inlines:", rev, "--"];
+    args.extend(tagline::ROOTS);
+    // git grep exits 1 on no match
+    let inlined = diff::git(&args).unwrap_or_default();
+    let mut tags = raw_tags_at(rev)?;
+    tags.extend(inlined.lines().filter_map(tagline::inlines_line).flatten());
+    Ok(census_names(tags))
 }
 
 pub fn called<'a>(tags: &BTreeSet<String>, census: &'a BTreeMap<String, Called>) -> BTreeSet<&'a String> {
