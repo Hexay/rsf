@@ -92,6 +92,13 @@ pub fn lockstep_defaults(cfg: &mut crate::ServerConfig) -> Option<Lockstep> {
     Some(Lockstep(Duration::from_secs_f64(cfg.determ.lockstep)))
 }
 
+/// Det mode's wall-clock budgets are unlimited: tools/tap DetMode pins Stopwatch elapsed at 0 and
+/// realtime within a frame, and forces every ObjectWorkQueue/PersistentObjectWorkQueue budget to ∞
+/// (out/det/handover.md, item 4). Under `rsf.lockstep` ours runs each budgeted loop to completion.
+pub fn unbudgeted(world: &World) -> bool {
+    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
+}
+
 /// The sim's frame step: `rsf.lockstep`'s, else `default`.
 pub fn frame_step(world: &World, default: Duration) -> Duration {
     world.get_resource::<Lockstep>().map_or(default, |l| l.0)

@@ -93,10 +93,7 @@ pub fn has_single_saddle(world: &World, e: Entity) -> bool {
     flags::has(world, e, flags::RESERVED9)
 }
 
-/// `RidableHorse.HasDoubleSaddle`: `Reserved10` (untagged until an entry mounts a double saddle).
-pub fn has_double_saddle(world: &World, e: Entity) -> bool {
-    flags::has(world, e, flags::RESERVED10)
-}
+pub use crate::emit::live::getters::horse_has_double_saddle as has_double_saddle;
 
 /// port: RidableHorse.MaxMounted (`GetSeatCapacity`: double saddle 2, single 1, none 0); `None`
 /// for anything but a horse.
