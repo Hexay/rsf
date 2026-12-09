@@ -53,7 +53,8 @@ pub(super) fn scan_list(world: &World) -> Vec<Entity> {
 }
 
 /// port: AutoTurret.ServerInit — the scheduling half (power and interference: `io::spawn`); the
-/// loaded `aimDir` (`Load`). A restored turret's invokes are lockstep's boot list. Replays: no
+/// loaded `aimDir` (`Load`). A restored turret's invokes are lockstep's boot list, else its own
+/// dues (a replay of a capture without ClockTap's turret ticks: hackcrate-hackprogress' sentry). Replays: no
 /// invokes (`autoturret::replay`), and the sentries are `clocks::sentry`'s.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
@@ -71,14 +72,20 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !q.scan.contains(&e) {
         q.scan.push(e);
     }
-    if world.get_resource::<crate::stability::LoadingSave>().is_some() || replaying(world) {
+    let lockstep = world.contains_resource::<InvokeHandler>();
+    let restored = world.get_resource::<crate::stability::LoadingSave>().is_some();
+    if (restored && lockstep) || replaying(world) {
         return;
     }
-    let lockstep = world.contains_resource::<InvokeHandler>();
     let mut dues = [0.0; 3];
     let actions = [action_server_think(), action_server_do(), action_send_aim_dir()];
     for (i, (method, (repeat, random))) in actions.into_iter().zip(TIMING).enumerate() {
-        let initial = crate::rand::range(world, "AutoTurret.ServerInit", 0.0, 1.0);
+        // Gotcha: a restored turret's phase was drawn at vanilla's boot, before the save; unpinned.
+        let initial = if restored {
+            crate::rand::unpinned_range(world, "AutoTurret.ServerInit", 0.0, 1.0)
+        } else {
+            crate::rand::range(world, "AutoTurret.ServerInit", 0.0, 1.0)
+        };
         if lockstep {
             invoke_randomized(world, e, method, initial, repeat, random);
         }
