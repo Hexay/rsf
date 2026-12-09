@@ -1372,6 +1372,8 @@ pub trait T_BasePathNode: Core {
 pub trait T_BasePlayer: Core {
     /// field `BasePlayer.ActivePlayerInd`
     fn BasePlayer__ActivePlayerInd(&mut self, this: Self::R) -> i32 { unbound("BasePlayer.ActivePlayerInd") }
+    /// call `BasePlayer.BecomeWounded(HitInfo)`
+    fn BasePlayer__BecomeWounded(&mut self, this: Self::R, info_: Self::R) { unbound("BasePlayer.BecomeWounded(HitInfo)") }
     /// call `BasePlayer.CalculateRecoveryChance()`
     fn BasePlayer__CalculateRecoveryChance(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.CalculateRecoveryChance()") }
     /// call `BasePlayer.CanBuild()`
@@ -1388,6 +1390,8 @@ pub trait T_BasePlayer: Core {
     fn BasePlayer__Command__System_String_System_Object_System_Object_System_Object(&mut self, this: Self::R, strCommand_: Self::R, arg0_: Self::R, arg1_: Self::R, arg2_: Self::R) { unbound("BasePlayer.Command(String, Object, Object, Object)") }
     /// call `BasePlayer.Command(String, Object, Object, Object, Object)`
     fn BasePlayer__Command__System_String_System_Object_System_Object_System_Object_System_Object(&mut self, this: Self::R, strCommand_: Self::R, arg0_: Self::R, arg1_: Self::R, arg2_: Self::R, arg3_: Self::R) { unbound("BasePlayer.Command(String, Object, Object, Object, Object)") }
+    /// virtual call `BasePlayer.EligibleForWounding(HitInfo)`
+    fn BasePlayer__EligibleForWounding(&mut self, this: Self::R, info_: Self::R) -> bool { unbound("BasePlayer.EligibleForWounding(HitInfo)") }
     /// virtual call `BasePlayer.EndLooting()`
     fn BasePlayer__EndLooting(&mut self, this: Self::R) { unbound("BasePlayer.EndLooting()") }
     /// call `BasePlayer.FreeFiredProjectile(FiredProjectile)`
@@ -1458,6 +1462,8 @@ pub trait T_BasePlayer: Core {
     fn BasePlayer__ProcessMissionEvent__BaseMission_MissionEventType_System_Int32_System_Single(&mut self, this: Self::R, type_: i32, identifier_: i32, amount_: f32) { unbound("BasePlayer.ProcessMissionEvent(MissionEventType, Int32, Single)") }
     /// call `BasePlayer.RecoverFromWounded()`
     fn BasePlayer__RecoverFromWounded(&mut self, this: Self::R) { unbound("BasePlayer.RecoverFromWounded()") }
+    /// call `BasePlayer.SendActiveWorkbenchIfChanged()`
+    fn BasePlayer__SendActiveWorkbenchIfChanged(&mut self, this: Self::R) { unbound("BasePlayer.SendActiveWorkbenchIfChanged()") }
     /// call `BasePlayer.Server_CanAcceptMission(IMissionProvider, BaseMission)`
     fn BasePlayer__Server_CanAcceptMission__IMissionProvider_BaseMission(&mut self, this: Self::R, provider_: Self::R, mission_: Self::R) -> bool { unbound("BasePlayer.Server_CanAcceptMission(IMissionProvider, BaseMission)") }
     /// call `BasePlayer.Server_CanAcceptMission(IMissionProvider, UInt32)`
@@ -1496,6 +1502,12 @@ pub trait T_BasePlayer: Core {
     fn BasePlayer___cachedWorkbench(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer._cachedWorkbench") }
     /// field `BasePlayer._displayName`
     fn BasePlayer___displayName(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer._displayName") }
+    /// field `BasePlayer.<estimatedSpeed2D>k__BackingField`
+    fn BasePlayer___estimatedSpeed2D_k__BackingField(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.<estimatedSpeed2D>k__BackingField") }
+    /// field `BasePlayer.<estimatedSpeed>k__BackingField`
+    fn BasePlayer___estimatedSpeed_k__BackingField(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.<estimatedSpeed>k__BackingField") }
+    /// field `BasePlayer.<estimatedVelocity>k__BackingField`
+    fn BasePlayer___estimatedVelocity_k__BackingField(&mut self, this: Self::R) -> Vec3 { unbound("BasePlayer.<estimatedVelocity>k__BackingField") }
     /// field `BasePlayer.<requestingReputationUpdate>k__BackingField`
     fn BasePlayer___requestingReputationUpdate_k__BackingField(&mut self, this: Self::R) -> bool { unbound("BasePlayer.<requestingReputationUpdate>k__BackingField") }
     /// static field `BasePlayer.activePlayerList`
@@ -1644,6 +1656,12 @@ pub trait T_BasePlayer: Core {
     fn set_BasePlayer___cachedWorkbench(&mut self, this: Self::R, v: Self::R) { unbound("BasePlayer._cachedWorkbench") }
     /// field set `BasePlayer._displayName`
     fn set_BasePlayer___displayName(&mut self, this: Self::R, v: Self::R) { unbound("BasePlayer._displayName") }
+    /// field set `BasePlayer.<estimatedSpeed2D>k__BackingField`
+    fn set_BasePlayer___estimatedSpeed2D_k__BackingField(&mut self, this: Self::R, v: f32) { unbound("BasePlayer.<estimatedSpeed2D>k__BackingField") }
+    /// field set `BasePlayer.<estimatedSpeed>k__BackingField`
+    fn set_BasePlayer___estimatedSpeed_k__BackingField(&mut self, this: Self::R, v: f32) { unbound("BasePlayer.<estimatedSpeed>k__BackingField") }
+    /// field set `BasePlayer.<estimatedVelocity>k__BackingField`
+    fn set_BasePlayer___estimatedVelocity_k__BackingField(&mut self, this: Self::R, v: Vec3) { unbound("BasePlayer.<estimatedVelocity>k__BackingField") }
     /// field set `BasePlayer.<requestingReputationUpdate>k__BackingField`
     fn set_BasePlayer___requestingReputationUpdate_k__BackingField(&mut self, this: Self::R, v: bool) { unbound("BasePlayer.<requestingReputationUpdate>k__BackingField") }
     /// static field set `BasePlayer.activePlayerList`
