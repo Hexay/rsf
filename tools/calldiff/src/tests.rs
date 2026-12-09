@@ -22,8 +22,7 @@ fn a_callee_ours_inlines_into_its_caller_drops_from_vanilla_elsewhere_stays() {
     let mut s = side(vec![(1.0, vec![c(0, "S.Sleeping", 0, 5, json!({})), c(1, "B.FindSleeping", 1, 5, json!({})), c(2, "B.X", 2, 5, json!({})), c(3, "B.FindSleeping", 0, 5, json!({}))])]);
     let pairs = [("B.FindSleeping".to_owned(), "S.Sleeping".to_owned())].into_iter().collect();
     super::fns_json::drop_inlined(&mut s, &pairs);
-    let calls = &s.frames.values().next().unwrap().calls;
-    let shape: Vec<(&str, Option<usize>)> = calls.iter().map(|c| (c.f.as_str(), c.parent)).collect();
+    let shape: Vec<(&str, Option<usize>)> = s.frames.values().flat_map(|fr| &fr.calls).map(|c| (c.f.as_str(), c.parent)).collect();
     assert_eq!(shape, [("S.Sleeping", None), ("B.X", Some(0)), ("B.FindSleeping", None)]);
 }
 
