@@ -7,9 +7,13 @@ mod actor_pose;
 mod bodies;
 pub mod boat;
 mod buoyancy;
+mod buoyancy_cycle;
+mod buoyancy_defs;
+mod water_volumes;
 pub mod car_shapes;
 pub mod cars;
 mod cells;
+mod contact_trace;
 mod entity_actors;
 mod grid;
 mod ids;
@@ -56,6 +60,9 @@ pub struct Scene {
     cells: cells::Cells,
     /// Live body ids as of the last step (`bodies::remove_gone`).
     bodies: Vec<u32>,
+    /// Each held boat's `Buoyancy` state; here rather than a component, which would move the
+    /// boat's archetype and reorder queries (docs on Bevy order).
+    buoyancy: bevy_ecs::entity::EntityHashMap<buoyancy_defs::Buoyancy>,
 }
 
 /// Whether `+rsf.physx` is on (and the feature built).
@@ -84,7 +91,17 @@ fn init(world: &mut World) -> Result<(), String> {
     ids::keep_apart(&mut px);
     let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
     tracing::info!("physx: scene up ({} world models)", models.prefab_count());
-    world.insert_non_send(Scene { cars: Vec::new(), rides: Vec::new(), rides_failed: Default::default(), world: px, collides, models, cells, bodies: Vec::new() });
+    world.insert_non_send(Scene {
+        cars: Vec::new(),
+        rides: Vec::new(),
+        rides_failed: Default::default(),
+        world: px,
+        collides,
+        models,
+        cells,
+        bodies: Vec::new(),
+        buoyancy: Default::default(),
+    });
     Ok(())
 }
 
@@ -136,10 +153,13 @@ pub fn simulate(world: &mut World, now: f32) {
     cars::follow_transforms(world);
     rides::follow_transforms(world);
     cars::vehicle_updates(world, super::FIXED_DT);
+    buoyancy_defs::vehicle_drag(world);
+    buoyancy_cycle::cycle(world, now);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);
         ids::keep_apart(&mut s.world);
     }
+    contact_trace::log_step(world, now);
     bodies::write_back(world, now);
     cars::write_back(world);
     rides::write_back(world);

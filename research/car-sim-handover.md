@@ -42,7 +42,10 @@ This file: state for the next agent.
 - Active vehicle-constraint steps ≤ 512 ulp (wheelcollider.md § Open).
 - Rides: contact outcomes diverge (deaths2-carrepel-s31 heli 36624: vanilla yaw 28°→8.5° then asleep, ours
   46° awake; 86→253 differ with rides on). No VehicleFixedUpdate forces, Reserved7 from actor sleep,
-  children riding the actor; cells hold only dropped-row statics (TODO(exact) in rides.rs).
+  children riding the actor; cells hold only dropped-row statics (TODO(exact) in rides.rs). Don't chase
+  wall-clock contact outcomes (tripwires): prove contact on a det scenario against vanilla. Give the scene
+  vanilla's actor set and creation order, never forced ids/pair order (docs/physics/PHYSICS.md); check contacts
+  before the solver (DropOracle `--contacts`, research/thrown-handover.md).
 - Car actor damping/sleep/iterations are constants: read components.json's Rigidbody record.
 - `CarEnv::is_kinematic` answers false; kinematicWhileAsleep is false on every modular car (truth), true on one
   other CarSettings user.

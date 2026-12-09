@@ -79,6 +79,36 @@ pub struct VehicleFields {
     pub explosion_force: rsf_vehicle::mountable::ExplosionForce,
     /// A modular car's `CarPhysics` settings and wheels (`truth::car_fields`).
     pub car: Option<super::car_fields::CarFields>,
+    /// `MotorRowboat.UpdateDrag`'s fields (`item_physics::physx::buoyancy_defs`).
+    pub rowboat_drag: Option<RowboatDrag>,
+}
+
+/// `MotorRowboat`'s drag fields, C# initializers as defaults.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RowboatDrag {
+    pub angular_base: f32,
+    pub angular_velocity: f32,
+    pub engine_off_angular: f32,
+    pub engine_off_water: f32,
+    pub land: f32,
+    pub off_axis: f32,
+    pub water: f32,
+}
+
+fn rowboat_drag(v: &Value, chain: &[String]) -> Option<RowboatDrag> {
+    if !chain.iter().any(|c| c == "MotorRowboat") {
+        return None;
+    }
+    let f = |k: &str, d: f64| v.get(k).and_then(Value::as_f64).unwrap_or(d) as f32;
+    Some(RowboatDrag {
+        angular_base: f("angularDragBase", 0.5),
+        angular_velocity: f("angularDragVelocity", 0.5),
+        engine_off_angular: f("engineOffAngularDragMultiplier", 1.0),
+        engine_off_water: f("engineOffWaterDragMultiplier", 1.0),
+        land: f("landDrag", 0.2),
+        off_axis: f("offAxisDrag", 1.0),
+        water: f("waterDrag", 0.8),
+    })
 }
 
 /// `BaseMountable` / `BaseVehicle` dismount fields (`vehicle::dismount_pos`).
@@ -270,5 +300,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             max: v.get("explosionForceMax").and_then(Value::as_f64).unwrap_or(10000.0) as f32,
         },
         car: super::car_fields::parse(v, chain),
+        rowboat_drag: rowboat_drag(v, chain),
     })
 }
