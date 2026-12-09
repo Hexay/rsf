@@ -69,6 +69,7 @@ fn config(store: &Path, out: &Path, spec: &Spec, map: &str, colliders: Option<&s
 fn drive(mut cfg: ServerConfig, spec: &Spec, out: &Path) -> Result<(), String> {
     let lockstep = lockstep_defaults(&mut cfg).ok_or("lockstep off")?;
     let determ = cfg.determ.clone();
+    rsf_server::determinism::spawnlog::log_callers(true);
     let mut ls = crate::fast::Lockstep::boot(cfg)?;
     let w = ls.sim.world_mut();
     w.insert_resource(lockstep);

@@ -52,7 +52,9 @@ failed physx build leaves `<bin>-physx.failed`: det entries report it as ERROR a
 The streams, each giving its first divergent frame (ours' step = vanilla frame + 1):
 
 - **draws**: the census against ours' randlog (`randdiff::det`);
-- **spawns**: net-id takes, spawns and kills (`spawndiff`);
+- **spawns**: net-id takes, spawns and kills (`spawndiff`). Under `replay det run`, ours' takes also
+  carry `callers`, the rsf_server fns above `take` (`determinism/spawnlog.rs`). `tools/det-phases.py
+  <vanilla run> <ours run>` lists boot takes on both sides as caller runs, to place a boot-order gap;
 - **sends**: per connection, every server→client message's bytes, frame and order (`det/sends.rs`).
   A same-frame swap counts as a divergence.
 
