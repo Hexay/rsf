@@ -1,0 +1,160 @@
+note = "CollectibleEntity.PickupEat; corpse contents pair by slot; re-capture (ClockTap frames/needs) of inv3-pickupeat-s13; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-inv3-pickupeat-s13/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "20007dd9c6f0f3e96d49c87f743920dd5ba6a71bfad6c1a9c4c1b1d785a77727"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "35773a098e991ebbb4a225bce0f90c538e782021cc931e2fe46a78d15049a519"
+"tap.jsonl" = "a0ee04c7903ef62345ba9ce3a38d0bfda335ec6afcb66309c3200df2a3208994"
+"vanilla.log" = "20b174c11b264a66c1052bc0168f1b421747b4215fc5a945a8126c5941d1d40d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "bf1b6f25ad372a4a5a3f5d1140ef437a06af1b8063688f4ec0841f44a414153d"
+"window.end.sav" = "01a775b987c5f446baecf655dde6f26b58ba960ac922d4ed17188834640df612"
+"window.navmesh" = "b57ad32d48fbfa66d6bfd93c32edc75bb3211bc94c643b6178a7447b4926ff14"
+"window.sav" = "f5aa440369387782eacf045046d70ec53f6532bba930772564a945290e2dbe42"
+
+[expect]
+max_differ = 170
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 2532
+absent = []
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra console chat.add @ -: RelationshipManager.SERVER_SendFreshContacts: CallsPerSecond(#)",
+    "ConsoleCommand extra console chat.add @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra destroy latex_balloon.deployed @ -: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing effect metal1 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect tree-impact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: BasePlayer.FogImageUpdate: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pitchfork.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "EAC missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "VoiceData extra rpc updateditemcontainer @ -: -",
+    "VoiceData extra rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc broadcastsignalfromclient extra rpc forcepositiontoparentoffset @ xylophone.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc clientloadingcomplete missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "rpc dodeploy missing destroy pistol_revolver.entity @ generic_deploy: RPC_WantsMount: not mounted in the recording [user #]",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc droprpc missing rpc updateditemcontainer @ community: -",
+    "rpc fogimageupdate extra rpc signalfromserverex @ -: BasePlayer.FogImageUpdate: CallsPerSecond(#)",
+    "rpc fogimageupdate extra rpc updateditemcontainer @ -: -",
+    "rpc issuepetcommandraycast extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd extra rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
+    "rpc itemcmd extra spawn pitchfork.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc itemcmd missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing destroy cake.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra console chat.add @ -: MoveItem: no item #",
+    "rpc moveitem extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_g.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
+    "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy cake.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: RelationshipManager.SERVER_SendFreshContacts: CallsPerSecond(#)",
+    "rpc moveitem missing destroy hatchet.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing rpc client_recievelocalrelationships @ -: MoveItem: no item #",
+    "rpc notifydebugcameraended extra rpc updateditemcontainer @ player: player hurt: # type # health #.# [player #]",
+    "rpc onprojectileattack missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectilericochet extra rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc paste extra rpc client_remotecancelledgesture @ copy_paste: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc reload missing destroy @ pistol_revolver.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc reload missing effect tree-impact @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc rpc_assist extra rpc client_domugshot @ player: -",
+    "rpc rpc_lootplayer missing destroy spear_wooden.entity @ player: player hurt: # type # health #.# [player #]",
+    "rpc rpc_pickupstart extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqequiphood missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc rpc_reqremovecuffs missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_togglehatch extra rpc updateditemcontainer @ door.hinged.industrial_a_c: player hurt: # type # health #.# [player #]",
+    "rpc rpc_wantsdismount extra rpc client_recievelocalrelationships @ xylophone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ xylophone.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount missing destroy pistol_revolver.entity @ chair.deployed: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc rpc_wantsdismount missing destroy pistol_revolver.entity @ pooltable.mountable: -",
+    "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing effect tree-impact @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_acceptinvitation missing rpc client_recievelocalrelationships @ clan_manager: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc server_createrole extra rpc updateditemcontainer @ player: -",
+    "rpc server_getclanmetadata extra rpc client_recievelocalrelationships @ clan_manager: -",
+    "rpc server_getclanmetadata extra rpc forcepositiontoparentoffset @ clan_manager: ClanManager.Server_GetClanMetadata: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc server_getinvitations extra rpc client_recievelocalrelationships @ clan_manager: -",
+    "rpc server_getlogs missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_notifywoundedopen extra rpc client_recievelocalrelationships @ door.hinged.industrial_a_c: player hurt: #.# type # health #.# [player #]",
+    "rpc server_playnote missing effect tree-impact @ xylophone.deployed: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc server_removepointofinterest extra rpc updateditemcontainer @ -: -",
+    "rpc server_requesttrees extra rpc client_remotecancelledgesture @ tree_manager: -",
+    "rpc server_requesttrees extra rpc signalfromserverex @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_requesttrees missing destroy latex_balloon.deployed @ tree_manager: -",
+    "rpc server_requesttrees missing destroy pistol_revolver.entity @ tree_manager: player hurt: # type # health # [player #]",
+    "rpc server_requesttrees missing rpc client_recievelocalrelationships @ tree_manager: MoveItem: no item #",
+    "rpc server_sendfreshcontacts extra rpc client_recievelocalrelationships @ relationship_manager: player hurt: #.# type # health #.# [player #]",
+    "rpc server_sendfreshcontacts missing effect tree-impact @ relationship_manager: RelationshipManager.SERVER_SendFreshContacts: CallsPerSecond(#)",
+    "rpc server_setlogo missing rpc client_recievelocalrelationships @ clan_manager: player hurt: # type # health #.# [player #]",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_stopnote extra rpc updateditemcontainer @ xylophone.deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc server_stopnote missing rpc client_recievelocalrelationships @ xylophone.deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc serverrequestemojidata extra rpc forcepositiontoparentoffset @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc servertoggleplay missing rpc updateditemcontainer @ boomboxportable.weapon: player hurt: # type # health # [player #]",
+    "rpc startdurationplace missing destroy cake.entity @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
+    "rpc startreload missing destroy cake.entity @ pistol_revolver.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc startreload missing destroy pistol_revolver.entity @ pistol_revolver.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile missing destroy cake.entity @ wheelswitch: player hurt: #.# type # health #.# [player #]",
+    "rpc switchammoto extra rpc client_recievelocalrelationships @ lr300.entity: player hurt: # type # health #.# [player #]",
+    "rpc togglefiremode extra spawn pitchfork.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc updatespectatepositionfromdebugcamera missing destroy pistol_revolver.entity @ -: -",
+]

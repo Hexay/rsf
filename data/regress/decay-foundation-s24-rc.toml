@@ -1,0 +1,59 @@
+note = "restored foundations OnDecay timers and demolish window closes on recorded runs; re-capture (ClockTap frames/needs) of decay-foundation-s24; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-decay-foundation-s24/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "e44d6abed9a829747abbe693837ebd2b9c7ec61868f312cb831b5b708686831d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "9e8e13a3ff7edc9b16111c8faf7052b0c6bfc27012af43696693d4eb5dc4bb7c"
+"tap.jsonl" = "39d6a18839e0f21a7efcbaee0baa98a43823d528be678ee4430d0f2808df0f91"
+"vanilla.log" = "beef658aec62c1a4dce95003e06be8404e6c394ef7f3432e038483795b53fd1c"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "8281a880e23530f710c20d953dcae244552d62786e5ba1622e31fe1be24c51a3"
+"window.end.sav" = "777482e19719eab83861ecf41857beb21b5fa28160b8f559653b705279bdcdc7"
+"window.navmesh" = "950688756d8a502022697ce0da347862f830dc2a92d3a1832295d21d6a2ec3ac"
+"window.sav" = "fc417e5782dedf76371f6e0c67d799cc9494b9fe9694f8452c32b20e34a2e495"
+
+[expect]
+max_differ = 33
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 4070
+max_state_diffs = 459
+absent = ["ConsoleCommand missing destroy @ -: -"]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy butcherknife.entity @ -: -",
+    "ConsoleCommand missing destroy butcherknife.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    'ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc doplace missing effect attack @ building_planner.entity: -",
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    'rpc doplace missing effect fleshbloodimpact @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem missing destroy butcherknife.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc server_reloadstart missing destroy @ ballistagun.static.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+]

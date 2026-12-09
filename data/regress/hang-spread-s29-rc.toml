@@ -1,0 +1,62 @@
+note = "hunt-10 s29: fireball spread deadline under half an f32 ulp past now hung the lockstep loop (weapons::fire_pins::spread_next_due); re-capture (ClockTap frames/needs) of hang-spread-s29; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-hang-spread-s29/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "776e997b6b47d2a78e6836547fc687eaba9226cfa7c21565846d95cbbccc744e"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "3c2096caa4650ed907d44530efba30cb4f1f70373e677168f0665cfdbfecae24"
+"tap.jsonl" = "bbec6030a8684e96d5dcaa94b4f52a0456cf57aeff0fb28e28527ca726abe2eb"
+"vanilla.log" = "8d3b9680efda056d5f55fc8b08f02e59ce4f00557e10a836c080371c432b4793"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f71884309b2d38e89bde5e969dd4dc07d4337e903d93d734c66f2fcb39ed70b5"
+"window.end.sav" = "8da71800702567f59c5f7083acf187ff3d6c659fa59a537b4d2d1bec1a2485cd"
+"window.navmesh" = "eb69d8bc5207c8010992ef4b262ac5ef2eaadb7f34534ca03020005289c02788"
+"window.sav" = "6284a5042f2183a29361e3aa4f4600accfbc3a7ae11fa1d062dc2a744533754e"
+
+[expect]
+max_differ = 37
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1865
+max_state_diffs = 459
+absent = ["rpc rpc_startkeycodeentry missing destroy @ electrical.modularcarlift.deployed: -"]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect attack @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc doplace missing effect fleshbloodimpact @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc doplace missing rpc client_domugshot @ building_planner.entity: -",
+    'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    "rpc moveitem missing effect attack @ -: -",
+    "rpc rpc_reqequiphood extra rpc updateditemcontainer @ -: -",
+    "rpc rpc_startkeycodeentry missing rpc updateditemcontainer @ electrical.modularcarlift.deployed: -",
+    'rpc rpc_wantsmount missing effect fleshbloodimpact @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+]

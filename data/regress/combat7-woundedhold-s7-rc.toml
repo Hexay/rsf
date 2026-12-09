@@ -1,0 +1,82 @@
+note = "botfarm hunt-10 s7: wounded players attack; PlayerBelt.CanHoldItem holsters on the tick, so IsActiveItem refuses silently as vanilla; re-capture (ClockTap frames/needs) of combat7-woundedhold-s7; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-combat7-woundedhold-s7/s1"
+area = "combat"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "4271faf13fe92f1613590287e1d1af7bc822ec25edc87230dbd4c2f76d6b01d0"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e1e86dae8f71251a7636f4a04cda59f0a0bcd9ed760710679b17ad060465f744"
+"tap.jsonl" = "8bfba96ca5b71fc3a8f6900f85cba0f9cc130a85c7fc7ea7518df415c8724bcd"
+"vanilla.log" = "b2c4c61cd3769eeed88230f0d13599d526bef0d3612f38316fd8897bb79d7434"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "fcf0f69d810f43d8888dba957ad475f4b7161bd9facd73cdc72da96e75a36e9a"
+"window.end.sav" = "7ddc0c981cb4b3afe4663ffb6c0d1bed51b083d1b1b1042706c0a1f0e6538286"
+"window.navmesh" = "845b6bd4492ac2f5a6f5d6bb64dc09d18c248d94e84ebdc9f8beed8d2a9dc628"
+"window.sav" = "b6504f09bdaaada88f34c34238dccaf276c2d9c8cfcc882ba6fe91f82f2f3510"
+
+[expect]
+max_differ = 45
+max_unmapped = 10
+max_kicked = 0
+max_unequal_probes = 79
+max_state_diffs = 601
+absent = [
+    "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile missing destroy @ advendcalendar.deployed: -",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (m#.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing spawn m249.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: -",
+    "rpc issuepetcommandraycast missing destroy m249.entity @ -: -",
+    "rpc itemcmd missing destroy spear_wooden.entity @ -: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing destroy m249.entity @ -: -",
+    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc pickup missing destroy cake.entity @ generic_world: player hurt: # type # health # [player #]",
+    "rpc playerattack missing destroy @ player: player hurt: # type # health # [player #]",
+    "rpc reqlighttoggle extra rpc updateditemcontainer @ -: -",
+    "rpc requestserveremoji extra rpc updateditemcontainer @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_hack missing destroy @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
+    "rpc rpc_requestgift extra rpc updateditemcontainer @ advendcalendar.deployed: -",
+    "rpc rpc_wantsdismount missing destroy @ pooltable.mountable: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancelgesture extra rpc updateditemcontainer @ -: -",
+    "rpc server_changerelationship missing rpc updateditemcontainer @ relationship_manager: RPC #: IsActiveItem failed",
+    "rpc server_getinvitations extra rpc updateditemcontainer @ clan_manager: -",
+    "rpc sv_requestfile missing destroy @ pooltable.mountable: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ advendcalendar.deployed: -",
+]

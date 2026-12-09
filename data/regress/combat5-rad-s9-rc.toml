@@ -1,0 +1,54 @@
+note = "TriggerRadiation zones: 12 radiation DoMetabolismDamage SetJustAttacked paired (radtown_small_3); re-capture (ClockTap frames/needs) of combat5-rad-s9; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-combat5-rad-s9/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "baa1dde17c18fe7e45bcc2aa4c5cf64197cbdbd3615883d14b3e9015b579a43e"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "7f41dd232845b777f81fd7529a8fec1af78130882c24e6b317df6d545148b622"
+"tap.jsonl" = "c09afce738000b4796bc1db534ddc125719541a1319bae9ea1a4e6953390eb51"
+"vanilla.log" = "5b53ef8e185e10c25975019c73be11223af6ce505081d64b065c62ad8d4f4464"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "7a959a55e52c314d04c9e3c5c6e1879aba8a7bdfc4cc7bde0b615b2ef3516b2f"
+"window.end.sav" = "41961ff4d0c1174734c342066bd406743da7af4d2d72fd18e1d31a41794c1c06"
+"window.navmesh" = "d11204a16a5fde4c1ebb473acc31260e7aa58a3e72b0ffb1410ff1ce5eaa4e73"
+"window.sav" = "fb31f2e50bf16502392d4b51c7152fd8c896ef8f14973b0654ef37150efb0273"
+
+[expect]
+max_differ = 29
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 3231
+max_state_diffs = 533
+absent = []
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra console chat.add @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    'rpc server_reloadstart missing destroy @ ballistagun.static.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+]

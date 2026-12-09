@@ -1,0 +1,130 @@
+note = "hunt-4 s38: Server_ClearPointsOfInterest answers with TeamUpdate (9 missing client_receiveteaminfo); re-capture (ClockTap frames/needs) of social2-poi-s38; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-social2-poi-s38/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "c6db120eada90cf3b099ef3df2c28d14a6ba426776f117034b7ddd52b82068fe"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "3bf4c71c1aeab3c479f99aaff1c7dd92ad53eafc4e57234ecc16327b212b7619"
+"tap.jsonl" = "735b72be8ea61f2b3b13af6c50a94ee0fac3e9a98866fc98cba362950262aa29"
+"vanilla.log" = "002bf3027d1f18d7d0275410481b1719f5742044404f0167f1876a71ebe3649d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "e57773ecb25f86f03ffb7d35f5b7e95babe834e48230ffeebaf63f70e2e1e3c6"
+"window.end.sav" = "624b5185c3cc9c9ed4674d6f4c542bc32ac47113d36287027056e832e528fd70"
+"window.navmesh" = "94c4b20d95e2670b0327a06b63d89fc4cb7306a788ac41e13370aded22881e3f"
+"window.sav" = "a87cf81198c0c2ca385bb88d439f00fd50e4cef3288e0ca75b0c3170a3fed366"
+
+[expect]
+max_differ = 122
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 1368
+absent = [
+    "ConsoleCommand missing destroy player_temp_ragdoll @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "VoiceData missing rpc rpcsyncjoints @ -: -",
+    "rpc dorotation missing destroy player_temp_ragdoll @ -: -",
+    "rpc pickupeat missing rpc rpcsyncjoints @ halloween-stone-collectable: -",
+    "rpc playerattack missing destroy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc requestfinishbuilding missing destroy @ steeringwheel.deployed: -",
+    "rpc rpc_keepalive missing destroy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_reqdorestrainedpush missing destroy @ -: BasePlayer.RPC_ReqDoRestrainedPush: IsVisible(#.#)",
+    "rpc server_reloadstart missing destroy @ ballistagun.static.entity: -",
+    "rpc sv_drink missing rpc client_domugshot @ player: SV_Drink refused at Vec# { x: -#e#, y: -#.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "ConsoleCommand missing destroy sheep @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn cake.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "Ready extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "VoiceData extra rpc updateditemcontainer @ -: -",
+    "World extra console chat.add @ -: -",
+    "rpc dodemolish extra rpc updateditemcontainer @ mlrs_rocket_storage: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing destroy cake.entity @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
+    "rpc doplace missing destroy pistol_revolver.entity @ building_planner.entity: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "rpc dragrpc missing rpc updateditemcontainer @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc ignite missing destroy @ torch.entity: player hurt: # type # health # [player #]",
+    "rpc issuepetcommand missing rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc itemcmd missing destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem extra destroy sheep @ -: SV_Drink refused at Vec# { x: -#.#, y: #e#, z: #.#e-# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy crate_underwater_advanced @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: DoRotation rejected: not rotatable",
+    "rpc moveitem missing rpc client_receiveteaminfo @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc onplayerlanded missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc pickupeat extra destroy sheep @ halloween-bone-collectable: -",
+    "rpc playerattack extra rpc updateditemcontainer @ player: DoDemolish rejected: CanDemolish",
+    "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
+    "rpc reqlighttoggleentity extra rpc client_receiveteaminfo @ -: -",
+    "rpc requestfinishbuilding missing rpc updateditemcontainer @ steeringwheel.deployed: -",
+    "rpc rpc_assist missing destroy cake.entity @ player: player hurt: # type # health # [player #]",
+    "rpc rpc_hack missing destroy @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_hack missing destroy @ hammer.entity: -",
+    "rpc rpc_lead missing destroy @ lamb: player hurt: # type # health # [player #]",
+    "rpc rpc_reqdorestrainedpush missing rpc updateditemcontainer @ -: BasePlayer.RPC_ReqDoRestrainedPush: IsVisible(#.#)",
+    "rpc rpc_reqequiphood missing rpc updateditemcontainer @ -: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
+    "rpc rpc_reqforcemountnearest extra rpc updateditemcontainer @ -: -",
+    "rpc rpc_wantsdismount missing destroy @ chair.deployed: MoveItem: no item #",
+    "rpc rpc_wantsmount missing destroy spear_wooden.entity @ chair.deployed: -",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_cancelgesture missing destroy pistol_revolver.entity @ -: -",
+    "rpc server_cancelinvitation extra rpc updateditemcontainer @ unknown: -",
+    "rpc server_reloadstart missing rpc updateditemcontainer @ ballistagun.static.entity: -",
+    "rpc server_removepointofinterest missing rpc client_receivemarkers @ -: -",
+    "rpc server_requestmarkers missing rpc client_receivemarkers @ -: RPC #: IsActiveItem failed",
+    "rpc server_setplayerrole extra destroy building_planner.entity @ clan_manager: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
+    "rpc server_setplayerrole missing rpc updateditemcontainer @ -: -",
+    "rpc serverrpc_underwearchange extra rpc updateditemcontainer @ -: -",
+    "rpc serverrpc_underwearchange missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "rpc sv_drink extra destroy sheep @ -: SV_Drink refused at Vec# { x: -inf, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+    "rpc sv_drink missing destroy pistol_revolver.entity @ unknown: -",
+    "rpc sv_requestfile missing destroy @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing destroy sheep @ m249.entity: MoveItem: no item #",
+    "rpc swaphotbar missing destroy building_planner.entity @ -: -",
+    "rpc swaphotbar missing destroy cake.entity @ -: -",
+    "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
+    "rpc trycreateteam extra rpc updateditemcontainer @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc trycreateteam missing destroy @ relationship_manager: MoveItem: no item #",
+    "rpc useother missing destroy @ syringe_medical.entity: RPC #: IsActiveItem failed",
+]

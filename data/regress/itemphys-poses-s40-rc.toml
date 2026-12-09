@@ -1,0 +1,103 @@
+note = "hunt-8 s40: dropped items and bags on vanilla's recorded poses (item_tracks); cassette allowedItems; re-capture (ClockTap frames/needs) of itemphys-poses-s40; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-itemphys-poses-s40/s1"
+area = "itemphys"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "32aaf245d09c3c1c35897decb5bfc3cd4d1302995f768567842da2867db7f304"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d3a9ce2e3c29e22b29854eb55a5957cbabbb6a658c7855795cf9c5c1c0bb8a0d"
+"tap.jsonl" = "5119d8668283d3e6d70577eaa6fb523d578cb73c430ec8790680d7f2577af356"
+"vanilla.log" = "71f3cc50814639118311abb9ddab2aa783c95048194cbf2119256f637b25c26d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "6cd4246f1bc4bc9124bae67a6c8421aa792c6ff847a67cb6091982cc26ecd0f7"
+"window.end.sav" = "11069810e005127906e5fc9cb15b52199d7b583a132c18c130363f189243f46f"
+"window.navmesh" = "03559ee7e2da3c53a28051e9e081f004347ae6ee7eab1796f32a9fe73cff0a96"
+"window.sav" = "ff49437dde8d4d4586c28853b5539390a569d6917d83234fe3d5d4a7aad04788"
+
+[expect]
+max_differ = 80
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 691
+absent = ["ConsoleCommand missing destroy @ -: DoDemolish rejected: CanDemolish"]
+causes = [
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra rpc onrespawninformation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: -",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy chainsaw.entity @ -: -",
+    "ConsoleCommand missing destroy chainsaw.entity @ -: Chainsaw.DoReload: attacking or outside the reload window",
+    "ConsoleCommand missing destroy grenade.beancan.entity @ -: -",
+    "ConsoleCommand missing destroy grenade.beancan.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect tree-impact @ -: -",
+    "ConsoleCommand missing effect tree-impact @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect tree-impact @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc sethostilelength @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: Chainsaw.DoReload: attacking or outside the reload window",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc updateitem @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn easter_basket.entity @ -: -",
+    "rpc assigntofriend missing destroy building_planner.entity @ modular_car_sleepingbag_campervan: -",
+    "rpc broadcastsignalfromclient missing destroy @ krieg_chainsword.entity: player hurt: # type # health # [player #]",
+    "rpc doimmediatedemolish extra rpc updateditemcontainer @ mixingtable.deployed: -",
+    "rpc doimmediatedemolish missing effect genericplacement @ xmas.advanced.lights.deployed: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc doimmediatedemolish missing effect tree-impact @ jukebox.deployed: -",
+    "rpc itemcmd missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing destroy grenade.beancan.entity @ -: -",
+    "rpc itemcmd missing destroy rock.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd missing rpc updateitem @ -: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy chainsaw.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy rock.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing effect genericplacement @ sam_site_turret_deployed: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc playerattack missing rpc updateditemcontainer @ player: -",
+    "rpc rpc_hack extra rpc updateditemcontainer @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_makebed missing rpc signalfromserverex @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
+    "rpc rpc_pickupstart missing effect genericplacement @ sam_site_turret_deployed: AntiHack MeleeHack: Entity hit too far from collider",
+    "rpc rpc_pickupstart missing effect tree-impact @ simplechicken.entity: -",
+    "rpc rpc_pickupstart missing rpc signalfromserverex @ locker.deployed: -",
+    "rpc rpc_requestcancelgame missing destroy cake.entity @ pooltable.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_tryopenwithkeycode missing destroy @ 2module_fuel_tank: player hurt: # type # health # [player #]",
+    "rpc server_requestmultiplierchange missing spawn survey_crater @ slotmachine: player hurt: # type # health #.# [player #]",
+    "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
+    "rpc server_stopengine missing destroy chainsaw.entity @ krieg_chainsword.entity: -",
+    "rpc serverpetchicken missing effect tree-impact @ simplechicken.entity: -",
+    "rpc setwantson extra rpc signalfromserverex @ smallcandleset: -",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ krieg_chainsword.entity: -",
+    "rpc sv_requestfile missing destroy grenade.beancan.entity @ survey_charge: -",
+    "rpc sv_requestfile missing rpc updateitem @ bota_bag.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing spawn survey_crater @ smallcandleset: player hurt: # type # health #.# [player #]",
+]

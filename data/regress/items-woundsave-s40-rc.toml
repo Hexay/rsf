@@ -1,0 +1,81 @@
+note = "hunt-4 s40: a member wounded at the save (saved_wounds); its giveid chat.add/note.inv and inventory follow vanilla once the wound concludes; re-capture (ClockTap frames/needs) of items-woundsave-s40; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-items-woundsave-s40/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "cdd7e07c5e026b4f3c5da9ac8ced2d5b4b68d7e479f44d22750001f9abec81b2"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "426dbf6db675c4a7b87239f14a21b85ec5c317092155b26beec6f39267e1b8ce"
+"tap.jsonl" = "4912526fcf9082eaa473567226bfda67a988951b7195121bd531259dae0ce50b"
+"vanilla.log" = "63e76f28c2e56c7fe15c05b3358467f947bea5d96714107131980e2f8c65c48d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "4df2d87507cddc2b10c73f09e18762e90d55c56ce43df89298f3868a16fce22c"
+"window.end.sav" = "bbff408e4424d3ae7b9d4a9f66fb1b947a0aeefc52902c34a0e87e42530e1e3a"
+"window.navmesh" = "7435d9256922945e067021a14f482bd3673738f61a5db8ddaf0ac96ff1ec9361"
+"window.sav" = "b9062d3ffa8c4d10a65bb93914bb11d0027d4eaed703cea7dd6f3c9b97e93a8c"
+
+[expect]
+max_differ = 57
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 905
+max_state_diffs = 498
+absent = []
+causes = [
+    "ConsoleCommand extra destroy rabbit @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra spawn cookingworkbench.bbq @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: DoRotation rejected: not rotatable",
+    "ConsoleCommand missing destroy cake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy crate_underwater_advanced @ -: -",
+    "ConsoleCommand missing destroy rabbit @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy sheep @ -: -",
+    "ConsoleCommand missing destroy sheep @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: DoUpgradeToGrade rejected: CanChangeToGrade",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn militaryflamethrower.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc client_resetline @ waterbucket.entity: -",
+    "rpc dodemolish missing destroy @ hull_square: DoDemolish rejected: CanDemolish",
+    "rpc dodeploy extra destroy rabbit @ generic_deploy: -",
+    "rpc dodrink missing rpc client_resetline @ waterbucket.entity: -",
+    "rpc doimmediatedemolish missing destroy rabbit @ smartalarm: player hurt: #.# type # health #.# [player #]",
+    "rpc dorotation missing destroy @ hull_square: DoRotation rejected: not rotatable",
+    "rpc moveitem extra destroy rabbit @ -: -",
+    "rpc moveitem extra rpc client_receiveteaminfo @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ hull_square: player hurt: # type # health # [player #]",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ searchlight.deployed: -",
+    "rpc rpc_wantsdismount extra rpc updateditemcontainer @ vineswingmountable: -",
+    "rpc rpc_wantsmount missing destroy @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sendfilling missing rpc updateditemcontainer @ waterbucket.entity: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_cancelinvitation missing rpc updateditemcontainer @ clan_manager: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc sv_requestfile missing rpc client_receiveteaminfo @ fishing_rod.entity: DoDemolish rejected: CanDemolish",
+    "rpc swaphotbar missing destroy cake.entity @ -: -",
+]

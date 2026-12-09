@@ -1,0 +1,102 @@
+note = "hunt-10 s2: LifeStoryUpdate frame seconds, TOD_Time climate hour, start metabolism; re-capture (ClockTap frames/needs) of life-seconds-s2; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-life-seconds-s2/s1"
+area = "life"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "57254f894394c6e8874646faa24e1af722007419441e73b7ff8a743f569478c9"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d5f5ef72e3998ebc9d4ad20da22fd692144037d5d7d36996c947b2c23f575a76"
+"tap.jsonl" = "1a556542d5b5429bcc58a1b93f5ab1985426de1574bd290ebb46b4c8983a1173"
+"vanilla.log" = "0e2dbc6751d03496cf3b194fa7e1e569668a6d0666c737114c96de8b976bc392"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "754bf3889c858163443950d665214cab939c65492734e55f61dd91981ec2176f"
+"window.end.sav" = "c0a068e6fe76ec6877704ef0c7b803caa5f6a47b924c971eaba1d3aa5a47b1a9"
+"window.navmesh" = "cc68f7fd62de2e4b534fd6308672e07f283a939e25cd966aa601bc613751dd7a"
+"window.sav" = "e9698672260a062d540eded43d4436b6eaac29da8970108c0e6bd95d6f455164"
+
+[expect]
+max_differ = 61
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 455
+absent = [
+    "ConsoleCommand missing destroy @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc doimmediatedemolish extra spawn reinforcedwoodshield.entity @ motorbikefuelstorage: -",
+    "rpc rpc_pickupstart missing destroy @ drumkit.deployed: -",
+    "rpc rpc_wantsmount extra destroy reinforcedwoodshield.entity @ pedalbike: -",
+    "rpc unlockballoon missing destroy @ heart_balloon.deployed: PartyBalloon.UnLockBalloon: CanUnlockSign",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy crate_underwater_advanced @ -: AntiHack ProjectileHack: Not throwable (industrial_torch.entity)",
+    "ConsoleCommand missing destroy generic_deploy @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "ConsoleCommand missing destroy reinforcedwoodshield.entity @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "ConsoleCommand missing rpc client_resetline @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn cake.entity @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    'ConsoleCommand missing spawn generic_deploy @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc broadcastsignalfromclient missing destroy hatchet.entity @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc clearlist missing destroy fishing_rod.entity @ playerboat_privilege: -",
+    "rpc clentitythrow missing destroy crate_underwater_advanced @ industrial_torch.entity: AntiHack ProjectileHack: Not throwable (industrial_torch.entity)",
+    "rpc dodeploy missing console gametip.showtoast_translated @ generic_deploy: DoDeploy: IsActiveItem failed",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ marketterminal: -",
+    'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc milkcow missing rpc client_resetline @ cow: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "rpc moveitem extra destroy autoturret_deployed @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy crate_underwater_advanced @ -: AntiHack ProjectileHack: Not throwable (industrial_torch.entity)",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy oceanwreckbuoysmall @ -: -",
+    "rpc moveitem missing rpc cl_updatenearest @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc pickup missing rpc clientupdateshieldpowertime @ generic_world: -",
+    "rpc playerattack extra rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing destroy @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc playerattack missing destroy @ player: player hurt: # type # health # [player #]",
+    "rpc playerattack missing destroy generic_deploy @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc reload missing update @ pistol_revolver.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc removeselfauthorize missing destroy oceanwreckbuoysmall @ playerboat_privilege: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: DoDeploy: IsActiveItem failed",
+    "rpc rpc_pickupstart missing rpc client_resetline @ cow: RPC_PickupStart: MaxDistance(#)",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ drumkit.deployed: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: -",
+    "rpc rpc_wantsmount extra rpc updateditemcontainer @ drumkit.deployed: -",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_kick missing spawn generic_deploy @ clan_manager: -",
+    "rpc server_makenewfile missing destroy oceanwreckbuoysmall @ cassette.medium.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "rpc server_requestdata missing rpc client_receiveadditionaldata @ electrical.branch.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc serverfractionalreloadinsert missing destroy hatchet.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
+    "rpc startreload missing update @ pistol_revolver.entity: player hurt: # type # health #.# [player #]",
+    "rpc sv_requestfile missing destroy generic_deploy @ industrial_torch.entity: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc swaphotbar missing destroy cake.entity @ -: -",
+    "rpc unlockballoon missing rpc updateditemcontainer @ heart_balloon.deployed: PartyBalloon.UnLockBalloon: CanUnlockSign",
+]

@@ -1,0 +1,54 @@
+note = "Chainsaw attacks need the engine On|Busy; re-capture (ClockTap frames/needs) of hurt-chainsaw-s25; captured 2026-12-09/10 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-hurt-chainsaw-s25/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "21595a42b8950b2306b97d1714f7fafe6636a641a94713739195e8bd636501da"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "fcc8ce7b5ff5378a9d2102247e15db28ad3d3e0d6e7db2256fdb4d2e52d08259"
+"tap.jsonl" = "4233fb3d8822992dcd69b7ad83222ff68aac5aeae0117072c697018efeecace0"
+"vanilla.log" = "c35090a7e3c37a1154d9e91aa516f6ec3991783d9ec651825ed3a899d3114abb"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "b995a653c43655de523f385e91f10f245b30272041545d0a8f3a86484b79470e"
+"window.end.sav" = "8dac95fe8adf7335ecc2aaae586906176f6a4db4e96b8f30124bdb3b5da403cd"
+"window.navmesh" = "cc9ea17004db113b9633a9a721abc384d39447c812506e1a1e150dfbea335656"
+"window.sav" = "6ff7702ec6f51e389682ba995acb097f8375b873e8b435c90fc420dc25dfcbd4"
+
+[expect]
+max_differ = 26
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 444
+absent = ["ConsoleCommand missing destroy @ -: -"]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc broadcastsignalfromclient extra destroy mobileinventory.entity @ cassetterecorder.weapon: DoDemolish rejected: CanDemolish",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc dodemolish extra destroy mobileinventory.entity @ industrialcrafter.deployed: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish extra rpc updateditemcontainer @ electrical.modularcarlift.deployed: -",
+    "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy hatchet.entity @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
+    "rpc playerattack missing update @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_openloot missing rpc client_recievelocalrelationships @ frankensteintable.deployed: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ modular_car_camper_storage: -",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_wantspush extra rpc updateditemcontainer @ 2module_camper: RPC_WantsPush: refused",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
+    "rpc server_setentitycolour extra rpc updateditemcontainer @ spraycan.weapon: -",
+]

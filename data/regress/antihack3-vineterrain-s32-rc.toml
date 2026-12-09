@@ -1,0 +1,70 @@
+note = "vine corpse under terrain: pinned dismount on death, no InsideTerrain kick; re-capture (ClockTap frames/needs) of antihack3-vineterrain-s32; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-antihack3-vineterrain-s32/s1"
+area = "antihack"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "fb8599447c17f510349a03212815ad549fd0efac5efb52996fb2fa31a9fab691"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "9941a3d6d1a636e0a293f3060f8e13d70778d7aa184852d0315cafd992051d5c"
+"tap.jsonl" = "0061b07f7c43205c3e645637cd6865c4f24557a9261ad157d4f8c1a40689d057"
+"vanilla.log" = "776dee5867a3233eeab65b0cbf0177b2e38cc8d37a3b5f0164db69918940aaf9"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "40c23914e297b3050c349872ecebb51f72ff9e696107353575aa9a66c678706c"
+"window.end.sav" = "16db60e10f6e48c75815ce40f2beac5e68e5f2ad45967dcde5fada0c7d79b1d0"
+"window.navmesh" = "8a0dd598b2ede32804116e80fe35900fae71b136af5e4daeb80be9a9a70e7815"
+"window.sav" = "b50038163c2386fc469ebc59e96c08051a916ceb5fbf94a51859041865ddd05e"
+
+[expect]
+max_differ = 31
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 292
+max_state_diffs = 529
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: -",
+    'ConsoleCommand missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
+    "rpc dodeploy extra destroy pistol_revolver.entity @ generic_deploy: -",
+    'rpc doplace extra rpc client_startgesture @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc moveitem missing destroy hatchet.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/minicopter/minicopter.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot extra destroy pistol_revolver.entity @ huntingtrophylarge.deployed: -",
+    "rpc rpc_openloot missing destroy @ pt_boat_turret_rear: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: StaticInstrument.Server_StopNote: FromMounted",
+    "rpc rpc_wantsdismount extra destroy pistol_revolver.entity @ ballistagun.static.entity: -",
+    "rpc server_acceptinvitation missing rpc client_recievelocalrelationships @ clan_manager: -",
+    "rpc server_getleaderboard missing destroy @ clan_manager: -",
+    "rpc sv_receiveclientaim missing destroy @ pt_boat_turret_rear: -",
+    "rpc sv_requestfile extra destroy pistol_revolver.entity @ xylophone.deployed: -",
+    "rpc sv_requestfile missing destroy hatchet.entity @ spookyspeaker: -",
+    "rpc sv_requestfile missing destroy pistol_revolver.entity @ huntingtrophylarge.deployed: -",
+    "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
+]

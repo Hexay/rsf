@@ -1,0 +1,73 @@
+note = "hunt-10 s15: entity.spawn ids pinned (spawn_ids), ShopFront customer inventory, PT boat MountedWeapon guns; the spawned Cow is 35302 as vanilla's; re-capture (ClockTap frames/needs) of netids-spawnpins-s15; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-netids-spawnpins-s15/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "80f0d063dbb073bb0db8f1bc99dfd15fb090f1e2f2a72e39b2e7d56723f6e6ef"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "8429e268fbfce458086f8615c606c4d0d0324e7cfc35aecd933ae5e56995c37c"
+"tap.jsonl" = "9f1f5b6da6ec24081a696530ebea131bfd6a773d3b4f1670ff057f3a40b31091"
+"vanilla.log" = "7ef2da99a4c7935185cbea2ae8eb2551bed09715e6c9d3f538c8f0e7998b8764"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "ca154620ddfcf1009469d01c98cbee5e9bdc0b4066d72f0033ac1aea4134ac9b"
+"window.end.sav" = "1e950428d9816120b38bfc9ba733db529fcdb45bff8cfc18fa28d414caa00efb"
+"window.navmesh" = "54e67b773fa515b57898e036d6efb581f418a79247a813961061755ac633c9d6"
+"window.sav" = "4ba526389cc081b7f707971a2886deff9612312293be46d071d327d18603e56d"
+
+[expect]
+max_differ = 43
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 457
+absent = [
+    "rpc moveitem extra destroy reinforcedwoodshield.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_pickupstart extra destroy reinforcedwoodshield.entity @ snowmobile: -",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy cake.entity @ -: DismountPlayer: invalid dismount point, killing the player",
+    "ConsoleCommand missing destroy hatchet.entity @ -: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy sheep @ -: -",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: -",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: DismountPlayer: invalid dismount point, killing the player",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ marketterminal: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc locksign extra update @ reactivetarget_deployed: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing destroy sheep @ -: -",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_updatesplinedistance extra rpc updateditemcontainer @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantspush missing destroy hatchet.entity @ 1module_cockpit: RPC_WantsPush: refused",
+    "rpc server_stopengine extra destroy sheep @ chainsaw.entity: -",
+    "rpc server_updateradioip missing update @ boomboxportable.weapon: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: Chainsaw.DoReload: attacking or outside the reload window",
+    "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+]

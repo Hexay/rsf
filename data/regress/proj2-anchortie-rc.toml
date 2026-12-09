@@ -1,0 +1,55 @@
+note = "hunt-12 s4: mortar pitch rotation setter (root-first unwind) and tube-capsule anchor tie order; 4 guns aim bit-exact; re-capture (ClockTap frames/needs) of proj2-anchortie; captured 2026-12-09/10 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-proj2-anchortie/s1"
+area = "siege"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "ebd5c0140a972de68ee9ccfd1af49ebb4010c981a3e431fc72d111af05616efe"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "5ae62f290ae4fff0b52eee501de65944e2f7471d224b1da984b70328db8f0bc8"
+"tap.jsonl" = "7570bf8b1acd049c5c9fccc3161cdbc578ff8bbdf87ef9246e5084272349b29d"
+"vanilla.log" = "5cc52e45319fe9d429a12dcc16ddba390f5d6e5508a7a8df260729fa4ed4aa19"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2378e11836626abb73ebb9612acc6df7e2f8f2b9d5016172b9d6bf77a2377b6f"
+"window.end.sav" = "22e9bd881fd8d025d119ce65d4b86ba9018e5237df41626a60b206f21fba170d"
+"window.navmesh" = "649c29d980432f50c119a61b061e4ec3eefc9d57832a390b146619dfd3c1d5f1"
+"window.sav" = "f67291a40b21754b8e101b0fdaebe399708278d89a2bc4a23e1f58d5b00b373b"
+
+[expect]
+max_differ = 22
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1205
+max_state_diffs = 477
+absent = []
+causes = [
+    "ConsoleCommand extra effect lock-code-deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc doplace extra rpc client_recievelocalrelationships @ building_planner.entity: -",
+    "rpc doplace extra spawn creosote_bush_d @ building_planner.entity: -",
+    "rpc doplace missing destroy @ building_planner.entity: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
+    "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsdismount missing destroy @ mortar.entity: -",
+    "rpc rpc_wantsmount missing effect explosion_underwater_surface_medium @ mortar.entity: -",
+    "rpc server_reloadstart missing rpc updateditemcontainer @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
+    "rpc server_requesttrees missing destroy @ tree_manager: -",
+    "rpc server_switchammoto missing destroy @ mortar.entity: -",
+]

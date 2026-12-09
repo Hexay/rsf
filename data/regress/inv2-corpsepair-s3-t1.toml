@@ -1,0 +1,67 @@
+note = "hunt-3 s3: corpses paired by dead player (lootableCorpse.playerID), corpse Reserved5 sash, parentID only while the parent lives; re-capture (ClockTap frames/needs) of inv2-corpsepair-s3"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-inv2-corpsepair-s3/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "69f69b5b3a746e8957594a70561aba612f9588cf35d75a53b41702163ea0c196"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b2b1522c65515d852b46ffc71fc260c68eb4c6f6cb6adf72225ee40de9d4ba52"
+"tap.jsonl" = "db1c85b2a61dc6f37cea8985e408116aa6c30338a6da81c6f7136e1207c76fdb"
+"vanilla.log" = "27a8bc3d567ee0ea8f67ae2a814e4754c8198a614484666c79e28c0470a2a7f4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "210f69fee2ccc8e4ba71c9801735574b220c53a47c99e1bc1f4ff806f5d24b80"
+"window.end.sav" = "bc55fe22671513c24d0f1dd80f0d7cfe4b00307e4bf995e20ca436d41a263b8a"
+"window.navmesh" = "85b0dca961d3397b5e7f9776be8c9d9f6985f4c75d140686cb8efb65b670803c"
+"window.sav" = "10f07f8ee11a1f4469756b550c74b745650a67a649b7578edbf9b0f95cb7ff17"
+
+[expect]
+max_differ = 28
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 62
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc fogimageupdate missing destroy @ -: -",
+    "rpc pickup missing destroy @ generic_world: -",
+    "rpc playerattack missing destroy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc serverfractionalreloadinsert missing rpc client_recievelocalrelationships @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+]
+causes = [
+    "ConsoleCommand extra destroy player @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_domugshot @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc itemcmd extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd missing rpc client_domugshot @ -: ClanManager.Server_DeleteRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no container #",
+    "rpc playerattack extra rpc signalfromserverex @ player: -",
+    "rpc requestserveremoji extra rpc client_domugshot @ player: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc rpc_openfuel missing rpc rpc_openlootpanel @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
+    "rpc rpc_pickupstart missing rpc client_recievelocalrelationships @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc serverfractionalreloadinsert missing rpc client_domugshot @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc switchammoto extra rpc signalfromserverex @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc togglefiremode missing rpc client_domugshot @ homing_missile_launcher.entity: -",
+    "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
+]

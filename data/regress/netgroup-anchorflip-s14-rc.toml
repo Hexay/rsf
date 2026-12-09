@@ -1,0 +1,60 @@
+note = "mortar rider: anchor snap must not flip-flop by an ulp (gun colliders move in place); rider group-update timing = vanilla's; re-capture (ClockTap frames/needs) of netgroup-anchorflip-s14; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-netgroup-anchorflip-s14/s1"
+area = "netgroup"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "f772e4a01088df88af717ed05f98cfbb1252d4c3a5721eff70320ca7d9373e66"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a8b716875cdbf5f309d64900545ef467c39fffc1b2e47fe7674c09a787cca25e"
+"tap.jsonl" = "3c91b5ea42991ed7bbbea9760852fbc88920251b9bb505aa6dee135dbb6e7fd1"
+"vanilla.log" = "0eaaf09b274a3adbaf68abb7cf4f5ce599a3664e55d4d52e6792d8aa0c718c03"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2d27828ee712081c30e5a24a28190f965ac2500882783884efa0671f54dc01c1"
+"window.end.sav" = "eaab973053254c71c4f5525aa7fb40a9edd239990ec6ca1b17fe72abda5c5813"
+"window.navmesh" = "b640903da437f9a7f6818ba7b4f2cc92dec23b6820d0e2344bd91108889f3ccd"
+"window.sav" = "e605c8fc43162df129aa8dc0519d5a8cd9ca0347012e915d4ea29ff783a1c12b"
+
+[expect]
+max_differ = 27
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1643
+max_state_diffs = 470
+absent = ["ConsoleCommand missing destroy @ -: -"]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn bush_spicebush_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace extra spawn foundation @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "rpc doplace missing destroy @ building_planner.entity: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Blocked by Paddling Pool"))',
+    "rpc moveitem missing destroy @ -: SERVER_CancelReload: attribute guard",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc onprojectilericochet missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_switch extra rpc updateditemcontainer @ simpleswitch_lightswitch: -",
+    "rpc server_reloadstart extra update @ ballistagun.static.entity: -",
+    "rpc server_reloadstart missing destroy @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
+]

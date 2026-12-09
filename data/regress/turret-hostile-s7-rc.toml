@@ -1,0 +1,81 @@
+note = "bandit sentry targets a pinned-hostile sleeper: TargetScan, FireGun on pinned aim cones, acquired/lost effects; re-capture (ClockTap frames/needs) of turret-hostile-s7; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-turret-hostile-s7/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af8b19464fe5e6e82e185946c5c42fbe00a29dd132d8c63a0106f044c928312d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "58ebaca8b4280a08627ac9a0cd109b84d1f239592e02ea5a759a2785cf7baf17"
+"tap.jsonl" = "1a884f3339be7696624736bd4bd419d1bc3e1366685ecd50bed6ca50dc59149b"
+"vanilla.log" = "81228644d8c6ad1af72c15b5dfa4d96b471987c6c4b9b186afb91229029a019a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "75d839abf5d439388d2c314a2c94f65a5b4f20524c963dd316ecaf969a76857d"
+"window.end.sav" = "306bbd637d6fe2533c7b14c1622c54ebd86f7b095f78f2553ee98e1516e74deb"
+"window.navmesh" = "814589929234534eb8c79dfa5207c854fd1e2d01c0b2ac6784bceb648f9cd65c"
+"window.sav" = "65c792fd0cbdd04b1815c4ad1cc13cdbc8531db96bc6d154ad4c334e3e4506e0"
+
+[expect]
+max_differ = 50
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1637
+max_state_diffs = 494
+absent = []
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing destroy @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: MoveItem: no item #",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn cake.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: -",
+    "rpc doimmediatedemolish missing destroy @ electric.chandelier.deployed: player hurt: #.# type # health #.# [player #]",
+    'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    'rpc doplace extra spawn submarinesolo.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc itemcmd missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing destroy @ -: -",
+    'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: CarvablePumpkin.UpdateSign: frame out of range",
+    "rpc moveitem missing destroy hatchet.entity @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy hatchet.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc onplayerlanded missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack extra rpc updateditemcontainer @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack extra update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ slotmachinestorage: -",
+    "rpc rpc_wantsdismount missing destroy @ pooltable.mountable: -",
+    "rpc rpc_wantsdismount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy cake.entity @ 2module_passengers: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc setpressed missing destroy @ detonator.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ homing_missile_launcher.entity: -",
+    "rpc svswitch missing destroy @ carvable.pumpkin: player hurt: # type # health # [player #]",
+]

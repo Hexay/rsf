@@ -1,0 +1,77 @@
+note = "bandit sentry alternates two dying sleepers: targetacquired/targetlost and FireGun series; re-capture (ClockTap frames/needs) of turret-flap-s12; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-turret-flap-s12/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "5604f49c8bb9eeaa5d14257f5dcd6aeb593c964181fae748f599ccd6b08586e1"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "0a35d1d0856ee71f76a93f01d11d82ae7ff30687ada5a4638471c8591d9c3e0f"
+"tap.jsonl" = "b56d862e553cb8d0df6eebfa8a24264c7b7911a56c6de9e61827f248793f3192"
+"vanilla.log" = "63040994369625f8c847e22da27c32c7e453112ff6243d5048d5f1207b4df2a2"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "e031266d6e082f1993824482a7eebdaef3338412a14c3f1b6f5b81aa33bca811"
+"window.end.sav" = "3ffa38b5b2f3f3cf204f7df5dc46f74b3a8c5ac657e09c5e05ef4ca3d9de0947"
+"window.navmesh" = "d12c96e761473c7818b07524583cf7e1cc284326e72a6e10619af643b0ecf733"
+"window.sav" = "dc2efa39b597e81fbe03b940176dffa7bddeb4cd539b897eec528b4872539bd4"
+
+[expect]
+max_differ = 44
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 465
+absent = ["rpc startreload missing destroy @ pistol_revolver.entity: -"]
+causes = [
+    "ConsoleCommand extra destroy cupboard.tool.deployed @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra destroy hatchet.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing update @ instant_camera.entity: -",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc extinguish missing destroy @ torch.entity: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy homing_missile_launcher.entity @ -: -",
+    'rpc moveitem missing destroy spear_wooden.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem missing destroy spear_wooden.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack extra destroy hatchet.entity @ player: player hurt: # type # health # [player #]",
+    "rpc playerattack missing destroy @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc playerattack missing destroy @ player: player hurt: # type # health # [player #]",
+    "rpc requestparachutedeploy missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_assist extra rpc signalfromserverex @ player: -",
+    "rpc rpc_openloot missing destroy cupboard.tool.deployed @ woodbox_deployed: -",
+    "rpc sendfilling missing rpc updateditemcontainer @ waterjug.entity: -",
+    "rpc server_clearpointsofinterest missing destroy spear_wooden.entity @ -: -",
+    "rpc server_invite extra rpc updateditemcontainer @ clan_manager: RPC #: IsActiveItem failed",
+    "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
+    "rpc serverfractionalreloadinsert extra rpc updateditemcontainer @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ waterjug.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc throwcontents extra rpc updateditemcontainer @ waterjug.entity: -",
+]

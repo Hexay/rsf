@@ -1,0 +1,76 @@
+note = "hunt-6 s16: scrap heli kill trigger spares players parented on it (HasEntityInParents); re-capture (ClockTap frames/needs) of combat4-hurtparent-s16; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-combat4-hurtparent-s16/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "c5cf7ed9757637c0a9e270cb318b9da7536acda4392f8b8a0ec8933f05ea2e72"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e9363d42fe2626cc8cb21cf83144b788bcd4f2c043eef168e193c49052846bf4"
+"tap.jsonl" = "79fd3cd65bd0b33a5c967a3092f5d79f0d5cfd5f97939a7804693a59b1b033c7"
+"vanilla.log" = "2ef82783383143a491ae54214d1434e944b3b02e2903ed6da02a7f247d1c5571"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "8d9ea1c13c5ba76cd072e292bfe72b7e806290445fb871f2990f265ee7e3de20"
+"window.end.sav" = "0cdd72d5e403afca3a54796c3b7843a464ddbe9680c51f39ba4d1e6186a0bcb0"
+"window.navmesh" = "4242ffe9a0cbbfc918e81e5460c6f39de00d7242939f6a51a5a9ab63f19a21e8"
+"window.sav" = "551968ecd3dc7d3849b2a4eaf0d7ca299c59423092f4a8f9a3de41a8f92a49c3"
+
+[expect]
+max_differ = 47
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 542
+absent = ["rpc answerphone missing destroy @ telephone.deployed: -"]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "ConsoleCommand extra destroy waterstorage @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing destroy @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy crate_underwater_advanced @ -: -",
+    "ConsoleCommand missing destroy crate_underwater_advanced @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodemolish missing effect handcuffs-break @ cardreader: DoDemolish rejected: CanDemolish",
+    "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc doimmediatedemolish extra destroy waterstorage @ waterpurifier.deployed: -",
+    "rpc dragrpc missing effect handcuffs-break @ community: -",
+    "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
+    "rpc moveitem extra destroy building_planner.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc moveitem missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "rpc moveitem missing destroy cake.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing destroy cassetterecorder.weapon @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc moveitem missing destroy generic_world @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc onprojectilericochet extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc onprojectilericochet missing destroy crate_underwater_advanced @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc pickup extra rpc updateditemcontainer @ hemp-collectable: player hurt: #.# type # health #.# [player #]",
+    "rpc reload extra destroy @ m249.entity: AntiHack ReloadHack: T-#.#s (m#.entity)",
+    "rpc reqtakeweapon extra rpc updateditemcontainer @ weaponrack_wide.deployed: -",
+    "rpc rpc_open missing destroy cake.entity @ 1module_cockpit_with_engine: player hurt: # type # health # [player #]",
+    "rpc rpc_pickupstart missing spawn cake.entity @ cow: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc serverfractionalreloadinsert missing destroy cake.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc sv_launch extra rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc sv_requestfile missing effect handcuffs-break @ hazmat_youtooz.deployed: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ weaponrack_wide.deployed: -",
+]

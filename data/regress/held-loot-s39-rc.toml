@@ -1,0 +1,58 @@
+note = "hunt-7 s39 (siege): pinned loot barrels/crates and NPCs whose items' held entities vanilla never saves (Item.SetParent ForbidHeldEntitySaving); end-save <extra> 119 -> 8; re-capture (ClockTap frames/needs) of held-loot-s39; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-held-loot-s39/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "fd260d9cc980c71b516b9bd0a24aa3de3e443ca3d78e0a0f52b6f0b9bd08c46b"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "beba216fcb49dc3e3f81c470fd0849d977a6fb55e90d29bbb4e402c2aa8e71e3"
+"tap.jsonl" = "598f8a3a3f7dbf7a4159727b9399e0f61a752370ce5ad3d17744741c9eadcada"
+"vanilla.log" = "49bab7770d0021d7c466650a164adceca9955aa582fd37c47ea9c2368a464b55"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2f2ca413a18b579d907835993adda642add39888e536b38426e5f44baebd9138"
+"window.end.sav" = "3877645c448d335e0b7930f9b98fa4d4e7633d5010531a37f1fa47e4cf6f19b0"
+"window.navmesh" = "461cbbb8eac480e176eabbcf05a7a32760ae795fb8d5dec11cf1a9fa6e31050e"
+"window.sav" = "1e0f3c49b923f14fc3b7bc96462d5a3367c4ead37fc6be4acdf538a075ebca2f"
+
+[expect]
+max_differ = 30
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 5051
+max_state_diffs = 471
+absent = []
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing destroy cake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    "rpc doplace missing effect attack @ building_planner.entity: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing effect attack @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health # [player #]",
+    "rpc server_requesttrees missing destroy building_planner.entity @ tree_manager: -",
+    "rpc server_switchammoto missing destroy @ mortar.entity: -",
+]

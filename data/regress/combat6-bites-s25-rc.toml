@@ -1,0 +1,83 @@
+note = "probe bites on players: a bite before FinishLoading pinned (vanilla wounded, ours bled); re-capture (ClockTap frames/needs) of combat6-bites-s25; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-combat6-bites-s25/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "01db2c9ad93f7e371562aa21525250a216ee1cc2e021a15765a4346c9835cda8"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "82db345ef21056dea2cb3108577a37c2d73907e20f5df2853ae6aab868728e6f"
+"tap.jsonl" = "5f6ec234dad12df4c07818057e2bbb7fa538c3521316d59d84a8db8c5bf096a2"
+"vanilla.log" = "21214c7db2a2a2efbcd7c146e90cf9cfc55561def90f5adf52802b339ab8bd20"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "7d690219c880b8da7e2a053cd2179349aeda39376e67ae55d377b1a402b7e2dc"
+"window.end.sav" = "e6da1fdd0765cc5eb57aeddda076813df57ce25d6ddb7d8022574f1de7da7e35"
+"window.navmesh" = "af1034956220bf3b6f19f7ea4b82f1eacb4fec1fad21ff88692d8768cf1832eb"
+"window.sav" = "ad0ca4204ed810883d06b9f895501075c0de91c9888f529e1845717d99c598f0"
+
+[expect]
+max_differ = 58
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 96
+max_state_diffs = 470
+absent = ["rpc rpc_wantsmount missing destroy @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]"]
+causes = [
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand extra effect pistolbullet @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn weaponrack_wide.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy detonator.entity @ -: -",
+    "ConsoleCommand missing destroy detonator.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy map @ -: -",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "ConsoleCommand missing rpc client_resetline @ -: PhotoFrame.UnLockSign: CanUnlockSign",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing spawn detonator.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn map @ -: -",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc clproject extra effect pistolbullet @ pistol_revolver.entity: -",
+    "rpc dodemolish missing rpc client_resetline @ scrapframe.xl: DoDemolish rejected: CanDemolish",
+    "rpc dodemolish missing rpc updateditemcontainer @ ptz_cctv_deployed: DoDemolish rejected: CanDemolish",
+    "rpc imageupdate missing update @ map: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc moveitem extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
+    "rpc reload extra rpc updateditemcontainer @ pistol_revolver.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc reload missing destroy rabbit @ pistol_revolver.entity: -",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_pickupstart missing destroy rabbit @ drone.deployed: -",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_wantsmount extra destroy pistol_revolver.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_clearmapmarkers extra destroy rabbit @ -: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_setentitycolour extra rpc updateditemcontainer @ spraycan.weapon: -",
+    "rpc server_toggleplaying extra destroy mobileinventory.entity @ cassetterecorder.weapon: DoDemolish rejected: CanDemolish",
+    "rpc setfogon missing rpc updateditemcontainer @ fogmachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc setpressed missing update @ detonator.entity: -",
+    "rpc sv_requestfile extra destroy rabbit @ jackhammer.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+    "rpc useself extra destroy rabbit @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+]

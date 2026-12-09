@@ -1,0 +1,58 @@
+note = "hunt-10 s34: new food cookTimeLeft = composterUpdateInterval (ItemModCompostable after Cookable), arctic Refrigerated flag: trash-pile 14 -> 3; re-capture (ClockTap frames/needs) of wtimers-compost-s34; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-wtimers-compost-s34/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "704a418105fb15aeba1c5e5d9766302eeae508465b0fe8f43db1a4ea21d455e7"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "13e7a249ec5aa6ca8ca452b2e4c156138f5b4fbc4eea716b372df3757e724f7e"
+"tap.jsonl" = "bb84c6dba6c14ae7374eda2ff3ae83e507bd9d13c1bdbb601d6619de1f969a31"
+"vanilla.log" = "db450ef7105383ecc6fb01bae1d456a50de7e3c2ec40db3360e23076527e2d7a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2a288c47929ed62ab5ec8e131243a7a80ede485dc1abf45b40c31ff885b717b7"
+"window.end.sav" = "ae3a48da8781227b906672624e9e5c640efd62ecbccb2a24794867448d9b179e"
+"window.navmesh" = "3af08337828238b197f20e6c312d71e3b347c67f71a7823200c207b82286c440"
+"window.sav" = "4e13eb5560b4932e9fda6e7c2f1006871b21273c81cfc1507cbb7b51c8b1ade2"
+
+[expect]
+max_differ = 28
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 40
+max_state_diffs = 478
+absent = ["rpc dodeploy missing destroy @ generic_deploy: -"]
+causes = [
+    "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing effect attack @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodeploy missing rpc updateditemcontainer @ generic_deploy: -",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+]

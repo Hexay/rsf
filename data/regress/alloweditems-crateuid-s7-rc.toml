@@ -1,0 +1,60 @@
+note = "hunt-9 s7: fixed by fix-alloweditems (alloweditems-crateuid-s7); re-capture (ClockTap frames/needs) of alloweditems-crateuid-s7; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items until fix-hurt)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-alloweditems-crateuid-s7/s1"
+area = "alloweditems"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "139c7717cc138cba560e66f0684f001f5976bea34cee1115ebabbe4a48f7fcd9"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "37e04c638b515438fafd283f35b0a556117f9dd194dc55146c7377bf9ef74b66"
+"tap.jsonl" = "4b3f1b804f3b91a087f6db16b91b19a0601c0c4ecf6264f9e297f6388ed851b1"
+"vanilla.log" = "a4522eeffdb58a082ec4f48c3e506350b55703384f1b0c6f062f9c8a174c4cda"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "636a5a6548278839efa5b0b510106d95167b64fa54f912d47e279ca6ceb8bbd2"
+"window.end.sav" = "07daa21ab2148f831dbfae8d554c0d29eaec655ae760b1fa77bf7588d32f9417"
+"window.navmesh" = "e12dd62fd476af3df9cf90a04a6805e36c50e16c7f2e1e449b53dd12d027af55"
+"window.sav" = "c9b7578be883dd19cc4dd0509387804fd0ba97f4e059864d803dbb5682a3b0ed"
+
+[expect]
+max_differ = 27
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 407
+absent = ["rpc switchammoto missing destroy @ homing_missile_launcher.entity: AntiHack ProjectileHack: Missing ID (#)"]
+causes = [
+    "ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc broadcastsignalfromclient missing destroy hatchet.entity @ jackhammer.entity: -",
+    "rpc clproject extra spawn rfreceiver @ pistol_revolver.entity: -",
+    "rpc dodemolish missing rpc updateditemcontainer @ spraylinedecal: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc playerattack extra rpc updateditemcontainer @ player: -",
+    "rpc playerattack missing destroy @ player: player hurt: # type # health # [player #]",
+    "rpc playerattack missing rpc client_domugshot @ player: player hurt: # type # health #.# [player #]",
+    "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_reqremovehood extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_addpointmidspray extra rpc updateditemcontainer @ spraylinedecal: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
+    "rpc serverrequestemojidata extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc startreload missing destroy cake.entity @ pistol_revolver.entity: player hurt: # type # health # [player #]",
+    "rpc sv_requestfile missing destroy hatchet.entity @ calf: -",
+    "rpc svnotescreenshot missing destroy hatchet.entity @ tool_camera: -",
+    "rpc switchammoto missing rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ProjectileHack: Missing ID (#)",
+]
