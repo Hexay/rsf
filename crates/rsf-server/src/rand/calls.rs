@@ -38,17 +38,18 @@ pub fn nested_open(world: &World) -> bool {
     d.sites.get(n.0).and_then(|s| s.live.as_ref()).is_some_and(|(g, end, _)| g.s != *end)
 }
 
-/// The [`Nested`] site's pinned draw, for a `site` the recording lacks (a recorded nested call
-/// replays itself; the outer call then resumes at the cursor): from its open call, or its next
-/// one when none is open (a spawn group's first draw opens its SpawnInitial call); none once the
-/// open call is drawn to its end.
+/// The [`Nested`] site's pinned draw: from its open call (vanilla's draw happens inside it, so
+/// even a site with recordings of its own draws from it), or, for a site the recording lacks,
+/// its next one when none is open (a spawn group's first draw opens its SpawnInitial call);
+/// none once the open call is drawn to its end.
 fn nested<R>(world: &mut World, site: &str, at: &Location, pin: impl FnOnce(&mut UnityRandom) -> R) -> Option<R> {
     let outer = world.get_resource::<Nested>()?.0;
     let d = world.get_resource::<Draws>()?;
-    if d.sites.contains_key(site) && site != outer {
+    let live = d.sites.get(outer)?.live.as_ref();
+    if d.sites.contains_key(site) && site != outer && live.is_none() {
         return None;
     }
-    match d.sites.get(outer)?.live.as_ref() {
+    match live {
         Some((g, end, _)) if g.s == *end => return None,
         // only a fresh boot opens the next call (windows: pinned only inside an open one)
         None if !crate::determinism::start::boots_fresh(world) => return None,
