@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-fn root() -> Option<PathBuf> {
+pub fn root() -> Option<PathBuf> {
     let cwd = std::env::current_dir().ok()?;
     cwd.ancestors().find(|d| d.join("crates").is_dir()).map(Path::to_path_buf)
 }

@@ -31,6 +31,7 @@ struct Line {
     skip: bool,
     #[serde(default)]
     loose: bool,
+    pre: Option<serde::de::IgnoredAny>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -89,7 +90,7 @@ impl Iterator for Records {
                 Which::Ours => r.frame.zip(r.vt),
             };
             let Some((frame, tt)) = stamp else { return Some(Ok(Rec::Unstamped)) };
-            let call = Call { seq, f: r.f, depth, ent: r.ent.as_ref().and_then(Value::as_u64), user: r.user, v: r.v, stack: r.stack.unwrap_or_default(), parent: None, loose: r.loose };
+            let call = Call { seq, f: r.f, depth, ent: r.ent.as_ref().and_then(Value::as_u64), user: r.user, v: r.v, stack: r.stack.unwrap_or_default(), parent: None, loose: r.loose, vector: r.pre.is_some() };
             return Some(Ok(Rec::Call { frame, tt, call }));
         }
     }
