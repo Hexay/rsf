@@ -66,7 +66,7 @@ fn obj(fake: P) -> Option<P> {
     ENGINE.with(|e| e.borrow().objs.get(&(fake as u64)).copied())
 }
 
-fn with_mono<R>(f: impl FnOnce(&Mono) -> R) -> Option<R> {
+pub fn with_mono<R>(f: impl FnOnce(&Mono) -> R) -> Option<R> {
     let m = MONO.get();
     // SAFETY: set by install() to the Mono that lives for the whole process.
     (!m.is_null()).then(|| f(unsafe { &*m }))

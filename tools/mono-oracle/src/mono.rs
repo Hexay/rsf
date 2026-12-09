@@ -2,7 +2,7 @@
 //! process. Assemblies are read from the install at runtime; nothing is copied.
 
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::api::{Api, dlerror, dlopen};
 pub use crate::api::P;
@@ -65,7 +65,8 @@ impl Mono {
             return Err(owned(unsafe { dlerror() }));
         }
         let api = Api::load(h)?;
-        let managed = data.join("Managed");
+        // RSF_MONO_MANAGED: an overlay (rsre steptrace's), never written into the install
+        let managed = std::env::var_os("RSF_MONO_MANAGED").map_or_else(|| data.join("Managed"), PathBuf::from);
         let (m, etc) = (cstr(&managed.to_string_lossy()), cstr(&data.join("MonoBleedingEdge/etc").to_string_lossy()));
         // Gotcha: UnityPlayer.so passes this; without it Mono rounds every f32 op (CoreCLR-like), not vanilla.
         let mut opts: Vec<CString> = std::env::var("RSF_MONO_OPTS").unwrap_or_default().split_whitespace().map(cstr).collect();
