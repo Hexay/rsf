@@ -290,7 +290,11 @@ Static pruner background: research/physx-pruner.md, docs/physics/NATIVE-ORACLE.m
   inversions to vanilla. The first run panicked in `near` (a 1e30 pose's saturated cell): 9daada668.
 - `<=` on the tree (out/physorder/tie-tree-ab, both sides on the tree): 42 DIFF, totals equal; EntityPosition
   positions in vanilla's tap 4161 (fit) vs 370 (`<=`), 37 entries fit closer, 1 `<=`. Worse: the fit stays.
-- Overlaps don't interleave statics with entity colliders as BVHPruner's walk would.
+- fix-overlaporder: overlaps walk the static tree in BVHPruner::overlap order (`StaticTree::walk_overlap`;
+  terrain, map statics and entity colliders interleaved), then statics outside the tree, then bodies;
+  `overlap_owners_ordered` takes owners first-seen from the same walk (was: by owner id). A/B vs bcdf8b9d9
+  (out/overlaporder/ab): 14 of 263 reorder only, all metrics equal. combat3-groundwatch-s40's drumkit/autoturret
+  GroundWatch order is unchanged by it: next suspect is when static moves flush against the map entities.
 - Box sweeps and trigger casts still take body colliders in overlap order (`sweep_triggers`, the box
   sweep's `near_box`): the same walk with the box's ShapeData AABB.
 
