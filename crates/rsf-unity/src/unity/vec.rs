@@ -54,8 +54,8 @@ pub fn project(v: Vec3, normal: Vec3) -> Vec3 {
     if sq < mathf::EPSILON {
         return v3(0.0, 0.0, 0.0);
     }
-    let d = dot_v(v, normal);
-    let p = |n: f32| (wide(n) * wide(d) / wide(sq)) as f32;
+    let k = (wide(dot_v(v, normal)) / wide(sq)) as f32;
+    let p = |n: f32| (wide(n) * wide(k)) as f32;
     v3(p(normal.x), p(normal.y), p(normal.z))
 }
 

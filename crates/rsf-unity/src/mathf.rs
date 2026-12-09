@@ -1,5 +1,7 @@
 //! `UnityEngine.Mathf` scalar helpers, f32 throughout as Mono evaluates them.
 
+use crate::wide::Wide;
+
 /// port: Mathf.Clamp01
 #[cover]
 pub fn clamp01(v: f32) -> f32 {
@@ -72,10 +74,14 @@ pub fn exp(power: f32) -> f32 {
     f64::from(power).exp() as f32
 }
 
-/// port: Mathf.Log(float) — `(float)Math.Log(f)` (glibc).
+/// port: Mathf.Log(float) — `(float)Math.Log(f)` (glibc); a NaN input comes back quieted, a
+/// negative one as +NaN (Mono's, per the mono-oracle; Rust's `ln` gives -NaN).
 #[cover]
 pub fn ln(f: f32) -> f32 {
-    f64::from(f).ln() as f32
+    if f.is_nan() {
+        return Wide::load(f).store();
+    }
+    if f < 0.0 { f32::from_bits(0x7fc0_0000) } else { f64::from(f).ln() as f32 }
 }
 
 /// port: Mathf.Sqrt — `(float)Math.Sqrt(f)`: correctly rounded, so equal to an f32 sqrt.
@@ -220,12 +226,12 @@ pub fn lerp_unclamped(a: f32, b: f32, t: f32) -> f32 {
     (a as f64 + (b as f64 - a as f64) * t as f64) as f32
 }
 
-/// port: Mathf.SmoothStep
+/// port: Mathf.SmoothStep (NaN bits too: [`Wide`])
 #[cover]
 pub fn smooth_step(from: f32, to: f32, t: f32) -> f32 {
-    let t = f64::from(clamp01(t));
-    let t = f64::from((-2.0 * t * t * t + 3.0 * t * t) as f32);
-    (f64::from(to) * t + f64::from(from) * (1.0 - t)) as f32
+    let t = Wide::load(clamp01(t));
+    let t = Wide::load((Wide(-2.0) * t * t * t + Wide(3.0) * t * t).store());
+    (Wide::load(to) * t + Wide::load(from) * (Wide(1.0) - t)).store()
 }
 
 /// port: Mathf.InverseLerp (bit-exact)

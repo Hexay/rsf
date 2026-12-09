@@ -3,8 +3,8 @@
 The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 
 ## Setup
-- `git -C /srv/agents/work/rustframework worktree add /srv/agents/work/rf-<area> -b fix-<area> origin/master`,
-  then `ln -s /srv/agents/work/rustframework/out /srv/agents/work/rf-<area>/out`. Build there.
+- `/srv/agents/work/rustframework/tools/worktree-add.sh /srv/agents/work/rf-<area> -b fix-<area> origin/master`
+  (git worktree add + the shared `out` symlink; without it locked.sh/rustc-wrap.sh refuse or warn). Build there.
 - Never write in main's checkout (logs included); your files go in `out/<area>/`. Push `fix-<area>`; never
   merge into master; stage only your files.
 - Read docs/net/REPLAY.md § Which tool and your area doc (docs/server/SERVER.md § Subsystem index).
@@ -58,6 +58,8 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Commit ab-bytes' last line as the trailer `AB-Entries: <n> selected, <m> changed: e1,…`. It must list every
   entry you moved (MERGING.md § Declared entries). prepush fails without it or `AB-Skip`, and on entries master
   added since your A/B that select picks: run the ab-bytes line it prints and commit its trailer.
+- A fix confined to port fn bodies the mono-oracle proves bit-exact may carry `Oracle-Proof:` instead
+  (MERGING.md § Oracle proofs).
 - `replay regress run` every changed entry: ab-bytes compares outputs, not causes. Don't copy run dirs out.
 - Order-sensitive change (component insert/remove, query shape, HashMap walk, sort ties): wide byte A/B +
   `tools/det-twice.sh`.
