@@ -55,6 +55,8 @@ so that entry goes unhashed. Runs are leased (`RSF_REGRESS_LEASE`) until the wav
 A green wave with changed entries then checks them against what its branches declared (`<wave>/declared.txt`):
 - `AB-Entries: <n> selected, <m> changed: e1,e2` (ab-bytes prints the line) and `Regress-Accept: <e>:` declare
   their entries; `AB-Skip` declares none.
+- A branch with `Oracle-Proof` and no AB-Entries declares what its `porttags select base..branch` picks (§ Oracle
+  proofs); the wave log stamps `oracle-proof <branch> moved: <entries>` (`oracle-moved` in `declared.txt`).
 - No AB trailer at all (a push from before the trailer) or a truth install (`--install`) declares every entry, and
   the check passes.
 - A changed entry outside every declared set gets its suspects: the branches whose `porttags select base..branch`
@@ -64,6 +66,19 @@ A green wave with changed entries then checks them against what its branches dec
   An undeclared move with no suspect (`-`) is a select miss: it lands, prints `WAVE WARN select-miss <entries>`
   (merge-batch echoes it after VERIFIED) and appends to `out/merge-wave/select-miss.log`, which
   `tools/select-audit.sh` lists. Read the run dirs with `statediff --ab`.
+
+### Oracle proofs
+
+A fn-level fix proven bit-exact against vanilla by the mono-oracle may carry, instead of an agent full A/B:
+`Oracle-Proof: <Type.Method>: <N> inputs, 0 mismatches (tools/mono-oracle <cmd>)` (one line per proven method,
+N ≥ 1; user-approved 2026-12-08).
+- `prepush.sh` (and merge-batch's `--trailers` preflight) accepts it in place of AB-Entries only when the branch's
+  diff, under `porttags select --strict`, is port fn bodies alone and every changed port tag is a proven method.
+  Anything else (a non-port fn, a struct, a line outside fns, a `data/` file) needs AB-Entries; AB-Skip doesn't
+  widen a proof. A branch that also has AB-Entries is judged by the A/B.
+- The wave's full regress is the safety net: the entries the proof's select picks count as declared (§ Declared
+  entries), so a move there doesn't hold the branch, and the wave log lists what it moved.
+- Malformed (no `Type.Method`, 0 inputs, any mismatch, no `(tools/mono-oracle <cmd>)`) fails the trailer check.
 
 ### Truth installs (`tools/truth-install.sh`)
 
