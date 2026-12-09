@@ -18,6 +18,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build (2 at once, `REPLAY_AT_SLOTS`) |
 | `vector-drops.py` | vector pass drops over all master waves still present today (research/vector-drops.md) |
 | `samply-top.py <profile.json> [--grep S] [--top N]` | flat inclusive/self % per fn of a `samply record -s --unstable-presymbolicate` run |
+| `dup-builds.py [--since <unix>]` | build-lock grants (out/.locks.log) that rebuilt a tree another worktree had built; replay-at builds by master/branch sha |
 
 ### `ab-needed.sh`
 
@@ -74,7 +75,7 @@ Every delete is guarded and logged, so a lost shared dir names its deleter:
 | Script | Use |
 |---|---|
 | `merge-batch.sh` | tracked source of the installed `out/coord/merge-batch.sh` |
-| `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push (MERGING.md) |
+| `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push, archive `out/bin/<master>/replay` + `replay-physx` (MERGING.md) |
 | `docs-only.sh <base>` | the docs-only fast path's allowlist |
 | `wave-hashes.sh` | per-entry output digests, `out/wave-hashes/<master>/` |
 | `mq-scratch.sh <dir>` | scratch clone + local origin for merge-batch dry runs (`MB_ROOT=`) |

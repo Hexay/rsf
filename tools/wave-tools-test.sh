@@ -261,6 +261,18 @@ check "bin-prune: a dangling head link is removed" 0 test ! -L "$d/out/bin/$bh"
 echo n >>"$d/crates/a/src/built.rs"; bc=$(commit code-on-top)
 (cd "$d" && COMMIT=$bh tools/bin-archive.sh rep) >/dev/null 2>&1
 check "bin-archive: no link when HEAD's binary inputs differ" 0 test ! -e "$d/out/bin/$bc"
+# bin-archive-physx: replay-at's physx build (stubbed) lands as the sibling out/bin/<sha>/replay-physx
+cp "$wt/tools/bin-archive-physx.sh" "$d/tools/" && mv "$d/tools/replay-at.sh" "$d/replay-at.sh"
+printf '#!/bin/sh\n[ "$REPLAY_AT_FEATURES" = rsf-server/physx ] && [ -z "$PXFAIL" ] || exit 1\nk=out/bin/$1+rsf-server_physx; mkdir -p $k && echo px >$k/replay && echo $k/replay\n' >"$d/tools/replay-at.sh" && chmod +x "$d/tools/replay-at.sh"
+bp() { (cd "$d" && PXFAIL=${2:-} tools/bin-archive-physx.sh "$1") >/dev/null 2>&1; }
+check "bin-archive-physx: no out/bin/<sha> yet fails" 1 bp nosuch
+mkdir -p "$d/out/bin/$bh"
+check "bin-archive-physx: archives (0)" 0 bp "$bh"
+check "bin-archive-physx: ... the physx build as out/bin/<sha>/replay-physx" 0 grep -qx px "$d/out/bin/$bh/replay-physx"
+rm "$d/out/bin/$bh/replay-physx"
+check "bin-archive-physx: a failed physx build fails" 1 bp "$bh" 1
+check "bin-archive-physx: ... and leaves no sibling" 0 test ! -e "$d/out/bin/$bh/replay-physx"
+mv "$d/replay-at.sh" "$d/tools/replay-at.sh"
 g rm -q data/regress/rt.toml crates/a/src/built.rs && commit bin-cleanup >/dev/null
 rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13" "$d/rep"
 

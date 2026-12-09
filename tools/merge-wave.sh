@@ -310,6 +310,11 @@ if [ ${#fails[@]} -eq 0 ]; then
     stamp "ARCHIVE-FAILED: out/bin/$h (A for queued A/Bs, the A-cache's wave seeds); rerun tools/bin-archive.sh $bin"
     exit 1
   fi
+  # after the push: a failure only warns (det A sides at $h then build it via replay-at)
+  if [ -n "$push" ] && [ "${WAVE_PHYSX_ARCHIVE:-1}" != 0 ]; then
+    tools/bin-archive-physx.sh "$h" >"$log/physx-archive.txt" 2>&1 && stamp "physx archive: out/bin/${h:0:9}/replay-physx" ||
+      stamp "WARN physx archive failed: $log/physx-archive.txt"
+  fi
   exit 0
 fi
 
