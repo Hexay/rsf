@@ -29,7 +29,7 @@ max_differ = 40
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 138
+max_state_diffs = 136
 absent = ["ConsoleCommand missing destroy @ -: -"]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: player hurt: # type # health # [player #]",
