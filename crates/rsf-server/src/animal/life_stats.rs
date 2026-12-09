@@ -33,10 +33,7 @@ fn initiator_player(world: &World, info: &HitInfo) -> Option<Entity> {
 
 /// `BaseNPC2.OnAttacked` after the base: the initiating player's `LifeStoryShotHit` unless melee.
 pub fn on_attacked(world: &mut World, info: &HitInfo) {
-    let Some(a) = info.initiator.filter(|&a| world.get::<Player>(a).is_some()) else { return };
-    if !info.damage_types.is_melee_type() {
-        crate::entity::player_life::life_story_shot_hit(world, a, info.weapon);
-    }
+    crate::entity::player_life::attacker_shot_hit(world, info);
 }
 
 /// `State_Dead.OnStateEnter`'s stats: the non-NPC initiating player gets `deathStatName` (Steam

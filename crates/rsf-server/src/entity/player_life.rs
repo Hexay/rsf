@@ -65,6 +65,16 @@ pub fn life_story_shot_hit(world: &mut World, player: Entity, with_weapon: Optio
     }
 }
 
+/// The `OnAttacked` tail of BasePlayer, BaseNPC2 and BaseAnimalNPC: the initiating player's
+/// [`life_story_shot_hit`] unless the damage is melee.
+pub fn attacker_shot_hit(world: &mut World, info: &crate::combat::hit::HitInfo) {
+    if let Some(a) = info.initiator.filter(|&a| world.get::<super::player::Player>(a).is_some())
+        && !info.damage_types.is_melee_type()
+    {
+        life_story_shot_hit(world, a, info.projectile_weapon());
+    }
+}
+
 /// port: BasePlayer.LifeStoryStart — a fresh life story born now; the presence state goes out again.
 #[crate::probe::hit]
 pub fn life_story_start(world: &mut World, player: Entity) {

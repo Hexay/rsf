@@ -81,11 +81,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
 /// The attacker's `LifeStoryShotHit` (not melee), the flinch signals and the headshot effect
 /// (its `source` the attacker).
 fn flinch(world: &mut World, e: Entity, info: &HitInfo) {
-    if let Some(a) = info.initiator.filter(|&a| world.get::<Player>(a).is_some())
-        && !info.damage_types.is_melee_type()
-    {
-        crate::entity::player_life::life_story_shot_hit(world, a, info.weapon);
-    }
+    crate::entity::player_life::attacker_shot_hit(world, info);
     let bone = world
         .resource::<StringPool>()
         .name(info.hit_bone)

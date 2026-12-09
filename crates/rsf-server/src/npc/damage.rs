@@ -57,11 +57,8 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if world.get_entity(e).is_ok() {
         super::disk_state::add_bleeding(world, e, info);
     }
-    if info.damage_types.total() > 0.0
-        && let Some(a) = info.initiator.filter(|&a| world.get::<crate::entity::player::Player>(a).is_some())
-        && !info.damage_types.is_melee_type()
-    {
-        crate::entity::player_life::life_story_shot_hit(world, a, info.weapon);
+    if info.damage_types.total() > 0.0 {
+        crate::entity::player_life::attacker_shot_hit(world, info);
     }
     // A killed NPC is destroyed by then: `SignalBroadcast` has no `net`.
     if info.damage_types.total() <= 0.0 || world.get_entity(e).is_err() || dead(world, e) {
