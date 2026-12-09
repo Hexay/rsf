@@ -84,12 +84,12 @@ impl DotnetRandom {
         (f64::from(num) + 2_147_483_646.0) / 4_294_967_293.0
     }
 
-    /// port: System.Random.Next
+    /// port: System.Random.Next()
     pub fn next(&mut self) -> i32 {
         self.internal_sample()
     }
 
-    /// port: System.Random.Next(System.Int32,System.Int32) — panics where vanilla throws (min > max).
+    /// port: System.Random.Next(int,int) — panics where vanilla throws (min > max).
     pub fn next_range(&mut self, min: i32, max: i32) -> i32 {
         assert!(min <= max, "System.Random.Next: minValue {min} > maxValue {max}");
         let range = i64::from(max) - i64::from(min);
@@ -99,7 +99,7 @@ impl DotnetRandom {
         ((self.sample_for_large_range() * range as f64) as i64 + i64::from(min)) as i32 // as-ok: in range, sample < 1
     }
 
-    /// port: System.Random.Next(System.Int32) — panics where vanilla throws (max < 0).
+    /// port: System.Random.Next(int) — panics where vanilla throws (max < 0).
     pub fn next_max(&mut self, max: i32) -> i32 {
         assert!(max >= 0, "System.Random.Next: maxValue {max} < 0");
         (self.sample() * f64::from(max)) as i32 // as-ok: in range, sample < 1
