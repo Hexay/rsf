@@ -1,6 +1,7 @@
 # Wasm spike — wasmtime mods inside RustDedicated
 
 > Archived 2026-11-24: the Harmony-bridge track stopped 2026-10-17; a measured record only.
+> Code (crates/rsf-host, bridge/, mods/, wit/) deleted 2026-12-10; it lives at tag `archive/harmony-mvp`.
 
 Question: can the Rust host run component-model mods (wasmtime 49, `wit/rsf-mod.wit`) inside the
 server process, at what cost per hook, and are traps and runaway mods contained?

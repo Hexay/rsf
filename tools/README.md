@@ -9,7 +9,7 @@ Each script's header holds its usage; this lists the push → wave path.
 |---|---|
 | `ship.sh` | finished fix → pushed branch in one backgrounded chain; its last line is the message for main (its header) |
 | `prepush.sh` | once before pushing, backgrounded (its header) |
-| `ab-needed.sh <base> <head>` | whether the change needs a byte A/B, before any `ab-bytes.sh` |
+| `ab-needed.sh <base> <head>` | which entries a change reaches (a diagnostic; no pre-push A/B) |
 | `ab-bytes.sh <A> <B> <entry>…` | byte A/B of two replay binaries (docs/net/replay/REGRESS.md § Perf-only changes); `--trial-truth` for staged truth |
 | `truth-trial.sh <staged> <out>` | installed truth + staged files as a symlink overlay (docs/truth/TRUTH-EXTRACTOR.md § Trial truth) |
 | `ab-classify.py <dir> [<entry> <key> [n]]` | an `ab-bytes.sh` result's ours.jsonl DIFFs by message type/RPC id, or one key's first differing bytes |
@@ -35,7 +35,7 @@ changed fn reaching no port fn) lists every entry. Not needed: `skip: <reason>` 
 changed tag is in any entry's coverage (a canary counts only if its coverage holds one) and no entry
 toml changed: tests, tooling, unwired breadth ports, and comment/doc-only edits outside rsf-server
 (same tokens, `porttags/src/comments.rs`; rsf-server's `#[hit]` reads its doc tags). A tag in no coverage that already existed at
-`<base>` (newly instrumented) forces ALL. Put the line in the commit as `AB-Skip: <reason>`;
+`<base>` (newly instrumented) forces ALL. A diagnostic: agents don't A/B before pushing (FIX-AGENT-BRIEF.md);
 the wave's byte ratchet (docs/net/replay/MERGING.md § Byte ratchet) shows any entry it moved after all.
 `data/` paths no replay opens (`data/replay-unread.txt`: repro scripts, botfarm scenarios) select nothing and
 stay out of the regress cache key.

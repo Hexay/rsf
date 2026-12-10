@@ -8,7 +8,15 @@
 # Not needed: `skip: <reason>` on stdout, exit 3: no changed tag is in any entry's coverage (rng_canary entries'
 # included), each uncovered one is new since <base>, and no entry toml changed. The merge wave's byte ratchet
 # (MERGING.md § Byte ratchet) still checks it.
+# tools/ab-needed.sh --draw N <head>: the tripwire draw alone, over the entries on stdin (tools/ship.sh's ALL fallback)
 set -uo pipefail
+# draw <n> <head sha>: n of stdin's entries, by sha256 of "<head> <entry>" (same head, same draw)
+draw() { while read -r e; do echo "$(printf '%s %s' "$2" "$e" | sha256sum | cut -c1-16) $e"; done | sort | head -n "$1" | cut -d' ' -f2 | sort; }
+if [ "${1:-}" = --draw ]; then
+  [ $# = 3 ] || { sed -n '11p' "$0" >&2; exit 2; }
+  draw "$2" "$(git rev-parse "$3")"
+  exit
+fi
 trip=0
 [ "${1:-}" = --tripwire ] && { trip=$2; shift 2; }
 [ $# = 2 ] || { sed -n '3p' "$0" >&2; exit 2; }
@@ -71,7 +79,6 @@ fi
 if [ "$trip" -gt 0 ]; then
   h=$(git rev-parse "$2")
   ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##' | grep -vxF -f <(printf '%s\n' "${need[@]}" | cut -d' ' -f1) |
-    while read -r e; do echo "$(printf '%s %s' "$h" "$e" | sha256sum | cut -c1-16) $e"; done | sort | head -n "$trip" |
-    cut -d' ' -f2 | sort | tee >(sed 's/^/ab-needed: tripwire /' >&2)
+    draw "$trip" "$h" | tee >(sed 's/^/ab-needed: tripwire /' >&2)
 fi
 exit 0
