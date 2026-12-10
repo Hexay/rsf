@@ -56,14 +56,37 @@
 - Next: 75 fns with rsf-server callers need only infra/entity members (out/emit/unlock/bundle-needs.json,
   scratch members.py/callers.sh): base `__nv` calls, BasePlayer backing fields, Network writes.
 
+## Batch 4 (598faa221, pushed 75be63bfd)
+- 9 fns: BasePlayer get/set_currentTimeCategory, get_hasPreviousLife, set_desyncTimeRaw, get_IsAiming;
+  PoweredRemoteControlEntity.IsStatic / get_ViewerCount, CCTV_RC.get_skipMoveUpdate; RidableHorse.get_IsLeading.
+- bind/rc.rs: hand T_PoweredRemoteControlEntity (Camera/Viewers; rcControls via cctv_tick::rc_controls).
+  Gotcha: any `impl T_X for` in bind/ (even base_saves!) marks T_X bound, so field_bind skips all its fields.
+- Targeted A/B 19 entries 0 changed (ab-needed says ALL for bind/ edits: give an explicit list).
+- Stepdiff gaps: GatherPlayersToUpdate args not rebuildable; UpdateClients overload pick (fix-stepdiff3);
+  estimatedSpeed2D unpaired until `trace_locals(ret = ...)`.
+- Cheap 1-2-member candidates are exhausted. Next: statics (watch::Static registry + convars), then T8.
+
+## Statics + T8
+- Statics bind generically: field_bind.rs → bind/statics.rs `static_get[_or]`/`static_set` over
+  `watch::Static`, else the convar whose convars.json `source` is the field. A convar static carries its
+  C# default (rsre Emit/ConvarDefaults.cs, from out/truth/<build>/convars.json) for worlds whose
+  ConsoleVars lacks it (unit fixtures). Live: OvergrazedArea.get_Radius / get_DurationMinutes.
+- Still to bind: 52 statics with no watch::Static (TerrainMeta.*, Net.sv, NexusServer Started, …);
+  WorldStatics (world/world_port.rs) is no resource, so its hand callers can't feed them yet.
+- T8 `--test emit_fuzz`: mutates each emitted fn's vectors (args + pre leaves; ids/refs/quaternions
+  frozen), runs hand and emitted, compares Observed. A mutant counts only when its unmutated vector runs
+  on both sides and the compared part agreed there. First run found the bind/entity.rs ticksSinceStopped
+  gap (read the player component only; a non-player's count is the handler's): fixed, which also
+  cleared emit_vectors' one EMIT-FAIL. Most mutants skip because the emitted side is unbound.
+- Binding rank (T8): tools/emit-rank.py → (unported + TODO(exact) + hand-only-vector fns) × census
+  calls per unbound type (usage in its docstring).
+
 ## A/B
 - Full byte A/B (Cargo.toml → ALL): 3fb0d505c vs ce1dbba80, 0 DIFF of 263 (out/ab-runs/20261208-172123-2566274).
   No control (main: only on unexplained movers).
 
 ## Harness (cargo test --features emit --test emit_vectors)
-- 85 suites; both pass 736 (+160 via registry), hand-only 1647, emit-only 0, EMIT-FAIL 1:
-  BaseEntity.NetworkPositionTick gf31-position-tick#119 ticksSinceStopped vanilla 3 ours 2 (binding gap in
-  bind/entity.rs ticksSinceStopped, not this branch: the Wa edits are reference-identical).
+- 85 suites; both pass 750 (+172 via registry), hand-only 1621, emit-only 0, EMIT-FAIL 0.
 
 ## Blocked / next
 - fix-queue's callees (PlayerInventory.WearItemCheck/CanWearItem, GetBackpackWithInventory): need an item

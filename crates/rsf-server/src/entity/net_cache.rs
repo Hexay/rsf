@@ -132,6 +132,7 @@ pub fn invalidate_queued(world: &mut World, e: Entity, filled_after: bool) {
 fn invalidated(world: &mut World, e: Entity) {
     if let Some(n) = world.get::<super::Networkable>(e) {
         crate::animal::brain::livestock_save_cache::cleared(world.id(), n.id.0);
+        crate::persist::boot_cache::cleared(world.id(), n.id.0);
     }
     super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "InvalidateNetworkCache".into());
 }

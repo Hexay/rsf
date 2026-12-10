@@ -561,6 +561,8 @@ emit_table! {
     "DeepSeaPortal.InitBounds" => emit_DeepSeaPortal__InitBounds, this, ();
     "Elevator.get_IsTop" => emit_Elevator__get_IsTop, this, ();
     "IOEntity.IsPowered" => emit_IOEntity__IsPowered, this, ();
+    "OvergrazedArea.get_DurationMinutes" => emit_OvergrazedArea__get_DurationMinutes, this, ();
+    "OvergrazedArea.get_Radius" => emit_OvergrazedArea__get_Radius, this, ();
     "PatrolHelicopterAI.State_Idle_Leave" => emit_PatrolHelicopterAI__State_Idle_Leave, this, ();
     "PatrolHelicopterAI.State_Patrol_Leave" => emit_PatrolHelicopterAI__State_Patrol_Leave, this, ();
     "PlayerMetabolism.UpdateWorkbenchFlags" => emit_PlayerMetabolism__UpdateWorkbenchFlags, this, ();

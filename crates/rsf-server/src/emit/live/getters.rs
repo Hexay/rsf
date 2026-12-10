@@ -33,6 +33,18 @@ pub fn horse_is_leading(world: &World, horse: Entity) -> bool {
     e::emit_RidableHorse__get_IsLeading(&mut EcsCx::shared(world), H::Ent(horse))
 }
 
+/// port: OvergrazedArea.get_Radius — emitted; `Livestock.overgrazedAreaRadius`, so no `this`
+#[crate::probe::hit]
+pub fn overgrazed_radius(world: &World) -> f32 {
+    e::emit_OvergrazedArea__get_Radius(&mut EcsCx::shared(world), H::Null)
+}
+
+/// port: OvergrazedArea.get_DurationMinutes — emitted; `Livestock.overgrazedAreaCooldownMinutes`, so no `this`
+#[crate::probe::hit]
+pub fn overgrazed_duration_minutes(world: &World) -> f32 {
+    e::emit_OvergrazedArea__get_DurationMinutes(&mut EcsCx::shared(world), H::Null)
+}
+
 /// port: BasePlayer.GetRadius — emitted
 #[crate::probe::hit]
 pub fn player_radius(world: &World) -> f32 {
