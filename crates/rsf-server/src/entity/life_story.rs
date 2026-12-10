@@ -179,8 +179,9 @@ fn apply_presence_sends(world: &mut World, e: Entity, sends: &[[f64; 2]]) {
         && t <= clock
     {
         applied += 1;
+        let current = current as i32; // as-ok: a recorded integer category carried in the pin's f64 pair
         let previous = crate::emit::live::player::current_time_category(world, e);
-        set_time_category(world, e, current as i32, previous != current as i32);
+        set_time_category(world, e, current, previous != current);
     }
     if let Some(mut c) = world.get_mut::<TimeCategory>(e) {
         c.presence_applied = applied;
