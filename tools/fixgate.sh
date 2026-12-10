@@ -40,6 +40,8 @@ if [ "${1:-}" = --cargo ]; then
   # CARGO_BUILD_BUILD_DIR moves it out, so test binaries linking libsteam_api.so exit 127.
   steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
   [ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  # Gotcha: a proc-macro crate's test binary (rsf-port) loads libstd-*.so, which this rustup toolchain ships only in the target libdir.
+  export LD_LIBRARY_PATH="$(rustc --print target-libdir)${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   # tests/vectors.rs writes per-fn outcomes for `porttags select --vectors` (test cwd = the crate)
   export RSF_VECTORS_STATUS="$PWD/$log/vectors.json"
   # every vector twice in two orders, failing on any changed outcome (a state leak, livestock SpawnPins): ~+15 s
