@@ -93,6 +93,16 @@ bake paths, sizes and mtimes; an install after the wave would leave master with 
 come back out before the retry, and everything comes out if the wave doesn't land (old file and mtime restored).
 Never cp into `out/truth` by hand.
 
+### Regress installs (`tools/regress-install.sh`)
+
+A re-pin changes an entry's inputs with its toml, so it is made off the shared store: `regress pin-det` (or `pin`)
+run with a staging root as cwd, whose `out/` links every shared child but a real `out/regress`, and
+`RSF_REGRESS_SET` at the branch's `data/regress` (the store path is cwd-relative). Right before the branch's wave,
+main runs `tools/locked.sh gate tools/regress-install.sh apply <stage root> <entry>…` from its checkout: it refuses
+unless each current store still matches master's toml, then swaps the staged stores in (old ones to
+`out/regress-backup/`). `revert <stage root>` puts them back if the branch doesn't land. Never write a pinned
+entry's store in `out/regress` from a branch.
+
 ### Wave daemon (`tools/wave-daemon.sh`)
 
 Waves run back to back from main's queue (user-approved 2026-12-09, review § 4 T2). Main alone queues a pin
