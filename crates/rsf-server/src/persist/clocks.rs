@@ -73,7 +73,8 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
         });
     }
     // HalloweenDungeon.Save: `secondsUsed` (once started) and `timeAlive`, which its `Update`
-    // adds `deltaTime` to: the recorded frames' f32 sum, else the span.    let dungeon = rec
+    // adds `deltaTime` to: the recorded frames' f32 sum, else the span.
+    let dungeon = rec
         .base_networkable
         .as_deref()
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
