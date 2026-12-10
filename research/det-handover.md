@@ -56,7 +56,11 @@ mirrored are det/known.rs's owners. Audited 2026-12-09; "partly" rows are unaudi
   out/det/world-quiet (data/det/quiet-save.scenario.txt's end save). det-q-io-small (staged, recording
   out/det/quiet/io-small-q): prefix 0, its first rows boot/world (parent, sends, ClanManager draws, underwaterlab
   dwellings), routed by main. Hold the tier until those land, then re-record.
-- Sends judge: vanilla tap records with `to:0` were taken as connection 0 (c471c423e, unpushed).
+- Sends judge: vanilla tap records with `to:0` are skipped (on master). det-q-io-small's first sends row is then
+  f530, the bot's Approved: (1) payload: vanilla's levelUrl came from a live map upload (det-record now runs vanilla
+  with `server.autouploadmap false`, effective at the next re-record), version `release#168909` vs ours `rsf#…`
+  (truth manifest buildInfo, own branch); (2) timing: AuthorisationRoutine's 5 steps take a frame each (fix-detauth;
+  37 of 37 det joins at +5).
 
 ## Next
 
