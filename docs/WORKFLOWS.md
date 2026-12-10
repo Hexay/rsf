@@ -18,26 +18,14 @@ Why: one packet read replaces 20–40 greps, and every grep result stays in cont
 
 ## 2. Proof by change class
 
-`porttags select --base origin/master` (REGRESS.md § Selective gate) maps a diff to the regress entries whose
-coverage holds a changed tag, plus `rng_canary` entries, uncovered entries and entries whose toml changed.
-
 | class | how to tell | proof before push |
 |---|---|---|
 | docs or handover only | `tools/docs-only.sh <base>` passes | none; handovers ride on the next code push (§ 7) |
-| pure or unwired | `tools/ab-needed.sh <base> HEAD` prints `skip: <reason>` (exit 3) | prepush, trailer `AB-Skip: <reason>` |
 | engine-free with vectors | `select --vectors` prints `VECTORS` | prepush (its test stage runs the touched crates' vector tests against the baseline) |
-| behaviour change, wide or not | `ab-needed.sh --tripwire 10` prints entries (on `ALL`: its coverage picks + 10 tripwire) | byte A/B on exactly those, trailer `AB-Entries`, then prepush; the wave measures the rest |
-| order-sensitive | component insert/remove, query shape, HashMap walk, sort ties | the same A/B + `tools/det-twice.sh` on the moved entries |
+| any other code | | prepush; the wave judges bytes (`tools/ship.sh`; det progress: `--det`) |
+| order-sensitive | component insert/remove, query shape, HashMap walk, sort ties | also `tools/det-twice.sh` on the entries it touches |
 
-Steps and trailers: brief § Before pushing. Why:
-- **Pure/unwired needs no A/B:** no covered tag is reached, so no entry runs the changed code. The wave's byte
-  ratchet (MERGING.md § Byte ratchet) bounces an `AB-Skip` branch that moved bytes anyway. Skip rules:
-  tools/README.md § `ab-needed.sh`.
-- **No agent full A/Bs; the wave measures movers.** A mover outside your `AB-Entries` lands (ceilings still
-  gate) and comes back as `WAVE MOVED <branch>: <entries>`: explain or fix it forward within one wave
-  (MERGING.md § Declared entries). ab-bytes refuses a full A/B.
-- **A from replay-at, B your own binary:** only the archived merge-base binary hits the wave's A-side cache.
-  No A-vs-A control unless a mover is unexplained.
+Steps and trailers: brief § Before pushing; movers: MERGING.md § Declared entries. Why:
 - **Bytes are the bar:** regress PASS misses in-frame reorders (REGRESS.md § Perf-only changes). Quote the
   vanilla line for each intended byte change.
 - A comment edit in a crate is not docs-only (MERGING.md § Docs-only waves). `ALL` from a linked crate (rsf-io,

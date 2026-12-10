@@ -30,11 +30,11 @@ wd add pa >/dev/null && wd add pb >/dev/null
 check "wave-daemon: add queues pins in order" 0 test "$(cut -d' ' -f1 "$WD_DIR/queue.txt" | tr '\n' ' ')" = "pa pb "
 check "wave-daemon: --install is refused (main's solo waves)" 2 wd add pa --install x
 check "wave-daemon: once --dry plans every runnable pin" 0 test "$(wd once --dry)" = "would run: pa pb"
-mbout "VERIFIED pa" "VERIFIED pb" "WAVE MOVED pa: e1 e2" "WAVE MOVED pa: e1 e2"
+mbout "VERIFIED pa" "VERIFIED pb" "WAVE MOVED pa: 2 entries (out/merge-wave/t/moved-pa.txt)" "WAVE MOVED pa: 2 entries (out/merge-wave/t/moved-pa.txt)"
 wd once >/dev/null
 check "wave-daemon: one merge-batch --no-wait with every pin" 0 test "$(cat "$MB_ARGS")" = "--no-wait pa pb"
 check "wave-daemon: landed pins leave the queue" 0 test ! -s "$WD_DIR/queue.txt"
-check "wave-daemon: LANDED and MOVED events" 0 bash -c "evs | grep -q '^LANDED pa ' && evs | grep -q '^MOVED pa: e1 e2'"
+check "wave-daemon: LANDED and MOVED events" 0 bash -c "evs | grep -q '^LANDED pa ' && evs | grep -qF 'MOVED pa: 2 entries (out/merge-wave/t/moved-pa.txt)'"
 check "wave-daemon: a repeated WAVE line is one event" 0 test "$(evs | grep -c '^MOVED ')" = 1
 
 # pair conflict: the earlier-queued pin runs, the other waits queued
