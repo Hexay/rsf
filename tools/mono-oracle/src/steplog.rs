@@ -1,7 +1,7 @@
 //! `RsfStep::*` InternalCalls: what a `rsre steptrace` rewrite logs as the traced code runs, one
 //! [`Step`] per executed store or return (docs/oracle/STEPDIFF.md).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 
 use crate::engine::with_mono;
@@ -23,11 +23,43 @@ pub struct Step {
 
 thread_local! {
     static LOG: RefCell<Vec<Step>> = const { RefCell::new(Vec::new()) };
+    static ARMED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// The steps since the last take.
 pub fn take() -> Vec<Step> {
     LOG.with(|l| std::mem::take(&mut *l.borrow_mut()))
+}
+
+/// `f`'s steps, `UnityEngine.Random` draws included (only logged in here: vfuzz draws millions).
+pub fn traced<R>(f: impl FnOnce() -> R) -> (R, Vec<Step>) {
+    take();
+    ARMED.set(true);
+    let r = f();
+    ARMED.set(false);
+    (r, take())
+}
+
+/// Reserved site ids for draws: `DRAW + k` is [`DRAWS`]`[k]`, so a draw pairs like a store.
+pub const DRAW: u32 = 0xFFFF_0000;
+
+/// `UnityEngine.Random` members whose icalls log their result (vport), with the result's type.
+pub const DRAWS: [(&str, &str); 7] = [
+    ("value", "System.Single"),
+    ("Range", "System.Single"),
+    ("RandomRangeInt", "System.Int32"),
+    ("insideUnitCircle", "UnityEngine.Vector2"),
+    ("onUnitSphere", "UnityEngine.Vector3"),
+    ("insideUnitSphere", "UnityEngine.Vector3"),
+    ("rotation", "UnityEngine.Quaternion"),
+];
+
+/// Logs draw `name` (one of [`DRAWS`]) as its f32/i32 words, while [`traced`] runs.
+pub fn draw(name: &str, words: &[u32]) {
+    let Some(k) = DRAWS.iter().position(|(n, _)| *n == name) else { return };
+    if ARMED.get() {
+        LOG.with(|l| l.borrow_mut().push(Step { site: DRAW + k as u32, val: Val::Bits(words.iter().flat_map(|w| w.to_le_bytes()).collect()) }));
+    }
 }
 
 fn push(site: i32, val: Val) {

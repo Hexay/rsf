@@ -92,4 +92,7 @@ api! {
     mono_gchandle_new_v2: fn(P, c_int) -> P;
     mono_gchandle_free_v2: fn(P);
     mono_method_get_unmanaged_thunk: fn(P) -> P;
+    mono_method_get_header: fn(P) -> P;
+    mono_method_header_get_code: fn(P, *mut u32, *mut u32) -> *const u8;
+    mono_class_get_field: fn(P, u32) -> P;
 }

@@ -99,9 +99,10 @@ pub fn waiting_for_nav_mesh(world: &World, pos: crate::math::Vec3) -> bool {
     }
 }
 
-/// Present while a fresh world's InitialSpawn walks its groups: `RustNavigation`'s default
-/// navmesh is not built yet, so every NPCSpawner waits (vanilla fresh boot: all spawn at f32 from
-/// LateSpawn, none in the walk).
+/// Present while a fresh world's InitialSpawn walks its groups, or SaveRestore.Load its records:
+/// `RustNavigation`'s default navmesh is not built yet, so every NPCSpawner waits (vanilla fresh
+/// boot: all spawn at f32 from LateSpawn, none in the walk; det-ai-short's restored dwellings
+/// queue LateSpawn in 10 s).
 #[derive(Resource)]
 pub struct DefaultNavBuilding;
 
@@ -112,6 +113,7 @@ pub fn invoke_late_spawn(world: &mut World, i: usize, delay: f32) {
     if let Some(c) = crate::spawn_group::census_id(world, i) {
         world.entity_mut(sender).insert(c);
     }
+    // TODO(exact): no InvokeHandler outside lockstep, so a live server drops LateSpawn (fresh InitialSpawn's and restored dwellings' NPCs wait for the group tick)
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
         h.queue_add(InvokeAction { key: Key::named(sender, LATE_SPAWN), id: 0, initial: delay, repeat: -1.0, random: 0.0 });
     }

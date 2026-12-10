@@ -19,6 +19,7 @@ mod objects;
 mod oracle;
 mod reflect;
 mod report;
+mod randcheck;
 mod rows;
 mod stepdiff;
 mod steplog;
@@ -70,6 +71,10 @@ fn run() -> Result<bool, String> {
     engine::install(&mono);
     steplog::install(&mono);
     eprintln!("mono up in {:?} ({})", started.elapsed(), install.display());
+    if cmd == "randcheck" {
+        let log = args.first().map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../out/botfarm/stepdiff/r4/rand.jsonl"), PathBuf::from);
+        return randcheck::run(&mono, n, &log);
+    }
     if cmd == "vector" {
         let f = args.first().ok_or("vector FN [N]")?;
         return vcmd::show(&mono, &vectors_root(), f, n as usize);
