@@ -82,3 +82,7 @@ tallies (counts, structural rows, strays, the first move and reorder); pass 3 re
 pick and `--next` frames past it. Memory is one frame plus the `--shift` window; time is about
 2.x reads of the files. Both files must be in frame order (records are written on the main
 thread); a side going backwards is an error naming the frame.
+
+Det runs key frames by index (`calldiff/src/det.rs`): ours' trace `f` is the det frame, and its frame 0
+also holds ours' whole boot, so det compares from frame 1 (boot rows are det-phases'). Until
+2026-12-10 ours was keyed one frame early (`f − 1`); picks from before then name the wrong frame.

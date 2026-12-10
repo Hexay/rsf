@@ -7,7 +7,7 @@ git init -q --bare "$t/origin.git" && git clone -q "$t/origin.git" "$t/main" 2>/
 tg() { git -C "$t/main" "$@"; }
 tg config user.email t@t && tg config user.name t
 mkdir -p "$t/main/tools" "$t/main/out/coord"
-printf '#!/bin/sh\necho "$*" >>"$MB_ARGS"; cat "$MB_OUT"\n' >"$t/main/tools/merge-batch.sh"
+printf '#!/bin/sh\necho "$*" >>"$MB_ARGS"; [ -e /proc/$$/fd/9 ] && echo held >>"$MB_ARGS.fd9"; cat "$MB_OUT"\n' >"$t/main/tools/merge-batch.sh"
 chmod +x "$t/main/tools/merge-batch.sh" && cp "$t/main/tools/merge-batch.sh" "$t/main/out/coord/"
 echo out/ >"$t/main/.gitignore" && echo base >"$t/main/f.txt"
 tg add -A && tg commit -q -m base && tg branch -M master && tg push -q origin master
@@ -96,11 +96,20 @@ check "wave-daemon: a waiting agent gate request goes first" 0 \
   bash -c "WD_GATE_WAIT_S=2 '$wt/tools/wave-daemon.sh' once >/dev/null; grep -q 'GATE-FIRST waited 2 s' '$WD_DIR/events.log'"
 rm -f "$t/lockq/2.1.$$"
 
+# a wave's children (detached archives) never hold the daemon lock's fd 9
+: >"$WD_DIR/paused"; wd add pc >/dev/null; mbout "VERIFIED pc"; rm -f "$MB_ARGS.fd9"
+(exec 9>"$t/fd9"; wd once >/dev/null)
+check "wave-daemon: merge-batch ran pc" 0 test "$(tail -n 1 "$MB_ARGS")" = "--no-wait pc"
+check "wave-daemon: ... without the daemon's fd 9" 0 test ! -e "$MB_ARGS.fd9"
+
 # start runs a copy (merge-batch resets the checkout it may live in), one instance; stop ends it after its pass
 wd start >/dev/null
 for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q 'RUN pid' "$WD_DIR/events.log" && break; sleep 0.5; done
 check "wave-daemon: start runs the copy in out/wave-daemon/bin" 0 bash -c "'$wt/tools/wave-daemon.sh' status | grep -q '^running pid' && test -x '$WD_DIR/bin/wave-checks.sh'"
 check "wave-daemon: a second instance refuses" 1 "$WD_DIR/bin/wave-daemon.sh" run
+m=$(stat -c %y "$WD_DIR/bin/wave-daemon.sh")
+check "wave-daemon: start refuses while one runs (bash reads its bin/ copy lazily)" 1 wd start
+check "wave-daemon: ... leaving the bin/ copy alone" 0 test "$(stat -c %y "$WD_DIR/bin/wave-daemon.sh")" = "$m"
 wd stop >/dev/null
 for _ in 1 2 3 4 5 6 7 8 9 10; do grep -q 'STOPPED' "$WD_DIR/events.log" && break; sleep 0.5; done
 check "wave-daemon: stop ends it" 0 grep -q 'STOPPED' "$WD_DIR/events.log"
