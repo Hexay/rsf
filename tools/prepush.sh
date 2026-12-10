@@ -203,7 +203,7 @@ echo "porttags lint + pins + tests ok in $(($(date +%s) - t)) s"
 export RBUILD_REMOTE_AHEAD=${RBUILD_REMOTE_AHEAD:-2}
 if [ -n "$pk" ] && [ $quick = 1 ]; then
   # a second rcargo in one hold is re-entrant
-  stage check-locked env LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1" ||
+  stage check-locked env LOCK_REMOTE_OK=1 LOCK_PUSH=1 tools/locked.sh build nice -n 10 bash -c "tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1" ||
     { grep -E '^error' -A 3 "$log/check.txt" | head -n 20; echo "cargo check FAIL ($log/check.txt)"; exit 1; }
   echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the wave)"
 elif [ -n "$pk" ] && [ "${PREPUSH_FRESH:-}" != 1 ] && key=$(tree_key) && [ -s "out/prepush-pass/$key" ]; then
@@ -213,7 +213,7 @@ elif [ -n "$pk" ]; then
   key=$(tree_key) || key=
   # The gate's own cargo stage over $pk in one hold; RBUILD_JOBS=6 (buildbox cap).
   # fixgate logs lock-wait (from PREPUSH_REQ) and each of its stages: clippy, build, porttags, pins, test-build, test
-  PREPUSH_REQ=$(date +%s) PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 stage cargo tools/locked.sh build nice -n 10 \
+  PREPUSH_REQ=$(date +%s) PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 LOCK_PUSH=1 stage cargo tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
   # an edit during the hold changes the key: no marker for a tree that wasn't the one built

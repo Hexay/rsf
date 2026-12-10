@@ -31,8 +31,9 @@
 # Every call refreshes the 5-min top-level census of out/ (tools/out-census.sh).
 # build/heavy/gate first run tools/disk-guard.sh 15 (prune under 15 GB free; exit 73 under 10 GB, RSF_DISK_OK=1 overrides).
 # Lock themselves (don't wrap): task regress, task rebank, tools/botfarm-replay.sh, tools/merge-wave.sh.
-# Queue order, every lock: merge waves (LOCK_PRIO=1), then gate's small and med classes, then everything else; FIFO
-# within a class. Small = a gate hold of 1-12 entries, med 13-100 (tools/lock-class.sh; med: 13-71-entry targeted
+# Queue order, every lock: merge waves (LOCK_PRIO=1), then gate's small and med classes and build's prepush holds
+# (LOCK_PUSH=1, tools/prepush.sh; not passed to nested calls; logged `[push]`), then everything else; FIFO
+# within a class. Prepush: 2026-12-10's 66 pushes waited median 510 s, mostly behind iterative agent builds. Small = a gate hold of 1-12 entries, med 13-100 (tools/lock-class.sh; med: 13-71-entry targeted
 # A/Bs waited 5769 s mean behind full ones, 2026-12-03): LOCK_ENTRIES=<n> declares it, or it is read off an
 # ab-bytes.sh / `replay regress run|pin` / `task regress --` command line, so wrappers need nothing;
 # LOCK_CLASS=small refuses a missing or larger count, LOCK_CLASS=full opts out. Aging: a full waiting
@@ -72,7 +73,8 @@ case ${1:-} in
 esac
 name=$1; shift
 # Merges first (LOCK_PRIO=1 scripts). A live out/regress/.merge-building.<pid> (the merge is
-# building) limits other build requests to the first WAVE_BUILD_SLOTS (default 1; 0 = wait) local slots;
+# building; tools/wave-cargo.sh drops it once built while memory allows) limits other build requests to the
+# first WAVE_BUILD_SLOTS (default 1; 0 = wait) local slots;
 # .merge-pending.<pid> (merge-wave: once built, tools/wave-cargo.sh) makes gate requests wait and limits build
 # requests to the first WAVE_PENDING_SLOTS (default 3). History as WAVE_BUILD_SLOTS/WAVE_PENDING_SLOTS: 0/1 before
 # 4bcf8f67a (55 of 87 waiter-h/day behind them); 2/3 there; 1/3 since 284e57d15 (2/3 raised memory.events `high`).
@@ -232,6 +234,8 @@ if [ "$name" = gate ]; then
 fi
 prio=2
 case ${cls%% *} in small | med) prio=1 ;; esac
+[ "$name" = build ] && [ -n "${LOCK_PUSH:-}" ] && prio=1 ctag="[push] "
+unset LOCK_PUSH
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
 [ $prio = 1 ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
