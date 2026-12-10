@@ -134,6 +134,15 @@ stage() { # stage <name> <cmd…>: run it, log it (not under --dry)
   [ $dry = 1 ] || echo "$(date -Is) $(basename "$root") $name $rc $(($(date +%s) - t0))" >>"$PREPUSH_LOG"
   return $rc
 }
+# summary: this run's stages (fixgate's included) on one line, `<stage>=<s>s`, a failed one with its rc
+run_n=$(cat "$PREPUSH_LOG" 2>/dev/null | wc -l)
+summary() {
+  [ $dry = 1 ] && return
+  awk -v n0="$run_n" -v w="$(basename "$root")" 'NR > n0 && $2 == w {
+      printf "%s%s=%ss%s", (n++ ? " " : "prepush stages: "), $3, $5, ($4 != 0 ? "(rc " $4 ")" : "") }
+    END { if (n) print "" }' "$PREPUSH_LOG" 2>/dev/null
+}
+trap summary EXIT
 git fetch -q origin master
 git merge-base --is-ancestor origin/master HEAD || echo "warning: origin/master is not merged into HEAD"
 # no A/B proof required: the wave judges bytes (MERGING.md § Declared entries)
@@ -211,4 +220,6 @@ elif [ -n "$pk" ]; then
   [ -n "$key" ] && [ "$(tree_key)" = "$key" ] && mkdir -p out/prepush-pass &&
     echo "$(git rev-parse --short=9 HEAD) $(basename "$root") $(date -Is)" >"out/prepush-pass/$key"
 fi
+trap - EXIT
+summary
 echo "prepush PASS"
