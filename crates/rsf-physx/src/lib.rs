@@ -202,7 +202,8 @@ pub struct Body {
     pub ang_vel: [f32; 3],
     pub wake_counter: f32,
     /// 1: PxRigidBodyExt::setMassAndUpdateInertia(mass) from the shapes; inertia/com_pose ignored.
-    /// 2: the same, then the centre of mass moved to `com_pose`'s position (`Rigidbody.centerOfMass`).
+    /// 2: the same, then `Rigidbody.centerOfMass = com_pose`'s position: mass and inertia retaken
+    /// about it, as Unity's automatic tensor is (SubmarineDuo's inertiaTensor matches bit for bit).
     pub compute_mass: u32,
 }
 

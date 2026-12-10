@@ -258,11 +258,12 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
     }
     if (b->compute_mass) {
         PxRigidBodyExt::setMassAndUpdateInertia(*a, b->mass);
-        // 2: then Rigidbody.centerOfMass = com_pose.p (Item.Drop's AdjustCenterOfMassOnDrop).
+        // 2: then Rigidbody.centerOfMass = com_pose.p; Unity retakes its automatic tensor about it
+        // TODO(exact): Unity's actor pose is already off its transform before this (SubmarineDuo at
+        // ServerInit: |q|² 1+1.25e-5); ours takes the transform exactly (research/thrown-handover.md)
         if (b->compute_mass == 2) {
-            PxTransform c = a->getCMassLocalPose();
-            c.p = PxVec3(b->com_pose[0], b->com_pose[1], b->com_pose[2]);
-            a->setCMassLocalPose(c);
+            const PxVec3 com(b->com_pose[0], b->com_pose[1], b->com_pose[2]);
+            PxRigidBodyExt::setMassAndUpdateInertia(*a, b->mass, &com);
         }
     } else {
         a->setMass(b->mass);
