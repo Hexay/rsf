@@ -159,3 +159,4 @@ mod world_misc_ports;
 mod world_ports;
 mod games_ports;
 mod missions_ports;
+mod truth_manifest;

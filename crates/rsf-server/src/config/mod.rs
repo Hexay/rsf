@@ -38,6 +38,8 @@ pub struct ServerConfig {
     /// `Application.loadedLevelName` for a procedural map.
     pub level: String,
     pub level_url: String,
+    /// Approved's `version`: the truth dump's build (`truth::build_version`), else ours'.
+    pub version: String,
     /// `server.leveltransfer` (vanilla true): the client asks for the map's prefabs and paths.
     pub level_transfer: bool,
     /// `nexus.endpoint`, sent in Approved and replicated.
@@ -151,6 +153,7 @@ impl ServerConfig {
             hostname: "My Untitled Rust Server".into(),
             level: "Procedural Map".into(),
             level_url: String::new(),
+            version: format!("rsf#{}", env!("CARGO_PKG_VERSION")),
             level_transfer: true,
             nexus_endpoint: "https://gw.facepunch.com/nexus/".into(),
             favorites_endpoint: String::new(),
