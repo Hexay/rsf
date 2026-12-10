@@ -47,6 +47,12 @@ The entry's child is `replay det run` (`tools/replay/src/det/`):
 - it steps frames 0..=N and saves;
 - it runs with `+rsf.physx 1`, since no pins place bodies.
 
+Ours-side det settings not mirrored yet (owner in brackets):
+
+| setting | state |
+|---|---|
+| ours' AI flags (`+rsf.ai`, `+rsf.navmesh`, `+rsf.rustnative`, `+rsf.ai.live 1`, `+rsf.npc.live 1`) | not passed by `det run` config() or regress `det_command`, so no NpcBrain runs (fix-emit, via `spawn::ai_args`) |
+
 It runs `<replay>-physx`, the same commit built with `rsf-server/physx`. `tools/det-build.sh
 <checkout> <bin>` builds it, into its own target dir (`<target>/physx`, so the plain binary is never
 rebuilt). merge-wave, fixgate, replay-at (archives it as `out/bin/<sha>/replay-physx`)
