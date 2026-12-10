@@ -31,6 +31,16 @@ pub fn read(prog: &str, args: &[&str]) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&o.stdout).trim().to_owned())
 }
 
+/// Writes `text` to `<path>.tmp` and renames it over `path`, so a reader never sees half a file.
+pub fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+    }
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, text).map_err(|e| format!("{}: {e}", tmp.display()))?;
+    std::fs::rename(&tmp, path).map_err(|e| format!("{} → {}: {e}", tmp.display(), path.display()))
+}
+
 pub fn s(x: impl ToString) -> String {
     x.to_string()
 }

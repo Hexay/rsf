@@ -1,6 +1,7 @@
 # Hook layer self-test — real Harmony patches → wasm mod → commands
 
 > Archived 2026-11-24: the Harmony-bridge track stopped 2026-10-17; a measured record only.
+> Code (crates/rsf-host, bridge/, mods/, wit/) deleted 2026-12-10; it lives at tag `archive/harmony-mvp`.
 
 Question: do the three MVP hooks fire from real game code, reach a wasm mod, and have its
 answers and commands applied on the main thread?
