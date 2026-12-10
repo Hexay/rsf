@@ -44,8 +44,7 @@ pub(super) fn on_reports(world: &mut World, reports: &[Report]) {
             let (Actor::Dynamic(id), false) = (me, them == Actor::Gone) else { continue };
             let Some(&e) = subs.get(&id) else { continue };
             let value = rsf_unity::arr::magnitude(r.impulse) / crate::item_physics::FIXED_DT;
-            let t = inverse_lerp(100_000.0, 2_500_000.0, value);
-            if t > 0.0 {
+            let t = inverse_lerp(100_000.0, 2_500_000.0, value);            if t > 0.0 {
                 let h = s.sub_hits.entry(e).or_default();
                 h.max = h.max.max(lerp(1.0, 200.0, t));
             }
@@ -60,6 +59,5 @@ pub(super) fn deal(world: &mut World, e: Entity, now: f32) {
     let Some(h) = s.sub_hits.get_mut(&e).filter(|h| now >= h.next && h.max > 0.0) else { return };
     let amount = h.max;
     (h.next, h.max) = (now + 0.33, 0.0);
-    drop(s);
-    crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::COLLISION, Some(e), false);
+    drop(s);    crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::COLLISION, Some(e), false);
 }
