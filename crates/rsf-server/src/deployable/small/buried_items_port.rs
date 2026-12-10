@@ -139,7 +139,7 @@ impl BuriedItemsState {
     pub fn register(&mut self, item: &BuryItem, x: f32, z: f32, next_double: impl FnOnce() -> f64, now_ms: i64) {
         if item.uid != 0 && item.allow_burying && next_double() <= f64::from(BURY_ITEM_CHANCE) && self.item_expiry_tracking.len() < MAX_BURIED_ITEMS {
             // TODO(exact): TimeSpan.FromSeconds rounds to whole ms (and DateTimeOffset.Add ticks).
-            let num = now_ms + (f64::from(EXPIRY_TIME) * 1000.0) as i64;
+            let num = now_ms + (f64::from(EXPIRY_TIME) * 1000.0) as i64; // as-ok: a constant
             if let Some(b) = create_buried_item(item, x, z, num) {
                 self.add(b);
             }

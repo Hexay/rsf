@@ -10,13 +10,15 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Read docs/net/REPLAY.md § Which tool and your area doc (docs/server/SERVER.md § Subsystem index).
 
 ## Loop
-1. Triage row (`out/botfarm/<run>/triage.md`) → offline repro → first divergence.
-2. Vanilla: packet first (§ 1), then `out/decomp/26139947/src/Assembly-CSharp/`, `task rsre -- xref`.
-   Unclear: dump or probe vanilla (§ 4); never guess.
-3. Fix with `/// port: T.M` (+`#[port]`); repro until gone; check its other windows. Fast loop:
-   `regress checkpoint <entry> --at-firstdiv` → `tools/retry.sh <entry>@k` (entries pinned with segments).
-4. `task port:queue -- <x> --ready`, callees first. Never approximate an unported callee: port it or tag
-   its equivalent.
+1. Take the top unowned row of `out/det/queue.tsv` (docs/net/replay/DET-LOOP.md; status `ready`,
+   `stepped:differs` or `stepped:unproven`). Its fn, site and scenarios are your scope.
+2. Run its `stepdiff` column: the first differing statement names the fix (docs/oracle/STEPDIFF.md).
+   `unproven` (ours skipped a `pre` field): make that field settable first. Vanilla unclear: packet (§ 1),
+   `out/decomp/26139947/src/`, `task rsre -- xref`; dump or probe it (§ 4); never guess.
+3. Fix at the `/// port: T.M` site (+`#[port]`). Never approximate an unported callee: port it
+   (`task port:queue -- <x> --ready`, callees first) or tag its equivalent.
+4. Proof: stepdiff on the same record says `no difference`; `replay regress run <det-entry>` for the row's
+   scenarios grows each exact prefix (the det gate fails any that shrinks). Then § Before pushing.
 5. Prefer engine-free crates; replay is for wiring. Port a big system's bounded part, or write up its size.
 - Before any temporary trace: REPLAY.md § Which tool. Never a scratch decoder.
 - Fn-level divergence → `task stepdiff` before reading code by hand (docs/oracle/STEPDIFF.md).
@@ -50,14 +52,15 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 ## Before pushing (proof: § 2)
 - `tools/ab-needed.sh --tripwire 10 $(git merge-base origin/master HEAD) HEAD`:
   - `skip: <reason>` → no A/B; trailer `AB-Skip: <reason>`.
-  - entry names → byte A/B on them (select's picks + the 10 tripwire).
-  - `ALL`, a truth install, or many entries expected to move → full A/B (every entry, `ls data/regress`).
+  - entry names (on `ALL`: its coverage picks + the 10 tripwire) → byte A/B on exactly those.
+  - No agent full A/Bs: the wave measures the rest (ab-bytes refuses one). A truth install: tell main.
 - A = `tools/replay-at.sh <merge-base sha>`, never a private build, stale base, newest out/bin or dirty tree.
-  B ≤12 entries: your binary; full: `tools/replay-at.sh HEAD` (commit first; an lto=off B is refused).
-- Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`. One A/B per push, after iterating, with its
-  A-vs-A control; a second full one on the same HEAD needs `FULL_AGAIN=1` (logged).
+  B = your own binary.
+- Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`. One A/B per push, after iterating. No A-vs-A
+  control unless a mover is unexplained.
 - Commit ab-bytes' last line as the trailer `AB-Entries: <n> selected, <m> changed: e1,…`. It must list every
-  entry you moved (MERGING.md § Declared entries). prepush fails without it or `AB-Skip`, and on entries master
+  entry you moved. A mover the wave finds outside it lands and comes back as `WAVE MOVED <branch>: <entries>`:
+  explain or fix it forward within one wave (MERGING.md § Declared entries). prepush fails without it or `AB-Skip`, and on entries master
   added since your A/B that select picks: run the ab-bytes line it prints and commit its trailer.
 - A fix confined to port fn bodies the mono-oracle proves bit-exact may carry `Oracle-Proof:` instead
   (MERGING.md § Oracle proofs).
@@ -65,7 +68,8 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Order-sensitive change (component insert/remove, query shape, HashMap walk, sort ties): wide byte A/B +
   `tools/det-twice.sh`.
 - After your last `git merge origin/master`: `tools/prepush.sh` once, backgrounded. Push on PASS; re-run after
-  a new commit or `merge-tree` overlap; don't chase master.
+  a new commit or `merge-tree` overlap; don't chase master. It fails an unmarked `.clamp(` (tools/clampcheck.py,
+  before any lock) and float->int `as` (tools/floatcast.sh, in its build hold): use rsf_cast / `.mono_clamp(` or mark `as-ok:` / `clamp-ok: <why>`.
 - Trailers (prepush parses them):
   - `Vector-Skip: <T.M>: <why>`: new vanilla-called port without vectors.
   - `Pin-Add: <T.M>: <why>` + a pins.toml entry per pin section read; unseedable state only.
@@ -96,3 +100,5 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   code, never alone.
 - Report ≤20 lines to "main": per cause fixed/partly/not, before→after, shas, scores, clones left,
   deferred work + size, tools used/missing; breadth adds queue position, `TODO(exact)`, `Env`.
+- A fn-level fix's report quotes the stepdiff line that found it, then stepdiff's `no difference: …` line after the fix.
+  It proves the fix only if the value the fix changed is a paired step; `vanilla only` for it is unproven.

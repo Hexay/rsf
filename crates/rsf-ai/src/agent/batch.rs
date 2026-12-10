@@ -4,6 +4,7 @@
 //! `enabledComponents` order; navmeshes are indices into `navs`.
 
 use rsf_nav::NavMesh;
+use rsf_unity::cast::MonoClamp;
 
 use super::Agent;
 use super::burst::{self, Quat, Speed, V3};
@@ -336,7 +337,7 @@ impl Agent {
         let mag = burst::magnitude_mono(v);
         let mut step = p.speed.current * dt;
         if p.flags & 2 != 0 {
-            step = step.clamp(-mag, mag);
+            step = step.mono_clamp(-mag, mag);
         }
         let mut v2 = if mag > 1e-5 { burst::scale(v, step / mag) } else { [0.0; 3] };
         p.velocity = [v2[0] / dt, v2[1] / dt, v2[2] / dt];

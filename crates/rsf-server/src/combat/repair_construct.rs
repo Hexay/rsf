@@ -4,6 +4,7 @@
 //! RepairableVehiclePad (their own overrides) are not built here.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use super::hurt::set_health;
 use crate::entity::saved::Restored;
@@ -35,9 +36,9 @@ pub fn do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair) {
         if remaining == 0.0 {
             continue;
         }
-        let per_hit = (amount / hits as f32).ceil() as i32;
+        let per_hit = crate::math::mathf::ceil_to_int(amount / hits as f32);
         let have = crate::building::pay::get_amount(world, player, itemid);
-        let n = per_hit.min(have).min(remaining.floor() as i32);
+        let n = per_hit.min(have).min(crate::math::mathf::floor_to_int(remaining));
         if n <= 0 {
             build_failed(world, player, itemid);
             continue;
@@ -92,7 +93,7 @@ fn state(c: &Construct, current: &[i32]) -> i32 {
     }
     let fraction = if total > 0.0 { have / total } else { 0.0 };
     let n = c.states as i32;
-    ((fraction * n as f32).floor() as i32).clamp(0, (n - 1).max(0))
+    crate::math::mathf::floor_to_int(fraction * n as f32).mono_clamp(0, (n - 1).max(0))
 }
 
 /// port: ConstructableEntity.OnBuildFailedResources

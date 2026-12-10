@@ -2392,6 +2392,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "det-loop"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "digest"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4911,6 +4920,7 @@ name = "rsf-antihack"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "rsf-cast",
  "rsf-client",
  "rsf-map",
  "rsf-net",
@@ -4936,6 +4946,10 @@ dependencies = [
  "texture2ddecoder",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "rsf-cast"
+version = "0.1.0"
 
 [[package]]
 name = "rsf-client"
@@ -4973,6 +4987,7 @@ version = "0.1.0"
 name = "rsf-farm"
 version = "0.1.0"
 dependencies = [
+ "rsf-cast",
  "rsf-port",
  "rsf-vectors",
  "serde_json",
@@ -5025,6 +5040,7 @@ name = "rsf-map"
 version = "0.1.0"
 dependencies = [
  "lz4_flex",
+ "rsf-cast",
  "serde_json",
 ]
 
@@ -5050,6 +5066,7 @@ dependencies = [
 name = "rsf-net"
 version = "0.1.0"
 dependencies = [
+ "rsf-cast",
  "rsf-proto",
 ]
 
@@ -5072,6 +5089,7 @@ dependencies = [
  "memmap2",
  "rayon",
  "rsf-assets",
+ "rsf-cast",
  "rsf-map",
  "rsf-vectors",
  "rustc-hash 2.1.3",
@@ -5113,6 +5131,9 @@ dependencies = [
 [[package]]
 name = "rsf-proto"
 version = "0.1.0"
+dependencies = [
+ "rsf-cast",
+]
 
 [[package]]
 name = "rsf-raknet"
@@ -5172,6 +5193,7 @@ dependencies = [
 name = "rsf-unity"
 version = "0.1.0"
 dependencies = [
+ "rsf-cast",
  "rsf-physics",
  "rsf-port",
  "rsf-vectors",

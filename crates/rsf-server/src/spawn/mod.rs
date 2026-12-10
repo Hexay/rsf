@@ -181,10 +181,7 @@ pub struct SpawnContext<'a> {
     pub players: u32,
 }
 
-/// `Mathf.RoundToInt`: banker's rounding.
-pub(crate) fn round_to_int(v: f32) -> i32 {
-    v.round_ties_even() as i32
-}
+pub(crate) use crate::math::mathf::round_to_int;
 
 /// A [`SpawnRng`] over `SeedRandom.Xorshift`; not Unity's generator, so streams differ.
 #[derive(Debug, Clone)]

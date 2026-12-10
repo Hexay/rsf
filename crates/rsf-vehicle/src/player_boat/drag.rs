@@ -30,10 +30,7 @@ pub fn signed_angle(from: V3, to: V3, axis: V3) -> f32 {
     (w(angle) * sign) as f32
 }
 
-/// `Mathf.CeilToInt`
-fn ceil_to_int(v: f32) -> i32 {
-    w(v).ceil() as i32
-}
+use rsf_unity::mathf::ceil_to_int;
 
 /// port: PlayerBoat.DragByAngle.GetDrag — no table (not baked yet, or no hull): 1.
 pub fn get_drag(table: Option<&(Vec<f32>, i32)>, forward: V3, up: V3, velocity: V3) -> f32 {

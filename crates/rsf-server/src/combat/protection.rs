@@ -3,6 +3,7 @@
 //! condition each protecting item loses to a hit (`ItemModWearable.OnAttacked`).
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use super::convars;
 use super::damage;
@@ -101,9 +102,9 @@ pub fn base_protection(world: &World, player: Entity) -> Amounts {
         }
     }
     let r = &mut p[damage::RADIATION_EXPOSURE];
-    *r = r.clamp(-1.0, convars::MAX_EXPOSURE_PROTECTION);
+    *r = r.mono_clamp(-1.0, convars::MAX_EXPOSURE_PROTECTION);
     let x = &mut p[damage::EXPLOSION];
-    *x = x.clamp(0.0, convars::MAX_EXPLOSIVE_PROTECTION);
+    *x = x.mono_clamp(0.0, convars::MAX_EXPLOSIVE_PROTECTION);
     p
 }
 
@@ -112,7 +113,7 @@ pub fn base_protection(world: &World, player: Entity) -> Amounts {
 pub fn scale(p: &Amounts, info: &mut HitInfo) {
     for (t, &a) in p.iter().enumerate() {
         if a != 0.0 {
-            info.damage_types.scale(t, 1.0 - a.clamp(-1.0, 1.0));
+            info.damage_types.scale(t, 1.0 - a.mono_clamp(-1.0, 1.0));
         }
     }
 }
@@ -137,7 +138,7 @@ pub fn wear_on_attacked(world: &mut World, player: Entity, area: i32, info: &Hit
             if !info.damage_types.has(t) {
                 continue;
             }
-            loss += (info.damage_types.get(t) * (p * scale)).clamp(0.0, cond);
+            loss += (info.damage_types.get(t) * (p * scale)).mono_clamp(0.0, cond);
             if loss >= cond {
                 break;
             }

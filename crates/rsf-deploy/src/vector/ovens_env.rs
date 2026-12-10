@@ -49,8 +49,8 @@ fn load() -> HashMap<i32, Def> {
             become_on_cooked: item_ref(c, "becomeOnCooked"),
             cook_time: f(c, "cookTime", 30.0),
             amount_of_become: f(c, "amountOfBecome", 1.0),
-            low_temp: f(c, "lowTemp", 0.0) as i32,
-            high_temp: f(c, "highTemp", 0.0) as i32,
+            low_temp: f(c, "lowTemp", 0.0) as i32,   // as-ok: JSON decode
+            high_temp: f(c, "highTemp", 0.0) as i32, // as-ok: JSON decode
             set_cooking_flag: c.get("setCookingFlag").and_then(Value::as_bool) == Some(true),
         });
         let fert = comp("ItemModCompostable").map(|c| f(c, "TotalFertilizerProduced", 0.2));
@@ -65,7 +65,7 @@ fn load() -> HashMap<i32, Def> {
         let burnable = comp("ItemModBurnable").map(|c| BurnInfo {
             fuel_amount: f(c, "fuelAmount", 10.0),
             byproduct_item: item_ref(c, "byproductItem"),
-            byproduct_amount: f(c, "byproductAmount", 1.0) as i32,
+            byproduct_amount: f(c, "byproductAmount", 1.0) as i32, // as-ok: JSON decode
             byproduct_chance: f(c, "byproductChance", 0.5),
         });
         let composts = fert.is_some_and(|x| x > 0.0);

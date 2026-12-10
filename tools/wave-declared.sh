@@ -7,8 +7,24 @@
 # entry (a full A/B's push, before the trailer). Prints `declared <branch> <ALL|n>` per branch (and for an
 # Oracle-Proof branch `oracle-moved <branch> <changed entries it declares|->`), then
 # `undeclared <entry> <suspect>…` per changed entry outside every declared set: the branches whose
-# `porttags select base..ref` picks it (or says ALL); `-` when none does. Exit 1 if any entry is undeclared.
+# `porttags select base..ref` picks it, else `ALL` and those whose select says ALL; `-` when none. Exit 1 if any is undeclared.
+# --moved <declared.txt> <entry>…: the WAVE MOVED lines for those confirmed movers: `WAVE MOVED <branch>: <entries>` per
+# picking branch, and one `WAVE MOVED <entries> (unattributed: <select-ALL branches>)` for the rest.
 set -uo pipefail
+if [ "${1:-}" = --moved ]; then
+  f=$2; shift 2
+  declare -A mv=() by=() ub=()
+  u=
+  for e in "$@"; do mv[$e]=1; done
+  while read -r k e s rest; do
+    [ "$k" = undeclared ] && [ -n "${mv[$e]:-}" ] && [ "$s" != - ] || continue
+    if [ "$s" = ALL ]; then u+=" $e"; for b in $rest; do ub[$b]=1; done
+    else for b in $s $rest; do by[$b]+=" $e"; done; fi
+  done <"$f"
+  for b in $(printf '%s\n' "${!by[@]}" | sort); do echo "WAVE MOVED $b:${by[$b]}"; done
+  [ -z "$u" ] || echo "WAVE MOVED${u} (unattributed: $(printf '%s\n' "${!ub[@]}" | sort | paste -sd' '))"
+  exit 0
+fi
 [ $# -ge 4 ] || { sed -n '3p' "$0" >&2; exit 2; }
 bytes=$1 base=$2 man=$3
 shift 3
@@ -51,7 +67,9 @@ for br in "$@"; do
   pick[$b]=$("$pt" select --base "$base" --head "$ref" 2>/dev/null) || pick[$b]=ALL
 done
 for e in $und; do
-  s=$(for br in "$@"; do b=${br%%=*}; { [ "${pick[$b]}" = ALL ] || grep -qxF "$e" <<<"${pick[$b]}"; } && echo "$b"; done | tr '\n' ' ')
+  # one pin where possible: the branches whose select picks the entry, else those whose select says ALL
+  s=$(for br in "$@"; do b=${br%%=*}; [ "${pick[$b]}" != ALL ] && grep -qxF "$e" <<<"${pick[$b]}" && echo "$b"; done | tr '\n' ' ')
+  [ -n "$s" ] || { s=$(for br in "$@"; do b=${br%%=*}; [ "${pick[$b]}" = ALL ] && echo "$b"; done | tr '\n' ' '); [ -z "$s" ] || s="ALL $s"; }
   echo "undeclared $e ${s:--}"
 done
 exit 1

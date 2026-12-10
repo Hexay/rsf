@@ -221,9 +221,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-cast"
+version = "0.1.0"
+
+[[package]]
 name = "rsf-farm"
 version = "0.1.0"
 dependencies = [
+ "rsf-cast",
  "rsf-port",
  "rsf-vectors",
  "serde_json",
@@ -245,6 +250,7 @@ name = "rsf-map"
 version = "0.1.0"
 dependencies = [
  "lz4_flex",
+ "rsf-cast",
 ]
 
 [[package]]
@@ -254,6 +260,7 @@ dependencies = [
  "memmap2",
  "rayon",
  "rsf-assets",
+ "rsf-cast",
  "rsf-map",
  "rsf-vectors",
  "rustc-hash",
@@ -273,6 +280,7 @@ dependencies = [
 name = "rsf-unity"
 version = "0.1.0"
 dependencies = [
+ "rsf-cast",
  "rsf-physics",
  "rsf-port",
  "rsf-vectors",

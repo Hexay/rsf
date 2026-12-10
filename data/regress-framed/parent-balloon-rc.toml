@@ -1,0 +1,76 @@
+note = "hot air balloon TriggerParent: player parented ~65.5 s, unparented by teleport; extra fptpo 17->15; re-capture (ClockTap frames/needs) of parent-balloon; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-parent-balloon/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "9e298491ebea571df45b18a07f9be4b2a6483fe1d7d72efb1fa3176d4ed3f309"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f04ca6039d0349398d4a6bd7d215f62bfec8aee0359fdb079660b93b92dbd4f0"
+"tap.jsonl" = "05e0c5ee875b0ce0c150b24f3ad9e4e24eba97bc9e82eefbc409e53fafa0393c"
+"vanilla.log" = "87bc64c482e221e45ca5761018aa03d71f7c66e9d488b949a99cb0c7018a1f26"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "0bd29211ae28dadde60e2268800ef6d5f6ce1bc8370683142adab5b7dddb14f5"
+"window.end.sav" = "fe9458461aca12333650a147456df364a164900f3d750e8b26666e76f7762bf6"
+"window.navmesh" = "8420ff9966867cfc4ede1613155917eb4aa8b4e6a860c460dbc867ed65561d2e"
+"window.sav" = "a433ac928f5eb43894b98d38875856927bf5d3a2a21f3011724acbbcea9fe120"
+
+[expect]
+max_differ = 40
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 52
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc cleararea missing destroy @ boatbuildingstation.deployed: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc moveitem extra destroy hatchet.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
+    "rpc moveitem missing destroy @ -: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc moveitem missing destroy generic_deploy @ -: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc repairitem extra spawn hatchet.entity @ repairbench_deployed: -",
+    "rpc server_changewallpapertoolskin missing destroy cake.entity @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc server_requestdata missing destroy @ electric.fairylights.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ wallpaper.tool.entity: -",
+    "rpc cleararea missing rpc updateditemcontainer @ boatbuildingstation.deployed: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc clearlist missing rpc client_receiveaimdir @ autoturret_deployed: -",
+    "rpc moveitem missing effect small-boat-push-land @ -: RHIB.Server_Release: IsVisible(#.#)",
+    "rpc moveitem missing rpc updateditemcontainer @ -: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack extra position generic_world @ oak_b: PlayerAttack: IsActiveItem failed",
+    "rpc rpc_openadmin extra rpc updateditemcontainer @ vendingmachine.deployed: -",
+    "rpc rpc_openshop missing rpc updateditemcontainer @ vendingmachine.deployed: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
+    "rpc server_changewallpapertoolskin missing rpc updateditemcontainer @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc server_createclan extra rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_getlogs missing rpc forcepositiontoparentoffset @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requestdata missing rpc forcepositiontoparentoffset @ electric.fairylights.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_setmotd missing rpc updateditemcontainer @ clan_manager: -",
+    "rpc sv_requestfile missing effect small-boat-push-land @ map: -",
+]

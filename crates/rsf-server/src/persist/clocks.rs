@@ -66,7 +66,7 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     // BuriedItems.Save: `ExpiryTime − UtcNow` in ms (`Load` re-bases it on UtcNow); an item past
     // it is pruned (`PruneExpiredItems`).
     if let Some(b) = rec.buried_item_storage.as_mut() {
-        let ms = (f64::from(real_dt) * 1000.0).round() as i64;
+        let ms = (f64::from(real_dt) * 1000.0).round() as i64; // as-ok: our save clock
         b.buried_items.retain_mut(|i| {
             i.expiry_time_diff -= ms;
             i.expiry_time_diff > 0

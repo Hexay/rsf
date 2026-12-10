@@ -239,7 +239,7 @@ fn generator(io: &Io, id: u64) -> &Generator {
 pub fn generator_get_current_energy(io: &mut Io, id: u64) -> i32 {
     traced(io, "ElectricGenerator.GetCurrentEnergy", Some(id), Vec::new, |io| {
         let g = generator(io, id);
-        let result = g.electric_amount as i32;
+        let result = rsf_unity::cast::f32_i32(g.electric_amount);
         if g.required_powergrid_stage > 0 {
             if io.conv.powergrid {
                 return if g.current_powergrid_stage < g.required_powergrid_stage { 0 } else { result };

@@ -24,14 +24,13 @@ frame_grid = true
 "window.sav" = "96ef05bcca7df9589b884d77e4eb4eb95ad049c77a13e87d7486f5155cf292e7"
 
 [expect]
-max_differ = 0
+max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 25
+max_state_diffs = 24
 absent = [
     "rpc onprojectileattack missing destroy bear @ -: -",
-    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc clproject extra rpc client_setjustattacked @ pistol_revolver.entity: -",
     "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
@@ -39,14 +38,31 @@ absent = [
     "rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
     "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
     "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
-    "rpc onprojectileattack missing effect generic1 @ -: -",
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
-    "rpc onprojectileattack missing effect generic2 @ -: -",
-    "rpc onprojectileattack missing effect generic3 @ -: -",
     "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
-    "rpc onprojectileattack missing effect generic4 @ -: -",
-    "rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -",
-    "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
     "rpc onprojectileattack extra destroy chicken @ -: -",
 ]
-causes = []
+causes = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: -",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc onprojectileattack extra rpc signalfromserverex @ -: -",
+    "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic1 @ -: -",
+    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range",
+    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic2 @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity out of network range",
+    "rpc onprojectileattack missing effect generic3 @ -: -",
+    "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity out of network range",
+    "rpc reload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc startreload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+]
+accepted = [
+    "fix-clocks: antihack on realtime (AntiHack.cs:609/1790); the capture's per-frame realtime can't carry the mid-frame stamp/check reads: the 2 s UsedAdminCheat window is read at 2.00066 s, one tick early — let through: differ 42>0; state≠ 28>27; cause back: rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range; cause back: rpc onprojectileattack missing effect generic1 @ -: -; cause back: rpc onprojectileattack missing effect generic2 @ -: -; cause back: rpc onprojectileattack missing effect generic3 @ -: -; cause back: rpc onprojectileattack missing effect generic4 @ -: -; cause back: rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -; cause back: rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "fix-clocks: antihack on realtime (AntiHack.cs:609/1790); the capture's per-frame realtime can't carry the mid-frame stamp/check reads: the 2 s UsedAdminCheat window is read at 2.00066 s, one tick early [fix-rtsources] — let through: cause back: rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range; cause back: rpc onprojectileattack missing effect generic1 @ -: -; cause back: rpc onprojectileattack missing effect generic2 @ -: -; cause back: rpc onprojectileattack missing effect generic3 @ -: -; cause back: rpc onprojectileattack missing effect generic4 @ -: -; cause back: rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -; cause back: rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+]

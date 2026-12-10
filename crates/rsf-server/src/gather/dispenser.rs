@@ -3,6 +3,7 @@
 //! to f32 where C# stores it (a local, a field, a float argument).
 
 use bevy_ecs::prelude::Component;
+use crate::math::cast::MonoClamp;
 
 use crate::rand::Draw;
 use crate::truth::ItemDefinitions;
@@ -151,8 +152,8 @@ impl Dispenser {
         self.finish_bonus
             .iter()
             .map(|b| {
-                let n = narrow(f64::from(b.amount as i32) * f64::from(fraction.clamp(0.0, 1.0)));
-                (b.itemid, n.ceil() as i32)
+                let n = narrow(f64::from(crate::math::cast::f32_i32(b.amount)) * f64::from(fraction.mono_clamp(0.0, 1.0)));
+                (b.itemid, crate::math::mathf::ceil_to_int(n))
             })
             .collect()
     }
@@ -179,7 +180,7 @@ fn give_from_item(
     let hp = narrow(f64::from(gather_damage.min(health)) / f64::from(max_health));
     let share = narrow(f64::from(item.start) / f64::from(starting_item_counts));
     let mut f =
-        narrow(f64::from(item.start) * f64::from(hp) / f64::from(share)).clamp(0.0, item.amount);
+        narrow(f64::from(item.start) * f64::from(hp) / f64::from(share)).mono_clamp(0.0, item.amount);
     f = f64::from(f).round_ties_even() as f32;
     let mut waste = narrow(f64::from(f) * f64::from(destroy_fraction) * 2.0);
     if f64::from(item.amount) <= f64::from(f) + f64::from(waste) {
@@ -197,5 +198,5 @@ fn give_from_item(
     if item.amount < 0.0 {
         item.amount = 0.0;
     }
-    (f >= 1.0).then(|| f.floor() as i32)
+    (f >= 1.0).then(|| crate::math::mathf::floor_to_int(f))
 }

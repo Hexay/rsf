@@ -2,6 +2,7 @@
 //! and the lift's `Server_RaiseLowerFloor` RPC (direction flags for 0.7 s).
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use super::{floor, floor_position, lift_of, owner_of};
 use crate::base::flags::{BUSY, RESERVED1, RESERVED2, RESERVED6};
@@ -87,7 +88,7 @@ pub fn raise_lower(world: &mut World, e: Entity, target: i32, relative: bool) ->
         t if relative => at.wrapping_add(t),
         t => t,
     }
-    .clamp(0, floor(world, e));
+    .mono_clamp(0, floor(world, e));
     if !ctx::has(world, e, BUSY) {
         request_move_lift_to(world, e, target);
     }

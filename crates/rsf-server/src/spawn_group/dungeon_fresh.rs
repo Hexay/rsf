@@ -48,7 +48,7 @@ pub fn load(world: &mut World, json: &Value) {
     for d in arr(json, "dungeons") {
         let (Some(p), Some(x)) = (d.get("prefab").and_then(Value::as_str), d.get("exitPortalPrefab").and_then(Value::as_str)) else { continue };
         let num = |k: &str| d.get(k).and_then(Value::as_f64).unwrap_or(0.0);
-        f.dungeons.insert(pool.get(p), DungeonPrefab { exit_portal: pool.get(x), resolution: num("gridResolution") as i32, spacing: num("gridSpacing") as f32 });
+        f.dungeons.insert(pool.get(p), DungeonPrefab { exit_portal: pool.get(x), resolution: num("gridResolution") as i32 /* as-ok: JSON decode */, spacing: num("gridSpacing") as f32 });
     }
     for c in arr(json, "prefabs").iter().filter(|p| p.get("$type").and_then(Value::as_str) == Some("ProceduralDungeonCell")) {
         let Some(path) = c.get("path").and_then(Value::as_str) else { continue };

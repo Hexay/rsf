@@ -18,7 +18,7 @@ impl DynamicSet {
         // Exit of the extent along the ray: the entry of the reversed ray from far away.
         let far = max.min(enter + extent.extent().length() + 1.0);
         let start = origin + dir * enter;
-        let ring = (inflate / CELL).ceil() as i32;
+        let ring = (inflate / CELL).ceil() as i32; // as-ok: our own grid
         let (mut cx, mut cz) = (cell_of(start.x), cell_of(start.z));
         let axis = |d: f32, p: f32, c: i32| -> (i32, f32, f32) {
             if d > 0.0 {

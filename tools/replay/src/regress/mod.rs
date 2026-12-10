@@ -5,6 +5,8 @@
 //! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--area A] [--from-mark L --to-mark L]
 //! replay regress run [name… | --quick AREA] [--update | --accept REASON] [-j N] [--timeout S]
 //! replay regress run [name…] --canary <default | archetypes=N,resources=N,entities=N,uidbase=K> [-j N]
+//! replay regress pin-det <det run dir> <name> --world <boot .sav> --map F [--note TEXT] [--area A]   # crate::det
+//! replay regress det-summary [name…]   # exact det scenarios, exact prefix per scenario
 //! replay regress prune [--keep N]
 //! replay regress checkpoint <entry> (--before <secs | #action> [--user U] | --at-firstdiv) [--span S]
 //! replay regress compare <entry@k>
@@ -19,6 +21,7 @@ mod cache;
 mod canary;
 mod checkpoint;
 mod child;
+mod det;
 mod entry;
 mod flags;
 mod kicks;
@@ -42,6 +45,8 @@ pub(crate) use flags::{flag, parse_flags};
 pub fn main(args: Vec<String>) -> ExitCode {
     let res = match args.first().map(String::as_str) {
         Some("pin") => pin::pin(&args[1..]).map(|()| 0),
+        Some("pin-det") => det::pin(&args[1..]).map(|()| 0),
+        Some("det-summary") => det::summary(&args[1..]),
         Some("run") => run::run_all(&args[1..]),
         Some("checkpoint") => checkpoint::checkpoint(&args[1..]).map(|()| 0),
         Some("compare") => checkpoint::compare(&args[1..]).map(|()| 0),
@@ -51,7 +56,7 @@ pub fn main(args: Vec<String>) -> ExitCode {
             println!("regress: pruned {} old outputs", prune::prune_store(keep));
             0
         }),
-        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [--fresh | --cached-only] [-j N] [--keep N] | prune [--keep N] | checkpoint <entry> (--before <secs | #N> | --at-firstdiv) [--span S] | compare <entry@k> | mine <entry> | key <name…>".into()),
+        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [--fresh | --cached-only] [-j N] [--keep N] | pin-det <det run dir> <name> --world F --map F | det-summary [name…] | prune [--keep N] | checkpoint <entry> (--before <secs | #N> | --at-firstdiv) [--span S] | compare <entry@k> | mine <entry> | key <name…>".into()),
     };
     match res {
         Ok(code) => ExitCode::from(code),

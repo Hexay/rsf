@@ -65,7 +65,7 @@ fn runtime_path(world: &mut World, pos: PVec3) -> Option<RuntimePath> {
         path.interest.push(start + up);
         path.interest.push(end + up);
     }
-    let count = ((road.length / 500.0).ceil() as i32).clamp(1, 3) + i32::from(closed);
+    let count = crate::math::mathf::ceil_to_int(road.length / 500.0).clamp(1, 3) + i32::from(closed);
     for _ in 0..count {
         let i = crate::rand::range_int(world, "BradleyAPC.SpawnRoadDrivingBradley", 0, road.points.len() as i32);
         path.interest.push(road.points[i as usize] + up);
@@ -94,7 +94,7 @@ pub fn run_road_bradleys(world: &mut World) {
     let mut spawned = world.remove_resource::<RoadBradleys>().unwrap_or_default();
     spawned.0.retain(|&e| world.get_entity(e).is_ok());
     let size = world.get_resource::<crate::world::WorldInfo>().map_or(0, |w| w.size);
-    let want = (size as f32 / 1000.0).ceil() as i32 * 2 - spawned.0.len() as i32;
+    let want = crate::math::mathf::ceil_to_int(size as f32 / 1000.0) * 2 - spawned.0.len() as i32;
     let roads = roads(world);
     if want > 0 && !roads.is_empty() {
         tracing::info!("[event] {PREFAB}");

@@ -1,0 +1,72 @@
+note = "botfarm hunt-2 s18: probed animal eats (State_EatFood) and Blunt animal hits, death markers, hostility at EnterGame; re-capture (ClockTap frames/needs) of combat2-eats-s18"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-combat2-eats-s18/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "8a5cd1afc3a31e2d01d0620946ad648a0f904535468961e2d6bdfa08a94adbf3"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "bb710c3108cc819387f966232f81951ac6f49e2e21e6fb2a01c9a1c1b1dccc13"
+"tap.jsonl" = "f2a063e717121b83af33822b20d160bf8667719e2dfc8eb09d1f6caf296f702d"
+"vanilla.log" = "75504c3bd23d28fa55a6655544279c10cdf75175cebed3609d377fcca4fa4db8"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "66a4073e879a7c1487e118c8dbcca90cfc79cbea427e32d8a973618475782c15"
+"window.end.sav" = "9b1cbc2ab383b084014d62705ace80076cc3cec43f8b2ce4c7f31e17fd848481"
+"window.navmesh" = "d785b7107b238cc555a429096acd831b6bb4b154ca745085bab060f87f96ccd2"
+"window.sav" = "775425af77c7b63728a9a60368ab6f37f03baea61149e6bec0c162d14551b035"
+
+[expect]
+max_differ = 44
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 63
+absent = ["rpc moveitem missing destroy @ -: MoveItem: no item #"]
+causes = [
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: #.# }, max: Vec# { x: #.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc changewallpaper missing rpc client_recievelocalrelationships @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
+    "rpc dragrpc missing rpc client_recievelocalrelationships @ community: -",
+    "rpc itemcmd extra rpc client_recievelocalrelationships @ -: -",
+    "rpc itemcmd missing destroy pistol_revolver.entity @ -: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
+    "rpc moveitem extra destroy building_planner.entity @ -: ClanManager.Server_Kick: CallsPerSecond(#)",
+    "rpc moveitem extra rpc client_recievelocalrelationships @ -: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no container #",
+    "rpc notifydebugcameraended extra destroy building_planner.entity @ -: -",
+    "rpc playerattack missing rpc client_recievelocalrelationships @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_pickupstart extra rpc client_domugshot @ player: MoveItem: no item #",
+    "rpc rpc_pickupwallpaperstart missing rpc client_recievelocalrelationships @ foundation: DoDemolish rejected: CanInteract",
+    "rpc rpc_wantsdismount extra rpc client_recievelocalrelationships @ xylophone.deployed: -",
+    "rpc rpc_wantsmount extra rpc client_recievelocalrelationships @ car_chassis_2module.entity: -",
+    "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
+    "rpc server_createrole missing rpc client_recievelocalrelationships @ clan_manager: -",
+    "rpc server_getclan missing rpc updateditemcontainer @ clan_manager: -",
+    "rpc server_setlogo extra rpc client_recievelocalrelationships @ -: -",
+    "rpc server_startgesture extra rpc client_recievelocalrelationships @ -: -",
+    "rpc server_switchammoto extra rpc client_recievelocalrelationships @ ballistagun.static.entity: -",
+    "rpc sv_requestfile missing rpc client_recievelocalrelationships @ waterpistol.entity: -",
+    "rpc updatespectatepositionfromdebugcamera missing rpc client_recievelocalrelationships @ -: -",
+]

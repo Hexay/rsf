@@ -1,0 +1,45 @@
+note = "hunt-3 s2: metabolism ticks on vanilla's updates (pinned from RunMetabolism probes); cold SetJustAttacked pairs; re-capture (ClockTap frames/needs) of combat3-metabolism-s2"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-combat3-metabolism-s2/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "2657043e1b288d1ddb3a8ace8a959f07748040bf6779ddb5878b7ad3c4903bea"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f593d55a9079703063a638feb5700858a4332e7fd8256eaa9f56e552342c8d27"
+"tap.jsonl" = "5a820484970c3659a28253f99e24c04c72a2d6e90d76976dcf2db2dc04672dd8"
+"vanilla.log" = "2404457ac58a10555b2c9a34df46790a3fd5102eefa110deb9518b024365a5a1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "c0c0b82d1d9f069a53dee88dd47827835adafc6fe789b708336fdaab1fd1fd02"
+"window.end.sav" = "a44b15df4ca8f0d865b3fad72fce5b714853307509dd37356a4d4c58804124b2"
+"window.navmesh" = "8f6689c31e5af87b44e3a32f6638e965e4ff827abbfeebcf1972ff3f45d3085e"
+"window.sav" = "2738bf5b895a543825091f988cdd5d2ea44d4b95158666607d01b57c1864d698"
+
+[expect]
+max_differ = 10
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 49
+absent = ["rpc onprojectilericochet missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)"]
+causes = [
+    "ConsoleCommand extra spawn carvable.pumpkin @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy carvable.pumpkin @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing rpc rpc_triggeralarm @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc rpc_wantsdismount missing rpc rpc_triggeralarm @ pooltable.mountable: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]

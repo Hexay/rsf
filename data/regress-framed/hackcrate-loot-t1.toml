@@ -1,0 +1,59 @@
+note = "hunt-2 s7: console-spawned crate; era-filtered LootSpawn contents equal vanilla's (item UIDs still ahead); re-capture (ClockTap frames/needs) of hackcrate-loot"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-hackcrate-loot/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "a9a0be4fa432a6af3f17b9d7808bb536be8e782e541bacdfe1095e5565691ae3"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a26747cd56772fe35d688721abfa9d556bb596cba275828d55de77030b66fafc"
+"tap.jsonl" = "a6518f6868048595d30b3ec1b9d3cbc88f7137595ab0cac79fa488fd19201db2"
+"vanilla.log" = "381f1eee87e7cac953d53d6ba433a2d9c47ecf7243fb3ba05c77f429c240db42"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "fbb50080847dd3e103eb544b4fbb1bf7d576b07c26e65298499b92b78d732bc9"
+"window.end.sav" = "69b0a774ff2ead13f282fe9843499a0798d522d5146498bbc81feba282d7c411"
+"window.navmesh" = "460000d3bae346a7f0e0fdfef9d491768d459d4ab22565625758c9ef12162d94"
+"window.sav" = "b1d4e9a666fa086bf6a6567178bc3d5d8141cb02ca8fe5a53c48664c2e96a6ef"
+
+[expect]
+max_differ = 19
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1707
+max_state_diffs = 79
+absent = [
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc rpc_wantsmount missing destroy @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc switchammoto missing destroy @ homing_missile_launcher.entity: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy crate_underwater_advanced @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc dodemolish missing rpc updateloot @ waterwellstatic: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: -",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: -",
+    "rpc moveitem missing rpc cl_updatenearest @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
+    "rpc rpc_pump missing update @ waterwellstatic: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    'rpc server_updatemarker extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+]

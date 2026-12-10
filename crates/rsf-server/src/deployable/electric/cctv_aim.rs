@@ -79,7 +79,7 @@ pub fn set_looking_at_point(world: &mut World, e: Entity, point: Vec3) {
 /// port: CCTV_RC.Server_SetDir — a builder with privilege aims a non-static camera from their eyes.
 #[crate::probe::hit]
 pub fn server_set_dir(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if world.get::<Camera>(rpc.target).is_none_or(|c| c.is_static) {
+    if world.get::<Camera>(rpc.target).is_none() || crate::emit::live::rc::is_static(world, rpc.target) {
         return Ok(());
     }
     let p = rpc.player;

@@ -94,3 +94,20 @@ At master b49a77127, A = default, B = physx build with `+rsf.physx 1`; generic_w
 - combat3-groundwatch-s40's drumkit/autoturret GroundWatch order is unchanged by the port. Suspect: when pending
   static moves flush relative to the 32 kept map entities (`DynamicSet::flush_static_moves`). Main: don't hunt it
   on the wall-clock capture; check it when a det scenario shows it.
+
+## Boot child send order rides bevy table order (for fix-snapqueue)
+- clocks3-loot-w8: vanilla sends catapult.ammo_storage (34856) before catapultseat (34858) in all 9 frames
+  both go out. Ours' order is their group join order (`entity::groups::enter_visibility`, TODO(exact)), and
+  boot-spawned children join in table-iteration order. Moving the restored decor scale's `EntityScale` insert
+  ahead of `init_restored` flipped the pair; fix-treescale now inserts it at restore spawn (no archetype move).
+- So master matches vanilla here by luck. Settle the vanilla key on a det scenario; don't hunt on wall-clock captures.
+
+## Open, handed to fix-det
+- Boot sites after the randall re-record (RSF_TAP_RAND_SITES=*): check ours' grouping per site against the new
+  records, in det-ai-short divergence order: BasePlayer.StartHealth, NPCPlayer.EquipLoadout (vanilla 123 records
+  vs ours' 12 sim calls), EventSchedule.OnEnable, WaterCatcher.ServerInit, DeepSeaManager.ResetTimeToNextOpening.
+  One commit each with a boot.json showing the site pinned; a non-grouping case goes to main with its owner.
+- Done here: TreeEntity (fix-treescale), GrowableEntity (fix-growseed: no boot farm draw).
+- Truth gaps det's corpus needs: never collected from fix-det; dump with tools/truth (TruthMod `o.Run`), stage
+  under out/truth-stage/, main installs.
+- The two Overlap order suspects above (combat3 flush timing, flamepin proxy insertion) on a det scenario.

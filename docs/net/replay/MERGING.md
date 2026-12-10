@@ -60,16 +60,19 @@ A green wave with changed entries then checks them against what its branches dec
 - No AB trailer at all (a push from before the trailer) or a truth install (`--install`) declares every entry, and
   the check passes.
 - A changed entry outside every declared set gets its suspects: the branches whose `porttags select base..branch`
-  picks it or says ALL. Those entries rerun once `--fresh` (`declared-rerun.txt`); an entry whose rerun
-  doesn't repeat its bytes is nondeterminism, not a branch's, and blames nobody.
-- `WAVE FAIL <b> bytes: moved <entries>, which it didn't declare` holds each suspect; the rest retry (§ Retries).
-  An undeclared move with no suspect (`-`) is a select miss: it lands, prints `WAVE WARN select-miss <entries>`
+  picks it, else those whose select says ALL (one pin where possible). Those entries rerun once `--fresh`
+  (`declared-rerun.txt`); an entry whose rerun doesn't repeat its bytes is nondeterminism and names nobody.
+- The wave measures movers (user-approved 2026-12-09; no agent full A/Bs): a repeated undeclared move lands
+  (ceilings already held: a worse entry is a regress FAIL) and prints `WAVE MOVED <b>: <entries>` per picking branch,
+  and one `WAVE MOVED <entries> (unattributed: <select-ALL branches>)` for the rest (`tools/wave-declared.sh --moved`;
+  `<wave>/moved.txt`, `out/merge-wave/moved.log`; merge-batch echoes it once). The pin explains or fixes it forward
+  within one wave. An undeclared move with no suspect (`-`) is a select miss: it lands, prints `WAVE WARN select-miss <entries>`
   (merge-batch echoes it after VERIFIED) and appends to `out/merge-wave/select-miss.log`, which
   `tools/select-audit.sh` lists. Read the run dirs with `statediff --ab`.
 
 ### Oracle proofs
 
-A fn-level fix proven bit-exact against vanilla by the mono-oracle may carry, instead of an agent full A/B:
+A fn-level fix proven bit-exact against vanilla by the mono-oracle may carry, instead of an agent A/B:
 `Oracle-Proof: <Type.Method>: <N> inputs, 0 mismatches (tools/mono-oracle <cmd>)` (one line per proven method,
 N ≥ 1; user-approved 2026-12-08).
 - `prepush.sh` (and merge-batch's `--trailers` preflight) accepts it in place of AB-Entries only when the branch's
@@ -90,6 +93,24 @@ bake paths, sizes and mtimes; an install after the wave would leave master with 
 come back out before the retry, and everything comes out if the wave doesn't land (old file and mtime restored).
 Never cp into `out/truth` by hand.
 
+### Wave daemon (`tools/wave-daemon.sh`)
+
+Waves run back to back from main's queue (user-approved 2026-12-09, review § 4 T2). Main alone queues a pin
+(`wave-daemon.sh add <branch>[@sha]`), after judging its accepts and declared entries; installs stay main's solo
+`merge-batch.sh --install` waves (`add --install` is refused). `start` runs a copy from `out/wave-daemon/bin/`
+(merge-batch resets the main checkout); `stop` ends it after the running wave; `pause`/`resume`; `status`;
+`once --dry` prints the plan. State and events: `out/wave-daemon/` (`queue.txt`, `events.log`, `waves/<stamp>.log`).
+- Before a wave: an agent's waiting gate request goes first (`GATE-FIRST`, until its `got gate`, ≤1 h). Then
+  `tools/wave-checks.sh`: the `out/coord/merge-batch.sh` copy matches origin/master's, `git status --porcelain` is
+  clean, ≥100 GB free; a failure pauses (`PAUSE <why>`). Per pin: a tip pushed since main queued it doesn't run
+  (`STALE`); `git merge-tree` exit status against master and against each earlier pin (`CONFLICT <a> <b>`: the
+  earlier-queued pin runs, the other stays queued).
+- One `merge-batch.sh --no-wait` with every runnable pin. `VERIFIED`/`LANDED` → `LANDED`; a blamed pin → `HELD`;
+  a regress (ceiling) or bytes failure → `NEEDS-MAIN` (main judges accepts); `held: … re-queue` stays queued;
+  `WAVE MOVED`/`WARN` lines are copied. Each leaves the queue except the stayers; main re-adds after a fix.
+- An unattributed failure in any stage but regress (`no single branch named`) bisects: the next wave runs the first
+  half of those pins (`BISECT <first> | <rest>`), the rest stay queued; a single pin's failure names it.
+
 ## Bisect (`tools/regress-bisect.sh`)
 
 ```
@@ -98,7 +119,8 @@ tools/regress-bisect.sh <entry> <good-sha> <bad-sha>
 Walks the first-parent chain good..bad, groups commits that leave the binary's inputs (`crates`,
 `tools/replay`, `tools/capdiff`, `Cargo.*`) alone into one step, and bisects the steps with the
 archived binaries `out/bin/<sha>/replay` (`merge-wave --push` archives each pushed
-master binary through tools/bin-archive.sh; tools/bin-prune.sh keeps the newest 15 plus every one still
+master binary through tools/bin-archive.sh, then its physx build as `out/bin/<sha>/replay-physx` through
+tools/bin-archive-physx.sh, detached (it queues for a build slot; log `<wave>/physx-archive.txt`); tools/bin-prune.sh keeps the newest 15 plus every one still
 referenced: the last 48 wave heads, any a live process names, any a queued A/B hardlinked). Only when no archived binary is left in the
 range does it build the middle step (build lock, worktree `../rf-bisect`) and archive it. One
 replay at a time, so no gate lock. Every binary is judged by this checkout's `data/regress/<entry>.toml` (outcomes cached per binary); an

@@ -83,7 +83,9 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         // lockstep's Time.time counts frames from its start frame: put that where pre's time is 0
         if let Some(s) = before.start {
             let k = (f64::from(t) / s.dt).round();
+            // as-ok: the vector harness's frame arithmetic
             if (k * s.dt - f64::from(t)).abs() < 1e-6 && k as i64 <= f {
+                // as-ok: as above
                 world.insert_resource(StartFrame { frame: (f - k as i64) as u64, dt: s.dt });
             } else {
                 world.remove_resource::<StartFrame>();

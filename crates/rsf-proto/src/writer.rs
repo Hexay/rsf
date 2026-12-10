@@ -72,8 +72,9 @@ impl Writer {
         self.buf.extend_from_slice(&v.to_le_bytes());
     }
 
+    /// `ProtocolParser.WriteSingle`: a float argument, so sNaN quieted ([`rsf_cast::f32_load`]).
     pub fn f32(&mut self, v: f32) {
-        self.buf.extend_from_slice(&v.to_le_bytes());
+        self.buf.extend_from_slice(&rsf_cast::f32_load(v).to_le_bytes());
     }
 
     pub fn f64(&mut self, v: f64) {

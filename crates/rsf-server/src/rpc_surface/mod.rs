@@ -95,7 +95,7 @@ struct RawArg {
 fn guard(g: &[Value]) -> Option<Guard> {
     let num = |i: usize| g.get(i).and_then(Value::as_f64);
     Some(match g.first()?.as_str()? {
-        "CallsPerSecond" => Guard::CallsPerSecond(num(1)? as u64),
+        "CallsPerSecond" => Guard::CallsPerSecond(num(1)? as u64), // as-ok: JSON decode
         "IsVisible" => Guard::IsVisible(num(1)? as f32),
         "IsVisibleTwoWay" => Guard::IsVisibleTwoWay(num(1)? as f32),
         "MaxDistance" => Guard::MaxDistance {

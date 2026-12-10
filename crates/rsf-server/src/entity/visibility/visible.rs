@@ -1,6 +1,7 @@
 //! Which groups a cell sees: `GetVisibleFrom*` and the layer conversion they use.
 
 use super::super::tiles::push_unique;
+use crate::math::cast::MonoClamp;
 use super::{DEEP_SEA_GROUP, DUNGEON_LAYER, GLOBAL_GROUP, Layer, MAIN_ISLAND_GROUP, RADIUS_DEEP_SEA, ROOM_GROUP_START, VisibilityGrid};
 
 impl VisibilityGrid {
@@ -83,7 +84,7 @@ impl VisibilityGrid {
     }
 
     fn offsets(&self, radius: i32) -> &[(i32, i32)] {
-        let r = radius.clamp(0, self.offsets.len() as i32 - 1) as usize;
+        let r = radius.mono_clamp(0, self.offsets.len() as i32 - 1) as usize;
         self.offsets.get(r).map_or(&[], Vec::as_slice)
     }
 }

@@ -50,6 +50,8 @@ api! {
     mono_type_is_byref: fn(P) -> c_int;
     mono_class_from_mono_type: fn(P) -> P;
     mono_class_get_type: fn(P) -> P;
+    mono_type_get_object: fn(P, P) -> P;
+    mono_value_box: fn(P, P, P) -> P;
     mono_class_value_size: fn(P, *mut u32) -> c_int;
     mono_class_get_parent: fn(P) -> P;
     mono_class_get_name: fn(P) -> *const c_char;
