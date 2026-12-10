@@ -20,39 +20,61 @@ ab_entries_ok() {
     [ "${BASH_REMATCH[1]}" = "$(tr ',' '\n' <<<"${BASH_REMATCH[2]}" | grep -c .)" ]
 }
 
+hint='(\([^:()]*\))?'
+retire='^Regress-Retire: ([^:[:space:]]+): replaced by ([^:[:space:]]+)( .*)?$'
+# trailer_ok <line> <range>: parses the way merge-wave.sh / porttags read it; a Trailer-Fix names a commit in range
+trailer_ok() {
+  case $1 in
+    Trailer-Fix:*) [[ $1 =~ ^Trailer-Fix:\ ([0-9a-f]{7,40}):\ .+ ]] && git -C "$root" rev-list "$2" | grep -q "^${BASH_REMATCH[1]}" ;;
+    Regress-Accept:*) [[ $1 =~ ^Regress-Accept:\ [^:[:space:]]+:\ .+ ]] ;;
+    Regress-Retire:*) [[ $1 =~ $retire ]] ;;
+    Vector-Skip:*) [[ $1 =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
+    Pin-Add:*) [[ $1 =~ ^Pin-Add:\ $method:\ .+ ]] ;;
+    AB-Entries:*) ab_entries_ok "$1" ;;
+    Oracle-Proof:*) [[ $1 =~ ^Oracle-Proof:\ $method:\ $oracle$ ]] ;;
+    *) true ;;
+  esac
+}
+tname() { local n=${1#*: }; echo "${n%%[ :]*}"; }
+# withdrawn <range> <line> <Trailer-Fix shas>: every commit in range carrying the line is named by a Trailer-Fix
+# (a malformed key name can't be superseded by a same-name line, and pushed or not, commits aren't reworded)
+withdrawn() {
+  local c f hit cs
+  [ -n "$3" ] || return 1
+  cs=$(git -C "$root" log --format=%H -F --grep="$2" "$1")
+  [ -n "$cs" ] || return 1
+  for c in $cs; do
+    hit=false
+    for f in $3; do [[ $c == "$f"* ]] && hit=true; done
+    $hit || return 1
+  done
+}
+
 check_trailers() {
   local range=$1 bad=0 n
   n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
   [ "$n" = 0 ] || { echo "trailers FAIL: $n Claude-Session/Co-Authored-By line(s)"; bad=1; }
-  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add|AB-Entries|Oracle-Proof):')
-  local hint='(\([^:()]*\))?'
-  local retire='^Regress-Retire: ([^:[:space:]]+): replaced by ([^:[:space:]]+)( .*)?$'
+  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add|AB-Entries|Oracle-Proof|Trailer-Fix):')
+  local fixed; fixed=$(sed -nE 's/^Trailer-Fix: ([0-9a-f]{7,40}): .+$/\1/p' <<<"$lines")
   while IFS= read -r l; do
     [ -n "$l" ] || continue
-    case $l in
-      Regress-Accept:*) [[ $l =~ ^Regress-Accept:\ [^:[:space:]]+:\ .+ ]] ;;
-      Regress-Retire:*) [[ $l =~ $retire ]] ;;
-      Vector-Skip:*) [[ $l =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
-      Pin-Add:*) [[ $l =~ ^Pin-Add:\ $method:\ .+ ]] ;;
-      AB-Entries:*) ab_entries_ok "$l" ;;
-      Oracle-Proof:*) [[ $l =~ ^Oracle-Proof:\ $method:\ $oracle$ ]] ;;
-      *) true ;;
-    esac && continue
-    # A pushed commit can't be reworded: a malformed line is only a warning once a well-formed one for the same key follows.
-    local key=${l%%:*} name want; name=${l#*: }; name=${name%%[ :]*}
-    want=": .+"; [ "$key" = Regress-Retire ] && want=": replaced by [^:[:space:]]+( .*)?$"
-    [ "$key" = Oracle-Proof ] && want=": $oracle$"
-    local superseded=false
-    if [ "$key" = AB-Entries ]; then
-      # AB-Entries names no entry: any well-formed one supersedes
-      while IFS= read -r o; do [[ $o == AB-Entries:* ]] && ab_entries_ok "$o" && superseded=true; done <<<"$lines"
-    elif grep -qE "^$key: ${name//./\\.}$want" <<<"$lines"; then
-      superseded=true
+    trailer_ok "$l" "$range" && continue
+    # A commit isn't reworded: a malformed line is only a warning once a well-formed one with the same key and name
+    # follows (AB-Entries names none: any), or a Trailer-Fix withdraws its commit (a bad name has no same-name fix).
+    local key=${l%%:*} name o superseded=false; name=$(tname "$l")
+    if [ "$key" != Trailer-Fix ]; then
+      if withdrawn "$range" "$l" "$fixed"; then
+        superseded=true
+      else
+        while IFS= read -r o; do
+          [[ $o == "$key":* ]] && { [ "$key" = AB-Entries ] || [ "$(tname "$o")" = "$name" ]; } && trailer_ok "$o" "$range" && superseded=true
+        done <<<"$lines"
+      fi
     fi
     if $superseded; then
       echo "trailers warning (superseded): ${l:0:120}"
     else
-      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; AB-Entries: ab-bytes' trailer line; Oracle-Proof: '<Type.Method>: <N> inputs, 0 mismatches (tools/mono-oracle <cmd>)'): ${l:0:120}"; bad=1
+      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; AB-Entries: ab-bytes' trailer line; Oracle-Proof: '<Type.Method>: <N> inputs, 0 mismatches (tools/mono-oracle <cmd>)'; or withdraw it in a new commit: 'Trailer-Fix: <its sha>: <why>'): ${l:0:120}"; bad=1
     fi
   done <<<"$lines"
   # Regress-Retire: the branch deletes the entry's toml and its twin's toml exists at the tip.

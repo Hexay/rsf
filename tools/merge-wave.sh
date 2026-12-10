@@ -325,7 +325,7 @@ if [ ${#fails[@]} -eq 0 ]; then
   fi
   # stepdiff's build-free ours (tools/traced-at.sh); detached for the same reason
   if [ -n "$push" ] && [ "${WAVE_TRACED_ARCHIVE:-1}" != 0 ]; then
-    setsid nohup tools/bin-archive-traced.sh "$h" >"$log/traced-archive.txt" 2>&1 </dev/null &
+    setsid nohup tools/bin-archive-traced.sh "$h" >"$log/traced-archive.txt" 2>&1 </dev/null 9>&- &
     stamp "traced archive started: $log/traced-archive.txt"
   fi
   exit 0

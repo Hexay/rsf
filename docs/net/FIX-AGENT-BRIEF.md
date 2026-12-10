@@ -82,6 +82,8 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   - `Pin-Add: <T.M>: <why>` + a pins.toml entry per pin section read; unseedable state only.
   - `Regress-Accept: <entry>: <reason>` with `--accept`, on vanilla evidence, never blanket. Never `--update`.
   - `Regress-Retire: <entry>: replaced by <twin> (<why>)` per deleted entry; the twin toml exists; main approves.
+  - A malformed one in an unpushed commit: a new commit with the corrected line plus `Trailer-Fix: <sha>: <why>`,
+    which withdraws that commit's malformed lines (no rewording).
 - Pin 1–3 cleared windows (`task regress:pin`, `<area>-<cause>`) from a private cwd (§ 5).
 - Never edit a running job's scripts. Fixgate only on request.
 
