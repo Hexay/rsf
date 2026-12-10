@@ -55,8 +55,10 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   - `skip: <reason>` → no A/B; trailer `AB-Skip: <reason>`.
   - entry names (on `ALL`: its coverage picks + the 10 tripwire) → byte A/B on exactly those.
   - No agent full A/Bs: the wave measures the rest (ab-bytes refuses one). A truth install: tell main.
-- A = `tools/replay-at.sh <merge-base sha>`, never a private build, stale base, newest out/bin or dirty tree.
-  B = your own binary.
+- Merge origin/master first, then `tools/ab-bytes.sh --base target/sim/replay <entries>`: A is the merge base's
+  wave archive and its cached outputs, so nothing on A is built or replayed. If it refuses (an entry re-pinned
+  since that wave), merge the newer master; else A = `tools/replay-at.sh <merge-base sha>`, never a branch sha,
+  private build, newest out/bin or dirty tree. B = your own binary (det entries need its `-physx`: tools/det-build.sh).
 - Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`. One A/B per push, after iterating. No A-vs-A
   control unless a mover is unexplained.
 - Commit ab-bytes' last line as the trailer `AB-Entries: <n> selected, <m> changed: e1,…`. It must list every
