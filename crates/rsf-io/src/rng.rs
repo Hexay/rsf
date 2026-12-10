@@ -1,5 +1,6 @@
 //! The `UnityEngine.Random` draws IO code makes (a subset of rsf-server's `rand::unity`, which is
 //! the checked reference; this crate stays engine- and server-free).
+// TODO: duplicated in rsf_unity::random; edit both until fix-unityrandom dedupes
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct UnityRandom {

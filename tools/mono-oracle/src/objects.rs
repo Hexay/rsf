@@ -9,6 +9,13 @@ use crate::reflect::{FIELD_LITERAL, Field, Kind};
 
 thread_local! {
     static PINS: RefCell<Vec<P>> = const { RefCell::new(Vec::new()) };
+    /// Instances made without their ctor: their initialiser-made fields are null.
+    static RAW: RefCell<std::collections::HashSet<usize>> = RefCell::new(std::collections::HashSet::new());
+}
+
+/// Whether `o` was made by [`Mono::instance`] without its ctor.
+pub fn raw(o: P) -> bool {
+    RAW.with(|r| r.borrow().contains(&(o as usize)))
 }
 
 impl Mono {
@@ -18,6 +25,8 @@ impl Mono {
         let o = self.new_object(k)?.ptr();
         if ctor && let Some(m) = self.method_named(k, ".ctor", 0) {
             self.invoke(m, o, &mut [])?;
+        } else {
+            RAW.with(|r| r.borrow_mut().insert(o as usize));
         }
         Ok(o)
     }
@@ -45,6 +54,7 @@ impl Mono {
             // SAFETY: h came from mono_gchandle_new_v2 and is freed once.
             unsafe { (self.api.mono_gchandle_free_v2)(h) };
         }
+        RAW.with(|r| r.borrow_mut().clear());
     }
 
     pub fn array_len(&self, a: P) -> usize {

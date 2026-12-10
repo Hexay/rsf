@@ -35,12 +35,26 @@ pub fn load_sites(path: &Path) -> Result<Vec<SiteInfo>, String> {
         .collect())
 }
 
-/// The steps vanilla logs replaying `v` (its own `pre` → the traced method).
-pub fn steps(m: &Mono, v: &Vector) -> Result<Vec<Step>, String> {
+/// Site `id`: a `sites.json` row, or a reserved draw site ([`steplog::DRAW`]).
+pub fn site(sites: &[SiteInfo], id: u32) -> Option<&SiteInfo> {
+    static DRAWS: std::sync::LazyLock<Vec<SiteInfo>> = std::sync::LazyLock::new(|| {
+        steplog::DRAWS
+            .iter()
+            .map(|(name, ty)| SiteInfo { method: "UnityEngine.Random".into(), src: String::new(), il: 0, kind: "draw".into(), target: (*name).into(), ty: (*ty).into(), line: 0, text: format!("Random.{name}") })
+            .collect()
+    });
+    match id.checked_sub(steplog::DRAW) {
+        Some(k) => DRAWS.get(k as usize),
+        None => sites.get(id as usize),
+    }
+}
+
+/// The steps vanilla logs replaying `v` (its own `pre` → the traced method), its draws included,
+/// and its error: a throw keeps the steps logged before it.
+pub fn steps(m: &Mono, v: &Vector) -> (Vec<Step>, Result<(), String>) {
     let oracle = MonoPort { m, only: vec![v.f.clone()] };
-    steplog::take();
-    oracle.observe(v)?;
-    Ok(steplog::take())
+    let (r, steps) = steplog::traced(|| oracle.observe(v));
+    (steps, r.map(drop))
 }
 
 /// A value for the report: floats as value and bits, structs as their f32/i32 words.
@@ -101,9 +115,13 @@ pub fn run(m: &Mono, vectors: &Path, f: &str, sites: &Path, n: usize) -> Result<
     }
     for v in &all {
         println!("== {} [{}]", v.f, v.src);
-        for s in steps(m, v)? {
-            let Some(si) = table.get(s.site as usize) else { return Err(format!("site {} not in {}", s.site, sites.display())) };
+        let (logged, r) = steps(m, v);
+        for s in logged {
+            let Some(si) = site(&table, s.site) else { return Err(format!("site {} not in {}", s.site, sites.display())) };
             println!("  L{:<4} IL_{:04x} {:<6} {:<32} = {:<40} | {}", si.line, si.il, si.kind, si.target, show(&si.ty, &s.val), si.text);
+        }
+        if let Err(e) = r {
+            println!("  threw: {e}");
         }
     }
     Ok(true)
