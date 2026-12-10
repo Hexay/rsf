@@ -91,6 +91,8 @@ pub struct TimeCategory {
     queued: bool,
     pub(crate) current: i32,
     in_category: i32,
+    /// Recorded presence sends applied so far ([`presence_pins`]).
+    presence_applied: usize,
 }
 
 /// port: PlayerStatistics.Add's `Stats.Life` part → BasePlayer.LifeStoryGenericStat — adds to
@@ -129,6 +131,7 @@ pub fn update(world: &mut World) {
 fn tick(world: &mut World, e: Entity, dt: f32) {
     let speed = super::estimated::get(world, e).speed;
     let mut cat = time_category(world, e);
+    let pinned = presence_pins(world, e);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
@@ -138,13 +141,46 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
         return;
     };
     credit(s, cat.in_category, dt, move_speed, (sleeping, running));
+    if let Some(sends) = pinned {
+        world.entity_mut(e).insert(cat);
+        return apply_presence_sends(world, e, &sends);
+    }
     cat.next_update -= dt * if move_speed > 0.1 { 1.0 } else { 0.25 };
     if cat.next_update <= 0.0 && !cat.queued {
-        // TODO(exact): unpinned, so a category sample after a teleport lands at another time; pin from vanilla's UpdateRichPresenceState sends
         cat.next_update = 7.0 + 7.0 * crate::rand::unpinned_range(world, "BasePlayer.LifeStoryUpdate", 0.2, 1.0);
         cat.queued = true;
     }
     world.entity_mut(e).insert(cat);
+}
+
+/// A window replay's recorded `UpdateRichPresenceState` sends for `e`'s user (`notify::pins`),
+/// `None` under det or when the user wasn't connected in the capture. A window-only stand-in for
+/// the unrecorded `nextTimeCategoryUpdate` phase: vanilla's recorded changes replace ours' own
+/// 7–14 s sample and category decision rather than feeding them.
+/// TODO(exact): a det scenario that covers presence (teleports into and out of a displayed
+/// monument) proves the unpinned sample and [`category`].
+fn presence_pins(world: &World, e: Entity) -> Option<Vec<[f64; 2]>> {
+    if crate::determinism::det(world) {
+        return None;
+    }
+    let user = world.get::<Player>(e)?.userid;
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
+    pins.notify.presence_sends_of(user).map(<[_]>::to_vec)
+}
+
+/// [`presence_pins`]' sends due by the pins' clock, each as its `UpdateTimeCategory`'s change.
+fn apply_presence_sends(world: &mut World, e: Entity, sends: &[[f64; 2]]) {
+    let Some(clock) = crate::populate::pinned::clock(world) else { return };
+    let mut applied = time_category(world, e).presence_applied;
+    while let Some(&[t, current]) = sends.get(applied)
+        && t <= clock
+    {
+        applied += 1;
+        set_time_category(world, e, current as i32, true);
+    }
+    if let Some(mut c) = world.get_mut::<TimeCategory>(e) {
+        c.presence_applied = applied;
+    }
 }
 
 /// [`tick`]'s counters.
@@ -247,17 +283,23 @@ fn time_category(world: &World, e: Entity) -> TimeCategory {
 /// change or when nothing was sent this life.
 #[crate::probe::hit]
 fn update_time_category(world: &mut World, e: Entity) {
-    let Some(mut cat) = world.get::<TimeCategory>(e).copied() else { return };
-    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
     let previous = crate::emit::live::player::current_time_category(world, e);
     let current = category(world, e);
+    set_time_category(world, e, current, previous != current);
+}
+
+/// UpdateTimeCategory's tail: `currentTimeCategory`, then the `LifeStoryIn*` flags and
+/// UpdateRichPresenceState when it `changed` or nothing was sent this life.
+fn set_time_category(world: &mut World, e: Entity, current: i32, changed: bool) {
+    let Some(mut cat) = world.get::<TimeCategory>(e).copied() else { return };
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
     crate::emit::live::player::set_current_time_category(world, e, current);
     cat.queued = false;
     cat.current = current;
     let Some(mut p) = world.get_mut::<Player>(e) else { return };
     let conn = p.owner;
     let sent = p.life_story.as_ref().is_some_and(|s| s.sent_category.is_some());
-    if previous != cat.current || !sent {
+    if changed || !sent {
         cat.in_category = cat.current;
         if let Some(s) = p.life_story.as_mut() {
             s.sent_category = Some(cat.current);
