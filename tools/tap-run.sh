@@ -8,7 +8,7 @@
 #   BOOT_TIMEOUT=600 (with SAVE/MAP: fail when "Server startup complete" is later; 0 = off)
 #   SEED=1 SIZE=1000 SAVE=<map-sav .sav, .map beside it> | MAP=<cached .map, fresh world>
 #   OUT=out/tap/<build> IDENTITY=rsf-tap
-#   PORT=28945 (rcon +1, query +2) MODERATORS/OWNERS=<comma SteamIDs> LOOPBACK_AUTH=1
+#   PORT=28945 (rcon +1, query +2) MODERATORS/OWNERS=<comma SteamIDs> LOOPBACK_AUTH=1 SERVER_ARGS="+<convar> <v> …"
 #   PROBES=<probes.toml> (function probes -> probe.jsonl, docs/net/PROBES.md)
 #   tools/tap-run.sh   (from the checkout root)
 . tools/vanilla-lib.sh
@@ -97,6 +97,8 @@ set -- +server.identity "$identity" +server.seed "$seed" +server.worldsize "$siz
 [ -n "$RCON_PASSWORD" ] && set -- "$@" +rcon.web 1 +rcon.password "$RCON_PASSWORD"
 # det: Rust+ registers over HTTP for a fresh app.serverid each run (replicated to every client); ours has none
 [ -n "$RSF_DETERMINISM" ] && set -- "$@" +app.port -1
+# SERVER_ARGS: more `+convar value` pairs, word-split (det-record CONVARS)
+[ -n "$SERVER_ARGS" ] && set -- "$@" $SERVER_ARGS
 export RSF_TAP=1 RSF_TAP_SECONDS="$seconds" RSF_TAP_MAX_MB="${MAX_MB:-256}" RSF_TAP_RELAY="$relay"
 # The server runs from SERVER_DIR, so the config path must be absolute.
 if [ -n "$PROBES" ]; then
