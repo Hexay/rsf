@@ -20,6 +20,31 @@ pub struct Row {
     /// While boot diverges (prefix 0): boot takes matched and the first divergent take's id, so boot
     /// work shows as movement. `None` once boot takes all match.
     pub boot: Option<(u64, u64)>,
+    /// Every stream's first (stream, frame, text), earliest first: the later ones are the targets
+    /// while boot diverges.
+    pub streams: Vec<(String, i64, String)>,
+    /// A target derived from a boot-blocked row's first stream at frame ≥ 1 ([`targets`]).
+    pub after_boot: bool,
+}
+
+/// Boot-time: vanilla's frame -1 (boot) and 0 (ours' boot frame, the connects).
+pub fn boot_time(frame: i64) -> bool {
+    frame <= 0
+}
+
+/// What to diagnose for a non-exact row: itself, or while boot diverges each boot-time stream
+/// (`boot` rows) and the earliest stream past boot, marked `after_boot`.
+pub fn targets(r: &Row) -> Vec<Row> {
+    if !boot_time(r.frame) {
+        return vec![r.clone()];
+    }
+    let as_target = |(stream, frame, what): &(String, i64, String), after_boot| Row { stream: stream.clone(), frame: *frame, what: what.clone(), after_boot, ..r.clone() };
+    let mut out: Vec<Row> = r.streams.iter().filter(|t| boot_time(t.1)).map(|t| as_target(t, false)).collect();
+    if out.is_empty() {
+        out.push(r.clone());
+    }
+    out.extend(r.streams.iter().find(|t| !boot_time(t.1)).map(|t| as_target(t, true)));
+    out
 }
 
 pub const HEADER: &str = "scenario\tframes\tprefix\texact\tboot_takes\tboot_div_id\tstream\tframe\twhat";
@@ -37,6 +62,10 @@ pub fn row(scenario: &str, report: &Value) -> Option<Row> {
         frame: first["frame"].as_i64().unwrap_or(-1),
         what: first["what"].as_str().unwrap_or("").replace(['\t', '\n'], " "),
         boot: d["boot_div_id"].as_u64().map(|id| (d["boot_takes"].as_u64().unwrap_or(0), id)),
+        streams: d["streams"].as_array().map_or_else(Vec::new, |a| {
+            a.iter().filter_map(|t| Some((t["stream"].as_str()?.to_owned(), t["frame"].as_i64()?, t["what"].as_str().unwrap_or("").replace(['\t', '\n'], " ")))).collect()
+        }),
+        after_boot: false,
     })
 }
 
