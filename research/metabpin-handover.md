@@ -96,8 +96,23 @@ Worktree /srv/agents/work/rf-metabpin. Scripts: out/metabpin/scripts/ (`python3 
   and category. Off under det. A life's first update stays ours.
 - Mechanism: LifeStoryStart resets only hasSentPresenceState (BasePlayer.cs:10282); the first
   UpdateTimeCategory waits on the carried nextTimeCategoryUpdate, unrecorded. Ours' first update picks
-  another category in deaths-woundroll-s15 / clocks2-warp-s13 (accepted, +1 each).
+  another category.
+- fix-presencepin2: the pin replaces only the category decision; the 7-14 s timer, its draw and the queue
+  run as vanilla's (fix-presencepin froze the timer under pins, so a respawn's first sample landed at
+  another phase: build2-portal 22664 driving, gather8-gaps-s11 35380 monument). The four entries pass
+  at or under master's ceilings; the deaths-woundroll-s15 / clocks2-warp-s13 accepts were dropped.
 - Rejected: matching the first send within 1 s, since its stamp is after ours' update (future-steering).
+
+## Draw census reach (fix-censusreach)
+- census::walk dropped records spanning > 2^16 draws: a junkpile SubFill (250 attempts per spawn) spans
+  ~250k, so randdiff showed SubFill vanilla 3k vs ours 24k. Not an over-fill: both start these
+  populations empty (vanilla skips InitialSpawn after a load) and make the same attempts.
+- Junkpile placements 17/14 on det-q-io-small are a shadow: its draw streams part at frame 4.
+
+## JunkPileWater work queue (next)
+- Port is deployable/small/junk_port.rs (unwired). Main's storage call: JunkPileWaterState as a
+  Component in the pile's spawn/load bundle; the workList beside lifeStoryQueue's state (no new
+  Resource) or a net_cached keyed slot; RunList right after lifeStoryQueue (ServerMgr.cs:1441).
 - Next: det presence scenario (respawn + teleport across a displayed monument's bounds), stepdiff on
   BasePlayer.UpdateTimeCategory.
 

@@ -144,22 +144,22 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
     // TODO(exact): a life's first update stays ours. LifeStoryStart resets only hasSentPresenceState, so
     // it waits on the carried 7-14 s timer, whose phase is unrecorded; see presence_pins' det scenario
     let first = s.sent_category.is_none();
-    if let Some(sends) = pinned.filter(|_| !first) {
-        world.entity_mut(e).insert(cat);
-        return apply_presence_sends(world, e, &sends);
-    }
     cat.next_update -= dt * if move_speed > 0.1 { 1.0 } else { 0.25 };
     if cat.next_update <= 0.0 && !cat.queued {
         cat.next_update = 7.0 + 7.0 * crate::rand::unpinned_range(world, "BasePlayer.LifeStoryUpdate", 0.2, 1.0);
         cat.queued = true;
     }
     world.entity_mut(e).insert(cat);
+    if let Some(sends) = pinned.filter(|_| !first) {
+        apply_presence_sends(world, e, &sends);
+    }
 }
 
 /// A window replay's recorded `UpdateRichPresenceState` sends for `e`'s user (`notify::pins`),
 /// `None` under det or when the user wasn't connected in the capture. A window-only stand-in for
-/// the unrecorded `nextTimeCategoryUpdate` phase: vanilla's recorded changes replace ours' own
-/// 7–14 s sample and category decision rather than feeding them.
+/// the unrecorded `nextTimeCategoryUpdate` phase: vanilla's recorded changes replace ours' category
+/// decision. The 7–14 s timer and queue keep running as vanilla's, so a respawn's first (unpinned)
+/// update lands on a timer that never stopped.
 /// TODO(exact): a det scenario that covers presence (teleports into and out of a displayed
 /// monument) proves the unpinned sample and [`category`].
 fn presence_pins(world: &World, e: Entity) -> Option<Vec<[f64; 2]>> {
@@ -288,6 +288,14 @@ fn time_category(world: &World, e: Entity) -> TimeCategory {
 /// change or when nothing was sent this life.
 #[crate::probe::hit]
 fn update_time_category(world: &mut World, e: Entity) {
+    let sent = world.get::<Player>(e).and_then(|p| p.life_story.as_ref()).is_some_and(|s| s.sent_category.is_some());
+    // pinned users keep vanilla's timer and queue; the decision itself is the recorded sends' ([`tick`])
+    if sent && presence_pins(world, e).is_some() {
+        if let Some(mut c) = world.get_mut::<TimeCategory>(e) {
+            c.queued = false;
+        }
+        return;
+    }
     let previous = crate::emit::live::player::current_time_category(world, e);
     let current = category(world, e);
     set_time_category(world, e, current, previous != current);
