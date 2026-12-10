@@ -32,6 +32,20 @@ macro_rules! le {
 }
 le!(i8, u8, i16, u16, i32, u32, i64, u64);
 
+/// A port's index or count is C#'s `int`: 4 bytes (a `let r = 0` later inferred usize needs an impl, or a
+/// `RSF_TRACE_LOCALS='*'` build fails: autoref picks StepVal before inference settles).
+impl StepVal for usize {
+    fn step_bytes(&self) -> Vec<u8> {
+        (*self as u32).to_le_bytes().to_vec()
+    }
+}
+
+impl StepVal for isize {
+    fn step_bytes(&self) -> Vec<u8> {
+        (*self as i32).to_le_bytes().to_vec()
+    }
+}
+
 impl StepVal for f32 {
     fn step_bytes(&self) -> Vec<u8> {
         self.to_bits().to_le_bytes().to_vec()
