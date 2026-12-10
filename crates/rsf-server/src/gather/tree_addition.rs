@@ -53,9 +53,8 @@ pub fn try_add(world: &mut World, tree: Entity) {
         return;
     }
     let (at, rot) = spawn_pose(world, tree, &d);
-    // vanilla's call spans the hive's draws (DecayEntity variance, its loot); ours draws those
-    // under their own sites, so the call is ended here for the next tree's to open fresh.
-    // TODO(exact): the variance is unpinned (DecayEntity.ServerInit is a recorded site of its own)
+    // vanilla's call spans the hive's draws (DecayEntity variance, its loot): they draw from it
+    // nested, and it ends here for the next tree's to open fresh.
     let hive = crate::rand::with_nested(world, SITE, |w| crate::entity::spawn::create_entity(w, prefab, at, rot));
     crate::rand::end_call(world, SITE);
     if let Some(a) = hive {
