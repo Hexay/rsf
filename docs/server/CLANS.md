@@ -61,7 +61,11 @@ archetype and reorders other queries: netvis-reconnect diverged that way). The i
 (`HandleEvents` every 0.25 s from boot, `UpdateClanLastSeen`) draws from a private generator in
 `Clans`, not `SimRng`: vanilla's draws come from Unity's shared `Random`, but they are not recorded,
 so drawing them from `SimRng` would shift every later unrecorded draw (wounded time, loot, …) in
-replays and tests.
+replays and tests. Where lockstep's `InvokeHandler` exists (det and other lockstep runs, free-clock fresh boots),
+HandleEvents is vanilla's start-list invoke on it instead (`HANDLE_EVENTS`, the census's delegate name):
+its jitter draws from the shared stream in vanilla's order. A loaded world gets it from
+`determinism::start` TABLE, and a fresh one after CreateImportantEntities. Window replays have no
+handler and keep the private generator.
 
 ## Replays
 

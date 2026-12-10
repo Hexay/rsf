@@ -47,6 +47,12 @@ The entry's child is `replay det run` (`tools/replay/src/det/`):
 - it steps frames 0..=N and saves;
 - it runs with `+rsf.physx 1`, since no pins place bodies.
 
+Ours-side det settings not mirrored yet (owner in brackets):
+
+| setting | state |
+|---|---|
+| ours' AI flags (`+rsf.ai`, `+rsf.navmesh`, `+rsf.rustnative`, `+rsf.ai.live 1`, `+rsf.npc.live 1`) | not passed by `det run` config() or regress `det_command`, so no NpcBrain runs (fix-emit, via `spawn::ai_args`) |
+
 It runs `<replay>-physx`, the same commit built with `rsf-server/physx`. `tools/det-build.sh
 <checkout> <bin>` builds it, into its own target dir (`<target>/physx`, so the plain binary is never
 rebuilt). merge-wave, fixgate, replay-at (archives it as `out/bin/<sha>/replay-physx`)
@@ -74,6 +80,26 @@ Regress ratchets `min_det_prefix`: a lower prefix is worse, and `--update` raise
 That is a det entry's only gate (`outcome::judge_det`): a correct upstream fix can raise state
 diffs or bring a cause back as the next divergence surfaces, so those are reported, not worse.
 
+### Subject
+
+report.json's `det.subject` (`det/subject.rs`, ungated) judges only the entities the script touches:
+the bot players, every RPC target in `det-input.bin`, and their spawn descendants and those
+descendants' ancestors, all as vanilla ids. Ours' ids come from the whole streams' take alignment, so a
+boot id shift doesn't hide a subject that agrees (an unaligned subject take pairs with ours' same-frame
+same-prefab one). It carries `ids`, `prefix` (the earliest of `streams`, the spawn streams cut to the
+subject: takes, parent, position, reparent, kills), and beside it, not in the prefix, `draws_proxy`,
+`sends_conn` and `state_diffs`.
+
+- **draws_proxy** is a proxy: draw records carry no entity, so it compares the per-frame sequence of
+  draw sites whose type is in a subject prefab's type chain (`entities.json`, shared base types dropped),
+  frames ≥ 0. A bot's BasePlayer chain also matches NPC players' draws, so it parts early.
+- **sends_conn** is conn-scoped: the bot connections' Entities, EntityDestroy and RPCMessage sends. The
+  records carry no entity id, so narrowing further needs a tap change. Connection ordinals are as in
+  the global sends stream, so it shares that stream's connect-order divergence.
+- **state_diffs** is `statediff::strict` on the subject's records only.
+
+The quiet-world tier makes most of this unnecessary; it stays lean until a row needs more.
+
 `replay regress det-summary [name…]` reports this binary's cached outcomes (`regress run` first):
 
 - each entry, exact or its prefix, with its first divergence;
@@ -87,6 +113,11 @@ A divergence no row matches is NEW.
 
 - `<bin>-physx` must be built at `<bin>`'s commit (`physx_exe`): commit or merge first, then build both
   in one job, and check both `--build-info` before judging; else every det entry ERRORs.
+- Ports: each install's det runs take their own block (game PORT, rcon +1, query +2) from `tools/det-port.sh`
+  (a hash of SERVER_DIR into 29800–32749, blocks 10 apart, a bound block skipped); `PORT=` overrides. Two
+  det-records on one port block: the second vanilla fails to bind and exits (tap-run says so).
+- determinism-run owns `$OUT.log` (tap-run's output, beside OUT). det-record runs it in its own process group
+  and kills that group on exit, so a failed det-record leaves no RustDedicated behind.
 - `callers` depends on inlining (a debug=false backtrace), so byte hashes drop it (tools/wave-hashes.sh).
 - The end save must be `RSF_DET_ENDSAVE=boundary`; `pin-det` refuses others. The default end save
   runs inside frame N's update, before its late work.

@@ -19,8 +19,9 @@ feat=${REPLAY_AT_FEATURES:-}
 sfx=${feat:++${feat//\//_}}
 
 # det entries at $sha run <archive>/replay-physx (tools/det-build.sh), so an archive without one is incomplete
+# a physx key's replay is that child already: building another was one wasted physx build per call (2026-12-10)
 det=
-git grep -q '^\[replay\.det\]' "$sha" -- data/regress 2>/dev/null && det=1
+[[ $feat == *rsf-server/physx* ]] || ! git grep -q '^\[replay\.det\]' "$sha" -- data/regress 2>/dev/null || det=1
 complete() { [ -x "$1/replay" ] && { [ -z "$det" ] || [ -x "$1/replay-physx" ]; }; }
 
 archived() { # the archive for $1, or for an ancestor whose binary inputs are identical

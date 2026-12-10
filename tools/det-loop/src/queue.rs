@@ -109,5 +109,5 @@ pub fn write(path: &Path, rows: &[Row]) -> Result<(), String> {
             r.report
         );
     }
-    std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))
+    crate::cmd::write_atomic(path, &s)
 }

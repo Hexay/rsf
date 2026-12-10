@@ -18,8 +18,10 @@
 # entries (a FAIL on both sides with equal bytes is still `same`).
 # --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
 # keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
+# tools/ab-bytes.sh --base <replay-B> <entry>…: A = HEAD's merge base's wave archive, its outputs that wave's seed: no A build or replay
+#   (refused unless the merge base is a seeded wave tip and every entry still hits its key, i.e. no re-pin or bake since)
 set -u
-seed= preflight= judge_dir= explain=
+seed= preflight= judge_dir= explain= base=
 while [ $# -gt 0 ]; do
   case $1 in
     --keep-runs) export AB_KEEP_RUNS=1; shift ;;
@@ -31,6 +33,7 @@ while [ $# -gt 0 ]; do
     # internal: the queueing process judges a split run's replays after the hold (see "Split hold" below)
     --judge) judge_dir=$2; shift 2 ;;
     --explain) explain=$(realpath -m "$2"); shift 2 ;;
+    --base) base=1; shift ;;
     *) break ;;
   esac
 done
@@ -185,6 +188,24 @@ if [ -n "$explain" ]; then
     [ -x "$x" ] || { echo "ab-bytes --explain: $x is gone (out/bin pruned); take it again from tools/replay-at.sh <its commit>" >&2; exit 2; }
   done
   AB_CACHE=0 AB_OUT=$explain/explain-$(date +%Y%m%d-%H%M%S) exec "$(realpath "$0")" "${ab[0]}" "${ab[1]}" "$@"
+fi
+if [ -n "$base" ]; then
+  [ $# -ge 2 ] || { sed -n '21,22p' "$0" >&2; exit 2; }
+  btop=$(git rev-parse --show-toplevel) || exit 2
+  mb=$(git -C "$btop" merge-base HEAD origin/master) || exit 2
+  w=$(grep -lx "$mb" "$btop"/out/merge-wave/*/head 2>/dev/null | tail -n 1)
+  if [ -z "$w" ] || ! grep -q '^ab-bytes --seed: [1-9]' "$(dirname "$w")/ab-seed.txt" 2>/dev/null || [ ! -x "$btop/out/bin/$mb/replay" ]; then
+    echo "ab-bytes --base: merge base ${mb:0:9} is not a seeded wave tip with an archive; merge the newest, $(cd "$btop" && seeded_master | cut -c1-9) (\`git merge origin/master\`)" >&2
+    exit 2
+  fi
+  a=$btop/out/bin/$mb/replay
+  nmiss=$(cd "$btop" && a_misses "$a" "${@:2}")
+  if [ "$nmiss" != 0 ]; then
+    echo "ab-bytes --base: $nmiss of $(($# - 1)) entries miss wave $(basename "$(dirname "$w")")'s seed (inputs re-pinned or baked since); merge a newer seeded master, or pass A explicitly" >&2
+    exit 2
+  fi
+  echo "ab-bytes --base: A = wave $(basename "$(dirname "$w")")'s ${mb:0:9} (all $(($# - 1)) entries seeded)"
+  set -- "$a" "$@"
 fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
