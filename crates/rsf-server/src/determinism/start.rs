@@ -140,6 +140,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
             world.insert_resource(o);
         }
         install_start_invokes(world);
+        crate::spawn_group::junk_water::boot(world);
         crate::spawn_group::tick::install(world);
     }
     super::det_ids::reseed(world, seed);
