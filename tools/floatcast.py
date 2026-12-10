@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 # Not C# ports: data decoders, our own tools and client, bins, the stopped bridge MVP.
-EXEMPT = ("/src/bin/", "crates/rsf-server/src/truth/", "crates/rsf-client/", "crates/rsf-host/", "crates/rsf-cast/")
+EXEMPT = ("/src/bin/", "crates/rsf-server/src/truth/", "crates/rsf-client/","crates/rsf-cast/")
 CAST = re.compile(r"^warning: casting `(f32|f64)` to `([iu]\w+)`")
 AT = re.compile(r"^\s*--> (\S+?):(\d+):(\d+)")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")

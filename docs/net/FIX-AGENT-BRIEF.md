@@ -49,7 +49,7 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Read ≤20-line tails and ≤60-line ranges; never whole JSON/jsonl/captures.
 
 ## Iterating
-- `cargo check -p <crate>` and named tests; no clippy, `task test`/`lint` or workspace tests.
+- `cargo check -p <crate>` and named tests; no clippy or workspace tests.
   rsf-server: `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`.
 - Filtered regress on your target entries only: `nice -n 10`, ≤10 entries, never a full one (outside the gate
   lock it waits for the one filtered slot, `-j 1`). Quick check: `tools/prepush.sh --quick`.
@@ -98,9 +98,7 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Stop for context (§ 7). A named consumer gets a direct message, never a wait (§ 8).
 
 ## Handover and report
-- Each push: update `out/<area>/handover.md` (results, run dirs, staged truth, edits in progress,
-  path:range → fact; ≤150 lines, rewrite, don't append) and commit it as `research/<area>-handover.md` with
-  code, never alone.
+- Handover: one file per line at `research/<line>-handover.md` (≤150 lines, path:range → fact), overwritten each push with code, deleted when the line ends.
 - Report ≤20 lines to "main": per cause fixed/partly/not, before→after, shas, scores, clones left,
   deferred work + size, tools used/missing; breadth adds queue position, `TODO(exact)`, `Env`.
 - A stepdiff is optional in a report, never required for a push. When quoted, it counts only if both sides

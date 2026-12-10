@@ -162,7 +162,7 @@ else
     [ -z "$more" ] && break
     pk=$(printf '%s\n' $pk $more | sort -u | tr '\n' ' ')
   done
-  # clippy -p lints only the named packages: keep touched non-gate crates too (mods/ are wasm-only)
+  # clippy -p lints only the named packages: keep touched non-gate crates too
   own=$(echo $(while read -r d n; do [[ $d == crates/* || $d == tools/* ]] && [[ " $(echo $touched) " == *" $n "* ]] && echo "$n"; done <<<"$dirs"))
   pk=$(for n in $pk; do [[ " $gate $own " == *" $n "* ]] && echo "$n"; done)
   # porttags' tests read other crates' sources and data/ as files, not deps (wave 37: a replay-only push skipped them)
