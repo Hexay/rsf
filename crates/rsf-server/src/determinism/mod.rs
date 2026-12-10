@@ -95,13 +95,13 @@ pub fn lockstep_defaults(cfg: &mut crate::ServerConfig) -> Option<Lockstep> {
 /// realtime within a frame, and forces every ObjectWorkQueue/PersistentObjectWorkQueue budget to ∞
 /// (out/det/handover.md, item 4). Under `rsf.lockstep` ours runs each budgeted loop to completion.
 pub fn unbudgeted(world: &World) -> bool {
-    det(world)
+    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
 }
 
-/// Lockstep from boot (`rsf.lockstep`: `replay det run`, scenario and soak runs): no window starts mid-run,
-/// so boot-time draws are vanilla's boot draws (pinned under det).
+/// The one det-run marker: `rsf.detseed`, set only by `replay det run` (lockstep alone is also scenario
+/// and soak runs). A det run boots like vanilla's det run, so its boot draws are pinned from vanilla's.
 pub fn det(world: &World) -> bool {
-    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
+    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.seed.is_some())
 }
 
 /// The sim's frame step: `rsf.lockstep`'s, else `default`.
