@@ -140,8 +140,7 @@ pub fn run_queue(world: &mut World) {
     }
 }
 
-/// port: BoatAI.OnTick — `AI.move` (default on) and the sleep gate (`allow_sleeping` default
-/// off) hold. Gotcha: `HasCloseConnections` is any connected player within 750 m, not the
+/// port: BoatAI.OnTick — the sleep gate (`allow_sleeping` default off) holds. Gotcha: `HasCloseConnections` is any connected player within 750 m, not the
 /// network group's subscribers; mounted player sync is not ported.
 #[crate::probe::hit]
 fn on_tick(world: &mut World, boat: Entity, b: &mut Brain, delta: f32) {
@@ -156,6 +155,9 @@ fn on_tick(world: &mut World, boat: Entity, b: &mut Brain, delta: f32) {
         return;
     }
     if !has_close_connections(world, pose(world, boat).0, 750.0) && !target::valid(world, boat, b) {
+        return;
+    }
+    if !crate::npc::ai_move(world) {
         return;
     }
     b.ctx = context::Context::default();

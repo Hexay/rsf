@@ -58,6 +58,20 @@ fn island_nav(world: &mut World, island: Entity) -> Option<usize> {
     runtime::add(world, n, can_move)
 }
 
+pub const GENERATE_NAV_MESH: &str = "DeepSeaIsland.GenerateNavMesh";
+
+#[crate::probe::hit]
+/// port: DeepSeaIsland.GenerateNavMesh — with `AI.move` off it asks again in 5 s, else builds (UpdateNavMesh's
+/// RustNav branch: [`update_nav_mesh`]).
+pub fn generate_nav_mesh(world: &mut World, island: Entity) {
+    if crate::npc::ai_move(world) {
+        return update_nav_mesh(world, island);
+    }
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.queue_add(InvokeAction { key: Key::named(island, GENERATE_NAV_MESH), id: 0, initial: 5.0, repeat: -1.0, random: 0.0 });
+    }
+}
+
 #[crate::probe::hit]
 /// port: MonumentNavMesh.UpdateNavMeshAndWait — RustNav: outside the default navmesh the island's
 /// `IndependantNavmesh` takes `GetBounds().size` and is added (`AddNavmesh`); returns at once.
@@ -95,7 +109,8 @@ pub fn waiting_for_nav_mesh(world: &World, pos: crate::math::Vec3) -> bool {
         Some(None) => true,
         Some(Some(IslandNav(None))) => false,
         Some(Some(IslandNav(Some(n)))) => !runtime::is_built(world, *n),
-        None => runtime::building_at(world, [pos.x, pos.y, pos.z]).unwrap_or(false),
+        // DungeonNavmesh.NavReady is true with ai.useunitynavmesh off, so `!AI.move` is the last word
+        None => runtime::building_at(world, [pos.x, pos.y, pos.z]).unwrap_or_else(|| !crate::npc::ai_move(world)),
     }
 }
 
