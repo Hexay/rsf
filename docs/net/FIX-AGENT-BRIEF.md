@@ -49,7 +49,7 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Read ≤20-line tails and ≤60-line ranges; never whole JSON/jsonl/captures.
 
 ## Iterating
-- `cargo check -p <crate>` and named tests; no clippy, `task test`/`lint` or workspace tests.
+- `cargo check -p <crate>` and named tests; no clippy or workspace tests.
   rsf-server: `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`.
 - Filtered regress on your target entries only: `nice -n 10`, ≤10 entries, never a full one (outside the gate
   lock it waits for the one filtered slot, `-j 1`). Quick check: `tools/prepush.sh --quick`.

@@ -21,7 +21,6 @@ From-scratch server + headless client for Facepunch's Rust, in Rust; parity firs
 - `tools/modscan` (research/12-mod-compat.md), `tools/bench` (docs/client/BENCH.md).
 - `tools/rsre/` (decompile, xref, packet, ledger), `tools/truth/` (→ `out/truth/<build>/`, never tracked),
   `tools/il2cpp/` (client formulas; don't assume) — their READMEs, docs/truth/TRUTH-EXTRACTOR.md.
-- `crates/rsf-host`, `bridge/`, `mods/`, `wit/` — stopped Harmony-bridge MVP, reference only.
 - `out/` is gitignored and shared by every worktree. `out/decomp/` is Facepunch's code: read only, never commit or copy into tracked files.
 
 ## Rules
