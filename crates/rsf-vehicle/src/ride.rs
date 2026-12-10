@@ -27,6 +27,9 @@ pub struct Ride {
     /// `SprintPercentRemaining` (1 at `ServerInit`), `wasWantingSlopeSprint`.
     pub sprint_left: f32,
     pub slope_sprint: bool,
+    /// Bike: `inBurnoutMode`, and its PD stabilisers' memory (physx mode).
+    pub burnout: bool,
+    pub stab: crate::bike_port::BikeStab,
 }
 
 fn name(v: &Vehicle, m: &'static str) -> &'static str {
@@ -111,20 +114,41 @@ pub fn throttle_input(v: &Vehicle) -> f32 {
 /// `CheckEngineState`, the sprint's regen and `IsSprinting`; physics is the engine's.
 /// port: Snowmobile.VehicleFixedUpdate
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    fixed_update_head(env, v);
+    fixed_update_tail(env, v);
+}
+
+/// `base.VehicleFixedUpdate()`: what runs before `carPhysics.FixedUpdate` (a PhysX bike's, between the halves).
+pub fn fixed_update_head(env: &mut dyn Env, v: &mut Vehicle) {
     crate::base::stationary_scope(env, v, false);
+}
+
+/// `carPhysics.IsGrounded()` once CarPhysics runs (physx mode), else the env's answer.
+fn grounded(env: &mut dyn Env, v: &Vehicle) -> bool {
+    v.car.physics.as_ref().map_or_else(|| env.is_grounded(v.id), crate::car_physics_update::is_grounded)
+}
+
+/// From `serverTerrainHandler.FixedUpdate()` on.
+pub fn fixed_update_tail(env: &mut dyn Env, v: &mut Vehicle) {
     crate::terrain::snowmobile_drag(env, v);
     crate::terrain::fixed_update(env, v);
     let dt = f64::from(env.fixed_dt());
     let mut sprinting = false;
     if v.flags & crate::flags::ON != 0 {
+        v.ride.burnout = false;
         let rate = lerp(v.ride.idle_fuel_per_sec, v.ride.max_fuel_per_sec, throttle_input(v).abs());
         engine::tick_fuel(env, v, rate);
         if let Some((time, _)) = v.ride.sprint
-            && env.is_grounded(v.id)
+            && grounded(env, v)
             && wants_sprint(env, v)
         {
             v.ride.sprint_left = clamp01((f64::from(v.ride.sprint_left) - dt / f64::from(time)) as f32);
             sprinting = v.ride.sprint_left > 0.0;
+        }
+        // PoweredBy.Fuel: no sprint
+        let wants_burnout = v.flags & RESERVED8 != 0 || (throttle_input(v) > 0.0 && v.ride.brake > 0.0);
+        if v.ride.sprint.is_none() && wants_burnout && grounded(env, v) {
+            v.ride.burnout = true;
         }
     }
     engine::check_engine_state(env, v);

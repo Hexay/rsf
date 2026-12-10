@@ -59,15 +59,6 @@ impl World {
 /// Where unforced actors' IDs start once a scene forces vanilla's (`World::rigid_base`).
 pub const UNFORCED_BASE: u32 = 1 << 24;
 
-/// With `setup.vanilla_ids`, the next body added to a case's scene takes vanilla's ID for body
-/// `i` (0 = the case's own, i = extra i), if the oracle recorded one.
-pub fn force_vanilla(world: &mut World, case: &crate::oracle::Case, i: usize, setup: &crate::replay::Setup) {
-    let Some(&(_, id)) = case.rigid_ids.iter().find(|(b, _)| *b == i).filter(|_| setup.vanilla_ids) else { return };
-    if !world.force_rigid_id(id) {
-        println!("  body {i}: vanilla's RigidSim ID {id} is held by another of ours");
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

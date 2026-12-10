@@ -30,7 +30,7 @@ check "slot lanes: a local-only waiter behind a remote-only head gets the local 
 check "slot lanes: remote lane FIFO, R1 before R2" 0 awk -v a="$(got R1)" -v b="$(got R2)" 'BEGIN { exit !(a < b) }'
 check "slot lanes: remote-only jobs ran in the remote slot" 0 grep -q '\[remote\]' "$k/out/.locks.log"
 
-# A wave caps agents' local build slots (4 here) instead of stopping them: 2 while it builds, 3 once pending
+# A wave caps agents' local build slots (4 here): 1 while it builds, 3 once pending; WAVE_*_SLOTS override
 capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; waiters take a slot ~1 s apart) start in 5 s
   local m t
   sleep 60 & m=$!
@@ -47,9 +47,10 @@ capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; w
   awk -v t="$t" '$2 - t < 5 { n++ } END { print n + 0 }' "$k/out/got"
 }
 check "wave caps: no wave, all 4 slots" 0 test "$(capped none)" = 4
-check "wave caps: 2 agent build slots while a wave builds" 0 test "$(capped building)" = 2
+check "wave caps: 1 agent build slot while a wave builds" 0 test "$(capped building)" = 1
 check "wave caps: 3 once it is pending" 0 test "$(capped pending)" = 3
 check "wave caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
+check "wave caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
 
 # rustc-wrap gate: toy rsf-server trees w1-w3 and rsf-other o1-o2; peak concurrency from the slow rustc's own stamps.
 cat >"$k/slow-rustc" <<'EOF'

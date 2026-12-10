@@ -10,6 +10,8 @@ pub mod boat_load;
 pub mod car_body_detach;
 pub mod car_body_live;
 #[cfg(feature = "physx")]
+pub mod bike_px;
+#[cfg(feature = "physx")]
 pub mod car_px;
 #[cfg(feature = "physx")]
 mod car_px_env;

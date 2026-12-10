@@ -42,8 +42,6 @@ pub struct Setup {
     pub partners: u32,
     /// `batch::hold_ids`: RigidSim IDs freed after the case body joins, for later bodies to reuse.
     pub free_ids: u32,
-    /// Give each body vanilla's recorded RigidSim ID (`Case::rigid_ids`, `ids::force_vanilla`).
-    pub vanilla_ids: bool,
 }
 
 impl Default for Setup {
@@ -64,7 +62,6 @@ impl Default for Setup {
             friction: (0.04, 0.025),
             partners: 0,
             free_ids: 0,
-            vanilla_ids: false,
         }
     }
 }
@@ -96,11 +93,55 @@ pub fn qmul(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
     ]
 }
 
-/// The body's enabled, non-trigger colliders as PhysX shapes in the actor frame; `round_at` = the
+/// One convex mesh's vertices (xyz) and triangle indices.
+pub type MeshBuf = (Vec<f32>, Vec<u32>);
+
+fn used(colliders: &[Collider]) -> impl Iterator<Item = &Collider> {
+    colliders.iter().filter(|c| c.enabled && !c.trigger)
+}
+
+/// The used MeshColliders' buffers, in collider order, for `shapes` to borrow.
+/// Params (DropOracle.Col): convex, cookingOptions, name, nverts, verts, ntris, indices.
+pub fn meshes(colliders: &[Collider]) -> Result<Vec<MeshBuf>, String> {
+    used(colliders).filter(|c| c.kind == "MeshCollider").map(|c| {
+        let p = &c.params;
+        let what = || format!("MeshCollider {}", p.get(2).map_or("?", |s| s.as_str()));
+        if p.len() < 4 || p[0] != "1" {
+            return Err(format!("{}: only readable convex meshes are supported ({:?})", what(), &p[..4.min(p.len())]));
+        }
+        let nv: usize = p[3].parse().map_err(|e| format!("{}: {e}", what()))?;
+        let verts = p.get(4..4 + 3 * nv).ok_or_else(|| format!("{}: short verts", what()))?.iter().map(|w| hex(w)).collect::<Result<Vec<f32>, _>>()?;
+        let nt: usize = p.get(4 + 3 * nv).ok_or_else(|| format!("{}: no tris", what()))?.parse().map_err(|e| format!("{}: {e}", what()))?;
+        let tris = p.get(5 + 3 * nv..5 + 3 * nv + 3 * nt).ok_or_else(|| format!("{}: short tris", what()))?.iter().map(|w| w.parse::<u32>().map_err(|e| format!("{}: {e}", what()))).collect::<Result<Vec<u32>, _>>()?;
+        Ok((verts, tris))
+    }).collect()
+}
+
+/// The body's enabled, non-trigger colliders as PhysX shapes in the actor frame, mesh shapes
+/// pointing into `meshes` (from `meshes()`; keep it alive through `add_dynamic`); `round_at` = the
 /// body's world pose for Setup::world_round (`local_pose::unity`).
-pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape<'static>>, String> {
+pub fn shapes<'m>(colliders: &[Collider], meshes: &'m [MeshBuf], round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape<'m>>, String> {
     let mut out = Vec::new();
-    for c in colliders.iter().filter(|c| c.enabled && !c.trigger) {
+    let mut bufs = meshes.iter();
+    for c in used(colliders) {
+        if c.kind == "MeshCollider" {
+            let (verts, tris) = bufs.next().ok_or("meshes() doesn't match the colliders")?;
+            let mut s = Shape::new(Shape::CONVEX, 0.0, 0.0, 0.0);
+            s.scale = c.lossy;
+            s.cook_flags = c.params[1].parse().map_err(|e| format!("MeshCollider cookingOptions: {e}"))?;
+            (s.nverts, s.ntris) = ((verts.len() / 3) as u32, (tris.len() / 3) as u32);
+            let mut s = s.mesh(verts, tris);
+            let p = match round_at {
+                Some((at, q)) => crate::local_pose::unity(at, q, c.rel_p),
+                None => c.rel_p,
+            };
+            s.pose = [p[0], p[1], p[2], c.rel_q[0], c.rel_q[1], c.rel_q[2], c.rel_q[3]];
+            s.contact_offset = c.contact_offset;
+            s.layer = c.layer;
+            material(&mut s, c.material);
+            out.push(s);
+            continue;
+        }
         let p: Vec<f32> = c.params.iter().take(6).filter_map(|w| hex(w).ok()).collect();
         let mut ls = c.lossy.map(f32::abs);
         match scale_mode {
@@ -148,9 +189,6 @@ pub fn shapes(colliders: &[Collider], round_at: Option<([f32; 3], [f32; 4])>, sc
 pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -> Result<(World, u32), String> {
     let cfg = SceneCfg { bounce_threshold: bounce, scene_flags: setup.flags, wake_counter_reset: setup.wake, broadphase: 1, ccd_max_passes: setup.ccd_max_passes, ccd_threshold: setup.ccd_threshold, collides: setup.collides, ignored: setup.ignored, friction_offset_threshold: setup.friction.0, friction_correlation_distance: setup.friction.1, ..SceneCfg::default() };
     let mut world = World::new(&cfg).ok_or("scene creation failed")?;
-    if setup.vanilla_ids {
-        world.rigid_base(crate::ids::UNFORCED_BASE);
-    }
     let ground;
     let statics = if statics.is_empty() {
         ground = [ground_box(case, setup.ground_q)];
@@ -175,7 +213,6 @@ pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -
     if first {
         batch::add_partners(&mut world, setup.partners)?;
     }
-    crate::ids::force_vanilla(&mut world, case, 0, setup);
     let id = add_body(&mut world, &case.body, &case.colliders, case.states[0], setup)?;
     batch::free_ids(&mut world, held);
     if !first {
@@ -211,7 +248,8 @@ pub fn add_body(world: &mut World, b: &BodyDump, colliders: &[Collider], s0: [f3
         compute_mass: u32::from(setup.mass == Mass::Computed),
     };
     let round_at = setup.world_round.then_some(([s0[0], s0[1], s0[2]], [s0[3], s0[4], s0[5], s0[6]]));
-    let shapes = shapes(colliders, round_at, setup.scale_mode)?;
+    let meshes = meshes(colliders)?;
+    let shapes = shapes(colliders, &meshes, round_at, setup.scale_mode)?;
     world.add_dynamic([s0[0], s0[1], s0[2], s0[3], s0[4], s0[5], s0[6]], &shapes, &body)
 }
 

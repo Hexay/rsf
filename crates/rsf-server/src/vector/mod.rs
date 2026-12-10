@@ -6,7 +6,7 @@
 
 mod arg;
 mod callees;
-mod fields;
+pub(crate) mod fields;
 mod gen2;
 mod hit_arg;
 mod park;

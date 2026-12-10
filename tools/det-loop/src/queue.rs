@@ -26,6 +26,8 @@ pub struct Finding {
 pub enum Status {
     /// `stepdiff` line ready.
     Ready,
+    /// A boot divergence: the row's command is det-phases, not stepdiff.
+    Boot,
     /// stepdiff ran: `same` (no statement differs on this vector), `differs`, or `unproven`
     /// (ours skipped: never read as clean).
     Stepped(String),
@@ -43,6 +45,7 @@ impl Status {
     pub fn text(&self) -> String {
         match self {
             Self::Ready => "ready".into(),
+            Self::Boot => "boot".into(),
             Self::Stepped(r) => format!("stepped:{r}"),
             Self::NeedsVector => "needs-vector".into(),
             Self::NeedsProbes => "needs-probes".into(),
@@ -62,7 +65,7 @@ pub struct Row {
     pub report: String,
 }
 
-pub const HEADER: &str = "rank\tblocked\tframe\tfn\tkind\tsite\tstatus\tscenarios\tstepdiff\treport";
+pub const HEADER: &str = "rank\tblocked\tframe\tfn\tkind\tsite\tstatus\tscenarios\tnext\treport";
 
 /// Rows deduped by (fn, kind, site), ranked: most scenarios blocked, then earliest frame, then fn.
 pub fn rank(found: &[Finding]) -> Vec<Row> {

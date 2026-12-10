@@ -48,8 +48,21 @@ fn ours(cx: &Ctx, e: &Entry, wide: &Path, at: i64, dir: &Path) -> Result<PathBuf
     if trace.is_file() { Ok(trace) } else { Err(format!("ours' det run left no trace: {}", cmd::tail(&log, 5))) }
 }
 
+/// A boot divergence: probes arm from the det start, so calldiff can't see it. The row's next step
+/// is det-phases from the first divergent boot id (docs/net/replay/DET.md § Judge).
+fn boot(cx: &Ctx, e: &Entry, row: &Row) -> Result<Finding, String> {
+    let run = cmd::read(&cx.replay, &["regress", "mine", &e.name])?;
+    let from = row.boot.map_or(String::new(), |(_, id)| format!(" --from {id}"));
+    let mut f = pending(e, row, Status::Boot, &format!("{run}/report.txt"));
+    f.stepdiff = Some(format!("tools/det-phases.py {} {run}{from}", e.store().display()));
+    Ok(f)
+}
+
 pub fn diagnose(cx: &Ctx, e: &Entry, row: &Row) -> Result<(Finding, Option<Rerun>), String> {
-    let at = row.frame.max(0);
+    if row.frame < 0 {
+        return Ok((boot(cx, e, row)?, None));
+    }
+    let at = row.frame;
     let wide = layout::wide(e);
     let work = layout::work(&cx.sha, e);
     if !Rerun::done(&wide) {

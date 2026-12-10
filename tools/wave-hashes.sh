@@ -9,7 +9,7 @@
 # Hashed: a run dir's *.jsonl/*.sav/*.json except UNHASHED: report.json (paths, timings), coverage.json (hit lists move
 # with new tags, not bytes), probe.fns.json (the configured and instrumented fn lists: a probes.toml or #[port] change
 # moves it in every entry; wave 20261204-102212 held two branches for it); det-spawns "site" loses its line numbers
-# (any edit above moves them). randlog: `randlog.jsonl@` hashes it without "at" (a fn moving file moved 261 entries'
+# (any edit above moves them) and "callers" goes (inlining-dependent fn names: a proc-macro change moved them, 08e2d46ee). randlog: `randlog.jsonl@` hashes it without "at" (a fn moving file moved 261 entries'
 # bytes in 7 days: queue ab2, ab27), so draw order, values, site and gen still count; `randlog.jsonl` (line-stripped)
 # is compared only against sums from before `@` existed. diff: a `<file>@` key both sides have replaces `<file>`.
 set -uo pipefail
@@ -23,7 +23,7 @@ sums() {
       randlog.jsonl)
         echo "$f $(sed -E 's/("at":"[^":]*):[0-9]+"/\1"/g' "$1/$f" | sha256sum | cut -c1-64)"
         echo "$f@ $(sed -E 's/"at":"[^"]*",?//g' "$1/$f" | sha256sum | cut -c1-64)" ;;
-      det-spawns.jsonl) echo "$f $(sed -E 's/("site":"[^":]*):[0-9]+"/\1"/g' "$1/$f" | sha256sum | cut -c1-64)" ;;
+      det-spawns.jsonl) echo "$f $(sed -E 's/("site":"[^":]*):[0-9]+"/\1"/g; s/"callers":"[^"]*",?//g' "$1/$f" | sha256sum | cut -c1-64)" ;;
       *) echo "$f $(sha256sum <"$1/$f" | cut -c1-64)" ;;
     esac
   done

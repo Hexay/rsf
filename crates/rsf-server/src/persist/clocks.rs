@@ -74,6 +74,7 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     }
     // HalloweenDungeon.Save: `secondsUsed` (once started) and `timeAlive`, which its `Update`
     // adds `deltaTime` to: the recorded frames' f32 sum, else the span.
+    // TODO(exact): det runs save the boot cache's timeAlive (boot_cache); vanilla invalidates this portal's cache mid-run, ours has no such InvalidateNetworkCache.
     let dungeon = rec
         .base_networkable
         .as_deref()

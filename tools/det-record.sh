@@ -5,8 +5,11 @@
 # usage (env, from the checkout root, backgrounded):
 #   OUT=out/det/scen/<name> SCENARIO=<steps.txt> [BOTS="<script> …"] [FRAMES=4800] [DET_SEED=1]
 #   [SAVE=out/det/world/proceduralmap.2000.2026.289.sav SEED=2026 SIZE=2000] [SERVER_DIR=…] [TAP_BIN=…]
-#   [PROBES=<probes.toml> [PROBE_BOOT=1]] [CLIENT=target/sim/rsf-client] tools/locked.sh vanilla tools/det-record.sh
+#   [PROBES=<probes.toml> [PROBE_BOOT=1] [RSF_PROBE_TO=<det frame>]] [CLIENT=target/sim/rsf-client]
+#   [INPUT=<det-input.bin> HOLDERS=<n>] tools/locked.sh vanilla tools/det-record.sh
 # Bot k (0-based) is SteamID 76561190000000000 + 1000k, an owner on both sides.
+# INPUT re-runs a recording's input (InputLock replay) on n idle holder bots in place of BOTS: n = the
+# recording's bot count (its entry's `moderators`).
 set -u
 die() { echo "det-record: $*" >&2; exit 2; }
 [ -n "${OUT:-}" ] && [ -n "${SCENARIO:-}" ] || die "OUT and SCENARIO required"
@@ -20,11 +23,20 @@ export RSF_DET_ENDSAVE=boundary RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-$FRAMES RSF_
 export RSF_SCENARIO=$(realpath "$SCENARIO") || die "no scenario $SCENARIO"
 base=76561190000000000
 bots=(${BOTS:-})
+input=record
+if [ -n "${INPUT:-}" ]; then
+  [ -z "${BOTS:-}" ] || die "INPUT replays a recording: HOLDERS, not BOTS"
+  input=replay:$(realpath "$INPUT") || die "no input $INPUT"
+  # beside OUT: tap-run recreates OUT
+  hold=$OUT.holder.txt
+  mkdir -p "$(dirname "$OUT")" && echo 'wait 100000000' >"$hold" || exit 1
+  for ((k = 0; k < ${HOLDERS:-0}; k++)); do bots+=("$hold"); done
+fi
 owners=()
 for k in "${!bots[@]}"; do owners+=($((base + 1000 * k))); done
 if [ ${#bots[@]} -gt 0 ]; then
   # bots need live pacing; the recording replays bit-identically at full speed (research/det-handover.md)
-  export LOOPBACK_AUTH=1 OWNERS=$(IFS=,; echo "${owners[*]}") RSF_DET_INPUT=record FPS=32
+  export LOOPBACK_AUTH=1 OWNERS=$(IFS=,; echo "${owners[*]}") RSF_DET_INPUT=$input FPS=32
 fi
 if [ -n "${PROBES:-}" ]; then
   # the disk is shared with every build: a probe run may take its cap (RSF_PROBE_MAX_MB) and still leave 150 GB
