@@ -44,14 +44,14 @@ case $rc in
   *) end SHIP-STOP "ab-needed failed ($log/needed.txt)" ;;
 esac
 
-say "build B"
-tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
-  end SHIP-STOP "build failed ($log/build.txt)"
-if [ -n "$entries" ] && grep -qsl '^\[replay\.det\]' $(printf 'data/regress/%s.toml ' $entries); then
-  tools/det-build.sh "$root" target/sim/replay >>"$log/build.txt" 2>&1 || end SHIP-STOP "det child build failed ($log/build.txt)"
-fi
-
+# B only for an A/B: on a skip, prepush's cargo stage is the one build (and its PASS is cached per tree)
 if [ -n "$entries" ]; then
+  say "build B"
+  tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
+    end SHIP-STOP "build failed ($log/build.txt)"
+  if grep -qsl '^\[replay\.det\]' $(printf 'data/regress/%s.toml ' $entries); then
+    tools/det-build.sh "$root" target/sim/replay >>"$log/build.txt" 2>&1 || end SHIP-STOP "det child build failed ($log/build.txt)"
+  fi
   say "A/B: $entries"
   tools/ab-bytes.sh --base target/sim/replay $entries >"$log/ab.txt" 2>&1
   trailer=$(grep -o 'AB-Entries: .*' "$log/ab.txt" | tail -n 1 | sed 's/ *$//')

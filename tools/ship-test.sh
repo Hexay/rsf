@@ -42,7 +42,7 @@ check "ship: ... the trailer committed and pushed" 0 bash -c "$(declare -f sg pu
 check "ship: ... the line kept in out/ship.log" 0 grep -q ' SHIP fix-a .*pushed; AB-Entries: 2 selected, 0 changed:' "$s/w/out/ship.log"
 ship NEED_SKIP="no covered tag"
 check "ship: a skip commits AB-Skip" 0 bash -c "$(declare -f sg); s='$s'; sg log -1 --format=%B | grep -qx 'AB-Skip: no covered tag'"
-check "ship: ... and runs no A/B" 1 grep -q '^ab ' "$SHIP_REC"
+check "ship: ... and no A/B or B build (prepush's cargo stage is the one build)" 0 test ! -s "$SHIP_REC"
 ship AB_CH=1 AB_LIST=e1
 check "ship: moved entries stop it (1), uncommitted, unpushed" 0 bash -c "$(declare -f sg pushed); s='$s'; grep -qx 1 '$s/rc' && grep -q 'SHIP-STOP .*moved entries: 2 selected, 1 changed: e1' '$s/last' && [ \$(sg rev-parse HEAD) = '$fixsha' ] && ! pushed"
 ship AB_CH=1 AB_LIST=e1 SHIP_CHANGED_OK=1
