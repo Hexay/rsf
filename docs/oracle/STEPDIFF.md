@@ -31,7 +31,11 @@ counts tie, pass the full key: `task stepdiff -- 'RidableHorse.UpdateClients(Sys
 
 Not yet rebuilt on the vanilla side: `ref` struct args (`PlayerServerStates&`) and `NativeList<T>`
 (`GatherPlayersToUpdate` fails with `no overload … over the recorded args`, mono-oracle vport.rs).
-Not runnable on the vanilla side: `GameManager.CreateEntity` (no spawn path in the oracle).
+Spawns are stubbed (rsre `StepTrace/SpawnStubs.cs` → mono-oracle `vport_spawn.rs`): `CreateEntity`
+returns the post node vanilla made (same net id) or a fresh one of the prefab's type; its pos/rot
+args aren't applied. `Spawn`/`SendNetworkUpdate*` are no-ops on those stand-ins. GameManifest's
+guid→path is primed from `out/truth/<build>/prefabs.json`. The oracle ignores node `save`s, so a
+transform's position and scale exist only when the probe records `transform.*` keys.
 
 `UnityEngine.Random` runs on rsf-unity's port from the vector's recorded `rng` state; each draw is a
 vanilla step (`Random.value`, `Random.Range`, …), so it pairs by value with the ours `let` holding

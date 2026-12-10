@@ -164,8 +164,8 @@ impl<'m> Graph<'m> {
                 let arg = if matches!(m.kind(ty), Kind::Ref(_) | Kind::Str) { at.read_ptr() } else { buf.cast() };
                 m.invoke(set, this_ptr(obj_or_struct), &mut [arg]).map(|_| ())
             }
-            Some(Member::Prop(get, _)) => match self.get_prop(obj_or_struct, get)? {
-                Cur::Obj(o) if !o.is_null() => self.set_at(Cur::Obj(o), rest, v),
+            Some(Member::Prop(get, _)) => match self.get_prop(obj_or_struct, get).map(|c| self.target(c))? {
+                Some(Cur::Obj(o)) => self.set_at(Cur::Obj(o), rest, v),
                 _ if v.is_null() => Ok(()),
                 _ => Err(format!("{seg}: a struct or null property on the path")),
             },
