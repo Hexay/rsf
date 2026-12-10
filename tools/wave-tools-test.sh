@@ -536,6 +536,26 @@ check "wave-cargo: a test/clippy failure fails" 1 wc_run WC_RC=1
 check "wave-cargo: ... the pending gate it had is released at once" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)" = "pending"
 check "wave-cargo: a build failure fails" 1 wc_run WC_BUILD_FAIL=1
 check "wave-cargo: ... and never queued the gate" 0 test "$(cat "$d/wc.rec")$(test -e "$d/wc.pending" && echo kept)$(cat "$d/wc.out")" = ""
+# the .merge-building mark (1 agent slot) goes once built while the user slice's anon is under WAVE_RELEASE_GB
+printf '#!/bin/sh\n[ -n "$WC_BUILD_FAIL" ] && exit 1\n: >"$FIXGATE_BUILT"; sleep 3\n[ -e "$WC_BUILDING" ] && echo building >>"$WC_REC"\nexit ${WC_RC:-0}\n' >"$d/tools/fixgate.sh"
+wcb() { # wcb <anon bytes|-> [env…]: the run's rc, what the stub saw, whether the mark is left, the slots note
+  : >"$d/wc.rec"; rm -f "$d/wc.pending"; : >"$d/wc.building"
+  [ "$1" = - ] && rm -f "$d/wc.stat" || echo "anon $1" >"$d/wc.stat"
+  (cd "$d" && env WC_BUILDING="$d/wc.building" WC_REC="$d/wc.rec" WAVE_MEM_STAT="$d/wc.stat" "${@:2}" \
+    tools/wave-cargo.sh "$d/wc.log" "$d/wc.pending" "$d/wc.building" >"$d/wc.out"); local rc=$?
+  echo "rc=$rc saw=$(cat "$d/wc.rec") left=$(test -e "$d/wc.building" && echo y) $(sed 's/.*; //' "$d/wc.out")"
+}
+check "wave-cargo: 25 GB: the mark goes once built" 0 \
+  test "$(wcb 25000000000)" = "rc=0 saw= left= agents get the pending build slots (user slice 25 GB)"
+check "wave-cargo: 41 GB: the 1-slot mark stays" 0 \
+  test "$(wcb 41000000000)" = "rc=0 saw=building left=y agents keep 1 build slot (user slice 41 GB, cap 40)"
+check "wave-cargo: WAVE_RELEASE_GB raises the cap" 0 \
+  test "$(wcb 41000000000 WAVE_RELEASE_GB=45)" = "rc=0 saw= left= agents get the pending build slots (user slice 41 GB)"
+check "wave-cargo: unreadable memory keeps the mark" 0 \
+  test "$(wcb -)" = "rc=0 saw=building left=y agents keep 1 build slot (user slice unreadable GB, cap 40)"
+check "wave-cargo: a test/clippy failure restores the dropped mark, drops pending" 0 \
+  test "$(wcb 25000000000 WC_RC=1)$(test -e "$d/wc.pending" && echo p)" = "rc=1 saw= left=y agents get the pending build slots (user slice 25 GB)"
+check "wave-cargo: a build failure leaves the mark alone" 0 test "$(wcb 25000000000 WC_BUILD_FAIL=1)" = "rc=1 saw= left=y "
 rm -f "$d/tools/fixgate.sh"
 
 # out-prune: an old runs dir goes, a young one and a held one stay
@@ -594,7 +614,7 @@ gp reset -q --hard origin/master && echo 'pub fn g() {}' >>"$p/crates/rsf-farm/s
 check "prepush: a crate porttags doesn't depend on still runs porttags' tests" 0 test "$(pp)" = "packages: porttags rsf-farm "
 gp reset -q --hard origin/master
 # the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
-printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|$LOCK_REMOTE_OK|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
+printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|$LOCK_REMOTE_OK|$LOCK_PUSH|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
 mkdir -p "$p/target/sim" && printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
 printf '#!/bin/sh\n[ "$1" = "$PT_FAIL" ] && { echo "lacks #[hit]"; exit 1; }\nexit 0\n' >"$p/target/sim/porttags"
 chmod +x "$p/tools/locked.sh" "$p/tools/porttags-build.sh" "$p/target/sim/porttags"
@@ -618,8 +638,8 @@ check "prepush: out/.prepush.log gets <time> <worktree> <stage> <rc> <secs> per 
   test "$(awk '{ print $3 "=" $4 }' "$p/out/.prepush.log" | tr '\n' ' ')" = "trailers=0 clampcheck=0 porttags-build=0 lint=0 pins=0 porttags-test=0 cargo=0 "
 (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry >/dev/null 2>&1)
 check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 7
-check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
-  grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead), push class" 0 \
+  grep -qx 'build|-p porttags -p rsf-farm ||2|1|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
 # one build per tree: a PASS keys out/prepush-pass on the trees the cargo stage reads + the package set
 ppc() { rm -f "$p.lk"; (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh "$@" >"$p.pp" 2>&1); }
 gp add tools Cargo.lock && gp commit -q -m $'stubs\n\nAB-Skip: toy' && rm -rf "${p:?}/out/prepush-pass"

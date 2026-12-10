@@ -233,7 +233,7 @@ stamp "not docs-only (${nondoc%%$'\n'*}): full gate"
 
 if [ -n "$test" ]; then
   # build + test + clippy in one build-lock hold; the gate is pending from the build on (wave-cargo.sh)
-  if ! tools/wave-cargo.sh "$log/build.txt" "out/regress/.merge-pending.$$" | while read -r l; do stamp "$l"; done; then
+  if ! tools/wave-cargo.sh "$log/build.txt" "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$" | while read -r l; do stamp "$l"; done; then
     stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"
     blame_gate; retry_or_fail; continue
   fi
