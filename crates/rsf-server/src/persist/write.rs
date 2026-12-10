@@ -49,7 +49,7 @@ pub fn records(world: &World) -> Vec<rsf_proto::generated::protobuf::Entity> {
         .filter_map(|s| match s {
             Slot::Live(e) => {
                 let id = world.get::<crate::entity::Networkable>(*e).map_or(0, |n| n.id.0);
-                save(world, *e, super::boot_cache::info(world, id, info))
+                super::boot_cache::record(world, id).or_else(|| save(world, *e, info))
             }
             Slot::Dormant(r) => {
                 let mut r = r.as_ref().clone();
