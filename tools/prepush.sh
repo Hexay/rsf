@@ -113,37 +113,6 @@ oracle_scope() {
   [ -z "$extra" ] || { echo "trailers FAIL: Oracle-Proof names no proof for changed port fn(s): $(echo $extra)"; return 1; }
 }
 
-# A code push names its A/B proof (FIX-AGENT-BRIEF.md § Before pushing); the wave reads it (tools/wave-declared.sh).
-# Not in --trailers: branches pushed before the rule still merge (the wave counts them as declaring every entry).
-check_ab() {
-  local base=${1%%..*} tip=${1##*..} msgs
-  # captured: `git log | grep -q` under pipefail fails when grep quits before a >64 KB log ends (SIGPIPE)
-  msgs=$(git -C "$root" log --format=%B "$1")
-  # an Oracle-Proof's scope was checked with the trailers (oracle_scope)
-  grep -qE '^(AB-Entries|AB-Skip|Oracle-Proof):' <<<"$msgs" && return 0
-  (cd "$root" && tools/docs-only.sh "$(git merge-base "$base" "$tip")" "$tip" >/dev/null 2>&1) && return 0
-  echo "trailers FAIL: no AB-Entries (ab-bytes' last line), Oracle-Proof or AB-Skip line (FIX-AGENT-BRIEF.md § Before pushing)"
-  return 1
-}
-
-entries() { git -C "$root" ls-tree --name-only "$1" data/regress/ | sed -n 's#^data/regress/\(.*\)\.toml$#\1#p' | sort; }
-# Entries added after the newest AB-Entries commit that the branch's diff selects: no trailer covers them, so the
-# wave holds the branch when they move (ai13-herdkick, 2026-12-03, 36 min). A select error counts as ALL.
-check_unseen() {
-  local proof new pick pt
-  proof=$(git -C "$root" log -n 1 --format=%H -E --grep='^AB-Entries:' "$1")
-  [ -n "$proof" ] || return 0
-  new=$(comm -13 <(entries "$proof") <(entries HEAD))
-  [ -n "$new" ] || return 0
-  pt=$(cd "$root" && tools/porttags-build.sh) || return 1
-  pick=$(cd "$root" && "$pt" select --base origin/master --head HEAD 2>/dev/null) || pick=ALL
-  [ "$pick" = ALL ] || new=$(comm -12 <(echo "$new") <(sort -u <<<"$pick"))
-  [ -n "$new" ] || return 0
-  echo "check_ab FAIL: $(echo $new) landed after this branch's A/B ($(git -C "$root" rev-parse --short "$proof")) and its diff selects them. Run, then add its trailer line:"
-  echo "  tools/ab-bytes.sh --base target/sim/replay $(echo $new)"
-  return 1
-}
-
 if [ "${1:-}" = --trailers ]; then check_trailers "$2..$3"; exit; fi
 
 all=0 dry=0 quick=0
@@ -167,9 +136,8 @@ stage() { # stage <name> <cmd…>: run it, log it (not under --dry)
 }
 git fetch -q origin master
 git merge-base --is-ancestor origin/master HEAD || echo "warning: origin/master is not merged into HEAD"
+# no A/B proof required: the wave judges bytes (MERGING.md § Declared entries)
 stage trailers check_trailers origin/master..HEAD || exit 1
-stage ab-trailer check_ab origin/master..HEAD || exit 1
-stage unseen check_unseen origin/master..HEAD || exit 1
 
 # The fixgate set (tools/fixgate.sh) plus rsf-vectors: what main's gate builds.
 gate="rsf-server replay rsf-physics porttags rsf-ai rsf-npc rsf-nav rsf-vehicle rsf-plugins rsf-deploy rsf-farm rsf-io rsf-vectors"
