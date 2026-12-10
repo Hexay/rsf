@@ -26,8 +26,10 @@ refuses their re-runs without one.
    prefix, exact, boot takes matched and boot divergence id (`-` once boot matches; DET.md § Judge),
    and the first stream, frame and divergence. Then the scoped prefixes, not gated: `p_<stream>` per
    stream (its first frame clamped to 0, or every frame), and the subject's (DET.md § Subject):
-   `subj_ids`, `subj_prefix` (spawn streams), `subj_draws_proxy` (a proxy, by site type),
-   `subj_sends_conn` (conn-scoped) and `subj_state` (a count); `-` with no subject. The board and the
+   `subj_ids`, `subj_prefix` (spawn streams), `subj_shadow` (true: a draws-lag shadow, don't chase it),
+   `subj_draws_proxy` (a proxy, by site type),
+   `subj_sends_conn` (conn-scoped) and `subj_state` (a count); `-` with no subject. Last,
+   `draws_lag` (net vanilla − ours draws) and `draws_top` (`key:gap`, DET.md § Subject). The board and the
    queue are written to `.tmp` and renamed, so a reader never sees half a file.
 2. **Diagnose** each non-exact scenario at its first divergent frame `at`:
    - Boot-time (frame ≤ 0: boot takes, parents, the connect's sends): probes arm from the det start and
