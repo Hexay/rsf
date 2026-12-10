@@ -78,23 +78,17 @@ pub struct GroupTick {
     at: At,
 }
 
-/// The walk's order and the scene groups' clocks, at the start frame: the coroutine's wait ends
+/// The walk's order at the start frame (clocks are the groups' Awake draws): the coroutine's wait ends
 /// 1 s in (vanilla det census: the first entry at frame 32). Order: a loaded save registers its
 /// groups in SpawnOrder's `{type}{place}` order; a fresh world in its map spawn order, the truth
 /// boot's `$handlerIndex` for that world (vanilla fresh boot: harbor_2 Crates_spawner first).
 pub fn install(world: &mut World) {
     let fresh = crate::determinism::start::boots_fresh(world);
-    let scale = super::group_port::current_player_scale(world);
-    let Some(mut s) = world.get_resource_mut::<SpawnGroups>() else { return };
+    let Some(s) = world.get_resource::<SpawnGroups>() else { return };
     let rank = |h: Option<i64>| if fresh { h.unwrap_or(i64::MAX) } else { 0 };
     let mut keyed: Vec<((i64, String), Entry)> = Vec::new();
-    for (i, l) in s.live.iter_mut().enumerate().filter(|(_, l)| l.def.registered) {
+    for (i, l) in s.live.iter().enumerate().filter(|(_, l)| l.def.registered) {
         let key = format!("{}{}", l.def.type_name, l.def.place);
-        if super::group_port::wants_timed_spawn(&l.def) {
-            let (delta, variance) = (super::group_port::get_spawn_delta(&l.def, scale), super::group_port::get_spawn_variance(&l.def, scale));
-            let phase = crate::determinism::start::phase(&format!("{key}#0"));
-            l.clock = Some(Clock { time: delta + (2.0 * phase - 1.0) * variance, delta, variance });
-        }
         keyed.push(((rank(l.def.handler_index), key), Entry::Group(i)));
     }
     keyed.extend(s.individuals.iter().enumerate().map(|(i, d)| ((rank(d.handler_index), format!("IndividualSpawner{}", d.place)), Entry::Individual(i))));
