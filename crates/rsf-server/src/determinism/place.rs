@@ -25,6 +25,12 @@ pub(crate) fn entity_place(world: &World, e: Entity) -> Option<String> {
     })
 }
 
+/// InvokeOrder's sender type: a component invoke's (`Buoyancy.CheckSleepState`) is the
+/// component's, not its entity's `type_name`.
+pub(crate) fn sender_type<'a>(type_name: &'a str, method: &str) -> &'a str {
+    if method.starts_with("Buoyancy.") { "Buoyancy" } else { type_name }
+}
+
 /// The place of a root entity: its GameObject (the prefab path) and position bits.
 pub(crate) fn place(path: &str, t: &Transform) -> String {
     place_at(&format!("/{path}"), t)
