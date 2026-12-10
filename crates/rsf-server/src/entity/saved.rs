@@ -110,6 +110,8 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     world.insert_resource(chassis);
     let base = if records.is_empty() { 1024 } else { last };
     world.insert_resource(super::map_entities::MapEntityBase(base));
+    let orphans = crate::persist::load::unparented_orphans(records.iter().map(|(e, _)| *e));
+    let records: Vec<_> = records.into_iter().map(|(e, info)| (e.base_networkable.as_deref().and_then(|b| orphans.get(&b.uid.0)).unwrap_or(e), info)).collect();
     let kept = kept_uids(&records);
     let npcs: HashSet<u64> = records.iter().filter(|(_, info)| crate::npc::restorable(info)).map(|(e, _)| e.base_networkable.as_deref().map_or(0, |b| b.uid.0)).collect();
     let mut billboards = 0;
