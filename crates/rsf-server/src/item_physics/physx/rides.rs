@@ -67,17 +67,18 @@ fn body(f: &RideFrame) -> Body {
 /// Rides gone leave the scene; wanted ones not in it join.
 pub fn sync(world: &mut World) {
     let want = wanted(world);
-    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let Scene { world: px, rides, .. } = &mut *s;
-    rides.retain(|r| {
-        let keep = want.contains(&r.e);
-        if !keep {
-            px.remove_dynamic(r.id);
-        }
-        keep
-    });
-    let new: Vec<Entity> = want.into_iter().filter(|e| !rides.iter().any(|r| r.e == *e)).collect();
-    drop(s);
+    let new: Vec<Entity> = {
+        let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
+        let Scene { world: px, rides, .. } = &mut *s;
+        rides.retain(|r| {
+            let keep = want.contains(&r.e);
+            if !keep {
+                px.remove_dynamic(r.id);
+            }
+            keep
+        });
+        want.into_iter().filter(|e| !rides.iter().any(|r| r.e == *e)).collect()
+    };
     for e in new {
         if let Err(why) = add(world, e) {
             let (uid, prefab) = world.get::<Networkable>(e).map_or((0, 0), |n| (n.id.0, n.prefab_id));
@@ -96,18 +97,19 @@ fn add(world: &mut World, e: Entity) -> Result<(), String> {
     let q = crate::entity::bounds::rotation_of(world, e);
     let scale = crate::entity::bounds::scale_of(world, e);
     let asleep = actor_pose::saved_asleep(world, e);
-    let mut s = world.get_non_send_mut::<Scene>().ok_or("no scene")?;
-    let Scene { world: px, cells, rides, .. } = &mut *s;
-    // every collider: the body rests on Vehicle World parts dropped items never touch
-    // TODO(exact): cells hold only statics on the dropped-item row (Deployed, Vehicle Large… missing)
-    let parts = cells.compound(prefab, (pose.0, q, scale), u32::MAX).ok_or("no kept part")?;
-    let at = [pose.0.x, pose.0.y, pose.0.z, q.x, q.y, q.z, q.w];
-    let id = px.add_dynamic(at, &rsf_physx::dropped::body_shapes(&parts), &body(&f)).map_err(|why| why.to_string())?;
-    if asleep {
-        px.sleep(id);
+    {
+        let mut s = world.get_non_send_mut::<Scene>().ok_or("no scene")?;
+        let Scene { world: px, cells, rides, .. } = &mut *s;
+        // every collider: the body rests on Vehicle World parts dropped items never touch
+        // TODO(exact): cells hold only statics on the dropped-item row (Deployed, Vehicle Large… missing)
+        let parts = cells.compound(prefab, (pose.0, q, scale), u32::MAX).ok_or("no kept part")?;
+        let at = [pose.0.x, pose.0.y, pose.0.z, q.x, q.y, q.z, q.w];
+        let id = px.add_dynamic(at, &rsf_physx::dropped::body_shapes(&parts), &body(&f)).map_err(|why| why.to_string())?;
+        if asleep {
+            px.sleep(id);
+        }
+        rides.push(RidePx { e, id, pose });
     }
-    rides.push(RidePx { e, id, pose });
-    drop(s);
     let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     tracing::info!("physx-ride-add uid {uid} prefab {prefab} asleep {asleep}");
     actor_pose::ensure_position_tick(world, e, prefab);
