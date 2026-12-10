@@ -39,6 +39,7 @@ const REFS: &[(&str, &[&str], &str)] = &[
     ("decode/watch.rs", &["statediff::tree"], SUBCOMMAND),
     ("det/judge.rs", &["randdiff::det", "randdiff::load", "statediff::strict"], REPORT),
     ("det/mod.rs", &["statediff::OURS_END"], NAME),
+    ("det/subject.rs", &["randdiff::load", "statediff::strict_scoped"], REPORT),
     ("end_save.rs", &["statediff::OURS_END"], NAME),
     ("firstdiv.rs", &["randdiff::Rec", "randdiff::ab", "randdiff::det", "randdiff::load", "randdiff::vanilla", "statediff::watch"], SUBCOMMAND),
     ("firstdiv_wire.rs", &["randdiff::load"], SUBCOMMAND),
