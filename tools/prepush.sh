@@ -184,6 +184,7 @@ echo "packages: ${pk:-none}" | tr '\n' ' '; echo
 [ $dry = 1 ] && exit 0
 t=$(date +%s)
 # Seconds-long checks before any build-lock wait: a missing #[hit] once failed only after ~66 min (2026-12-09)
+stage clampcheck python3 -I tools/clampcheck.py --list > "$log/clampcheck.txt" 2>&1 || { tail -n 8 "$log/clampcheck.txt"; echo "clampcheck FAIL"; exit 1; }
 pt=$(stage porttags-build tools/porttags-build.sh 2>"$log/porttags-build.txt") || { tail -n 5 "$log/porttags-build.txt"; echo "porttags build FAIL"; exit 1; }
 stage lint "$pt" lint > "$log/lint.txt" 2>&1 || { tail -n 8 "$log/lint.txt"; echo "porttags lint FAIL"; exit 1; }
 stage pins "$pt" pins > "$log/pins.txt" 2>&1 || { tail -n 8 "$log/pins.txt"; echo "porttags pins FAIL"; exit 1; }

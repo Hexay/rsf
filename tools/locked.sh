@@ -72,9 +72,11 @@ case ${1:-} in
 esac
 name=$1; shift
 # Merges first (LOCK_PRIO=1 scripts). A live out/regress/.merge-building.<pid> (the merge is
-# building) makes build requests wait; .merge-pending.<pid> (merge-wave: once built, tools/wave-cargo.sh) makes gate requests
-# wait and limits build requests to the first slot. A waiter that wins a lock anyway hands it back
-# (exit 75) and waits again.
+# building) limits other build requests to the first WAVE_BUILD_SLOTS (default 2; 0 = wait) local slots;
+# .merge-pending.<pid> (merge-wave: once built, tools/wave-cargo.sh) makes gate requests wait and limits build
+# requests to the first WAVE_PENDING_SLOTS (default 3). Was 0 and 1: 55 of 87 waiter-h/day queued behind those
+# caps with 2-3 slots idle (2026-12-09); memory stays bounded by heavy's 2 rsf_server rustcs. A waiter that wins a
+# slot past the cap anyway hands it back (exit 75) and waits again.
 merging() {
   local f
   for f in "$base"/out/regress/.merge-"$1".*; do
@@ -85,6 +87,12 @@ merging() {
   return 1
 }
 [ "$name" = pending ] && { merging "${1:-pending}"; exit; }
+wave_build=${WAVE_BUILD_SLOTS:-2} wave_pending=${WAVE_PENDING_SLOTS:-3}
+in_first() { # in_first <n> <lock>: the lock is one of the first n slots
+  local i
+  for ((i = 0; i < $1 && i < ${#locks[@]}; i++)); do [ "${locks[$i]}" = "$2" ] && return 0; done
+  return 1
+}
 # replay `regress run` without it takes the one filtered slot at -j 1 (tools/replay/src/regress/slot.rs)
 if [ "$name" = gate ]; then export RSF_GATE_HELD=1; fi
 yield=
@@ -310,16 +318,20 @@ got=
 rc=1
 while [ -z "$got" ]; do
   same_tree && { kill "$reporter" 2>/dev/null; rm -f "$ticket"; exec "$@"; }
-  yielding= up= slots=() lane=local
-  [ -n "$yield" ] && merging "$yield" && yielding=1
+  yielding= merge= up= slots=() lane=local cap=${#locks[@]}
+  if [ "$yield" = building ]; then
+    if merging building; then merge=1 cap=$wave_build; elif merging pending; then cap=$wave_pending; fi
+    [ "$cap" -gt 0 ] || yielding=1
+  elif [ -n "$yield" ] && merging "$yield"; then
+    yielding=1 merge=1
+  fi
   if [ ${#rlocks[@]} -gt 0 ]; then
     lane=both
     remote_up && up=1 && [ "$prefer" = remote-only ] && lane=remote
   fi
   [ "$(cat "$ticket" 2>/dev/null)" = "$lane" ] || printf '%s' "$lane" >"$ticket"
   if [ "$lane" != remote ] && [ -z "$yielding" ] && [ "$(lane_head local)" = "$ticket" ]; then
-    slots=("${locks[@]}")
-    [ "$yield" = building ] && merging pending && slots=("${locks[0]}")
+    slots=("${locks[@]:0:$cap}")
   fi
   # a small takes the small lane first, leaving the main slot to the holds behind; a med takes it only when the
   # main slot is busy (-j 3 there runs it ~2x slower than main's -j 7)
@@ -327,8 +339,8 @@ while [ -z "$got" ]; do
     case $cls in med*) slots+=("$lane2") ;; *) slots=("$lane2" "${slots[@]}") ;; esac
   fi
   # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
-  if [ -n "$up" ] && { [ -n "$yielding" ] || [ "$(lane_head remote)" = "$ticket" ]; } &&
-    { [ "${RBUILD_REMOTE_AHEAD:-0}" -le 0 ] || [ -n "$yielding" ] || [ "$(lane_ahead local)" -ge "$RBUILD_REMOTE_AHEAD" ]; }; then
+  if [ -n "$up" ] && { [ -n "$merge" ] || [ "$(lane_head remote)" = "$ticket" ]; } &&
+    { [ "${RBUILD_REMOTE_AHEAD:-0}" -le 0 ] || [ -n "$merge" ] || [ "$(lane_ahead local)" -ge "$RBUILD_REMOTE_AHEAD" ]; }; then
     case $prefer in
       remote-only) slots=("${rlocks[@]}") ;;
       remote) slots=("${rlocks[@]}" "${slots[@]}") ;;
@@ -338,6 +350,8 @@ while [ -z "$got" ]; do
   [ ${#slots[@]} -gt 0 ] || { sleep 1; continue; }
   for l in "${slots[@]}"; do
     cmd=("$@") y=$yield rt=
+    # a slot inside the building cap is kept when a wave starts building meanwhile
+    [ "$yield" = building ] && in_first "$wave_build" "$l" && y=
     is_remote "$l" && { remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= rt='[remote] '; }
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
     [ "$l" = "$lane2" ] && lane2_cmd 3 "${cmd[@]}" && cmd=(env LOCK_GATE_JMAX=3 "${l2[@]}") rt='[lane2] '
