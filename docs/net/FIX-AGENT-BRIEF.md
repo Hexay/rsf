@@ -11,9 +11,10 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 
 ## Loop
 1. Take the top unowned row of `out/det/queue.tsv` (docs/net/replay/DET-LOOP.md; status `ready`,
-   `stepped:differs` or `stepped:unproven`). Its fn, site and scenarios are your scope.
-2. Run its `stepdiff` column: the first differing statement names the fix (docs/oracle/STEPDIFF.md).
-   `unproven` (ours skipped a `pre` field): make that field settable first. Vanilla unclear: packet (§ 1),
+   `boot`, `stepped:differs` or `stepped:unproven`). Its fn, site and scenarios are your scope.
+2. Run its `next` column: stepdiff's first differing statement names the fix (docs/oracle/STEPDIFF.md).
+   `unproven` (ours skipped a `pre` field): make that field settable first. `boot`: det-phases places the
+   boot-order gap; proof is the board's boot_div_id moving on. Vanilla unclear: packet (§ 1),
    `out/decomp/26139947/src/`, `task rsre -- xref`; dump or probe it (§ 4); never guess.
 3. Fix at the `/// port: T.M` site (+`#[port]`). Never approximate an unported callee: port it
    (`task port:queue -- <x> --ready`, callees first) or tag its equivalent.
