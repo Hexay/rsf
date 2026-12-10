@@ -1,0 +1,41 @@
+note = ""
+source = "out/det/scen/io-turret"
+area = "io"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[replay.det]
+frames = 1100
+seed = 1
+dt = 0.03125
+
+[files]
+"det-end.sav" = "fecd596f08b8f51c48b3eb9b6ab3ffda5d1a6b73db71ac2d0e7be5c0a39509da"
+"det-ids.jsonl" = "34366f95c4204d6d040852c3ae395a7eecaf728a58e7e568b797580ea85b4fbf"
+"det-input.bin" = "1e918703dd49f606972f45e4546f091eccbaaf3127fee198a0c409d74daafe47"
+"det-invokes.txt" = "d0f8b21948cc60ed8ef116dd972cd59cf5fe44864f7015ea1083fe6ee19db783"
+"det-rand.jsonl" = "bf44f89e97f1939cb73a08266ccdd9bdd4d3c93f2c032f52b3529dc7f98be05c"
+"det-spawns.jsonl" = "2063efe070e5e707b7df40fb7d599eaa079ee2b7e279e703c27b938d037a47d4"
+"det.jsonl" = "1d6a46cd9ebb2f877aee228230b1e4f62fc502bfbe0dbe35a99901a34ebd11f1"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "ea4759deab250ca4e01209870bcae36523887cc514d9fe7e53429690083fa870"
+"scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
+"server.log" = "b2e3cfce8fd2344ec371cd7d14a25e6ccdda714c74bcbfd8a82f273abff48047"
+"tap.jsonl" = "e6b71bf609a0a3d77424c35369c4239c55eb0dd785777d543a84fcd23e7ce927"
+"world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 2400
+min_det_prefix = 0
+absent = []
+causes = ["det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)"]
