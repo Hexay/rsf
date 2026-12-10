@@ -105,6 +105,8 @@ pub struct AuthProvider {
     pub provider: Box<dyn Auth>,
     /// Connections in `Auth_Steam.Run`'s wait, with when it started.
     waiting: Vec<(ConnId, Duration)>,
+    /// Connections past Auth_Steam, with `AuthorisationRoutine`'s next step (`routine::advance`).
+    routine: Vec<(ConnId, routine::Step)>,
     banned_notices: BTreeSet<u64>,
 }
 
@@ -113,6 +115,7 @@ impl AuthProvider {
         Self {
             provider,
             waiting: Vec::new(),
+            routine: Vec::new(),
             banned_notices: BTreeSet::new(),
         }
     }
