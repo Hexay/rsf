@@ -46,10 +46,23 @@ pub(super) fn collider_conditionals(def: Option<&ModuleDef>, cols: &[BodyCollide
     out
 }
 
+/// `e`'s collider record: carbodies.json's, else vehiclebodies.json's (a bike).
 pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<ModuleDef>)> {
     let n = world.get::<Networkable>(e)?;
     let d = world.get_resource::<ModuleData>()?;
-    Some((n.id.0, d.bodies.get(&n.prefab_id)?.clone(), d.modules.get(&n.prefab_id).cloned()))
+    let prefab = d.bodies.get(&n.prefab_id).or_else(|| d.rides.get(&n.prefab_id).map(|r| &r.prefab))?;
+    Some((n.id.0, prefab.clone(), d.modules.get(&n.prefab_id).cloned()))
+}
+
+/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes in physx mode (`create`).
+fn lives(kind: rsf_vehicle::Kind) -> bool {
+    matches!(kind, rsf_vehicle::Kind::ModularCar | rsf_vehicle::Kind::Bike)
+}
+
+/// A bike's Rigidbody after `Bike.ServerInit` (`centerOfMass`, `inertiaTensor = customInertiaTensor`).
+fn ride_frame(world: &World, e: Entity) -> Option<super::conditionals::ride_bodies::RideFrame> {
+    let n = world.get::<Networkable>(e)?;
+    Some(world.get_resource::<ModuleData>()?.rides.get(&n.prefab_id)?.frame)
 }
 
 /// `e`'s own attached colliders appended to `body`, one mass round each; none when its shapes are there already. An
@@ -85,7 +98,7 @@ fn append_hierarchy(world: &mut World, body: &mut Body, body_chain: &[Trs], e: E
 /// Built from the transforms as they stand, so synced now.
 fn store(world: &mut World, car: Entity, body: Body) {
     let tick = world.increment_change_tick().get();
-    if let Some(mut en) = world.get_mut::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar) {
+    if let Some(mut en) = world.get_mut::<Engine>(car).filter(|en| lives(en.0.kind)) {
         en.0.car.body = body;
         en.0.car.live_body = true;
         en.0.car.synced_tick = tick;
@@ -93,13 +106,15 @@ fn store(world: &mut World, car: Entity, body: Body) {
 }
 
 pub(super) fn car_body(world: &World, car: Entity) -> Option<Body> {
-    world.get::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar).map(|en| en.0.car.body.clone())
+    world.get::<Engine>(car).filter(|en| lives(en.0.kind)).map(|en| en.0.car.body.clone())
 }
 
-/// A modular car's Rigidbody as its instantiation leaves it: the prefab's mass, the actor at the car's pose, its own
-/// colliders and those of the hierarchies already parented under it. A car without a truth body keeps the default.
+/// A modular car's or bike's Rigidbody as its instantiation leaves it: the prefab's mass, the actor at the car's pose,
+/// its own colliders and those of the hierarchies already parented under it; a bike's ServerInit then sets its
+/// centre of mass and tensor (vehiclebodies.json `live`). A car without a truth body keeps the default.
 pub fn create(world: &mut World, car: Entity) {
     let Some((_, prefab, _)) = data(world, car) else { return };
+    let frame = ride_frame(world, car);
     let chain = super::car_sync::chain(world, car);
     let mut body = Body::default();
     if let Some(root) = chain.first() {
@@ -107,21 +122,28 @@ pub fn create(world: &mut World, car: Entity) {
     }
     let built = prefab
         .rigidbody_mass
+        .or(frame.map(|f| f.mass))
         .ok_or_else(|| "car prefab: no rigidbody mass".to_owned())
         .and_then(|m| body.unity_set_mass(m))
         .and_then(|()| append_hierarchy(world, &mut body, &chain, car));
     match built {
-        Ok(()) => store(world, car, body),
+        Ok(()) => {
+            if let Some(f) = frame {
+                body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });
+                body.set_mass_space_inertia_tensor(f.inertia);
+            }
+            store(world, car, body);
+        }
         Err(why) => tracing::debug!("car body: {why}"),
     }
     // InitShared's AddMass(Mass, CentreOfMass, transform.position): a chassis' Mass is its rigidBody.mass
     change_mass(world, car, car, true);
 }
 
-/// `e` itself or its nearest ancestor that is a modular car with a model.
+/// `e` itself or its nearest ancestor that is a modular car with a model, or a bike with a live body.
 pub fn car_above(world: &World, mut e: Entity) -> Option<Entity> {
     for _ in 0..8 {
-        if world.get::<Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::ModularCar) {
+        if world.get::<Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::ModularCar || (en.0.kind == rsf_vehicle::Kind::Bike && en.0.car.live_body)) {
             return Some(e);
         }
         e = crate::entity::bounds::parent_entity(world, e)?;

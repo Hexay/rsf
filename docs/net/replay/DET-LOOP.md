@@ -18,6 +18,8 @@ Run it from a clean checkout at the master sha. `--dirty` is for testing the too
    prefix, exact, boot takes matched and boot divergence id (`-` once boot matches; DET.md § Judge),
    and the first stream, frame and divergence.
 2. **Diagnose** each non-exact scenario at its first divergent frame `at`:
+   - A boot divergence (`at` -1): probes arm from the det start and can't see it. The row is `boot`,
+     its `next` is `tools/det-phases.py <store> <ours run> --from <boot_div_id>`, and no re-run is queued.
    - No wide-probe recording of it yet: queue a vanilla re-run with every probe armed
      (`out/det/probe/<recording>/<scenario>/wide`). The re-run replays the scenario's `det-input.bin`
      up to `at + 8`.
@@ -32,13 +34,18 @@ Run it from a clean checkout at the master sha. `--dirty` is for testing the too
    result is `stepped:same`, `stepped:differs` or `stepped:unproven`. `unproven` means ours skipped a
    `pre` field it can't set; it is never read as clean.
 5. **Queue.** Findings are deduped by (fn, kind, site). They are ranked by scenarios blocked, then
-   earliest frame, and written to `out/det/queue.tsv` with their stepdiff line and calldiff report.
+   earliest frame, and written to `out/det/queue.tsv` with their `next` command and report.
+
+The board's regress runs `--fresh`: the wave already cached these verdicts, and a cached verdict has
+no run dir. Over 10 entries it takes the gate lock. A re-run needs `tools/det-record.sh`'s INPUT
+mode; without it, the re-run is refused.
 
 ## Statuses
 
 | status | next step |
 |---|---|
 | `ready` / `stepped:differs` | take it: run the row's stepdiff, fix, prove (BRIEF § Loop) |
+| `boot` | run the row's det-phases; fix the boot order; proof is boot_div_id moving on |
 | `stepped:unproven` | make the skipped `pre` field settable on ours, then stepdiff again |
 | `stepped:same` | this vector agrees: the cause is in the caller or the inputs; read the calldiff report |
 | `needs-vector` / `needs-probes` | a vanilla re-run is queued for the next pass |

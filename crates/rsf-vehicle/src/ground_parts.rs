@@ -49,13 +49,16 @@ pub fn bike_steer_max_mult(speed: f32, in_burnout_mode: bool) -> f32 {
 /// port: Bike.PDDirectionStab()
 pub fn bike_pd_direction_stab(env: &mut dyn GroundPartsEnv, ent: u64) {
     let mut w = env.angular_velocity(ent);
-    let num = if env.car_physics_grounded(ent).unwrap_or(false) {
-        (0.05 + (env.steer_angle(ent) as f64).abs() * 0.15) as f32
-    } else {
-        0.05
-    };
-    w[1] = crate::math::clamp(w[1], -num, num);
+    let grounded = env.car_physics_grounded(ent).unwrap_or(false);
+    let steer_angle = if grounded { env.steer_angle(ent) } else { 0.0 };
+    bike_clamp_yaw_rate(&mut w, grounded, steer_angle);
     env.set_angular_velocity(ent, w);
+}
+
+/// `Bike.PDDirectionStab`'s clamp of `angularVelocity.y`, shared with the PhysX body (rsf-server bike_px.rs).
+pub fn bike_clamp_yaw_rate(w: &mut V3, grounded: bool, steer_angle: f32) {
+    let num = if grounded { (0.05 + (steer_angle as f64).abs() * 0.15) as f32 } else { 0.05 };
+    w[1] = crate::math::clamp(w[1], -num, num);
 }
 
 /// port: Bike.get_Mass()

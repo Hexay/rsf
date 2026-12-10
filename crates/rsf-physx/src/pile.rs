@@ -27,7 +27,6 @@ pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticAc
         }
         for (i, x) in case.extras.iter().enumerate().filter(|(_, x)| x.at == k - 1) {
             resync_sleeping(&mut world, &ids);
-            crate::ids::force_vanilla(&mut world, case, i + 1, setup);
             let xid = replay::add_body(&mut world, &x.body, &x.colliders, x.states[0], setup)?;
             ids[i + 1] = Some(xid);
             tracks[i + 1].ours.push(world.state(xid));

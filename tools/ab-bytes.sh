@@ -56,9 +56,10 @@ fn_map() {
   pt=${PORTTAGS:-$(tools/porttags-build.sh 2>/dev/null)} || return 1
   cat "$@" 2>/dev/null | grep -o '"site":"[^"]*"' | cut -d'"' -f4 | sort -u | "$pt" fn-at $([ "$rev" = - ] || echo --rev "$rev")
 }
-# fn_apply <map> <det-spawns.jsonl>: its sites rewritten through a fn_map
+# fn_apply <map> <det-spawns.jsonl>: its sites rewritten through a fn_map, "callers" dropped (see tools/wave-hashes.sh)
 fn_apply() {
   awk 'NR == FNR { m[$1] = $2; next }
+       { gsub(/"callers":"[^"]*",?/, "") }
        match($0, /"site":"[^"]*"/) { s = substr($0, RSTART + 8, RLENGTH - 9); if (s in m) s = m[s]
          $0 = substr($0, 1, RSTART + 7) s substr($0, RSTART + RLENGTH - 1) }
        { print }' "$1" "$2"
@@ -205,6 +206,12 @@ if [ $# -gt 12 ] && [ -n "$ca" ] && [ -x "out/bin/$ca_key/replay" ] && ! cmp -s 
   echo "ab-bytes: A ($a) is not the archive of its commit ${ca:0:9}; take A = $top/out/bin/$ca_key/replay (tools/replay-at.sh): its outputs are cached" >&2
   exit 2
 fi
+# no agent full A/Bs: the targeted set (tools/ab-needed.sh), the wave measures the rest; controls (A = B) are exempt.
+# Any call, AB_HELD or not (a direct AB_HELD=1 skipped it); the remote gate host gets AB_FULL_OK (tools/remote-gate.sh)
+if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b" && [ "${AB_FULL_OK:-}" != 1 ]; then
+  echo "ab-bytes: refused: no agent full A/Bs. A/B the set \`tools/ab-needed.sh --tripwire 10 \$(git merge-base origin/master HEAD) HEAD\` prints; the wave measures the rest (FIX-AGENT-BRIEF.md § Before pushing). AB_FULL_OK=1: main only" >&2
+  exit 2
+fi
 # one gate hold for the whole compare, small class up to 12 entries (tools/locked.sh header)
 if [ -z "${AB_HELD:-}" ]; then
   # inside someone's gate hold: its wait is over, so A/B would be pinned too late (locked.sh refuses a direct wrap)
@@ -212,11 +219,6 @@ if [ -z "${AB_HELD:-}" ]; then
   # refused before queueing, not after hours for the gate (fix-car-sim's entry "6")
   bad=$(for e in "$@"; do [ -f "data/regress/$e.toml" ] || printf ' %s' "$e"; done)
   [ -z "$bad" ] || { echo "ab-bytes: no data/regress/<name>.toml for:$bad" >&2; exit 2; }
-  # no agent full A/Bs: the targeted set (tools/ab-needed.sh), the wave measures the rest; controls (A = B) are exempt
-  if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b" && [ "${AB_FULL_OK:-}" != 1 ]; then
-    echo "ab-bytes: refused: no agent full A/Bs. A/B the set \`tools/ab-needed.sh --tripwire 10 \$(git merge-base origin/master HEAD) HEAD\` prints; the wave measures the rest (FIX-AGENT-BRIEF.md § Before pushing). AB_FULL_OK=1: main only" >&2
-    exit 2
-  fi
   # one full A/B per pushed HEAD
   if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b"; then
     br=$(git symbolic-ref --short -q HEAD || echo detached) sha=$(git rev-parse HEAD)

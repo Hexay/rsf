@@ -37,6 +37,21 @@ pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Jso
     Ok(None)
 }
 
+/// `ticksSinceStopped`: the handler's for a non-player sender, else the player's component.
+pub(crate) fn ticks(w: &World, e: Entity) -> u8 {
+    let n = if on_handler(w, e) { ticks_since_stopped(w, e) } else { w.get::<TicksSinceStopped>(e).map(|t| t.0) };
+    n.unwrap_or(0)
+}
+
+/// Sets [`ticks`]' source.
+pub(crate) fn set_ticks(w: &mut World, e: Entity, n: u8) {
+    if on_handler(w, e) {
+        install_ticks_since_stopped(w, e, n);
+    } else {
+        w.entity_mut(e).insert(TicksSinceStopped(n));
+    }
+}
+
 fn is_player(w: &World, e: Entity) -> bool {
     w.get::<Player>(e).is_some()
 }
@@ -62,17 +77,10 @@ fn flag(v: &Json) -> Result<bool, String> {
 inventory::submit! {
     crate::watch::Field {
         path: "ticksSinceStopped",
-        read: |w, e| {
-            let n = if on_handler(w, e) { ticks_since_stopped(w, e) } else { w.get::<TicksSinceStopped>(e).map(|t| t.0) };
-            networked(w, e).then(|| V::Int(n.unwrap_or(0).into()))
-        },
+        read: |w, e| networked(w, e).then(|| V::Int(ticks(w, e).into())),
         set: Some(|w, e, v| {
             let n = v.as_u64().and_then(|n| u8::try_from(n).ok()).ok_or_else(|| format!("not a count: {v}"))?;
-            if on_handler(w, e) {
-                install_ticks_since_stopped(w, e, n);
-            } else {
-                w.entity_mut(e).insert(TicksSinceStopped(n));
-            }
+            set_ticks(w, e, n);
             Ok(())
         }),
     }

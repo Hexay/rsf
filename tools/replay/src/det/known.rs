@@ -42,6 +42,7 @@ pub const KNOWN: &[Known] = &[
         what: "physx: dropped item / backpack rest poses",
     },
     Known { keys: &["generic_world"], owner: "fix-car-sim, fix-thrown", what: "physx: generic_world bodies" },
+    Known { keys: &["takes f-1"], owner: "fix-snapqueue", what: "boot spawn order (fix-bootorder: hives, NPCDwelling crates)" },
     Known {
         keys: &["ValidateAgainstTerrain", "ItemModConsumeChance"],
         owner: "unowned",

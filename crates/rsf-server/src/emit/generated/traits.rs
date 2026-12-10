@@ -2536,8 +2536,16 @@ pub trait T_ConVar_Env: Core {
 }
 
 pub trait T_ConVar_Livestock: Core {
+    /// static field `ConVar.Livestock.overgrazedAreaCooldownMinutes`
+    fn ConVar_Livestock__overgrazedAreaCooldownMinutes(&mut self) -> f32 { unbound("ConVar.Livestock.overgrazedAreaCooldownMinutes") }
+    /// static field `ConVar.Livestock.overgrazedAreaRadius`
+    fn ConVar_Livestock__overgrazedAreaRadius(&mut self) -> f32 { unbound("ConVar.Livestock.overgrazedAreaRadius") }
     /// static field `ConVar.Livestock.overgrazingEnabled`
     fn ConVar_Livestock__overgrazingEnabled(&mut self) -> bool { unbound("ConVar.Livestock.overgrazingEnabled") }
+    /// static field set `ConVar.Livestock.overgrazedAreaCooldownMinutes`
+    fn set_ConVar_Livestock__overgrazedAreaCooldownMinutes(&mut self, v: f32) { unbound("ConVar.Livestock.overgrazedAreaCooldownMinutes") }
+    /// static field set `ConVar.Livestock.overgrazedAreaRadius`
+    fn set_ConVar_Livestock__overgrazedAreaRadius(&mut self, v: f32) { unbound("ConVar.Livestock.overgrazedAreaRadius") }
     /// static field set `ConVar.Livestock.overgrazingEnabled`
     fn set_ConVar_Livestock__overgrazingEnabled(&mut self, v: bool) { unbound("ConVar.Livestock.overgrazingEnabled") }
 }

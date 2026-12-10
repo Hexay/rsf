@@ -77,7 +77,7 @@ pub struct VehicleFields {
     pub wheel_flags: Vec<i32>,
     /// `BaseVehicle.explosionForceMultiplier` / `explosionForceMax`.
     pub explosion_force: rsf_vehicle::mountable::ExplosionForce,
-    /// A modular car's `CarPhysics` settings and wheels (`truth::car_fields`).
+    /// A modular car's or bike's `CarPhysics` settings and wheels (`truth::car_fields`).
     pub car: Option<super::car_fields::CarFields>,
     /// `MotorRowboat.UpdateDrag`'s fields (`item_physics::physx::buoyancy_defs`).
     pub rowboat_drag: Option<RowboatDrag>,
