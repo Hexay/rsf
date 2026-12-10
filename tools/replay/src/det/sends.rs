@@ -74,6 +74,10 @@ fn vanilla(store: &Path) -> Result<(Conns, HashMap<u8, String>), String> {
         }
         let Ok(v) = serde_json::from_str::<Value>(&l) else { continue };
         let Some(c) = v["conn"].as_i64() else { continue };
+        // `to:0`: a Send to an empty connection list (conn 0 is TapWriter's placeholder); nothing goes on the wire
+        if v["to"].as_i64() == Some(0) {
+            continue;
+        }
         let n = *ord.entry(c).or_insert_with(|| {
             conns.push(Vec::new());
             conns.len() - 1
