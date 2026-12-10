@@ -490,7 +490,10 @@ check "remote-gate: rsync 24 (a file vanished) gets past the sync" 0 bash -c "$(
 check "remote-gate: another rsync failure is a failed sync" 0 bash -c "$(declare -f rgs); rg='$rg' d='$d'; rgs 23 | grep -q 'rgate-down .* sync failed'"
 rgs 0 >/dev/null
 check "remote-gate: the ab-cache sync excludes dot-temps" 0 grep -qF -- '--exclude=.* --stats x ' "$rg/rsync.args"
-rm -f "$d/tools/remote-gate.sh"
+check "remote-gate: no det child beside a binary, none uploaded" 0 bash -c "! grep -q 'replay-physx' '$rg/rsync.args'"
+cp "$d/repB" "$d/repB-physx"; rgs 0 >/dev/null
+check "remote-gate: a det child beside a binary goes up beside its replay" 0 grep -qE -- "$d/repB-physx buildbox:rsf-gate/bin/[0-9a-f]+/replay-physx\$" "$rg/rsync.args"
+rm -f "$d/tools/remote-gate.sh" "$d/repB-physx"
 (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --out "$d/ab6" "$d/repA" "$d/repB" x >/dev/null 2>&1)
 check "ab-bytes: B differing from a seeded A is DIFF from the sums, A not replayed (REGRESS.md, 2026-12-09)" 0 test "$(cat "$d/ab6/summary.txt")" = "DIFF x" -a ! -e "$d/ab6/a/x" -a -d "$d/ab6/b/x"
 # queue-time pins: a stub gate deletes A (out/bin's pruner) before running the queued compare
