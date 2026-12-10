@@ -5,6 +5,7 @@
 # in-workspace dependents, in ONE build-lock hold.
 # A wave failure holds a retry for everyone: don't push past it.
 # --quick: `cargo check` + porttags lint/pins only, for iterating (the wave still runs everything).
+# A full run's cargo stage is skipped when the same tree and package set already passed (tree_key; PREPUSH_FRESH=1 reruns).
 # usage: tools/prepush.sh [--quick] [--all|--dry]   --all = the full fixgate package set; --dry = print the set, stop
 #        tools/prepush.sh --trailers BASE TIP   trailer check only (merge-batch preflight uses this)
 set -uo pipefail
@@ -152,7 +153,7 @@ for a in "$@"; do
     --dry) dry=1 ;;
     --full) ;;
     --quick) quick=1 ;;
-    *) sed -n '8,9p' "$0" >&2; exit 2 ;;
+    *) sed -n '9,10p' "$0" >&2; exit 2 ;;
   esac
 done
 cd "$root" || exit 2
@@ -199,6 +200,14 @@ else
   # porttags' tests read other crates' sources and data/ as files, not deps (wave 37: a replay-only push skipped them)
   [ -n "$code" ] && grep -qx 'tools/porttags porttags' <<<"$dirs" && pk=$(printf '%s\n' $pk porttags | sort -u)
 fi
+# One build per tree: the cargo stage's PASS is keyed on what it reads and the package set, so a trailer- or
+# handover-only commit skips the hold (out/prepush-pass/<key>, shared by worktrees); none while those paths are dirty
+tree_key() {
+  # data/: tests and porttags pins read regress tomls, pins.toml, probes and the corpus as files
+  local p=(crates tools data Cargo.lock Cargo.toml rust-toolchain.toml)
+  [ -z "$(git status --porcelain -- "${p[@]}")" ] || return 1
+  { git ls-tree HEAD -- "${p[@]}" && echo "$pk"; } | sha256sum | cut -c1-24
+}
 log=out/prepush-$(basename "$root"); mkdir -p "$log"
 flags=$(for n in $pk; do printf -- '-p %s ' "$n"; done)
 echo "packages: ${pk:-none}" | tr '\n' ' '; echo
@@ -220,11 +229,18 @@ if [ -n "$pk" ] && [ $quick = 1 ]; then
   stage check-locked env LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1" ||
     { grep -E '^error' -A 3 "$log/check.txt" | head -n 20; echo "cargo check FAIL ($log/check.txt)"; exit 1; }
   echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the wave)"
+elif [ -n "$pk" ] && [ "${PREPUSH_FRESH:-}" != 1 ] && key=$(tree_key) && [ -s "out/prepush-pass/$key" ]; then
+  stage cargo-cached true
+  echo "gate cargo stage: this tree and package set already passed ($(cat "out/prepush-pass/$key")); PREPUSH_FRESH=1 reruns it"
 elif [ -n "$pk" ]; then
+  key=$(tree_key) || key=
   # The gate's own cargo stage over $pk in one hold; RBUILD_JOBS=6 (buildbox cap).
   # fixgate logs lock-wait (from PREPUSH_REQ) and each of its stages: clippy, build, porttags, pins, test-build, test
   PREPUSH_REQ=$(date +%s) PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 stage cargo tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
+  # an edit during the hold changes the key: no marker for a tree that wasn't the one built
+  [ -n "$key" ] && [ "$(tree_key)" = "$key" ] && mkdir -p out/prepush-pass &&
+    echo "$(git rev-parse --short=9 HEAD) $(basename "$root") $(date -Is)" >"out/prepush-pass/$key"
 fi
 echo "prepush PASS"

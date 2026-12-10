@@ -571,6 +571,29 @@ check "prepush: out/.prepush.log gets <time> <worktree> <stage> <rc> <secs> per 
 check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 9
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
   grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+# one build per tree: a PASS keys out/prepush-pass on the trees the cargo stage reads + the package set
+ppc() { rm -f "$p.lk"; (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh "$@" >"$p.pp" 2>&1); }
+gp add tools Cargo.lock && gp commit -q -m $'stubs\n\nAB-Skip: toy' && rm -rf "${p:?}/out/prepush-pass"
+check "prepush: (toy) the cached paths are clean" 0 test -z "$(gp status --porcelain -- crates tools data Cargo.lock Cargo.toml)"
+ppc
+check "prepush: a clean tree's PASS leaves its marker" 0 test "$(ls "$p/out/prepush-pass" | wc -l)$([ -e "$p.lk" ] && echo held)" = 1held
+gp commit -q --allow-empty -m $'handover\n\nAB-Entries: 3 selected, 1 changed: e1'
+ppc
+check "prepush: a trailer-only commit skips the cargo hold" 0 bash -c "[ ! -e '$p.lk' ] && grep -q 'already passed' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
+check "prepush: ... and still runs the cheap checks" 0 grep -q '^porttags lint + pins + tests ok' "$p.pp"
+mkdir -p "$p/data" && echo y >>"$p/data/replay-unread.txt" && gp add -A data && gp commit -q -m $'data\n\nAB-Entries: 3 selected, 1 changed: e1'
+ppc
+check "prepush: a data-only commit runs the hold (tests read data/ as files)" 0 test -e "$p.lk"
+ppc
+PREPUSH_FRESH=1 ppc
+check "prepush: PREPUSH_FRESH=1 runs it anyway" 0 test -e "$p.lk"
+echo 'pub fn m() {}' >>"$p/crates/rsf-farm/src/lib.rs"
+ppc
+check "prepush: a dirty tree runs the hold" 0 test -e "$p.lk"
+check "prepush: ... and leaves no marker" 0 test "$(ls "$p/out/prepush-pass" | wc -l)" = 2
+gp add -A crates && gp commit -q -m $'farm m\n\nAB-Entries: 3 selected, 1 changed: e1'
+ppc
+check "prepush: a code commit runs the hold" 0 test -e "$p.lk"
 # fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
 cp "$wt/tools/fixgate.sh" "$wt/tools/floatcast.sh" "$wt/tools/floatcast.py" "$p/tools/"
 printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
