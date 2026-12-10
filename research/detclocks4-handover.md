@@ -9,9 +9,12 @@ rotation rows (below, Open).
 - `currentLife` (timeBorn, wipeId) absent: BasePlayer.Load (fromDisk) runs `LifeStoryStart()` for a
   living player loaded without `currentLife`. Ours: `npc::spawn::start_life_story` writes it into
   the NPC's DiskOnly record, born `epoch_at(determinism::start::load_time)` (0 on a det run:
-  DetClock holds `Time.time` there), the save's wipe id. Called from `entity::saved::load` only:
-  vector records (`persist::load::spawn_records`) aren't fromDisk (≈106 server_vectors failed
-  when it ran in `npc::spawn::restored`).
+  DetClock holds `Time.time` there), the save's wipe id. fix-detclocks5: called from
+  `persist::load::post_load`, skipped on `persist::live_load` (a window's or a vector's save is a
+  running vanilla's: never loaded fromDisk). In the record loop it fired on events28-keycard's
+  window (4 shopkeeper/mission NPCs × timeBorn+wipeId, wave 20261210-185136) since SpawnPins
+  arrive after `entity::saved::load`. fix-car-sim22 passes `live_save` into the load instead:
+  whichever lands second converts to the other's signal.
 - `loadingTimeout` / `mortarCooldown` one frame (1/32) short: not the load. DetMode's boundary end
   save runs before frame N+1's update; vanilla's `cachedTime` is N+1's. Ours' runner
   (tools/replay/src/det/run.rs `drive`) saved after N+1 steps with `SimTime.frame` still N's:

@@ -103,10 +103,11 @@ pub fn restored(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.LifeStoryStart, from BasePlayer.Load (fromDisk) for a living player loaded
 /// without `currentLife`: born now (Epoch), this save's wipe id; the NPC's disk record carries it.
-/// Save-file loads only (`entity::saved::load`); records loaded into a running world aren't fromDisk.
+/// From `persist::load::post_load`: the pins (`persist::live_load`) are in by then, not at the record's
+/// spawn. Skips a running vanilla's save (a window, a vector's pre), which vanilla never loaded.
 #[crate::probe::hit]
 pub fn start_life_story(world: &mut World, e: Entity) {
-    if world.get::<Combat>(e).is_none_or(|c| c.dead) {
+    if crate::persist::live_load(world) || world.get::<Npc>(e).is_none() || world.get::<Combat>(e).is_none_or(|c| c.dead) {
         return;
     }
     let born = crate::persist::epoch_at(world, crate::determinism::start::load_time(world));
