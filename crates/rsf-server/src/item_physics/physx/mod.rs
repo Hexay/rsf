@@ -3,6 +3,7 @@
 //! resource, made at the first step), stepped at the 16 Hz fixed step on `PhysicsClock`; statics
 //! load per cell around the bodies (`cells`). Design and limits: docs/server/PHYSX.md.
 
+mod actor_pose;
 mod bodies;
 pub mod boat;
 mod buoyancy;
@@ -19,6 +20,7 @@ mod ids;
 pub mod interp;
 mod kinds;
 mod reference;
+mod rides;
 mod saved;
 pub mod thrown;
 
@@ -47,6 +49,9 @@ pub enum PhysxBody {
 pub struct Scene {
     /// Gotcha: before `world`: a car's vehicle must drop first.
     pub cars: Vec<cars::CarPx>,
+    rides: Vec<rides::RidePx>,
+    /// Rides whose dynamic actor failed: entity_actors keeps them kinematic.
+    rides_failed: bevy_ecs::entity::EntityHashSet,
     pub world: rsf_physx::World,
     /// Unity's layer collision matrix (a wheel's raycast mask is its layer's row).
     collides: crate::truth::layers::Matrix,
@@ -65,6 +70,11 @@ pub fn enabled(world: &World) -> bool {
     world.get_resource::<ServerConfig>().is_some_and(|c| c.physx)
 }
 
+/// Whether the scene simulates `e` as a ride (`rides`): a replay's pinned poses don't move it.
+pub fn holds_ride(world: &World, e: Entity) -> bool {
+    world.get_non_send::<Scene>().is_some_and(|s| s.rides.iter().any(|r| r.e == e))
+}
+
 /// Whether PhysX takes `e`'s launch: a dropped item, bag or corpse (`kinds`).
 pub fn takes(world: &World, e: Entity) -> bool {
     enabled(world) && kinds::kind(world, e).is_some()
@@ -81,7 +91,17 @@ fn init(world: &mut World) -> Result<(), String> {
     ids::keep_apart(&mut px);
     let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
     tracing::info!("physx: scene up ({} world models)", models.prefab_count());
-    world.insert_non_send(Scene { cars: Vec::new(), world: px, collides, models, cells, bodies: Vec::new(), buoyancy: Default::default() });
+    world.insert_non_send(Scene {
+        cars: Vec::new(),
+        rides: Vec::new(),
+        rides_failed: Default::default(),
+        world: px,
+        collides,
+        models,
+        cells,
+        bodies: Vec::new(),
+        buoyancy: Default::default(),
+    });
     Ok(())
 }
 
@@ -116,9 +136,10 @@ pub fn simulate(world: &mut World, now: f32) {
     buoyancy::pinned_wakes(world);
     boat::position_ticks(world);
     let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
-    if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() {
+    if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() && rides::wanted(world).is_empty() {
         bodies::remove_gone(world);
         cars::sync(world);
+        rides::sync(world);
         entity_actors::sync_entities(world);
         return;
     }
@@ -127,8 +148,10 @@ pub fn simulate(world: &mut World, now: f32) {
     bodies::adopt_saved(world);
     bodies::add_pending(world, now);
     cars::sync(world);
+    rides::sync(world);
     entity_actors::sync_entities(world);
     cars::follow_transforms(world);
+    rides::follow_transforms(world);
     cars::vehicle_updates(world, super::FIXED_DT);
     buoyancy_defs::vehicle_drag(world);
     buoyancy_cycle::cycle(world, now);
@@ -139,6 +162,7 @@ pub fn simulate(world: &mut World, now: f32) {
     contact_trace::log_step(world, now);
     bodies::write_back(world, now);
     cars::write_back(world);
+    rides::write_back(world);
     on_touches(world);
     thrown::on_reports(world);
 }

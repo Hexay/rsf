@@ -7,9 +7,8 @@ use bevy_ecs::prelude::*;
 use rsf_physics::rigid::closest::Pose;
 use rsf_physx::vehicle::{Vehicle, WheelOut};
 
-use super::Scene;
 use super::car_shapes::{WheelRig, actor_shapes, vehicle_wheels, wheel_rigs};
-use crate::entity::bounds::StoredRotation;
+use super::{Scene, actor_pose};
 use crate::entity::{Networkable, Transform};
 use crate::vehicle::engine::Engine;
 
@@ -82,17 +81,11 @@ pub fn sync(world: &mut World) {
         }
         let kept = kept_vel.iter().find(|k| k.0 == e);
         let vel = kept.map_or(([0.0; 3], [0.0; 3]), |k| (k.1, k.2));
-        let asleep = kept.map_or_else(|| saved_asleep(world, e), |k| k.3);
+        let asleep = kept.map_or_else(|| actor_pose::saved_asleep(world, e), |k| k.3);
         if let Err(why) = add(world, e, vel, asleep) {
             tracing::debug!("physx car: {why}");
         }
     }
-}
-
-/// A live snapshot's car vanilla had at rest: `Reserved7` is ModularCar.DetermineIfStationary (the body's pose
-/// unchanged over the last step), the save's only trace of `IsSleeping`; a booted save's bodies start awake.
-fn saved_asleep(world: &World, e: Entity) -> bool {
-    world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) && crate::base::flags::has(world, e, crate::base::flags::RESERVED7)
 }
 
 fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool) -> Result<(), String> {
@@ -102,7 +95,8 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     let bp = world.get_resource::<crate::vehicle::conditionals::data::ModuleData>().and_then(|d| d.bodies.get(&prefab).cloned()).ok_or("no carbodies entry")?;
     let names: Vec<&str> = info.wheels.iter().map(|(_, n)| n.as_str()).collect();
     let rigs = wheel_rigs(&bp, &names).ok_or("wheel colliders missing")?;
-    let (shapes, _verts) = actor_shapes(world, e, &body);
+    let car_shapes = actor_shapes(world, e, &body);
+    let shapes = car_shapes.shapes();
     let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
     let mask = s.collides[usize::from(rigs[0].layer) & 31];
@@ -141,28 +135,19 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     tracing::info!("physx-car-add uid {uid} body-vs-transform {:.4} m asleep {asleep}", (body.global_pose().p - pose.0).length());
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
     s.cars.push(CarPx { e, id, veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose });
-    // BaseEntity.NetworkPositionTick: a syncPosition body's repeating invoke
-    if world.get::<crate::item_physics::net_position::PositionTick>(e).is_none() {
-        let tick = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|i| i.position_tick);
-        let (rate, fixed) = tick.unwrap_or((crate::item_physics::net_position::RATE, false));
-        crate::item_physics::net_position::start_with(world, e, rate, fixed);
-    }
+    actor_pose::ensure_position_tick(world, e, prefab);
     Ok(())
 }
 
-/// A Transform assigned since the last write-back teleports its actor (Unity's transform sync).
+/// A Transform assigned since the last write-back teleports its actor (`actor_pose::moved`).
 pub fn follow_transforms(world: &mut World) {
-    let cars: Vec<Entity> = world.get_non_send::<Scene>().map(|s| s.cars.iter().map(|c| c.e).collect()).unwrap_or_default();
-    let now: Vec<Option<((rsf_physics::Vec3, rsf_physics::Vec3), rsf_physics::Quat)>> = cars
-        .iter()
-        .map(|&e| world.get::<Transform>(e).map(|t| ((t.position.into(), t.rotation.into()), crate::entity::bounds::rotation_of(world, e))))
-        .collect();
+    let actors: Vec<_> = world.get_non_send::<Scene>().map(|s| s.cars.iter().map(|c| (c.e, c.pose)).collect()).unwrap_or_default();
+    let moved = actor_pose::moved(world, &actors);
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cars, .. } = &mut *s;
-    for (c, now) in cars.iter_mut().zip(now) {
-        let Some((pose, q)) = now else { continue };
-        if pose != c.pose {
-            px.set_body_pose(c.id, [pose.0.x, pose.0.y, pose.0.z, q.x, q.y, q.z, q.w], true);
+    for (c, m) in cars.iter_mut().zip(moved) {
+        if let Some((pose, at)) = m {
+            px.set_body_pose(c.id, at, true);
             c.pose = pose;
         }
     }
@@ -200,24 +185,11 @@ pub fn write_back(world: &mut World) {
         if st.sleeping == 1 {
             continue;
         }
-        let stored = StoredRotation::new(q);
-        let pos = crate::math::Vec3::new(p.x, p.y, p.z);
-        let moved = world.get::<Transform>(e).is_some_and(|t| t.position != pos || t.rotation != stored.euler);
-        if !moved {
-            continue;
+        if let Some(pose) = actor_pose::write(world, e, p, q)
+            && let Some(mut s) = world.get_non_send_mut::<Scene>()
+        {
+            s.cars[i].pose = pose;
         }
-        if let Some(mut tf) = world.get_mut::<Transform>(e) {
-            tf.position = pos;
-            tf.rotation = stored.euler;
-        }
-        world.entity_mut(e).insert(stored);
-        if let Some(mut tick) = world.get_mut::<crate::item_physics::net_position::PositionTick>(e) {
-            tick.changed = true;
-        }
-        if let Some(mut s) = world.get_non_send_mut::<Scene>() {
-            s.cars[i].pose = (pos.into(), stored.euler.into());
-        }
-        crate::entity::colliders::move_colliders(world, e);
     }
 }
 
