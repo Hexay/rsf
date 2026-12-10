@@ -100,6 +100,11 @@ pub fn unbudgeted(world: &World) -> bool {
     world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
 }
 
+/// A det run (`rsf.lockstep`): ours' own logic runs unpinned, since det is what proves it.
+pub fn det(world: &World) -> bool {
+    unbudgeted(world)
+}
+
 /// The sim's frame step: `rsf.lockstep`'s, else `default`.
 pub fn frame_step(world: &World, default: Duration) -> Duration {
     world.get_resource::<Lockstep>().map_or(default, |l| l.0)
