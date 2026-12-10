@@ -197,9 +197,25 @@ Findings, fixed in rsf-io:
   rsf-io had 23 hand-written conversions; all now call rsf-unity's `round_to_int`, `floor_to_int`
   and `ceil_to_int`.
 
-Not fixed:
-- **Signaling NaN args.** A sNaN arg (`0xff800002`) reaches a field as `0xffc00002` in vanilla,
-  because Mono's float path quiets it. Only client-sent bits can be sNaN.
+- **Signaling NaN args (fix-monooracle3).** A sNaN arg (`0xff800002`) reaches a field as
+  `0xffc00002` in vanilla. `convs` nanmove confirms that `ldind.r4; stind.r4` in JIT code quiets
+  it and `ldind.i4` doesn't. So every scalar float on the IL stack is quiet, and only struct copies
+  (`Read<Vector3>`) keep the sNaN. Fixed at the wire: `rsf_cast::f32_load` in rsf-net's
+  `f32()` read and write and rsf-proto's `read_f32`/`f32`. The rsf-net Vector3 read and write
+  stay raw. vfuzz quiets its scalar float args, because no IL caller can pass a sNaN.
+  ElectricBattery.SetCharge: 400/400.
+  Not done: a sNaN inside a raw Vector3 is quieted the moment vanilla uses a component,
+  even in a plain copy. Ours quiets it only in arithmetic. Fixing that means matching every
+  component copy, not just the boundaries.
+
+## System.Random and Guid (fix-sysrandom)
+
+`mono-oracle sysrandom N`: Unity's mscorlib ships the legacy Knuth subtractive `System.Random`
+(MSEED 161803398), not .NET 6's xoshiro. rsf-unity `dotnet_random` / `dotnet_guid` match it. The
+edge seeds, DetClock's seeds for DET_SEED 1 (n ≤ 200) and N random seeds each run a call script
+(Next ×120 or ×20, Next(max), Next(min,max) on both range paths, NextDouble bits, NextBytes).
+The guid check is `new Guid(bytes).ToString("N")`. NewGuid uses `Interop.GetRandomBytes`, not
+Random; only its version/variant bits are checked. N = 200000: 7,055,620 calls, 0 mismatches.
 
 ## Engine stubs ranked by the ports they unlock
 
@@ -223,7 +239,10 @@ Transform dominates every big system (fns needing it: ai 196, events 201, vehicl
 electricity 159). Vehicles is the one system where Physics matters as much (106). The vector
 self-check's misses agree: OverlapSphere, TransformDirection/Point and lossyScale are its
 largest engine gaps. Time, Random, GetComponent and a parentless Transform already exist in the
-vector mode (vport.rs, engine.rs); the next stubs are Transform hierarchy math, then Physics.
+vector mode (vport.rs, engine.rs). Transform's hierarchy is in transform.rs (fix-monooracle3):
+parent and children, local and world pose, scale, the Transform*/InverseTransform* family and
+SetParent. It runs rsf-unity's chain math. The self-check went from 3101 to 3107/3619: rsf-io's
+vectors seldom reach a parent. Physics is next.
 
 ## Rules this harness keeps
 

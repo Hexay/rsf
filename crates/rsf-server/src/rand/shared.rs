@@ -251,8 +251,7 @@ pub fn isolated_range(world: &mut World, ty: &'static str, site: &str, min: f32,
     super::unpinned_range(world, site, min, max)
 }
 
-/// C#'s `(int)(float)`: an out-of-range product (phase rounded to 1) is int.MinValue on x64.
+/// C#'s `(int)(float)`: an out-of-range product (phase rounded to 1) is int.MinValue.
 fn isolate_key(ty: &str) -> i32 {
-    let v = crate::determinism::start::phase(ty) * 2_147_483_648.0;
-    if v >= 2_147_483_648.0 { i32::MIN } else { v as i32 }
+    crate::math::cast::f32_i32(crate::determinism::start::phase(ty) * 2_147_483_648.0)
 }

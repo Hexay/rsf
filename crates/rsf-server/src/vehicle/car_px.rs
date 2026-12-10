@@ -108,7 +108,8 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     let dt = crate::item_physics::FIXED_DT;
     let inputs = inputs(env, v, f.bike);
     let wheels: Vec<CarWheel> = f.wheels.iter().map(|(w, _)| *w).collect();
-    let now = crate::determinism::start::time(env.world);
+    // CarPhysics' ctor stamps lastMovingTime with realtime; the sleep check reads Time.time
+    let now = crate::sim::realtime(env.world);
     let mut cenv = CarEnv::new(env.world, e, inputs);
     let mut st = match v.car.physics.take() {
         Some(st) => st,

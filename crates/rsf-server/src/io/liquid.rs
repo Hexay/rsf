@@ -145,7 +145,7 @@ pub fn refresh_water_level(world: &mut World, e: Entity, queue: bool) {
     if !replicate || max <= 0 {
         return;
     }
-    let level = if count > 0 { ((count as f32 / max as f32 * 255.0).ceil() as i32).clamp(1, 255) as u8 } else { 0 };
+    let level = if count > 0 { crate::math::mathf::ceil_to_int(count as f32 / max as f32 * 255.0).clamp(1, 255) as u8 } else { 0 };
     if b[0] == level {
         return;
     }

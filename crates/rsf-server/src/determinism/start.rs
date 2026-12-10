@@ -81,9 +81,24 @@ pub fn time(world: &World) -> f32 {
     if let Some(t) = world.get_resource::<crate::clocks::fixed::FixedSteps>().and_then(|s| s.now) {
         return t;
     }
+    frame_time(world)
+}
+
+/// [`time`] outside any fixed step: the frame's `Time.time`.
+pub fn frame_time(world: &World) -> f32 {
     let Some(s) = world.get_resource::<StartFrame>() else { return world.resource::<SimTime>().seconds() };
     let k = world.resource::<SimTime>().frame.saturating_sub(s.frame);
     (k as f64 * s.dt) as f32
+}
+
+/// tools/tap DetClock.FrameBase: lockstep's `Time.frameCount` at the start frame.
+const FRAME_BASE: u64 = 1 << 24;
+
+/// `Time.frameCount` where its value (not just its changes) is read: lockstep's is
+/// DetClock's `FrameBase` + frames since the start frame.
+pub fn frame_count(world: &World) -> u64 {
+    let frame = world.resource::<SimTime>().frame;
+    world.get_resource::<StartFrame>().map_or(frame, |s| FRAME_BASE + frame.saturating_sub(s.frame))
 }
 
 /// This step's `Time.deltaTime`: 0 on lockstep's start frame, as vanilla's (det.jsonl `f` 0).
@@ -124,6 +139,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         install_start_invokes(world);
         crate::spawn_group::tick::install(world);
     }
+    super::det_ids::reseed(world, seed);
     if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
         continue_ids_after(world, uid);
     }

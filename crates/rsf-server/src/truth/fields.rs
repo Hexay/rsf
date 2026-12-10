@@ -137,6 +137,9 @@ pub struct CombatFields {
 
 #[derive(Debug, Clone, Default)]
 pub struct Fields {
+    /// `InstrumentKeyController.Bindings.NotePlayedStatName` of the entity's `KeyController`
+    /// (`instruments`).
+    pub note_played_stat: Option<String>,
     /// Set for every `BaseCombatEntity` and `BaseMelee`.
     pub combat: Option<CombatFields>,
     pub melee: Option<MeleeFields>,
@@ -300,6 +303,7 @@ impl Fields {
             attack: super::attack_heli::parse(v, chain),
             livestock: super::livestock::parse(v, chain),
             npc: super::npc_fields::parse(v, chain),
+            note_played_stat: None,
         }
     }
 }

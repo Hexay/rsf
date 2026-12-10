@@ -1,0 +1,42 @@
+note = "hunt-2 s9: corpse backpack drop order (TakeFractionOfItems), streamerName, SwapHotbarWithMainRow, loaded items at rest; re-capture (ClockTap frames/needs) of drops-backpack-s9"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-drops-backpack-s9/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "4950d6e3a1f4e5987020dde29e72c750729a187a4c3d17986f4415a5e6cf7cca"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "393f143dba784c0b4243b68e4a3644b68c6617def46c1cd713b441c7a645c9f7"
+"tap.jsonl" = "36c42b9497ee27109c04e1a335e143a702b3c58aafa16b58ef8a1a10b9c892b9"
+"vanilla.log" = "de2a10e993b1d20b9b23142159a78735fc13c03c7098b8217295d3d8d1a7ced0"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "091a8db330c2ea1a2fa5911a37833b5e0fa2d9fce4c71836a1fb87ae73163e4a"
+"window.end.sav" = "1d36730cf40294601b484961de7fb225374ae046d9483826550422cae05f8ffa"
+"window.navmesh" = "6f51e7b38b6d7645898af12721bd3f59a077cfcb7a378ed5bb2354272060b155"
+"window.sav" = "449df9c68833336ea701c29275f8dd946a1b7f51f75d29c62964c1aa947d00e3"
+
+[expect]
+max_differ = 9
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 2118
+max_state_diffs = 25
+absent = ["rpc moveitem missing destroy @ -: -"]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
+    'rpc doplace missing rpc client_domugshot @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Ballista"))',
+    "rpc reload missing update @ thompson.entity: AntiHack ReloadHack: T-#.#s (thompson.entity)",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ ballistagun.static.entity: -",
+]

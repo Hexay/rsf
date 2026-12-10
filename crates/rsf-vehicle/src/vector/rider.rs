@@ -1,6 +1,7 @@
 //! Riders in a vector's graph: the seat a player sits on, a taken driver seat, and a driver's
 //! metabolism (`calories`, `hydration`) as a pedal bike's `HumanFuelSystem` reads and eats it.
 
+use rsf_unity::cast::MonoClamp;
 use serde_json::{Map, Value};
 
 use super::build::{f32_of, i64_of};
@@ -20,13 +21,13 @@ pub struct Attr {
 impl Attr {
     /// `Mathf.InverseLerp(min, max, value)`
     fn fraction(&self) -> f32 {
-        if self.min == self.max { 0.0 } else { (((f64::from(self.value) - f64::from(self.min)) / (f64::from(self.max) - f64::from(self.min))) as f32).clamp(0.0, 1.0) }
+        if self.min == self.max { 0.0 } else { (((f64::from(self.value) - f64::from(self.min)) / (f64::from(self.max) - f64::from(self.min))) as f32).mono_clamp(0.0, 1.0) }
     }
 
     /// `Subtract`: clamped to `[min, max + bonusMax]`.
     fn subtract(&mut self, v: f32) {
         let hi = (f64::from(self.max) + f64::from(self.bonus_max)) as f32;
-        self.value = ((f64::from(self.value) - f64::from(v)) as f32).clamp(self.min, hi);
+        self.value = ((f64::from(self.value) - f64::from(v)) as f32).mono_clamp(self.min, hi);
     }
 }
 

@@ -12,7 +12,6 @@ use crate::entity::player::{Player, flags};
 use crate::entity::rpc::command;
 use crate::entity::world_item;
 use crate::item::take::use_item;
-use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 use crate::truth::blueprints::{Blueprint, Blueprints};
 
@@ -69,7 +68,7 @@ pub fn server_update(world: &mut World, player: Entity) {
         return;
     }
     let level = workbench::current_craft_level(world, player);
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     if head.end_time > now {
         return;
     }

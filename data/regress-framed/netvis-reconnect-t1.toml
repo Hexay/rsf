@@ -1,0 +1,65 @@
+note = "botfarm hunt-2 s28: rejoins of a user with a dead sleeper (replay own player = metabolism), no 'already connected' kicks; re-capture (ClockTap frames/needs) of netvis-reconnect"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-netvis-reconnect/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "8bb907e1137b444bc631145c86076edcda3d2ff2c66545b5d30afb142e005431"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "01bf52f7affb63d0a5dc7c3e687e230393af260c36ea633e332a985fac4cae90"
+"tap.jsonl" = "a83fea6c9ac14652d67738a09cfb061c683dcb3e2902f254b097d6d000a307c8"
+"vanilla.log" = "6f01a8ea56071e0dd26df69c7e00b5f0f055ad65a876543126a844ac1eef613e"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f779785cc03206076e574e03e949f2cbee1d5dec8867af5a10f7e71f1998f3fc"
+"window.end.sav" = "cb273a099ef9fbf4ae85f777a375c22e2d7594c603de5bc001cb026d2a5998c6"
+"window.navmesh" = "382d221e317a83216350d6182996b3e8a83aa039de2b6566488605ea2d28d155"
+"window.sav" = "7fa57d2aa65c7269a643ae04ed92a950ef40c59e7a6e0659bbabb3b05abcac36"
+
+[expect]
+max_differ = 24
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 73
+absent = [
+    "ConsoleCommand missing destroy @ -: ClanManager.Server_CreateRole: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc doimmediatedemolish missing destroy @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
+    "rpc playerattack missing destroy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_clearmapmarkers missing rpc client_recievelocalrelationships @ -: -",
+    "rpc starttutorial missing update @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodemolish missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
+    "rpc droprpc missing rpc client_receiveteaminfo @ community: -",
+    "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc itemcmd extra rpc signalfromserverex @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no container #",
+    "rpc moveitem extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc pickup extra destroy player @ halloween-metal-collectable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_getscoreevents missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_getscoreevents missing rpc client_receiveclanscoreevents @ clan_manager: -",
+    "rpc server_reloadstart missing rpc updateditemcontainer @ cannon.deployed: SERVER_ReloadStart: attribute guard",
+]

@@ -106,10 +106,10 @@ blame_regress() {
 }
 
 # undeclared: byte moves outside the branches' declared entries (tools/wave-declared.sh). One fresh rerun
-# of those entries keeps the ones that move again the same way; their suspects are blamed. False = blamed some.
+# of those entries keeps the ones that move again the same way; each is reported to its pin (WAVE MOVED), never held.
 undeclared() {
   local e b und=() moved=()
-  blamed=() why=undeclared-bytes
+  blamed=()
   tools/wave-declared.sh "$log/bytes.txt" "$base" "$man" $(for b in "${merged[@]}"; do echo "$b=${ref_of[$b]}"; done) >"$log/declared.txt"
   local rc=$? l
   # moves an Oracle-Proof declared without an agent A/B: main reads them here (MERGING.md § Oracle proofs)
@@ -127,11 +127,13 @@ undeclared() {
   # no branch's select picks it: a select miss (tools/select-audit.sh lists the log)
   local miss; miss=$(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] && $3 == "-" { print $2 }' <(printf '%s\n' "${moved[@]}") "$log/declared.txt" | paste -sd' ')
   [ -n "$miss" ] && { echo "WAVE WARN select-miss $miss"; echo "${log##*/} ${base:0:9}..$(git rev-parse --short=9 HEAD) $miss" >>out/merge-wave/select-miss.log; }
+  # the wave measures movers: ceilings held (no regress FAIL), so they land and go back to their pin to explain
   while read -r b es; do
-    blamed+=("$b"); echo "WAVE FAIL $b bytes: moved $es, which it didn't declare (AB-Entries; $log/declared.txt)"
+    echo "WAVE MOVED $b:$es" | tee -a "$log/moved.txt"
+    echo "${log##*/} $b$es" >>out/merge-wave/moved.log
   done < <(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] { for (i = 3; i <= NF; i++) if ($i != "-") s[$i] = s[$i] " " $2 }
                 END { for (b in s) print b s[b] }' <(printf '%s\n' "${moved[@]}") "$log/declared.txt" | sort)
-  [ ${#blamed[@]} = 0 ]
+  return 0
 }
 
 # fail: retry without the blamed branches when they are some but not all of the merged, else stop the wave
@@ -229,6 +231,9 @@ else
     { stamp "BUILD FAILED (see $log/build.txt)"; tail -n 20 "$log/build.txt"; exit 1; }
   stamp "built"
 fi
+# det entries' physx child (no-op without det entries); a failure fails only those entries
+tools/det-build.sh "$PWD" "$bin" && [ -x "$bin-physx" ] && stamp "built det child"
+[ -e "$bin-physx.failed" ] && stamp "DET-BUILD FAILED: det entries will error ($(cat "$bin-physx.failed"))"
 : >"out/regress/.merge-pending.$$" && rm -f "out/regress/.merge-building.$$"
 
 truth apply "${merged[@]}" || { stamp "TRUTH INSTALL FAILED: $(tail -n 1 "$man.applied" 2>/dev/null)"; exit 1; }
@@ -285,7 +290,7 @@ if prev=$(tools/wave-hashes.sh prev "$base"); then
   grep -v '^bytes:' "$log/bytes.txt" | head -n 8 | sed 's/^/  /'
   n=$(grep -vc '^bytes:' "$log/bytes.txt")
   [ "$n" -gt 8 ] && echo "  … $((n - 8)) more"
-  [ ${#fails[@]} -eq 0 ] && ! undeclared && { retry_or_fail; continue; }
+  [ ${#fails[@]} -eq 0 ] && undeclared
 else
   stamp "bytes: no earlier wave hashes on master's first-parent line; $(ls "$log/hashes" | wc -l) entries stored"
 fi

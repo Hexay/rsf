@@ -6,6 +6,11 @@
 //! `replay spawndiff` aligns it with vanilla's (docs/net/replay/STREAMS.md § Spawn stream).
 //!
 //! `take` has no world, so events queue in a static and [`flush`] writes them each step.
+//!
+//! With [`log_callers`] (`replay det run`) a uid also carries `callers`: the rsf_server fns above
+//! `take`, innermost first, from a backtrace, like the tap's `site` chain. rsf-server builds without
+//! debug info, so inlined fns are missing and there's no file:line. Off elsewhere: a backtrace per
+//! take would slow every regress replay.
 
 use std::io::Write;
 use std::panic::Location;
@@ -18,6 +23,7 @@ use bevy_ecs::prelude::*;
 use crate::entity::{Networkable, Transform};
 
 static ON: AtomicBool = AtomicBool::new(false);
+static CALLERS: AtomicBool = AtomicBool::new(false);
 static FRAME: AtomicU64 = AtomicU64::new(0);
 static LOG: Mutex<Option<Log>> = Mutex::new(None);
 /// The running `entity::kill`'s caller: a kill's `site`.
@@ -29,7 +35,7 @@ struct Log {
 }
 
 enum Ev {
-    Uid(u64, &'static Location<'static>),
+    Uid(u64, &'static Location<'static>, Option<String>),
     Spawn(Entity, u64, u32),
     Kill(u64, u32, Option<&'static Location<'static>>),
     Parent(u64, u64),
@@ -66,8 +72,27 @@ pub fn set_frame(frame: u64) {
     FRAME.store(frame, Ordering::Relaxed);
 }
 
+pub fn log_callers(on: bool) {
+    CALLERS.store(on, Ordering::Relaxed);
+}
+
 pub fn took(id: u64, at: &'static Location<'static>) {
-    push(Ev::Uid(id, at));
+    let callers = (ON.load(Ordering::Relaxed) && CALLERS.load(Ordering::Relaxed)).then(callers);
+    push(Ev::Uid(id, at, callers));
+}
+
+const CALLER_DEPTH: usize = 5;
+
+fn callers() -> String {
+    let bt = std::backtrace::Backtrace::force_capture().to_string();
+    bt.lines()
+        .filter_map(|l| l.trim_start().split_once(": ").filter(|(n, _)| n.bytes().all(|b| b.is_ascii_digit())).map(|(_, f)| f))
+        .filter_map(|f| f.strip_prefix("rsf_server::"))
+        .map(|f| f.rsplit_once("::h").filter(|(_, h)| h.len() == 16 && h.bytes().all(|b| b.is_ascii_hexdigit())).map_or(f, |(f, _)| f))
+        .filter(|f| !f.contains("{{closure}}") && !f.starts_with("determinism::spawnlog") && !f.starts_with("probe::") && !f.starts_with("entity::NetIds::take"))
+        .take(CALLER_DEPTH)
+        .collect::<Vec<_>>()
+        .join(" < ")
 }
 
 pub fn spawned(e: Entity, n: &Networkable) {
@@ -104,7 +129,10 @@ pub fn flush(world: &World) {
     let Some(l) = guard.as_mut() else { return };
     for (frame, ev) in std::mem::take(&mut l.queue) {
         let rec = match ev {
-            Ev::Uid(id, at) => serde_json::json!({ "ev": "uid", "frame": frame, "id": id, "site": format!("{}:{}", at.file(), at.line()) }),
+            Ev::Uid(id, at, None) => serde_json::json!({ "ev": "uid", "frame": frame, "id": id, "site": format!("{}:{}", at.file(), at.line()) }),
+            Ev::Uid(id, at, Some(callers)) => {
+                serde_json::json!({ "ev": "uid", "frame": frame, "id": id, "site": format!("{}:{}", at.file(), at.line()), "callers": callers })
+            }
             Ev::Spawn(e, id, prefab) => {
                 let pos = world.get::<Transform>(e).map(|t| [t.position.x, t.position.y, t.position.z]);
                 let parent = world

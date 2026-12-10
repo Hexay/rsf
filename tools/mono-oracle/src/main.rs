@@ -8,7 +8,9 @@ mod api;
 mod cases;
 mod codec;
 mod collections;
+mod convs;
 mod statics;
+mod sysrandom;
 mod engine;
 mod icalls;
 mod inputs;
@@ -22,6 +24,7 @@ mod stepdiff;
 mod steplog;
 mod steppick;
 mod stepvanilla;
+mod transform;
 mod unity_cases;
 mod value;
 mod vcmd;
@@ -70,6 +73,12 @@ fn run() -> Result<bool, String> {
     if cmd == "vector" {
         let f = args.first().ok_or("vector FN [N]")?;
         return vcmd::show(&mono, &vectors_root(), f, n as usize);
+    }
+    if cmd == "convs" {
+        return convs::run(&mono, n.min(100_000), args.iter().any(|a| a == "-v"));
+    }
+    if cmd == "sysrandom" {
+        return sysrandom::run(&mono, n);
     }
     if cmd == "steprun" {
         let f = args.first().ok_or("steprun FN [N] (after rsre steptrace; RSF_MONO_MANAGED = its overlay)")?;

@@ -1,0 +1,47 @@
+note = "SpawnGroup/enableSaving-off spawns (radtown loot, junkpiles, wild animals, roadsigns) not saved: state extras 1111->120; re-capture (ClockTap frames/needs) of spawns-unsaved-s4"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-spawns-unsaved-s4/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "7981ead15ecb71d2c66403633d05c8308e839184e1d229ffa8ffa5b8b5349981"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "979df349c987593161a8e5cc93c1da229a5e9b41429a2219ab0f838f834955a6"
+"tap.jsonl" = "96395b8c6d94574dc0a41fb4971e9e717b7b76e0dc21cf35e2b39b35a1146360"
+"vanilla.log" = "df873641f167d7920506317589ab3bc386c2d5c4f6952494aa5b6f22ea5d29bf"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "102ff78755017ae263aa135d51d3131c99c9a403ea05e06f0f6a129787fb582c"
+"window.end.sav" = "c2d003d517c40d7b1ded2c4a1849863511ca23df397ef950fe3afb6e42f54f5a"
+"window.navmesh" = "81ff429794cc5d62f524a01bde606ebc5efdb423f5c1443164da802d7731e7d4"
+"window.sav" = "4304902b4425b8c22207df3b8bd8581df21bf718970ccb273035e2cf493881c6"
+
+[expect]
+max_differ = 5
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 2606
+max_state_diffs = 32
+absent = [
+    "ConsoleCommand extra destroy stag @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_setjustattacked @ -: bite # → #: target not spawned",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn creosote_bush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+]

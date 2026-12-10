@@ -1,0 +1,130 @@
+note = "scrap heli spawned onto a player, first seen 1.5 s later: held at its first recorded pose with kill triggers armed; dismount points compared; re-capture (ClockTap frames/needs) of vehicles4-helispawn-s27; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-vehicles4-helispawn-s27/s1"
+area = "vehicles"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "5ae2b15fb2dd1f6224c9d569d2e153a40f9866a3774d26210ab1a03548317714"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "623cd3916aaef25bc2df52239e62bcb4ffff9905f1e8ddd52c2df4bab434a341"
+"tap.jsonl" = "bd8dc2530b6c89d3af91983fcf45569081328619701ed1157f0b717f3f77e953"
+"vanilla.log" = "b840d0dc8570b5cfbf1ade2025c6b684bc2e1deb878d7e6a077a8910985ce7a6"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "d2e298e6cf342e58636bbd1c9a9e083ed32d79c181fbc689a12a01f8fe96d5e5"
+"window.end.sav" = "748c1a5e50a0907c87b7c8f4106e063d62c250bace7c98444d05b3977a3bd7da"
+"window.navmesh" = "3edc8b00928b3d4357f1275893650ee13ce9f12f8d283a84b96085430ee8522e"
+"window.sav" = "3ee83662ff2d450ae67c494112c9835adb6e2bd3b37bd03ad27068ed3a86fa48"
+
+[expect]
+max_differ = 80
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 235
+max_state_diffs = 67
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing destroy cake.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy hatchet.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc destroymessagefromhost missing destroy @ chippyarcademachine: player hurt: #.# type # health #.# [player #]",
+    "rpc doplace missing destroy hatchet.entity @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC #: IsActiveItem failed",
+    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack missing destroy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing destroy hatchet.entity @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc playerattack missing destroy hatchet.entity @ player: player hurt: # type # health # [player #]",
+    "rpc requestserveremoji missing destroy @ -: -",
+    "rpc rpc_openloot missing destroy @ drone.storage: -",
+    "rpc rpc_pickupstart missing destroy @ ptboat_turret_front: -",
+    "rpc rpc_pickupstart missing destroy hatchet.entity @ dpv.deployed: -",
+    "rpc rpc_wantsdismount missing destroy @ pooltable.mountable: RPC #: IsActiveItem failed",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing destroy cake.entity @ vineswingmountable: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc serverfractionalreloadinsert missing destroy @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+]
+causes = [
+    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rhib/rhib.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy fishing_rod.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy fishing_rod.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy fishing_rod.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy fishing_rod.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_resetline @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc broadcastsignalfromclient extra rpc client_recievelocalrelationships @ vineswingmountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing rpc client_recievelocalrelationships @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc destroymessagefromhost missing rpc client_recievelocalrelationships @ chippyarcademachine: player hurt: #.# type # health #.# [player #]",
+    'rpc doplace extra destroy waterball @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace missing destroy fishing_rod.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    'rpc doplace missing rpc client_resetline @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    'rpc doplace missing rpc signalfromserverex @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "rpc itemcmd extra rpc client_recievelocalrelationships @ -: -",
+    "rpc moveitem extra rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    'rpc moveitem extra rpc client_recievelocalrelationships @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc moveitem missing rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc moveitem missing rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: RPC # rejected: MaxDistance(#)",
+    "rpc notifydebugcameraended extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc onprojectileattack extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc playerattack extra rpc client_recievelocalrelationships @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack extra rpc client_recievelocalrelationships @ player: AntiHack MeleeHack: Line of sight player",
+    "rpc playerattack missing rpc client_recievelocalrelationships @ player: AntiHack MeleeHack: Line of sight player",
+    "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
+    "rpc rpc_lead extra rpc client_recievelocalrelationships @ cow: -",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ submarinefuelstorage: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openstorage missing update @ scraptransporthelicopter: flareStoragePrefab loot RPC: vehicle refused",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ ptboat_turret_front: -",
+    "rpc rpc_wantsdismount extra rpc client_recievelocalrelationships @ pooltable.mountable: RPC #: IsActiveItem failed",
+    "rpc rpc_wantsdismount missing rpc client_recievelocalrelationships @ pooltable.mountable: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+    "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ scraptransporthelicopter: player hurt: # type # health #.# [player #]",
+    "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc sendfilling missing rpc client_recievelocalrelationships @ waterjug.entity: RPC #: IsActiveItem failed",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc server_overfishingcheck extra rpc client_recievelocalrelationships @ fishing_rod.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc serverfractionalreloadinsert extra rpc client_recievelocalrelationships @ pistol_revolver.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
+    "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc serverhangup missing rpc client_recievelocalrelationships @ telephone.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc startreload extra rpc client_recievelocalrelationships @ pistol_revolver.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc startreload missing rpc client_recievelocalrelationships @ pistol_revolver.entity: -",
+    "rpc svswitch extra rpc client_recievelocalrelationships @ timer: -",
+    "rpc throwcontents extra rpc updateditemcontainer @ waterjug.entity: -",
+]

@@ -29,31 +29,45 @@ pub fn is_lit_torch(world: &World, e: Entity) -> bool {
             .is_some_and(|h| h.flags & entity_flags::ON != 0)
 }
 
-/// port: TorchWeapon.SetIsOn — On and OnFire together, fuel every second while lit; other
-/// `ToggleableLightWeapon`s only On (ToggleableLightWeapon.SetIsOn). `SendNetworkUpdate`.
-#[crate::probe::hit]
+/// The virtual `SetIsOn`: [`torch_set_is_on`] for a `TorchWeapon`, else [`light_set_is_on`].
 pub fn set_is_on(world: &mut World, e: Entity, on: bool) {
-    let torch = is(world, e, "TorchWeapon");
-    let bits = if torch {
-        entity_flags::ON | entity_flags::ON_FIRE
+    if is(world, e, "TorchWeapon") {
+        torch_set_is_on(world, e, on);
     } else {
-        entity_flags::ON
-    };
-    let Some(mut h) = world.get_mut::<Held>(e) else {
+        light_set_is_on(world, e, on);
+    }
+}
+
+/// port: TorchWeapon.SetIsOn — On and OnFire together, fuel every second while lit. `SendNetworkUpdate`.
+#[crate::probe::hit]
+fn torch_set_is_on(world: &mut World, e: Entity, on: bool) {
+    if !set_flags(world, e, entity_flags::ON | entity_flags::ON_FIRE, on) {
         return;
+    }
+    if on {
+        schedule(world, e, Invoke::UseFuel, 1.0);
+    } else {
+        cancel(world, e, Invoke::UseFuel);
+    }
+}
+
+/// port: ToggleableLightWeapon.SetIsOn — On only. `SendNetworkUpdate`.
+#[crate::probe::hit]
+fn light_set_is_on(world: &mut World, e: Entity, on: bool) {
+    set_flags(world, e, entity_flags::ON, on);
+}
+
+/// False when `e` has no [`Held`].
+fn set_flags(world: &mut World, e: Entity, bits: i32, on: bool) -> bool {
+    let Some(mut h) = world.get_mut::<Held>(e) else {
+        return false;
     };
     let flags = if on { h.flags | bits } else { h.flags & !bits };
     if flags != h.flags {
         h.flags = flags;
         world.entity_mut(e).insert(NetworkDirty);
     }
-    if torch {
-        if on {
-            schedule(world, e, Invoke::UseFuel, 1.0);
-        } else {
-            cancel(world, e, Invoke::UseFuel);
-        }
-    }
+    true
 }
 
 /// port: TorchWeapon.UseFuel — the owner item loses 1/12 condition, then NpcFireManager.Move.
