@@ -22,6 +22,7 @@ mod kinds;
 mod reference;
 mod rides;
 mod saved;
+mod sub_collision;
 pub mod thrown;
 
 use std::collections::HashMap;
@@ -63,6 +64,8 @@ pub struct Scene {
     /// Each held boat's `Buoyancy` state; here rather than a component, which would move the
     /// boat's archetype and reorder queries (docs on Bevy order).
     buoyancy: bevy_ecs::entity::EntityHashMap<buoyancy_defs::Buoyancy>,
+    /// Each submarine's hits since its last collision damage; here for the same reason.
+    sub_hits: bevy_ecs::entity::EntityHashMap<sub_collision::Hits>,
 }
 
 /// Whether `+rsf.physx` is on (and the feature built).
@@ -101,6 +104,7 @@ fn init(world: &mut World) -> Result<(), String> {
         cells,
         bodies: Vec::new(),
         buoyancy: Default::default(),
+        sub_hits: Default::default(),
     });
     Ok(())
 }
@@ -153,7 +157,7 @@ pub fn simulate(world: &mut World, now: f32) {
     cars::follow_transforms(world);
     rides::follow_transforms(world);
     cars::vehicle_updates(world, super::FIXED_DT);
-    buoyancy_defs::vehicle_drag(world);
+    buoyancy_defs::vehicle_drag(world, now);
     buoyancy_cycle::cycle(world, now);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);
@@ -164,7 +168,9 @@ pub fn simulate(world: &mut World, now: f32) {
     cars::write_back(world);
     rides::write_back(world);
     on_touches(world);
-    thrown::on_reports(world);
+    let reports = world.get_non_send_mut::<Scene>().map(|mut s| s.world.reports()).unwrap_or_default();
+    thrown::on_reports(world, &reports);
+    sub_collision::on_reports(world, &reports);
 }
 
 /// port: EntityCollisionMessage.OnCollisionEnter — each pair of bodies that began touching calls
