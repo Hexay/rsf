@@ -225,7 +225,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
   too: a save restores a field only if its `Load` does and the node carried one (BallistaGun.aimDir:
   saved, yet missing from the r1 vectors' pre). Held classes (`treeAdditionPrefab`, a GameObjectRef) record the fields the fn reads,
   a base's included (rsre packet `Bases`). rsf-server's `data/vector-probes/server/<system>.toml` are generated:
-  `replay probes-gen --vectors <system>` (an auto-property's `<X>k__BackingField`, read through
+  `replay probes-gen --vectors <system>`, its args in the header's `# args:` line; regenerate them
+  all with `tools/probes-regen.sh` (an auto-property's `<X>k__BackingField`, read through
   `get_X`, counts as a field: rsre `MethodFacts.IsAutoBacking`).
 - Args: an `RPCMessage` param records `{"player": <net id>, "read": "<base64 of the unread stream>"}`
   (read at entry, position untouched) and its player joins the graph roots. A `SaveInfo` param

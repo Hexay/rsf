@@ -54,6 +54,13 @@ fn held_class_fields_read_through_a_base_are_state() {
 }
 
 #[test]
+fn regen_args_reproduce_the_call() {
+    let fns = vec!["A.B".to_string(), "C.D".to_string()];
+    assert_eq!(regen_args(&fns, 200, None, None), "--fns A.B,C.D");
+    assert_eq!(regen_args(&fns, 50, Some(3), Some("{ prefab = \"p\" }")), "--fns A.B,C.D --cap 50 --max 3 --when '{ prefab = \"p\" }'");
+}
+
+#[test]
 fn component_this_fields_are_node_state() {
     let mut m = method("HelicopterTurret.TurretThink", false);
     m.writes = vec!["HelicopterTurret::lastFireTime".into(), "PatrolHelicopter::spotlightTarget".into(), "Other::x".into()];
