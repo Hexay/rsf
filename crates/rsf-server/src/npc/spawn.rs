@@ -97,17 +97,18 @@ pub fn restored(world: &mut World, e: Entity) {
     if let Some(t) = timers {
         world.entity_mut(e).insert(t);
     }
-    if !dead {
-        start_life_story(world, e);
-    }
     // TODO the capsule: `entity::saved::spawn` adds colliders before the `Npc` mark, so a restored
     // NPC has none (vanilla's ServerInit enables it).
 }
 
 /// port: BasePlayer.LifeStoryStart, from BasePlayer.Load (fromDisk) for a living player loaded
 /// without `currentLife`: born now (Epoch), this save's wipe id; the NPC's disk record carries it.
+/// Save-file loads only (`entity::saved::load`); records loaded into a running world aren't fromDisk.
 #[crate::probe::hit]
-fn start_life_story(world: &mut World, e: Entity) {
+pub fn start_life_story(world: &mut World, e: Entity) {
+    if world.get::<Combat>(e).is_none_or(|c| c.dead) {
+        return;
+    }
     let born = crate::persist::epoch_at(world, crate::determinism::start::load_time(world));
     let wipe_id = world.get_resource::<crate::persist::Persist>().and_then(|p| p.extra.wipe_id.clone());
     let Some(mut d) = world.get_mut::<crate::persist::disk::DiskOnly>(e) else { return };
