@@ -119,23 +119,6 @@ inventory::submit! {
     crate::watch::Field { path: "currentSpeed", read: read_current_speed, set: Some(set_current_speed) }
 }
 
-fn read_position(w: &World, e: Entity) -> Option<V> {
-    let p = w.get::<Transform>(e).filter(|_| is_swimming(w, e))?.position;
-    Some(V::Floats(vec![p.x, p.y, p.z]))
-}
-
-fn set_position(w: &mut World, e: Entity, v: &crate::vector::Json) -> Result<(), String> {
-    let p = <rsf_physics::Vec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    w.get_mut::<Transform>(e).ok_or("no Transform")?.position = p.into();
-    colliders::move_colliders(w, e);
-    Ok(())
-}
-
 inventory::submit! {
     crate::watch::Field { path: "destination", read: read_destination, set: Some(set_destination) }
-}
-
-// a pose key with a setter: the bench sets a mid-ServerInit pre's unclamped point after its restore
-inventory::submit! {
-    crate::watch::Field { path: "transform.position", read: read_position, set: Some(set_position) }
 }
