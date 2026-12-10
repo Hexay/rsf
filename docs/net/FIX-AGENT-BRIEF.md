@@ -55,6 +55,8 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   lock it waits for the one filtered slot, `-j 1`). Quick check: `tools/prepush.sh --quick`.
 
 ## Before pushing (proof: § 2)
+- All of this in one backgrounded chain: `tools/ship.sh` (merge, A/B set, B build, A/B, trailer, prepush, push).
+  Forward its last line (`SHIP …` / `SHIP-STOP <why>`) to main as your one message; a STOP needs your judgement.
 - `tools/ab-needed.sh --tripwire 10 $(git merge-base origin/master HEAD) HEAD`:
   - `skip: <reason>` → no A/B; trailer `AB-Skip: <reason>`.
   - entry names (on `ALL`: its coverage picks + the 10 tripwire) → byte A/B on exactly those.
