@@ -11,7 +11,7 @@ task stepdiff -- <Type.Method> --input out/<run>/calldiff.first.json
 task stepdiff -- <Type.Method> --input data/vectors/…/<Type.Method>.jsonl[#<src>]
   [--depth N]      # also trace vanilla's callees N calls deep (default 0)
   [--trace TAGS]   # ours' fns to trace: comma-separated tags, `Type.*`, `*` (default the fn)
-  [--fresh]        # rebuild the vanilla overlay
+  [--fresh]        # rebuild the vanilla overlay, and build ours (not a master's traced archive)
 ```
 
 Exit 0: every paired value equal. Code: `tools/stepdiff.sh`, `tools/rsre/StepTrace/`,
@@ -31,7 +31,11 @@ counts tie, pass the full key: `task stepdiff -- 'RidableHorse.UpdateClients(Sys
 
 Not yet rebuilt on the vanilla side: `ref` struct args (`PlayerServerStates&`) and `NativeList<T>`
 (`GatherPlayersToUpdate` fails with `no overload … over the recorded args`, mono-oracle vport.rs).
-Not runnable on the vanilla side: `GameManager.CreateEntity` (no spawn path in the oracle).
+Spawns are stubbed (rsre `StepTrace/SpawnStubs.cs` → mono-oracle `vport_spawn.rs`): `CreateEntity`
+returns the post node vanilla made (same net id) or a fresh one of the prefab's type; its pos/rot
+args aren't applied. `Spawn`/`SendNetworkUpdate*` are no-ops on those stand-ins. GameManifest's
+guid→path is primed from `out/truth/<build>/prefabs.json`. The oracle ignores node `save`s, so a
+transform's position and scale exist only when the probe records `transform.*` keys.
 
 `UnityEngine.Random` runs on rsf-unity's port from the vector's recorded `rng` state; each draw is a
 vanilla step (`Random.value`, `Random.Range`, …), so it pairs by value with the ours `let` holding
@@ -58,6 +62,10 @@ same fn (a spawn's `ServerInit`) isn't logged.
 3. Ours: the port's crate's vectors test on that one vector, built with `RSF_TRACE_LOCALS=<fn>`.
    `#[hit]`, `#[port]` and `#[cover]` expand the named fns through `#[trace_locals]`; the env
    change rebuilds that crate once. Its steps go to `<dir>/ours.jsonl` (`RSF_STEP_OUT`).
+   No build for an rsf-server fn with the default `--trace` and no `--fresh`: when a recent master's
+   `out/bin/<master>/vectors-traced` (built `RSF_TRACE_LOCALS='*'` by each wave, tools/bin-archive-traced.sh)
+   has the fn's file as HEAD has it (tools/traced-at.sh), that binary runs and tools/step-filter.py keeps
+   the fn's own steps. A change elsewhere that the fn calls isn't in that binary: `--fresh` builds.
 4. `mono-oracle stepdiff`: the vector through Mono on the overlay (`RSF_MONO_MANAGED`), aligned
    against ours, reported.
 
@@ -99,8 +107,12 @@ ours' last traced step: the line ours died on, or the one after it.
 
 ## Proof
 
-A `no difference` proves a fix only when the fixed value is paired: if it is among the unpaired
-vanilla stores, it was never compared. A `SKIPPED` proves nothing.
+stepdiff is a diagnostic: use it when a fn-level divergence has a runnable vector, and never block a
+push on it. A push's proof is the targeted A/B plus the det gate; the wave does the rest
+(FIX-AGENT-BRIEF.md § Loop).
+
+When a stepdiff is quoted, a `no difference` counts only when both sides ran and the fixed value is
+paired: if it is among the unpaired vanilla stores, it was never compared. A `SKIPPED` proves nothing.
 
 - **FlameTurret.MovementUpdate, f32::clamp**: § Worked example.
 - **BasePlayer.UpdateEstimatedVelocity** (passive-gather `r2#371247`, a moving player): no

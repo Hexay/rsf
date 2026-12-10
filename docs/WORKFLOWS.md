@@ -58,8 +58,9 @@ later and can't name the ulp. Settle it offline against vanilla's own code.
 Examples: `pruner-order-check` (research/physics/query-order.md § Done), `rsf-physics force-check` and
 `closest-check` (research/vehicles/car-sim.md § Pushes).
 
-A ported C# fn that differs: calldiff → `task stepdiff` (the line calldiff prints) → fix the named
-line → `tools/mono-oracle` proof → `Oracle-Proof:` trailer (docs/oracle/STEPDIFF.md).
+A ported C# fn that differs: calldiff → `task stepdiff` (the line calldiff prints, when a vector runs) →
+fix the named line → targeted A/B + det gate, or optionally a `tools/mono-oracle` proof as an
+`Oracle-Proof:` trailer (docs/oracle/STEPDIFF.md). stepdiff never blocks a push.
 
 ## 4. A divergence
 
