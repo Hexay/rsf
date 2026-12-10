@@ -42,6 +42,23 @@ pub fn enqueue_near_players_check(world: &mut World, pile: Entity) {
     put_slot(world, list);
 }
 
+/// Vanilla's boot under det: `Time.time` is frozen through loading, so each pile's ServerInit
+/// enqueue and one due `UpdateNearbyPlayers` (its boot-pinned draw) run before the start frame,
+/// leaving `nextPlayerCheck` = start + 0.5–1 s; ours does that pass on the start list, in its order.
+pub fn boot(world: &mut World) {
+    if !crate::determinism::det(world) {
+        return;
+    }
+    let piles: Vec<Entity> = world
+        .get_resource::<crate::entity::invoke_handler::InvokeHandler>()
+        .map(|h| h.listed_senders(ENQUEUE).collect())
+        .unwrap_or_default();
+    for pile in piles {
+        enqueue_near_players_check(world, pile);
+    }
+    run_list(world);
+}
+
 /// The slot's live pile: `None` once killed (vanilla's `IsValid()` false; RunList's null check
 /// passes a destroyed pile, so the slot stays and RunJob skips it).
 fn resolve(world: &World, id: NetId) -> Option<Entity> {
@@ -67,7 +84,7 @@ fn run_job(world: &mut World, slot: &mut Slot) {
     let Some(pos) = world.get::<Transform>(pile).map(|t| t.position) else { return };
     let now = crate::determinism::start::time(world);
     let due = slot.state.next_player_check - now <= 0.0;
-    let wait = if due { crate::rand::unpinned_range(world, SITE, 0.5, 1.0) } else { 0.0 };
+    let wait = if due { crate::rand::range(world, SITE, 0.5, 1.0) } else { 0.0 };
     let near = due && close_connections::has_close_connections(world, pos, slot.state.update_cull_range);
     for effect in junk_port::work_queue_run_job(&mut slot.state, true, true, now, |_, _| wait, |_| near) {
         apply(world, pile, slot, effect);

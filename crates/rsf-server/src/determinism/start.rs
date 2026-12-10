@@ -177,6 +177,7 @@ fn boot_world(world: &mut World, fresh: bool) {
     }
     crate::spawn_group::junk::install(world);
     install_start_invokes(world);
+    crate::spawn_group::junk_water::boot(world);
     crate::spawn_group::tick::install(world);
     if fresh {
         crate::spawn_group::tick::initial_spawn(world);
