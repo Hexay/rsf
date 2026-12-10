@@ -15,6 +15,7 @@ mod judge;
 pub mod known;
 mod run;
 mod sends;
+mod subject;
 
 use std::process::ExitCode;
 

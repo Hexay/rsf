@@ -27,6 +27,7 @@ mod tests;
 pub(crate) mod tree;
 pub mod watch;
 
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -115,6 +116,18 @@ pub fn strict(vanilla: &Path, ours: &Path, start: &Path, names: &Names) -> Resul
     let schema = Schema::load(Path::new(DEFAULT_SCHEMA))?;
     let ids = IdMap::identity(Some(Loaded::of(&records(&schema, start)?)));
     let (van, ours) = (records(&schema, vanilla)?, records(&schema, ours)?);
+    let name = |p: u32| crate::events::short(&names.get(p)).to_owned();
+    Ok(diff::report(&van, &ours, &ids, &allow::Allow::default(), &name))
+}
+
+/// [`strict`] on a subject: vanilla's entities in `keep`, ours' that `ours_of` (vanilla id → ours')
+/// pairs with them, compared under that map.
+pub fn strict_scoped(vanilla: &Path, ours: &Path, start: &Path, names: &Names, keep: &HashSet<u64>, ours_of: &HashMap<u64, u64>) -> Result<Report, String> {
+    let schema = Schema::load(Path::new(DEFAULT_SCHEMA))?;
+    let ids = IdMap::with_net(ours_of.clone(), Some(Loaded::of(&records(&schema, start)?)));
+    let ours_keep: HashSet<u64> = keep.iter().filter_map(|v| ours_of.get(v)).copied().collect();
+    let van: Vec<Record> = records(&schema, vanilla)?.into_iter().filter(|r| keep.contains(&r.uid)).collect();
+    let ours: Vec<Record> = records(&schema, ours)?.into_iter().filter(|r| ours_keep.contains(&r.uid)).collect();
     let name = |p: u32| crate::events::short(&names.get(p)).to_owned();
     Ok(diff::report(&van, &ours, &ids, &allow::Allow::default(), &name))
 }

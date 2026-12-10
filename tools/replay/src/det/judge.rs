@@ -33,7 +33,7 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
     }
     let first = found.first();
     // a boot divergence (frame -1) leaves no exact frame
-    let prefix = first.map_or(i64::from(spec.frames) + 1, |f| f.frame.max(0));
+    let prefix = first.map_or(prefix_none(spec), |f| f.frame.max(0));
     let exact = first.is_none() && state.totals.differences == 0 && boot_sim == 0;
     let mut head = format!("det: {}, prefix {prefix} of {} frames\n", if exact { "EXACT" } else { "parts" }, spec.frames + 1);
     if let Some(id) = boot_div {
@@ -41,6 +41,12 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
     }
     for f in &found {
         head += &format!("  first {} at frame {}: {}\n", f.stream, f.frame, f.what);
+    }
+    let end = (store.join("det-end.sav"), out.join(OURS_END), store.join(WORLD));
+    // ungated: a scoping failure must not fail the run's verdict
+    let subject = super::subject::judge(store, out, OFFSET, prefix_none(spec), &pool, (&end.0, &end.1, &end.2)).unwrap_or_else(|e| json!({ "error": e }));
+    if let Some(p) = subject["prefix"].as_i64() {
+        head += &format!("  subject ({} ids, not gated): prefix {p}, {} state differences\n", subject["ids"], subject["state_diffs"]);
     }
     let report = json!({
         "totals": { "actions": 0, "differ": 0, "unmapped": 0, "kicked": 0 },
@@ -57,6 +63,7 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
             "first": first.map(|f| json!({ "stream": f.stream, "frame": f.frame, "what": f.what, "context": f.context })),
             "streams": found.iter().map(|f| json!({ "stream": f.stream, "frame": f.frame, "what": f.what })).collect::<Vec<_>>(),
             "state_groups": state.groups.iter().take(20).map(|g| json!([g.prefab, g.path, g.count])).collect::<Vec<_>>(),
+            "subject": subject,
         },
     });
     let put = |f: &str, s: String| std::fs::write(out.join(f), s).map_err(|e| format!("{}: {e}", out.join(f).display()));
@@ -64,6 +71,11 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
     put("report.txt", head.clone() + &text)?;
     print!("{head}");
     Ok(())
+}
+
+/// The prefix of a run with no divergence: every frame.
+fn prefix_none(spec: &Spec) -> i64 {
+    i64::from(spec.frames) + 1
 }
 
 /// Vanilla's census (keyed by det-invokes.txt beside it) against ours' randlog.
