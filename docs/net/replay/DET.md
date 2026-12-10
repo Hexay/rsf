@@ -85,6 +85,9 @@ A divergence no row matches is NEW.
 
 ## Gotchas
 
+- `<bin>-physx` must be built at `<bin>`'s commit (`physx_exe`): commit or merge first, then build both
+  in one job, and check both `--build-info` before judging; else every det entry ERRORs.
+- `callers` depends on inlining (a debug=false backtrace), so byte hashes drop it (tools/wave-hashes.sh).
 - The end save must be `RSF_DET_ENDSAVE=boundary`; `pin-det` refuses others. The default end save
   runs inside frame N's update, before its late work.
 - tap-run recreates `OUT`, so recorders write extra files after the run.
