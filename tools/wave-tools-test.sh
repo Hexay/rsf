@@ -654,10 +654,13 @@ check "fixgate --cargo: rsf-farm alone skips clippy-features" 1 grep -q 'feature
 check "fixgate --cargo: rsf-farm alone still runs clippy" 0 grep -q '^clippy .*-p rsf-farm --all-targets' "$p.fg"
 fg '-p rsf-farm -p rsf-server '
 check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clippy .*-p rsf-server --features physx,steam' "$p.fg"
+check "fixgate --cargo: (wave) clippy-features right after the build, before the tests" 0 \
+  bash -c "sed -n 1p '$p.fg' | grep -q '^build ' && sed -n 2p '$p.fg' | grep -q 'features physx,steam'"
 fg '-p rsf-farm -p rsf-server ' 1
-check "fixgate --cargo: clippy level 1 (prepush) skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
+check "fixgate --cargo: clippy level 1 (prepush) lints the features too, before its build" 0 \
+  bash -c "grep -n '' '$p.fg' | grep -qE '^3:clippy .*-p rsf-server --features physx,steam' && sed -n 4p '$p.fg' | grep -q '^build '"
 check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0 grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
-check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy .*-D warnings' && test \$(grep -c -- '-D warnings' '$p.fg') = 1"
+check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, plain once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy .*-D warnings' && test \$(grep -v features '$p.fg' | grep -c -- '-D warnings') = 1"
 check "fixgate --cargo: clippy level 1 (prepush) runs floatcast next, through rcargo, on the set" 0 bash -c "sed -n 2p '$p.fg' | grep -q '^clippy .*-p rsf-farm -p rsf-server .*cast_possible_truncation'"
 check "fixgate --cargo: ... into the gate's log, not the shared out/floatcast" 0 test -e "$p/out/fg/floatcast/clippy.txt"
 # floatcast.py reads cargo's rendered warnings (a buildbox clippy can't take --message-format=json)
@@ -831,5 +834,6 @@ for t in out-guard remote-build lock-order gate-class trailers slot-lane det-bui
 . "$wt/tools/ship-test.sh"
 . "$wt/tools/slot-lane-test.sh"
 . "$wt/tools/det-build-test.sh"
+. "$wt/tools/merge-wave-test.sh"
 check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
 exit $bad
