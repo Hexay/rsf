@@ -36,6 +36,9 @@ pub struct LoadReport {
     /// No such prefab in entities.json (vanilla: `CreateEntity` fails, the record is dropped).
     pub unknown_prefab: usize,
     pub duplicate_uid: usize,
+    /// Records loaded as roots whose saved parent is missing (`persist::load::unparented_orphans`):
+    /// vanilla's stale `parentEntity` keeps their saved group through the load's UpdateNetworkGroup.
+    pub orphans: HashSet<u64>,
 }
 
 impl LoadReport {
@@ -112,6 +115,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
     let base = if records.is_empty() { 1024 } else { last };
     world.insert_resource(super::map_entities::MapEntityBase(base));
     let orphans = if live_save { Default::default() } else { crate::persist::load::unparented_orphans(records.iter().map(|(e, _)| *e)) };
+    report.orphans = orphans.keys().copied().collect();
     let records: Vec<_> = records.into_iter().map(|(e, info)| (e.base_networkable.as_deref().and_then(|b| orphans.get(&b.uid.0)).unwrap_or(e), info)).collect();
     let kept = kept_uids(&records);
     let npcs: HashSet<u64> = records.iter().filter(|(_, info)| crate::npc::restorable(info)).map(|(e, _)| e.base_networkable.as_deref().map_or(0, |b| b.uid.0)).collect();

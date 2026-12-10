@@ -45,7 +45,8 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
     Ok((reference, path))
 }
 
-/// What vanilla's `Load(fromDisk)` resets: `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
+/// What vanilla's `Load(fromDisk)` resets: a record whose parent is not in the save saves with
+/// none (`persist::load::unparented_orphans`), `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
 /// countdown re-roll; `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
@@ -57,7 +58,9 @@ fn loaded(world: &bevy_ecs::world::World, vanilla: &Path, alive: &HashMap<u64, f
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
     let mut out = world.get_resource::<rsf_server::persist::Persist>().map_or_else(Vec::new, rsf_server::persist::write::header);
     let killed = post_load_kills(&sav.entities, prefabs);
-    for mut e in sav.entities {
+    let mut orphans = rsf_server::persist::load::unparented_orphans(sav.entities.iter());
+    for e in sav.entities {
+        let mut e = orphans.remove(&uid(&e)).unwrap_or(e);
         if killed.contains(&uid(&e)) {
             continue;
         }

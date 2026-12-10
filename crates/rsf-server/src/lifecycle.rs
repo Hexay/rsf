@@ -99,8 +99,9 @@ pub fn init_restored(world: &mut World) {
     crate::persist::load::post_load(world);
     // SaveRestore.Load's per-record UpdateNetworkGroup (before each PostServerLoad); a live snapshot keeps its saved groups.
     if !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
-        for (_, e) in es {
-            if world.get_entity(e).is_ok() {
+        let orphans = world.get_resource::<crate::entity::saved::LoadReport>().map(|r| r.orphans.clone()).unwrap_or_default();
+        for (id, e) in es {
+            if world.get_entity(e).is_ok() && !orphans.contains(&id) {
                 crate::entity::regroup::update_world_entity_group(world, e);
             }
         }
