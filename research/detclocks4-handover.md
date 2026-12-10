@@ -8,8 +8,10 @@ rotation rows (below, Open).
 
 - `currentLife` (timeBorn, wipeId) absent: BasePlayer.Load (fromDisk) runs `LifeStoryStart()` for a
   living player loaded without `currentLife`. Ours: `npc::spawn::start_life_story` writes it into
-  the NPC's DiskOnly record at restore, born `epoch_at(determinism::start::load_time)` (0 on a det
-  run: DetClock holds `Time.time` there), the save's wipe id.
+  the NPC's DiskOnly record, born `epoch_at(determinism::start::load_time)` (0 on a det run:
+  DetClock holds `Time.time` there), the save's wipe id. Called from `entity::saved::load` only:
+  vector records (`persist::load::spawn_records`) aren't fromDisk (≈106 server_vectors failed
+  when it ran in `npc::spawn::restored`).
 - `loadingTimeout` / `mortarCooldown` one frame (1/32) short: not the load. DetMode's boundary end
   save runs before frame N+1's update; vanilla's `cachedTime` is N+1's. Ours' runner
   (tools/replay/src/det/run.rs `drive`) saved after N+1 steps with `SimTime.frame` still N's:
@@ -23,7 +25,12 @@ rotation rows (below, Open).
 
 ## Proof
 
-One base (A = master 14d1254aa, B = this); ab-bytes, 12 entries: the 10 windows (list in
+Ship A/B (`ab-bytes --base`, merged master a4af340e1; ab-needed said ALL via det/run.rs, so per
+main: all 35 det entries + 10 hash tripwire): 35 changed, all det, all PASS "better", state≠
+−47..−55 each, prefixes unchanged; the 10 tripwire byte-identical. Every det save moves (the end
+save's frame). Run: out/ab-runs/20261210-165153-2017056.
+
+Earlier, one base (A = master 14d1254aa, B = this); ab-bytes, 12 entries: the 10 windows (list in
 research/detclocks-handover.md) byte-identical.
 - det-ai-short 2138 → 2086 state≠, prefix 0/481; det-gather-nodes 2188 → 2133, prefix 0/1001.
 - Every paired A→B row moved onto vanilla: 48 NPC rows per entry, hot-air balloon
