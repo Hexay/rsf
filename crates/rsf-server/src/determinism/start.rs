@@ -59,6 +59,8 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     // ServerInit when CanDecay (every placed blocker prefab); cadence only: the grace timer runs
     // on vanilla's recorded ticks (clocks::queues::decay_tick)
     ("MonumentBlocker", "MonumentBlocker.DecayTick", 60.0, 60.0, 0.0),
+    // ClanManager.Initialize, only with clans on (a fresh world's: clans::invoke_handle_events)
+    ("ClanManager", crate::clans::HANDLE_EVENTS, 1.0, 0.25, 0.1),
 ];
 
 /// Ours' frame that is vanilla's start frame, and the frame step.
@@ -179,6 +181,7 @@ fn boot_world(world: &mut World, fresh: bool) {
     if fresh {
         crate::spawn_group::tick::initial_spawn(world);
         super::important::create_important_entities(world);
+        crate::clans::invoke_handle_events(world);
         super::boot_queue::phase_queued_repeats(world);
         crate::entity::invoke_fixed::phase_queued(world);
     }
@@ -279,6 +282,7 @@ fn load_or_off<T>(name: &str, path: Option<&Path>, load: impl FnOnce(&Path) -> R
 /// TABLE's invokes for every networked entity: (canonical sort key, phase key, action).
 fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
     let fresh = boots_fresh(world);
+    let clans = world.contains_resource::<crate::clans::Clans>();
     let mut q = world.query::<(Entity, &Networkable, Has<crate::persist::save_list::Unsaved>)>();
     let world: &World = world;
     let prefabs = world.resource::<Prefabs>();
@@ -290,7 +294,10 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         let refill = crate::deployable::display::refill_time(world, net.prefab_id).map(|t| ("NPCVendingMachine.Refill", 1.0, t, 0.1));
         // ElectricGenerator.ServerInit queues ForcePuzzleReset only when !enableSaving; PostServerLoad (a load) always.
         // OfflineMetabolism is StartSleeping's: only a load starts an NPC asleep
-        let skip = |m: &str| fresh && ((!unsaved && m == "ElectricGenerator.ForcePuzzleReset") || m == "BasePlayer.OfflineMetabolism");
+        let skip = |m: &str| {
+            (fresh && ((!unsaved && m == "ElectricGenerator.ForcePuzzleReset") || m == "BasePlayer.OfflineMetabolism"))
+                || (m == crate::clans::HANDLE_EVENTS && !clans)
+        };
         let rows = TABLE.iter().filter(|r| info.is(r.0) && !skip(r.1)).map(|r| (r.1, r.2, r.3, r.4));
         let signal = crate::vehicle::engine::train_signal::start_invoke(world, e);
         for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(signal) {

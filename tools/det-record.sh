@@ -84,8 +84,7 @@ for p in "${pids[@]}"; do kill $p 2>/dev/null; wait $p 2>/dev/null; done
 # after the run: tap-run recreates OUT
 cp "$SCENARIO" "$OUT/scenario.txt"
 [ -n "${PROBES:-}" ] && cp "$PROBES" "$OUT/probes.toml"
-printf '{"frames":%d,"seed":%d,"dt":%s,"endsave":"boundary","owners":[%s],"convars":"%s"}
-' "$FRAMES" "$DET_SEED" "$DT" \
+printf '{"frames":%d,"seed":%d,"dt":%s,"endsave":"boundary","owners":[%s],"convars":"%s"}\n' "$FRAMES" "$DET_SEED" "$DT" \
   "$(IFS=,; echo "${owners[*]:-}")" "$CONVARS" >"$OUT/det-meta.json"
 [ -s "$OUT/det-end.sav" ] || { echo "det-record: no det-end.sav (rc=$rc)"; exit 1; }
 echo "det-record: $OUT rc=$rc"
