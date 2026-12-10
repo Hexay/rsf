@@ -37,9 +37,9 @@ pub struct LoadedTimers {
 
 impl LoadedTimers {
     pub fn of(world: &World, bp: &BasePlayer) -> Self {
-        let time = crate::determinism::start::load_time(world);
+        let time = crate::determinism::start::time(world);
         Self {
-            loading_until: crate::sim::real_time(world, time) + bp.loading_timeout,
+            loading_until: crate::sim::realtime(world) + bp.loading_timeout,
             mortar_until: time + bp.mortar_cooldown,
             loading_left: bp.loading_timeout,
             loaded_at: world.resource::<crate::sim::SimTime>().seconds(),

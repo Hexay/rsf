@@ -88,6 +88,12 @@ fn drive(mut cfg: ServerConfig, spec: &Spec, out: &Path) -> Result<(), String> {
     }
     sends.finish()?;
     let w = ls.sim.world_mut();
+    // DetMode's boundary save runs before frame N+1's update, on that frame's clocks (`cachedTime`)
+    {
+        let mut t = w.resource_mut::<SimTime>();
+        t.now += lockstep.0;
+        t.frame += 1;
+    }
     let saved = rsf_server::persist::save_now(w);
     rsf_server::rand::log::flush(w);
     rsf_server::probe::trace::finish(w);
