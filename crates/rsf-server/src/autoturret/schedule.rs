@@ -82,7 +82,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     for (i, (method, (repeat, random))) in actions.into_iter().zip(TIMING).enumerate() {
         // TODO(exact): heuristic phase; vanilla drew a restored turret's at its boot, before the save.
         // Own stream: sharing the site's shifts an in-window turret's draws (vehicles-ramupdate).
-        let initial = if restored {
+        // det boots like vanilla, so its restored turrets draw at their boot ServerInit (pinned)
+        let initial = if restored && !crate::determinism::det(world) {
             crate::rand::unpinned_range(world, "AutoTurret.ServerInit.restored", 0.0, 1.0)
         } else {
             crate::rand::range(world, "AutoTurret.ServerInit", 0.0, 1.0)

@@ -1,4 +1,4 @@
-# car-sim handover (fix-car-sim19)
+# car-sim handover (fix-car-sim20)
 
 Doc: research/vehicles/car-sim.md, research/vehicles/wheelcollider.md, docs/server/PHYSX.md (§ Not done).
 This file: state for the next agent.
@@ -26,9 +26,21 @@ This file: state for the next agent.
   - Fixed: `Cells::compound` handed out shapes pointing into dropped parts (use-after-free; it made hulls
     "uncookable" and bodies fall). `rsf_physx::Shape<'a>` now makes that a compile error (`Shape::mesh`).
 
+- fix-car-sim20, physx mode only (default mode byte-identical on the 23 bike entries):
+  - Bikes (non-sidecar) on the car pipeline (vehicle/bike_px.rs): vehiclebodies.json body and wheels,
+    CarPhysics with Bike's ICar (car_px_env.rs), ride head/tail around it, AwakeBikePhysicsTick PD stabilisers,
+    FreezeRotationZ while asleep. Needs vehiclebodies.json installed (main installs it with this pin).
+  - Physx A/B on the 23 bike entries (out/car-sim/bike20-px): 18 same, 2 better (sja2-flamepin differ 79→77,
+    sja3-npcshots 27→26), 3 worse (ids3-spoil differ 31→37, sja2-firespread state≠ 358→384,
+    life-seconds 500→508). A side det-twice-identical on those three.
+  - Det entries (out/car-sim/bike20-det): prefix unchanged (0, boot), state≠ det-ai-short 2392→2391,
+    det-gather-nodes 2414→2411.
+
 ## Next (approved order)
-- Bikes on the car pipeline (`Bike` = `CarPhysics<Bike>`): needs a live `Body` + wheel rigs from
-  vehiclebodies.json in place of carbodies.json.
+- Post-wake creep: the first target for the det vehicle scenario. sja2-firespread pedalbike 11697 wakes at
+  t≈91 and tracks vanilla within 0.2 mm / 0.001° while vanilla sends poses (to t=96; static would be 0.8°
+  off), then ours keeps creeping and ends 0.1° off in yaw. Unknown whether sleep timing or settle; the
+  10 s CarPhysics sleep is ported. Native PhysX: existing oracle, not stepdiff.
 - Tyre-shader lift (2.5–3 d; stop and tell main if the find step passes 1 day with no anchor), then scrap heli and minicopter,
   then the horse. Then a det scenario with a parked heli and a flown one (det runs physx; add rides on that entry only).
 
@@ -50,6 +62,11 @@ This file: state for the next agent.
 - `CarEnv::is_kinematic` answers false; kinematicWhileAsleep is false on every modular car (truth), true on one
   other CarSettings user.
 - `BiomeVisuals` EnvironmentVolumeOverrides (TODO(exact) in biome_visuals.rs).
+- Bikes (TODO(exact) in bike_px.rs): Motorbike_Sidecar (second Rigidbody + hinge) stays off the pipeline;
+  the stab raycast ignores Unity's mask/trigger filter; the `None` constraint's inertia re-assign. Adding bike
+  bodies moves nearby bodies' contact outcomes (ids3-spoil drops, life-seconds car 11785).
+- Every entry's coverage holds `CarFields.bike`/`Ride` fields, so ab-needed selects all 267: A/B the bike
+  entries + det entries (the set in out/car-sim/bike20-det) instead.
 - Backlog: sack-through-terrain PhysX repro (PHYSX.md § Open), itemact-throw-s31 uid shift.
 
 ## Runs

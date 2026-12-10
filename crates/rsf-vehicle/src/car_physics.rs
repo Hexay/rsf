@@ -113,6 +113,10 @@ pub trait CarPhysicsEnv {
     fn brake_input(&mut self) -> f32;
     fn steer_input(&mut self) -> f32;
     fn handbrake_input(&mut self) -> bool;
+    /// `car is IHandbrakeCar` (a modular car; not a bike).
+    fn handbrake_car(&mut self) -> bool {
+        true
+    }
     fn max_drive_force(&mut self) -> f32;
     fn max_forward_speed(&mut self) -> f32;
     fn adjusted_drive_force(&mut self, abs_speed: f32, top_speed: f32) -> f32;

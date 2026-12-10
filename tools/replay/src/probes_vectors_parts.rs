@@ -29,15 +29,20 @@ pub(super) fn part_types(fields: &[&Field], this_ty: &str) -> (BTreeSet<String>,
 /// the packet can't show; [`held`] adds the field-held ones.
 const HELD: &[(&str, &str)] = &[("AIBrainSenses", "Brain.Senses")];
 
-/// Non-entity holder type → its path from the entity node: [`HELD`], plus an entity field of the
-/// entity's own nested class (`SamSite.mostRecentTargetType`). Their simple fields, read or
-/// written, go to `state` under the path (a node without the path records null).
+/// Non-entity holder type → its path from the entity node: [`HELD`], plus an entity field holding
+/// the entity's own nested class (`SamSite.mostRecentTargetType`) or a class (or base of it) whose
+/// fields the closure reads (`TreeEntity.treeAdditionPrefab` → `ResourceRef`1::guid`). Their simple
+/// fields, read or written, go to `state` under the path (a node without the path records null).
 pub(super) fn held(fields: &[&Field], ex: &Excludes) -> Vec<(String, String)> {
     let mut out: Vec<(String, String)> = HELD.iter().map(|&(t, p)| (t.to_owned(), p.to_owned())).collect();
+    let read_owners: BTreeSet<&str> = fields.iter().filter(|g| !g.entity && !g.is_static).map(|g| owner(&g.key)).collect();
     for f in fields.iter().filter(|f| f.entity && !f.is_static && !f.simple && !f.edge && f.item.is_none()) {
+        if Excludes::any(&ex.state, &f.key) {
+            continue;
+        }
         let nested = f.ty.strip_prefix(owner(&f.key)).is_some_and(|r| r.starts_with('/'));
-        if nested && !Excludes::any(&ex.state, &f.key) {
-            out.push((f.ty.clone(), f.name.clone()));
+        for ty in std::iter::once(&f.ty).chain(&f.bases).filter(|t| (nested && **t == f.ty) || read_owners.contains(t.as_str())) {
+            out.push((ty.clone(), f.name.clone()));
         }
     }
     out
