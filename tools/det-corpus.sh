@@ -3,7 +3,7 @@
 # ones already recorded. usage (from the checkout root, backgrounded): tools/locked.sh vanilla tools/det-corpus.sh [name…]
 set -u
 D=out/det/scen
-export TAP_BIN=${TAP_BIN:-out/tap-bin/fix-det} PORT=${PORT:-29320}
+export TAP_BIN=${TAP_BIN:-out/tap-bin/fix-det}
 mkdir -p $D/scripts
 want=" $* "
 fail=0
