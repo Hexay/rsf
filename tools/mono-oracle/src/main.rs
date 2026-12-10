@@ -31,6 +31,7 @@ mod value;
 mod vcmd;
 mod vfuzz;
 mod vport;
+mod vport_spawn;
 mod graph;
 
 use std::path::PathBuf;
@@ -68,6 +69,7 @@ fn run() -> Result<bool, String> {
     let mono = Mono::open(&install)?;
     icalls::install(&mono);
     vport::install(&mono);
+    vport_spawn::install(&mono);
     engine::install(&mono);
     steplog::install(&mono);
     eprintln!("mono up in {:?} ({})", started.elapsed(), install.display());

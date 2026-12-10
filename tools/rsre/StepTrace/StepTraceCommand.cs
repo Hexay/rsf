@@ -29,7 +29,12 @@ internal static class StepTraceCommand
         var methods = Reach(root, depth, index.Assemblies.ToHashSet());
 
         var rewriter = new StoreRewriter();
-        foreach (var m in methods) rewriter.Rewrite(m, MethodIndexer.Key(m));
+        var spawns = new SpawnStubs();
+        foreach (var m in methods)
+        {
+            spawns.Rewrite(m);
+            rewriter.Rewrite(m, MethodIndexer.Key(m));
+        }
         var managed = Path.Combine(dir, "managed");
         var modules = methods.Select(m => m.Module).Distinct().ToList();
         Overlay(index.ManagedDir, managed, modules.Select(m => m.Assembly.Name.Name + ".dll").ToHashSet());
@@ -37,7 +42,7 @@ internal static class StepTraceCommand
 
         var sites = Lines(index, methods, rewriter.Sites, Path.Combine(dir, "src"));
         File.WriteAllText(Path.Combine(dir, "sites.json"), JsonSerializer.Serialize(sites, new JsonSerializerOptions { WriteIndented = true }));
-        Console.WriteLine($"steptrace: {entry.Key} + {methods.Count - 1} callees (depth {depth}), {rewriter.Sites.Count} sites, {modules.Count} assemblies → {managed}");
+        Console.WriteLine($"steptrace: {entry.Key} + {methods.Count - 1} callees (depth {depth}), {rewriter.Sites.Count} sites, {spawns.Replaced} spawn calls stubbed, {modules.Count} assemblies → {managed}");
         return 0;
     }
 
