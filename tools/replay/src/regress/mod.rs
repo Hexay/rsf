@@ -35,7 +35,7 @@ pub mod rundir;
 mod sendcount;
 mod slot;
 mod span;
-mod spawn;
+pub(crate) mod spawn;
 
 use std::process::ExitCode;
 

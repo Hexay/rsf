@@ -230,6 +230,12 @@ pub(super) fn tick(world: &mut World) {
     });
 }
 
+/// [`tick`] on a det boot, before the start frame's reseed: vanilla's last pre-start
+/// ServerMgr.Update ticks the managers at `Time.time` 0 (det-ai-short rand.jsonl), its draws boot draws.
+pub fn boot_tick(world: &mut World) {
+    tick(world);
+}
+
 /// NpcNoiseManager's `InvokeRepeating(RemoveOldNoises, 0, 0)` (AddNoise starts it, nothing
 /// stops it): each frame's InvokeHandler.LateUpdate. Only TickHearing reads the noises, so after
 /// the FSM queue stands for it.
