@@ -36,7 +36,20 @@ This file: state for the next agent.
   - Det entries (out/car-sim/bike20-det): prefix unchanged (0, boot), state≠ det-ai-short 2392→2391,
     det-gather-nodes 2414→2411.
 
+- det-loop rows (fix-car-sim20):
+  - `BaseMountable.FixedUpdateCycle` extra on frame 0 (det-ai-short): the fixed grid restarted at
+    `ceil(now)` so the start frame ran a step; now `floor(now) + 1/16` (clocks/fixed.rs), and the tag sits on
+    the step (engine/mod.rs `fixed_step`). Ours steps on det frames 2, 4, … like vanilla. Rebuild replay
+    after merging master before calldiff: a pre-b4fc7e3fd binary keys det frames one off.
+  - Boot EnforceLimits kills (det-q0-io-small, io-small-a on the m2 world): victims' saved children were
+    not linked yet (populate.rs `enforce_limits` links them first), and the halloween entry portal →
+    dungeon → exit portal chain (events/dungeon_destroy.rs). Boot kills 20 → 81 of 81; first kills at f128.
+
 ## Next (approved order)
+- BoatAI.SpawnBoatGroup (det-loot-vend AIDriverUpdateLoop draws 1,104 vs 0 from f161; det-q-io-small's
+  rhib.deepsea cluster): two spawn paths, deep_sea_open.rs (DeepSeaManager) and spawn_group/boat.rs (oil
+  rig). Test against fix-emit's re-dumped spawngroups (out/truth-stage/26139947/) before porting.
+  Then VehicleTerrainHandler.DoTerrainCheck (vanilla 668 / ours 55), RidableHorse.MovementsUpdate (308 / 0).
 - Post-wake creep: the first target for the det vehicle scenario. sja2-firespread pedalbike 11697 wakes at
   t≈91 and tracks vanilla within 0.2 mm / 0.001° while vanilla sends poses (to t=96; static would be 0.8°
   off), then ours keeps creeping and ends 0.1° off in yaw. Unknown whether sleep timing or settle; the
