@@ -37,7 +37,7 @@ impl ShopEnv for World2<'_> {
     fn right_dot(&mut self, s: u64, player: u64) -> f32 {
         let pos = |id| entity_of(self.0, id).and_then(|e| self.0.get::<Transform>(e)).copied();
         let (Some(a), Some(b)) = (pos(s), pos(player)) else { return 0.0 };
-        let q = rsf_physics::math::unity::euler(a.rotation.x, a.rotation.y, a.rotation.z);
+        let q = crate::math::unity::builtins::euler3(a.rotation.x, a.rotation.y, a.rotation.z);
         let right = q.rotate(rsf_physics::v3(1.0, 0.0, 0.0));
         let d = [b.position.x - a.position.x, b.position.y - a.position.y, b.position.z - a.position.z];
         let mag = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();

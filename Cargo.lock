@@ -4315,6 +4315,7 @@ dependencies = [
  "rsf-physics",
  "rsf-proto",
  "rsf-raknet",
+ "rsf-unity",
  "serde",
  "serde_json",
  "steamworks",
@@ -4365,6 +4366,7 @@ dependencies = [
  "rsf-net",
  "rsf-physics",
  "rsf-proto",
+ "rsf-unity",
  "serde_json",
  "tokio",
 ]

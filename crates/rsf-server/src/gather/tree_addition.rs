@@ -4,11 +4,12 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
-use rsf_physics::math::unity::euler;
 
 use crate::entity::bounds::scale_of;
 use crate::entity::{Networkable, Transform};
 use crate::math::Vec3;
+use crate::math::unity::builtins::euler3 as euler;
+use crate::math::unity::transform::{Local, transform_point};
 use crate::truth::Prefabs;
 use crate::truth::tree_fields::TreeAdditionDef;
 
@@ -30,9 +31,9 @@ fn def(world: &World, tree: Entity) -> Option<TreeAdditionDef> {
 fn spawn_pose(world: &World, tree: Entity, d: &TreeAdditionDef) -> (Vec3, Vec3) {
     let tf = world.get::<Transform>(tree).copied().unwrap_or_default();
     let rot = crate::entity::bounds::transform_rotation(world, tree);
-    let s = scale_of(world, tree);
+    let tree_pose = Local { position: PVec3::from(tf.position), rotation: rot, scale: scale_of(world, tree) };
     let [x, y, z] = d.position;
-    let at = PVec3::from(tf.position) + rot.rotate(rsf_physics::v3(x * s.x, y * s.y, z * s.z));
+    let at = transform_point(&[tree_pose], rsf_physics::v3(x, y, z));
     let [rx, ry, rz] = d.rotation;
     let r = crate::math::rot::euler_angles(rot.mul_native(euler(rx, ry, rz)));
     (at.into(), r.into())
