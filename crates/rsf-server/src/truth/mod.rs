@@ -126,6 +126,8 @@ pub struct Truth {
     pub conversations: conversations::Conversations,
     /// vehiclespawners.json, optional (without it a vendor's purchase spawns nothing).
     pub vehicle_spawners: vehicle_spawners::VehicleSpawners,
+    /// manifest.json's `BuildInfo.Scm` as `<Branch>#<ChangeId>`, optional (older dumps lack it).
+    pub build_version: Option<String>,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -233,6 +235,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read(world_splines::FILE) {
         world_splines::apply(&text, &mut truth.prefabs)?;
     }
+    if let Ok(text) = read("manifest.json") {
+        truth.build_version = build_version(&text)?;
+    }
     Ok(truth)
 }
 
@@ -264,6 +269,17 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         terrain: Default::default(),
         conversations: Default::default(),
         vehicle_spawners: Default::default(),
+        build_version: None,
+    })
+}
+
+/// ServerMgr.JoinGame's `approval.version`: `BuildInfo.Current.Scm.Branch + "#" + ChangeId`.
+pub fn build_version(json: &str) -> Result<Option<String>, Error> {
+    let v: serde_json::Value = serde_json::from_str(json).map_err(|e| format!("manifest.json: {e}"))?;
+    let scm = &v["buildInfo"]["Scm"];
+    Ok(match (scm["Branch"].as_str(), scm["ChangeId"].as_str()) {
+        (Some(b), Some(c)) => Some(format!("{b}#{c}")),
+        _ => None,
     })
 }
 
