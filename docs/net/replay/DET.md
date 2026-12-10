@@ -97,6 +97,12 @@ subject: takes, parent, position, reparent, kills), and beside it, not in the pr
   records carry no entity id, so narrowing further needs a tap change. Connection ordinals are as in
   the global sends stream, so it shares that stream's connect-order divergence.
 - **state_diffs** is `statediff::strict` on the subject's records only.
+- **stream_shadow**: true when ours' first draw at the prefix frame starts from a Random state no
+  vanilla draw of that frame had. Det runs have no `rsf.detfill`, so every unpinned draw downstream
+  differs whatever the port does: the row is a shadow of the draws lag, not a lead.
+
+`det.draws_gap` is randdiff's per-key totals as a lag: `net` (vanilla − ours draws over every key), and
+the `top` key with its `top_gap`. It shows the lag shrinking wave by wave.
 
 The quiet-world tier makes most of this unnecessary; it stays lean until a row needs more.
 

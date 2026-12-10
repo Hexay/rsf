@@ -62,35 +62,56 @@ fn typed<'a>(site: &'a str, types: &HashSet<String>) -> Option<&'a str> {
     site.split_once('.').is_some_and(|(t, _)| types.contains(t)).then_some(site)
 }
 
-/// The first frame whose subject-typed draw sites differ (vanilla det-rand.jsonl, ours' randlog).
-fn draws_proxy(store: &Path, out: &Path, offset: i64, types: &HashSet<String>) -> Result<Option<First>, String> {
+/// Both draw checks from one read of each side: the proxy (the first frame whose subject-typed draw
+/// sites differ) and whether frame `at` is a stream shadow ([`shadow`]).
+fn draw_checks(store: &Path, out: &Path, offset: i64, types: &HashSet<String>, at: i64) -> Result<(Option<First>, Option<bool>), String> {
     let mut v: BTreeMap<i64, Vec<String>> = BTreeMap::new();
+    let mut v_states: HashSet<[u32; 4]> = HashSet::new();
     let p = store.join("det-rand.jsonl");
     let f = std::fs::File::open(&p).map_err(|e| format!("{}: {e}", p.display()))?;
     for l in BufReader::new(f).lines() {
         let l = l.map_err(|e| format!("{}: {e}", p.display()))?;
         let Ok(r) = serde_json::from_str::<Value>(&l) else { continue };
-        if let (Some(fr), Some(site)) = (r["f"].as_i64(), r["site"].as_str().and_then(|s| typed(s, types))) {
+        let Some(fr) = r["f"].as_i64() else { continue };
+        if fr == at
+            && let Ok(s0) = serde_json::from_value::<[u32; 4]>(r["s0"].clone())
+        {
+            v_states.insert(s0);
+        }
+        if let Some(site) = r["site"].as_str().and_then(|s| typed(s, types)) {
             v.entry(fr).or_default().push(site.to_owned());
         }
     }
+    let recs = crate::randdiff::load(&out.join("randlog.jsonl"))?.recs;
     let mut o: BTreeMap<i64, Vec<String>> = BTreeMap::new();
-    for r in crate::randdiff::load(&out.join("randlog.jsonl"))?.recs {
+    for r in &recs {
         if let Some(site) = typed(&r.site, types) {
             o.entry(r.frame.unwrap_or(0) as i64 - offset).or_default().push(site.to_owned());
         }
     }
+    let ours_first = recs.iter().find(|r| r.frame.is_some_and(|f| f as i64 - offset == at) && r.source.as_deref() != Some("sim")).map(|r| r.s0);
+    Ok((proxy_first(&v, &o), shadow(&v_states, ours_first)))
+}
+
+/// Frame `at` is a stream shadow when ours' first draw there starts from a state no vanilla draw of
+/// that frame had: every unpinned draw downstream then differs whatever the port does.
+fn shadow(vanilla: &HashSet<[u32; 4]>, ours_first: Option<[u32; 4]>) -> Option<bool> {
+    let s0 = ours_first?;
+    (!vanilla.is_empty()).then(|| !vanilla.contains(&s0))
+}
+
+fn proxy_first(v: &BTreeMap<i64, Vec<String>>, o: &BTreeMap<i64, Vec<String>>) -> Option<First> {
     // ours' boot draws (frame -1) have no vanilla census: boot is the global draws stream's
     let frames: std::collections::BTreeSet<i64> = v.keys().chain(o.keys()).copied().filter(|&f| f >= 0).collect();
     let none = Vec::new();
-    Ok(frames.into_iter().find_map(|f| {
+    frames.into_iter().find_map(|f| {
         let (a, b) = (v.get(&f).unwrap_or(&none), o.get(&f).unwrap_or(&none));
         (a != b).then(|| {
             let i = a.iter().zip(b).take_while(|(x, y)| x == y).count();
             let what = format!("proxy (by site type): frame {f} draw {i}: vanilla {} of {} / ours {} of {}", a.get(i).map_or("-", |s| s.as_str()), a.len(), b.get(i).map_or("-", |s| s.as_str()), b.len());
             First { stream: "draws", frame: f, what, context: Vec::new() }
         })
-    }))
+    })
 }
 
 fn first_json(f: &First) -> Value {
@@ -107,15 +128,16 @@ pub fn judge(store: &Path, out: &Path, offset: i64, frames: i64, pool: &Names, e
     if s.ids.is_empty() {
         return Ok(json!({ "ids": 0 }));
     }
-    let draws = draws_proxy(store, out, offset, &types(&s.prefabs)?)?;
+    // the proxy and conn-scoped columns aren't entity-scoped: reported beside the prefix, not in it
+    let prefix = s.firsts.iter().map(|f| f.frame.max(0)).min().unwrap_or(frames);
+    let (draws, shadow) = draw_checks(store, out, offset, &types(&s.prefabs)?, prefix)?;
     let sends = super::sends::first_conn_scoped(store, out)?;
     let ours_of: HashMap<u64, u64> = s.ours.iter().filter(|(v, _)| s.ids.contains(v)).map(|(&v, &o)| (v, o)).collect();
     let state = crate::statediff::strict_scoped(end.0, end.1, end.2, pool, &s.ids, &ours_of)?;
-    // the proxy and conn-scoped columns aren't entity-scoped: reported beside the prefix, not in it
-    let prefix = s.firsts.iter().map(|f| f.frame.max(0)).min().unwrap_or(frames);
     Ok(json!({
         "ids": s.ids.len(),
         "prefix": prefix,
+        "stream_shadow": shadow,
         "streams": s.firsts.iter().map(first_json).collect::<Vec<_>>(),
         "draws_proxy": draws.as_ref().map(first_json),
         "sends_conn": sends.as_ref().map(first_json),
@@ -137,5 +159,14 @@ mod tests {
         let got = seed(&p);
         _ = std::fs::remove_file(&p);
         assert_eq!(got, Ok(HashSet::from([21746, 30001])));
+    }
+
+    #[test]
+    fn a_frame_is_a_stream_shadow_when_ours_starts_from_a_state_vanilla_never_had_there() {
+        let v = HashSet::from([[1, 2, 3, 4], [5, 6, 7, 8]]);
+        assert_eq!(shadow(&v, Some([5, 6, 7, 8])), Some(false));
+        assert_eq!(shadow(&v, Some([2420232839, 1, 2, 3])), Some(true));
+        assert_eq!(shadow(&v, None), None);
+        assert_eq!(shadow(&HashSet::new(), Some([1, 2, 3, 4])), None);
     }
 }
