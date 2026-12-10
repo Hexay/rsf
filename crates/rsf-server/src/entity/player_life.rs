@@ -1,36 +1,14 @@
-//! BasePlayer's life-story counters `LifeStory` doesn't carry (breadth pass, unwired).
-//! Hurt/heal totals and the player-kill count are kept inline (`combat::state::set_any_health`,
-//! `combat::death`).
+//! BasePlayer's life-story writers beyond the per-frame counters (`life_story`): kills and
+//! weapon stats. Hurt/heal totals are kept inline (`combat::state::set_any_health`).
 
 use bevy_ecs::prelude::*;
 
+use super::life_story::LifeStory;
 use super::player::Player;
+use rsf_proto::generated::protobuf::PlayerLifeStoryWeaponStats as WeaponStats;
 
-/// `PlayerLifeStory.WeaponStats`.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct WeaponStats {
-    pub weapon_name: String,
-    pub shots_fired: i32,
-    pub shots_hit: i32,
-}
-
-/// `lifeStory.killedScientists` / `killedAnimals` / `weaponStats`.
-// TODO(exact): fold into LifeStory (and its save) so a new life clears them.
-#[derive(Component, Debug, Clone, Default)]
-pub struct LifeStoryExtra {
-    pub killed_scientists: i32,
-    pub killed_animals: i32,
-    pub weapon_stats: Option<Vec<WeaponStats>>,
-}
-
-fn has_life_story(world: &World, player: Entity) -> bool {
-    world.get::<Player>(player).is_some_and(|p| p.life_story.is_some())
-}
-
-fn extra(world: &mut World, player: Entity) -> Mut<'_, LifeStoryExtra> {
-    let mut e = world.entity_mut(player);
-    e.insert_if_new(LifeStoryExtra::default());
-    e.into_mut::<LifeStoryExtra>().unwrap_or_else(|| unreachable!("inserted if new"))
+fn story(world: &mut World, player: Entity) -> Option<&mut LifeStory> {
+    world.get_mut::<Player>(player)?.into_inner().life_story.as_mut()
 }
 
 fn is(world: &World, e: Entity, class: &str) -> bool {
@@ -43,19 +21,16 @@ fn is(world: &World, e: Entity, class: &str) -> bool {
 /// port: BasePlayer.LifeStoryKill
 #[crate::probe::hit]
 pub fn life_story_kill(world: &mut World, player: Entity, killed: Entity) {
-    if !has_life_story(world, player) {
-        return;
-    }
-    if is(world, killed, "ScientistNPC") || is(world, killed, "ScientistNPC2") {
-        extra(world, player).killed_scientists += 1;
-    } else if world.get::<Player>(killed).is_some() || is(world, killed, "BasePlayer") {
-        if let Some(mut p) = world.get_mut::<Player>(player)
-            && let Some(s) = p.life_story.as_mut()
-        {
-            s.killed_players += 1;
-        }
-    } else if is(world, killed, "BaseAnimalNPC") || is(world, killed, "SnakeHazard") || is_animal_npc2(world, killed) {
-        extra(world, player).killed_animals += 1;
+    let scientist = is(world, killed, "ScientistNPC") || is(world, killed, "ScientistNPC2");
+    let killed_player = world.get::<Player>(killed).is_some() || is(world, killed, "BasePlayer");
+    let animal = is(world, killed, "BaseAnimalNPC") || is(world, killed, "SnakeHazard") || is_animal_npc2(world, killed);
+    let Some(s) = story(world, player) else { return };
+    if scientist {
+        s.killed_scientists += 1;
+    } else if killed_player {
+        s.killed_players += 1;
+    } else if animal {
+        s.killed_animals += 1;
     }
 }
 
@@ -65,37 +40,39 @@ fn is_animal_npc2(world: &World, e: Entity) -> bool {
     is(world, e, "BaseNPC2")
 }
 
-fn weapon_stat(world: &mut World, player: Entity, weapon_name: String, f: impl FnOnce(&mut WeaponStats)) {
-    let mut x = extra(world, player);
-    let stats = x.weapon_stats.get_or_insert_with(Vec::new);
-    if let Some(s) = stats.iter_mut().find(|s| s.weapon_name == weapon_name) {
-        return f(s);
+fn weapon_stat(world: &mut World, player: Entity, with_weapon: Entity, f: impl FnOnce(&mut WeaponStats)) {
+    let name = world.get::<super::Networkable>(with_weapon).map_or_else(String::new, |n| crate::combat::attacker_info::short_prefab_name(world, n.prefab_id));
+    let Some(s) = story(world, player) else { return };
+    if let Some(w) = s.weapon_stats.iter_mut().find(|w| w.weapon_name.as_deref() == Some(name.as_str())) {
+        return f(w);
     }
-    let mut s = WeaponStats { weapon_name, ..Default::default() };
-    f(&mut s);
-    stats.push(s);
-}
-
-fn short_prefab_name(world: &World, e: Entity) -> String {
-    world.get::<super::Networkable>(e).map_or_else(String::new, |n| crate::combat::attacker_info::short_prefab_name(world, n.prefab_id))
+    let mut w = WeaponStats { weapon_name: Some(name), ..Default::default() };
+    f(&mut w);
+    s.weapon_stats.push(w);
 }
 
 /// port: BasePlayer.LifeStoryShotFired
 #[crate::probe::hit]
 pub fn life_story_shot_fired(world: &mut World, player: Entity, with_weapon: Entity) {
-    if !has_life_story(world, player) {
-        return;
-    }
-    let name = short_prefab_name(world, with_weapon);
-    weapon_stat(world, player, name, |s| s.shots_fired += 1);
+    weapon_stat(world, player, with_weapon, |w| w.shots_fired += 1);
 }
 
 /// port: BasePlayer.LifeStoryShotHit
 #[crate::probe::hit]
 pub fn life_story_shot_hit(world: &mut World, player: Entity, with_weapon: Option<Entity>) {
-    let Some(w) = with_weapon.filter(|_| has_life_story(world, player)) else { return };
-    let name = short_prefab_name(world, w);
-    weapon_stat(world, player, name, |s| s.shots_hit += 1);
+    if let Some(w) = with_weapon {
+        weapon_stat(world, player, w, |s| s.shots_hit += 1);
+    }
+}
+
+/// The `OnAttacked` tail of BasePlayer, BaseNPC2 and BaseAnimalNPC: the initiating player's
+/// [`life_story_shot_hit`] unless the damage is melee.
+pub fn attacker_shot_hit(world: &mut World, info: &crate::combat::hit::HitInfo) {
+    if let Some(a) = info.initiator.filter(|&a| world.get::<super::player::Player>(a).is_some())
+        && !info.damage_types.is_melee_type()
+    {
+        life_story_shot_hit(world, a, info.projectile_weapon());
+    }
 }
 
 /// port: BasePlayer.LifeStoryStart — a fresh life story born now; the presence state goes out again.
@@ -103,9 +80,8 @@ pub fn life_story_shot_hit(world: &mut World, player: Entity, with_weapon: Optio
 pub fn life_story_start(world: &mut World, player: Entity) {
     // TODO(exact): `timeBorn = Epoch.Current` and `wipeId = SaveRestore.WipeId`; sim seconds stand in.
     let born = world.resource::<crate::sim::SimTime>().seconds();
-    world.entity_mut(player).insert(LifeStoryExtra::default());
     if let Some(mut p) = world.get_mut::<Player>(player) {
-        p.life_story = Some(super::life_story::LifeStory { born, sent_category: None, ..Default::default() });
+        p.life_story = Some(LifeStory { born, sent_category: None, ..Default::default() });
     }
 }
 

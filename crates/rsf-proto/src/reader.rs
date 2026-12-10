@@ -154,12 +154,13 @@ impl<'a> Reader<'a> {
         Ok(i64::from_le_bytes(self.array()?))
     }
 
+    /// `ProtocolParser.ReadSingle`: returned through a float local, so sNaN quieted ([`rsf_cast::f32_load`]).
     pub fn read_f32(&mut self) -> Result<f32, DecodeError> {
         let v = f32::from_le_bytes(self.array()?);
         if self.limits.reject_non_finite && !v.is_finite() {
             return Err(DecodeError::NonFinite);
         }
-        Ok(v)
+        Ok(rsf_cast::f32_load(v))
     }
 
     pub fn read_f64(&mut self) -> Result<f64, DecodeError> {

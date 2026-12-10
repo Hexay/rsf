@@ -108,6 +108,8 @@ pub struct Ai {
     pub teams: HashMap<u32, String>,
     /// Each corpse prefab's `HeadDispenser.SourceEntity` team by prefab id (rsf-ai `prefab::corpse_source_teams`).
     pub corpse_teams: HashMap<u32, String>,
+    /// Each Gen2 prefab's `State_Dead.deathStatName` by prefab id (`life_stats::death_stats`).
+    pub death_stats: HashMap<u32, String>,
     /// The NPC food / fire / noise managers (hazards.rs).
     pub hazards: hazards::Managers,
 }
@@ -235,7 +237,9 @@ pub fn init(world: &mut World) {
     };
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());
     let (teams, corpse_teams) = (rsf_ai::prefab::teams(&text), rsf_ai::prefab::corpse_source_teams(&text));
-    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams, corpse_teams, hazards: Default::default() });
+    let gen2 = world.resource::<crate::config::ServerConfig>().truth.join(rsf_ai::motion_curves::FILE);
+    let death_stats = std::fs::read_to_string(gen2).map_or_else(|_| HashMap::new(), |t| super::life_stats::death_stats(&t));
+    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), teams, corpse_teams, death_stats, hazards: Default::default() });
     food::seed(world);
     fire::seed(world);
     trace::install(world);

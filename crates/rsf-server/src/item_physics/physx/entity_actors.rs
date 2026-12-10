@@ -45,20 +45,25 @@ fn remove(px: &mut rsf_physx::World, actor: Actor) {
 }
 
 impl Cells {
-    /// `e`'s kinematic actor: its prefab's kept parts as one compound at `pos`, `q`.
-    fn kinematic(&mut self, px: &mut rsf_physx::World, prefab: u32, (pos, q, scale): (Vec3, Quat, Vec3)) -> Actor {
-        let row = self.dropped_row;
+    /// A Rigidbody prefab's parts on a layer in `row` as one actor's parts at `pos`, `q`; None: no part kept.
+    pub(super) fn compound(&self, prefab: u32, (pos, q, scale): (Vec3, Quat, Vec3), row: u32) -> Option<Vec<rsf_physx::statics::StaticActor>> {
         let all = placed_all(&self.library, prefab, Vec3::ZERO, Quat::IDENTITY, scale);
         let (parts, trigger): (Vec<_>, Vec<_>) = all.into_iter().filter(|(pp, t)| part_actor(row, pp, *t).is_some()).unzip();
         if parts.is_empty() {
-            return Actor::None;
+            return None;
         }
         let mut actors = body_parts(&parts, [pos.x, pos.y, pos.z], [q.x, q.y, q.z, q.w], 0);
         for ((a, pp), t) in actors.iter_mut().zip(&parts).zip(trigger) {
             a.shape.layer = u32::from(pp.part.layer);
             a.shape.trigger = u32::from(t);
         }
-        match px.add_dynamic(pose7(pos, q), &body_shapes(&actors), &rsf_physx::Body::kinematic()) {
+        Some(actors)
+    }
+
+    /// `e`'s kinematic actor: its prefab's kept parts as one compound at `pos`, `q`.
+    fn kinematic(&mut self, px: &mut rsf_physx::World, prefab: u32, (pos, q, scale): (Vec3, Quat, Vec3)) -> Actor {
+        let Some(parts) = self.compound(prefab, (pos, q, scale), self.dropped_row) else { return Actor::None };
+        match px.add_dynamic(pose7(pos, q), &body_shapes(&parts), &rsf_physx::Body::kinematic()) {
             Ok(id) => Actor::Kinematic(id),
             Err(err) => {
                 if self.failed.insert(prefab) {
@@ -165,7 +170,7 @@ enum Kind {
 /// without its own Rigidbody, that body's.
 fn kind(world: &World, s: &Scene, boats: &EntityHashSet, e: Entity, prefab: u32) -> Kind {
     let car = crate::vehicle::car_body_live::car_above(world, e);
-    if in_simulated_car(s, car) || super::boat::carried(world, boats, e) {
+    if in_simulated_car(s, car) || super::boat::carried(world, boats, e) || super::rides::is_ride(world, e) {
         return Kind::None;
     }
     let body = world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(|p| p.components.root_body().is_some());
@@ -272,4 +277,14 @@ pub fn sync_entities(world: &mut World) {
             remove(px, p.actor);
         }
     }
+}
+
+/// The uid of the entity owning contact actor `a` (a dynamic index, or −(static index + 1)).
+pub(super) fn owner_uid(c: &super::cells::Cells, a: i32) -> Option<u64> {
+    let hit = |p: &&Placed| match &p.actor {
+        Actor::Kinematic(id) => u32::try_from(a).is_ok_and(|a| *id == a),
+        Actor::Statics(ids) => a < 0 && ids.iter().any(|&(_, id)| i64::from(id) == -i64::from(a) - 1),
+        Actor::None => false,
+    };
+    c.entities.values().find(hit).map(|p| p.uid)
 }

@@ -48,7 +48,7 @@ impl Heightfield {
         let last = (self.res - 1) as f32;
         let fx = (norm_x.clamp(0.0, 1.0) * last).min(last);
         let fz = (norm_z.clamp(0.0, 1.0) * last).min(last);
-        let (x0, z0) = (fx.floor() as usize, fz.floor() as usize);
+        let (x0, z0) = (fx.floor() as usize, fz.floor() as usize); // as-ok: clamped above
         let (x1, z1) = ((x0 + 1).min(self.res - 1), (z0 + 1).min(self.res - 1));
         let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
         let h = |x: usize, z: usize| self.heights[z * self.res + x];
@@ -147,7 +147,7 @@ impl Heightfield {
         if x1 < 0.0 || z1 < 0.0 || x0 >= cells as f32 || z0 >= cells as f32 {
             return false;
         }
-        let clamp = |v: f32| (v.max(0.0) as usize).min(cells - 1);
+        let clamp = |v: f32| (v.max(0.0) as usize).min(cells - 1); // as-ok: our query, guarded above
         for z in clamp(z0)..=clamp(z1) {
             for x in clamp(x0)..=clamp(x1) {
                 let (lo, hi) = self.cell_range(x, z);

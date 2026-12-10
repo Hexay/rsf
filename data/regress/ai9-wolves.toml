@@ -29,7 +29,7 @@ max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 47
+max_state_diffs = 42
 absent = []
 causes = [
     "rpc clproject missing effect beancan_grenade_explosion @ pistol_revolver.entity: -",

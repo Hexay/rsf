@@ -43,12 +43,40 @@ Worktree /srv/agents/work/rf-metabpin. Scripts: out/metabpin/scripts/ (`python3 
 - Tried, rejected: sample frame shift −1/+1/+2, inventory hour before the frame's step (RSF_INVEARLY):
   none better on all (out/metabpin/todx.log, todshift*.log).
 
-## Next: last-tick hour read (player 22723 class)
-- With the narrowed phase, the 10 worse entries end one ToD step ahead on the last inventory tick
-  (corpse-gather-s1: all 3 players +1 step; step counts between ticks match vanilla). Pre-existing, masked
-  by the old phase. Find vanilla's read point with a probe on the deciding fn (BaseEntity.currentTemperature
-  / TOD_Sky hour at InventoryUpdate), not by shifting frames.
-- metab-lifestory-s3 player 22723 is off at every agreeing phase.
+## Last-tick hour read (player 22723 class): diagnosed, no fix
+- Deciding fn: PlayerInventory.ServerUpdate → BaseEntity.currentTemperature → Climate.GetTemperature
+  reads TOD_Sky.Cycle.Hour directly. Probe capture out/botfarm/metabpin/r1 (probes-tod.toml): in each
+  frame TOD_Time.Update runs before BasePlayer.InventoryUpdate, so ours' late_hour is the right read.
+- r1 replayed: no player-container temperature diffs, both with the recorded tod_frac and with it hidden
+  (narrowing pins 0.017708 vs exact 0.0177234, same grid phase; 207/207 steps agree).
+- corpse-gather-s1 (RSF_DBGT): live clock == save-path clock at every tick (dateTime 0 diffs). Per tick
+  ours − vanilla is 0 on ~2/3, ±1 step on the rest, both signs (out/metabpin/scripts/invlevel.py); the
+  end state just samples the last tick. Not a level offset.
+- Cause: all 11 entries (10 accepts + metab-lifestory-s3) have no ClockTap `inventory` records (r1 has
+  3068), so each run's frame comes from nearest_tick over send times; a ToD step between that frame and
+  vanilla's gives ±1 step. Their probes carry no player (ent null), so runs can't be pinned per user.
+- Exact fix = re-capture with ClockTap inventory runs; no code change.
+
+## Life story stats + monument/swimming time (fix-lifestats)
+- Lifestory state≠: 2613/2920 sit in no-frame entries (timing, scripts/lifeframes.py); the real gaps
+  were missing writers. Sites from `task rsre -- xref 26139947 callers PlayerStatistics::Add`.
+- Ported: ShotFired (guns/fire.rs), ShotHit (combat/player.rs flinch, npc/damage.rs, animal/life_stats.rs),
+  LifeStoryKill + deathStatName (combat/death.rs, npc/damage.rs killer_stats, animal/life_stats.rs),
+  instrument notes (truth/instruments.rs → deployable/media/sound.rs). UpdateTimeCategory monument
+  (topology 0x400 or shouldDisplayOnMap bounds from monuments.{size}.{seed}.json) and swimming (0x20).
+- Not ported (host feature absent): excavator (IsOfficialServer gate), vine distance (vine never moves),
+  horse, recycler, blueprints, missions, fishing, shark, tunnel dweller, cards, MLRS.
+- TODO(exact): BaseNPC2.IsAnimal check on ShotHit/deathStatName assumes every animal brain is BaseNPC2.
+- ShotHit takes `HitInfo::projectile_weapon` (vanilla's `Weapon`): FlameThrower/explosive RadiusDamage
+  leave it null (first A/B out/metabpin/full6 had flamethrower shotsHit in 3 entries).
+- Monument-time worse entries (proj-water-s4, gather8-siege-s2, cmds-terrainkill-s3, clocks5-hunt-s3/s4-tt):
+  bots teleported to round-number spots inside AbandonedMilitaryBase/harbors/water plant/radtown; the
+  same monuments match vanilla to the bit in respawn-inside cases. Cause: LifeStoryUpdate's
+  `nextTimeCategoryUpdate` draw is `unpinned_range`, so the sample after a teleport lands at another time.
+  TODO(exact): pin category changes from vanilla's UpdateRichPresenceState sends.
+- mutate-r5-t1 (accepted): vanilla has an extra death/respawn at ~1796421377, so its previousLife is a 1.5 s
+  life; ours' is the 67 s life (born 1796421308) whose revolver shot now also writes weaponStats. Pre-existing
+  life-sequence divergence (`statediff <window.end.sav> <ours> --show 23852`), not persistence.
 
 ## Debug patches used (all reverted)
 - RSF_DBGQ (queue/switch/flush traces), RSF_DBGT (inventory tick temperature), RSF_TODFRAC (forced phase),

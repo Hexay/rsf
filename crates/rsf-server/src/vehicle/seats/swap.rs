@@ -2,6 +2,7 @@
 //! → `BaseVehicle.SwapSeats`. TODO: restraints, child vehicles' mount points.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::v3;
 
 use crate::math::unity as u;
@@ -39,7 +40,7 @@ fn swap_seats(world: &mut World, vehicle: Entity, player: Entity, target: i32, n
     let to = if target == -1 {
         (1..=n).map(|i| (current + i) % n).find(|&i| valid(i))
     } else {
-        let i = target.clamp(0, n as i32) as usize;
+        let i = target.mono_clamp(0, n as i32) as usize;
         (i < n && valid(i)).then_some(i)
     };
     let Some(to) = to.filter(|&i| i != current) else { return };

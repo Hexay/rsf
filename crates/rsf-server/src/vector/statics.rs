@@ -87,7 +87,7 @@ inventory::submit! {
 }
 
 inventory::submit! {
-    Static { path: "World._size", read: |w| V::Int(w.resource::<crate::world::WorldInfo>().height.size() as i64), set: None }
+    Static { path: "World._size", read: |w| V::Int(w.resource::<crate::world::WorldInfo>().height.size() as i64), set: None } // as-ok: a map size
 }
 
 inventory::submit! {

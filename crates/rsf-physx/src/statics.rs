@@ -14,7 +14,7 @@ use crate::oracle::Case;
 /// One static actor. Owns the buffers its shape points into.
 pub struct StaticActor {
     pub pose: [f32; 7],
-    pub shape: Shape,
+    pub shape: Shape<'static>,
     pub what: String,
     /// A kinematic PxRigidDynamic instead of a PxRigidStatic (a collider under an isKinematic
     /// Rigidbody).
@@ -24,24 +24,17 @@ pub struct StaticActor {
 }
 
 impl StaticActor {
-    pub(crate) fn new(pose: [f32; 7], shape: Shape, what: String) -> StaticActor {
+    pub(crate) fn new(pose: [f32; 7], shape: Shape<'static>, what: String) -> StaticActor {
         StaticActor::with_mesh(pose, shape, what, Vec::new(), Vec::new())
     }
 
-    pub(crate) fn with_mesh(pose: [f32; 7], shape: Shape, what: String, verts: Vec<f32>, tris: Vec<u32>) -> StaticActor {
+    pub(crate) fn with_mesh(pose: [f32; 7], shape: Shape<'static>, what: String, verts: Vec<f32>, tris: Vec<u32>) -> StaticActor {
         StaticActor { pose, shape, what, kinematic: false, verts, tris }
     }
 
     /// The shape with its pointers into this actor's buffers.
-    pub fn shape(&self) -> Shape {
-        let mut s = self.shape;
-        if !self.verts.is_empty() {
-            s.verts = self.verts.as_ptr();
-        }
-        if !self.tris.is_empty() {
-            s.tris = self.tris.as_ptr();
-        }
-        s
+    pub fn shape(&self) -> Shape<'_> {
+        self.shape.mesh(&self.verts, &self.tris)
     }
 }
 

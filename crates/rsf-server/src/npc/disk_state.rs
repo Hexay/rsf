@@ -3,6 +3,7 @@
 //! server makes to it.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_proto::generated::protobuf::BasePlayer;
 
 use crate::combat::damage;
@@ -26,7 +27,7 @@ pub fn add_bleeding(world: &mut World, e: Entity, info: &HitInfo) {
     }
     let add = d.total() * 0.2;
     if let Some(m) = disk_player(world, e).and_then(|bp| bp.metabolism.as_deref_mut()) {
-        m.bleeding = (m.bleeding + add).clamp(0.0, BLEEDING_MAX);
+        m.bleeding = (m.bleeding + add).mono_clamp(0.0, BLEEDING_MAX);
     }
 }
 

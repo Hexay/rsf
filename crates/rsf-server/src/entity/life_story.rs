@@ -7,14 +7,18 @@ use super::network::subscribers_in_order;
 use super::player::{Player, flags, model_flags};
 use super::{Networkable, rpc};
 use crate::net::Outbox;
-use rsf_proto::generated::protobuf::{PlayerLifeStory, PlayerLifeStoryGenericStat as GenericStat};
+use rsf_proto::generated::protobuf::{PlayerLifeStory, PlayerLifeStoryGenericStat as GenericStat, PlayerLifeStoryWeaponStats as WeaponStats};
 
 /// `currentTimeCategory` bit for the wilderness (BasePlayer.UpdateTimeCategory).
 const WILDERNESS: i32 = 1;
+const IN_MONUMENT: i32 = 2;
 const IN_BASE: i32 = 4;
 const FLYING: i32 = 8;
 const BOATING: i32 = 0x10;
+const SWIMMING: i32 = 0x20;
 const DRIVING: i32 = 0x40;
+/// `TerrainTopology.MONUMENT`.
+const MONUMENT_TOPOLOGY: i32 = 0x400;
 /// `ModelState.Flag.Sprinting` (`IsRunning`).
 const SPRINTING: i32 = 0x10;
 
@@ -28,7 +32,9 @@ pub struct LifeStory {
     pub seconds_alive: f32,
     pub seconds_sleeping: f32,
     pub seconds_wilderness: f32,
+    pub seconds_in_monument: f32,
     pub seconds_in_base: f32,
+    pub seconds_swimming: f32,
     pub meters_walked: f32,
     pub meters_run: f32,
     pub seconds_flying: f32,
@@ -37,6 +43,10 @@ pub struct LifeStory {
     pub total_damage_taken: f32,
     pub total_healing: f32,
     pub killed_players: i32,
+    pub killed_scientists: i32,
+    pub killed_animals: i32,
+    /// `weaponStats`, in first-shot order.
+    pub weapon_stats: Vec<WeaponStats>,
     /// The loaded `currentLife` of this life (a sleeper's): saved back under the tracked fields.
     pub loaded: Option<Box<PlayerLifeStory>>,
     /// `genericStats`, in first-added order.
@@ -51,7 +61,9 @@ impl LifeStory {
             seconds_alive: l.seconds_alive,
             seconds_sleeping: l.seconds_sleeping,
             seconds_wilderness: l.seconds_wilderness,
+            seconds_in_monument: l.seconds_in_monument,
             seconds_in_base: l.seconds_in_base,
+            seconds_swimming: l.seconds_swimming,
             meters_walked: l.meters_walked,
             meters_run: l.meters_run,
             seconds_flying: l.seconds_flying,
@@ -60,6 +72,9 @@ impl LifeStory {
             total_damage_taken: l.total_damage_taken,
             total_healing: l.total_healing,
             killed_players: l.killed_players,
+            killed_scientists: l.killed_scientists,
+            killed_animals: l.killed_animals,
+            weapon_stats: l.weapon_stats.clone(),
             generic_stats: l.generic_stats.clone(),
             loaded: Some(Box::new(l.clone())),
             ..Default::default()
@@ -74,7 +89,7 @@ impl LifeStory {
 pub struct TimeCategory {
     next_update: f32,
     queued: bool,
-    current: i32,
+    pub(crate) current: i32,
     in_category: i32,
 }
 
@@ -125,6 +140,7 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
     credit(s, cat.in_category, dt, move_speed, (sleeping, running));
     cat.next_update -= dt * if move_speed > 0.1 { 1.0 } else { 0.25 };
     if cat.next_update <= 0.0 && !cat.queued {
+        // TODO(exact): unpinned, so a category sample after a teleport lands at another time; pin from vanilla's UpdateRichPresenceState sends
         cat.next_update = 7.0 + 7.0 * crate::rand::unpinned_range(world, "BasePlayer.LifeStoryUpdate", 0.2, 1.0);
         cat.queued = true;
     }
@@ -136,9 +152,11 @@ fn credit(s: &mut LifeStory, in_category: i32, dt: f32, move_speed: f32, (sleepi
     s.seconds_alive += dt;
     let counters = [
         (WILDERNESS, &mut s.seconds_wilderness),
+        (IN_MONUMENT, &mut s.seconds_in_monument),
         (IN_BASE, &mut s.seconds_in_base),
         (FLYING, &mut s.seconds_flying),
         (BOATING, &mut s.seconds_boating),
+        (SWIMMING, &mut s.seconds_swimming),
         (DRIVING, &mut s.seconds_driving),
     ];
     for (bit, seconds) in counters {
@@ -193,10 +211,24 @@ fn mount_category(world: &World, e: Entity) -> i32 {
         .map_or(0, |v| v.mount_time_category)
 }
 
-/// UpdateTimeCategory's `currentTimeCategory`.
+/// UpdateTimeCategory's `currentTimeCategory`: wilderness, in base when building-authed, in a
+/// monument (replacing either) on monument topology inside a map-shown monument's bounds; then
+/// swimming's and the mount's bits.
 fn category(world: &World, e: Entity) -> i32 {
-    let place = if crate::privilege::lookup::is_building_authed(world, e) { IN_BASE } else { WILDERNESS };
-    place | mount_category(world, e)
+    let mut cat = if crate::privilege::lookup::is_building_authed(world, e) { IN_BASE } else { WILDERNESS };
+    let pos = world.get::<super::Transform>(e).map(|t| t.position);
+    let topology = |p: crate::math::Vec3| world.get_resource::<crate::world::layers::TerrainLayers>().is_some_and(|l| l.topology.topology(l.normalize(p.x), l.normalize(p.z)) & MONUMENT_TOPOLOGY != 0);
+    let monuments = world.get_resource::<crate::world::monuments::Monuments>();
+    if let Some(p) = pos
+        && topology(p)
+        && monuments.is_some_and(|m| m.displayed_in_bounds(p))
+    {
+        cat = IN_MONUMENT;
+    }
+    if super::standing::is_swimming(world, e) {
+        cat |= SWIMMING;
+    }
+    cat | mount_category(world, e)
 }
 
 /// `e`'s time category; a player first seen in a replayed window (a loaded sleeper) gets its
@@ -211,16 +243,17 @@ fn time_category(world: &World, e: Entity) -> TimeCategory {
     TimeCategory { in_category: if window && loaded { category(world, e) } else { 0 }, ..Default::default() }
 }
 
-/// port: BasePlayer.UpdateTimeCategory — wilderness, or in base when building-authed, plus the
-/// mount's bit; no monument bounds or swimming here (TODO); flags and UpdateRichPresenceState on a
+/// port: BasePlayer.UpdateTimeCategory — [`category`]; flags and UpdateRichPresenceState on a
 /// change or when nothing was sent this life.
 #[crate::probe::hit]
 fn update_time_category(world: &mut World, e: Entity) {
     let Some(mut cat) = world.get::<TimeCategory>(e).copied() else { return };
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
-    let previous = cat.current;
+    let previous = crate::emit::live::player::current_time_category(world, e);
+    let current = category(world, e);
+    crate::emit::live::player::set_current_time_category(world, e, current);
     cat.queued = false;
-    cat.current = category(world, e);
+    cat.current = current;
     let Some(mut p) = world.get_mut::<Player>(e) else { return };
     let conn = p.owner;
     let sent = p.life_story.as_ref().is_some_and(|s| s.sent_category.is_some());

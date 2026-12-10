@@ -124,11 +124,11 @@ fn do_action(world: &mut World, player: Entity, t: Target, def: &ConsumeDef, pin
         return;
     };
     match t.parent {
-        Some(parent) => use_content(world, player, parent, t.uid, used as i32),
+        Some(parent) => use_content(world, player, parent, t.uid, crate::math::cast::f32_i32(used)),
         None if def.condition_fraction_to_lose > 0.0 => {
             lose_condition(world, player, t.uid, def.condition_fraction_to_lose);
         }
-        None => use_items(world, player, t.uid, used as i32),
+        None => use_items(world, player, t.uid, crate::math::cast::f32_i32(used)),
     }
 }
 
@@ -179,7 +179,7 @@ fn consume_effects(world: &mut World, player: Entity, item: &Item, def: &Consume
             None => {
                 let roll = crate::rand::range(world, "ItemModConsume.DoAction", 0.0, 1.0);
                 let random = curve::evaluate(&p.curve, roll).round_ties_even();
-                (random * fraction).round_ties_even() as i32
+                crate::math::mathf::round_to_int(random * fraction)
             }
         };
         if let Some(item) = id.filter(|_| n > 0).and_then(|id| create(world, id, n)) {

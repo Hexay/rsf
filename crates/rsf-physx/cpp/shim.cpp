@@ -236,7 +236,10 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
         a->setRigidBodyFlags(PxRigidBodyFlags(PxU16(b->body_flags)));
         for (uint32_t i = 0; i < n; i++) {
             PxShape* s = shape_of(w, shapes[i]);
-            if (!s) return -1;
+            if (!s) {
+                a->release();
+                return -1;
+            }
             a->attachShape(*s);
             s->release();
         }
@@ -246,7 +249,10 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
     }
     for (uint32_t i = 0; i < n; i++) {
         PxShape* s = shape_of(w, shapes[i]);
-        if (!s) return -1;
+        if (!s) {
+            a->release();
+            return -1;
+        }
         a->attachShape(*s);
         s->release();
     }

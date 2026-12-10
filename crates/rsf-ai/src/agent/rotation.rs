@@ -44,7 +44,7 @@ pub fn sleef_sinf(d: f32) -> f32 {
         return d;
     }
     let p = d * std::f32::consts::FRAC_1_PI;
-    let qi = (p + if p < 0.0 { -0.5 } else { 0.5 }) as i32;
+    let qi = (p + if p < 0.0 { -0.5 } else { 0.5 }) as i32; // as-ok: |d| < 125 above
     let q = qi as f32;
     let mut s = q.mul_add(-3.141_479_5, d);
     s = q.mul_add(-0.000_113_159_42, s);

@@ -2,6 +2,8 @@
 
 use std::sync::Arc;
 
+use crate::math::cast::MonoClamp;
+
 use rsf_physics::terrain::deep_sea;
 
 /// `terrainData.size.y` (TerrainGenerator.cs:39).
@@ -81,10 +83,11 @@ impl HeightMap {
         let last = self.res - 1;
         let fx = u * last as f32;
         let fz = v * last as f32;
-        let tx = (fx - (fx as i32) as f32).clamp(0.0, 1.0);
-        let tz = (fz - (fz as i32) as f32).clamp(0.0, 1.0);
-        let x = (fx as i32).clamp(0, last as i32) as usize;
-        let z = (fz as i32).clamp(0, last as i32) as usize;
+        let (ix, iz) = (crate::math::cast::f32_i32(fx), crate::math::cast::f32_i32(fz));
+        let tx = (fx - ix as f32).mono_clamp(0.0, 1.0);
+        let tz = (fz - iz as f32).mono_clamp(0.0, 1.0);
+        let x = ix.mono_clamp(0, last as i32) as usize;
+        let z = iz.mono_clamp(0, last as i32) as usize;
         let dx = usize::from(fx < last as f32);
         let dz = if fz < last as f32 { self.res } else { 0 };
         let i = z * self.res + x;
@@ -103,7 +106,7 @@ impl HeightMap {
             Some((u, v)) => self.height01_in(&self.deep_sea, u, v),
             None => {
                 let t = super::terrain_meta_port::TerrainMeta::new(self.size);
-                self.height01(self.normalize(x).clamp(0.0, 1.0), super::terrain_meta_port::normalize_z(&t, z).clamp(0.0, 1.0))
+                self.height01(self.normalize(x).mono_clamp(0.0, 1.0), super::terrain_meta_port::normalize_z(&t, z).mono_clamp(0.0, 1.0))
             }
         };
         (f64::from(TERRAIN_Y) + f64::from(h01) * f64::from(TERRAIN_HEIGHT)) as f32
@@ -118,10 +121,11 @@ impl HeightMap {
         }
         let last = self.res - 1;
         let (fx, fz) = (self.normalize(x) * last as f32, self.normalize(z) * last as f32);
-        let (x0, z0) = ((fx as i32).clamp(0, last as i32) as usize, (fz as i32).clamp(0, last as i32) as usize);
+        let cell = |f: f32| crate::math::cast::f32_i32(f).mono_clamp(0, last as i32) as usize;
+        let (x0, z0) = (cell(fx), cell(fz));
         let (x1, z1) = ((x0 + 1).min(last), (z0 + 1).min(last));
         let h = |x: usize, z: usize| f32::from(self.data[z * self.res + x]) * SHORT_TO_FLOAT;
-        let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t.clamp(0.0, 1.0);
+        let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t.mono_clamp(0.0, 1.0);
         let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
         let h01 = lerp(lerp(h(x0, z0), h(x1, z0), tx), lerp(h(x0, z1), h(x1, z1), tx), tz);
         TERRAIN_Y + h01 * TERRAIN_HEIGHT

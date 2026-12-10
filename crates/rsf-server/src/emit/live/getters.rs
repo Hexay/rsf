@@ -27,6 +27,12 @@ pub fn horse_has_double_saddle(world: &World, horse: Entity) -> bool {
     e::emit_RidableHorse__get_HasDoubleSaddle(&mut EcsCx::shared(world), H::Ent(horse))
 }
 
+/// port: RidableHorse.get_IsLeading — emitted
+#[crate::probe::hit]
+pub fn horse_is_leading(world: &World, horse: Entity) -> bool {
+    e::emit_RidableHorse__get_IsLeading(&mut EcsCx::shared(world), H::Ent(horse))
+}
+
 /// port: BasePlayer.GetRadius — emitted
 #[crate::probe::hit]
 pub fn player_radius(world: &World) -> f32 {

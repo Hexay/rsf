@@ -84,6 +84,8 @@ pub struct ModuleData {
     pub presets: HashMap<u32, Vec<Vec<Option<u32>>>>,
     /// Truth carbodies.json: per car-hierarchy prefab its colliders in attach order (`body_data`).
     pub bodies: HashMap<u32, super::body_data::BodyPrefab>,
+    /// Truth vehiclebodies.json: helis', bikes' and horses' colliders and post-ServerInit Rigidbody (`ride_bodies`).
+    pub rides: HashMap<u32, super::ride_bodies::RideBody>,
 }
 
 fn bits(v: &Value) -> Option<f32> {
@@ -164,6 +166,7 @@ pub fn load(world: &mut World) {
         Ok(j) => {
             let mut d = ModuleData::from_json(&j, |p| prefabs.id_of(p));
             d.bodies = load_bodies(world, &|p| prefabs.id_of(p));
+            d.rides = super::ride_bodies::load(world, &|p| prefabs.id_of(p));
             world.insert_resource(d);
         }
         Err(e) => tracing::warn!("{}: {e}", path.display()),

@@ -3,6 +3,7 @@
 //! delay has passed. The cupboard's own `DecayTick` first checks it still stands on its building.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::{Vec3, v3};
 
 use super::cupboard::{Privilege, recalculate_group_upkeep};
@@ -266,7 +267,7 @@ fn heal(
         return;
     }
     let amount = max * (delta / k.duration(cv, g) * scale);
-    set_health(world, e, (c.health + amount).clamp(0.0, max));
+    set_health(world, e, (c.health + amount).mono_clamp(0.0, max));
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
 }
 

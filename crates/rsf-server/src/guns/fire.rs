@@ -106,6 +106,7 @@ pub fn cl_project(
     let reach = fields.max_attack_effect_distance;
     signal_broadcast_with_fallback(world, w, SIGNAL_ATTACK, source, attack_fx.as_deref(), reach);
     cleanup_expired(world, player);
+    crate::determinism::det_ids::next_guid(world); // projectileGroupId: see determinism::det_ids
     for p in &shoot.projectiles {
         if has_fired(world, player, p.projectile_id) {
             log(
@@ -141,6 +142,7 @@ pub fn cl_project(
     crate::animal::brain::noise::weapon_shot(world, player, Some(w));
     let fired = format!("{}_fired", ammo.category);
     crate::entity::life_story::add_life_stat(world, player, &fired, shoot.projectiles.len() as i32);
+    crate::entity::player_life::life_story_shot_fired(world, player, w);
     let held_flags = world.get::<Held>(w).map_or(0, |h| h.flags);
     let cooldown =
         scale_repeat_delay(&fields, held_flags, fields.repeat_delay) + fields.animation_delay;

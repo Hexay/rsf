@@ -49,6 +49,17 @@ fn mutate_scalar(v: &Value, r: &mut Rng) -> Value {
     }
 }
 
+/// No IL caller can pass a scalar sNaN (`ldarg` quiets it: rsf_cast::f32_load), so float args don't carry one.
+fn quiet_float_args(args: &mut Map<String, Value>) {
+    for v in args.values_mut() {
+        if let Value::String(s) = v
+            && let Some(bits) = s.strip_prefix("0x").filter(|h| h.len() == 8).and_then(|h| u32::from_str_radix(h, 16).ok())
+        {
+            *v = Value::from(format!("0x{:08x}", rsf_unity::cast::f32_load(f32::from_bits(bits)).to_bits()));
+        }
+    }
+}
+
 /// `frozen`: `Type.path`s the oracle can't build; they keep the seed's values (which both sides passed with).
 fn mutate_map(ty: &str, m: &mut Map<String, Value>, r: &mut Rng, rate: u64, frozen: &HashSet<String>) {
     for (k, v) in m.iter_mut() {
@@ -131,6 +142,7 @@ pub fn run(m: &Mono, root: &std::path::Path, n: u64, only: Vec<String>) -> Resul
                     mutate_map(&node.ty, &mut node.v, &mut r, 30, &frozen);
                 }
                 mutate_map("arg", &mut mv.args, &mut r, 50, &frozen);
+                quiet_float_args(&mut mv.args);
                 let (before, after) = match oracle.replay(&mv) {
                     Ok(o) => o,
                     Err(e) => {

@@ -50,7 +50,7 @@ fn powerline_energy(s: &Map<String, Value>) -> i32 {
     let t = if sockets > 1 { ((fuses - 1) as f32 / (sockets - 1) as f32).clamp(0.0, 1.0) } else { 0.0 };
     let (a, b) = (int("Powergrid.powerlineBasePowerOutput") as f32, int("Powergrid.powerlineMaxPowerOutput") as f32);
     // Mathf.Lerp
-    (a + (b - a) * t) as i32
+    rsf_unity::cast::f32_i32(a + (b - a) * t)
 }
 
 pub fn read(s: &Map<String, Value>) -> World {
