@@ -37,6 +37,17 @@ ab "AB-Entries: 252 selected, 0 changed" "AB-Entries: 252 selected, 0 changed:"
 check "trailers: a malformed AB-Entries superseded by a well-formed one passes" 0 tr_
 ab "AB-Entries: 3 selected, 2 changed: a"
 check "trailers: AB-Entries whose list misses a changed entry fails" 1 tr_
+# Trailer-Fix: a name without a dot can't be superseded by a same-name line; naming its commit withdraws it
+ab "Pin-Add: Hurt: seeded" "Pin-Add: BasePlayer.Hurt: seeded"
+check "trailers: a dotless Pin-Add isn't superseded by the corrected one" 1 tr_
+dotless=$(gr rev-parse HEAD~1)
+gr commit -q --allow-empty -m z -m "Trailer-Fix: ${dotless:0:9}: Pin-Add named no Type"
+check "trailers: Trailer-Fix <its sha> withdraws it" 0 tr_
+gr commit -q --allow-empty -m z -m "Trailer-Fix: ${base:0:9}: not this branch's"
+check "trailers: a Trailer-Fix naming a commit outside the branch fails" 1 tr_
+ab "Pin-Add: Hurt: seeded" "Pin-Add: Hurt: seeded"
+gr commit -q --allow-empty -m z -m "Trailer-Fix: $(gr rev-parse --short=9 HEAD): only the second"
+check "trailers: ... and withdraws only the commits it names" 1 tr_
 
 # Oracle-Proof over a stub `porttags select --strict -v`: OSTUB=all is a diff outside port fn bodies, else the
 # changed tags
