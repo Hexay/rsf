@@ -90,7 +90,7 @@ pub mod player_model;
 pub mod player_mount;
 pub mod position_net;
 pub mod position_tick;
-mod position_tick_vector;
+pub(crate) mod position_tick_vector;
 pub mod regroup;
 pub mod respawn;
 pub mod rpc;

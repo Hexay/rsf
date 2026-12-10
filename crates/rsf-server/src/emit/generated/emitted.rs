@@ -11762,6 +11762,18 @@ pub fn emit_IOEntity__IsPowered<C: Cx>(cx: &mut C, this: C::R) -> bool {
     unreachable!()
 }
 
+/// emit: OvergrazedArea.get_DurationMinutes — `OvergrazedArea::get_DurationMinutes()` (IL hash 3d10ea6c754258a611b4d717d09fca9e)
+pub fn emit_OvergrazedArea__get_DurationMinutes<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.ConVar_Livestock__overgrazedAreaCooldownMinutes();
+    unreachable!()
+}
+
+/// emit: OvergrazedArea.get_Radius — `OvergrazedArea::get_Radius()` (IL hash 4d88d2bf0e5a8a35cd759e67383490e7)
+pub fn emit_OvergrazedArea__get_Radius<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.ConVar_Livestock__overgrazedAreaRadius();
+    unreachable!()
+}
+
 /// emit: PatrolHelicopterAI.State_Idle_Leave — `PatrolHelicopterAI::State_Idle_Leave()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
 pub fn emit_PatrolHelicopterAI__State_Idle_Leave<C: Cx>(cx: &mut C, this: C::R) {
     return;
