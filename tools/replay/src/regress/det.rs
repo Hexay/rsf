@@ -7,6 +7,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::entry::{self, Entry, Replay};
+use super::spawn::WINDOW_NAVMESH;
 use super::{cache, flag, outcome, parse_flags, run, rundir};
 use crate::det::{META, OPTIONAL, REQUIRED, Spec, WORLD, known};
 
@@ -31,11 +32,13 @@ pub fn pin(args: &[String]) -> Result<(), String> {
     let map_name = map.file_name().and_then(|f| f.to_str()).ok_or(format!("bad map path {}", map.display()))?;
     let dir = entry::store(name);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let copies = REQUIRED.iter().chain(&OPTIONAL).map(|f| (src.join(f), *f)).chain([(world.to_owned(), WORLD), (map.to_owned(), map_name)]);
+    // the boot save's navmesh cache: what vanilla's det run loaded (NAVCACHE), ours' live AI's mesh
+    let navmesh = std::path::PathBuf::from(format!("{}.navmesh", world.display()));
+    let copies = REQUIRED.iter().chain(&OPTIONAL).map(|f| (src.join(f), *f)).chain([(world.to_owned(), WORLD), (map.to_owned(), map_name), (navmesh, WINDOW_NAVMESH)]);
     let mut files = BTreeMap::new();
     for (from, to) in copies {
         if !from.exists() {
-            if OPTIONAL.contains(&to) {
+            if OPTIONAL.contains(&to) || to == WINDOW_NAVMESH {
                 continue;
             }
             return Err(format!("{} missing", from.display()));

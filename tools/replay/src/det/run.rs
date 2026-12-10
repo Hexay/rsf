@@ -60,6 +60,13 @@ fn config(store: &Path, out: &Path, spec: &Spec, map: &str, colliders: Option<&s
     if let Some(c) = colliders {
         a.extend(["+rsf.colliders".to_owned(), c.to_owned()]);
     }
+    // vanilla's det run thinks every brain; no pins drive a det run's animals or NPCs
+    let mesh = store.join(crate::regress::spawn::WINDOW_NAVMESH);
+    if !mesh.is_file() {
+        return Err(format!("{} missing: copy the boot save's <sav>.navmesh there (regress pin-det does)", mesh.display()));
+    }
+    let ai = crate::regress::spawn::ai_args(map, store, out) + "+rsf.npc.live 1";
+    a.extend(ai.split_whitespace().map(str::to_owned));
     a.extend(server.split_whitespace().map(str::to_owned));
     ServerConfig::from_args(a)
 }
