@@ -1,11 +1,15 @@
 //! `out/det/board/<sha>.tsv`: per scenario on one master, its frames, exact prefix and first
-//! divergent stream, from the regress run's report.json `det` (tools/replay/src/det/judge.rs).
+//! divergent stream, from the regress run's report.json `det` (tools/replay/src/det/judge.rs), then
+//! the scoped prefixes: one per stream and the subject's (docs/net/replay/DET-LOOP.md § Board).
 
 use std::path::Path;
 
 use serde_json::Value;
 
 use crate::cmd::s;
+
+/// The streams with a prefix column each, in column order.
+pub const STREAMS: [&str; 7] = ["takes", "parent", "position", "reparent", "kills", "draws", "sends"];
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Row {
@@ -25,6 +29,19 @@ pub struct Row {
     pub streams: Vec<(String, i64, String)>,
     /// A target derived from a boot-blocked row's first stream at frame ≥ 1 ([`targets`]).
     pub after_boot: bool,
+    /// report.json `det.subject` when it scoped one (DET.md § Subject).
+    pub subject: Option<Subject>,
+}
+
+/// The subject's prefixes; `None` frames mean that stream didn't diverge on the subject.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Subject {
+    pub ids: u64,
+    /// The earliest of the subject's spawn streams (takes, parent, position, reparent, kills).
+    pub prefix: u64,
+    pub draws_proxy: Option<i64>,
+    pub sends_conn: Option<i64>,
+    pub state: u64,
 }
 
 /// Boot-time: vanilla's frame -1 (boot) and 0 (ours' boot frame, the connects).
@@ -47,7 +64,10 @@ pub fn targets(r: &Row) -> Vec<Row> {
     out
 }
 
-pub const HEADER: &str = "scenario\tframes\tprefix\texact\tboot_takes\tboot_div_id\tstream\tframe\twhat";
+/// The existing columns first (cut -f stays valid), then the scoped prefixes.
+pub const HEADER: &str = "scenario\tframes\tprefix\texact\tboot_takes\tboot_div_id\tstream\tframe\twhat\t\
+p_takes\tp_parent\tp_position\tp_reparent\tp_kills\tp_draws\tp_sends\t\
+subj_ids\tsubj_prefix\tsubj_draws_proxy\tsubj_sends_conn\tsubj_state";
 
 /// The row of a run dir's report.json; `None` when it has no `det` (not a det run, or it failed).
 pub fn row(scenario: &str, report: &Value) -> Option<Row> {
@@ -66,12 +86,34 @@ pub fn row(scenario: &str, report: &Value) -> Option<Row> {
             a.iter().filter_map(|t| Some((t["stream"].as_str()?.to_owned(), t["frame"].as_i64()?, t["what"].as_str().unwrap_or("").replace(['\t', '\n'], " ")))).collect()
         }),
         after_boot: false,
+        subject: subject(&d["subject"]),
     })
+}
+
+fn subject(j: &Value) -> Option<Subject> {
+    let frame = |v: &Value| v["frame"].as_i64();
+    Some(Subject {
+        ids: j["ids"].as_u64()?,
+        prefix: j["prefix"].as_u64()?,
+        draws_proxy: frame(&j["draws_proxy"]),
+        sends_conn: frame(&j["sends_conn"]),
+        state: j["state_diffs"].as_u64().unwrap_or(0),
+    })
+}
+
+/// A stream's prefix: its first frame clamped to 0 (boot), or every frame when it never diverges.
+fn prefix_of(frame: Option<i64>, frames: u64) -> String {
+    frame.map_or(frames, |f| f.max(0) as u64).to_string()
 }
 
 pub fn line(r: &Row) -> String {
     let (takes, id) = r.boot.map_or((s("-"), s("-")), |(t, i)| (t.to_string(), i.to_string()));
-    format!("{}\t{}\t{}\t{}\t{takes}\t{id}\t{}\t{}\t{}", r.scenario, r.frames, r.prefix, r.exact, r.stream, r.frame, r.what)
+    let per: Vec<String> = STREAMS.iter().map(|st| prefix_of(r.streams.iter().find(|t| t.0 == *st).map(|t| t.1), r.frames)).collect();
+    let subj = r.subject.as_ref().map_or_else(
+        || ["-"; 5].join("\t"),
+        |j| [j.ids.to_string(), j.prefix.to_string(), prefix_of(j.draws_proxy, r.frames), prefix_of(j.sends_conn, r.frames), j.state.to_string()].join("\t"),
+    );
+    format!("{}\t{}\t{}\t{}\t{takes}\t{id}\t{}\t{}\t{}\t{}\t{subj}", r.scenario, r.frames, r.prefix, r.exact, r.stream, r.frame, r.what, per.join("\t"))
 }
 
 pub fn write(path: &Path, rows: &[Row]) -> Result<(), String> {
@@ -81,18 +123,22 @@ pub fn write(path: &Path, rows: &[Row]) -> Result<(), String> {
         s += &line(r);
         s.push('\n');
     });
-    if let Some(d) = path.parent() {
-        std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
-    }
-    std::fs::write(path, s).map_err(|e| format!("{}: {e}", path.display()))
+    crate::cmd::write_atomic(path, &s)
 }
 
 /// The totals line: exact scenarios and the summed prefix (the north-star numbers per master), plus
-/// the boot takes matched in scenarios still diverging at boot.
+/// the boot takes matched in scenarios still diverging at boot and the summed subject prefix.
 pub fn totals(rows: &[Row]) -> String {
     let exact = rows.iter().filter(|r| r.exact).count();
     let (p, f): (u64, u64) = rows.iter().fold((0, 0), |a, r| (a.0 + r.prefix, a.1 + r.frames));
     let booting: Vec<u64> = rows.iter().filter_map(|r| r.boot.map(|b| b.0)).collect();
     let boot = if booting.is_empty() { String::new() } else { format!(", {} at boot ({} takes match)", booting.len(), booting.iter().sum::<u64>()) };
-    format!("{exact}/{} exact, prefix {p}/{f} frames{boot}", rows.len())
+    let scoped: Vec<(u64, u64)> = rows.iter().filter_map(|r| r.subject.as_ref().map(|j| (j.prefix, r.frames))).collect();
+    let subj = if scoped.is_empty() {
+        String::new()
+    } else {
+        let (sp, sf) = scoped.iter().fold((0, 0), |a, x| (a.0 + x.0, a.1 + x.1));
+        format!(", subject prefix {sp}/{sf} in {}", scoped.len())
+    };
+    format!("{exact}/{} exact, prefix {p}/{f} frames{boot}{subj}", rows.len())
 }
