@@ -22,62 +22,36 @@ thread_local! {
     static SINK: RefCell<Option<Vec<OurStep>>> = const { RefCell::new(None) };
 }
 
-/// A value's exact bytes, little-endian, as vanilla's step log has them.
-pub trait StepVal {
-    fn step_bytes(&self) -> Vec<u8>;
+/// `#[trace_locals]`'s probe: `x`'s bytes as vanilla's step log has them, `None` for a type it doesn't log.
+/// Logged: integers and floats (little-endian), bool (C#'s int32: stloc widens it), arrays of those, and
+/// rsf-physics' Vec3 (x,y,z) and Quat (x,y,z,w), Unity's field order. Picked by type name with no trait bound:
+/// a bound (the old autoref probe) steered inference (`let r = 0` later a usize, `Vec::new()`), which broke
+/// `RSF_TRACE_LOCALS='*'` builds. The host is little-endian (x86_64), so raw memory is the LE bytes.
+pub fn val<T: ?Sized>(x: &T) -> Option<Vec<u8>> {
+    let kind = kind(std::any::type_name::<T>())?;
+    // Safety: `kind` admits only types whose every byte is initialized (no padding, no pointers)
+    let raw = unsafe { std::slice::from_raw_parts((x as *const T).cast::<u8>(), std::mem::size_of_val(x)) };
+    Some(match kind {
+        Kind::Raw => raw.to_vec(),
+        Kind::Bools => raw.iter().flat_map(|&b| i32::from(b != 0).to_le_bytes()).collect(),
+    })
 }
 
-macro_rules! le {
-    ($($t:ty),*) => {$(impl StepVal for $t { fn step_bytes(&self) -> Vec<u8> { self.to_le_bytes().to_vec() } })*};
+enum Kind {
+    Raw,
+    Bools,
 }
-le!(i8, u8, i16, u16, i32, u32, i64, u64);
 
-impl StepVal for f32 {
-    fn step_bytes(&self) -> Vec<u8> {
-        self.to_bits().to_le_bytes().to_vec()
+fn kind(name: &str) -> Option<Kind> {
+    if let Some(inner) = name.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+        return kind(inner.rsplit_once("; ")?.0);
     }
-}
-
-impl StepVal for f64 {
-    fn step_bytes(&self) -> Vec<u8> {
-        self.to_bits().to_le_bytes().to_vec()
-    }
-}
-
-/// C#'s bool is logged as an int32 (stloc of a bool widens on the stack).
-impl StepVal for bool {
-    fn step_bytes(&self) -> Vec<u8> {
-        i32::from(*self).to_le_bytes().to_vec()
-    }
-}
-
-impl<T: StepVal, const N: usize> StepVal for [T; N] {
-    fn step_bytes(&self) -> Vec<u8> {
-        self.iter().flat_map(StepVal::step_bytes).collect()
-    }
-}
-
-/// Autoref specialization: `(&Probe(&x)).step()` is `Some(bytes)` for a [`StepVal`] and `None`
-/// for any other type, so `#[trace_locals]` compiles over every `let`.
-pub struct Probe<'a, T: ?Sized>(pub &'a T);
-
-pub trait ViaVal {
-    fn step(&self) -> Option<Vec<u8>>;
-}
-
-impl<T: StepVal + ?Sized> ViaVal for Probe<'_, T> {
-    fn step(&self) -> Option<Vec<u8>> {
-        Some(self.0.step_bytes())
-    }
-}
-
-pub trait ViaNone {
-    fn step(&self) -> Option<Vec<u8>>;
-}
-
-impl<T: ?Sized> ViaNone for &Probe<'_, T> {
-    fn step(&self) -> Option<Vec<u8>> {
-        None
+    match name {
+        "bool" => Some(Kind::Bools),
+        "i8" | "u8" | "i16" | "u16" | "i32" | "u32" | "i64" | "u64" | "f32" | "f64" => Some(Kind::Raw),
+        // repr(C), all f32 (crates/rsf-physics/src/math/vec.rs; its test pins these names)
+        "rsf_physics::math::vec::Vec3" | "rsf_physics::math::vec::Quat" => Some(Kind::Raw),
+        _ => None,
     }
 }
 

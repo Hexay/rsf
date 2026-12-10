@@ -18,6 +18,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build (2 at once, `REPLAY_AT_SLOTS`) |
 | `vector-drops.py` | vector pass drops over all master waves still present today (research/vector-drops.md) |
 | `samply-top.py <profile.json> [--grep S] [--top N]` | flat inclusive/self % per fn of a `samply record -s --unstable-presymbolicate` run |
+| `bin-archive-traced.sh <sha>`, `traced-at.sh <file>`, `step-filter.py` | stepdiff's build-free ours: a master's `RSF_TRACE_LOCALS='*'` vectors test, out/bin/<sha>/vectors-traced (docs/oracle/STEPDIFF.md § What it runs) |
 | `dup-builds.py [--since <unix>]` | build-lock grants (out/.locks.log) that rebuilt a tree another worktree had built; replay-at builds by master/branch sha |
 
 ### `ab-needed.sh`
