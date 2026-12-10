@@ -6,7 +6,8 @@
 #   OUT=out/det/scen/<name> SCENARIO=<steps.txt> [BOTS="<script> …"] [FRAMES=4800] [DET_SEED=1]
 #   [SAVE=out/det/world/proceduralmap.2000.2026.289.sav SEED=2026 SIZE=2000] [SERVER_DIR=…] [TAP_BIN=…]
 #   [PROBES=<probes.toml> [PROBE_BOOT=1] [RSF_PROBE_TO=<det frame>]] [CLIENT=target/sim/rsf-client]
-#   [INPUT=<det-input.bin> HOLDERS=<n>] tools/locked.sh vanilla tools/det-record.sh
+#   [INPUT=<det-input.bin> HOLDERS=<n>] [CONVARS="+<convar> <v> …" (both sides: det-meta.json → the entry's
+#   replay.server; the quiet tier's are data/det/quiet.convars)] tools/locked.sh vanilla tools/det-record.sh
 # Bot k (0-based) is SteamID 76561190000000000 + 1000k, an owner on both sides.
 # INPUT re-runs a recording's input (InputLock replay) on n idle holder bots in place of BOTS: n = the
 # recording's bot count (its entry's `moderators`).
@@ -21,6 +22,9 @@ export SERVER_DIR=${SERVER_DIR:-/srv/agents/work/rust-builds/26139947-det}
 export RSF_TAP_RAND_SITES='*'
 export RSF_DET_ENDSAVE=boundary RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-$FRAMES RSF_DET_SPAWNS=$FRAMES
 export RSF_SCENARIO=$(realpath "$SCENARIO") || die "no scenario $SCENARIO"
+CONVARS=$(echo ${CONVARS:-})
+[[ "$CONVARS" != *[\"\\]* ]] || die "CONVARS: no quotes or backslashes"
+export SERVER_ARGS=$CONVARS
 base=76561190000000000
 bots=(${BOTS:-})
 input=record
@@ -50,18 +54,25 @@ mkdir -p "$OUT" || exit 1
 # one run per install: the vanilla lock has 2 slots; a second run here would hijack the first's tap and port
 exec 8>"$SERVER_DIR/.det-record.lock"
 flock -n 8 || die "$SERVER_DIR is in use by another det-record"
-OUT=$OUT sh tools/determinism-run.sh 8>&- &
-run=$!
-pids=()
+# everything that can die goes before vanilla starts
 if [ ${#bots[@]} -gt 0 ]; then
   client=$(realpath "${CLIENT:-target/sim/rsf-client}") || die "no client"
-  map=$(realpath "${SAVE%.sav}.map")
+  map=$(realpath "${SAVE%.sav}.map") || die "no map beside $SAVE"
+fi
+PORT=${PORT:-$(tools/det-port.sh "$SERVER_DIR")} || die "no free port block"
+export PORT
+# its own process group, so a die below takes RustDedicated with it (orphans ran ~40 min, 2026-12-10)
+OUT=$OUT setsid sh tools/determinism-run.sh 8>&- &
+run=$!
+trap 'kill -- -$run 2>/dev/null' EXIT
+pids=()
+if [ ${#bots[@]} -gt 0 ]; then
   live=$SERVER_DIR/HarmonyMods/rsf-tap/det.jsonl
   until grep -qs '"start"' "$live" || ! kill -0 $run 2>/dev/null; do sleep 1; done
   kill -0 $run 2>/dev/null || { wait $run; die "vanilla ended before its start frame ($OUT.log)"; }
   mkdir -p "$OUT/bots"
   for k in "${!bots[@]}"; do
-    "$client" bot --server 127.0.0.1:${PORT:-29280} --auth loopback --bots 1 --id-base $((1000 * k)) --duration 100000 \
+    "$client" bot --server 127.0.0.1:$PORT --auth loopback --bots 1 --id-base $((1000 * k)) --duration 100000 \
       --map "$map" --script "${bots[$k]}" --out "$OUT/bots" >"$OUT/bots/bot$k.log" 2>&1 &
     pids+=($!)
     sleep 4
@@ -73,8 +84,8 @@ for p in "${pids[@]}"; do kill $p 2>/dev/null; wait $p 2>/dev/null; done
 # after the run: tap-run recreates OUT
 cp "$SCENARIO" "$OUT/scenario.txt"
 [ -n "${PROBES:-}" ] && cp "$PROBES" "$OUT/probes.toml"
-printf '{"frames":%d,"seed":%d,"dt":%s,"endsave":"boundary","owners":[%s]}\n' "$FRAMES" "$DET_SEED" "$DT" \
-  "$(IFS=,; echo "${owners[*]:-}")" >"$OUT/det-meta.json"
+printf '{"frames":%d,"seed":%d,"dt":%s,"endsave":"boundary","owners":[%s],"convars":"%s"}\n' "$FRAMES" "$DET_SEED" "$DT" \
+  "$(IFS=,; echo "${owners[*]:-}")" "$CONVARS" >"$OUT/det-meta.json"
 [ -s "$OUT/det-end.sav" ] || { echo "det-record: no det-end.sav (rc=$rc)"; exit 1; }
 echo "det-record: $OUT rc=$rc"
 exit $rc

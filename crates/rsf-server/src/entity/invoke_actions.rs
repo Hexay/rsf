@@ -83,6 +83,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         }
         super::loot_rads::INFLICT => super::loot_rads::inflict_rads_from_container(world, e),
         super::loot_rads::CHECK => super::loot_rads::check_rads_in_container(world, e),
+        crate::clans::HANDLE_EVENTS => crate::clans::tracker::handle_events(world),
         "NPCVendingMachine.Refill" | "NPCVendingMachine.HourCheck" => crate::deployable::display::run_npc_invoke(world, e, a.key.method),
         m => {
             if !crate::deployable::sam::run_invoke(world, e, m) {

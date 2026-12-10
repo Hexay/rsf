@@ -7,6 +7,7 @@ Each script's header holds its usage; this lists the push → wave path.
 
 | Script | Use |
 |---|---|
+| `ship.sh` | finished fix → pushed branch in one backgrounded chain; its last line is the message for main (its header) |
 | `prepush.sh` | once before pushing, backgrounded (its header) |
 | `ab-needed.sh <base> <head>` | whether the change needs a byte A/B, before any `ab-bytes.sh` |
 | `ab-bytes.sh <A> <B> <entry>…` | byte A/B of two replay binaries (docs/net/replay/REGRESS.md § Perf-only changes); `--trial-truth` for staged truth |
