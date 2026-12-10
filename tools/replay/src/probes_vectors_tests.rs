@@ -10,7 +10,7 @@ fn field(key: &str, ty: &str, item: Option<&str>, flags: &str) -> Field {
         entity: flags.contains('E'),
         edge: flags.contains('>'),
         simple: flags.contains('s'),
-        saved: flags.contains('v'),
+        bases: Vec::new(),
     }
 }
 
@@ -39,6 +39,18 @@ fn held_type_writes_take_their_entity_path() {
     let p = Packet { build: "1".into(), methods: vec![m], convars: Vec::new(), fields: Vec::new(), written: Vec::new() };
     let k = keys(&p, &Excludes::parse(""), "CH47HelicopterAIController");
     assert_eq!(k.state, BTreeSet::from(["Brain.Senses.ignoreTutorialPlayers".to_string()]));
+}
+
+#[test]
+fn held_class_fields_read_through_a_base_are_state() {
+    let mut prefab = field("TreeEntity::treeAdditionPrefab", "GameObjectRef", None, "E");
+    prefab.bases = vec!["ResourceRef`1".into()];
+    let fields = vec![prefab, field("ResourceRef`1::guid", "System.String", None, "s"), field("Other::guid", "System.String", None, "s")];
+    let p = Packet { build: "1".into(), methods: vec![method("TreeEntity.TryAddTreeAddition", true)], convars: Vec::new(), fields, written: Vec::new() };
+    let k = keys(&p, &Excludes::parse(""), "TreeEntity");
+    assert_eq!(k.state, BTreeSet::from(["treeAdditionPrefab.guid".to_string()]));
+    let ex = Excludes::parse("state: TreeEntity::treeAdditionPrefab");
+    assert!(keys(&p, &ex, "TreeEntity").state.is_empty());
 }
 
 #[test]
@@ -91,7 +103,7 @@ fn keys_split_state_graph_statics() {
     let ex = Excludes::parse("BaseNetworkable::isSpawned # why\nstate: BaseNetworkable::children\nstate: BaseNetworkable::parentEntity\n");
     let k = keys(&p, &ex, "MiningQuarry");
     let set = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
-    assert_eq!(k.state, set(&["pendingWork", "target"]));
+    assert_eq!(k.state, set(&["flags", "pendingWork", "target"]));
     assert_eq!(k.graph, set(&["children", "engineSwitchPrefab.instance", "parentEntity.uid", "target"]));
     assert_eq!(k.statics, set(&["ConVar.Decay.upkeep", "ConVar.Server.netcachesize"]));
     assert!(k.rng && k.invokes);
@@ -119,7 +131,7 @@ fn static_entity_lists_are_roots() {
     let set = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<BTreeSet<_>>();
     assert_eq!(k.roots, set(&["MLRSRocket.serverList", "SamSite+ISamSiteTarget.serverList"]));
     assert_eq!(k.statics, set(&["SamSite.autoreloaddelay"]));
-    assert_eq!(k.state, set(&["creatorEntity", "mostRecentTargetType.timeBetweenBursts"]));
+    assert_eq!(k.state, set(&["creatorEntity", "flags", "mostRecentTargetType.timeBetweenBursts"]));
     assert_eq!(k.graph, set(&["creatorEntity"]));
 }
 
