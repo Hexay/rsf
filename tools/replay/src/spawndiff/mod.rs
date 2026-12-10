@@ -10,6 +10,7 @@ mod align;
 pub mod first;
 mod lineage;
 mod report;
+pub mod scope;
 mod stream;
 #[cfg(test)]
 mod tests;

@@ -32,7 +32,7 @@ rally (-256, 440); `-` runs the entry's console scenario alone. The world is the
 build 26139947), with its navmesh cache.
 
 Reproducibility check before trusting a recording setup: 3 runs plus `replay statediff` with an
-empty allow-list (research/det-handover.md § Step 1).
+empty allow-list (research/determinism-spike.md § Reproduce).
 
 ## Pin and run
 
@@ -79,6 +79,32 @@ They are not gated.
 Regress ratchets `min_det_prefix`: a lower prefix is worse, and `--update` raises the floor.
 That is a det entry's only gate (`outcome::judge_det`): a correct upstream fix can raise state
 diffs or bring a cause back as the next divergence surfaces, so those are reported, not worse.
+
+### Subject
+
+report.json's `det.subject` (`det/subject.rs`, ungated) judges only the entities the script touches:
+the bot players, every RPC target in `det-input.bin`, and their spawn descendants and those
+descendants' ancestors, all as vanilla ids. Ours' ids come from the whole streams' take alignment, so a
+boot id shift doesn't hide a subject that agrees (an unaligned subject take pairs with ours' same-frame
+same-prefab one). It carries `ids`, `prefix` (the earliest of `streams`, the spawn streams cut to the
+subject: takes, parent, position, reparent, kills), and beside it, not in the prefix, `draws_proxy`,
+`sends_conn` and `state_diffs`.
+
+- **draws_proxy** is a proxy: draw records carry no entity, so it compares the per-frame sequence of
+  draw sites whose type is in a subject prefab's type chain (`entities.json`, shared base types dropped),
+  frames ≥ 0. A bot's BasePlayer chain also matches NPC players' draws, so it parts early.
+- **sends_conn** is conn-scoped: the bot connections' Entities, EntityDestroy and RPCMessage sends. The
+  records carry no entity id, so narrowing further needs a tap change. Connection ordinals are as in
+  the global sends stream, so it shares that stream's connect-order divergence.
+- **state_diffs** is `statediff::strict` on the subject's records only.
+- **stream_shadow**: true when ours' first draw at the prefix frame starts from a Random state no
+  vanilla draw of that frame had. Det runs have no `rsf.detfill`, so every unpinned draw downstream
+  differs whatever the port does: the row is a shadow of the draws lag, not a lead.
+
+`det.draws_gap` is randdiff's per-key totals as a lag: `net` (vanilla − ours draws over every key), and
+the `top` key with its `top_gap`. It shows the lag shrinking wave by wave.
+
+The quiet-world tier makes most of this unnecessary; it stays lean until a row needs more.
 
 `replay regress det-summary [name…]` reports this binary's cached outcomes (`regress run` first):
 

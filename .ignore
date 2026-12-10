@@ -1,0 +1,10 @@
+# rg/Grep/Glob skip bulk data and generated code; use `git grep` or `rg --no-ignore <path>` for these.
+data/vectors/
+data/ai-lives/
+data/oracle/
+data/schema/
+data/surface/
+crates/rsf-proto/src/generated/
+crates/rsf-server/src/emit/generated/
+crates/rsf-unity/src/unity_math_cal.json
+*.jsonl
