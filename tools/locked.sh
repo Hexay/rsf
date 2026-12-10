@@ -72,11 +72,11 @@ case ${1:-} in
 esac
 name=$1; shift
 # Merges first (LOCK_PRIO=1 scripts). A live out/regress/.merge-building.<pid> (the merge is
-# building) limits other build requests to the first WAVE_BUILD_SLOTS (default 2; 0 = wait) local slots;
+# building) limits other build requests to the first WAVE_BUILD_SLOTS (default 1; 0 = wait) local slots;
 # .merge-pending.<pid> (merge-wave: once built, tools/wave-cargo.sh) makes gate requests wait and limits build
-# requests to the first WAVE_PENDING_SLOTS (default 3). Was 0 and 1: 55 of 87 waiter-h/day queued behind those
-# caps with 2-3 slots idle (2026-12-09); memory stays bounded by heavy's 2 rsf_server rustcs. A waiter that wins a
-# slot past the cap anyway hands it back (exit 75) and waits again.
+# requests to the first WAVE_PENDING_SLOTS (default 3). Were 0 and 1 (55 of 87 waiter-h/day behind them,
+# 2026-12-09); building 2 raised memory.events `high` per wave (2026-12-10), so 1. Back to 0/1 if regress runs
+# >10% over 931 s or `high` stays over +2700 per wave. A waiter that wins a slot past the cap hands it back (exit 75).
 merging() {
   local f
   for f in "$base"/out/regress/.merge-"$1".*; do
@@ -87,7 +87,7 @@ merging() {
   return 1
 }
 [ "$name" = pending ] && { merging "${1:-pending}"; exit; }
-wave_build=${WAVE_BUILD_SLOTS:-2} wave_pending=${WAVE_PENDING_SLOTS:-3}
+wave_build=${WAVE_BUILD_SLOTS:-1} wave_pending=${WAVE_PENDING_SLOTS:-3}
 in_first() { # in_first <n> <lock>: the lock is one of the first n slots
   local i
   for ((i = 0; i < $1 && i < ${#locks[@]}; i++)); do [ "${locks[$i]}" = "$2" ] && return 0; done
