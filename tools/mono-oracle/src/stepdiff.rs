@@ -126,8 +126,18 @@ pub fn run(m: &Mono, f: &str, dir: &Path) -> Result<bool, String> {
     let input = dir.join("input").join(format!("{f}.jsonl"));
     let v = rsf_vectors::format::load(&input)?.into_iter().next().ok_or_else(|| format!("{}: empty", input.display()))?;
     let (ours, outcome) = load_ours(&dir.join("ours.jsonl"), &v)?;
-    let van: Vec<(u32, Val)> = crate::stepvanilla::steps(m, &v)?.into_iter().map(|s| (s.site, s.val)).collect();
     println!("== stepdiff {f} [{}]", v.src);
+    let (logged, threw) = crate::stepvanilla::steps(m, &v);
+    let van: Vec<(u32, Val)> = logged.into_iter().map(|s| (s.site, s.val)).collect();
+    match &threw {
+        Err(e) if e.starts_with(crate::vport::PRE_INCOMPLETE) => {
+            println!("SKIPPED: {e}");
+            return Ok(false);
+        }
+        Err(e) if van.is_empty() => return Err(e.clone()),
+        Err(e) => println!("note: vanilla threw after {} steps; compared up to there: {e}", van.len()),
+        Ok(()) => {}
+    }
     let panicked = outcome.contains("panicked").then_some(outcome.as_str());
     // a vector ours skipped (an unsettable `pre`) logs no step: without this it reads as a pass
     if outcome.starts_with("Skip") || (ours.is_empty() && !van.is_empty() && panicked.is_none()) {
@@ -138,12 +148,17 @@ pub fn run(m: &Mono, f: &str, dir: &Path) -> Result<bool, String> {
         println!("note: ours ran on a partly unmodelled pre, so its world isn't vanilla's: {outcome}");
     }
     let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    report(&Ctx { sites: &sites, repo, src: dir.join("src") }, &van, &ours, panicked)
+    let clean = report(&Ctx { sites: &sites, repo, src: dir.join("src") }, &van, &ours, panicked)?;
+    // a clean compare of a truncated vanilla run is partial, never a pass
+    if clean && threw.is_err() {
+        println!("PARTIAL: equal up to vanilla's throw, nothing after it compared");
+    }
+    Ok(clean && threw.is_ok())
 }
 
 /// Prints the report; `Ok(true)` when every paired value matched. `panicked`: ours' check outcome when it panicked.
 pub fn report(cx: &Ctx, van: &[(u32, Val)], ours: &[Ours], panicked: Option<&str>) -> Result<bool, String> {
-    let site = |id: u32| cx.sites.get(id as usize).ok_or_else(|| format!("site {id} not in sites.json"));
+    let site = |id: u32| crate::stepvanilla::site(cx.sites, id).ok_or_else(|| format!("site {id} not in sites.json"));
     let mut vkeys = Vec::new();
     for (id, val) in van {
         let s = site(*id)?;

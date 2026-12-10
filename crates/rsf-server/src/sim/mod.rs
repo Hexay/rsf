@@ -125,6 +125,8 @@ impl Sim {
         let after_map = crate::entity::map_entities::spawn(&mut world, content.pins.live_save);
         if content.pins.live_save {
             world.remove_resource::<crate::persist::spawn_takes::SpawnTakes>();
+        } else if crate::children::restored::inline_pins(&content.pins) {
+            crate::persist::spawn_takes::defer(&mut world, after_map);
         } else {
             crate::persist::spawn_takes::apply(&mut world, after_map);
         }
@@ -154,6 +156,9 @@ impl Sim {
             tracing::warn!("scenario: {e}");
         }
         crate::events::load_data(&mut world);
+        // before init_restored: its records' ServerInit gives shopkeepers their kits, dwellings their groups
+        crate::spawn_group::load_npc_defs(&mut world);
+        crate::spawn_group::load(&mut world);
         if let Some(layers) = &content.layers {
             world.insert_resource(layers.clone());
             // SaveRestore.Load's Spawn(): InitShared (the decor scale) precedes each ServerInit (TreeEntity's addition pose)
@@ -174,7 +179,6 @@ impl Sim {
         crate::children::link_restored(&mut world);
         crate::gather::tree_addition::link_restored(&mut world);
         crate::entity::child_colliders::add_restored(&mut world);
-        crate::spawn_group::load_npc_defs(&mut world);
         crate::children::spawn_for_restored(&mut world);
         crate::deployable::display::post_server_load(&mut world);
         crate::deployable::quarry::post_server_load(&mut world);

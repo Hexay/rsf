@@ -113,6 +113,29 @@ pub fn max_forward_speed(tune: &BikeTune, health_fraction: f32, flags: i32, mass
     num
 }
 
+/// port: Bike.GetAdjustedDriveForce
+pub fn adjusted_drive_force(tune: &BikeTune, health_fraction: f32, flags: i32, abs_speed: f32, top_speed: f32) -> f32 {
+    let bias = lerp(0.3, 0.75, performance_fraction(health_fraction));
+    let x = (1.0 - abs_speed as f64 / top_speed as f64) as f32;
+    (max_drive_force(tune, health_fraction, flags) as f64 * crate::module_engine::biased_lerp(x, bias) as f64) as f32
+}
+
+/// port: Bike.GetSteerMaxMult — `burnout` is `inBurnoutMode`.
+pub fn steer_max_mult(speed: f32, burnout: bool) -> f32 {
+    if speed < 0.0 {
+        0.5
+    } else if burnout {
+        1.35
+    } else {
+        1.0
+    }
+}
+
+/// port: Bike.GetModifiedDrag — `base` is GroundVehicle's.
+pub fn modified_drag(base: f32, is_on: bool, has_driver: bool) -> f32 {
+    if !is_on && !has_driver { base.max(0.5) } else { base }
+}
+
 /// `PreInitShared`'s presence flags.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct BikeParts {

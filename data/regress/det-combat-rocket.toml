@@ -1,0 +1,41 @@
+note = ""
+source = "out/det/scen/combat-rocket"
+area = "combat"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[replay.det]
+frames = 1000
+seed = 1
+dt = 0.03125
+
+[files]
+"det-end.sav" = "4d4a44e1aaeb7858449be9b5aab9d0d2e24a4d7f828f0b392316c08428e4c1bf"
+"det-ids.jsonl" = "be11062e34b928e15c22151135651e7889dfa554986a3df057ab3d3ad65a7264"
+"det-input.bin" = "4829ca592e7af48618c27bda92c49056659be78dce9565801eec14e431b2e446"
+"det-invokes.txt" = "1339a552c90731acaed537458ff6568519967a76c08046da0af9dd61090d971a"
+"det-rand.jsonl" = "8c6e354d5b27bd683522e6171909be9f062aa748c898ec01fb19538d777c97d8"
+"det-spawns.jsonl" = "68bdfc20f9d5321a18d28f5f3a0cd936c648e5a53b49104d259731c1d7e130cc"
+"det.jsonl" = "be85b9ee940efbf87374fb9e6a375a053e90c111dad0c09951afecf98dcd7ce0"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "456df6f33f4b138fb3799b6dbe929d25b96429e13d06428842e8bb05f2a86444"
+"scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
+"server.log" = "34aac8b5ad0b7a10db247cb2f9970c7b0cdf910413910778773860acbe3a45a2"
+"tap.jsonl" = "6cdea1daa7cb5d50ab5df496e96d51589672f224e6e6d14f8360aa735ec61d7d"
+"world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 2169
+min_det_prefix = 0
+absent = ["det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)"]
+causes = ["det @ takes: extra in ours (or out of order): f-# id ##### cratemarker @###.#,##.#,####.# on ##### (crates/rsf-server/src/children/spawn.rs:###)"]

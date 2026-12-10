@@ -188,6 +188,10 @@ attribute() {
     info=$("$x" --build-info 2>/dev/null)
     case $info in *"\"commit\":\"$(git rev-parse "${ref_of[$b]}")\""*'"dirty":false'*) ;;
       *) echo "- $b: binary is not its pushed head ($info); numbers below are indicative" >>"$report" ;; esac
+    # det entries run $x-physx (det/mod.rs physx_exe), rebuilt independently of $x
+    if [ -x "$x-physx" ] && [ "$("$x-physx" --build-info 2>/dev/null | grep -o '"commit":"[0-9a-f]*"')" != "$(printf '%s' "$info" | grep -o '"commit":"[0-9a-f]*"')" ]; then
+      echo "- $b: $x-physx is not $x's commit; its det entries will ERROR (tools/det-build.sh)" >>"$report"
+    fi
     bins+=("$b=$x")
   done
   printf '\n## Each binary on the failing entries (merged tree'"'"'s ceilings)\n\n' >>"$report"

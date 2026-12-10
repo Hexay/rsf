@@ -56,9 +56,10 @@ fn_map() {
   pt=${PORTTAGS:-$(tools/porttags-build.sh 2>/dev/null)} || return 1
   cat "$@" 2>/dev/null | grep -o '"site":"[^"]*"' | cut -d'"' -f4 | sort -u | "$pt" fn-at $([ "$rev" = - ] || echo --rev "$rev")
 }
-# fn_apply <map> <det-spawns.jsonl>: its sites rewritten through a fn_map
+# fn_apply <map> <det-spawns.jsonl>: its sites rewritten through a fn_map, "callers" dropped (see tools/wave-hashes.sh)
 fn_apply() {
   awk 'NR == FNR { m[$1] = $2; next }
+       { gsub(/"callers":"[^"]*",?/, "") }
        match($0, /"site":"[^"]*"/) { s = substr($0, RSTART + 8, RLENGTH - 9); if (s in m) s = m[s]
          $0 = substr($0, 1, RSTART + 7) s substr($0, RSTART + RLENGTH - 1) }
        { print }' "$1" "$2"

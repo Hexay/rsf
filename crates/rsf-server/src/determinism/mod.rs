@@ -100,9 +100,10 @@ pub fn unbudgeted(world: &World) -> bool {
     world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
 }
 
-/// A det run (`rsf.lockstep`): ours' own logic runs unpinned, since det is what proves it.
+/// The one det-run marker: `rsf.detseed`, set only by `replay det run` (lockstep alone is also scenario
+/// and soak runs). A det run boots like vanilla's det run, so its boot draws are pinned from vanilla's.
 pub fn det(world: &World) -> bool {
-    unbudgeted(world)
+    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.seed.is_some())
 }
 
 /// The sim's frame step: `rsf.lockstep`'s, else `default`.

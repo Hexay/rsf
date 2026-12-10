@@ -1,4 +1,5 @@
-//! `ModularCar`'s `carSettings` and `wheelFL/FR/RL/RR` (`CarPhysics`, vehicle/car_px.rs).
+//! `ModularCar`'s `carSettings` and `wheelFL/FR/RL/RR`, `Bike`'s and `wheelFront/Rear/Extra` (`CarPhysics`,
+//! vehicle/car_px.rs).
 
 use rsf_vehicle::car_physics::{CarWheel, Settings};
 use serde_json::Value;
@@ -8,6 +9,28 @@ use serde_json::Value;
 pub struct CarFields {
     pub settings: Settings,
     pub wheels: Vec<(CarWheel, String)>,
+    /// A bike's stabiliser and drive tuning.
+    pub bike: Option<rsf_vehicle::bike_port::BikeTune>,
+}
+
+fn bike_tune(v: &Value, settings: &Settings) -> rsf_vehicle::bike_port::BikeTune {
+    rsf_vehicle::bike_port::BikeTune {
+        engine_kw: v.get("engineKW").and_then(Value::as_i64).unwrap_or(0) as i32,
+        pitch_stab_p: f(v, "pitchStabP"),
+        pitch_stab_d: f(v, "pitchStabD"),
+        two_wheel_roll_stab_p: f(v, "twoWheelRollStabP"),
+        two_wheel_roll_stab_d: f(v, "twoWheelRollStabD"),
+        many_wheel_stab_p: f(v, "manyWheelStabP"),
+        many_wheel_stab_d: f(v, "manyWheelStabD"),
+        air_control_torque_power: f(v, "airControlTorquePower"),
+        sprint_boost_percent: f(v, "sprintBoostPercent"),
+        max_lean_speed: f(v, "maxLeanSpeed"),
+        left_max_lean: f(v, "leftMaxLean"),
+        right_max_lean: f(v, "rightMaxLean"),
+        snowmobile_driving_style: b(v, "snowmobileDrivingStyle"),
+        has_sidecar: v.get("sidecarPhysicsHinge").is_some_and(|h| !h.is_null()),
+        max_steer_angle: settings.max_steer_angle,
+    }
 }
 
 fn f(v: &Value, k: &str) -> f32 {
@@ -18,9 +41,10 @@ fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// `None` off a `ModularCar`.
+/// `None` off a `ModularCar` or `Bike`.
 pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
-    if !chain.iter().any(|c| c == "ModularCar") {
+    let bike = chain.iter().any(|c| c == "Bike");
+    if !bike && !chain.iter().any(|c| c == "ModularCar") {
         return None;
     }
     let s = v.get("carSettings")?;
@@ -55,13 +79,19 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<CarFields> {
         steering_limit: b(s, "steeringLimit"),
         tank_steering: b(s, "tankSteering"),
     };
-    let wheels = ["wheelFL", "wheelFR", "wheelRL", "wheelRR"]
-        .iter()
-        .map(|k| {
-            let w = v.get(*k)?;
-            let collider = w.get("wheelCollider")?.as_str()?.trim_start_matches("WheelCollider:").to_owned();
-            Some((CarWheel { steer_wheel: b(w, "steerWheel"), power_wheel: b(w, "powerWheel"), tyre_friction: f(w, "tyreFriction") }, collider))
-        })
-        .collect::<Option<Vec<_>>>()?;
-    Some(CarFields { settings, wheels })
+    let wheel = |k: &str| {
+        let w = v.get(k)?;
+        let collider = w.get("wheelCollider")?.as_str()?.trim_start_matches("WheelCollider:").to_owned();
+        Some((CarWheel { steer_wheel: b(w, "steerWheel"), power_wheel: b(w, "powerWheel"), tyre_friction: f(w, "tyreFriction") }, collider))
+    };
+    let wheels = if bike {
+        // Bike.GetWheels: wheelExtra only with its WheelCollider (rsf_vehicle::bike_port::get_wheels)
+        let mut w = vec![wheel("wheelFront")?, wheel("wheelRear")?];
+        w.extend(wheel("wheelExtra"));
+        w
+    } else {
+        ["wheelFL", "wheelFR", "wheelRL", "wheelRR"].iter().map(|k| wheel(k)).collect::<Option<Vec<_>>>()?
+    };
+    let bike = bike.then(|| bike_tune(v, &settings));
+    Some(CarFields { settings, wheels, bike })
 }

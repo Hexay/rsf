@@ -169,7 +169,7 @@ pub fn compute_tyre_forces(env: &mut dyn CarPhysicsEnv, s: &mut State, set: &Set
             _ => 0.75,
         };
         let mut num10 = (w(wheel.tyre_friction) * w(wd.downforce) * grip) as f32;
-        if num > 1.5 {
+        if num > 1.5 && env.handbrake_car() {
             let b = if wd.is_front_wheel { lerp(set.front_traction, 0.35, inverse_lerp(10.0, 16.0, num)) } else { set.rear_traction };
             num10 = (w(num10) * w(lerp(1.0, b, inverse_lerp(65.0, 160.0, speed_angle.abs())))) as f32;
         }

@@ -31,10 +31,13 @@ pub struct CarPx {
     pose: (rsf_physics::Vec3, rsf_physics::Vec3),
     /// Where it joined: a replay's static-car baseline (`vehicle::car_px::reference`).
     pub start: (rsf_physics::Vec3, rsf_physics::Vec3),
+    /// PxRigidDynamicLockFlags as last set (a bike's sleep constraint, `vehicle::bike_px`).
+    pub lock: u8,
 }
 
 fn is_car(world: &World, e: Entity) -> bool {
-    world.get::<Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::ModularCar && en.0.car.live_body && !en.0.car.body.shapes.is_empty())
+    let kind_ok = |k| k == rsf_vehicle::Kind::ModularCar || (k == rsf_vehicle::Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
+    world.get::<Engine>(e).is_some_and(|en| kind_ok(en.0.kind) && en.0.car.live_body && !en.0.car.body.shapes.is_empty())
         && world.get::<crate::weapons::world_object::Parented>(e).is_none()
 }
 
@@ -92,7 +95,9 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     let body = world.get::<Engine>(e).ok_or("no engine")?.0.car.body.clone();
     let info = crate::vehicle::car_px::fields(world, e).ok_or("no car fields")?;
     let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id).ok_or("no networkable")?;
-    let bp = world.get_resource::<crate::vehicle::conditionals::data::ModuleData>().and_then(|d| d.bodies.get(&prefab).cloned()).ok_or("no carbodies entry")?;
+    let d = world.get_resource::<crate::vehicle::conditionals::data::ModuleData>().ok_or("no module data")?;
+    let ride = d.rides.get(&prefab).map(|r| (r.prefab.clone(), r.frame));
+    let bp = d.bodies.get(&prefab).cloned().or_else(|| ride.as_ref().map(|r| r.0.clone())).ok_or("no carbodies entry")?;
     let names: Vec<&str> = info.wheels.iter().map(|(_, n)| n.as_str()).collect();
     let rigs = wheel_rigs(&bp, &names).ok_or("wheel colliders missing")?;
     let car_shapes = actor_shapes(world, e, &body);
@@ -103,7 +108,7 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     let wheels = vehicle_wheels(&chain, &rigs, body.cmass.p, body.mass, mask).ok_or("sprung masses")?;
     // TODO(exact): PhysX keeps the inverse; 1/(1/x) can miss Unity's word
     let inertia = [body.inv_inertia.x, body.inv_inertia.y, body.inv_inertia.z].map(|x| if x == 0.0 { 0.0 } else { 1.0 / x });
-    let px_body = rsf_physx::Body {
+    let mut px_body = rsf_physx::Body {
         mass: body.mass,
         inertia,
         com_pose: pose7(body.cmass),
@@ -119,6 +124,11 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
         wake_counter: 0.4,
         ..rsf_physx::Body::kinematic()
     };
+    // a bike's Rigidbody as vehiclebodies.json read it; TODO(exact): cars' are the constants above
+    if let Some((_, f)) = ride {
+        (px_body.linear_damping, px_body.angular_damping, px_body.sleep_threshold) = (f.drag, f.angular_drag, f.sleep_threshold);
+        (px_body.max_angular_velocity, px_body.pos_iters, px_body.vel_iters) = (f.max_angular_velocity, f.pos_iters, f.vel_iters);
+    }
     let id = s.world.add_dynamic(pose7(body.global_pose()), &shapes, &px_body)?;
     s.world.set_body2world(id, qp7(body.body2world), Some(qp7(body.cmass)));
     if asleep {
@@ -134,7 +144,7 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     tracing::info!("physx-car-add uid {uid} body-vs-transform {:.4} m asleep {asleep}", (body.global_pose().p - pose.0).length());
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
-    s.cars.push(CarPx { e, id, veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose });
+    s.cars.push(CarPx { e, id, veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0 });
     actor_pose::ensure_position_tick(world, e, prefab);
     Ok(())
 }

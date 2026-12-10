@@ -85,20 +85,27 @@ impl CarPhysicsEnv for CarEnv<'_> {
     fn max_forward_speed(&mut self) -> f32 {
         self.inputs.max_forward_speed
     }
-    /// ModularCar.GetAdjustedDriveForce: the engine modules' sum, rolled off.
+    fn handbrake_car(&mut self) -> bool {
+        self.inputs.bike.is_none()
+    }
+    /// ModularCar.GetAdjustedDriveForce: the engine modules' sum, rolled off; a bike's own.
     fn adjusted_drive_force(&mut self, abs_speed: f32, top_speed: f32) -> f32 {
+        if let Some(b) = self.inputs.bike {
+            return rsf_vehicle::bike_port::adjusted_drive_force(&b.tune, b.health_fraction, b.flags, abs_speed, top_speed);
+        }
         let sum = self.inputs.engines.iter().fold(0.0f32, |a, (m, max)| a + rsf_vehicle::module_engine::adjusted_drive_force(m, *max, abs_speed, top_speed));
         rsf_vehicle::ground_parts::car_roll_off_drive_force(sum)
     }
     fn steer_speed_mod(&mut self) -> bool {
         self.inputs.steer_speed_mod
     }
-    fn steer_max_mult(&mut self, _speed: f32) -> f32 {
-        1.0
+    fn steer_max_mult(&mut self, speed: f32) -> f32 {
+        self.inputs.bike.map_or(1.0, |b| rsf_vehicle::bike_port::steer_max_mult(speed, b.burnout))
     }
     // TODO(exact): GroundVehicle dragMod, WaterFactor and TriggerVehicleDrag are not ported here
     fn modified_drag(&mut self) -> f32 {
-        0.0
+        let (on, driver) = (self.inputs.is_on, self.inputs.has_driver);
+        self.inputs.bike.map_or(0.0, |_| rsf_vehicle::bike_port::modified_drag(0.0, on, driver))
     }
     fn water_factor(&mut self) -> f32 {
         0.0

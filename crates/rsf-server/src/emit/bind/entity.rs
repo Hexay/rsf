@@ -107,13 +107,13 @@ impl T_BaseEntity for EcsCx<'_> {
 
     fn BaseEntity__ticksSinceStopped(&mut self, this: H) -> i32 {
         let e = self.e(this);
-        self.world.get::<crate::entity::position_tick::TicksSinceStopped>(e).map_or(0, |t| i32::from(t.0))
+        i32::from(crate::entity::position_tick_vector::ticks(&self.world, e))
     }
 
     fn set_BaseEntity__ticksSinceStopped(&mut self, this: H, v: i32) {
         let e = self.e(this);
         let n = u8::try_from(v).unwrap_or_else(|_| rsf_emit::unbound("ticksSinceStopped outside u8"));
-        self.world.entity_mut(e).insert(crate::entity::position_tick::TicksSinceStopped(n));
+        crate::entity::position_tick_vector::set_ticks(&mut self.world, e, n);
     }
 
     /// A BaseVehicle's owner entry (`vehicle::base_vehicle::owner`), else

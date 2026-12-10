@@ -67,6 +67,23 @@ fn loaded_timers_count_down_on_vanilla_clocks() {
     assert_eq!(out.loading_timeout, (r0 + 200.7) - r1);
 }
 
+/// DetClock's wall clocks (`OffsetUtcNow` = `Epoch.Current`, 2026-01-01Z + 3600 + f/32) and
+/// `FrameCount` (2^24 + f) at vanilla det frame f.
+#[test]
+fn lockstep_epoch_and_frame_count_are_detclock() {
+    let mut w = lockstep();
+    let mut cfg = rsf_server::ServerConfig::from_args(["+rsf.map", "m.map"].map(String::from)).unwrap();
+    cfg.determ.lockstep = DT;
+    cfg.clock.time = 123.5;
+    rsf_server::determinism::lockstep_defaults(&mut cfg).unwrap();
+    rsf_server::persist::init(&mut w, &cfg, None);
+    for f in [40_u64, 41, 71, 72, 1000] {
+        w.resource_mut::<SimTime>().frame = 10 + f;
+        assert_eq!(rsf_server::persist::epoch_now(&w), 1_767_225_600 + 3600 + (f as f64 * DT) as u32, "f {f}");
+        assert_eq!(start::frame_count(&w), (1 << 24) + f);
+    }
+}
+
 /// `GetNetworkTime` (snapshot `baseEntity.time`, train/crane times) is `Time.time`.
 #[test]
 fn network_time_is_time_time() {

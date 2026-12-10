@@ -116,7 +116,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         ..Default::default()
     };
     world.entity_mut(e).insert(Engine(v));
-    if kind == Kind::ModularCar {
+    if kind == Kind::ModularCar || (kind == Kind::Bike && world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.physx)) {
         crate::vehicle::car_body_live::create(world, e);
     }
 }

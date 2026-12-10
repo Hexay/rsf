@@ -102,6 +102,15 @@ pub fn arm() {
     SINK.with(|s| *s.borrow_mut() = Some(Vec::new()));
 }
 
+/// Drops the steps logged so far (a port's world setup) if armed: the call under test starts here.
+pub fn restart() {
+    SINK.with(|s| {
+        if let Some(v) = s.borrow_mut().as_mut() {
+            v.clear();
+        }
+    });
+}
+
 /// The steps since [`arm`], and stops logging.
 pub fn take() -> Vec<OurStep> {
     SINK.with(|s| s.borrow_mut().take()).unwrap_or_default()

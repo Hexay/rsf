@@ -90,6 +90,17 @@ impl ConsoleVars {
         self.0.iter().find(|(_, v)| v.source == source).map(|(k, _)| k.as_str())
     }
 
+    /// Variable `name`'s value typed by its kind: a number, a bool, else the text.
+    pub fn json(&self, name: &str) -> Option<serde_json::Value> {
+        let v = self.0.get(name)?;
+        Some(match v.kind {
+            Kind::Int => v.value.parse::<i64>().map_or(serde_json::Value::Null, Into::into),
+            Kind::Float => rsf_vectors::cs_parse::single(&v.value).map_or(serde_json::Value::Null, |f| f64::from(f).into()),
+            Kind::Bool => to_bool(&v.value).into(),
+            Kind::Text => v.value.clone().into(),
+        })
+    }
+
     /// The server's own `Command.Set` (no reply, no permission check); unknown names are ignored.
     pub fn set(&mut self, name: &str, raw: &str) {
         if let Some(v) = self.0.get_mut(name) {
