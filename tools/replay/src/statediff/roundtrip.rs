@@ -2,6 +2,7 @@
 //! (as `persist`'s vanilla round trip, docs/server/PERSISTENCE.md § Verification), against the
 //! same save as vanilla's own `Load(fromDisk)` leaves it.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use rsf_proto::Message;
@@ -37,8 +38,10 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
     let path = out.join("ours.roundtrip.sav");
     std::fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
     eprintln!("statediff: our load + save of {}: {n} records → {}", vanilla.display(), path.display());
+    let ours = rsf_server::world::sav::load(&path).map_err(|e| e.to_string())?;
+    let alive: HashMap<u64, f32> = ours.entities.iter().filter_map(|e| Some((uid(e), e.io_entity.as_deref()?.generic_float2))).collect();
     let reference = out.join("vanilla.loaded.sav");
-    std::fs::write(&reference, loaded(sim.world(), vanilla)?).map_err(|e| format!("{}: {e}", reference.display()))?;
+    std::fs::write(&reference, loaded(sim.world(), vanilla, &alive)?).map_err(|e| format!("{}: {e}", reference.display()))?;
     Ok((reference, path))
 }
 
@@ -46,8 +49,10 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
 /// countdown re-roll; `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
-/// Reserved3 off and its empty floor list; an AnimatedBuildingBlock's Busy off; BoatAI's kills.
-fn loaded(world: &bevy_ecs::world::World, vanilla: &Path) -> Result<Vec<u8>, String> {
+/// Reserved3 off and its empty floor list; an AnimatedBuildingBlock's Busy off; BoatAI's kills;
+/// HalloweenDungeon.PostServerLoad's `timeAlive += Random.Range(0, 60)`: ours' value (`alive`, by
+/// uid) when within that range of the saved one (the draw is unpinned outside det runs).
+fn loaded(world: &bevy_ecs::world::World, vanilla: &Path, alive: &HashMap<u64, f32>) -> Result<Vec<u8>, String> {
     let sav = rsf_server::world::sav::load(vanilla).map_err(|e| e.to_string())?;
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
     let mut out = world.get_resource::<rsf_server::persist::Persist>().map_or_else(Vec::new, rsf_server::persist::write::header);
@@ -59,6 +64,13 @@ fn loaded(world: &bevy_ecs::world::World, vanilla: &Path) -> Result<Vec<u8>, Str
         let prefab = e.base_networkable.as_deref().map_or(0, |n| n.prefab_id);
         if let Some(info) = prefabs.get(prefab) {
             vanilla_load(&mut e, info, defs.and_then(|d| d.get(prefab)).is_some_and(|c| c.can_be_demolished));
+            if info.is("HalloweenDungeon")
+                && let Some(&ours) = alive.get(&uid(&e))
+                && let Some(io) = e.io_entity.as_mut()
+                && (0.0..60.0).contains(&(ours - io.generic_float2))
+            {
+                io.generic_float2 = ours;
+            }
         }
         let b = e.to_bytes().map_err(|err| err.to_string())?;
         out.extend_from_slice(&(b.len() as u32).to_le_bytes());

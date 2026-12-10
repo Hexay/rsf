@@ -47,6 +47,12 @@ The entry's child is `replay det run` (`tools/replay/src/det/`):
 - it steps frames 0..=N and saves;
 - it runs with `+rsf.physx 1`, since no pins place bodies.
 
+Ours-side det settings not mirrored yet (owner in brackets):
+
+| setting | state |
+|---|---|
+| ours' AI flags (`+rsf.ai`, `+rsf.navmesh`, `+rsf.rustnative`, `+rsf.ai.live 1`, `+rsf.npc.live 1`) | not passed by `det run` config() or regress `det_command`, so no NpcBrain runs (fix-emit, via `spawn::ai_args`) |
+
 It runs `<replay>-physx`, the same commit built with `rsf-server/physx`. `tools/det-build.sh
 <checkout> <bin>` builds it, into its own target dir (`<target>/physx`, so the plain binary is never
 rebuilt). merge-wave, fixgate, replay-at (archives it as `out/bin/<sha>/replay-physx`)
@@ -87,6 +93,11 @@ A divergence no row matches is NEW.
 
 - `<bin>-physx` must be built at `<bin>`'s commit (`physx_exe`): commit or merge first, then build both
   in one job, and check both `--build-info` before judging; else every det entry ERRORs.
+- Ports: each install's det runs take their own block (game PORT, rcon +1, query +2) from `tools/det-port.sh`
+  (a hash of SERVER_DIR into 29800–32749, blocks 10 apart, a bound block skipped); `PORT=` overrides. Two
+  det-records on one port block: the second vanilla fails to bind and exits (tap-run says so).
+- determinism-run owns `$OUT.log` (tap-run's output, beside OUT). det-record runs it in its own process group
+  and kills that group on exit, so a failed det-record leaves no RustDedicated behind.
 - `callers` depends on inlining (a debug=false backtrace), so byte hashes drop it (tools/wave-hashes.sh).
 - The end save must be `RSF_DET_ENDSAVE=boundary`; `pin-det` refuses others. The default end save
   runs inside frame N's update, before its late work.

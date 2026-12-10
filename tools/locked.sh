@@ -74,9 +74,11 @@ name=$1; shift
 # Merges first (LOCK_PRIO=1 scripts). A live out/regress/.merge-building.<pid> (the merge is
 # building) limits other build requests to the first WAVE_BUILD_SLOTS (default 1; 0 = wait) local slots;
 # .merge-pending.<pid> (merge-wave: once built, tools/wave-cargo.sh) makes gate requests wait and limits build
-# requests to the first WAVE_PENDING_SLOTS (default 3). Were 0 and 1 (55 of 87 waiter-h/day behind them,
-# 2026-12-09); building 2 raised memory.events `high` per wave (2026-12-10), so 1. Back to 0/1 if regress runs
-# >10% over 931 s or `high` stays over +2700 per wave. A waiter that wins a slot past the cap hands it back (exit 75).
+# requests to the first WAVE_PENDING_SLOTS (default 3). History as WAVE_BUILD_SLOTS/WAVE_PENDING_SLOTS: 0/1 before
+# 4bcf8f67a (55 of 87 waiter-h/day behind them); 2/3 there; 1/3 since 284e57d15 (2/3 raised memory.events `high`).
+# Revert to WAVE_BUILD_SLOTS=2 WAVE_PENDING_SLOTS=3 if regress runs >10% over 1295 s or `high` stays over +2223 per
+# wave: wave 20261210-061417, which ran 2/3 and was the first with the det entries (+~20% replay work; the earlier
+# 931 s predates them); 1/3 then ran +6% regress on +6% work. A waiter that wins a slot past the cap hands it back (exit 75).
 merging() {
   local f
   for f in "$base"/out/regress/.merge-"$1".*; do

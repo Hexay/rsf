@@ -206,7 +206,13 @@ pub fn load_world(
             map.prefabs.len(),
             map.paths.len()
         );
-        let truth = joined(started.truth.join())?;
+        let mut truth = joined(started.truth.join())?;
+        for (k, v) in &cfg.convars {
+            if truth.convars.get(k).is_none() {
+                return Err(format!("+{k}: no such convar (truth convars.json)").into());
+            }
+            truth.convars.set(k, v);
+        }
         tracing::info!(
             "truth {}: {} item definitions, {} entity prefabs",
             cfg.truth.display(),

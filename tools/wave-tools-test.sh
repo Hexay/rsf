@@ -282,14 +282,20 @@ check "bin-prune: a dangling head link is removed" 0 test ! -L "$d/out/bin/$bh"
 echo n >>"$d/crates/a/src/built.rs"; bc=$(commit code-on-top)
 (cd "$d" && COMMIT=$bh tools/bin-archive.sh rep) >/dev/null 2>&1
 check "bin-archive: no link when HEAD's binary inputs differ" 0 test ! -e "$d/out/bin/$bc"
-# bin-archive-physx: replay-at's physx build (stubbed) lands as the sibling out/bin/<sha>/replay-physx
+# bin-archive-physx: replay-at's physx build (stubbed) at replay's own commit lands as the sibling out/bin/<sha>/replay-physx
 cp "$wt/tools/bin-archive-physx.sh" "$d/tools/" && mv "$d/tools/replay-at.sh" "$d/replay-at.sh"
-printf '#!/bin/sh\n[ "$REPLAY_AT_FEATURES" = rsf-server/physx ] && [ -z "$PXFAIL" ] || exit 1\nk=out/bin/$1+rsf-server_physx; mkdir -p $k && echo px >$k/replay && echo $k/replay\n' >"$d/tools/replay-at.sh" && chmod +x "$d/tools/replay-at.sh"
+stub() { printf '#!/bin/sh\necho "{\\"commit\\":\\"%s\\",\\"dirty\\":false}"\n' "$2" >"$1" && chmod +x "$1"; }
+printf '#!/bin/sh\n[ "$REPLAY_AT_FEATURES" = rsf-server/physx ] && [ -z "$PXFAIL" ] || exit 1\nk=out/bin/$1+rsf-server_physx; mkdir -p $k && printf "#!/bin/sh\\necho {\\\\\\"commit\\\\\\":\\\\\\"$1\\\\\\"}\\n" >$k/replay && chmod +x $k/replay && echo $k/replay\n' >"$d/tools/replay-at.sh" && chmod +x "$d/tools/replay-at.sh"
 bp() { (cd "$d" && PXFAIL=${2:-} tools/bin-archive-physx.sh "$1") >/dev/null 2>&1; }
+pxc() { "$d/out/bin/$bh/replay-physx" --build-info | jq -r .commit; }
 check "bin-archive-physx: no out/bin/<sha> yet fails" 1 bp nosuch
-mkdir -p "$d/out/bin/$bh"
+rm -rf "${d:?}/out/bin/$bh" && mkdir -p "$d/out/bin/$bh" && stub "$d/out/bin/$bh/replay" merged
 check "bin-archive-physx: archives (0)" 0 bp "$bh"
-check "bin-archive-physx: ... the physx build as out/bin/<sha>/replay-physx" 0 grep -qx px "$d/out/bin/$bh/replay-physx"
+check "bin-archive-physx: ... built at replay's commit, not <sha>'s (a wave's ratchet head)" 0 test "$(pxc)" = merged
+check "bin-archive-physx: a child already at replay's commit is kept, no build" 0 bp "$bh" 1
+stub "$d/out/bin/$bh/replay-physx" "$bh"
+check "bin-archive-physx: a child at another commit is rebuilt" 0 bp "$bh"
+check "bin-archive-physx: ... at replay's commit" 0 test "$(pxc)" = merged
 rm "$d/out/bin/$bh/replay-physx"
 check "bin-archive-physx: a failed physx build fails" 1 bp "$bh" 1
 check "bin-archive-physx: ... and leaves no sibling" 0 test ! -e "$d/out/bin/$bh/replay-physx"
@@ -366,6 +372,17 @@ check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")
 (cd "$d" && PORTTAGS=$d/pt AB_HELD=1 tools/ab-bytes.sh --out "$d/ab10" "$d/repA" "$d/repB" l m c >/dev/null 2>&1)
 check "ab-bytes: seeded A hits through a det-spawns line shift and a coverage change, not a fn move" 0 \
   test "$(sort "$d/ab10/summary.txt" | tr '\n' ' ')" = "DIFF m cached c cached l "
+# --base: A = the merge base's wave archive (repA, seeded above); only a seeded wave tip with every entry hitting serves
+mb=$(g rev-parse HEAD) && g update-ref refs/remotes/origin/master "$mb" && mkdir -p "$d/out/bin/$mb" && cp "$d/repA" "$d/out/bin/$mb/replay"
+abase() { (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --base "$@" 2>&1); }
+check "ab-bytes --base: a merge base that is no wave tip is refused" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab11' '$d/repB' s | grep -q 'not a seeded wave tip'"
+mkdir -p "$d/out/merge-wave/t1" && echo "$mb" >"$d/out/merge-wave/t1/head"
+check "ab-bytes --base: ... nor an unseeded one" 2 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab11' '$d/repB' s >/dev/null"
+echo 'ab-bytes --seed: 5 of 5 run dirs stored' >"$d/out/merge-wave/t1/ab-seed.txt"
+abase --out "$d/ab12" "$d/repB" s >/dev/null
+check "ab-bytes --base: a seeded wave tip is A, from its cache (no A replay)" 0 test "$(cat "$d/ab12/summary.txt" 2>/dev/null)" = "cached s"
+check "ab-bytes --base: an entry its wave didn't seed is refused" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab13' '$d/repB' s e | grep -q '1 of 2 entries miss wave t1'"
+rm -rf "${d:?}/out/merge-wave" "$d/out/bin/$mb" && g update-ref -d refs/remotes/origin/master
 abno() { (cd "$d" && AB_FULL_OK= FULL_AGAIN=${FA:-} tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
 check "ab-bytes: an agent full A/B is refused (2), naming the targeted set" 0 bash -c "o=\$($(declare -f abno); d='$d'; abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
 check "ab-bytes: ... FULL_AGAIN=1 doesn't pass it (fix-car-sim's second, physx full, 2026-12-09)" 0 bash -c "o=\$($(declare -f abno); d='$d'; FA=1 abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
@@ -554,6 +571,29 @@ check "prepush: out/.prepush.log gets <time> <worktree> <stage> <rc> <secs> per 
 check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 9
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
   grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+# one build per tree: a PASS keys out/prepush-pass on the trees the cargo stage reads + the package set
+ppc() { rm -f "$p.lk"; (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh "$@" >"$p.pp" 2>&1); }
+gp add tools Cargo.lock && gp commit -q -m $'stubs\n\nAB-Skip: toy' && rm -rf "${p:?}/out/prepush-pass"
+check "prepush: (toy) the cached paths are clean" 0 test -z "$(gp status --porcelain -- crates tools data Cargo.lock Cargo.toml)"
+ppc
+check "prepush: a clean tree's PASS leaves its marker" 0 test "$(ls "$p/out/prepush-pass" | wc -l)$([ -e "$p.lk" ] && echo held)" = 1held
+gp commit -q --allow-empty -m $'handover\n\nAB-Entries: 3 selected, 1 changed: e1'
+ppc
+check "prepush: a trailer-only commit skips the cargo hold" 0 bash -c "[ ! -e '$p.lk' ] && grep -q 'already passed' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
+check "prepush: ... and still runs the cheap checks" 0 grep -q '^porttags lint + pins + tests ok' "$p.pp"
+mkdir -p "$p/data" && echo y >>"$p/data/replay-unread.txt" && gp add -A data && gp commit -q -m $'data\n\nAB-Entries: 3 selected, 1 changed: e1'
+ppc
+check "prepush: a data-only commit runs the hold (tests read data/ as files)" 0 test -e "$p.lk"
+ppc
+PREPUSH_FRESH=1 ppc
+check "prepush: PREPUSH_FRESH=1 runs it anyway" 0 test -e "$p.lk"
+echo 'pub fn m() {}' >>"$p/crates/rsf-farm/src/lib.rs"
+ppc
+check "prepush: a dirty tree runs the hold" 0 test -e "$p.lk"
+check "prepush: ... and leaves no marker" 0 test "$(ls "$p/out/prepush-pass" | wc -l)" = 2
+gp add -A crates && gp commit -q -m $'farm m\n\nAB-Entries: 3 selected, 1 changed: e1'
+ppc
+check "prepush: a code commit runs the hold" 0 test -e "$p.lk"
 # fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
 cp "$wt/tools/fixgate.sh" "$wt/tools/floatcast.sh" "$wt/tools/floatcast.py" "$p/tools/"
 printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
@@ -598,9 +638,9 @@ gp checkout -q -b up origin/master && mkdir -p "$p/data/regress" && touch "$p/da
 mb=$(gp rev-parse origin/master)
 us() { (cd "$p" && SEL="$1" CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>&1); }
 check "prepush check_unseen: a new entry select picks fails" 1 us 'new1 other'
-check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh out/bin/$mb/replay target/sim/replay new1" <(us 'new1 other')
+check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh --base target/sim/replay new1" <(us 'new1 other')
 check "prepush check_unseen: new entries select doesn't pick pass" 0 us other
-check "prepush check_unseen: select ALL names every new entry" 0 grep -q "replay target/sim/replay new1 new2$" <(us ALL)
+check "prepush check_unseen: select ALL names every new entry" 0 grep -q -- "--base target/sim/replay new1 new2$" <(us ALL)
 gp commit -q --allow-empty -m $'reproved\n\nAB-Entries: 2 selected, 0 changed:'
 check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us ALL
 
@@ -753,6 +793,7 @@ for t in out-guard remote-build lock-order gate-class trailers slot-lane det-bui
 . "$wt/tools/lock-order-test.sh"
 . "$wt/tools/gate-class-test.sh"
 . "$wt/tools/trailers-test.sh"
+. "$wt/tools/ship-test.sh"
 . "$wt/tools/slot-lane-test.sh"
 . "$wt/tools/det-build-test.sh"
 check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
