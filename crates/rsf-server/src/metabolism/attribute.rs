@@ -1,5 +1,6 @@
 //! `MetabolismAttribute`: one bounded value plus the last-sent tracking `SendChanges` reads.
 
+use crate::math::cast::MonoClamp;
 use crate::math::mathf::{inverse_lerp, move_towards};
 
 /// `MetabolismAttribute.Type`.
@@ -67,7 +68,7 @@ impl Attribute {
     #[crate::probe::hit]
     pub fn reset(&mut self) {
         self.bonus_max = 0.0;
-        self.value = ((self.start_min + self.start_max) * 0.5).clamp(self.min, self.max);
+        self.value = ((self.start_min + self.start_max) * 0.5).mono_clamp(self.min, self.max);
     }
 
     /// port: MetabolismAttribute.Fraction
@@ -82,11 +83,11 @@ impl Attribute {
         if self.max <= 0.0 {
             return 0.0;
         }
-        ((self.value - self.max) / self.max).clamp(0.0, 1.0)
+        ((self.value - self.max) / self.max).mono_clamp(0.0, 1.0)
     }
 
     fn clamped(&self, v: f32) -> f32 {
-        v.clamp(self.min, self.effective_max())
+        v.mono_clamp(self.min, self.effective_max())
     }
 
     /// port: MetabolismAttribute.Add

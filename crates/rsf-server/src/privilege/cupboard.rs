@@ -132,7 +132,7 @@ pub fn recalculate_group_upkeep(world: &mut World, e: Entity) {
     let Some(mut p) = world.get_mut::<Privilege>(e) else {
         return;
     };
-    let window = (cv.group_window_hours * 3600.0).max(0.0) as i64;
+    let window = crate::math::cast::f32_i64((cv.group_window_hours * 3600.0).max(0.0));
     let authed = p.authorized.clone();
     p.recent.retain(|&(id, t)| {
         let age = now as i64 - t as i64;

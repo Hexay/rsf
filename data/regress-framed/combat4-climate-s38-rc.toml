@@ -1,0 +1,155 @@
+note = "hunt-6 s38: climate TOD from sim time since startup (was 14 h off: Cold SetJustAttacked every metabolism tick); re-capture (ClockTap frames/needs) of combat4-climate-s38; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-combat4-climate-s38/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "5e9be70881b658ada5cf31e1407098d5de2defff9b716f4227f38115ac04a8f7"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "0042f359c21b12b76c482c2720aedd60397ccc3451ca33b4b5f2a2b29f65f645"
+"tap.jsonl" = "38d0d74470c5b79d292ec8aafbe7a1e07d9a3daa91555b3f6d29330f0fe1e4b7"
+"vanilla.log" = "944c1a28ce24cf36aa4f5506cd1cc6970ed76e455be938719bc53fbc0e9a5e13"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "a39e5aeef784add728aaaa775c4c7b67be69cfba0ac573a3648f791c13ed912d"
+"window.end.sav" = "5f2f45803074a91209b1407c94f3e7258a3bea32e542d5a8905070d67d90bbcf"
+"window.navmesh" = "faf9a25bb1c6b79a56ae90568efda2a3682df95c3da81e611ed297a5273b32c0"
+"window.sav" = "31bac37618efae78dd7ec4e0a66f7c02176f132104db6bb3059e964cb9ba44d9"
+
+[expect]
+max_differ = 102
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 60
+absent = [
+    "ConsoleCommand extra console chat.add @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra console chat.add @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing destroy woodbox_deployed @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc dodemolish missing destroy @ loot-barrel-1: DoDemolish rejected: CanDemolish",
+    'rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem extra console gametip.showtoast_translated @ -: MoveItem: no item #",
+    "rpc moveitem extra console gametip.showtoast_translated @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
+    "rpc moveitem missing destroy syringe_medical.entity @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc onplayerlanded missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "rpc playerattack extra console chat.add @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack extra destroy spear_wooden.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc requestparachutedeploy missing destroy @ -: -",
+    "rpc rpc_wantsdismount missing destroy @ chair.deployed: MoveItem: no item #",
+    "rpc rpc_wantsdismount missing destroy @ xylophone.deployed: player hurt: # type # health # [player #]",
+    "rpc server_cancelinvitation missing destroy @ unknown: -",
+    "rpc server_createrole missing destroy spear_wooden.entity @ clan_manager: -",
+    "rpc server_updaterole missing spawn pistol_revolver.entity @ clan_manager: player hurt: #.# type # health #.# [player #]",
+    "rpc startreload missing destroy @ ak47u.glass.entity: SV_Drink refused at Vec# { x: NaN, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
+    "rpc swaphotbar missing destroy cake.entity @ -: -",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra effect frame_place @ -: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: MoveItem: no item #",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy chair.deployed @ -: -",
+    "ConsoleCommand missing destroy woodbox_deployed @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "ConsoleCommand missing rpc addui @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: MoveItem: no container #",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc assigntofriend missing rpc client_recievelocalrelationships @ modular_car_sleepingbag_campervan: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient extra rpc client_recievelocalrelationships @ -: -",
+    "rpc broadcastsignalfromclient missing destroy woodbox_deployed @ honeybandage.entity: -",
+    "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: AntiHack EyeHack: Distance (pistol_revolver.entity on attack with #.#m > #m)",
+    'rpc doplace extra destroy player @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc itemcmd extra rpc client_recievelocalrelationships @ -: MoveItem: no item #",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
+    'rpc itemcmd extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc itemcmd missing rpc signalfromserverex @ -: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem extra rpc client_recievelocalrelationships @ -: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
+    "rpc moveitem extra rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc signalfromserverex @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc onplayerlanded missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc onprojectileattack missing rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack extra rpc client_recievelocalrelationships @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc client_recievelocalrelationships @ player: player hurt: # type # health # [player #]",
+    "rpc reload extra rpc client_recievelocalrelationships @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc reload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc reqlighttoggle missing rpc client_recievelocalrelationships @ -: -",
+    "rpc requestparachutedeploy missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_lootcorpse missing rpc client_recievelocalrelationships @ player_corpse: -",
+    "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: MoveItem: no item #",
+    "rpc rpc_reqequiphood extra rpc client_recievelocalrelationships @ player: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
+    "rpc rpc_reqforcemountnearest extra rpc client_receiveteaminfo @ player: BasePlayer.RPC_ReqForceMountNearest: CallsPerSecond(#)",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ xylophone.deployed: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsmount extra rpc client_recievelocalrelationships @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addping missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_cancelinvitation extra rpc updateditemcontainer @ unknown: -",
+    "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
+    "rpc server_changerelationship missing rpc signalfromserverex @ relationship_manager: BasePlayer.RPC_ReqEquipHood: CallsPerSecond(#)",
+    "rpc server_createrole extra rpc client_recievelocalrelationships @ clan_manager: -",
+    "rpc server_getclan missing rpc signalfromserverex @ clan_manager: -",
+    "rpc server_removepointofinterest missing destroy chair.deployed @ -: -",
+    "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees missing effect frame_place @ tree_manager: -",
+    "rpc server_setlogo extra rpc updateditemcontainer @ spear_wooden.entity: -",
+    "rpc server_updatemarker missing rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc server_updaterole missing rpc client_receiveactionresult @ clan_manager: -",
+    'rpc serverrequestemojidata extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc startreload missing rpc signalfromserverex @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc startreload missing rpc signalfromserverex @ pistol_revolver.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc startreload missing rpc updateditemcontainer @ spear_wooden.entity: -",
+    "rpc starttutorial missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc trycreateteam extra rpc updateditemcontainer @ relationship_manager: -",
+]

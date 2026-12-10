@@ -15,7 +15,7 @@ pub const SYNTHETIC_RES: usize = 65;
 /// A `size` m map whose terrain rises linearly west → east from `low` to `high` metres, with two
 /// prefabs and one path. Heights encode as vanilla's shorts around `TerrainMeta.Position.y`.
 pub fn synthetic_map(size: u32, low: f32, high: f32) -> Vec<u8> {
-    let short = |y: f32| (((y + 500.0) / 1000.0) * 32766.0).round() as i16;
+    let short = |y: f32| (((y + 500.0) / 1000.0) * 32766.0).round() as i16; // as-ok: a test map
     let mut height = Vec::with_capacity(SYNTHETIC_RES * SYNTHETIC_RES * 2);
     for _z in 0..SYNTHETIC_RES {
         for x in 0..SYNTHETIC_RES {

@@ -1,0 +1,67 @@
+note = "hunt-2 s21: corpse backpack drop order (TakeFractionOfItems), streamerName, SwapHotbarWithMainRow, loaded items at rest; re-capture (ClockTap frames/needs) of drops-backpack-s21"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-drops-backpack-s21/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "40e0442fdeff19ce37fba063424056646c2c7bcd00ea84b4d3e2038041ea456d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "aba383211ead2d6121d32033cb981d23f022ef7bd092046735b0f48f55f7a1fe"
+"tap.jsonl" = "9956103a4095e862c5fac9ce84e8e21c810e83702b155e5c4f07acd66556c293"
+"vanilla.log" = "e794b0c9565df7dba9a3da57db5db91cbd95cc4e1bfc12b04d8cb349bce36bcb"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "4fe0dec4c384aeda29ab0ec8e315fa8b3548075421c88da1660b297193abaa88"
+"window.end.sav" = "8165e59d8d931fe6ffd753560026b66fb79e5fead045d7479bbc1d6c0fb3a3b6"
+"window.navmesh" = "43b209969166e9e2f20cc97400b231fe70f0f46d12a3a049a15df4dcb72dc395"
+"window.sav" = "f2d2471e1e36b4b6e6106884f15d48249a2703e8988b6b36151084823cf58d28"
+
+[expect]
+max_differ = 27
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 63
+absent = [
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ boomboxportable.weapon: -",
+    "rpc rpc_updatesplinedistance missing destroy @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_wantspush missing destroy @ sofa.pattern.deployed: RPC_WantsPush: refused",
+    "rpc swaphotbar extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+]
+causes = [
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy sheep @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/twitch/twitch_rivals_#_desk/twitchrivals#_desk.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect confetticannon blast @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing effect small-boat-push-land @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "rpc adminforceclearbookmarks extra destroy sheep @ twitchrivals2023_desk: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc beginfreehandspray missing destroy sheep @ spraycan.weapon: SprayCan.BeginFreehandSpray: CanSprayFreehand",
+    "rpc blast missing update @ confetticannon.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc cancelclicked missing rpc rpc_triggeralarm @ wall.frame.shopfront.metal: DoDemolish rejected: CanDemolish",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc dodrink extra rpc client_setjustattacked @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra destroy sheep @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_openloot extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
+    "rpc rpc_pickupstart extra rpc updateditemcontainer @ confetticannon.deployed: RPC_PickupStart: MaxDistance(#)",
+    "rpc rpc_pickupstart extra rpc updateditemcontainer @ doorcontroller.deployed: RPC #: IsActiveItem failed",
+    "rpc rpc_wantsdismount missing effect confetticannon blast @ piano.deployed: -",
+    "rpc rpc_wantsmount extra destroy sheep @ 1module_cockpit_with_engine: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_requestopenrcpanel missing effect confetticannon blast @ drone.deployed: -",
+    "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: -",
+    "rpc servertoggleplay missing rpc rpc_triggeralarm @ jukebox.deployed: -",
+    "rpc sv_requestfile missing effect small-boat-push-land @ map: -",
+]

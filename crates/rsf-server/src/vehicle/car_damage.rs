@@ -4,6 +4,8 @@
 
 use std::cell::RefCell;
 
+use crate::math::cast::MonoClamp;
+
 use bevy_ecs::prelude::*;
 
 use crate::combat::damage::DECAY;
@@ -270,7 +272,7 @@ fn on_module_damaged(world: &mut World, storage: Entity, damage_taken: f32) {
         if next.ceil() != cond.ceil() {
             c.dirty = true;
         }
-        *cond = next.clamp(0.0, *max);
+        *cond = next.mono_clamp(0.0, *max);
     }
     world.entity_mut(storage).insert(LootInventory(c));
     super::engine::storage::refresh_loadout_data(world, storage);

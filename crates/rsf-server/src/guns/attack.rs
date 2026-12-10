@@ -4,6 +4,7 @@
 //! entity's `OnAttacked` (`melee::on_attacked` — W3 owns what follows) and the impact effects run.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_net::{NetError, NetReader};
 use rsf_physics::Vec3 as PVec3;
 use rsf_proto::Limits;
@@ -95,7 +96,7 @@ pub fn register_hit(
     }
     info.weapon = p.weapon.filter(|&w| world.get_entity(w).is_ok());
     let report = Report {
-        travel: msg.travel_time.clamp(p.travel_time, fired::LIFETIME),
+        travel: msg.travel_time.mono_clamp(p.travel_time, fired::LIFETIME),
         hit_velocity,
         hit_distance: msg.hit_distance,
     };
@@ -205,7 +206,7 @@ fn inverse_lerp(a: f32, b: f32, x: f32) -> f32 {
     if a == b {
         0.0
     } else {
-        ((x - a) / (b - a)).clamp(0.0, 1.0)
+        ((x - a) / (b - a)).mono_clamp(0.0, 1.0)
     }
 }
 
@@ -214,7 +215,7 @@ fn inverse_lerp(a: f32, b: f32, x: f32) -> f32 {
 fn integrity_after(world: &World, def: &ProjectileDef, info: &HitInfo, integrity: f32) -> f32 {
     if is_water(world, info.hit_material) {
         return if def.water_integrity_loss > 0.0 {
-            (integrity - def.water_integrity_loss).clamp(0.0, 1.0)
+            (integrity - def.water_integrity_loss).mono_clamp(0.0, 1.0)
         } else {
             integrity
         };
@@ -222,7 +223,7 @@ fn integrity_after(world: &World, def: &ProjectileDef, info: &HitInfo, integrity
     let Some(t) = info.hit_entity.filter(|_| def.penetration_power > 0.0) else {
         return 0.0;
     };
-    (integrity - penetration_resistance(world, t) / def.penetration_power).clamp(0.0, 1.0)
+    (integrity - penetration_resistance(world, t) / def.penetration_power).mono_clamp(0.0, 1.0)
 }
 
 /// port: BaseEntity.PenetrationResistance — players and entities

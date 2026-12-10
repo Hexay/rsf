@@ -90,27 +90,34 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
 }
 
 /// port: HeldEntity.Load (`InitOwnerPlayer`) for the held entity of an item in
-/// a player's inventory (owned and holstered like a runtime one) or of a turret's gun; its
-/// magazine as saved.
+/// a player's inventory (owned and holstered like a runtime one), of a turret's gun, or of an
+/// unparented item (in the world or a container: ClearOwnerPlayer's state, networked by a later
+/// SetOwnerPlayer); its magazine as saved.
 /// port: HeldEntity.PostServerLoad
 #[crate::probe::hit]
 pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
-    let (Some(h), Some(parent)) = (rec.held_entity.as_deref(), rec.parent.as_deref()) else {
+    let Some(h) = rec.held_entity.as_deref() else {
         return;
     };
-    let owner = world.resource::<NetIndex>().0.get(&NetId(parent.uid.0)).copied();
+    let parent = rec.parent.as_deref();
+    let owner = parent.and_then(|p| world.resource::<NetIndex>().0.get(&NetId(p.uid.0)).copied());
     let player = owner.is_some_and(|o| world.get::<Player>(o).is_some());
     // a turret's gun: `ClearOwnerPlayer`, then `UpdateAttachedWeapon` parents it back (`owner`)
     let turret = owner.is_some_and(|o| crate::deployable::ctx::is(world, o, "AutoTurret"));
-    if !player && !turret {
+    // TODO(exact): a held entity parented to anything else (racks, corpses) keeps its saved state
+    if parent.is_some() && !player && !turret {
         return;
     }
     let info = world.resource::<Prefabs>().get(prefab(world, e)).cloned().unwrap_or_default();
     let flags = rec.base_entity.as_ref().map_or(0, |b| b.flags);
-    world.entity_mut(e).remove::<Restored>().insert(Held {
+    // an unparented one keeps its record: the disk save writes what ours doesn't model (ioEntity, boomBox)
+    if parent.is_some() {
+        world.entity_mut(e).remove::<Restored>();
+    }
+    world.entity_mut(e).insert(Held {
         item_uid: h.item_uid.0,
-        owner: Some(NetId(parent.uid.0)),
-        bone: parent.bone,
+        owner: parent.map(|p| NetId(p.uid.0)),
+        bone: parent.map_or_else(|| info.hand_bone.unwrap_or(0), |p| p.bone),
         flags,
         melee: info
             .is("BaseMelee")

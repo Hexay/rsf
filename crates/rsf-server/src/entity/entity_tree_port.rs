@@ -4,6 +4,7 @@
 //! `HashSet` order (ours: insertion order).
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::Vec3 as PVec3;
 use rustc_hash::FxHashMap;
 
@@ -21,11 +22,11 @@ pub struct SpatialGrid {
 
 impl SpatialGrid {
     fn cell_count() -> i32 {
-        (WORLD_SIZE / CELL_SIZE as f32 + 0.5) as i32
+        (WORLD_SIZE / CELL_SIZE as f32 + 0.5) as i32 // as-ok: constants
     }
 
     fn clamp(v: f32) -> i32 {
-        (v as i32).clamp(0, Self::cell_count() - 1)
+        crate::math::cast::f32_i32(v).mono_clamp(0, Self::cell_count() - 1)
     }
 
     fn node(x: f32, z: f32) -> (i32, i32) {

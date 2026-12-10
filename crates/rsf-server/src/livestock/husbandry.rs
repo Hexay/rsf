@@ -47,10 +47,7 @@ pub struct Yield {
     pub best_of_breed: f32,
 }
 
-/// `Mathf.RoundToInt` (banker's rounding).
-pub(super) fn round_to_int(v: f32) -> i32 {
-    v.round_ties_even() as i32
-}
+pub(super) use crate::math::mathf::round_to_int;
 
 pub struct Animal<'a> {
     pub f: &'a LivestockFields,

@@ -6,20 +6,29 @@ use proc_macro2::{Span, TokenStream as Tokens};
 use quote::{ToTokens, quote_spanned};
 use syn::spanned::Spanned;
 use syn::visit_mut::{self, VisitMut};
-use syn::{BinOp, Block, Expr, Item, ItemFn, Pat, Stmt};
+use syn::{BinOp, Block, Expr, Item, ItemFn, Pat, ReturnType, Stmt, Type};
 
 pub fn expand(f: ItemFn) -> Tokens {
     traced(f).into_token_stream()
 }
 
 fn traced(mut f: ItemFn) -> ItemFn {
-    let mut t = Tracer;
+    let mut t = Tracer { ret: ret_ty(&f.sig.output), in_closure: false };
     t.visit_block_mut(&mut f.block);
     if let Some(Stmt::Expr(tail, None)) = f.block.stmts.last_mut() {
         let span = tail.span();
-        *tail = ret_value(span, tail);
+        *tail = ret_value(span, tail, t.ret.as_ref());
     }
     f
+}
+
+/// The type a `let` can name for the fn's result: `"x".into()` has none until the return site
+/// coerces it, and the probe's method lookup needs one. `impl Trait` can't be named in a `let`.
+fn ret_ty(out: &ReturnType) -> Option<Type> {
+    match out {
+        ReturnType::Type(_, t) if !t.to_token_stream().to_string().contains("impl ") => Some((**t).clone()),
+        _ => None,
+    }
 }
 
 /// `f` traced when `RSF_TRACE_LOCALS` (read at expansion: comma-separated tags, `Type.*`, `*`)
@@ -37,7 +46,10 @@ pub fn env_dep() -> Tokens {
     quote::quote! { const _: ::core::option::Option<&str> = ::core::option_env!("RSF_TRACE_LOCALS"); }
 }
 
-struct Tracer;
+struct Tracer {
+    ret: Option<Type>,
+    in_closure: bool,
+}
 
 impl VisitMut for Tracer {
     fn visit_block_mut(&mut self, b: &mut Block) {
@@ -52,12 +64,16 @@ impl VisitMut for Tracer {
     }
 
     fn visit_expr_mut(&mut self, e: &mut Expr) {
+        let outer = self.in_closure;
+        self.in_closure |= matches!(e, Expr::Closure(_) | Expr::Async(_));
         visit_mut::visit_expr_mut(self, e);
+        self.in_closure = outer;
         if let Expr::Return(r) = e
             && let Some(v) = r.expr.as_mut()
         {
             let span = v.span();
-            **v = ret_value(span, v);
+            let ty = if self.in_closure { None } else { self.ret.as_ref() };
+            **v = ret_value(span, v, ty);
         }
     }
 
@@ -115,8 +131,11 @@ fn record(span: Span, name: &dyn ToString, place: &Tokens) -> Stmt {
     }
 }
 
-/// `{ let __rsf_ret = v; <record "return">; __rsf_ret }`
-fn ret_value(span: Span, v: &Expr) -> Expr {
+/// `{ let __rsf_ret: ty = v; <record "return">; __rsf_ret }`
+fn ret_value(span: Span, v: &Expr, ty: Option<&Type>) -> Expr {
     let rec = record(span, &"return", &quote_spanned! {span=> __rsf_ret});
-    syn::parse_quote_spanned! {span=> { let __rsf_ret = #v; #rec __rsf_ret } }
+    match ty {
+        Some(ty) => syn::parse_quote_spanned! {span=> { let __rsf_ret: #ty = #v; #rec __rsf_ret } },
+        None => syn::parse_quote_spanned! {span=> { let __rsf_ret = #v; #rec __rsf_ret } },
+    }
 }

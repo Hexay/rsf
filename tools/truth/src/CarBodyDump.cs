@@ -55,7 +55,7 @@ namespace Rsf.Truth
             o.Write("carbodies.json", prefabs, prefabs.Count);
         }
 
-        private static SortedDictionary<string, object> Collider(Collider c, Transform root)
+        internal static SortedDictionary<string, object> Collider(Collider c, Transform root)
         {
             var k = Out.Obj();
             k["path"] = VehicleDump.Path(c.transform, root);

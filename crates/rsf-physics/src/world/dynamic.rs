@@ -96,7 +96,7 @@ pub(crate) fn part_wins_tie(best: Option<(u64, bool)>, hit: Option<(u64, bool)>)
 }
 
 fn cell_of(v: f32) -> i32 {
-    (v / CELL).floor() as i32
+    (v / CELL).floor() as i32 // as-ok: our own grid
 }
 
 fn cells(aabb: &Aabb) -> impl Iterator<Item = Cell> {

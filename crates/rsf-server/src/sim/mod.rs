@@ -32,7 +32,7 @@ use crate::world::sav::SavFile;
 /// `ConVar.FPS.limit`'s default: vanilla's server frame rate. Per-frame work (invokes, the oven
 /// queue, the decay cycle, the inventory invoke) runs on the frame after it is due, as vanilla's.
 pub const SERVER_FPS: f32 = 240.0;
-const FRAME: Duration = Duration::from_nanos(1_000_000_000 / SERVER_FPS as u64);
+const FRAME: Duration = Duration::from_nanos(1_000_000_000 / SERVER_FPS as u64); // as-ok: a constant
 
 /// The free clock's frame period.
 pub fn frame_period(world: &World) -> Duration {
@@ -158,14 +158,13 @@ impl Sim {
         crate::events::load_data(&mut world);
         // before init_restored: its records' ServerInit gives shopkeepers their kits
         crate::spawn_group::load_npc_defs(&mut world);
-        crate::lifecycle::init_restored(&mut world);
         if let Some(layers) = &content.layers {
             world.insert_resource(layers.clone());
-        }
-        crate::events::install(&mut world);
-        if let Some(layers) = &content.layers {
+            // SaveRestore.Load's Spawn(): InitShared (the decor scale) precedes each ServerInit (TreeEntity's addition pose)
             crate::populate::apply_restored_scale(&mut world, layers);
         }
+        crate::lifecycle::init_restored(&mut world);
+        crate::events::install(&mut world);
         crate::plugins::boot(&mut world);
         // a server boot (spawn populations loaded) runs `start::install(_free)` next
         let booting = content.spawns.is_some();

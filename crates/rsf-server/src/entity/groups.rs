@@ -269,6 +269,7 @@ pub fn enter_visibility(world: &mut World, e: Entity, group: u32) {
         return;
     };
     let conn = sub.conn;
+    // TODO(exact): same-frame order of boot-spawned children (catapult seat/ammo_storage, clocks3-loot-w8) is their join order, which follows bevy table order; matches vanilla by luck (fix-snapqueue, det scenario)
     for id in members {
         sub.queue(id);
     }

@@ -100,6 +100,9 @@ fn metrics(e: &Expect, o: &Outcome) -> [(&'static str, u64, u64); 4] {
 
 /// What got worse (empty = pass) and what got better (tighten with `--update`).
 pub fn judge(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
+    if e.min_det_prefix.is_some() {
+        return judge_det(e, o);
+    }
     let (mut worse, mut better) = (Vec::new(), Vec::new());
     for (k, now, max) in metrics(e, o) {
         if now > max {
@@ -129,6 +132,25 @@ pub fn judge(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
     let gone = e.causes.iter().filter(|c| !o.causes.contains(c)).count();
     if gone > 0 {
         better.push(format!("{gone} cause(s) gone"));
+    }
+    (worse, better)
+}
+
+/// A det entry gates on one monotone number: its exact prefix may not shrink. A correct upstream
+/// fix can raise state diffs or bring a cause back (the next divergence surfaces), so those are
+/// reported, never worse (docs/net/replay/DET.md § Judge).
+fn judge_det(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
+    let (mut worse, mut better) = (Vec::new(), Vec::new());
+    match (e.min_det_prefix, o.det_prefix) {
+        (Some(min), Some(now)) if now < min => worse.push(format!("prefix {now}<{min}")),
+        (Some(min), Some(now)) if now > min => better.push(format!("prefix {now}>{min}")),
+        (Some(_), None) => worse.push("prefix not measured".into()),
+        _ => {}
+    }
+    if let (Some(max), Some(now)) = (e.max_state_diffs, o.state_diffs)
+        && now < max
+    {
+        better.push(format!("state≠ {now}<{max}"));
     }
     (worse, better)
 }
@@ -205,6 +227,18 @@ mod tests {
         assert_eq!(tighten(&t, &out(5, &[])).max_differ, 2);
         let (worse, _) = judge(&t, &out(3, &["a @ -: x"]));
         assert_eq!(worse, ["differ 3>2", "cause back: a @ -: x"]);
+    }
+
+    #[test]
+    fn a_det_entry_gates_only_on_its_prefix_shrinking() {
+        let det = |prefix: u64, state: u64, causes: &[&str]| Outcome { det_prefix: Some(prefix), state_diffs: Some(state), ..out(0, causes) };
+        let mut e = baseline(&det(40, 100, &["det @ draws: x"]));
+        e.absent.push("det @ spawns: y".into());
+        // the next divergence surfaced: more state diffs, an old cause back, prefix up: not worse
+        let (worse, better) = judge(&e, &det(55, 300, &["det @ spawns: y"]));
+        assert!(worse.is_empty(), "{worse:?}");
+        assert_eq!(better, ["prefix 55>40"]);
+        assert_eq!(judge(&e, &det(39, 10, &[])).0, ["prefix 39<40"]);
     }
 
     #[test]

@@ -28,7 +28,7 @@ fn accepts_input(world: &World, e: Entity) -> bool {
 /// port: PoweredRemoteControlEntity.CanControl — powered, or a static camera.
 #[crate::probe::hit]
 pub fn can_control(world: &World, e: Entity) -> bool {
-    crate::emit::live::getters::io_is_powered(world, e) || world.get::<Camera>(e).is_some_and(|c| c.is_static)
+    crate::emit::live::getters::io_is_powered(world, e) || (world.get::<Camera>(e).is_some() && crate::emit::live::rc::is_static(world, e))
 }
 
 /// `RemoteControlEntity.FindByID` over the installed cameras: the first by net id.
@@ -71,7 +71,7 @@ pub fn stop_control(world: &mut World, e: Entity, viewer: u64) {
 /// change).
 #[crate::probe::hit]
 fn update_viewers(world: &mut World, e: Entity) {
-    let watched = world.get::<Viewers>(e).is_some_and(|v| v.count > 0);
+    let watched = crate::emit::live::rc::viewer_count(world, e) > 0;
     if ctx::has(world, e, RESERVED5) != watched {
         ctx::set_local(world, e, RESERVED5, watched);
         ctx::update(world, e);

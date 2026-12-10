@@ -169,9 +169,9 @@ pub(super) fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemConta
     }
     for ri in &spawn.items {
         let mut n = if ri.max_amount > ri.amount {
-            rand::range_as(world, SPAWN_INTO, "ItemAmountRanged.GetAmount", ri.amount, ri.max_amount) as i32
+            crate::math::cast::f32_i32(rand::range_as(world, SPAWN_INTO, "ItemAmountRanged.GetAmount", ri.amount, ri.max_amount))
         } else {
-            ri.amount as i32
+            crate::math::cast::f32_i32(ri.amount)
         };
         let Some(stack) = world
             .resource::<ItemDefinitions>()

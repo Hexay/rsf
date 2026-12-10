@@ -3,6 +3,7 @@
 use super::{EcsCx, H};
 use crate::emit::traits::*;
 use crate::entity::player::Player;
+use crate::entity::life_story::TimeCategory;
 use crate::entity::{estimated, player_flags, player_move};
 use rsf_physics::Vec3;
 
@@ -122,6 +123,33 @@ impl T_BasePlayer for EcsCx<'_> {
     fn BasePlayer__SendActiveWorkbenchIfChanged(&mut self, this: H) {
         let e = self.e(this);
         crate::craft::workbench::send_active_workbench_if_changed(&mut self.world, e)
+    }
+
+    fn BasePlayer___currentTimeCategory_k__BackingField(&mut self, this: H) -> i32 {
+        self.world.get::<TimeCategory>(self.e(this)).map_or(0, |c| c.current)
+    }
+
+    fn set_BasePlayer___currentTimeCategory_k__BackingField(&mut self, this: H, v: i32) {
+        let e = self.e(this);
+        match self.world.get_mut::<TimeCategory>(e) {
+            Some(mut c) => c.current = v,
+            None => rsf_emit::unbound(&format!("currentTimeCategory of {e:?} before its first LifeStoryUpdate")),
+        }
+    }
+
+    /// A handle only for the null test (`hasPreviousLife`).
+    fn BasePlayer__previousLifeStory(&mut self, this: H) -> H {
+        let e = self.e(this);
+        let some = self.world.get::<crate::combat::state::CombatState>(e).is_some_and(|s| s.previous_life.is_some());
+        if some { H::Part(e, "previousLifeStory") } else { H::Null }
+    }
+
+    fn set_BasePlayer___desyncTimeRaw_k__BackingField(&mut self, this: H, v: f32) {
+        self.player(this).desync_time_raw = v;
+    }
+
+    fn BasePlayer___desyncTimeRaw_k__BackingField(&mut self, this: H) -> f32 {
+        self.player(this).desync_time_raw
     }
 
     fn BasePlayer__IsSwimming__System_Single_System_Single_System_Boolean(&mut self, water_factor: f32, upright_collider_height: f32, was_swimming: bool) -> bool {

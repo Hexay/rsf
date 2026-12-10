@@ -2,6 +2,7 @@
 //! speed and steering helpers, swimming, doors and the enable/pause lifecycle.
 
 use rsf_nav::NavMesh;
+use rsf_unity::cast::MonoClamp;
 
 use super::batch::TransformBatch;
 use super::burst::{self, Quat, Speed, V3};
@@ -19,7 +20,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.PenalisedGait
     pub fn penalised_gait(&self, gait: Gait) -> Gait {
-        (gait - self.gait_penalty).clamp(self.p.minimum_gait, 5)
+        (gait - self.gait_penalty).mono_clamp(self.p.minimum_gait, 5)
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.AdjustDesiredSpeedWhenSwimming

@@ -25,7 +25,7 @@ pub fn normalize(x: f32, z: f32) -> Option<(f32, f32)> {
 
 /// `BitUtility.Float2Short`.
 pub fn float2short(f: f32) -> i16 {
-    (f64::from(f) * 32766.0 + 0.5) as i32 as i16
+    rsf_cast::f64_i16(f64::from(f) * 32766.0 + 0.5)
 }
 
 /// `TerrainMeta.NormalizeY` (Position.y −500, OneOverSize.y 1/1000).

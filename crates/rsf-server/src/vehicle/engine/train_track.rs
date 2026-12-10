@@ -90,7 +90,7 @@ pub fn distance_to(t: &TrainTracks, s: usize, position: Vec3, max_error: f32) ->
             i += 10;
         }
         lo = floor_to_int((at - 10.0 + 1.0).max(0.0)) as usize;
-        hi = (at + 10.0 - 1.0).min(d.lut.len() as f32).ceil() as usize;
+        hi = crate::math::mathf::ceil_to_int((at + 10.0 - 1.0).min(d.lut.len() as f32)) as usize;
     }
     'entries: for entry in d.lut.iter().take(hi).skip(lo) {
         for &(dist, pos) in entry {

@@ -151,9 +151,7 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
     let violated = world
         .get::<crate::entity::antihack::AntiHack>(player)
         .is_some_and(|a| {
-            world.resource::<crate::sim::SimTime>().seconds()
-                - a.state.player.last_movement_violation_time
-                < 1.0
+            crate::entity::antihack::clock(world) - a.state.player.last_movement_violation_time < 1.0
         });
     if violated {
         let kind = world
