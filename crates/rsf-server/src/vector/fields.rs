@@ -48,9 +48,36 @@ fn field(world: &World, e: Entity, path: &str) -> Option<&'static Field> {
         inventory::iter::<Field>().for_each(|f| m.entry(f.path).or_default().push(f));
         m
     });
-    let all = map.get(path)?;
-    all.iter().find(|f| (f.read)(world, e).is_some()).or(all.first()).copied()
+    let all = map.get(path);
+    let reads = |f: &Field| (f.read)(world, e).is_some();
+    all.and_then(|all| all.iter().copied().find(|f| reads(f)))
+        .or_else(|| POSE.iter().find(|f| f.path == path && reads(f)))
+        .or_else(|| all?.first().copied())
 }
+
+/// Any root's pose, below the type-specific registrations (a car's). Position is set because a
+/// mid-ServerInit pre (a swimming animal) holds an unclamped point its restore moved; scale isn't saved.
+static POSE: [Field; 2] = [
+    Field {
+        path: "transform.position",
+        read: |w, e| w.get::<crate::entity::Transform>(e).filter(|_| crate::children::parent_of(w, e).is_none()).map(|t| V::from(t.position)),
+        set: Some(|w, e, v| {
+            let p = <rsf_physics::Vec3 as super::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            w.get_mut::<crate::entity::Transform>(e).ok_or("no Transform")?.position = p.into();
+            crate::entity::colliders::move_colliders(w, e);
+            Ok(())
+        }),
+    },
+    Field {
+        path: "transform.localScale",
+        read: |w, e| w.get::<crate::entity::Transform>(e).map(|_| V::from(crate::entity::bounds::scale_of(w, e))),
+        set: Some(|w, e, v| {
+            let s = <rsf_physics::Vec3 as super::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            w.entity_mut(e).insert(crate::entity::bounds::EntityScale(s));
+            Ok(())
+        }),
+    },
+];
 
 fn static_(path: &str) -> Option<&'static Static> {
     static MAP: OnceLock<HashMap<&'static str, &'static Static>> = OnceLock::new();

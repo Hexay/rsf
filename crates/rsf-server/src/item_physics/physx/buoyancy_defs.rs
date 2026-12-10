@@ -194,15 +194,16 @@ pub(super) fn set_damping(s: &mut Scene, e: Entity, id: u32, linear: f32, angula
     }
 }
 
-/// The physics half of each held boat's `VehicleFixedUpdate`, before `Buoyancy.Cycle`.
-pub(super) fn vehicle_drag(world: &mut World) {
+/// The physics half of each held boat's `VehicleFixedUpdate` at fixed time `now`, before
+/// `Buoyancy.Cycle`.
+pub(super) fn vehicle_drag(world: &mut World, now: f32) {
     for (e, id, _, rb) in held(world) {
         let Some(info) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else { continue };
         let (rowboat, sub) = (info.fields.vehicle.as_ref().and_then(|v| v.rowboat_drag), info.is("BaseSubmarine"));
         if let Some(d) = rowboat {
             motor_rowboat(world, e, id, d);
-        } else if sub {
-            submarine(world, e, id, rb.drag);
+        } else if sub && submarine(world, e, id, rb.drag) {
+            super::sub_collision::deal(world, e, now);
         }
     }
 }
@@ -237,18 +238,19 @@ fn motor_rowboat(world: &mut World, e: Entity, id: u32, d: crate::truth::vehicle
 
 /// port: BaseSubmarine.VehicleFixedUpdate's drag: `IsMovingOrOn` (not asleep, or on) sets
 /// `ArtificialHeight` and `normalDrag` with a driver, `highDrag` (Awake's drag × 2.5) without.
+/// Returns `IsMovingOrOn`.
 #[crate::probe::hit]
-fn submarine(world: &mut World, e: Entity, id: u32, normal: f32) {
+fn submarine(world: &mut World, e: Entity, id: u32, normal: f32) -> bool {
     let moving_or_on = !crate::entity::state_port::has_flag(world, e, crate::base::flags::RESERVED7) || crate::entity::state_port::has_flag(world, e, crate::base::flags::ON);
     let driver = moving_or_on && crate::vehicle::has_driver(world, e);
-    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let Some(b) = s.buoyancy.get_mut(&e) else { return };
+    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return moving_or_on };
+    let Some(b) = s.buoyancy.get_mut(&e) else { return moving_or_on };
     b.artificial_height = moving_or_on;
-    if !moving_or_on {
-        return;
+    if moving_or_on {
+        let angular = b.damping.1;
+        set_damping(&mut s, e, id, if driver { normal } else { normal * 2.5 }, angular);
     }
-    let angular = b.damping.1;
-    set_damping(&mut s, e, id, if driver { normal } else { normal * 2.5 }, angular);
+    moving_or_on
 }
 
 /// port: Buoyancy.UpdateSubmergedState's underwater drag swap.

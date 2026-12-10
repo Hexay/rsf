@@ -209,6 +209,11 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
     if p.methods.iter().any(|m| m.externals.iter().any(|e| e == "UnityEngine.Transform.get_hasChanged")) {
         k.state.insert("transform.hasChanged".to_owned());
     }
+    // the save holds neither the scale nor (for the oracle) a usable position
+    const POSE_READS: &[&str] = &["TransformPoint", "InverseTransformPoint", "get_lossyScale"];
+    if p.methods.iter().any(|m| m.externals.iter().filter_map(|e| e.strip_prefix("UnityEngine.Transform.")).any(|e| POSE_READS.contains(&e))) {
+        k.state.extend(["transform.position".to_owned(), "transform.localScale".to_owned()]);
+    }
     k.rng = p.methods.iter().any(|m| !m.rng.is_empty());
     let invoke = |n: &str| n.starts_with("Invoke") || n == "CancelInvoke" || n == "IsInvoking";
     k.invokes = p.methods.iter().any(|m| {

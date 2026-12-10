@@ -164,6 +164,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f3
         target_mounted: false,
         montage_invokes: Vec::new(),
         heal: false,
+        ai_move: crate::npc::ai_move(world),
     };
     let needs = needs_of(world, e);
     let (mut fsm, handles) = lf::graph::build::<Ls>(prefab.flag("patrol.enabled").unwrap_or(false));

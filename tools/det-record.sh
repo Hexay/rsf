@@ -24,7 +24,8 @@ export RSF_DET_ENDSAVE=boundary RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-$FRAMES RSF_
 export RSF_SCENARIO=$(realpath "$SCENARIO") || die "no scenario $SCENARIO"
 CONVARS=$(echo ${CONVARS:-})
 [[ "$CONVARS" != *[\"\\]* ]] || die "CONVARS: no quotes or backslashes"
-export SERVER_ARGS=$CONVARS
+# vanilla only: no live map upload, so Approved's levelUrl is "" as ours' (MapUploader.UploadMap)
+export SERVER_ARGS="+server.autouploadmap false +server.autouploadmapimages false $CONVARS"
 base=76561190000000000
 bots=(${BOTS:-})
 input=record

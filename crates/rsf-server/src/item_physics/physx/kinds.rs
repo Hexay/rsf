@@ -185,7 +185,10 @@ pub fn build(s: &Scene, kind: Kind, kids: &[super::boat::ChildPart], p: [f32; 3]
             let mut body = rigidbody(rb.mass, (rb.drag, rb.angular_drag), rb.sleep, ccd_flags(rb.collision), v, w);
             (body.max_angular_velocity, (body.pos_iters, body.vel_iters)) = (rb.max_angular, rb.iters);
             (body.compute_mass, body.com_pose) = (2, [rb.com[0], rb.com[1], rb.com[2], 0.0, 0.0, 0.0, 1.0]);
-            (actors, body)
+            if actors.is_empty() {
+                return Err("no colliders".into());
+            }
+            return Ok(Built { parts: actors, lone: None, body, lock: 0, reports: rb.reports });
         }
     };
     if actors.is_empty() {
