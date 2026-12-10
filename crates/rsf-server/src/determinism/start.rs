@@ -124,6 +124,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
     tracing::info!("lockstep: start frame {frame}, seed {seed}, {} census draws to fill from", draws.len());
     world.insert_resource(StartFrame { frame, dt });
+    crate::animal::brain::hazards::boot_tick(world);
     // vanilla's in-frame run order of the invokes ours has (det-invokes.txt beside the census)
     let order = c.fill.as_deref().and_then(census::invoke_order);
     if boots_fresh(world) {
@@ -238,6 +239,7 @@ pub fn install_start_invokes(world: &mut World) {
 /// The start frame's invoke list: [`TABLE`]'s and the spawn groups' / puzzle tickers', in
 /// canonical order, each at its start due.
 fn start_invokes(world: &mut World) -> InvokeHandler {
+    crate::truth::bones::get(world);
     let mut list = boot_invokes(world);
     let held = super::boot_queue::take(world, &list);
     list.extend(held);

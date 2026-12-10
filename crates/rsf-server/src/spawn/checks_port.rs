@@ -29,8 +29,12 @@ pub fn check_bounds_mask(world: &World, prefab: Option<u32>, pos: PVec3, rot: Qu
 /// port: SpawnHandler.CheckBounds(GameObject,Vector3,Quaternion,Vector3) — the handler's `BoundsCheckMask`.
 #[crate::probe::hit]
 pub fn check_bounds(world: &World, prefab: Option<u32>, pos: PVec3, rot: Quat, s: PVec3) -> bool {
-    let mask = world.get_resource::<crate::populate::Spawner>().map_or(0, |s| s.handler.settings.bounds_check_mask as i32);
-    check_bounds_mask(world, prefab, pos, rot, s, mask)
+    check_bounds_mask(world, prefab, pos, rot, s, handler_mask(world))
+}
+
+/// `SpawnHandler.BoundsCheckMask`.
+pub fn handler_mask(world: &World) -> i32 {
+    world.get_resource::<crate::populate::Spawner>().map_or(0, |s| s.handler.settings.bounds_check_mask as i32)
 }
 
 /// port: SpawnHandler.Spawn(Prefab,Vector3,Quaternion) — bounds-checked at scale one, then

@@ -57,6 +57,8 @@ pub struct Host {
     pub(super) montage_invokes: Vec<bool>,
     /// `State_Roam.Reset`'s `SetHealth(MaxHealth())`, landed after the tick (tick.rs `land`).
     pub(super) heal: bool,
+    /// `crate::npc::ai_move` as the tick starts (Trans_IsNavmeshReady).
+    pub(super) ai_move: bool,
 }
 
 /// [`Host::target_mounted`] for `target`.
@@ -146,6 +148,7 @@ impl Host {
             target_mounted,
             montage_invokes: Vec::new(),
             heal: false,
+            ai_move: crate::npc::ai_move(world),
         }
     }
 

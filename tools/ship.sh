@@ -29,6 +29,16 @@ end() {
   exit 0
 }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || end SHIP-STOP "uncommitted changes"
+# new commits stale a queued sha: the daemon's queue, or the newest wave while merge-wave runs (its pid-named markers)
+qs=$(awk -v b="$br" '$1 == b { s = $2 } END { print substr(s, 1, 9) }' out/wave-daemon/queue.txt 2>/dev/null)
+if [ -z "$qs" ]; then
+  w=$(ls -d out/merge-wave/2*/ 2>/dev/null | sort | tail -n 1)
+  for f in out/regress/.merge-pending.* out/regress/.merge-building.*; do
+    [ -e "$f" ] && kill -0 "${f##*.}" 2>/dev/null && [ -n "$w" ] && [ -e "$w/merge-$br.txt" ] &&
+      { qs=$(git rev-parse -q --short=9 "origin/$br" 2>/dev/null || echo "?"); break; }
+  done
+fi
+[ -z "$qs" ] || end SHIP-STOP "queued at $qs; ship to a new branch name"
 git fetch -q origin || end SHIP-STOP "fetch failed"
 if ! git merge -q --no-edit origin/master >"$log/merge.txt" 2>&1; then
   git merge --abort 2>/dev/null

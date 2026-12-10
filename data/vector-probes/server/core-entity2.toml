@@ -117,7 +117,7 @@ fn = "BaseEntity.get_radiationLevel"
 save = true
 clock = true
 ret = true
-state = ["baseProtection.amounts", "cachedUnderground", "nextHeightCheckTime", "transform.rotation"]
+state = ["baseProtection.amounts", "cachedUnderground", "nextHeightCheckTime", "transform.localScale", "transform.position", "transform.rotation"]
 graph = ["parentEntity.uid"]
 when = { prefab = "deployable", frames = "36-200" }
 cap = 200

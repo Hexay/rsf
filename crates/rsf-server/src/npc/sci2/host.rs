@@ -155,8 +155,9 @@ impl fsm::Host for Host {
         match leaf {
             Leaf::IsNavmeshReady => {
                 let position = self.parts.agent.as_ref().map_or_else(|| self.pose(), |a| a.position);
+                let ai_move = crate::npc::ai_move(&self.w);
                 let (agent, nav) = (self.parts.agent.as_mut(), self.nav.as_ref());
-                crate::animal::brain::BoundAgent { agent_type: AgentType::Humanoid, position, agent, nav }.evaluate()
+                crate::animal::brain::BoundAgent { agent_type: AgentType::Humanoid, position, agent, nav, ai_move }.evaluate()
             }
             _ => false,
         }

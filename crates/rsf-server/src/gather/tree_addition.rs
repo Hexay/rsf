@@ -29,7 +29,7 @@ fn def(world: &World, tree: Entity) -> Option<TreeAdditionDef> {
 /// `transform.TransformPoint(treeAdditionSpawnPosition)` and `rotation * Euler(…)`, as Euler degrees.
 fn spawn_pose(world: &World, tree: Entity, d: &TreeAdditionDef) -> (Vec3, Vec3) {
     let tf = world.get::<Transform>(tree).copied().unwrap_or_default();
-    let rot = euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
+    let rot = crate::entity::bounds::transform_rotation(world, tree);
     let s = scale_of(world, tree);
     let [x, y, z] = d.position;
     let at = PVec3::from(tf.position) + rot.rotate(rsf_physics::v3(x * s.x, y * s.y, z * s.z));

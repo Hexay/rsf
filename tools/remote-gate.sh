@@ -51,6 +51,9 @@ sync() {
   r "mkdir -p $G/bin/$sa $G/bin/$sb $G/native $T/tools $T/data $T/out/regress $T/out/ab-cache $G/jobs/$id.keys" || return 1
   rs -a --ignore-existing --stats "$a" "$host:$G/bin/$sa/replay" >"$tmp/up" &&
     rs -a --ignore-existing --stats "$b" "$host:$G/bin/$sb/replay" >>"$tmp/up" &&
+    # det entries run <replay>-physx beside it (det/mod.rs physx_exe), rebuilt apart from it: not --ignore-existing
+    { [ ! -x "$a-physx" ] || rs -a --stats "$a-physx" "$host:$G/bin/$sa/replay-physx" >>"$tmp/up"; } &&
+    { [ ! -x "$b-physx" ] || rs -a --stats "$b-physx" "$host:$G/bin/$sb/replay-physx" >>"$tmp/up"; } &&
     rs -a --stats "$so" "$host:$G/native/libRustNative.so" >>"$tmp/up" &&
     rs -a --delete --stats "$src/data/" "$host:$T/data/" >>"$tmp/up" &&
     rs -a --stats tools/ab-bytes.sh tools/rm-out.sh tools/remote-host-lib.sh tools/remote-gate-host.sh "$host:$T/tools/" >>"$tmp/up" &&
