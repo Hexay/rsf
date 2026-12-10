@@ -316,6 +316,11 @@ if [ ${#fails[@]} -eq 0 ]; then
     setsid nohup tools/bin-archive-physx.sh "$h" >"$log/physx-archive.txt" 2>&1 </dev/null &
     stamp "physx archive started: $log/physx-archive.txt"
   fi
+  # stepdiff's build-free ours (tools/traced-at.sh); detached for the same reason
+  if [ -n "$push" ] && [ "${WAVE_TRACED_ARCHIVE:-1}" != 0 ]; then
+    setsid nohup tools/bin-archive-traced.sh "$h" >"$log/traced-archive.txt" 2>&1 </dev/null &
+    stamp "traced archive started: $log/traced-archive.txt"
+  fi
   exit 0
 fi
 
