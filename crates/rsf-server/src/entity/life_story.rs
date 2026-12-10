@@ -141,7 +141,9 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
         return;
     };
     credit(s, cat.in_category, dt, move_speed, (sleeping, running));
-    if let Some(sends) = pinned {
+    // the life's first update stays ours: it runs the frame after RespawnAt, ahead of its send's stamp
+    let first = s.sent_category.is_none();
+    if let Some(sends) = pinned.filter(|_| !first) {
         world.entity_mut(e).insert(cat);
         return apply_presence_sends(world, e, &sends);
     }
@@ -176,7 +178,8 @@ fn apply_presence_sends(world: &mut World, e: Entity, sends: &[[f64; 2]]) {
         && t <= clock
     {
         applied += 1;
-        set_time_category(world, e, current as i32, true);
+        let previous = crate::emit::live::player::current_time_category(world, e);
+        set_time_category(world, e, current as i32, previous != current as i32);
     }
     if let Some(mut c) = world.get_mut::<TimeCategory>(e) {
         c.presence_applied = applied;
