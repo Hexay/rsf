@@ -68,7 +68,7 @@ fn chain(world: &World, e: Entity, depth: u8) -> Vec<Local> {
 /// The transforms from `parent`'s root GameObject down to its bone `bone` (`Model.FindBone`'s
 /// target; bones.json's transform parents), root first, each with its local pose when dumped;
 /// empty for the root or a bone bones.json lacks.
-fn bone_nodes<'w>(world: &'w World, parent: Entity, bone: u32) -> Vec<(&'w str, Option<Local>)> {
+fn bone_nodes(world: &World, parent: Entity, bone: u32) -> Vec<(&str, Option<Local>)> {
     let (Some(net), Some(bones), Some(tree)) = (world.get::<Networkable>(parent), world.get_resource::<Bones>(), world.get_resource::<BoneTree>()) else {
         return Vec::new();
     };
