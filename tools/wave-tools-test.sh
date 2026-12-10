@@ -770,6 +770,7 @@ for t in out-guard remote-build lock-order gate-class trailers slot-lane det-bui
 . "$wt/tools/lock-order-test.sh"
 . "$wt/tools/gate-class-test.sh"
 . "$wt/tools/trailers-test.sh"
+. "$wt/tools/ship-test.sh"
 . "$wt/tools/slot-lane-test.sh"
 . "$wt/tools/det-build-test.sh"
 check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
