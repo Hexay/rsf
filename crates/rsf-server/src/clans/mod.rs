@@ -162,13 +162,32 @@ pub fn can_modify_clan(world: &World, _player: Entity) -> bool {
     world.get_resource::<Clans>().is_some_and(|c| !c.convars.edits_require_clan_table)
 }
 
-/// The manager's `InvokeRandomized(HandleEvents, 1f, 0.25f, 0.1f)`.
+/// `ClanManager.Initialize`'s HandleEvents delegate, as vanilla's det census names it.
+pub const HANDLE_EVENTS: &str = "ClanManager.<Initialize>b__50_0";
+
+/// A fresh world's `ClanManager.Initialize` invoke on lockstep's `InvokeHandler`, after
+/// CreateImportantEntities (a loaded one's: `determinism::start` TABLE). See CLANS.md § Determinism.
+pub fn invoke_handle_events(world: &mut World) {
+    if !world.contains_resource::<Clans>() {
+        return;
+    }
+    let mut q = world.query::<(Entity, &crate::entity::Networkable)>();
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let manager = q.iter(world).find(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|i| i.is("ClanManager"))).map(|(e, _)| e);
+    if let Some(e) = manager {
+        crate::entity::invoke_handler::invoke_randomized(world, e, HANDLE_EVENTS, 1.0, 0.25, 0.1);
+    }
+}
+
+/// The manager's `InvokeRandomized(HandleEvents, 1f, 0.25f, 0.1f)` off lockstep's `InvokeHandler`,
+/// which runs it otherwise.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let Some(due) = world.get_resource::<Clans>().map(|c| c.next_events) else {
         return;
     };
-    if now >= due {
+    let on_handler = world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>();
+    if !on_handler && now >= due {
         let mut c = world.resource_mut::<Clans>();
         c.next_events = now + 0.25 + c.jitter(0.1);
         tracker::handle_events(world);

@@ -22,7 +22,8 @@ ai-console        ai       -               4800
 vehicle-drive     vehicle  drive           700
 vehicle-crash     vehicle  car-crash       900
 vehicle-wear      vehicle  car-spawn-wear  700
-vehicle-sub       vehicle  sub-split       1200
+vehicle-subpool   vehicle  -               480
+net-subsplit      net      sub-split       1200
 loot-ammo         loot     ammo-merge      1000
 loot-keycard      loot     keycard         1200
 loot-vend         loot     io-vend         800

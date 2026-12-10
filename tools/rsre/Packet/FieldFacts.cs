@@ -9,8 +9,10 @@ namespace Rsre.Packet;
 /// (entity, EntityRef, NetworkableId, an interface only entities implement, or a collection of those); <c>Simple</c> = the tap encodes it;
 /// <c>Saved</c> = some <c>Save(SaveInfo)</c> reads it (its body and callees to depth 2), so an entity's
 /// disk save carries it. <c>Item</c> = the element type of an array or one-argument generic.
+/// <c>Bases</c> = a held class's base types (<c>GameObjectRef</c> → <c>ResourceRef`1</c>), so a read of a
+/// base's field (<c>ResourceRef`1::guid</c>) is known to go through this field.
 /// </summary>
-internal sealed record PacketField(string Key, string Name, string Type, string? Item, bool Static, bool Entity, bool Edge, bool Simple, bool Saved);
+internal sealed record PacketField(string Key, string Name, string Type, string? Item, bool Static, bool Entity, bool Edge, bool Simple, bool Saved, string[] Bases);
 
 internal sealed class FieldFacts
 {
@@ -29,7 +31,16 @@ internal sealed class FieldFacts
         var edge = EntityLike(t) || (item is not null && EntityLike(item)) || iface;
         var simple = Scalar(t) || (item is not null && Scalar(item)) || iface;
         return new PacketField(key, f.Name, Xref.Name(t), item is null ? null : Xref.Name(item), f.IsStatic,
-            Derives(f.DeclaringType, "BaseNetworkable"), edge, simple, !f.IsStatic && Saved().Contains(key));
+            Derives(f.DeclaringType, "BaseNetworkable"), edge, simple, !f.IsStatic && Saved().Contains(key),
+            edge || simple ? [] : Bases(item ?? t));
+    }
+
+    private static string[] Bases(TypeReference t)
+    {
+        var out_ = new List<string>();
+        for (var b = Resolve(t)?.BaseType; b is not null && b.FullName != "System.Object" && out_.Count < 8; b = Resolve(b)?.BaseType)
+            out_.Add(IlHasher.Normalize((b is GenericInstanceType g ? g.ElementType : b).FullName));
+        return [.. out_];
     }
 
     private static bool Derives(TypeReference? t, string name)

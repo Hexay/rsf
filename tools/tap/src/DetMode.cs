@@ -109,6 +109,7 @@ namespace Rsf.Tap
                 _out.WriteLine($"{{\"start\":{_startFrame},\"tt\":{Bits(Time.time)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"capture\":{Bits(Time.captureDeltaTime)},\"maxdt\":{Bits(Time.maximumDeltaTime)},\"fixed\":{Bits(Time.fixedDeltaTime)},\"todfrac\":{Bits(TodFraction())},\"navbuilding\":{UnityNavBuilding().Count}}}");
             }
             var f = Time.frameCount - _startFrame;
+            ProbeTap.AtFrame(f);
             var sb = new StringBuilder(128).Append("{\"f\":").Append(f).Append(",\"tt\":").Append(Bits(Time.time))
                 .Append(",\"dt\":").Append(Bits(Time.deltaTime)).Append(",\"ft\":").Append(Bits(Time.fixedTime)).Append(",\"s\":").Append(RandTap.Ints(Random.state))
                 .Append(",\"n\":").Append(BaseNetworkable.serverEntities.Count)

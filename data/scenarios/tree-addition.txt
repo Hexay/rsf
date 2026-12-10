@@ -1,0 +1,16 @@
+# TreeEntity.TryAddTreeAddition (vector probes data/vector-probes/server/tree-addition.toml): eight oaks
+# whose prefab spawns a natural beehive (chance 0.25) each roll on ServerInit, so both outcomes are likely.
+# Capture: SYSTEM=tree-addition FRAMES=auto PROBES=data/vector-probes/server/tree-addition.toml PORT=29600
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-probegraph TAP_BIN=out/tap-bin/probegraph
+#   VEC_OUT=data/vectors/server/tree-addition tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn t1 assets/bundled/prefabs/autospawn/resource/v3_temp_field_large/oak_b.prefab -44 -36
+32 rsf.spawn t2 assets/bundled/prefabs/autospawn/resource/v3_temp_field_large/oak_b.prefab -34 -36 90
+32 rsf.spawn t3 assets/bundled/prefabs/autospawn/resource/v3_temp_field_large/oak_c.prefab -24 -36 180
+32 rsf.spawn t4 assets/bundled/prefabs/autospawn/resource/v3_temp_field_large/oak_c.prefab -14 -36 270
+40 rsf.spawn t5 assets/bundled/prefabs/autospawn/resource/v3_temp_field/oak_e.prefab -44 -46 45
+40 rsf.spawn t6 assets/bundled/prefabs/autospawn/resource/v3_temp_field/oak_e.prefab -34 -46 135
+40 rsf.spawn t7 assets/bundled/prefabs/autospawn/resource/v3_temp_field_large/oak_b.prefab -24 -46 225
+40 rsf.spawn t8 assets/bundled/prefabs/autospawn/resource/v3_temp_field_large/oak_c.prefab -14 -46 315
+100 rsf.end

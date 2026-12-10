@@ -16,9 +16,12 @@ internal sealed partial class Binding
     [GeneratedRegex(@"\bfn\s+(?<f>\w+)\s*\(")]
     private static partial Regex Fn();
 
-    public Binding(string dir, string type)
+    private readonly ConvarDefaults? _convars;
+
+    public Binding(string dir, string type, ConvarDefaults? convars = null)
     {
         _type = type;
+        _convars = convars;
         foreach (var path in Directory.EnumerateFiles(dir, "*.rs", SearchOption.AllDirectories))
         {
             var text = File.ReadAllText(path);
@@ -40,7 +43,7 @@ internal sealed partial class Binding
 
     public string Proto(TraitSet traits) => ProtoBind.Render(traits, _type);
 
-    public string Fields(TraitSet traits) => FieldBind.Render(traits, _type, _impls, Generated(traits));
+    public string Fields(TraitSet traits) => FieldBind.Render(traits, _type, _impls, Generated(traits), _convars);
 
     /// <summary>Per bound trait: members the binding implements / members the emitted set uses.</summary>
     public SortedDictionary<string, Effort> Effort(TraitSet traits)

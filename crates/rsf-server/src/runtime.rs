@@ -182,7 +182,7 @@ pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData
     crate::metabolism::climate::load(sim.world_mut(), &climate);
     crate::world::monuments::load(sim.world_mut());
     crate::metabolism::radiation::load(sim.world_mut());
-    crate::spawn_group::load(sim.world_mut());
+    crate::spawn_group::post_server_load(sim.world_mut());
     crate::spawn_group::end_boot();
 }
 
@@ -206,7 +206,13 @@ pub fn load_world(
             map.prefabs.len(),
             map.paths.len()
         );
-        let truth = joined(started.truth.join())?;
+        let mut truth = joined(started.truth.join())?;
+        for (k, v) in &cfg.convars {
+            if truth.convars.get(k).is_none() {
+                return Err(format!("+{k}: no such convar (truth convars.json)").into());
+            }
+            truth.convars.set(k, v);
+        }
         tracing::info!(
             "truth {}: {} item definitions, {} entity prefabs",
             cfg.truth.display(),

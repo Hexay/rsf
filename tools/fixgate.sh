@@ -26,13 +26,15 @@ if [ "${1:-}" = --cargo ]; then
     fi
     echo "$name $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s"
     [ -z "${PREPUSH_LOG:-}" ] || echo "$(date -Is) $(basename "$PWD") $name $rc $(($(date +%s) - t))" >>"$PREPUSH_LOG"
-    [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks|UNJUSTIFIED|^  section|^porttags:' "$log/$name.txt" | head -n 12; exit 1; }
+    [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks|UNJUSTIFIED|^  section|^porttags:|^floatcast:|^crates/' "$log/$name.txt" | head -n 12; exit 1; }
   }
   rcargo() { tools/rcargo.sh "$@"; }
   [ -z "${PREPUSH_LOG:-}" ] || [ -z "${PREPUSH_REQ:-}" ] || echo "$(date -Is) $(basename "$PWD") lock-wait 0 $(($(date +%s) - PREPUSH_REQ))" >>"$PREPUSH_LOG"
   # prepush (level 1): clippy first, check-only (~84 s in a wave): it failed fix-monooracle3 at minute 41 when last
   # shellcheck disable=SC2086
   [ "$clippy" = 1 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
+  # shellcheck disable=SC2086
+  [ "$clippy" = 1 ] && run floatcast env FLOATCAST_OUT="$log/floatcast" FLOATCAST_CARGO=tools/rcargo.sh tools/floatcast.sh --list $pk
   run build rcargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
   # tools/wave-cargo.sh queues the wave's gate from here
   [ -n "${FIXGATE_BUILT:-}" ] && : >"$FIXGATE_BUILT"
@@ -45,6 +47,8 @@ if [ "${1:-}" = --cargo ]; then
   # CARGO_BUILD_BUILD_DIR moves it out, so test binaries linking libsteam_api.so exit 127.
   steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
   [ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  # Gotcha: a proc-macro crate's test binary (rsf-port) loads libstd-*.so, which this rustup toolchain ships only in the target libdir.
+  export LD_LIBRARY_PATH="$(rustc --print target-libdir)${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   # tests/vectors.rs writes per-fn outcomes for `porttags select --vectors` (test cwd = the crate)
   export RSF_VECTORS_STATUS="$PWD/$log/vectors.json"
   # every vector twice in two orders, failing on any changed outcome (a state leak, livestock SpawnPins): ~+15 s

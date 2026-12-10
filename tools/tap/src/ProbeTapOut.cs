@@ -25,6 +25,15 @@ namespace Rsf.Tap
 
         public static void Release() => _held = false;
 
+        /// `RSF_PROBE_TO=<det frame>`: probes record nothing after that frame (a window ending at a divergence).
+        private static readonly int To = int.TryParse(Environment.GetEnvironmentVariable("RSF_PROBE_TO"), out var to) ? to : int.MaxValue;
+
+        /// DetMode's postfix in frame `f` (0 = the start frame): past `RSF_PROBE_TO`, hold again, so frames up to it are whole.
+        public static void AtFrame(int f)
+        {
+            if (f > To) _held = true;
+        }
+
         private static long Mb(string env, long fallback) =>
             (long.TryParse(Environment.GetEnvironmentVariable(env), out var mb) && mb > 0 ? mb : fallback) << 20;
 

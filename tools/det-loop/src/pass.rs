@@ -37,19 +37,43 @@ fn master(o: &Opts) -> Result<Ctx, String> {
     Ok(Ctx { sha, replay: replay.display().to_string(), physx: physx.display().to_string() })
 }
 
-/// The entries' rows from this binary's regress runs (cached per binary and inputs).
+/// Past this many entries the regress takes the gate lock; at or under it, the one filtered slot at -j 1
+/// (FIX-AGENT-BRIEF § Iterating).
+const FILTERED_MAX: usize = 10;
+
+/// The entries' rows from this binary's regress runs. `--fresh`: the wave already cached these
+/// verdicts, and a cached verdict has no run dir (no report.json `det` first or boot).
 fn board_rows(cx: &Ctx, es: &[Entry]) -> Result<Vec<Row>, String> {
     let log = Path::new("out/det/loop").join(&cx.sha).join("regress.log");
     let mut args = vec![s("regress"), s("run")];
     args.extend(es.iter().map(|e| e.name.clone()));
-    args.extend([s("-j"), s("4")]);
-    let rc = cmd::run(&cx.replay, &args, &[], &log)?;
+    args.push(s("--fresh"));
+    let n = es.len().to_string();
+    let (prog, args, env) = if es.len() > FILTERED_MAX {
+        let mut wrapped = vec![s("gate"), cx.replay.clone()];
+        wrapped.extend(args);
+        wrapped.extend([s("-j"), s("4")]);
+        (s("tools/locked.sh"), wrapped, vec![(s("LOCK_ENTRIES"), n)])
+    } else {
+        let mut wrapped = vec![s("-n"), s("10"), cx.replay.clone()];
+        wrapped.extend(args);
+        wrapped.extend([s("-j"), s("1")]);
+        (s("nice"), wrapped, Vec::new())
+    };
+    let rc = cmd::run(&prog, &args, &env, &log)?;
     if rc > 1 {
         return Err(format!("regress run rc={rc}: {}", cmd::tail(&log, 5)));
     }
     let mut rows = Vec::new();
     for e in es {
-        let dir = cmd::read(&cx.replay, &["regress", "mine", &e.name])?;
+        // MISSING/CHANGED (a re-pin in progress) or ERROR leaves no run: skip it, not the pass
+        let dir = match cmd::read(&cx.replay, &["regress", "mine", &e.name]) {
+            Ok(d) => d,
+            Err(err) => {
+                println!("  {}: skipped, no run ({})", e.name, err.lines().next().unwrap_or_default());
+                continue;
+            }
+        };
         let report = std::fs::read_to_string(Path::new(&dir).join("report.json")).map_err(|err| format!("{dir}/report.json: {err}"))?;
         let v = serde_json::from_str(&report).map_err(|err| format!("{dir}/report.json: {err}"))?;
         rows.push(board::row(&e.name, &v).ok_or(format!("{dir}/report.json: no det section"))?);
@@ -61,21 +85,30 @@ pub fn run(o: &Opts) -> Result<(), String> {
     let cx = master(o)?;
     let es = entries::load(&o.only)?;
     let rows = board_rows(&cx, &es)?;
-    board::write(&layout::board(&cx.sha), &rows)?;
-    println!("det-loop {}: {} ({})", &cx.sha[..9], board::totals(&rows), layout::board(&cx.sha).display());
+    // a filtered pass would leave a board of just its scenarios
+    let at = if o.only.is_empty() {
+        board::write(&layout::board(&cx.sha), &rows)?;
+        layout::board(&cx.sha).display().to_string()
+    } else {
+        s("filtered: board not written")
+    };
+    println!("det-loop {}: {} ({at})", &cx.sha[..9], board::totals(&rows));
     let by: BTreeMap<&str, &Entry> = es.iter().map(|e| (e.name.as_str(), e)).collect();
-    let open: Vec<(&Entry, &Row)> = rows.iter().filter(|r| !r.exact).filter_map(|r| Some((*by.get(r.scenario.as_str())?, r))).collect();
+    let open: Vec<(&Entry, Row)> =
+        rows.iter().filter(|r| !r.exact).filter_map(|r| Some((*by.get(r.scenario.as_str())?, r))).flat_map(|(e, r)| board::targets(r).into_iter().map(move |t| (e, t))).collect();
     let mut found: BTreeMap<String, Finding> = BTreeMap::new();
     let mut budget = o.reruns;
     let mut next = open;
     // a scenario can need a wide re-run, then a vector one: re-diagnose only those a re-run fed
     while !next.is_empty() {
-        let mut todo: Vec<(&Entry, &Row, Rerun)> = Vec::new();
+        let mut todo: Vec<(&Entry, Row, Rerun)> = Vec::new();
         for (e, r) in next {
-            match diagnose(&cx, e, r) {
+            match diagnose(&cx, e, &r) {
                 Ok((f, re)) => {
-                    found.insert(e.name.clone(), f);
-                    todo.extend(re.map(|x| (e, r, x)));
+                    found.insert(format!("{}#{}", e.name, r.stream), f);
+                    if let Some(x) = re {
+                        todo.push((e, r, x));
+                    }
                 }
                 Err(err) => println!("  {}: {err}", e.name),
             }
@@ -97,10 +130,11 @@ pub fn run(o: &Opts) -> Result<(), String> {
     let mut found: Vec<Finding> = found.into_values().collect();
     stepdiff(&cx, &mut found, o.stepdiffs);
     let rows = queue::rank(&found);
-    queue::write(&layout::queue(), &rows)?;
-    println!("queue: {} rows ({})", rows.len(), layout::queue().display());
+    let qpath = if o.only.is_empty() { layout::queue() } else { Path::new("out/det/loop").join(&cx.sha).join("queue-filtered.tsv") };
+    queue::write(&qpath, &rows)?;
+    println!("queue: {} rows ({})", rows.len(), qpath.display());
     for (i, r) in rows.iter().take(5).enumerate() {
-        println!("  {}. [{}] {} {} @{} {}", i + 1, r.scenarios.len(), r.key.0, r.key.1, r.frame, r.status.text());
+        println!("  {}. [{}] {} {} @{} {} {}", i + 1, r.scenarios.len(), r.key.0, r.key.1, r.frame, r.status.text(), r.note);
     }
     Ok(())
 }

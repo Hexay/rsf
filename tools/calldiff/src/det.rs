@@ -1,6 +1,8 @@
 //! Det runs (docs/net/replay/DET.md): frames pair by index, not time. Vanilla's frame = its
-//! frameCount − det.jsonl's `start` (boot frames negative), ours' = its step − 1 (boot = −1). No
-//! moves: det replays the same frames, so a call in another frame is a divergence.
+//! frameCount − det.jsonl's `start` (boot frames negative); ours' trace `f` is already the det
+//! frame (`probe::when::At`), with boot folded into 0, so ours' frame 0 is dropped and the compare
+//! starts at frame 1. No moves: det replays the same frames, so a
+//! call in another frame is a divergence.
 
 use std::io::{BufRead, BufReader};
 use std::path::Path;
@@ -18,7 +20,8 @@ impl Keying for DetKeys {
     }
 
     fn ours(&self, _vkeys: &[f32], frame: u64, _vt: u32) -> Option<f32> {
-        Some(frame as f32 - 1.0)
+        // frame 0 holds ours' whole boot too: boot-time rows go to det-phases, not calldiff
+        (frame > 0).then_some(frame as f32)
     }
 }
 
@@ -37,7 +40,8 @@ mod tests {
         let k = DetKeys { start: 252_396 };
         assert_eq!(k.vanilla(252_396, 0), Some(0.0));
         assert_eq!(k.vanilla(252_395, 0), Some(-1.0));
-        assert_eq!(k.ours(&[], 1, 0), Some(0.0));
-        assert_eq!(k.ours(&[], 0, 0), Some(-1.0));
+        // det-ai-short: ours' per-entity calls match vanilla's det frame at offset 0 (4761 vs 1955 at −1)
+        assert_eq!(k.ours(&[], 1, 0), Some(1.0));
+        assert_eq!(k.ours(&[], 0, 0), None);
     }
 }

@@ -38,20 +38,22 @@ pub fn nested_open(world: &World) -> bool {
     d.sites.get(n.0).and_then(|s| s.live.as_ref()).is_some_and(|(g, end, _)| g.s != *end)
 }
 
-/// The [`Nested`] site's pinned draw, for a `site` the recording lacks (a recorded nested call
-/// replays itself; the outer call then resumes at the cursor): from its open call, or its next
-/// one when none is open (a spawn group's first draw opens its SpawnInitial call); none once the
-/// open call is drawn to its end.
-fn nested<R>(world: &mut World, site: &str, at: &Location, pin: impl FnOnce(&mut UnityRandom) -> R) -> Option<R> {
+/// The [`Nested`] site's pinned draw: from its open call, or, for a site the recording lacks,
+/// its next one when none is open (a spawn group's first draw opens its SpawnInitial call);
+/// none once the open call is drawn to its end. A site with recordings of its own replays them
+/// first; only once they can't serve it (`own_tried`) does it draw inside the open call, where
+/// vanilla's draw happened (livestock-spawninit: SubFill's inner sites must keep their own).
+fn nested<R>(world: &mut World, site: &str, own_tried: bool, at: &Location, pin: impl FnOnce(&mut UnityRandom) -> R) -> Option<R> {
     let outer = world.get_resource::<Nested>()?.0;
     let d = world.get_resource::<Draws>()?;
-    if d.sites.contains_key(site) && site != outer {
+    let live = d.sites.get(outer)?.live.as_ref();
+    if d.sites.contains_key(site) && site != outer && (live.is_none() || !own_tried) {
         return None;
     }
-    match d.sites.get(outer)?.live.as_ref() {
+    match live {
         Some((g, end, _)) if g.s == *end => return None,
-        // only a fresh boot opens the next call (windows: pinned only inside an open one)
-        None if !crate::determinism::start::boots_fresh(world) => return None,
+        // only draws recorded from vanilla's start open the next call (windows: pinned only inside an open one)
+        None if !(crate::determinism::start::boots_fresh(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.boot)) => return None,
         _ => {}
     }
     let (r, call, s0, s1) = world.resource_mut::<Draws>().draw(outer, pin)?;
@@ -69,7 +71,7 @@ pub(super) fn draw_keyed_n<R>(
     pin: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
-    if let Some(r) = nested(world, site, at, &pin) {
+    if let Some(r) = nested(world, site, false, at, &pin) {
         return r;
     }
     if let Some((r, call, s0, s1)) = world.get_resource_mut::<Draws>().and_then(|mut d| d.draw(site, &pin)) {
@@ -89,7 +91,7 @@ pub(super) fn sim_draw_n<R>(
     unity: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
-    if let Some(r) = nested(world, site, at, &unity) {
+    if let Some(r) = nested(world, site, true, at, &unity) {
         return r;
     }
     if let Some(mut g) = shared::take_n(world, key, n) {

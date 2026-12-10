@@ -177,7 +177,13 @@ g checkout -q -b ba "$cb"; echo ba >"$d/ba.txt"; g add ba.txt; g commit -q -m $'
 printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; ba) echo ALL ;; esac\n' >"$d/pt2"
 check "wave-declared: a mover picked by one branch goes to it, not to a select-ALL one" 0 test "$(wd - be=be bs=bs ba=ba | grep '^undeclared')" = "undeclared can bs "
 printf '#!/bin/sh\ncase $5 in be) echo e1 ;; ba) echo ALL ;; esac\n' >"$d/pt2"
-check "wave-declared: ... and to the select-ALL ones when no branch picks it" 0 test "$(wd - be=be bs=bs ba=ba | grep '^undeclared')" = "undeclared can ba "
+check "wave-declared: ... and to the select-ALL ones when no branch picks it" 0 test "$(wd - be=be bs=bs ba=ba | grep '^undeclared')" = "undeclared can ALL ba "
+printf '%s\n' 'declared x 1' 'undeclared e1 bs ' 'undeclared e2 bs be ' 'undeclared e3 ALL ba bb ' 'undeclared e4 ALL ba bb ' 'undeclared e5 - ' 'undeclared e6 bs ' >"$d/decl.txt"
+check "wave-declared --moved: one line per picking branch, one unattributed line, misses and unconfirmed left out" 0 \
+  test "$(cd "$d" && tools/wave-declared.sh --moved decl.txt e1 e2 e3 e4 e5 | paste -sd'|')" = \
+  "WAVE MOVED be: e2|WAVE MOVED bs: e1 e2|WAVE MOVED e3 e4 (unattributed: ba bb)"
+check "wave-declared --moved: no unattributed line without one" 0 test "$(cd "$d" && tools/wave-declared.sh --moved decl.txt e1)" = "WAVE MOVED bs: e1"
+rm "$d/decl.txt"
 check "merge-wave: an undeclared mover lands as WAVE MOVED, never a WAVE FAIL hold" 0 bash -c "grep -q 'WAVE MOVED' '$wt/tools/merge-wave.sh' && ! grep -q \"WAVE FAIL .* bytes: moved\" '$wt/tools/merge-wave.sh'"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
@@ -276,6 +282,41 @@ check "bin-prune: a dangling head link is removed" 0 test ! -L "$d/out/bin/$bh"
 echo n >>"$d/crates/a/src/built.rs"; bc=$(commit code-on-top)
 (cd "$d" && COMMIT=$bh tools/bin-archive.sh rep) >/dev/null 2>&1
 check "bin-archive: no link when HEAD's binary inputs differ" 0 test ! -e "$d/out/bin/$bc"
+# bin-archive-physx: replay-at's physx build (stubbed) at replay's own commit lands as the sibling out/bin/<sha>/replay-physx
+cp "$wt/tools/bin-archive-physx.sh" "$d/tools/" && mv "$d/tools/replay-at.sh" "$d/replay-at.sh"
+stub() { printf '#!/bin/sh\necho "{\\"commit\\":\\"%s\\",\\"dirty\\":false}"\n' "$2" >"$1" && chmod +x "$1"; }
+printf '#!/bin/sh\n[ "$REPLAY_AT_FEATURES" = rsf-server/physx ] && [ -z "$PXFAIL" ] || exit 1\nk=out/bin/$1+rsf-server_physx; mkdir -p $k && printf "#!/bin/sh\\necho {\\\\\\"commit\\\\\\":\\\\\\"$1\\\\\\"}\\n" >$k/replay && chmod +x $k/replay && echo $k/replay\n' >"$d/tools/replay-at.sh" && chmod +x "$d/tools/replay-at.sh"
+bp() { (cd "$d" && PXFAIL=${2:-} tools/bin-archive-physx.sh "$1") >/dev/null 2>&1; }
+pxc() { "$d/out/bin/$bh/replay-physx" --build-info | jq -r .commit; }
+check "bin-archive-physx: no out/bin/<sha> yet fails" 1 bp nosuch
+rm -rf "${d:?}/out/bin/$bh" && mkdir -p "$d/out/bin/$bh" && stub "$d/out/bin/$bh/replay" merged
+check "bin-archive-physx: archives (0)" 0 bp "$bh"
+check "bin-archive-physx: ... built at replay's commit, not <sha>'s (a wave's ratchet head)" 0 test "$(pxc)" = merged
+check "bin-archive-physx: a child already at replay's commit is kept, no build" 0 bp "$bh" 1
+stub "$d/out/bin/$bh/replay-physx" "$bh"
+check "bin-archive-physx: a child at another commit is rebuilt" 0 bp "$bh"
+check "bin-archive-physx: ... at replay's commit" 0 test "$(pxc)" = merged
+rm "$d/out/bin/$bh/replay-physx"
+check "bin-archive-physx: a failed physx build fails" 1 bp "$bh" 1
+check "bin-archive-physx: ... and leaves no sibling" 0 test ! -e "$d/out/bin/$bh/replay-physx"
+mv "$d/replay-at.sh" "$d/tools/replay-at.sh"
+# traced-at: the newest master's vectors-traced whose file equals HEAD's (HEAD = code-on-top, built.rs changed)
+cp "$wt/tools/traced-at.sh" "$wt/tools/step-filter.py" "$d/tools/"
+g update-ref refs/remotes/origin/master "$bh"
+for m in "$bm" "$bh"; do rm -rf "${d:?}/out/bin/$m"; mkdir -p "$d/out/bin/$m" && printf '#!/bin/sh\n' >"$d/out/bin/$m/vectors-traced" && chmod +x "$d/out/bin/$m/vectors-traced"; done
+u=$(comm -23 <(g ls-files | sort) <(g diff --name-only "$bm" HEAD | sort) | head -n 1)
+check "traced-at: an unchanged file takes the newest master's archive" 0 test "$(cd "$d" && tools/traced-at.sh "$u")" = "$d/out/bin/$bh/vectors-traced"
+check "traced-at: a file HEAD changed has none (stepdiff builds)" 1 bash -c "cd '$d' && tools/traced-at.sh crates/a/src/built.rs"
+rm -rf "${d:?}/out/bin/$bh"
+check "traced-at: a master without one is skipped" 0 test "$(cd "$d" && tools/traced-at.sh "$u")" = "$d/out/bin/$bm/vectors-traced"
+g update-ref -d refs/remotes/origin/master
+# step-filter: a '*' build's callee steps dropped, the fn's own (its body's lines in its file) kept
+printf '%s\n' '/// port: T.F' '#[hit]' 'fn f(x: f32) -> f32 {' '    let a = g(x); // }' '    let s = "}";' '    a' '}' 'fn g(x: f32) -> f32 {' '    let b = x;' '    b' '}' >"$d/sf.rs"
+echo '{"f":"T.F","src":"s","outcome":"Ok","steps":[{"file":"sf.rs","line":9,"name":"b","hex":"00"},{"file":"sf.rs","line":4,"name":"a","hex":"00"},{"file":"o.rs","line":5,"name":"q","hex":"00"},{"file":"sf.rs","line":6,"name":"ret","hex":"00"}]}' >"$d/sf.jsonl"
+(cd "$d" && python3 -I tools/step-filter.py sf.jsonl sf.rs T.F)
+check "step-filter: keeps the fn's own steps, in order" 0 test "$(jq -r '[.steps[] | "\(.line)\(.name)"] | join(" ")' "$d/sf.jsonl")" = "4a 6ret"
+check "step-filter: a fn with no port line exits 1" 1 bash -c "cd '$d' && python3 -I tools/step-filter.py sf.jsonl sf.rs T.G 2>/dev/null"
+rm -f "$d/sf.rs" "$d/sf.jsonl"; rm -rf "${d:?}/out/bin"
 g rm -q data/regress/rt.toml crates/a/src/built.rs && commit bin-cleanup >/dev/null
 rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13" "$d/rep"
 
@@ -331,8 +372,22 @@ check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")
 (cd "$d" && PORTTAGS=$d/pt AB_HELD=1 tools/ab-bytes.sh --out "$d/ab10" "$d/repA" "$d/repB" l m c >/dev/null 2>&1)
 check "ab-bytes: seeded A hits through a det-spawns line shift and a coverage change, not a fn move" 0 \
   test "$(sort "$d/ab10/summary.txt" | tr '\n' ' ')" = "DIFF m cached c cached l "
-abno() { (cd "$d" && AB_FULL_OK= tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
+# --base: A = the merge base's wave archive (repA, seeded above); only a seeded wave tip with every entry hitting serves
+mb=$(g rev-parse HEAD) && g update-ref refs/remotes/origin/master "$mb" && mkdir -p "$d/out/bin/$mb" && cp "$d/repA" "$d/out/bin/$mb/replay"
+abase() { (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --base "$@" 2>&1); }
+check "ab-bytes --base: a merge base that is no wave tip is refused" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab11' '$d/repB' s | grep -q 'not a seeded wave tip'"
+mkdir -p "$d/out/merge-wave/t1" && echo "$mb" >"$d/out/merge-wave/t1/head"
+check "ab-bytes --base: ... nor an unseeded one" 2 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab11' '$d/repB' s >/dev/null"
+echo 'ab-bytes --seed: 5 of 5 run dirs stored' >"$d/out/merge-wave/t1/ab-seed.txt"
+abase --out "$d/ab12" "$d/repB" s >/dev/null
+check "ab-bytes --base: a seeded wave tip is A, from its cache (no A replay)" 0 test "$(cat "$d/ab12/summary.txt" 2>/dev/null)" = "cached s"
+check "ab-bytes --base: an entry its wave didn't seed is refused" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab13' '$d/repB' s e | grep -q '1 of 2 entries miss wave t1'"
+rm -rf "${d:?}/out/merge-wave" "$d/out/bin/$mb" && g update-ref -d refs/remotes/origin/master
+abno() { (cd "$d" && AB_FULL_OK= FULL_AGAIN=${FA:-} tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
 check "ab-bytes: an agent full A/B is refused (2), naming the targeted set" 0 bash -c "o=\$($(declare -f abno); d='$d'; abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
+check "ab-bytes: ... FULL_AGAIN=1 doesn't pass it (fix-car-sim's second, physx full, 2026-12-09)" 0 bash -c "o=\$($(declare -f abno); d='$d'; FA=1 abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
+check "ab-bytes: ... nor a direct AB_HELD=1 call" 2 bash -c "cd '$d' && AB_HELD=1 AB_FULL_OK= tools/ab-bytes.sh '$d/repA' '$d/repB' \$(ls data/regress | sed 's/\.toml\$//') >/dev/null 2>&1"
+check "remote-gate: forwards AB_FULL_OK to the host's ab-bytes" 0 test "$(grep -c 'AB_FULL_OK=\${AB_FULL_OK:-}' "$wt/tools/remote-gate.sh")" = 2
 printf '#!/usr/bin/env bash\nREP_LTO=off SIDE=b exec %q "$@"\n' "$d/rep" >"$d/repBoff" && chmod +x "$d/repBoff"
 check "ab-bytes: a 13+-entry A/B takes the agent's own lto=off B (no thin B build)" 1 \
   bash -c "cd '$d' && tools/ab-bytes.sh '$d/repA' '$d/repBoff' e{1..13} 2>&1 | grep -q 'lto=off'"
@@ -494,6 +549,7 @@ printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|
 mkdir -p "$p/target/sim" && printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
 printf '#!/bin/sh\n[ "$1" = "$PT_FAIL" ] && { echo "lacks #[hit]"; exit 1; }\nexit 0\n' >"$p/target/sim/porttags"
 chmod +x "$p/tools/locked.sh" "$p/tools/porttags-build.sh" "$p/target/sim/porttags"
+cp "$wt/tools/clampcheck.py" "$p/tools/"
 echo 'pub fn h() {}' >>"$p/crates/rsf-farm/src/lib.rs" && gp add -A && gp commit -q -m $'farm\n\nAB-Entries: 3 selected, 1 changed: e1'
 # porttags lint/pins fail in seconds, before any lock wait (2026-12-09: a missing #[hit] failed after ~66 min)
 for c in lint pins test; do
@@ -502,17 +558,44 @@ for c in lint pins test; do
   echo "rc=$?" >>"$p.pp"
   check "prepush: a porttags $c failure exits 1 before any lock request" 0 bash -c "grep -qx 'porttags $c FAIL' '$p.pp' && grep -qx rc=1 '$p.pp' && [ ! -e '$p.lk' ]"
 done
+echo 'pub fn k(x: i32, n: i32) -> i32 { x.clamp(0, n) }' >>"$p/crates/rsf-farm/src/lib.rs"
+rm -f "$p.lk"; (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1); echo "rc=$?" >>"$p.pp"
+check "prepush: an unmarked .clamp( fails clampcheck before any lock request" 0 bash -c "grep -qx 'clampcheck FAIL' '$p.pp' && grep -q 'rsf-farm/src/lib.rs' '$p.pp' && grep -qx rc=1 '$p.pp' && [ ! -e '$p.lk' ]"
+gp checkout -q -- crates/rsf-farm/src/lib.rs
 rm -f "$p/out/.prepush.log"
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
 check "prepush: lint, pins and porttags' tests pass first, then PASS after the cargo stage" 0 bash -c "grep -q '^porttags lint + pins + tests ok' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
 check "prepush: out/.prepush.log gets <time> <worktree> <stage> <rc> <secs> per stage, in order" 0 \
-  test "$(awk '{ print $3 "=" $4 }' "$p/out/.prepush.log" | tr '\n' ' ')" = "trailers=0 ab-trailer=0 unseen=0 porttags-build=0 lint=0 pins=0 porttags-test=0 cargo=0 "
+  test "$(awk '{ print $3 "=" $4 }' "$p/out/.prepush.log" | tr '\n' ' ')" = "trailers=0 ab-trailer=0 unseen=0 clampcheck=0 porttags-build=0 lint=0 pins=0 porttags-test=0 cargo=0 "
 (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry >/dev/null 2>&1)
-check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 8
+check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 9
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
   grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
+# one build per tree: a PASS keys out/prepush-pass on the trees the cargo stage reads + the package set
+ppc() { rm -f "$p.lk"; (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh "$@" >"$p.pp" 2>&1); }
+gp add tools Cargo.lock && gp commit -q -m $'stubs\n\nAB-Skip: toy' && rm -rf "${p:?}/out/prepush-pass"
+check "prepush: (toy) the cached paths are clean" 0 test -z "$(gp status --porcelain -- crates tools data Cargo.lock Cargo.toml)"
+ppc
+check "prepush: a clean tree's PASS leaves its marker" 0 test "$(ls "$p/out/prepush-pass" | wc -l)$([ -e "$p.lk" ] && echo held)" = 1held
+gp commit -q --allow-empty -m $'handover\n\nAB-Entries: 3 selected, 1 changed: e1'
+ppc
+check "prepush: a trailer-only commit skips the cargo hold" 0 bash -c "[ ! -e '$p.lk' ] && grep -q 'already passed' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
+check "prepush: ... and still runs the cheap checks" 0 grep -q '^porttags lint + pins + tests ok' "$p.pp"
+mkdir -p "$p/data" && echo y >>"$p/data/replay-unread.txt" && gp add -A data && gp commit -q -m $'data\n\nAB-Entries: 3 selected, 1 changed: e1'
+ppc
+check "prepush: a data-only commit runs the hold (tests read data/ as files)" 0 test -e "$p.lk"
+ppc
+PREPUSH_FRESH=1 ppc
+check "prepush: PREPUSH_FRESH=1 runs it anyway" 0 test -e "$p.lk"
+echo 'pub fn m() {}' >>"$p/crates/rsf-farm/src/lib.rs"
+ppc
+check "prepush: a dirty tree runs the hold" 0 test -e "$p.lk"
+check "prepush: ... and leaves no marker" 0 test "$(ls "$p/out/prepush-pass" | wc -l)" = 2
+gp add -A crates && gp commit -q -m $'farm m\n\nAB-Entries: 3 selected, 1 changed: e1'
+ppc
+check "prepush: a code commit runs the hold" 0 test -e "$p.lk"
 # fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
-cp "$wt/tools/fixgate.sh" "$p/tools/"
+cp "$wt/tools/fixgate.sh" "$wt/tools/floatcast.sh" "$wt/tools/floatcast.py" "$p/tools/"
 printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
 mkdir -p "$p/target/sim" "$p/out/fg" && printf '#!/bin/sh\n' >"$p/target/sim/porttags"
 chmod +x "$p/tools/rcargo.sh" "$p/target/sim/porttags"
@@ -525,12 +608,24 @@ check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clipp
 fg '-p rsf-farm -p rsf-server ' 1
 check "fixgate --cargo: clippy level 1 (prepush) skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
 check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0 grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
-check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy ' && test \$(grep -c '^clippy ' '$p.fg') = 1"
+check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy .*-D warnings' && test \$(grep -c -- '-D warnings' '$p.fg') = 1"
+check "fixgate --cargo: clippy level 1 (prepush) runs floatcast next, through rcargo, on the set" 0 bash -c "sed -n 2p '$p.fg' | grep -q '^clippy .*-p rsf-farm -p rsf-server .*cast_possible_truncation'"
+check "fixgate --cargo: ... into the gate's log, not the shared out/floatcast" 0 test -e "$p/out/fg/floatcast/clippy.txt"
+# floatcast.py reads cargo's rendered warnings (a buildbox clippy can't take --message-format=json)
+printf 'let a = x as i32;\n// as-ok: clamped\nlet b = y as i32;\n' >"$p/fc.rs.txt"
+mkdir -p "$p/crates/rsf-farm/src" && cp "$p/fc.rs.txt" "$p/crates/rsf-farm/src/fc.rs"
+printf '%s\n' 'warning: casting `f32` to `i32` may truncate the value' '  --> crates/rsf-farm/src/fc.rs:1:9' '' \
+  $'\e[1mwarning\e[0m: casting `f64` to `i32` may truncate the value' '  --> crates/rsf-farm/src/fc.rs:3:9' \
+  'warning: casting `i64` to `i32` may truncate the value' '  --> crates/rsf-farm/src/fc.rs:1:9' >"$p/fc.out"
+check "floatcast.py: the unmarked f32 cast in rendered output, not the as-ok one or an int cast" 0 \
+  test "$(cd "$p" && python3 -I tools/floatcast.py . fc.out --list | head -n 1)" = 'crates/rsf-farm/src/fc.rs:1:9: f32 as i32: let a = x as i32;'
+rm -f "$p/fc.rs.txt" "$p/fc.out" "$p/crates/rsf-farm/src/fc.rs"
 fg '-p rsf-farm ' 2
+check "fixgate --cargo: clippy level 2 (wave) runs no floatcast" 1 grep -q cast_possible_truncation "$p.fg"
 check "fixgate --cargo: clippy level 2 (wave) keeps it after the tests" 0 bash -c "head -n 1 '$p.fg' | grep -q '^build ' && tail -n 1 '$p.fg' | grep -q '^clippy '"
 rm -f "$p.fgl"; (cd "$p" && PREPUSH_LOG=$p.fgl PREPUSH_REQ=$(($(date +%s) - 5)) FG_REC=$p.fg PKGS='-p rsf-farm ' CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg 1 >/dev/null 2>&1)
 check "fixgate --cargo: PREPUSH_LOG gets lock-wait, then each stage, clippy first" 0 \
-  bash -c "awk '{ print \$3 }' '$p.fgl' | head -n 3 | tr '\n' ' ' | grep -qx 'lock-wait clippy build ' && awk '\$3 == \"lock-wait\" { exit !(\$5 >= 5) }' '$p.fgl'"
+  bash -c "awk '{ print \$3 }' '$p.fgl' | head -n 4 | tr '\n' ' ' | grep -qx 'lock-wait clippy floatcast build ' && awk '\$3 == \"lock-wait\" { exit !(\$5 >= 5) }' '$p.fgl'"
 fg ''
 check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
 check "fixgate: its own (wave) run defaults to clippy level 2" 0 grep -qx 'regress=1 clippy=2' "$p/tools/fixgate.sh"
@@ -543,9 +638,9 @@ gp checkout -q -b up origin/master && mkdir -p "$p/data/regress" && touch "$p/da
 mb=$(gp rev-parse origin/master)
 us() { (cd "$p" && SEL="$1" CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>&1); }
 check "prepush check_unseen: a new entry select picks fails" 1 us 'new1 other'
-check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh out/bin/$mb/replay target/sim/replay new1" <(us 'new1 other')
+check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh --base target/sim/replay new1" <(us 'new1 other')
 check "prepush check_unseen: new entries select doesn't pick pass" 0 us other
-check "prepush check_unseen: select ALL names every new entry" 0 grep -q "replay target/sim/replay new1 new2$" <(us ALL)
+check "prepush check_unseen: select ALL names every new entry" 0 grep -q -- "--base target/sim/replay new1 new2$" <(us ALL)
 gp commit -q --allow-empty -m $'reproved\n\nAB-Entries: 2 selected, 0 changed:'
 check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us ALL
 
@@ -698,6 +793,7 @@ for t in out-guard remote-build lock-order gate-class trailers slot-lane det-bui
 . "$wt/tools/lock-order-test.sh"
 . "$wt/tools/gate-class-test.sh"
 . "$wt/tools/trailers-test.sh"
+. "$wt/tools/ship-test.sh"
 . "$wt/tools/slot-lane-test.sh"
 . "$wt/tools/det-build-test.sh"
 check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"

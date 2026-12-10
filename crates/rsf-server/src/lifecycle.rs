@@ -64,7 +64,8 @@ pub fn spawned(world: &mut World, e: Entity) {
     crate::entity::world_item::spawn_pickup(world, e);
 }
 
-/// Every restored entity, in net id order so RNG draws replay, under `isLoadingSave`; then the
+/// Every restored entity, in net id order (an inline boot: SaveRestore.Load's, `spawn_takes::Loop::sort`)
+/// so RNG draws replay, under `isLoadingSave`; then the
 /// post-load entity links, stability supports and conditional models (Bootstrap after SaveRestore.Load).
 pub fn init_restored(world: &mut World) {
     world.insert_resource(crate::stability::LoadingSave);
@@ -74,12 +75,27 @@ pub fn init_restored(world: &mut World) {
         .map(|(e, n)| (n.id.0, e))
         .collect();
     es.sort_unstable();
-    for &(_, e) in &es {
+    // SaveRestore.Load's per-record Spawn (ServerInit's takes and children) then Load (item uids)
+    let inline = crate::children::restored::inline_boot(world).then(|| crate::persist::spawn_takes::Loop::open(world));
+    if let Some(takes) = &inline {
+        takes.sort(&mut es);
+    }
+    world.insert_resource(crate::deep_sea_nav::DefaultNavBuilding);
+    for &(id, e) in &es {
+        if let Some(takes) = &inline {
+            takes.spawn(world, id);
+        }
         server_init(world, e);
+        crate::spawn_group::restored_dwelling(world, e);
+        if let Some(takes) = &inline {
+            crate::children::restored::server_init_children(world, e);
+            takes.load(world, id);
+        }
         crate::npc::spawn::restored_start_health(world, e);
         // SaveRestore.Load's `Spawn()`: after ServerInit
         crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     }
+    world.remove_resource::<crate::deep_sea_nav::DefaultNavBuilding>();
     crate::persist::load::post_load(world);
     // SaveRestore.Load's per-record UpdateNetworkGroup (before each PostServerLoad); a live snapshot keeps its saved groups.
     if !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {

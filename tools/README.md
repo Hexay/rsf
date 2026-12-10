@@ -7,6 +7,7 @@ Each script's header holds its usage; this lists the push → wave path.
 
 | Script | Use |
 |---|---|
+| `ship.sh` | finished fix → pushed branch in one backgrounded chain; its last line is the message for main (its header) |
 | `prepush.sh` | once before pushing, backgrounded (its header) |
 | `ab-needed.sh <base> <head>` | whether the change needs a byte A/B, before any `ab-bytes.sh` |
 | `ab-bytes.sh <A> <B> <entry>…` | byte A/B of two replay binaries (docs/net/replay/REGRESS.md § Perf-only changes); `--trial-truth` for staged truth |
@@ -18,6 +19,8 @@ Each script's header holds its usage; this lists the push → wave path.
 | `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build (2 at once, `REPLAY_AT_SLOTS`) |
 | `vector-drops.py` | vector pass drops over all master waves still present today (research/vector-drops.md) |
 | `samply-top.py <profile.json> [--grep S] [--top N]` | flat inclusive/self % per fn of a `samply record -s --unstable-presymbolicate` run |
+| `bin-archive-traced.sh <sha>`, `traced-at.sh <file>`, `step-filter.py` | stepdiff's build-free ours: a master's `RSF_TRACE_LOCALS='*'` vectors test, out/bin/<sha>/vectors-traced (docs/oracle/STEPDIFF.md § What it runs) |
+| `dup-builds.py [--since <unix>]` | build-lock grants (out/.locks.log) that rebuilt a tree another worktree had built; replay-at builds by master/branch sha |
 
 ### `ab-needed.sh`
 
@@ -76,7 +79,7 @@ Every delete is guarded and logged, so a lost shared dir names its deleter:
 |---|---|
 | `merge-batch.sh` | tracked source of the installed `out/coord/merge-batch.sh` |
 | `wave-daemon.sh`, `wave-checks.sh` | back-to-back waves from main's queue, pre-wave checks, bisect (docs/net/replay/MERGING.md § Wave daemon) |
-| `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push (MERGING.md) |
+| `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push, archive `out/bin/<master>/replay` + `replay-physx` (MERGING.md) |
 | `docs-only.sh <base>` | the docs-only fast path's allowlist |
 | `wave-hashes.sh` | per-entry output digests, `out/wave-hashes/<master>/` |
 | `mq-scratch.sh <dir>` | scratch clone + local origin for merge-batch dry runs (`MB_ROOT=`) |

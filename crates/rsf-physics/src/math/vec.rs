@@ -112,6 +112,8 @@ impl Neg for Vec3 {
     }
 }
 
+// repr(C): step::val logs its raw bytes as x,y,z,w (math/step.rs)
+#[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Quat {
     pub x: f32,

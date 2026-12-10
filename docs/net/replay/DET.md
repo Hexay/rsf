@@ -21,6 +21,11 @@ inference. A scenario is **exact** when every frame matches and the end saves ar
 
 Bot k is SteamID `76561190000000000 + 1000k`, an owner on both sides.
 
+Re-running a recording, e.g. under probes: `INPUT=<store>/det-input.bin HOLDERS=<n>` replays its
+input (InputLock `replay`) on n idle holder bots, n being the recording's bot count (its entry's
+`moderators`). `PROBES` arm from the det start frame, `PROBE_BOOT=1` from boot, and
+`RSF_PROBE_TO=<det frame>` stops them after that frame.
+
 `tools/det-corpus.sh [name…]` records `data/det/corpus.txt` into `out/det/scen/<name>/`, skipping
 names it already recorded. A bot entry runs `data/repro/<script>.txt` after a teleport to the bigmap
 rally (-256, 440); `-` runs the entry's console scenario alone. The world is the bigmap (2000/2026,
@@ -42,8 +47,15 @@ The entry's child is `replay det run` (`tools/replay/src/det/`):
 - it steps frames 0..=N and saves;
 - it runs with `+rsf.physx 1`, since no pins place bodies.
 
+Ours-side det settings not mirrored yet (owner in brackets):
+
+| setting | state |
+|---|---|
+| ours' AI flags (`+rsf.ai`, `+rsf.navmesh`, `+rsf.rustnative`, `+rsf.ai.live 1`, `+rsf.npc.live 1`) | not passed by `det run` config() or regress `det_command`, so no NpcBrain runs (fix-emit, via `spawn::ai_args`) |
+
 It runs `<replay>-physx`, the same commit built with `rsf-server/physx`. `tools/det-build.sh
-<checkout> <bin>` builds it. merge-wave, fixgate, replay-at (archives it as `out/bin/<sha>/replay-physx`)
+<checkout> <bin>` builds it, into its own target dir (`<target>/physx`, so the plain binary is never
+rebuilt). merge-wave, fixgate, replay-at (archives it as `out/bin/<sha>/replay-physx`)
 and ab-bytes (pins it as `<out>/bin/{a,b}-physx`) call it when `data/regress` holds det entries. A
 failed physx build leaves `<bin>-physx.failed`: det entries report it as ERROR and the rest run.
 
@@ -79,6 +91,14 @@ A divergence no row matches is NEW.
 
 ## Gotchas
 
+- `<bin>-physx` must be built at `<bin>`'s commit (`physx_exe`): commit or merge first, then build both
+  in one job, and check both `--build-info` before judging; else every det entry ERRORs.
+- Ports: each install's det runs take their own block (game PORT, rcon +1, query +2) from `tools/det-port.sh`
+  (a hash of SERVER_DIR into 29800–32749, blocks 10 apart, a bound block skipped); `PORT=` overrides. Two
+  det-records on one port block: the second vanilla fails to bind and exits (tap-run says so).
+- determinism-run owns `$OUT.log` (tap-run's output, beside OUT). det-record runs it in its own process group
+  and kills that group on exit, so a failed det-record leaves no RustDedicated behind.
+- `callers` depends on inlining (a debug=false backtrace), so byte hashes drop it (tools/wave-hashes.sh).
 - The end save must be `RSF_DET_ENDSAVE=boundary`; `pin-det` refuses others. The default end save
   runs inside frame N's update, before its late work.
 - tap-run recreates `OUT`, so recorders write extra files after the run.

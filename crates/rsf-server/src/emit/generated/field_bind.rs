@@ -35,6 +35,22 @@ impl T_Ai_AStarNodeList for crate::emit::bind::EcsCx<'_> {
     fn Ai_AStarNodeList__comparer(&mut self, this: Self::R) -> Self::R { self.part_get(this, "comparer") }
     fn set_Ai_AStarNodeList__comparer(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "comparer", v) }
 }
+impl T_AirfieldCallChinookTerminal for crate::emit::bind::EcsCx<'_> {
+    fn AirfieldCallChinookTerminal__isActive(&mut self) -> bool { self.static_get("AirfieldCallChinookTerminal.isActive") }
+    fn AirfieldCallChinookTerminal__selectedChinook(&mut self) -> Self::R { self.static_get("AirfieldCallChinookTerminal.selectedChinook") }
+    fn AirfieldCallChinookTerminal__selectedChinookDropZone(&mut self) -> Self::R { self.static_get("AirfieldCallChinookTerminal.selectedChinookDropZone") }
+    fn set_AirfieldCallChinookTerminal__isActive(&mut self, v: bool) { self.static_set("AirfieldCallChinookTerminal.isActive", v) }
+    fn set_AirfieldCallChinookTerminal__selectedChinook(&mut self, v: Self::R) { self.static_set("AirfieldCallChinookTerminal.selectedChinook", v) }
+    fn set_AirfieldCallChinookTerminal__selectedChinookDropZone(&mut self, v: Self::R) { self.static_set("AirfieldCallChinookTerminal.selectedChinookDropZone", v) }
+}
+impl T_AntiHack for crate::emit::bind::EcsCx<'_> {
+    fn AntiHack__PlayerStates(&mut self) -> Self::R { self.static_get("AntiHack.PlayerStates") }
+    fn AntiHack__isInsideMeshRaycastHits(&mut self) -> Self::R { self.static_get("AntiHack.isInsideMeshRaycastHits") }
+    fn AntiHack__isInsideRayHit(&mut self) -> Self::R { self.static_get("AntiHack.isInsideRayHit") }
+    fn set_AntiHack__PlayerStates(&mut self, v: Self::R) { self.static_set("AntiHack.PlayerStates", v) }
+    fn set_AntiHack__isInsideMeshRaycastHits(&mut self, v: Self::R) { self.static_set("AntiHack.isInsideMeshRaycastHits", v) }
+    fn set_AntiHack__isInsideRayHit(&mut self, v: Self::R) { self.static_set("AntiHack.isInsideRayHit", v) }
+}
 impl T_AntiHack_PlayerState for crate::emit::bind::EcsCx<'_> {
     fn AntiHack_PlayerState__LastViolationTime(&mut self, this: Self::R) -> f32 { self.part_get(this, "LastViolationTime") }
     fn AntiHack_PlayerState__LastViolationType(&mut self, this: Self::R) -> i32 { self.part_get(this, "LastViolationType") }
@@ -56,11 +72,19 @@ impl T_BaseAIBrain_BasicAIState for crate::emit::bind::EcsCx<'_> {
     fn set_BaseAIBrain_BasicAIState__brain(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "brain", v) }
 }
 impl T_BaseBoat for crate::emit::bind::EcsCx<'_> {
+    fn BaseBoat__do_shore_drift(&mut self) -> bool { self.static_get_or("BaseBoat.do_shore_drift", true) }
+    fn BaseBoat__drift_speed(&mut self) -> f32 { self.static_get_or("BaseBoat.drift_speed", f32::from_bits(0x3f800000)) }
     fn BaseBoat__lastDriftCheckStatus(&mut self, this: Self::R) -> Self::R { self.part_get(this, "lastDriftCheckStatus") }
     fn BaseBoat__preventDecayIndoors(&mut self, this: Self::R) -> bool { self.part_get(this, "preventDecayIndoors") }
+    fn BaseBoat__secondsBetweenShoreDrift(&mut self) -> i32 { self.static_get("BaseBoat.secondsBetweenShoreDrift") }
+    fn BaseBoat__secondsUntilShoreDrift(&mut self) -> i32 { self.static_get("BaseBoat.secondsUntilShoreDrift") }
     fn BaseBoat__shoreDriftTimer(&mut self, this: Self::R) -> Self::R { self.part_get(this, "shoreDriftTimer") }
+    fn set_BaseBoat__do_shore_drift(&mut self, v: bool) { self.static_set("BaseBoat.do_shore_drift", v) }
+    fn set_BaseBoat__drift_speed(&mut self, v: f32) { self.static_set("BaseBoat.drift_speed", v) }
     fn set_BaseBoat__lastDriftCheckStatus(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "lastDriftCheckStatus", v) }
     fn set_BaseBoat__preventDecayIndoors(&mut self, this: Self::R, v: bool) { self.part_set(this, "preventDecayIndoors", v) }
+    fn set_BaseBoat__secondsBetweenShoreDrift(&mut self, v: i32) { self.static_set("BaseBoat.secondsBetweenShoreDrift", v) }
+    fn set_BaseBoat__secondsUntilShoreDrift(&mut self, v: i32) { self.static_set("BaseBoat.secondsUntilShoreDrift", v) }
     fn set_BaseBoat__shoreDriftTimer(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "shoreDriftTimer", v) }
 }
 impl T_BaseCombatEntity_Repair for crate::emit::bind::EcsCx<'_> {
@@ -102,6 +126,16 @@ impl T_BaseMetabolism_BasePlayer for crate::emit::bind::EcsCx<'_> {
     fn set_BaseMetabolism_BasePlayer__heartrate(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "heartrate", v) }
     fn set_BaseMetabolism_BasePlayer__hydration(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "hydration", v) }
     fn set_BaseMetabolism_BasePlayer__owner(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "owner", v) }
+}
+impl T_BaseMission for crate::emit::bind::EcsCx<'_> {
+    fn BaseMission__lastServerValidMissionsUpdateTime(&mut self) -> f32 { self.static_get("BaseMission.lastServerValidMissionsUpdateTime") }
+    fn BaseMission__missionValidStateWorkQueueCooldown(&mut self) -> f32 { self.static_get_or("BaseMission.missionValidStateWorkQueueCooldown", f32::from_bits(0x40400000)) }
+    fn BaseMission__playersRequestingValidStatesUpdate(&mut self) -> Self::R { self.static_get("BaseMission.playersRequestingValidStatesUpdate") }
+    fn BaseMission__validStatesToProcess(&mut self) -> Self::R { self.static_get("BaseMission.validStatesToProcess") }
+    fn set_BaseMission__lastServerValidMissionsUpdateTime(&mut self, v: f32) { self.static_set("BaseMission.lastServerValidMissionsUpdateTime", v) }
+    fn set_BaseMission__missionValidStateWorkQueueCooldown(&mut self, v: f32) { self.static_set("BaseMission.missionValidStateWorkQueueCooldown", v) }
+    fn set_BaseMission__playersRequestingValidStatesUpdate(&mut self, v: Self::R) { self.static_set("BaseMission.playersRequestingValidStatesUpdate", v) }
+    fn set_BaseMission__validStatesToProcess(&mut self, v: Self::R) { self.static_set("BaseMission.validStatesToProcess", v) }
 }
 impl T_BaseMission_MissionInstance for crate::emit::bind::EcsCx<'_> {
     fn BaseMission_MissionInstance__missionID(&mut self, this: Self::R) -> u32 { self.part_get(this, "missionID") }
@@ -180,6 +214,16 @@ impl T_Bike for crate::emit::bind::EcsCx<'_> {
     fn Bike__cachedFuelFraction(&mut self, this: Self::R) -> f32 { self.part_get(this, "cachedFuelFraction") }
     fn set_Bike__cachedFuelFraction(&mut self, this: Self::R, v: f32) { self.part_set(this, "cachedFuelFraction", v) }
 }
+impl T_BoatAICoordination for crate::emit::bind::EcsCx<'_> {
+    fn BoatAICoordination__ActiveBoats(&mut self) -> Self::R { self.static_get("BoatAICoordination.ActiveBoats") }
+    fn BoatAICoordination__Groups(&mut self) -> Self::R { self.static_get("BoatAICoordination.Groups") }
+    fn BoatAICoordination__TargetClaims(&mut self) -> Self::R { self.static_get("BoatAICoordination.TargetClaims") }
+    fn BoatAICoordination___nextGroupId(&mut self) -> i32 { self.static_get("BoatAICoordination._nextGroupId") }
+    fn set_BoatAICoordination__ActiveBoats(&mut self, v: Self::R) { self.static_set("BoatAICoordination.ActiveBoats", v) }
+    fn set_BoatAICoordination__Groups(&mut self, v: Self::R) { self.static_set("BoatAICoordination.Groups", v) }
+    fn set_BoatAICoordination__TargetClaims(&mut self, v: Self::R) { self.static_set("BoatAICoordination.TargetClaims", v) }
+    fn set_BoatAICoordination___nextGroupId(&mut self, v: i32) { self.static_set("BoatAICoordination._nextGroupId", v) }
+}
 impl T_BoomBox for crate::emit::bind::EcsCx<'_> {
     fn BoomBox__AssignedRadioBy(&mut self, this: Self::R) -> u64 { self.part_get(this, "AssignedRadioBy") }
     fn set_BoomBox__AssignedRadioBy(&mut self, this: Self::R, v: u64) { self.part_set(this, "AssignedRadioBy", v) }
@@ -190,11 +234,13 @@ impl T_BradleyAPC for crate::emit::bind::EcsCx<'_> {
     fn BradleyAPC__destination(&mut self, this: Self::R) -> Vec3 { self.part_get(this, "destination") }
     fn BradleyAPC__finalDestination(&mut self, this: Self::R) -> Vec3 { self.part_get(this, "finalDestination") }
     fn BradleyAPC__myRigidBody(&mut self, this: Self::R) -> Self::R { self.part_get(this, "myRigidBody") }
+    fn BradleyAPC__sightUpdateRate(&mut self) -> f32 { self.static_get("BradleyAPC.sightUpdateRate") }
     fn set_BradleyAPC__centerOfMass(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "centerOfMass", v) }
     fn set_BradleyAPC__currentPath(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "currentPath", v) }
     fn set_BradleyAPC__destination(&mut self, this: Self::R, v: Vec3) { self.part_set(this, "destination", v) }
     fn set_BradleyAPC__finalDestination(&mut self, this: Self::R, v: Vec3) { self.part_set(this, "finalDestination", v) }
     fn set_BradleyAPC__myRigidBody(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "myRigidBody", v) }
+    fn set_BradleyAPC__sightUpdateRate(&mut self, v: f32) { self.static_set("BradleyAPC.sightUpdateRate", v) }
 }
 impl T_BradleyAPC_TargetInfo for crate::emit::bind::EcsCx<'_> {
     fn BradleyAPC_TargetInfo__entity(&mut self, this: Self::R) -> Self::R { self.part_get(this, "entity") }
@@ -207,6 +253,10 @@ impl T_BuildingBlock for crate::emit::bind::EcsCx<'_> {
     fn BuildingBlock___modelState_k__BackingField(&mut self, this: Self::R) -> u64 { self.part_get(this, "<modelState>k__BackingField") }
     fn set_BuildingBlock___customColour_k__BackingField(&mut self, this: Self::R, v: u32) { self.part_set(this, "<customColour>k__BackingField", v) }
     fn set_BuildingBlock___modelState_k__BackingField(&mut self, this: Self::R, v: u64) { self.part_set(this, "<modelState>k__BackingField", v) }
+}
+impl T_BuildingManager for crate::emit::bind::EcsCx<'_> {
+    fn BuildingManager__server(&mut self) -> Self::R { self.static_get("BuildingManager.server") }
+    fn set_BuildingManager__server(&mut self, v: Self::R) { self.static_set("BuildingManager.server", v) }
 }
 impl T_CCTV_RC for crate::emit::bind::EcsCx<'_> {
     fn CCTV_RC__fovScaleIndex(&mut self, this: Self::R) -> i32 { self.part_get(this, "fovScaleIndex") }
@@ -245,18 +295,26 @@ impl T_CargoPlane for crate::emit::bind::EcsCx<'_> {
 impl T_CargoShip for crate::emit::bind::EcsCx<'_> {
     fn CargoShip__containerDestinations(&mut self, this: Self::R) -> Self::R { self.part_get(this, "containerDestinations") }
     fn CargoShip__dockCount(&mut self, this: Self::R) -> i32 { self.part_get(this, "dockCount") }
+    fn CargoShip__dock_time(&mut self) -> f32 { self.static_get_or("CargoShip.dock_time", f32::from_bits(0x43f00000)) }
     fn CargoShip__harborApproachPath(&mut self, this: Self::R) -> Self::R { self.part_get(this, "harborApproachPath") }
     fn CargoShip__harborIndex(&mut self, this: Self::R) -> i32 { self.part_get(this, "harborIndex") }
+    fn CargoShip__harbors(&mut self) -> Self::R { self.static_get("CargoShip.harbors") }
     fn CargoShip__isDoingHarborApproach(&mut self, this: Self::R) -> bool { self.part_get(this, "isDoingHarborApproach") }
     fn CargoShip__proxManager(&mut self, this: Self::R) -> Self::R { self.part_get(this, "proxManager") }
+    fn CargoShip__refresh_loot_on_dock(&mut self) -> bool { self.static_get_or("CargoShip.refresh_loot_on_dock", true) }
     fn CargoShip__shouldLookAhead(&mut self, this: Self::R) -> bool { self.part_get(this, "shouldLookAhead") }
+    fn CargoShip__should_dock(&mut self) -> bool { self.static_get_or("CargoShip.should_dock", true) }
     fn set_CargoShip__containerDestinations(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "containerDestinations", v) }
     fn set_CargoShip__dockCount(&mut self, this: Self::R, v: i32) { self.part_set(this, "dockCount", v) }
+    fn set_CargoShip__dock_time(&mut self, v: f32) { self.static_set("CargoShip.dock_time", v) }
     fn set_CargoShip__harborApproachPath(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "harborApproachPath", v) }
     fn set_CargoShip__harborIndex(&mut self, this: Self::R, v: i32) { self.part_set(this, "harborIndex", v) }
+    fn set_CargoShip__harbors(&mut self, v: Self::R) { self.static_set("CargoShip.harbors", v) }
     fn set_CargoShip__isDoingHarborApproach(&mut self, this: Self::R, v: bool) { self.part_set(this, "isDoingHarborApproach", v) }
     fn set_CargoShip__proxManager(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "proxManager", v) }
+    fn set_CargoShip__refresh_loot_on_dock(&mut self, v: bool) { self.static_set("CargoShip.refresh_loot_on_dock", v) }
     fn set_CargoShip__shouldLookAhead(&mut self, this: Self::R, v: bool) { self.part_set(this, "shouldLookAhead", v) }
+    fn set_CargoShip__should_dock(&mut self, v: bool) { self.static_set("CargoShip.should_dock", v) }
 }
 impl T_Chainsaw for crate::emit::bind::EcsCx<'_> {
     fn Chainsaw__ammo(&mut self, this: Self::R) -> i32 { self.part_get(this, "ammo") }
@@ -287,9 +345,13 @@ impl T_CodeLock for crate::emit::bind::EcsCx<'_> {
     fn set_CodeLock__whitelistPlayers(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "whitelistPlayers", v) }
 }
 impl T_CommandBlock for crate::emit::bind::EcsCx<'_> {
+    fn CommandBlock__commands_enabled(&mut self) -> bool { self.static_get_or("CommandBlock.commands_enabled", false) }
     fn CommandBlock__currentCommand(&mut self, this: Self::R) -> Self::R { self.part_get(this, "currentCommand") }
+    fn CommandBlock__disabledErrorPhrase(&mut self) -> Self::R { self.static_get("CommandBlock.disabledErrorPhrase") }
     fn CommandBlock__lastPlayerID(&mut self, this: Self::R) -> u64 { self.part_get(this, "lastPlayerID") }
+    fn set_CommandBlock__commands_enabled(&mut self, v: bool) { self.static_set("CommandBlock.commands_enabled", v) }
     fn set_CommandBlock__currentCommand(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "currentCommand", v) }
+    fn set_CommandBlock__disabledErrorPhrase(&mut self, v: Self::R) { self.static_set("CommandBlock.disabledErrorPhrase", v) }
     fn set_CommandBlock__lastPlayerID(&mut self, this: Self::R, v: u64) { self.part_set(this, "lastPlayerID", v) }
 }
 impl T_ComputerStation for crate::emit::bind::EcsCx<'_> {
@@ -299,6 +361,98 @@ impl T_ComputerStation for crate::emit::bind::EcsCx<'_> {
     fn set_ComputerStation__currentlyControllingEnt(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "currentlyControllingEnt", v) }
     fn set_ComputerStation__isStatic(&mut self, this: Self::R, v: bool) { self.part_set(this, "isStatic", v) }
     fn set_ComputerStation__spawnedIo(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "spawnedIo", v) }
+}
+impl T_ConVar_AntiHack for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_AntiHack__build_inside_check(&mut self) -> i32 { self.static_get_or("ConVar.AntiHack.build_inside_check", 2i32) }
+    fn ConVar_AntiHack__forceposition(&mut self) -> bool { self.static_get_or("ConVar.AntiHack.forceposition", true) }
+    fn ConVar_AntiHack__maxdesync(&mut self) -> f32 { self.static_get_or("ConVar.AntiHack.maxdesync", f32::from_bits(0x3f4ccccd)) }
+    fn ConVar_AntiHack__mesh_inside_check_distance(&mut self) -> f32 { self.static_get_or("ConVar.AntiHack.mesh_inside_check_distance", f32::from_bits(0x42480000)) }
+    fn ConVar_AntiHack__rpcstallfade(&mut self) -> f32 { self.static_get_or("ConVar.AntiHack.rpcstallfade", f32::from_bits(0x40200000)) }
+    fn ConVar_AntiHack__rpcstallthreshold(&mut self) -> f32 { self.static_get_or("ConVar.AntiHack.rpcstallthreshold", f32::from_bits(0x3f4ccccd)) }
+    fn ConVar_AntiHack__use_legacy_mesh_inside_check(&mut self) -> bool { self.static_get_or("ConVar.AntiHack.use_legacy_mesh_inside_check", true) }
+    fn set_ConVar_AntiHack__build_inside_check(&mut self, v: i32) { self.static_set("ConVar.AntiHack.build_inside_check", v) }
+    fn set_ConVar_AntiHack__forceposition(&mut self, v: bool) { self.static_set("ConVar.AntiHack.forceposition", v) }
+    fn set_ConVar_AntiHack__maxdesync(&mut self, v: f32) { self.static_set("ConVar.AntiHack.maxdesync", v) }
+    fn set_ConVar_AntiHack__mesh_inside_check_distance(&mut self, v: f32) { self.static_set("ConVar.AntiHack.mesh_inside_check_distance", v) }
+    fn set_ConVar_AntiHack__rpcstallfade(&mut self, v: f32) { self.static_set("ConVar.AntiHack.rpcstallfade", v) }
+    fn set_ConVar_AntiHack__rpcstallthreshold(&mut self, v: f32) { self.static_set("ConVar.AntiHack.rpcstallthreshold", v) }
+    fn set_ConVar_AntiHack__use_legacy_mesh_inside_check(&mut self, v: bool) { self.static_set("ConVar.AntiHack.use_legacy_mesh_inside_check", v) }
+}
+impl T_ConVar_Craft for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Craft__instant(&mut self) -> bool { self.static_get_or("ConVar.Craft.instant", false) }
+    fn set_ConVar_Craft__instant(&mut self, v: bool) { self.static_set("ConVar.Craft.instant", v) }
+}
+impl T_ConVar_Livestock for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Livestock__overgrazedAreaCooldownMinutes(&mut self) -> f32 { self.static_get_or("ConVar.Livestock.overgrazedAreaCooldownMinutes", f32::from_bits(0x41f00000)) }
+    fn ConVar_Livestock__overgrazedAreaRadius(&mut self) -> f32 { self.static_get_or("ConVar.Livestock.overgrazedAreaRadius", f32::from_bits(0x40a00000)) }
+    fn ConVar_Livestock__overgrazingEnabled(&mut self) -> bool { self.static_get_or("ConVar.Livestock.overgrazingEnabled", true) }
+    fn set_ConVar_Livestock__overgrazedAreaCooldownMinutes(&mut self, v: f32) { self.static_set("ConVar.Livestock.overgrazedAreaCooldownMinutes", v) }
+    fn set_ConVar_Livestock__overgrazedAreaRadius(&mut self, v: f32) { self.static_set("ConVar.Livestock.overgrazedAreaRadius", v) }
+    fn set_ConVar_Livestock__overgrazingEnabled(&mut self, v: bool) { self.static_set("ConVar.Livestock.overgrazingEnabled", v) }
+}
+impl T_ConVar_Player for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Player__serverTickInterval(&mut self) -> f32 { self.static_get("ConVar.Player.serverTickInterval") }
+    fn set_ConVar_Player__serverTickInterval(&mut self, v: f32) { self.static_set("ConVar.Player.serverTickInterval", v) }
+}
+impl T_ConVar_Sentry for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Sentry__scantimer(&mut self) -> f32 { self.static_get_or("ConVar.Sentry.scantimer", f32::from_bits(0x3f800000)) }
+    fn ConVar_Sentry__targetall(&mut self) -> bool { self.static_get_or("ConVar.Sentry.targetall", false) }
+    fn set_ConVar_Sentry__scantimer(&mut self, v: f32) { self.static_set("ConVar.Sentry.scantimer", v) }
+    fn set_ConVar_Sentry__targetall(&mut self, v: bool) { self.static_set("ConVar.Sentry.targetall", v) }
+}
+impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Server__UsePlayerUpdateJobs(&mut self) -> i32 { self.static_get_or("ConVar.Server.UsePlayerUpdateJobs", 3i32) }
+    fn ConVar_Server__arrowarmor(&mut self) -> f32 { self.static_get_or("ConVar.Server.arrowarmor", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__authtimeout(&mut self) -> i32 { self.static_get_or("ConVar.Server.authtimeout", 60i32) }
+    fn ConVar_Server__bleedingarmor(&mut self) -> f32 { self.static_get_or("ConVar.Server.bleedingarmor", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__bulletarmor(&mut self) -> f32 { self.static_get_or("ConVar.Server.bulletarmor", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__filerequestbytesburst(&mut self) -> i32 { self.static_get_or("ConVar.Server.filerequestbytesburst", 4194304i32) }
+    fn ConVar_Server__filerequestdebug(&mut self) -> bool { self.static_get_or("ConVar.Server.filerequestdebug", false) }
+    fn ConVar_Server__itemdespawn(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn", f32::from_bits(0x43960000)) }
+    fn ConVar_Server__itemdespawn_container_scale(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn_container_scale", f32::from_bits(0x40000000)) }
+    fn ConVar_Server__itemdespawn_quick(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn_quick", f32::from_bits(0x41f00000)) }
+    fn ConVar_Server__max_explosive_protection(&mut self) -> f32 { self.static_get_or("ConVar.Server.max_explosive_protection", f32::from_bits(0x3f400000)) }
+    fn ConVar_Server__meleearmor(&mut self) -> f32 { self.static_get_or("ConVar.Server.meleearmor", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__metabolismtick(&mut self) -> f32 { self.static_get_or("ConVar.Server.metabolismtick", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__playertimeout(&mut self) -> i32 { self.static_get_or("ConVar.Server.playertimeout", 60i32) }
+    fn ConVar_Server__premium(&mut self) -> bool { self.static_get_or("ConVar.Server.premium", false) }
+    fn ConVar_Server__premiumRecheckInterval(&mut self) -> f32 { self.static_get_or("ConVar.Server.premiumRecheckInterval", f32::from_bits(0x43960000)) }
+    fn ConVar_Server__pveBulletDamageMultiplier(&mut self) -> f32 { self.static_get_or("ConVar.Server.pveBulletDamageMultiplier", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__pvpBulletDamageMultiplier(&mut self) -> f32 { self.static_get_or("ConVar.Server.pvpBulletDamageMultiplier", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__radiation(&mut self) -> bool { self.static_get_or("ConVar.Server.radiation", true) }
+    fn ConVar_Server__rewounddelay(&mut self) -> f32 { self.static_get_or("ConVar.Server.rewounddelay", f32::from_bits(0x42700000)) }
+    fn ConVar_Server__woundingenabled(&mut self) -> bool { self.static_get_or("ConVar.Server.woundingenabled", true) }
+    fn set_ConVar_Server__UsePlayerUpdateJobs(&mut self, v: i32) { self.static_set("ConVar.Server.UsePlayerUpdateJobs", v) }
+    fn set_ConVar_Server__arrowarmor(&mut self, v: f32) { self.static_set("ConVar.Server.arrowarmor", v) }
+    fn set_ConVar_Server__authtimeout(&mut self, v: i32) { self.static_set("ConVar.Server.authtimeout", v) }
+    fn set_ConVar_Server__bleedingarmor(&mut self, v: f32) { self.static_set("ConVar.Server.bleedingarmor", v) }
+    fn set_ConVar_Server__bulletarmor(&mut self, v: f32) { self.static_set("ConVar.Server.bulletarmor", v) }
+    fn set_ConVar_Server__filerequestbytesburst(&mut self, v: i32) { self.static_set("ConVar.Server.filerequestbytesburst", v) }
+    fn set_ConVar_Server__filerequestdebug(&mut self, v: bool) { self.static_set("ConVar.Server.filerequestdebug", v) }
+    fn set_ConVar_Server__itemdespawn(&mut self, v: f32) { self.static_set("ConVar.Server.itemdespawn", v) }
+    fn set_ConVar_Server__itemdespawn_container_scale(&mut self, v: f32) { self.static_set("ConVar.Server.itemdespawn_container_scale", v) }
+    fn set_ConVar_Server__itemdespawn_quick(&mut self, v: f32) { self.static_set("ConVar.Server.itemdespawn_quick", v) }
+    fn set_ConVar_Server__max_explosive_protection(&mut self, v: f32) { self.static_set("ConVar.Server.max_explosive_protection", v) }
+    fn set_ConVar_Server__meleearmor(&mut self, v: f32) { self.static_set("ConVar.Server.meleearmor", v) }
+    fn set_ConVar_Server__metabolismtick(&mut self, v: f32) { self.static_set("ConVar.Server.metabolismtick", v) }
+    fn set_ConVar_Server__playertimeout(&mut self, v: i32) { self.static_set("ConVar.Server.playertimeout", v) }
+    fn set_ConVar_Server__premium(&mut self, v: bool) { self.static_set("ConVar.Server.premium", v) }
+    fn set_ConVar_Server__premiumRecheckInterval(&mut self, v: f32) { self.static_set("ConVar.Server.premiumRecheckInterval", v) }
+    fn set_ConVar_Server__pveBulletDamageMultiplier(&mut self, v: f32) { self.static_set("ConVar.Server.pveBulletDamageMultiplier", v) }
+    fn set_ConVar_Server__pvpBulletDamageMultiplier(&mut self, v: f32) { self.static_set("ConVar.Server.pvpBulletDamageMultiplier", v) }
+    fn set_ConVar_Server__radiation(&mut self, v: bool) { self.static_set("ConVar.Server.radiation", v) }
+    fn set_ConVar_Server__rewounddelay(&mut self, v: f32) { self.static_set("ConVar.Server.rewounddelay", v) }
+    fn set_ConVar_Server__woundingenabled(&mut self, v: bool) { self.static_set("ConVar.Server.woundingenabled", v) }
+}
+impl T_ConVar_Weather for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Weather__rain_grace_period(&mut self) -> f32 { self.static_get_or("ConVar.Weather.rain_grace_period", f32::from_bits(0x41900000)) }
+    fn set_ConVar_Weather__rain_grace_period(&mut self, v: f32) { self.static_set("ConVar.Weather.rain_grace_period", v) }
+}
+impl T_ConVar_vehicle for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_vehicle__boat_corpse_seconds(&mut self) -> f32 { self.static_get_or("ConVar.vehicle.boat_corpse_seconds", f32::from_bits(0x43960000)) }
+    fn ConVar_vehicle__carwrecks(&mut self) -> bool { self.static_get_or("ConVar.vehicle.carwrecks", true) }
+    fn set_ConVar_vehicle__boat_corpse_seconds(&mut self, v: f32) { self.static_set("ConVar.vehicle.boat_corpse_seconds", v) }
+    fn set_ConVar_vehicle__carwrecks(&mut self, v: bool) { self.static_set("ConVar.vehicle.carwrecks", v) }
 }
 impl T_Construction_Target for crate::emit::bind::EcsCx<'_> {
     fn Construction_Target__player(&mut self, this: Self::R) -> Self::R { self.part_get(this, "player") }
@@ -414,6 +568,10 @@ impl T_ElevatorStatic for crate::emit::bind::EcsCx<'_> {
     fn ElevatorStatic__floorPositions(&mut self, this: Self::R) -> Self::R { self.part_get(this, "floorPositions") }
     fn set_ElevatorStatic__floorPositions(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "floorPositions", v) }
 }
+impl T_GameManager for crate::emit::bind::EcsCx<'_> {
+    fn GameManager__server(&mut self) -> Self::R { self.static_get("GameManager.server") }
+    fn set_GameManager__server(&mut self, v: Self::R) { self.static_set("GameManager.server", v) }
+}
 impl T_Gen2_LivestockAnimal for crate::emit::bind::EcsCx<'_> {
     fn Gen2_LivestockAnimal__GrowEffect(&mut self, this: Self::R) -> Self::R { self.part_get(this, "GrowEffect") }
     fn Gen2_LivestockAnimal__saleValueScale(&mut self, this: Self::R) -> f32 { self.part_get(this, "saleValueScale") }
@@ -429,10 +587,6 @@ impl T_Gen2_RustNavMeshAgent for crate::emit::bind::EcsCx<'_> {
 impl T_Gen2_ScientistNPC2 for crate::emit::bind::EcsCx<'_> {
     fn Gen2_ScientistNPC2__canBeHeadshot(&mut self, this: Self::R) -> bool { self.part_get(this, "canBeHeadshot") }
     fn set_Gen2_ScientistNPC2__canBeHeadshot(&mut self, this: Self::R, v: bool) { self.part_set(this, "canBeHeadshot", v) }
-}
-impl T_Gen2_SenseComponent for crate::emit::bind::EcsCx<'_> {
-    fn Gen2_SenseComponent__Target(&mut self, this: Self::R) -> Self::R { self.part_get(this, "Target") }
-    fn set_Gen2_SenseComponent__Target(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "Target", v) }
 }
 impl T_GroundVehicle for crate::emit::bind::EcsCx<'_> {
     fn GroundVehicle__engineController(&mut self, this: Self::R) -> Self::R { self.part_get(this, "engineController") }
@@ -453,6 +607,7 @@ impl T_HarborCrane for crate::emit::bind::EcsCx<'_> {
     fn set_HarborCrane__CraneGrab(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "CraneGrab", v) }
 }
 impl T_HarborCraneContainerPickup for crate::emit::bind::EcsCx<'_> {
+    fn HarborCraneContainerPickup__AllCranes(&mut self) -> Self::R { self.static_get("HarborCraneContainerPickup.AllCranes") }
     fn HarborCraneContainerPickup__LockTime(&mut self, this: Self::R) -> f32 { self.part_get(this, "LockTime") }
     fn HarborCraneContainerPickup__MaxMoveDistance(&mut self, this: Self::R) -> f32 { self.part_get(this, "MaxMoveDistance") }
     fn HarborCraneContainerPickup__PickedUpObjectRotationSpeed(&mut self, this: Self::R) -> f32 { self.part_get(this, "PickedUpObjectRotationSpeed") }
@@ -468,6 +623,7 @@ impl T_HarborCraneContainerPickup for crate::emit::bind::EcsCx<'_> {
     fn HarborCraneContainerPickup__serverTowerGrabHandle(&mut self, this: Self::R) -> Self::R { self.part_get(this, "serverTowerGrabHandle") }
     fn HarborCraneContainerPickup__startForward(&mut self, this: Self::R) -> Vec3 { self.part_get(this, "startForward") }
     fn HarborCraneContainerPickup__toParent(&mut self, this: Self::R) -> Self::R { self.part_get(this, "toParent") }
+    fn set_HarborCraneContainerPickup__AllCranes(&mut self, v: Self::R) { self.static_set("HarborCraneContainerPickup.AllCranes", v) }
     fn set_HarborCraneContainerPickup__LockTime(&mut self, this: Self::R, v: f32) { self.part_set(this, "LockTime", v) }
     fn set_HarborCraneContainerPickup__MaxMoveDistance(&mut self, this: Self::R, v: f32) { self.part_set(this, "MaxMoveDistance", v) }
     fn set_HarborCraneContainerPickup__PickedUpObjectRotationSpeed(&mut self, this: Self::R, v: f32) { self.part_set(this, "PickedUpObjectRotationSpeed", v) }
@@ -635,6 +791,12 @@ impl T_ItemDefinition for crate::emit::bind::EcsCx<'_> {
     fn set_ItemDefinition__shortname(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "shortname", v) }
     fn set_ItemDefinition__stackable(&mut self, this: Self::R, v: i32) { self.part_set(this, "stackable", v) }
 }
+impl T_ItemManager for crate::emit::bind::EcsCx<'_> {
+    fn ItemManager__EnablePooling(&mut self) -> bool { self.static_get_or("ItemManager.EnablePooling", true) }
+    fn ItemManager__ItemRemoves(&mut self) -> Self::R { self.static_get("ItemManager.ItemRemoves") }
+    fn set_ItemManager__EnablePooling(&mut self, v: bool) { self.static_set("ItemManager.EnablePooling", v) }
+    fn set_ItemManager__ItemRemoves(&mut self, v: Self::R) { self.static_set("ItemManager.ItemRemoves", v) }
+}
 impl T_ItemManager_ItemLookup for crate::emit::bind::EcsCx<'_> {
     fn ItemManager_ItemLookup__Scrap(&mut self, this: Self::R) -> Self::R { self.part_get(this, "Scrap") }
     fn set_ItemManager_ItemLookup__Scrap(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "Scrap", v) }
@@ -677,6 +839,10 @@ impl T_ItemModWearable for crate::emit::bind::EcsCx<'_> {
     fn set_ItemModWearable__preventsMounting(&mut self, this: Self::R, v: bool) { self.part_set(this, "preventsMounting", v) }
     fn set_ItemModWearable__weight(&mut self, this: Self::R, v: f32) { self.part_set(this, "weight", v) }
 }
+impl T_ItemOwnershipPhrases for crate::emit::bind::EcsCx<'_> {
+    fn ItemOwnershipPhrases__LootedPhrase(&mut self) -> Self::R { self.static_get("ItemOwnershipPhrases.LootedPhrase") }
+    fn set_ItemOwnershipPhrases__LootedPhrase(&mut self, v: Self::R) { self.static_set("ItemOwnershipPhrases.LootedPhrase", v) }
+}
 impl T_Kayak for crate::emit::bind::EcsCx<'_> {
     fn Kayak__timeSinceLastUsed(&mut self, this: Self::R) -> Self::R { self.part_get(this, "timeSinceLastUsed") }
     fn set_Kayak__timeSinceLastUsed(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "timeSinceLastUsed", v) }
@@ -712,12 +878,16 @@ impl T_MetabolismAttribute for crate::emit::bind::EcsCx<'_> {
 impl T_MetalDetectorSource for crate::emit::bind::EcsCx<'_> {
     fn MetalDetectorSource__MaxSources(&mut self, this: Self::R) -> i32 { self.part_get(this, "MaxSources") }
     fn MetalDetectorSource__MinSources(&mut self, this: Self::R) -> i32 { self.part_get(this, "MinSources") }
+    fn MetalDetectorSource__ServerCount(&mut self) -> i32 { self.static_get("MetalDetectorSource.ServerCount") }
     fn MetalDetectorSource__SpawnRadiusMax(&mut self, this: Self::R) -> f32 { self.part_get(this, "SpawnRadiusMax") }
     fn MetalDetectorSource__SpawnRadiusMin(&mut self, this: Self::R) -> f32 { self.part_get(this, "SpawnRadiusMin") }
+    fn MetalDetectorSource__TimeoutDuration(&mut self) -> f32 { self.static_get_or("MetalDetectorSource.TimeoutDuration", f32::from_bits(0x45e10000)) }
     fn set_MetalDetectorSource__MaxSources(&mut self, this: Self::R, v: i32) { self.part_set(this, "MaxSources", v) }
     fn set_MetalDetectorSource__MinSources(&mut self, this: Self::R, v: i32) { self.part_set(this, "MinSources", v) }
+    fn set_MetalDetectorSource__ServerCount(&mut self, v: i32) { self.static_set("MetalDetectorSource.ServerCount", v) }
     fn set_MetalDetectorSource__SpawnRadiusMax(&mut self, this: Self::R, v: f32) { self.part_set(this, "SpawnRadiusMax", v) }
     fn set_MetalDetectorSource__SpawnRadiusMin(&mut self, this: Self::R, v: f32) { self.part_set(this, "SpawnRadiusMin", v) }
+    fn set_MetalDetectorSource__TimeoutDuration(&mut self, v: f32) { self.static_set("MetalDetectorSource.TimeoutDuration", v) }
 }
 impl T_MiningQuarry for crate::emit::bind::EcsCx<'_> {
     fn MiningQuarry__fuelStoragePrefab(&mut self, this: Self::R) -> Self::R { self.part_get(this, "fuelStoragePrefab") }
@@ -760,8 +930,14 @@ impl T_MonumentBlocker for crate::emit::bind::EcsCx<'_> {
     fn set_MonumentBlocker__lastDecayTick(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "lastDecayTick", v) }
 }
 impl T_MotorRowboat for crate::emit::bind::EcsCx<'_> {
+    fn MotorRowboat__decaystartdelayminutes(&mut self) -> f32 { self.static_get_or("MotorRowboat.decaystartdelayminutes", f32::from_bits(0x42340000)) }
+    fn MotorRowboat__deepwaterdecayminutes(&mut self) -> f32 { self.static_get_or("MotorRowboat.deepwaterdecayminutes", f32::from_bits(0x42f00000)) }
+    fn MotorRowboat__outsidedecayminutes(&mut self) -> f32 { self.static_get_or("MotorRowboat.outsidedecayminutes", f32::from_bits(0x43340000)) }
     fn MotorRowboat__storageUnitInstance(&mut self, this: Self::R) -> Self::R { self.part_get(this, "storageUnitInstance") }
     fn MotorRowboat__timeSinceLastUsedFuel(&mut self, this: Self::R) -> Self::R { self.part_get(this, "timeSinceLastUsedFuel") }
+    fn set_MotorRowboat__decaystartdelayminutes(&mut self, v: f32) { self.static_set("MotorRowboat.decaystartdelayminutes", v) }
+    fn set_MotorRowboat__deepwaterdecayminutes(&mut self, v: f32) { self.static_set("MotorRowboat.deepwaterdecayminutes", v) }
+    fn set_MotorRowboat__outsidedecayminutes(&mut self, v: f32) { self.static_set("MotorRowboat.outsidedecayminutes", v) }
     fn set_MotorRowboat__storageUnitInstance(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "storageUnitInstance", v) }
     fn set_MotorRowboat__timeSinceLastUsedFuel(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "timeSinceLastUsedFuel", v) }
 }
@@ -770,9 +946,13 @@ impl T_MountedWeapon for crate::emit::bind::EcsCx<'_> {
     fn set_MountedWeapon___flipPitch(&mut self, this: Self::R, v: bool) { self.part_set(this, "_flipPitch", v) }
 }
 impl T_NPCAutoTurret for crate::emit::bind::EcsCx<'_> {
+    fn NPCAutoTurret__forceDamageBlockedSleepers(&mut self) -> bool { self.static_get_or("NPCAutoTurret.forceDamageBlockedSleepers", true) }
     fn NPCAutoTurret__muzzleRight(&mut self, this: Self::R) -> Self::R { self.part_get(this, "muzzleRight") }
+    fn NPCAutoTurret__sleeperhostiledelay(&mut self) -> f32 { self.static_get_or("NPCAutoTurret.sleeperhostiledelay", f32::from_bits(0x44960000)) }
     fn NPCAutoTurret__useSleeperHostile(&mut self, this: Self::R) -> bool { self.part_get(this, "useSleeperHostile") }
+    fn set_NPCAutoTurret__forceDamageBlockedSleepers(&mut self, v: bool) { self.static_set("NPCAutoTurret.forceDamageBlockedSleepers", v) }
     fn set_NPCAutoTurret__muzzleRight(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "muzzleRight", v) }
+    fn set_NPCAutoTurret__sleeperhostiledelay(&mut self, v: f32) { self.static_set("NPCAutoTurret.sleeperhostiledelay", v) }
     fn set_NPCAutoTurret__useSleeperHostile(&mut self, this: Self::R, v: bool) { self.part_set(this, "useSleeperHostile", v) }
 }
 impl T_NPCShopKeeper for crate::emit::bind::EcsCx<'_> {
@@ -809,6 +989,10 @@ impl T_Network_Connection for crate::emit::bind::EcsCx<'_> {
     fn set_Network_Connection__player(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "player", v) }
     fn set_Network_Connection__userid(&mut self, this: Self::R, v: u64) { self.part_set(this, "userid", v) }
 }
+impl T_Network_Net for crate::emit::bind::EcsCx<'_> {
+    fn Network_Net__sv(&mut self) -> Self::R { self.static_get("Network.Net.sv") }
+    fn set_Network_Net__sv(&mut self, v: Self::R) { self.static_set("Network.Net.sv", v) }
+}
 impl T_Network_Server for crate::emit::bind::EcsCx<'_> {
     fn Network_Server__connections(&mut self, this: Self::R) -> Self::R { self.part_get(this, "connections") }
     fn Network_Server__visibility(&mut self, this: Self::R) -> Self::R { self.part_get(this, "visibility") }
@@ -819,6 +1003,8 @@ impl T_NetworkableId for crate::emit::bind::EcsCx<'_> {
     fn NetworkableId__Value(&mut self, this: Self::R) -> u64 { self.part_get(this, "Value") }
 }
 impl T_Parachute for crate::emit::bind::EcsCx<'_> {
+    fn Parachute__AnimatorInputXParameter(&mut self) -> i32 { self.static_get("Parachute.AnimatorInputXParameter") }
+    fn Parachute__AnimatorInputYParameter(&mut self) -> i32 { self.static_get("Parachute.AnimatorInputYParameter") }
     fn Parachute__ColliderAnimator(&mut self, this: Self::R) -> Self::R { self.part_get(this, "ColliderAnimator") }
     fn Parachute__DeployAnimationLength(&mut self, this: Self::R) -> f32 { self.part_get(this, "DeployAnimationLength") }
     fn Parachute__distanceTravelled(&mut self, this: Self::R) -> f32 { self.part_get(this, "distanceTravelled") }
@@ -826,6 +1012,8 @@ impl T_Parachute for crate::emit::bind::EcsCx<'_> {
     fn Parachute__lerpedInput(&mut self, this: Self::R) -> Vec2 { self.part_get(this, "lerpedInput") }
     fn Parachute__mountTime(&mut self, this: Self::R) -> Self::R { self.part_get(this, "mountTime") }
     fn Parachute__startHeight(&mut self, this: Self::R) -> f32 { self.part_get(this, "startHeight") }
+    fn set_Parachute__AnimatorInputXParameter(&mut self, v: i32) { self.static_set("Parachute.AnimatorInputXParameter", v) }
+    fn set_Parachute__AnimatorInputYParameter(&mut self, v: i32) { self.static_set("Parachute.AnimatorInputYParameter", v) }
     fn set_Parachute__ColliderAnimator(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "ColliderAnimator", v) }
     fn set_Parachute__DeployAnimationLength(&mut self, this: Self::R, v: f32) { self.part_set(this, "DeployAnimationLength", v) }
     fn set_Parachute__distanceTravelled(&mut self, this: Self::R, v: f32) { self.part_set(this, "distanceTravelled", v) }
@@ -878,6 +1066,7 @@ impl T_PatrolHelicopterAI for crate::emit::bind::EcsCx<'_> {
     fn PatrolHelicopterAI__targetWindVec(&mut self, this: Self::R) -> Vec3 { self.part_get(this, "targetWindVec") }
     fn PatrolHelicopterAI__terrainPushForce(&mut self, this: Self::R) -> f32 { self.part_get(this, "terrainPushForce") }
     fn PatrolHelicopterAI__throttleSpeed(&mut self, this: Self::R) -> f32 { self.part_get(this, "throttleSpeed") }
+    fn PatrolHelicopterAI__use_danger_zones(&mut self) -> bool { self.static_get_or("PatrolHelicopterAI.use_danger_zones", true) }
     fn PatrolHelicopterAI__windForce(&mut self, this: Self::R) -> f32 { self.part_get(this, "windForce") }
     fn PatrolHelicopterAI__windVec(&mut self, this: Self::R) -> Vec3 { self.part_get(this, "windVec") }
     fn set_PatrolHelicopterAI___aimTarget(&mut self, this: Self::R, v: Vec3) { self.part_set(this, "_aimTarget", v) }
@@ -915,6 +1104,7 @@ impl T_PatrolHelicopterAI for crate::emit::bind::EcsCx<'_> {
     fn set_PatrolHelicopterAI__targetWindVec(&mut self, this: Self::R, v: Vec3) { self.part_set(this, "targetWindVec", v) }
     fn set_PatrolHelicopterAI__terrainPushForce(&mut self, this: Self::R, v: f32) { self.part_set(this, "terrainPushForce", v) }
     fn set_PatrolHelicopterAI__throttleSpeed(&mut self, this: Self::R, v: f32) { self.part_set(this, "throttleSpeed", v) }
+    fn set_PatrolHelicopterAI__use_danger_zones(&mut self, v: bool) { self.static_set("PatrolHelicopterAI.use_danger_zones", v) }
     fn set_PatrolHelicopterAI__windForce(&mut self, this: Self::R, v: f32) { self.part_set(this, "windForce", v) }
     fn set_PatrolHelicopterAI__windVec(&mut self, this: Self::R, v: Vec3) { self.part_set(this, "windVec", v) }
 }
@@ -937,13 +1127,21 @@ impl T_PlanterBox for crate::emit::bind::EcsCx<'_> {
     fn set_PlanterBox__soilSaturationMax(&mut self, this: Self::R, v: i32) { self.part_set(this, "soilSaturationMax", v) }
 }
 impl T_PlanterBoxStatic for crate::emit::bind::EcsCx<'_> {
+    fn PlanterBoxStatic__AllStaticPlanters(&mut self) -> Self::R { self.static_get("PlanterBoxStatic.AllStaticPlanters") }
+    fn PlanterBoxStatic__DeepSeaRespawnCheckTimer(&mut self) -> f32 { self.static_get_or("PlanterBoxStatic.DeepSeaRespawnCheckTimer", f32::from_bits(0x44160000)) }
     fn PlanterBoxStatic__lastDeepSeaSpawn(&mut self, this: Self::R) -> Self::R { self.part_get(this, "lastDeepSeaSpawn") }
     fn PlanterBoxStatic__randomPerSlot(&mut self, this: Self::R) -> bool { self.part_get(this, "randomPerSlot") }
+    fn set_PlanterBoxStatic__AllStaticPlanters(&mut self, v: Self::R) { self.static_set("PlanterBoxStatic.AllStaticPlanters", v) }
+    fn set_PlanterBoxStatic__DeepSeaRespawnCheckTimer(&mut self, v: f32) { self.static_set("PlanterBoxStatic.DeepSeaRespawnCheckTimer", v) }
     fn set_PlanterBoxStatic__lastDeepSeaSpawn(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "lastDeepSeaSpawn", v) }
     fn set_PlanterBoxStatic__randomPerSlot(&mut self, this: Self::R, v: bool) { self.part_set(this, "randomPerSlot", v) }
 }
 impl T_PlayerEyes for crate::emit::bind::EcsCx<'_> {
+    fn PlayerEyes__CrawlOffset(&mut self) -> Vec3 { self.static_get("PlayerEyes.CrawlOffset") }
+    fn PlayerEyes__EyeOffset(&mut self) -> Vec3 { self.static_get("PlayerEyes.EyeOffset") }
     fn PlayerEyes___bodyRotation_k__BackingField(&mut self, this: Self::R) -> Quat { self.part_get(this, "<bodyRotation>k__BackingField") }
+    fn set_PlayerEyes__CrawlOffset(&mut self, v: Vec3) { self.static_set("PlayerEyes.CrawlOffset", v) }
+    fn set_PlayerEyes__EyeOffset(&mut self, v: Vec3) { self.static_set("PlayerEyes.EyeOffset", v) }
     fn set_PlayerEyes___bodyRotation_k__BackingField(&mut self, this: Self::R, v: Quat) { self.part_set(this, "<bodyRotation>k__BackingField", v) }
 }
 impl T_PlayerHelicopterWithFlares for crate::emit::bind::EcsCx<'_> {
@@ -956,10 +1154,12 @@ impl T_PlayerInventory for crate::emit::bind::EcsCx<'_> {
     fn PlayerInventory__containerBelt(&mut self, this: Self::R) -> Self::R { self.part_get(this, "containerBelt") }
     fn PlayerInventory__containerMain(&mut self, this: Self::R) -> Self::R { self.part_get(this, "containerMain") }
     fn PlayerInventory__containerWear(&mut self, this: Self::R) -> Self::R { self.part_get(this, "containerWear") }
+    fn PlayerInventory__hostileComparer(&mut self) -> Self::R { self.static_get("PlayerInventory.hostileComparer") }
     fn PlayerInventory__loot(&mut self, this: Self::R) -> Self::R { self.part_get(this, "loot") }
     fn set_PlayerInventory__containerBelt(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "containerBelt", v) }
     fn set_PlayerInventory__containerMain(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "containerMain", v) }
     fn set_PlayerInventory__containerWear(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "containerWear", v) }
+    fn set_PlayerInventory__hostileComparer(&mut self, v: Self::R) { self.static_set("PlayerInventory.hostileComparer", v) }
     fn set_PlayerInventory__loot(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "loot", v) }
 }
 impl T_PlayerLoot for crate::emit::bind::EcsCx<'_> {
@@ -1002,12 +1202,22 @@ impl T_PlayerStatistics for crate::emit::bind::EcsCx<'_> {
     fn PlayerStatistics__combat(&mut self, this: Self::R) -> Self::R { self.part_get(this, "combat") }
     fn set_PlayerStatistics__combat(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "combat", v) }
 }
+impl T_PointEntity_DeepSeaManager for crate::emit::bind::EcsCx<'_> {
+    fn PointEntity_DeepSeaManager__ServerInstance(&mut self) -> Self::R { self.static_get("PointEntity`1[[DeepSeaManager]].ServerInstance") }
+    fn set_PointEntity_DeepSeaManager__ServerInstance(&mut self, v: Self::R) { self.static_set("PointEntity`1[[DeepSeaManager]].ServerInstance", v) }
+}
+impl T_PowergridManager for crate::emit::bind::EcsCx<'_> {
+    fn PowergridManager__insertedFuses(&mut self) -> Self::R { self.static_get("PowergridManager.insertedFuses") }
+    fn set_PowergridManager__insertedFuses(&mut self, v: Self::R) { self.static_set("PowergridManager.insertedFuses", v) }
+}
 impl T_PowergridManager_InsertedFuseEntry for crate::emit::bind::EcsCx<'_> {
     fn PowergridManager_InsertedFuseEntry__Fuse(&mut self, this: Self::R) -> Self::R { self.part_get(this, "Fuse") }
 }
 impl T_PrefabAttribute for crate::emit::bind::EcsCx<'_> {
     fn PrefabAttribute__localPosition(&mut self, this: Self::R) -> Vec3 { self.part_get(this, "localPosition") }
+    fn PrefabAttribute__server(&mut self) -> Self::R { self.static_get("PrefabAttribute.server") }
     fn set_PrefabAttribute__localPosition(&mut self, this: Self::R, v: Vec3) { self.part_set(this, "localPosition", v) }
+    fn set_PrefabAttribute__server(&mut self, v: Self::R) { self.static_set("PrefabAttribute.server", v) }
 }
 impl T_ProjectileWeaponMod for crate::emit::bind::EcsCx<'_> {
     fn ProjectileWeaponMod__isLight(&mut self, this: Self::R) -> bool { self.part_get(this, "isLight") }
@@ -1016,6 +1226,12 @@ impl T_ProjectileWeaponMod for crate::emit::bind::EcsCx<'_> {
 impl T_ProtectionProperties for crate::emit::bind::EcsCx<'_> {
     fn ProtectionProperties__amounts(&mut self, this: Self::R) -> Self::R { self.part_get(this, "amounts") }
     fn set_ProtectionProperties__amounts(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "amounts", v) }
+}
+impl T_RelationshipManager for crate::emit::bind::EcsCx<'_> {
+    fn RelationshipManager___dirtyRelationshipPlayers(&mut self) -> Self::R { self.static_get("RelationshipManager._dirtyRelationshipPlayers") }
+    fn RelationshipManager__contacts(&mut self) -> bool { self.static_get_or("RelationshipManager.contacts", true) }
+    fn set_RelationshipManager___dirtyRelationshipPlayers(&mut self, v: Self::R) { self.static_set("RelationshipManager._dirtyRelationshipPlayers", v) }
+    fn set_RelationshipManager__contacts(&mut self, v: bool) { self.static_set("RelationshipManager.contacts", v) }
 }
 impl T_RelationshipManager_PlayerTeam for crate::emit::bind::EcsCx<'_> {
     fn RelationshipManager_PlayerTeam__members(&mut self, this: Self::R) -> Self::R { self.part_get(this, "members") }
@@ -1077,6 +1293,16 @@ impl T_RidableHorse for crate::emit::bind::EcsCx<'_> {
     fn set_RidableHorse__storagePanelName(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "storagePanelName", v) }
     fn set_RidableHorse__throttleInput(&mut self, this: Self::R, v: f32) { self.part_set(this, "throttleInput", v) }
 }
+impl T_RoomOcclusionManager for crate::emit::bind::EcsCx<'_> {
+    fn RoomOcclusionManager__PortalStateVersion(&mut self) -> i32 { self.static_get("RoomOcclusionManager.PortalStateVersion") }
+    fn set_RoomOcclusionManager__PortalStateVersion(&mut self, v: i32) { self.static_set("RoomOcclusionManager.PortalStateVersion", v) }
+}
+impl T_Rust_Application for crate::emit::bind::EcsCx<'_> {
+    fn Rust_Application__isLoading(&mut self) -> bool { self.static_get("Rust.Application.isLoading") }
+    fn Rust_Application__isLoadingSave(&mut self) -> bool { self.static_get("Rust.Application.isLoadingSave") }
+    fn set_Rust_Application__isLoading(&mut self, v: bool) { self.static_set("Rust.Application.isLoading", v) }
+    fn set_Rust_Application__isLoadingSave(&mut self, v: bool) { self.static_set("Rust.Application.isLoadingSave", v) }
+}
 impl T_Rust_DamageTypeList for crate::emit::bind::EcsCx<'_> {
     fn Rust_DamageTypeList__types(&mut self, this: Self::R) -> Self::R { self.part_get(this, "types") }
     fn set_Rust_DamageTypeList__types(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "types", v) }
@@ -1084,6 +1310,7 @@ impl T_Rust_DamageTypeList for crate::emit::bind::EcsCx<'_> {
 impl T_SamSite for crate::emit::bind::EcsCx<'_> {
     fn SamSite__WeaponTickCB(&mut self, this: Self::R) -> Self::R { self.part_get(this, "WeaponTickCB") }
     fn SamSite__ammoItem(&mut self, this: Self::R) -> Self::R { self.part_get(this, "ammoItem") }
+    fn SamSite__autoreloaddelay(&mut self) -> f32 { self.static_get_or("SamSite.autoreloaddelay", f32::from_bits(0x42340000)) }
     fn SamSite__currentAimDir(&mut self, this: Self::R) -> Vec3 { self.part_get(this, "currentAimDir") }
     fn SamSite__currentTarget(&mut self, this: Self::R) -> Self::R { self.part_get(this, "currentTarget") }
     fn SamSite__currentTubeIndex(&mut self, this: Self::R) -> i32 { self.part_get(this, "currentTubeIndex") }
@@ -1101,11 +1328,17 @@ impl T_SamSite for crate::emit::bind::EcsCx<'_> {
     fn SamSite__reloadVolleyFinishTime(&mut self, this: Self::R) -> f32 { self.part_get(this, "reloadVolleyFinishTime") }
     fn SamSite__sinceLastRocketFired(&mut self, this: Self::R) -> Self::R { self.part_get(this, "sinceLastRocketFired") }
     fn SamSite__staticRespawn(&mut self, this: Self::R) -> bool { self.part_get(this, "staticRespawn") }
+    fn SamSite__staticrepairseconds(&mut self) -> f32 { self.static_get_or("SamSite.staticrepairseconds", f32::from_bits(0x44960000)) }
+    fn SamSite__targetTypeDrone(&mut self) -> Self::R { self.static_get("SamSite.targetTypeDrone") }
+    fn SamSite__targetTypeMissile(&mut self) -> Self::R { self.static_get("SamSite.targetTypeMissile") }
+    fn SamSite__targetTypeUnknown(&mut self) -> Self::R { self.static_get("SamSite.targetTypeUnknown") }
+    fn SamSite__targetTypeVehicle(&mut self) -> Self::R { self.static_get("SamSite.targetTypeVehicle") }
     fn SamSite__tubes(&mut self, this: Self::R) -> Self::R { self.part_get(this, "tubes") }
     fn SamSite__vehicleScanRadius(&mut self, this: Self::R) -> f32 { self.part_get(this, "vehicleScanRadius") }
     fn SamSite__yaw(&mut self, this: Self::R) -> Self::R { self.part_get(this, "yaw") }
     fn set_SamSite__WeaponTickCB(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "WeaponTickCB", v) }
     fn set_SamSite__ammoItem(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "ammoItem", v) }
+    fn set_SamSite__autoreloaddelay(&mut self, v: f32) { self.static_set("SamSite.autoreloaddelay", v) }
     fn set_SamSite__currentAimDir(&mut self, this: Self::R, v: Vec3) { self.part_set(this, "currentAimDir", v) }
     fn set_SamSite__currentTarget(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "currentTarget", v) }
     fn set_SamSite__currentTubeIndex(&mut self, this: Self::R, v: i32) { self.part_set(this, "currentTubeIndex", v) }
@@ -1123,6 +1356,11 @@ impl T_SamSite for crate::emit::bind::EcsCx<'_> {
     fn set_SamSite__reloadVolleyFinishTime(&mut self, this: Self::R, v: f32) { self.part_set(this, "reloadVolleyFinishTime", v) }
     fn set_SamSite__sinceLastRocketFired(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "sinceLastRocketFired", v) }
     fn set_SamSite__staticRespawn(&mut self, this: Self::R, v: bool) { self.part_set(this, "staticRespawn", v) }
+    fn set_SamSite__staticrepairseconds(&mut self, v: f32) { self.static_set("SamSite.staticrepairseconds", v) }
+    fn set_SamSite__targetTypeDrone(&mut self, v: Self::R) { self.static_set("SamSite.targetTypeDrone", v) }
+    fn set_SamSite__targetTypeMissile(&mut self, v: Self::R) { self.static_set("SamSite.targetTypeMissile", v) }
+    fn set_SamSite__targetTypeUnknown(&mut self, v: Self::R) { self.static_set("SamSite.targetTypeUnknown", v) }
+    fn set_SamSite__targetTypeVehicle(&mut self, v: Self::R) { self.static_set("SamSite.targetTypeVehicle", v) }
     fn set_SamSite__tubes(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "tubes", v) }
     fn set_SamSite__vehicleScanRadius(&mut self, this: Self::R, v: f32) { self.part_set(this, "vehicleScanRadius", v) }
     fn set_SamSite__yaw(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "yaw", v) }
@@ -1136,6 +1374,10 @@ impl T_SamSite_SamTargetType for crate::emit::bind::EcsCx<'_> {
     fn set_SamSite_SamTargetType__scanRadius(&mut self, this: Self::R, v: f32) { self.part_set(this, "scanRadius", v) }
     fn set_SamSite_SamTargetType__speedMultiplier(&mut self, this: Self::R, v: f32) { self.part_set(this, "speedMultiplier", v) }
     fn set_SamSite_SamTargetType__timeBetweenBursts(&mut self, this: Self::R, v: f32) { self.part_set(this, "timeBetweenBursts", v) }
+}
+impl T_ServerFileRequestQueue for crate::emit::bind::EcsCx<'_> {
+    fn ServerFileRequestQueue__States(&mut self) -> Self::R { self.static_get("ServerFileRequestQueue.States") }
+    fn set_ServerFileRequestQueue__States(&mut self, v: Self::R) { self.static_set("ServerFileRequestQueue.States", v) }
 }
 impl T_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {
     fn ServerFileRequestQueue_ConnectionState__byteBudget(&mut self, this: Self::R) -> f64 { self.part_get(this, "byteBudget") }
@@ -1159,6 +1401,10 @@ impl T_Signage for crate::emit::bind::EcsCx<'_> {
     fn set_Signage__editHistory(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "editHistory", v) }
     fn set_Signage__textureIDs(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "textureIDs", v) }
 }
+impl T_SingletonComponent_SmokeGrenadeManager for crate::emit::bind::EcsCx<'_> {
+    fn SingletonComponent_SmokeGrenadeManager__Instance(&mut self) -> Self::R { self.static_get("SingletonComponent`1[[SmokeGrenadeManager]].Instance") }
+    fn set_SingletonComponent_SmokeGrenadeManager__Instance(&mut self, v: Self::R) { self.static_set("SingletonComponent`1[[SmokeGrenadeManager]].Instance", v) }
+}
 impl T_SleepingBag for crate::emit::bind::EcsCx<'_> {
     fn SleepingBag___favourite_k__BackingField(&mut self, this: Self::R) -> bool { self.part_get(this, "<favourite>k__BackingField") }
     fn SleepingBag___showOnCompass_k__BackingField(&mut self, this: Self::R) -> bool { self.part_get(this, "<showOnCompass>k__BackingField") }
@@ -1170,8 +1416,10 @@ impl T_SleepingBag for crate::emit::bind::EcsCx<'_> {
     fn set_SleepingBag__niceName(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "niceName", v) }
 }
 impl T_SmokeGrenade for crate::emit::bind::EcsCx<'_> {
+    fn SmokeGrenade__activeGrenades(&mut self) -> Self::R { self.static_get("SmokeGrenade.activeGrenades") }
     fn SmokeGrenade__killing(&mut self, this: Self::R) -> bool { self.part_get(this, "killing") }
     fn SmokeGrenade__smokeDuration(&mut self, this: Self::R) -> f32 { self.part_get(this, "smokeDuration") }
+    fn set_SmokeGrenade__activeGrenades(&mut self, v: Self::R) { self.static_set("SmokeGrenade.activeGrenades", v) }
     fn set_SmokeGrenade__killing(&mut self, this: Self::R, v: bool) { self.part_set(this, "killing", v) }
     fn set_SmokeGrenade__smokeDuration(&mut self, this: Self::R, v: f32) { self.part_set(this, "smokeDuration", v) }
 }
@@ -1180,18 +1428,30 @@ impl T_Spawnable for crate::emit::bind::EcsCx<'_> {
     fn set_Spawnable__Population(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "Population", v) }
 }
 impl T_Sprinkler for crate::emit::bind::EcsCx<'_> {
+    fn Sprinkler__SplashableGrid(&mut self) -> Self::R { self.static_get("Sprinkler.SplashableGrid") }
     fn Sprinkler__currentFuelType(&mut self, this: Self::R) -> Self::R { self.part_get(this, "currentFuelType") }
+    fn set_Sprinkler__SplashableGrid(&mut self, v: Self::R) { self.static_set("Sprinkler.SplashableGrid", v) }
     fn set_Sprinkler__currentFuelType(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "currentFuelType", v) }
+}
+impl T_StringPool for crate::emit::bind::EcsCx<'_> {
+    fn StringPool__closest(&mut self) -> u32 { self.static_get("StringPool.closest") }
+    fn set_StringPool__closest(&mut self, v: u32) { self.static_set("StringPool.closest", v) }
 }
 impl T_SwimmingNPC for crate::emit::bind::EcsCx<'_> {
     fn SwimmingNPC__destination(&mut self, this: Self::R) -> Vec3 { self.part_get(this, "destination") }
     fn SwimmingNPC__lastSwimTick(&mut self, this: Self::R) -> Self::R { self.part_get(this, "lastSwimTick") }
     fn SwimmingNPC__minFloorDist(&mut self, this: Self::R) -> f32 { self.part_get(this, "minFloorDist") }
     fn SwimmingNPC__minSurfaceDist(&mut self, this: Self::R) -> f32 { self.part_get(this, "minSurfaceDist") }
+    fn SwimmingNPC__swimQueue(&mut self) -> Self::R { self.static_get("SwimmingNPC.swimQueue") }
     fn set_SwimmingNPC__destination(&mut self, this: Self::R, v: Vec3) { self.part_set(this, "destination", v) }
     fn set_SwimmingNPC__lastSwimTick(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "lastSwimTick", v) }
     fn set_SwimmingNPC__minFloorDist(&mut self, this: Self::R, v: f32) { self.part_set(this, "minFloorDist", v) }
     fn set_SwimmingNPC__minSurfaceDist(&mut self, this: Self::R, v: f32) { self.part_set(this, "minSurfaceDist", v) }
+    fn set_SwimmingNPC__swimQueue(&mut self, v: Self::R) { self.static_set("SwimmingNPC.swimQueue", v) }
+}
+impl T_System_String for crate::emit::bind::EcsCx<'_> {
+    fn System_String__Empty(&mut self) -> Self::R { self.static_get("System.String.Empty") }
+    fn set_System_String__Empty(&mut self, v: Self::R) { self.static_set("System.String.Empty", v) }
 }
 impl T_System_ValueTuple_System_Single_System_Single for crate::emit::bind::EcsCx<'_> {
     fn System_ValueTuple_System_Single_System_Single__Item1(&mut self, this: Self::R) -> f32 { self.part_get(this, "Item1") }
@@ -1218,6 +1478,10 @@ impl T_TerrainPath for crate::emit::bind::EcsCx<'_> {
 impl T_TimedExplosive for crate::emit::bind::EcsCx<'_> {
     fn TimedExplosive__stickEffect(&mut self, this: Self::R) -> Self::R { self.part_get(this, "stickEffect") }
     fn set_TimedExplosive__stickEffect(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "stickEffect", v) }
+}
+impl T_TrainCar for crate::emit::bind::EcsCx<'_> {
+    fn TrainCar__TrainTurretInaccuratePerVelocity(&mut self) -> f32 { self.static_get_or("TrainCar.TrainTurretInaccuratePerVelocity", f32::from_bits(0x3dcccccd)) }
+    fn set_TrainCar__TrainTurretInaccuratePerVelocity(&mut self, v: f32) { self.static_set("TrainCar.TrainTurretInaccuratePerVelocity", v) }
 }
 impl T_TrainSignal for crate::emit::bind::EcsCx<'_> {
     fn TrainSignal__lightState(&mut self, this: Self::R) -> i32 { self.part_get(this, "lightState") }

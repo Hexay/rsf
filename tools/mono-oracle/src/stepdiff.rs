@@ -126,16 +126,39 @@ pub fn run(m: &Mono, f: &str, dir: &Path) -> Result<bool, String> {
     let input = dir.join("input").join(format!("{f}.jsonl"));
     let v = rsf_vectors::format::load(&input)?.into_iter().next().ok_or_else(|| format!("{}: empty", input.display()))?;
     let (ours, outcome) = load_ours(&dir.join("ours.jsonl"), &v)?;
-    let van: Vec<(u32, Val)> = crate::stepvanilla::steps(m, &v)?.into_iter().map(|s| (s.site, s.val)).collect();
     println!("== stepdiff {f} [{}]", v.src);
-    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let (logged, threw) = crate::stepvanilla::steps(m, &v);
+    let van: Vec<(u32, Val)> = logged.into_iter().map(|s| (s.site, s.val)).collect();
+    match &threw {
+        Err(e) if e.starts_with(crate::vport::PRE_INCOMPLETE) => {
+            println!("SKIPPED: {e}");
+            return Ok(false);
+        }
+        Err(e) if van.is_empty() => return Err(e.clone()),
+        Err(e) => println!("note: vanilla threw after {} steps; compared up to there: {e}", van.len()),
+        Ok(()) => {}
+    }
     let panicked = outcome.contains("panicked").then_some(outcome.as_str());
-    report(&Ctx { sites: &sites, repo, src: dir.join("src") }, &van, &ours, panicked)
+    // a vector ours skipped (an unsettable `pre`) logs no step: without this it reads as a pass
+    if outcome.starts_with("Skip") || (ours.is_empty() && !van.is_empty() && panicked.is_none()) {
+        println!("SKIPPED: ours compared nothing ({} vanilla steps, 0 ours): {outcome}", van.len());
+        return Ok(false);
+    }
+    if outcome.starts_with("FailUnmodelled") {
+        println!("note: ours ran on a partly unmodelled pre, so its world isn't vanilla's: {outcome}");
+    }
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let clean = report(&Ctx { sites: &sites, repo, src: dir.join("src") }, &van, &ours, panicked)?;
+    // a clean compare of a truncated vanilla run is partial, never a pass
+    if clean && threw.is_err() {
+        println!("PARTIAL: equal up to vanilla's throw, nothing after it compared");
+    }
+    Ok(clean && threw.is_ok())
 }
 
 /// Prints the report; `Ok(true)` when every paired value matched. `panicked`: ours' check outcome when it panicked.
 pub fn report(cx: &Ctx, van: &[(u32, Val)], ours: &[Ours], panicked: Option<&str>) -> Result<bool, String> {
-    let site = |id: u32| cx.sites.get(id as usize).ok_or_else(|| format!("site {id} not in sites.json"));
+    let site = |id: u32| crate::stepvanilla::site(cx.sites, id).ok_or_else(|| format!("site {id} not in sites.json"));
     let mut vkeys = Vec::new();
     for (id, val) in van {
         let s = site(*id)?;
@@ -159,6 +182,7 @@ pub fn report(cx: &Ctx, van: &[(u32, Val)], ours: &[Ours], panicked: Option<&str
     };
     let mut prior: Vec<String> = Vec::new();
     let mut reached = 0;
+    let mut compared = 0;
     for (k, of) in vs.of.iter().enumerate() {
         let Some((var, occ)) = *of else { continue };
         let ty = site(van[k].0)?.ty.clone();
@@ -176,6 +200,7 @@ pub fn report(cx: &Ctx, van: &[(u32, Val)], ours: &[Ours], panicked: Option<&str
         // fewer assignments on ours (a store folded into a struct literal, a branch) is shape, not value
         let (Some((o, how)), Some(j)) = (pairs[var], got) else { continue };
         reached = reached.max(j + 1);
+        compared += 1;
         if ours[j].bytes == vs.vars[var].vals[occ] {
             prior.push(format!("  = {}\n    {}", line_of(k)?, ours_line(j, &ty)));
             continue;
@@ -186,15 +211,36 @@ pub fn report(cx: &Ctx, van: &[(u32, Val)], ours: &[Ours], panicked: Option<&str
         for p in prior.iter().rev().take(3).rev() {
             println!("{p}");
         }
-        unpaired(&vs, &os, &pairs);
+        let v = vanilla_unpaired(&vs, &pairs);
+        if !v.is_empty() {
+            println!("vanilla only (not compared): {}", v.join(", "));
+        }
+        shape_notes(&vs, &os, &pairs);
         return Ok(false);
     }
-    println!("no difference: {} vanilla steps, {} ours, every paired value equal", van.len(), ours.len());
-    unpaired(&vs, &os, &pairs);
+    if compared == 0 {
+        println!("SKIPPED: no value compared ({} vanilla steps, {} ours, none paired)", van.len(), ours.len());
+        shape_notes(&vs, &os, &pairs);
+        return Ok(false);
+    }
+    let v = vanilla_unpaired(&vs, &pairs);
+    let tail = match v.len() {
+        0 => "every vanilla store paired".to_owned(),
+        1 => format!("1 vanilla store unpaired: {}", v[0]),
+        n => format!("{n} vanilla stores unpaired: {}", v.join(", ")),
+    };
+    println!("no difference: {} vanilla steps, {} ours, every paired value equal; {tail}", van.len(), ours.len());
+    shape_notes(&vs, &os, &pairs);
     Ok(true)
 }
 
-fn unpaired(vs: &Side, os: &Side, pairs: &[Option<(usize, &str)>]) {
+/// Vanilla variables with no ours pair: never compared, so a clean result says nothing about them.
+fn vanilla_unpaired<'a>(vs: &'a Side, pairs: &[Option<(usize, &str)>]) -> Vec<&'a str> {
+    vs.vars.iter().zip(pairs).filter(|(_, p)| p.is_none()).map(|(v, _)| short(&v.key)).collect()
+}
+
+/// Assignment-count mismatches and ours-only variables.
+fn shape_notes(vs: &Side, os: &Side, pairs: &[Option<(usize, &str)>]) {
     for (v, p) in vs.vars.iter().zip(pairs) {
         if let Some((o, _)) = p
             && os.vars[*o].vals.len() != v.vals.len()
@@ -202,13 +248,9 @@ fn unpaired(vs: &Side, os: &Side, pairs: &[Option<(usize, &str)>]) {
             println!("assigned {}× on vanilla, {}× on ours (compared up to the fewer): {}", v.vals.len(), os.vars[*o].vals.len(), short(&v.key));
         }
     }
-    let v: Vec<_> = vs.vars.iter().zip(pairs).filter(|(_, p)| p.is_none()).map(|(v, _)| short(&v.key)).collect();
     let mut used = vec![false; os.vars.len()];
     pairs.iter().flatten().for_each(|(j, _)| used[*j] = true);
     let o: Vec<_> = os.vars.iter().zip(&used).filter(|(_, u)| !**u).map(|(v, _)| short(&v.key)).collect();
-    if !v.is_empty() {
-        println!("vanilla only (not compared): {}", v.join(", "));
-    }
     if !o.is_empty() {
         println!("ours only (not compared): {}", o.join(", "));
     }

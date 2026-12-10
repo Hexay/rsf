@@ -16,11 +16,11 @@ use crate::sim::SimTime;
 use crate::truth::Prefabs;
 
 pub const PREFAB: &str = "assets/prefabs/npc/ranch/overgrazedarea.prefab";
-/// `Livestock.overgrazedAreaRadius`.
-pub const RADIUS: f32 = 5.0;
-/// `DepletedArea.ServerInit`'s `Invoke(KillMe, 60 · DurationMinutes)`,
-/// `Livestock.overgrazedAreaCooldownMinutes` = 30.
-const LIFETIME: f32 = 60.0 * 30.0;
+
+/// `DepletedArea.ServerInit`'s `Invoke(KillMe, 60 · DurationMinutes)`.
+fn lifetime(world: &World) -> f32 {
+    60.0 * crate::emit::live::getters::overgrazed_duration_minutes(world)
+}
 
 /// port: OvergrazedArea.MarkOvergrazed — `CreateEntity` + `Spawn` at `position` (identity
 /// rotation), then `DepletedArea.ServerInit`'s `KillMe` invoke.
@@ -28,7 +28,8 @@ const LIFETIME: f32 = 60.0 * 30.0;
 pub fn mark_overgrazed(world: &mut World, position: Vec3) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(PREFAB)?;
     let e = crate::entity::spawn::create_limited(world, prefab, position)?;
-    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::DEPLETED_AREA), LIFETIME);
+    let lifetime = lifetime(world);
+    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::DEPLETED_AREA), lifetime);
     Some(e)
 }
 
@@ -71,7 +72,7 @@ fn loaded_areas(world: &mut World) -> Vec<Entity> {
 #[crate::probe::hit]
 pub fn expire_loaded(world: &mut World, loaded: f32) {
     let t = *world.resource::<SimTime>();
-    let at = loaded + LIFETIME;
+    let at = loaded + lifetime(world);
     if !(t.seconds() - t.delta < at && at <= t.seconds()) {
         return;
     }
@@ -85,8 +86,9 @@ pub fn expire_loaded(world: &mut World, loaded: f32) {
 #[crate::probe::hit]
 pub fn is_overgrazed(world: &mut World, position: Vec3) -> bool {
     let Some(prefab) = world.resource::<Prefabs>().id_of(PREFAB) else { return false };
+    let radius = crate::emit::live::getters::overgrazed_radius(world);
     with_query::<(&Networkable, &Transform), With<LimitNetworking>, _>(world, |q, world| {
-        q.iter(world).any(|(n, t)| n.prefab_id == prefab && distance(t.position, position) < RADIUS)
+        q.iter(world).any(|(n, t)| n.prefab_id == prefab && distance(t.position, position) < radius)
     })
 }
 
@@ -94,10 +96,11 @@ pub fn is_overgrazed(world: &mut World, position: Vec3) -> bool {
 pub fn is_overgrazed_read(world: &World, position: Vec3) -> bool {
     let Some(prefab) = world.resource::<Prefabs>().id_of(PREFAB) else { return false };
     let Some(ix) = world.get_resource::<NetIndex>() else { return false };
+    let radius = crate::emit::live::getters::overgrazed_radius(world);
     ix.0.values().any(|&e| {
         world.get::<LimitNetworking>(e).is_some()
             && world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == prefab)
-            && world.get::<Transform>(e).is_some_and(|t| distance(t.position, position) < RADIUS)
+            && world.get::<Transform>(e).is_some_and(|t| distance(t.position, position) < radius)
     })
 }
 

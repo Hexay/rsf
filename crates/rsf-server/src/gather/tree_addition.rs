@@ -16,6 +16,8 @@ use crate::truth::tree_fields::TreeAdditionDef;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct TreeAdditionRef(pub Entity);
 
+const SITE: &str = "TreeEntity.TryAddTreeAddition";
+
 /// A pinned addition this far from its tree's spawn point still belongs to it (float noise).
 const LINK_DISTANCE: f32 = 0.01;
 
@@ -41,7 +43,9 @@ fn spawn_pose(world: &World, tree: Entity, d: &TreeAdditionDef) -> (Vec3, Vec3) 
 pub fn try_add(world: &mut World, tree: Entity) {
     let Some(d) = def(world, tree) else { return };
     let Some(prefab) = world.resource::<Prefabs>().id_of(&d.prefab) else { return };
-    let roll = crate::rand::value_as(world, super::tree::SERVER_INIT, "TreeEntity.TryAddTreeAddition");
+    // RandTapAll captures (det boot pins) record the roll as a site of its own; older taps record
+    // the whole TreeEntity.ServerInit as one call, the roll its 2nd draw.
+    let roll = if crate::rand::recorded(world, SITE) { crate::rand::value(world, SITE) } else { crate::rand::value_as(world, super::tree::SERVER_INIT, SITE) };
     // A replay's outcome is vanilla's: its addition is a world pin of its own (`link_pinned`).
     if world.get_resource::<super::pins::SpawnPins>().is_some_and(super::pins::SpawnPins::pins_world) {
         link(world);
@@ -51,7 +55,11 @@ pub fn try_add(world: &mut World, tree: Entity) {
         return;
     }
     let (at, rot) = spawn_pose(world, tree, &d);
-    if let Some(a) = crate::entity::spawn::create_entity(world, prefab, at, rot) {
+    // vanilla's call spans the hive's draws (DecayEntity variance, its loot): they draw from it
+    // nested, and it ends here for the next tree's to open fresh.
+    let hive = crate::rand::with_nested(world, SITE, |w| crate::entity::spawn::create_entity(w, prefab, at, rot));
+    crate::rand::end_call(world, SITE);
+    if let Some(a) = hive {
         crate::persist::save_list::disable_saving(world, a);
         world.entity_mut(tree).insert(TreeAdditionRef(a));
     }

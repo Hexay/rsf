@@ -20,12 +20,17 @@ pub struct Finding {
     pub stepdiff: Option<String>,
     /// calldiff's report for this scenario.
     pub report: String,
+    /// `-`, or past a boot divergence: `after-boot`, `after-boot:ids-only` (a boot shadow: only net
+    /// ids differ) or `after-boot:call` (a real call difference).
+    pub note: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Status {
     /// `stepdiff` line ready.
     Ready,
+    /// A boot divergence: the row's command is det-phases, not stepdiff.
+    Boot,
     /// stepdiff ran: `same` (no statement differs on this vector), `differs`, or `unproven`
     /// (ours skipped: never read as clean).
     Stepped(String),
@@ -43,6 +48,7 @@ impl Status {
     pub fn text(&self) -> String {
         match self {
             Self::Ready => "ready".into(),
+            Self::Boot => "boot".into(),
             Self::Stepped(r) => format!("stepped:{r}"),
             Self::NeedsVector => "needs-vector".into(),
             Self::NeedsProbes => "needs-probes".into(),
@@ -60,9 +66,10 @@ pub struct Row {
     pub status: Status,
     pub stepdiff: Option<String>,
     pub report: String,
+    pub note: String,
 }
 
-pub const HEADER: &str = "rank\tblocked\tframe\tfn\tkind\tsite\tstatus\tscenarios\tstepdiff\treport";
+pub const HEADER: &str = "rank\tblocked\tframe\tfn\tkind\tsite\tstatus\tnote\tscenarios\tnext\treport";
 
 /// Rows deduped by (fn, kind, site), ranked: most scenarios blocked, then earliest frame, then fn.
 pub fn rank(found: &[Finding]) -> Vec<Row> {
@@ -78,7 +85,7 @@ pub fn rank(found: &[Finding]) -> Vec<Row> {
             scenarios.sort();
             scenarios.dedup();
             let best = fs[0];
-            Row { key, frame: fs.iter().map(|f| f.frame).min().unwrap_or(-1), scenarios, status: best.status.clone(), stepdiff: best.stepdiff.clone(), report: best.report.clone() }
+            Row { key, frame: fs.iter().map(|f| f.frame).min().unwrap_or(-1), scenarios, status: best.status.clone(), stepdiff: best.stepdiff.clone(), report: best.report.clone(), note: best.note.clone() }
         })
         .collect();
     rows.sort_by(|a, b| b.scenarios.len().cmp(&a.scenarios.len()).then(a.frame.cmp(&b.frame)).then(a.key.cmp(&b.key)));
@@ -91,11 +98,12 @@ pub fn write(path: &Path, rows: &[Row]) -> Result<(), String> {
     for (i, r) in rows.iter().enumerate() {
         let (f, k, site) = &r.key;
         s += &format!(
-            "{}\t{}\t{}\t{f}\t{k}\t{site}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{f}\t{k}\t{site}\t{}\t{}\t{}\t{}\t{}\n",
             i + 1,
             r.scenarios.len(),
             r.frame,
             r.status.text(),
+            r.note,
             r.scenarios.join(","),
             r.stepdiff.as_deref().unwrap_or("-"),
             r.report

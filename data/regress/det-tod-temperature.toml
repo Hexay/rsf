@@ -1,0 +1,41 @@
+note = ""
+source = "out/det/scen/tod-temperature"
+area = "tod"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[replay.det]
+frames = 2100
+seed = 1
+dt = 0.03125
+
+[files]
+"det-end.sav" = "5dd8a847318e95b39e5b4807abc9edd72f9e5ef1ae46737e029bf822aaf0b9db"
+"det-ids.jsonl" = "e81119146ad33549879ff68d50b6434a54c5b9cc8878472a17e618fe3db013fc"
+"det-input.bin" = "abb40391c967e113159e051ada777ae17caaabeb5b4f1f088bd6da10905699d6"
+"det-invokes.txt" = "b8d668db22bfb11885e1cb72dd4f36f71255c70047a5af289c73506cb6a98919"
+"det-rand.jsonl" = "ade17495d34a768570de80b72b7582b3589b9b7bfe61abff27ac0b2abdc03079"
+"det-spawns.jsonl" = "4e98e3e6f4c08fc8691011d37811887caa9192c1b0ec0a6632ddf9e4088e7787"
+"det.jsonl" = "dbe8ed9d9fa7eeca1949d6c2d832ce470ee98678aca8e958c7220bc6eb683d77"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "64ea3576d53f2d01f7609ed13fe6ea1e6df5f059f5d134a6fab7f6cb032c8fe9"
+"scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
+"server.log" = "f97260b03a59dbfe492a2e39505dc54e04a32df059b56d81a4d0281e2cee1d1a"
+"tap.jsonl" = "dfe7c5a1e282d7c23c90d747a20aaa7d6c84f24c74754fac7912ac312229e53c"
+"world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 2175
+min_det_prefix = 0
+absent = ["det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)"]
+causes = ["det @ takes: extra in ours (or out of order): f-# id ##### cratemarker @###.#,##.#,####.# on ##### (crates/rsf-server/src/children/spawn.rs:###)"]

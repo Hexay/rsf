@@ -57,7 +57,7 @@ internal static class EmitCommand
                 rows.Add(new EmitRow(t.Key, tag, "", 0, new List<string>(), ex.GetType().Name + ": " + ex.Message));
             }
         }
-        var bind = opts.Value("--bind") is { } dir ? new Binding(Path.Combine(repo, dir), opts.Value("--bind-type") ?? throw new ArgumentException("--bind needs --bind-type")) : null;
+        var bind = opts.Value("--bind") is { } dir ? new Binding(Path.Combine(repo, dir), opts.Value("--bind-type") ?? throw new ArgumentException("--bind needs --bind-type"), ConvarDefaults.Load(repo, index.Build)) : null;
         Write(outDir, code, table, traits, rows, unity, bind);
         PrintSummary(rows, outDir);
         return 0;
@@ -74,7 +74,7 @@ internal static class EmitCommand
     private static string TableRow(string tag, IMethod m)
     {
         var ps = string.Join(", ", m.Parameters.Select((p, i) => $"a{i} {Names.Str(p.Name)}: {ArgTy(p.Type)}"));
-        var runnable = m.Parameters.All(p => p.Type is not ByReferenceType && (Decodable(RustTy.Of(p.Type)) || RustTy.Of(p.Type) == OptF32))
+        var runnable = m.Parameters.All(p => ArgTy(p.Type) is var k && !k.StartsWith("Unsupported", StringComparison.Ordinal) && !k.StartsWith("ByRef", StringComparison.Ordinal))
             && RustTy.Of(m.ReturnType) is var ret && (ret is Rt.Unit or Rt.F64 || Decodable(ret));
         var kind = !runnable ? "unrunnable" : m.IsStatic ? "static" : "this";
         return $"    {Names.Str(tag)} => {Names.EmittedFn(m)}, {kind}, ({ps});";
@@ -89,7 +89,8 @@ internal static class EmitCommand
     /// <summary>A <c>float?</c> param (`countdownLength`): the harness's `OptF32` kind; not a return.</summary>
     private const Rt OptF32 = Rt.Opt | Rt.F32;
 
-    private static string ArgTy(IType t) => t is ByReferenceType ? "ByRef"
+    /// <summary>A <c>ref</c>/<c>out</c> param is its element's kind plus <c>out</c>: the harness passes <c>&amp;mut</c> its decoded entry value.</summary>
+    private static string ArgTy(IType t) => t is ByReferenceType br ? (ArgTy(br.ElementType) is var e && e is not ("Unsupported" or "OptF32") ? e + " out" : "ByRef")
         : ValueRefs.TryGetValue(t.FullName, out var k) ? k
         : RustTy.Of(t) == OptF32 ? "OptF32"
         : RustTy.Of(t) is var rt && Decodable(rt) ? rt.ToString() : "Unsupported";

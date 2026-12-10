@@ -16,6 +16,8 @@ mod part;
 mod player;
 mod rc;
 mod save;
+mod senses;
+mod statics;
 mod transform;
 mod turret;
 mod vehicle;

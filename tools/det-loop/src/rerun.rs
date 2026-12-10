@@ -12,6 +12,15 @@ use crate::layout;
 const PAST: i64 = 8;
 /// Probe cap per re-run (det-record keeps 150 GB free beyond it).
 const MAX_MB: u32 = 8192;
+/// det-loop's standing install (a reflink clone of rust-builds/26139947-det) and its fixed port:
+/// det-record locks its install, so sharing fix agents' would refuse re-runs. `SERVER_DIR`/`PORT`
+/// in the environment override them.
+const SERVER_DIR: &str = "/srv/agents/work/rust-builds/26139947-det-calldiff";
+const PORT: &str = "29760";
+
+fn env_or(k: &str, default: &str) -> String {
+    std::env::var(k).unwrap_or_else(|_| default.to_owned())
+}
 
 /// `<dir>.<ext>` beside a run dir (fn names hold dots, so not `with_extension`).
 pub fn beside(dir: &Path, ext: &str) -> PathBuf {
@@ -37,8 +46,8 @@ pub struct Rerun {
 impl Rerun {
     pub fn out(&self) -> PathBuf {
         match &self.kind {
-            Kind::Wide => layout::wide(&self.entry),
-            Kind::Vector(f) => layout::vector(&self.entry, f),
+            Kind::Wide => layout::wide(&self.entry, self.at),
+            Kind::Vector(f) => layout::vector(&self.entry, f, self.at),
         }
     }
 
@@ -92,7 +101,16 @@ impl Rerun {
             return Ok(());
         }
         if out.exists() {
-            return Err(format!("{} is a failed re-run (see {}.log); remove it with tools/rm-out.sh to retry", out.display(), out.display()));
+            return Err(format!("{} is a failed re-run (see {0}.det-loop.log, {0}.log); remove them with tools/rm-out.sh to retry", out.display()));
+        }
+        // without INPUT, det-record re-records with live bots: a different run, not this recording's
+        if !std::fs::read_to_string("tools/det-record.sh").is_ok_and(|t| t.contains("INPUT")) {
+            return Err("tools/det-record.sh has no INPUT replay mode at this master: no re-run".into());
+        }
+        // det-record dies on a missing client only after starting vanilla, which then runs on orphaned
+        let client = env_or("CLIENT", "target/sim/rsf-client");
+        if self.entry.bots > 0 && !Path::new(&client).is_file() {
+            return Err(format!("{client} missing: holder bots need one (CLIENT=<path>, or tools/locked.sh build cargo build --profile sim -p rsf-client)"));
         }
         let probes = self.probes(replay, build)?;
         let store = self.entry.store();
@@ -107,9 +125,15 @@ impl Rerun {
             ("PROBES", probes.display().to_string()),
             ("RSF_PROBE_TO", to.to_string()),
             ("RSF_PROBE_MAX_MB", MAX_MB.to_string()),
+            ("SERVER_DIR", env_or("SERVER_DIR", SERVER_DIR)),
+            ("PORT", env_or("PORT", PORT)),
+            ("CLIENT", client),
+            // patching every wide probe stretches vanilla's boot past tap-run's 600 s default
+            ("BOOT_TIMEOUT", env_or("BOOT_TIMEOUT", "1800")),
         ]
         .map(|(k, v)| (k.to_owned(), v));
-        let log = beside(&out, "log");
+        // not `<OUT>.log`: determinism-run writes that one and would clobber det-record's errors
+        let log = beside(&out, "det-loop.log");
         let rc = cmd::run("tools/locked.sh", &[s("vanilla"), s("tools/det-record.sh")], &env, &log)?;
         if rc == 0 && Self::done(&out) { Ok(()) } else { Err(format!("det-record rc={rc}: {}", cmd::tail(&log, 5))) }
     }

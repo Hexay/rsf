@@ -65,7 +65,7 @@ plan() {
       PAUSE\ *) pause "${line#PAUSE }"; return 1 ;;
       STALE\ *|CONFLICT\ *) grep -qxF "$line" "$dir/seen" 2>/dev/null || { event "$line"; echo "$line" >>"$dir/seen"; } ;;
     esac
-  done < <("$here/wave-checks.sh" "$g" "$mb" "${pins[@]}")
+  done < <("$here/wave-checks.sh" "$g" "$mb" "${pins[@]}" 9>&-)
   [ ${#run[@]} -gt 0 ]
 }
 
@@ -97,7 +97,7 @@ judge() {
       pause "no result line for $p in $log"; return
     fi
   done
-  grep -E '^WAVE (MOVED|WARN) ' "$log" | while read -r _ kind rest; do event "$kind $rest"; done
+  grep -E '^WAVE (MOVED|WARN) ' "$log" | awk '!seen[$0]++' | while read -r _ kind rest; do event "$kind $rest"; done
   if [ ${#un[@]} -ge 2 ]; then
     printf '%s\n' "${un[@]:0:$(((${#un[@]} + 1) / 2))}" >"$next"
     event "BISECT ${un[*]:0:$(((${#un[@]} + 1) / 2))} | ${un[*]:$(((${#un[@]} + 1) / 2))}"
@@ -119,7 +119,8 @@ pass() {
   : >"$next"
   stamp=$(date +%Y%m%d-%H%M%S) log=$dir/waves/$stamp.log
   event "START $stamp ${run[*]}"
-  "$mb" --no-wait "${run[@]}" >"$log" 2>&1
+  # Gotcha: fd 9 is the daemon lock; a wave's detached child that kept it blocked the next start (2026-12-10)
+  "$mb" --no-wait "${run[@]}" >"$log" 2>&1 9>&-
   rc=$?
   [ $rc = 75 ] && { event "WARN $stamp: another wave held the lock; not started"; return 0; }
   judge "$log"
@@ -145,6 +146,8 @@ case ${1:-} in
     [ -s "$dir/stop" ] && echo "stopping after the running wave"
     echo "queue:"; sed 's/^/  /' "$q"; echo "events:"; tail -n 8 "$ev" | sed 's/^/  /' ;;
   start)
+    # Gotcha: bash reads a script lazily, so copying over bin/ under a running daemon kills it with a syntax error
+    flock -n "$dir/.daemon.lock" true || { echo "wave-daemon: running (pid $(cat "$dir/pid" 2>/dev/null)), or a child holds its lock: stop, wait for STOPPED, then start" >&2; exit 1; }
     # run from a copy: merge-batch resets the main checkout this script may live in
     mkdir -p "$dir/bin" && cp "$here/wave-daemon.sh" "$here/wave-checks.sh" "$dir/bin/" || exit 2
     : >"$dir/stop"

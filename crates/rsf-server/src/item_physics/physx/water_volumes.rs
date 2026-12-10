@@ -35,7 +35,7 @@ pub(super) struct Volume {
 #[crate::probe::hit]
 fn clamp(input: f32) -> i32 {
     let columns = (WORLD / CELL + 0.5) as i32;
-    (input as i32).clamp(0, columns - 1)
+    (input as i32).clamp(0, columns - 1) // clamp-ok: columns is the constant 253
 }
 
 fn cell(x: f32) -> i32 {

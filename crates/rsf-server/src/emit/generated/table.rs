@@ -22,12 +22,12 @@ emit_table! {
     "AutoTurret.SetTarget" => emit_AutoTurret__SetTarget, this, (a0 "targ": Ref);
     "AutoTurret.TargetScan" => emit_AutoTurret__TargetScan, this, ();
     "AutoTurret.TargetTick" => emit_AutoTurret__TargetTick, this, ();
-    "AutoTurret.TryGetAttachedWeapon" => emit_AutoTurret__TryGetAttachedWeapon, unrunnable, (a0 "baseProjectile": ByRef);
+    "AutoTurret.TryGetAttachedWeapon" => emit_AutoTurret__TryGetAttachedWeapon, this, (a0 "baseProjectile": Ref out);
     "AutoTurret.UpdateAutoTurretAmmoQueue.RunJob" => emit_AutoTurret_UpdateAutoTurretAmmoQueue__RunJob, this, (a0 "entity": Ref);
     "AutoTurret.UpdateAutoTurretScanQueue.RunJob" => emit_AutoTurret_UpdateAutoTurretScanQueue__RunJob, this, (a0 "entity": Ref);
     "AutoTurret.UpdateAutoTurretTick.RunJob" => emit_AutoTurret_UpdateAutoTurretTick__RunJob, this, (a0 "entity": Ref);
     "AutoTurret.get_IsBeingControlled" => emit_AutoTurret__get_IsBeingControlled, this, ();
-    "Ballistics.GetAimToTarget" => emit_Ballistics__GetAimToTarget__UnityEngine_Vector3_UnityEngine_Vector3_System_Single_System_Single_System_Single_System_Single_Ref_System_Single, unrunnable, (a0 "origin": Vec3, a1 "target": Vec3, a2 "speed": F32, a3 "maxAngle": F32, a4 "idealGravity": F32, a5 "minRange": F32, a6 "requiredGravity": ByRef);
+    "Ballistics.GetAimToTarget" => emit_Ballistics__GetAimToTarget__UnityEngine_Vector3_UnityEngine_Vector3_System_Single_System_Single_System_Single_System_Single_Ref_System_Single, static, (a0 "origin": Vec3, a1 "target": Vec3, a2 "speed": F32, a3 "maxAngle": F32, a4 "idealGravity": F32, a5 "minRange": F32, a6 "requiredGravity": F32 out);
     "BaseAIBrain.SetEnabled" => emit_BaseAIBrain__SetEnabled, this, (a0 "flag": Bool);
     "BaseBoat.CheckDriftToShore" => emit_BaseBoat__CheckDriftToShore, this, ();
     "BaseBoat.WaterVehicleDecay" => emit_BaseBoat__WaterVehicleDecay, static, (a0 "entity": Ref, a1 "decayTickRate": F32, a2 "timeSinceLastUsed": F32, a3 "outsideDecayMinutes": F32, a4 "deepWaterDecayMinutes": F32, a5 "decayStartDelayMinutes": F32, a6 "preventDecayIndoors": Bool);
@@ -119,7 +119,7 @@ emit_table! {
     "BasePlayer.EndActiveConversation" => emit_BasePlayer__EndActiveConversation, this, ();
     "BasePlayer.EndLooting" => emit_BasePlayer__EndLooting, this, ();
     "BasePlayer.EvaluateSwimming" => emit_BasePlayer__EvaluateSwimming, this, (a0 "waterFactor": F32, a1 "wasSwimming": Bool);
-    "BasePlayer.GatherPlayersToUpdate" => emit_BasePlayer__GatherPlayersToUpdate, unrunnable, (a0 "playerStates": ByRef, a1 "deltaTime": F32, a2 "indices": Ref);
+    "BasePlayer.GatherPlayersToUpdate" => emit_BasePlayer__GatherPlayersToUpdate, static, (a0 "playerStates": Ref out, a1 "deltaTime": F32, a2 "indices": Ref);
     "BasePlayer.GetActiveMissionIndex" => emit_BasePlayer__GetActiveMissionIndex, this, ();
     "BasePlayer.GetDropPosition" => emit_BasePlayer__GetDropPosition, this, ();
     "BasePlayer.GetInjureState" => emit_BasePlayer__GetInjureState, this, ();
@@ -137,7 +137,7 @@ emit_table! {
     "BasePlayer.IsRagdolling" => emit_BasePlayer__IsRagdolling, this, ();
     "BasePlayer.IsRelaxed" => emit_BasePlayer__IsRelaxed, this, ();
     "BasePlayer.IsRunning" => emit_BasePlayer__IsRunning, this, ();
-    "BasePlayer.LifeStoryUpdate" => emit_BasePlayer__LifeStoryUpdate__Ref_BasePlayer_PlayerServerStates_ReadOnly_System_Single, unrunnable, (a0 "playerStates": ByRef, a1 "deltaTime": F32);
+    "BasePlayer.LifeStoryUpdate" => emit_BasePlayer__LifeStoryUpdate__Ref_BasePlayer_PlayerServerStates_ReadOnly_System_Single, static, (a0 "playerStates": Ref out, a1 "deltaTime": F32);
     "BasePlayer.MarkWeaponDrawnDuration" => emit_BasePlayer__MarkWeaponDrawnDuration, this, (a0 "newDuration": F32);
     "BasePlayer.MaxHealth" => emit_BasePlayer__MaxHealth, this, ();
     "BasePlayer.OfflineMetabolism" => emit_BasePlayer__OfflineMetabolism, this, ();
@@ -149,10 +149,10 @@ emit_table! {
     "BasePlayer.SendDeathInformation" => emit_BasePlayer__SendDeathInformation, this, ();
     "BasePlayer.SendRespawnOptions" => emit_BasePlayer__SendRespawnOptions, this, ();
     "BasePlayer.SendWoundedInformation" => emit_BasePlayer__SendWoundedInformation, this, (a0 "timeLeft": F32);
-    "BasePlayer.ServerFinalizePlayers" => emit_BasePlayer__ServerFinalizePlayers, unrunnable, (a0 "playerStates": ByRef, a1 "posChanges": Ref, a2 "finalizeIndices": Ref, a3 "toBroadcastIndices": Ref, a4 "validIndices": Ref);
-    "BasePlayer.ServerKickUnresponsivePlayers" => emit_BasePlayer__ServerKickUnresponsivePlayers, unrunnable, (a0 "playerStates": ByRef);
-    "BasePlayer.ServerUpdateOcclusionParallel" => emit_BasePlayer__ServerUpdateOcclusionParallel, unrunnable, (a0 "playerStates": ByRef, a1 "networkTime": F32);
-    "BasePlayer.ServerUpdatePlayerMutes" => emit_BasePlayer__ServerUpdatePlayerMutes, unrunnable, (a0 "playerStates": ByRef);
+    "BasePlayer.ServerFinalizePlayers" => emit_BasePlayer__ServerFinalizePlayers, static, (a0 "playerStates": Ref out, a1 "posChanges": Ref, a2 "finalizeIndices": Ref, a3 "toBroadcastIndices": Ref, a4 "validIndices": Ref);
+    "BasePlayer.ServerKickUnresponsivePlayers" => emit_BasePlayer__ServerKickUnresponsivePlayers, static, (a0 "playerStates": Ref out);
+    "BasePlayer.ServerUpdateOcclusionParallel" => emit_BasePlayer__ServerUpdateOcclusionParallel, static, (a0 "playerStates": Ref out, a1 "networkTime": F32);
+    "BasePlayer.ServerUpdatePlayerMutes" => emit_BasePlayer__ServerUpdatePlayerMutes, static, (a0 "playerStates": Ref out);
     "BasePlayer.StopWounded" => emit_BasePlayer__StopWounded, this, (a0 "source": Ref);
     "BasePlayer.ToString" => emit_BasePlayer__ToString, this, ();
     "BasePlayer.TriggerPoint" => emit_BasePlayer__TriggerPoint, this, ();
@@ -193,7 +193,7 @@ emit_table! {
     "BaseVehicle.ClearOwnerEntry" => emit_BaseVehicle__ClearOwnerEntry, this, ();
     "BaseVehicle.ClearRecentDriver" => emit_BaseVehicle__ClearRecentDriver, this, ();
     "BaseVehicle.DismountAllPlayers" => emit_BaseVehicle__DismountAllPlayers, this, ();
-    "BaseVehicle.GetDismountPosition" => emit_BaseVehicle__GetDismountPosition, unrunnable, (a0 "player": Ref, a1 "res": ByRef, a2 "silent": Bool);
+    "BaseVehicle.GetDismountPosition" => emit_BaseVehicle__GetDismountPosition, this, (a0 "player": Ref, a1 "res": Vec3 out, a2 "silent": Bool);
     "BaseVehicle.GetDriver" => emit_BaseVehicle__GetDriver, this, ();
     "BaseVehicle.GetIdealMountPointFor" => emit_BaseVehicle__GetIdealMountPointFor, this, (a0 "player": Ref);
     "BaseVehicle.GetLocalVelocityServer" => emit_BaseVehicle__GetLocalVelocityServer, this, ();
@@ -265,7 +265,7 @@ emit_table! {
     "ContainerIOEntity.DoServerDestroy" => emit_ContainerIOEntity__DoServerDestroy, this, ();
     "ContainerIOEntity.Save" => emit_ContainerIOEntity__Save, this, (a0 "info": Save);
     "ConversationData.ConversationCondition.Passes" => emit_ConversationData_ConversationCondition__Passes, this, (a0 "player": Ref, a1 "provider": Ref);
-    "ConversationData.GetFirstSpeechNodeFrom" => emit_ConversationData__GetFirstSpeechNodeFrom, unrunnable, (a0 "player": Ref, a1 "provider": Ref, a2 "guid": Ref, a3 "nodeIndex": ByRef);
+    "ConversationData.GetFirstSpeechNodeFrom" => emit_ConversationData__GetFirstSpeechNodeFrom, this, (a0 "player": Ref, a1 "provider": Ref, a2 "guid": Ref, a3 "nodeIndex": I32 out);
     "DecayEntity.GetBuilding" => emit_DecayEntity__GetBuilding, this, ();
     "DecayEntity.GetEntityDecayDelay" => emit_DecayEntity__GetEntityDecayDelay, this, ();
     "DecayEntity.GetEntityDecayDuration" => emit_DecayEntity__GetEntityDecayDuration, this, ();
@@ -355,8 +355,8 @@ emit_table! {
     "MotorRowboat.EnterCorpseState" => emit_MotorRowboat__EnterCorpseState, this, ();
     "MotorRowboat.MountEligable" => emit_MotorRowboat__MountEligable, this, (a0 "player": Ref);
     "MotorRowboat.OnDied" => emit_MotorRowboat__OnDied, this, (a0 "info": Hit);
-    "MountedWeapon.GetZeroInWorldAngles" => emit_MountedWeapon__GetZeroInWorldAngles, unrunnable, (a0 "worldYaw": ByRef, a1 "worldPitch": ByRef);
-    "MountedWeapon.TurretAngleToWorldAngle" => emit_MountedWeapon__TurretAngleToWorldAngle, unrunnable, (a0 "turretYaw": F32, a1 "turretPitch": F32, a2 "worldYaw": ByRef, a3 "worldPitch": ByRef);
+    "MountedWeapon.GetZeroInWorldAngles" => emit_MountedWeapon__GetZeroInWorldAngles, this, (a0 "worldYaw": F32 out, a1 "worldPitch": F32 out);
+    "MountedWeapon.TurretAngleToWorldAngle" => emit_MountedWeapon__TurretAngleToWorldAngle, this, (a0 "turretYaw": F32, a1 "turretPitch": F32, a2 "worldYaw": F32 out, a3 "worldPitch": F32 out);
     "NPCAutoTurret.FireGun" => emit_NPCAutoTurret__FireGun, this, (a0 "targetPos": Vec3, a1 "aimCone": F32, a2 "muzzleToUse": Ref, a3 "target": Ref);
     "NPCAutoTurret.GetMaxAngleForEngagement" => emit_NPCAutoTurret__GetMaxAngleForEngagement, this, ();
     "NPCAutoTurret.HasFallbackWeapon" => emit_NPCAutoTurret__HasFallbackWeapon, this, ();
@@ -470,7 +470,7 @@ emit_table! {
     "Rust.Ai.Gen2.LivestockAnimal.AddFamiliarity" => emit_Gen2_LivestockAnimal__AddFamiliarity, this, (a0 "userId": U64, a1 "seconds": F32, a2 "reason": I32);
     "Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult" => emit_Gen2_LivestockAnimal__GrowIntoAdult, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.get_SaleValueScale" => emit_Gen2_LivestockAnimal__get_SaleValueScale, this, ();
-    "Rust.Ai.Gen2.SenseComponent.FindTarget" => emit_Gen2_SenseComponent__FindTarget, unrunnable, (a0 "target": ByRef);
+    "Rust.Ai.Gen2.SenseComponent.FindTarget" => emit_Gen2_SenseComponent__FindTarget, this, (a0 "target": Ref out);
     "Rust.Ai.Gen2.SenseComponent.GetEyeTransform" => emit_Gen2_SenseComponent__GetEyeTransform, unrunnable, ();
     "SamSite.ClearTarget" => emit_SamSite__ClearTarget, this, ();
     "SamSite.Die" => emit_SamSite__Die, this, (a0 "info": Hit);
@@ -561,6 +561,8 @@ emit_table! {
     "DeepSeaPortal.InitBounds" => emit_DeepSeaPortal__InitBounds, this, ();
     "Elevator.get_IsTop" => emit_Elevator__get_IsTop, this, ();
     "IOEntity.IsPowered" => emit_IOEntity__IsPowered, this, ();
+    "OvergrazedArea.get_DurationMinutes" => emit_OvergrazedArea__get_DurationMinutes, this, ();
+    "OvergrazedArea.get_Radius" => emit_OvergrazedArea__get_Radius, this, ();
     "PatrolHelicopterAI.State_Idle_Leave" => emit_PatrolHelicopterAI__State_Idle_Leave, this, ();
     "PatrolHelicopterAI.State_Patrol_Leave" => emit_PatrolHelicopterAI__State_Patrol_Leave, this, ();
     "PlayerMetabolism.UpdateWorkbenchFlags" => emit_PlayerMetabolism__UpdateWorkbenchFlags, this, ();
