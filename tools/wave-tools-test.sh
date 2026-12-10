@@ -282,18 +282,41 @@ check "bin-prune: a dangling head link is removed" 0 test ! -L "$d/out/bin/$bh"
 echo n >>"$d/crates/a/src/built.rs"; bc=$(commit code-on-top)
 (cd "$d" && COMMIT=$bh tools/bin-archive.sh rep) >/dev/null 2>&1
 check "bin-archive: no link when HEAD's binary inputs differ" 0 test ! -e "$d/out/bin/$bc"
-# bin-archive-physx: replay-at's physx build (stubbed) lands as the sibling out/bin/<sha>/replay-physx
+# bin-archive-physx: replay-at's physx build (stubbed) at replay's own commit lands as the sibling out/bin/<sha>/replay-physx
 cp "$wt/tools/bin-archive-physx.sh" "$d/tools/" && mv "$d/tools/replay-at.sh" "$d/replay-at.sh"
-printf '#!/bin/sh\n[ "$REPLAY_AT_FEATURES" = rsf-server/physx ] && [ -z "$PXFAIL" ] || exit 1\nk=out/bin/$1+rsf-server_physx; mkdir -p $k && echo px >$k/replay && echo $k/replay\n' >"$d/tools/replay-at.sh" && chmod +x "$d/tools/replay-at.sh"
+stub() { printf '#!/bin/sh\necho "{\\"commit\\":\\"%s\\",\\"dirty\\":false}"\n' "$2" >"$1" && chmod +x "$1"; }
+printf '#!/bin/sh\n[ "$REPLAY_AT_FEATURES" = rsf-server/physx ] && [ -z "$PXFAIL" ] || exit 1\nk=out/bin/$1+rsf-server_physx; mkdir -p $k && printf "#!/bin/sh\\necho {\\\\\\"commit\\\\\\":\\\\\\"$1\\\\\\"}\\n" >$k/replay && chmod +x $k/replay && echo $k/replay\n' >"$d/tools/replay-at.sh" && chmod +x "$d/tools/replay-at.sh"
 bp() { (cd "$d" && PXFAIL=${2:-} tools/bin-archive-physx.sh "$1") >/dev/null 2>&1; }
+pxc() { "$d/out/bin/$bh/replay-physx" --build-info | jq -r .commit; }
 check "bin-archive-physx: no out/bin/<sha> yet fails" 1 bp nosuch
-mkdir -p "$d/out/bin/$bh"
+rm -rf "${d:?}/out/bin/$bh" && mkdir -p "$d/out/bin/$bh" && stub "$d/out/bin/$bh/replay" merged
 check "bin-archive-physx: archives (0)" 0 bp "$bh"
-check "bin-archive-physx: ... the physx build as out/bin/<sha>/replay-physx" 0 grep -qx px "$d/out/bin/$bh/replay-physx"
+check "bin-archive-physx: ... built at replay's commit, not <sha>'s (a wave's ratchet head)" 0 test "$(pxc)" = merged
+check "bin-archive-physx: a child already at replay's commit is kept, no build" 0 bp "$bh" 1
+stub "$d/out/bin/$bh/replay-physx" "$bh"
+check "bin-archive-physx: a child at another commit is rebuilt" 0 bp "$bh"
+check "bin-archive-physx: ... at replay's commit" 0 test "$(pxc)" = merged
 rm "$d/out/bin/$bh/replay-physx"
 check "bin-archive-physx: a failed physx build fails" 1 bp "$bh" 1
 check "bin-archive-physx: ... and leaves no sibling" 0 test ! -e "$d/out/bin/$bh/replay-physx"
 mv "$d/replay-at.sh" "$d/tools/replay-at.sh"
+# traced-at: the newest master's vectors-traced whose file equals HEAD's (HEAD = code-on-top, built.rs changed)
+cp "$wt/tools/traced-at.sh" "$wt/tools/step-filter.py" "$d/tools/"
+g update-ref refs/remotes/origin/master "$bh"
+for m in "$bm" "$bh"; do rm -rf "${d:?}/out/bin/$m"; mkdir -p "$d/out/bin/$m" && printf '#!/bin/sh\n' >"$d/out/bin/$m/vectors-traced" && chmod +x "$d/out/bin/$m/vectors-traced"; done
+u=$(comm -23 <(g ls-files | sort) <(g diff --name-only "$bm" HEAD | sort) | head -n 1)
+check "traced-at: an unchanged file takes the newest master's archive" 0 test "$(cd "$d" && tools/traced-at.sh "$u")" = "$d/out/bin/$bh/vectors-traced"
+check "traced-at: a file HEAD changed has none (stepdiff builds)" 1 bash -c "cd '$d' && tools/traced-at.sh crates/a/src/built.rs"
+rm -rf "${d:?}/out/bin/$bh"
+check "traced-at: a master without one is skipped" 0 test "$(cd "$d" && tools/traced-at.sh "$u")" = "$d/out/bin/$bm/vectors-traced"
+g update-ref -d refs/remotes/origin/master
+# step-filter: a '*' build's callee steps dropped, the fn's own (its body's lines in its file) kept
+printf '%s\n' '/// port: T.F' '#[hit]' 'fn f(x: f32) -> f32 {' '    let a = g(x); // }' '    let s = "}";' '    a' '}' 'fn g(x: f32) -> f32 {' '    let b = x;' '    b' '}' >"$d/sf.rs"
+echo '{"f":"T.F","src":"s","outcome":"Ok","steps":[{"file":"sf.rs","line":9,"name":"b","hex":"00"},{"file":"sf.rs","line":4,"name":"a","hex":"00"},{"file":"o.rs","line":5,"name":"q","hex":"00"},{"file":"sf.rs","line":6,"name":"ret","hex":"00"}]}' >"$d/sf.jsonl"
+(cd "$d" && python3 -I tools/step-filter.py sf.jsonl sf.rs T.F)
+check "step-filter: keeps the fn's own steps, in order" 0 test "$(jq -r '[.steps[] | "\(.line)\(.name)"] | join(" ")' "$d/sf.jsonl")" = "4a 6ret"
+check "step-filter: a fn with no port line exits 1" 1 bash -c "cd '$d' && python3 -I tools/step-filter.py sf.jsonl sf.rs T.G 2>/dev/null"
+rm -f "$d/sf.rs" "$d/sf.jsonl"; rm -rf "${d:?}/out/bin"
 g rm -q data/regress/rt.toml crates/a/src/built.rs && commit bin-cleanup >/dev/null
 rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13" "$d/rep"
 
@@ -349,6 +372,17 @@ check "ab-bytes: a seeded A is not replayed" 0 test "$(cat "$d/ab4/summary.txt")
 (cd "$d" && PORTTAGS=$d/pt AB_HELD=1 tools/ab-bytes.sh --out "$d/ab10" "$d/repA" "$d/repB" l m c >/dev/null 2>&1)
 check "ab-bytes: seeded A hits through a det-spawns line shift and a coverage change, not a fn move" 0 \
   test "$(sort "$d/ab10/summary.txt" | tr '\n' ' ')" = "DIFF m cached c cached l "
+# --base: A = the merge base's wave archive (repA, seeded above); only a seeded wave tip with every entry hitting serves
+mb=$(g rev-parse HEAD) && g update-ref refs/remotes/origin/master "$mb" && mkdir -p "$d/out/bin/$mb" && cp "$d/repA" "$d/out/bin/$mb/replay"
+abase() { (cd "$d" && AB_HELD=1 tools/ab-bytes.sh --base "$@" 2>&1); }
+check "ab-bytes --base: a merge base that is no wave tip is refused" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab11' '$d/repB' s | grep -q 'not a seeded wave tip'"
+mkdir -p "$d/out/merge-wave/t1" && echo "$mb" >"$d/out/merge-wave/t1/head"
+check "ab-bytes --base: ... nor an unseeded one" 2 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab11' '$d/repB' s >/dev/null"
+echo 'ab-bytes --seed: 5 of 5 run dirs stored' >"$d/out/merge-wave/t1/ab-seed.txt"
+abase --out "$d/ab12" "$d/repB" s >/dev/null
+check "ab-bytes --base: a seeded wave tip is A, from its cache (no A replay)" 0 test "$(cat "$d/ab12/summary.txt" 2>/dev/null)" = "cached s"
+check "ab-bytes --base: an entry its wave didn't seed is refused" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab13' '$d/repB' s e | grep -q '1 of 2 entries miss wave t1'"
+rm -rf "${d:?}/out/merge-wave" "$d/out/bin/$mb" && g update-ref -d refs/remotes/origin/master
 abno() { (cd "$d" && AB_FULL_OK= FULL_AGAIN=${FA:-} tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
 check "ab-bytes: an agent full A/B is refused (2), naming the targeted set" 0 bash -c "o=\$($(declare -f abno); d='$d'; abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
 check "ab-bytes: ... FULL_AGAIN=1 doesn't pass it (fix-car-sim's second, physx full, 2026-12-09)" 0 bash -c "o=\$($(declare -f abno); d='$d'; FA=1 abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
@@ -581,9 +615,9 @@ gp checkout -q -b up origin/master && mkdir -p "$p/data/regress" && touch "$p/da
 mb=$(gp rev-parse origin/master)
 us() { (cd "$p" && SEL="$1" CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>&1); }
 check "prepush check_unseen: a new entry select picks fails" 1 us 'new1 other'
-check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh out/bin/$mb/replay target/sim/replay new1" <(us 'new1 other')
+check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh --base target/sim/replay new1" <(us 'new1 other')
 check "prepush check_unseen: new entries select doesn't pick pass" 0 us other
-check "prepush check_unseen: select ALL names every new entry" 0 grep -q "replay target/sim/replay new1 new2$" <(us ALL)
+check "prepush check_unseen: select ALL names every new entry" 0 grep -q -- "--base target/sim/replay new1 new2$" <(us ALL)
 gp commit -q --allow-empty -m $'reproved\n\nAB-Entries: 2 selected, 0 changed:'
 check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us ALL
 

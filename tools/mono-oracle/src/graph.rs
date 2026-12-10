@@ -68,6 +68,27 @@ impl<'m> Graph<'m> {
         Ok(o)
     }
 
+    /// A part node (`at` on `host`: a component such as BasePlayer.metabolism) as a `ty` stored in
+    /// that field. Its null fields `host` fits are set to `host`: the back-reference vanilla's own
+    /// init sets (`BaseMetabolism.owner`), which a probe's `pre` doesn't carry.
+    pub fn spawn_part(&mut self, host: P, at: &str, ty: &str) -> Result<P, String> {
+        let m = self.m;
+        let k = m.find_class(ty).ok_or_else(|| format!("no class {ty}"))?;
+        let hk = m.class_of(host);
+        let f = m.field(hk, at).ok_or_else(|| format!("{} has no field {at}", m.class_name(hk)))?;
+        let o = self.make(k, None)?;
+        m.store_ref(host, field_addr(host, f.offset), o);
+        for (_, bf) in m.fields(k) {
+            if let Kind::Ref(bk) = m.kind(bf.ty)
+                && m.is_subclass(hk, bk)
+                && (Loc { owner: o, addr: field_addr(o, bf.offset), ty: bf.ty }).read_ptr().is_null()
+            {
+                m.store_ref(o, field_addr(o, bf.offset), host);
+            }
+        }
+        Ok(o)
+    }
+
     /// A `k`: ctor run where it doesn't throw, native-alive, and with `id`, a `net` carrying it.
     fn make(&self, k: Class, id: Option<u64>) -> Result<P, String> {
         let m = self.m;
@@ -143,8 +164,8 @@ impl<'m> Graph<'m> {
                 let arg = if matches!(m.kind(ty), Kind::Ref(_) | Kind::Str) { at.read_ptr() } else { buf.cast() };
                 m.invoke(set, this_ptr(obj_or_struct), &mut [arg]).map(|_| ())
             }
-            Some(Member::Prop(get, _)) => match self.get_prop(obj_or_struct, get)? {
-                Cur::Obj(o) if !o.is_null() => self.set_at(Cur::Obj(o), rest, v),
+            Some(Member::Prop(get, _)) => match self.get_prop(obj_or_struct, get).map(|c| self.target(c))? {
+                Some(Cur::Obj(o)) => self.set_at(Cur::Obj(o), rest, v),
                 _ if v.is_null() => Ok(()),
                 _ => Err(format!("{seg}: a struct or null property on the path")),
             },

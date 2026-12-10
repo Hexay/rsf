@@ -46,7 +46,7 @@ pub use invokes::run;
 pub use loadout::{NpcDefs, restored_kit};
 pub use npc::server_init_spawned as npc_server_init;
 pub use members::{Instance, retire};
-pub use npc::{DwellingGroups, awake};
+pub use npc::{DwellingGroups, awake, restored_dwelling};
 pub(crate) use create::create_in_as;
 pub use spawn::{fill, spawn_initial, spawn_tick};
 pub use puzzle::{puzzlereset_command, respawn_carried};
@@ -153,7 +153,13 @@ pub fn load(world: &mut World) {
     world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats });
     world.insert_resource(Tickers(d.tickers));
     dungeon_fresh::load(world, &json);
-    dungeon_fresh::post_server_load(world);
+}
+
+/// The groups' half of PostServerLoad, after the restored world: saved dungeons regenerate.
+pub fn post_server_load(world: &mut World) {
+    if world.contains_resource::<SpawnGroups>() {
+        dungeon_fresh::post_server_load(world);
+    }
 }
 
 /// The start list's scene invokes (`determinism::start`): `(type, method, place, action)`.

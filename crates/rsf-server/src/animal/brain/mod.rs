@@ -40,7 +40,7 @@ pub mod queue;
 mod restore;
 mod restore_ticks;
 mod scan;
-mod sense_component;
+pub(crate) mod sense_component;
 mod sight;
 mod tick;
 mod trace;

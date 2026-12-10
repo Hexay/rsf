@@ -124,6 +124,9 @@ while [ ! -f "$tapdir/done.json" ] && vanilla_running && [ "$(date +%s)" -lt "$d
   fi
   sleep 1
 done
+# before cleanup stops it: a server gone on its own (a port bind failure shuts it down) is not a timeout
+exited=
+[ -f "$tapdir/done.json" ] || [ -n "$stopped" ] || vanilla_running || exited=1
 cleanup
 trap - EXIT INT TERM
 # a fresh world (MAP, no SAVE) has no cache path: boot.navmesh stays in $dest
@@ -136,6 +139,8 @@ echo "--- [rsf-tap] / [RustRelay] log lines"
 grep -a '\[rsf-tap\]\|\[RustRelay\]' "$dest/server.log" | head -n 12
 if [ -n "$stopped" ]; then
   echo "--- stopped early by $STOP_FILE"
+elif [ ! -f "$dest/done.json" ] && [ -n "$exited" ]; then
+  die "vanilla exited before the capture finished; see $dest/server.log"
 elif [ ! -f "$dest/done.json" ]; then
   die "capture did not finish within ${timeout}s; see $dest/server.log"
 fi

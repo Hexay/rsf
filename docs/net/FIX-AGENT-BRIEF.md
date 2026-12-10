@@ -20,11 +20,13 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
    `out/decomp/26139947/src/`, `task rsre -- xref`; dump or probe it (§ 4); never guess.
 3. Fix at the `/// port: T.M` site (+`#[port]`). Never approximate an unported callee: port it
    (`task port:queue -- <x> --ready`, callees first) or tag its equivalent.
-4. Proof: stepdiff on the same record says `no difference`; `replay regress run <det-entry>` for the row's
-   scenarios grows each exact prefix (the det gate fails any that shrinks). Then § Before pushing.
+4. Proof: the targeted A/B plus the det gate (`replay regress run <det-entry>` for the row's scenarios: no
+   exact prefix shrinks); the wave does the rest. Then § Before pushing. stepdiff is a diagnostic for a
+   fn-level divergence with a runnable vector; never block a push on it.
 5. Prefer engine-free crates; replay is for wiring. Port a big system's bounded part, or write up its size.
 - Before any temporary trace: REPLAY.md § Which tool. Never a scratch decoder.
-- Fn-level divergence → `task stepdiff` before reading code by hand (docs/oracle/STEPDIFF.md).
+- Fn-level divergence with a runnable vector → `task stepdiff` before reading code by hand
+  (docs/oracle/STEPDIFF.md). Without one, don't wait for it.
 - Find your runs with `regress mine`, not mtime. Hand-run A/Bs and on/off checks need `--fresh`.
 - Master broke an entry: `tools/regress-bisect.sh` (MERGING.md § Bisect).
 
@@ -57,8 +59,10 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   - `skip: <reason>` → no A/B; trailer `AB-Skip: <reason>`.
   - entry names (on `ALL`: its coverage picks + the 10 tripwire) → byte A/B on exactly those.
   - No agent full A/Bs: the wave measures the rest (ab-bytes refuses one). A truth install: tell main.
-- A = `tools/replay-at.sh <merge-base sha>`, never a private build, stale base, newest out/bin or dirty tree.
-  B = your own binary.
+- Merge origin/master first, then `tools/ab-bytes.sh --base target/sim/replay <entries>`: A is the merge base's
+  wave archive and its cached outputs, so nothing on A is built or replayed. If it refuses (an entry re-pinned
+  since that wave), merge the newer master; else A = `tools/replay-at.sh <merge-base sha>`, never a branch sha,
+  private build, newest out/bin or dirty tree. B = your own binary (det entries need its `-physx`: tools/det-build.sh).
 - Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`. One A/B per push, after iterating. No A-vs-A
   control unless a mover is unexplained.
 - Commit ab-bytes' last line as the trailer `AB-Entries: <n> selected, <m> changed: e1,…`. It must list every
@@ -78,6 +82,8 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   - `Pin-Add: <T.M>: <why>` + a pins.toml entry per pin section read; unseedable state only.
   - `Regress-Accept: <entry>: <reason>` with `--accept`, on vanilla evidence, never blanket. Never `--update`.
   - `Regress-Retire: <entry>: replaced by <twin> (<why>)` per deleted entry; the twin toml exists; main approves.
+  - A malformed one in an unpushed commit: a new commit with the corrected line plus `Trailer-Fix: <sha>: <why>`,
+    which withdraws that commit's malformed lines (no rewording).
 - Pin 1–3 cleared windows (`task regress:pin`, `<area>-<cause>`) from a private cwd (§ 5).
 - Never edit a running job's scripts. Fixgate only on request.
 
@@ -103,5 +109,5 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   code, never alone.
 - Report ≤20 lines to "main": per cause fixed/partly/not, before→after, shas, scores, clones left,
   deferred work + size, tools used/missing; breadth adds queue position, `TODO(exact)`, `Env`.
-- A fn-level fix's report quotes the stepdiff line that found it, then stepdiff's `no difference: …` line after the fix.
-  It proves the fix only if the value the fix changed is a paired step; `vanilla only` for it is unproven.
+- A stepdiff is optional in a report, never required for a push. When quoted, it counts only if both sides
+  ran and the value the fix changed is a paired step; `vanilla only` or `SKIPPED` is unproven.

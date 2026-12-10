@@ -59,12 +59,14 @@ fn group_spawn_initial(world: &mut World, i: usize, g: &Group, fill_on_spawn: bo
 }
 
 #[crate::probe::hit]
-/// port: SpawnGroup.Spawn() — an active group's per-tick count.
+/// port: SpawnGroup.Spawn() — an active group's per-tick count; one recorded call each, ended with it.
 pub fn spawn_tick(world: &mut World, i: usize) {
+    const SITE: &str = "SpawnGroup.Spawn";
     let g = def(world, i);
     if g.active {
-        let n = rand::range_int(world, "SpawnGroup.Spawn", g.num_min, g.num_max + 1);
+        let n = rand::range_int(world, SITE, g.num_min, g.num_max + 1);
         spawn(world, i, n);
+        rand::end_call(world, SITE);
     }
 }
 
@@ -185,12 +187,21 @@ fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
 #[crate::probe::hit]
 /// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. A prefab needing
 /// the navmesh (`DoesRequireNavmeshToSpawn`) takes the point's 2 m navmesh sample, or tries the
-/// next point. TODO: `HasPlayersIntersecting`.
+/// next point. TODO: `HasPlayersIntersecting`. One recorded call of the site each (a point's
+/// rotation draw nests in it), ended with the pick.
 fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
+    let r = first_free_point(world, i, prefab);
+    rand::end_call(world, SPAWN_POINT);
+    r
+}
+
+const SPAWN_POINT: &str = "SpawnGroup.GetSpawnPoint";
+
+fn first_free_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
     let l = &world.resource::<SpawnGroups>().live[i];
     let (points, free, anchor) = (l.def.points.clone(), l.free.clone(), l.anchor);
     let needs_nav = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseNPC2")) || crate::npc::brain::events_api::requires_navmesh_to_spawn(world, prefab);
-    let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
+    let start = rand::range_int(world, SPAWN_POINT, 0, points.len() as i32) as usize;
     for p in (0..points.len()).map(|k| (start + k) % points.len()) {
         if !free[p] || (anchor.is_none() && !space_free(world, &points[p], prefab)) {
             tracing::debug!(target: "rsf_server::spawn_group", "spawn point {p} of group {i} taken (free {})", free[p]);

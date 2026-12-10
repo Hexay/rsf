@@ -120,7 +120,30 @@ fix-groupsched 670051ee8 stays unpushed (steers toward the recording).
 - ai8-herd 31029 / frames-herd-r9 queued-pose sends: needs a gather-tap recapture
   (net-handover.md § Update-frame gap).
 - rsf-vehicle's crane port is unwired (fix-queue).
-- Owned next (det strategy, main): det boot order on det-ai-short. Vanilla: map entities, their
-  ServerInit children, beehives, SpawnGroup.SpawnInitial; ours makes beehives before the children
-  (fix-det's write-up, `tools/det-phases.py`). Then the tincan trip volume, det-turret-aim residuals,
-  fix-det's ranked turret/sentry divergences, signalfromserverex. Wall-clock items above wait.
+
+## Det boot order (fix-bootorder)
+Measure: `tools/det-phases.py <rf-det out/det/id/r1> <ours run> --from 21455` and report.txt's
+`boot: N takes match, first divergence id` + `BOOT: N boot draws unpinned`. Vanilla's per-site
+draw order: rf-det out/det/id/r1/rand.jsonl (written at call end, nested first; s0 = call start).
+- SaveRestore.Load: map entities not in the save first; then per record Spawn (ServerInit, its
+  children inline) then Load (item uids), file order (= id order here); PostServerLoad after.
+  `lifecycle::init_restored` + `spawn_takes::Loop` + `children::restored::server_init_children`.
+- Tree additions: roll from `TreeEntity.TryAddTreeAddition` when the tap records it (RandTapAll),
+  else ServerInit's 2nd draw (older taps); the hive's draws nest in the call, `end_call` after.
+- rand nesting (`rand/calls.rs` nested()): a site with records replays its own first; only when
+  they can't serve it does it draw inside the open outer call. Boot-pin runs (SpawnPins.boot) open
+  an outer's next call like fresh boots. Gotcha: a recorded call spans its nested draws, so a port
+  that draws fewer must `end_call` at the function's end (SpawnGroup.Spawn, GetSpawnPoint).
+- Restored NPCDwellings: groups wake in the record loop inside the `NPCDwelling.ServerInit` call;
+  `DefaultNavBuilding` holds over the loop, so NPCSpawners queue LateSpawn 10 s (vanilla's list).
+- Results: boot takes match 227 → 288, first divergence 21459 → 21701; boot positions all match.
+- Next (21701): vanilla takes 3 ids in `LootableCorpse.Load` (StartServer coroutine, 21677-21679)
+  before PostServerLoad's modular cars; ours has none, so the cratemarker is 3 early.
+- Unpinned boot draws 50: AutoTurret.restored 42 (fix-det a591f0954, its 2nd push), GrowableEntity 1
+  (fix-growseed), LocalClock.Add 7 (TODO(exact) at `restored_dwelling`: ours lacks the scene
+  groups' 112 boot draws; port them and the dwellings' line up as calls 113-119).
+- TODO(exact) at `deep_sea_nav::invoke_late_spawn`: no InvokeHandler outside lockstep, so a live
+  server drops LateSpawn (needs a non-lockstep invoke path).
+- vending_mapmarker is parented to the shopkeeper in ours, vanilla parent 0 (first parent diff).
+- Owned after: the tincan trip volume, det-turret-aim residuals, fix-det's turret/sentry
+  divergences, signalfromserverex. Wall-clock items above wait.
