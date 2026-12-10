@@ -49,6 +49,7 @@ fn catcher_spawn_creates_item(world: &World, info: &PrefabInfo) -> bool {
 
 /// port: LootableCorpse.Load (fromDisk) — each saved container is a new one given a uid
 /// (`GiveUID`) before its `Load` registers the saved ones.
+#[crate::probe::hit]
 fn corpse_load_takes(rec: &ProtoEntity) -> u32 {
     rec.lootable_corpse.as_ref().and_then(|c| c.private_data.as_deref()).map_or(0, |p| p.container.len() as u32)
 }
