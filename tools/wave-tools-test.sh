@@ -418,6 +418,16 @@ check "ab-bytes --base: a branch data/ change replays A for all, naming the file
 echo 'data/det/' >"$d/data/replay-unread.txt"
 check "ab-bytes --base: ... unless replay-unread.txt lists it" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab16' '$d/repB' s e | grep -q 'this branch changes data/replay-unread.txt (every'"
 rm -rf "${d:?}/data/det" "$d/data/replay-unread.txt"
+# a non-wave commit on master since t1: t1 serves when nothing a replay reads changed between
+# on a side branch, committing only its own paths: the index holds other cases' staged files
+g checkout -q -b nonwave && echo n >"$d/NOTES.md" && g add NOTES.md && g commit -q -m notes -- NOTES.md && g update-ref refs/remotes/origin/master HEAD
+abase --out "$d/ab17" "$d/repB" s >"$d/ab17.out"
+check "ab-bytes --base: a merge base past the last wave tip takes that tip when only docs moved between" 0 \
+  bash -c "grep -q 'is no wave tip; A = ${mb:0:9}, the newest seeded wave tip below it' '$d/ab17.out' && grep -qx 'cached s' '$d/ab17/summary.txt'"
+mkdir -p "$d/data/x" && echo y >"$d/data/x/y.txt" && g add data/x/y.txt && g commit -q -m datax -- data/x/y.txt && g update-ref refs/remotes/origin/master HEAD
+check "ab-bytes --base: ... refused naming the paths when crates/, tools/replay or data/ moved between" 0 \
+  bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab18' '$d/repB' s | grep -q 'differs from the newest below it, ${mb:0:9} (wave t1), in: data/x/y.txt'"
+g checkout -q - && g branch -q -D nonwave && rm -f "$d/ab17.out"
 rm -rf "${d:?}/out/merge-wave" "$d/out/bin/$mb" && g update-ref -d refs/remotes/origin/master
 abno() { (cd "$d" && AB_FULL_OK= FULL_AGAIN=${FA:-} tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
 check "ab-bytes: an agent full A/B is refused (2), naming the targeted set" 0 bash -c "o=\$($(declare -f abno); d='$d'; abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
