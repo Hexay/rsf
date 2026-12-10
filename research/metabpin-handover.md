@@ -78,6 +78,29 @@ Worktree /srv/agents/work/rf-metabpin. Scripts: out/metabpin/scripts/ (`python3 
   life; ours' is the 67 s life (born 1796421308) whose revolver shot now also writes weaponStats. Pre-existing
   life-sequence divergence (`statediff <window.end.sav> <ours> --show 23852`), not persistence.
 
+## GetMaxSpeed heartrate effort (fix-maxspeed, pushed 1ae087c3d)
+- metabolism/update.rs: effort = estimatedSpeed2D / player_move::get_max_speed (was const 5.5).
+  Targeted A/B 39 + 2 entries, 0 changed. clocks-s5 conn 3's +0.098481 step is estimatedSpeed2D
+  on one tick (wall-clock input), not this.
+- Proof pending: RunMetabolism vectors can't run in the oracle (MetabolismAttribute nodes missing, then
+  GetUnmountedWaterFactor needs water). Prove on a det-loop board row with a heavy-armour player
+  (calldiff/stepdiff there) once out/det/queue.tsv exists.
+
+## Farm growseed jitter (fix-growseed, pushed d0883399b)
+- A post-recording corn RunUpdate lands on the farm's own ±6 s Random (unseeded vs vanilla's); master
+  matched hang-spread-s29 / clocks5-hunt-s4-tt by luck. Accepted; TODO(exact) at the draw in farming/invokes.rs.
+
+## Presence pin (fix-presencepin)
+- tools/replay presence_sends pins each user's owner-bound UpdateRichPresenceState sends
+  (`presence_sends_by_user`); life_story applies those with stamp <= clock in place of ours' 7-14 s phase
+  and category. Off under det. A life's first update stays ours.
+- Mechanism: LifeStoryStart resets only hasSentPresenceState (BasePlayer.cs:10282); the first
+  UpdateTimeCategory waits on the carried nextTimeCategoryUpdate, unrecorded. Ours' first update picks
+  another category in deaths-woundroll-s15 / clocks2-warp-s13 (accepted, +1 each).
+- Rejected: matching the first send within 1 s, since its stamp is after ours' update (future-steering).
+- Next: det presence scenario (respawn + teleport across a displayed monument's bounds), stepdiff on
+  BasePlayer.UpdateTimeCategory.
+
 ## Debug patches used (all reverted)
 - RSF_DBGQ (queue/switch/flush traces), RSF_DBGT (inventory tick temperature), RSF_TODFRAC (forced phase),
   RSF_TODSHIFT, RSF_INVEARLY.
