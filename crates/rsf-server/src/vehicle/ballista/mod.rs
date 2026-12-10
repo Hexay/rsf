@@ -22,6 +22,7 @@ pub mod pose;
 pub mod reload;
 pub mod rpc;
 pub mod tick_pins;
+mod vector_fields;
 
 use std::sync::Arc;
 

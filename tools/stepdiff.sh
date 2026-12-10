@@ -1,11 +1,13 @@
 #!/bin/sh
-# task stepdiff -- <Type.Method> --input <probe.jsonl#seq | vectors.jsonl[#src] | calldiff.first.json>
+# task stepdiff -- <Type.Method[(Sig)]> --input <probe.jsonl#seq | vectors.jsonl[#src] | calldiff.first.json>
 #   [--depth N] [--trace TAGS] [--build B] [--fresh]          docs/oracle/STEPDIFF.md
 # Everything it writes (overlay, decompiled lines, steps) stays in out/stepdiff/<build>/<fn>/.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 [ $# -ge 1 ] || { sed -n 2,3p "$0" >&2; exit 2; }
 f=$1; shift
+# `Type.Method(System.Boolean)`: the signature picks a vanilla overload; vectors and port tags use the bare name
+case $f in *\(*) sig="(${f#*\(}"; f=${f%%\(*} ;; *) sig='' ;; esac
 input='' depth=0 trace=$f build=26139947 fresh=''
 while [ $# -gt 0 ]; do
   case $1 in
@@ -26,16 +28,34 @@ mo=$root/tools/mono-oracle/target/release/mono-oracle
 echo "stepdiff: building mono-oracle"
 (cd "$root/tools/mono-oracle" && nice -n 10 cargo build -q --release -j 4)
 
-# 1. vanilla overlay: rebuilt when the fn, depth or build changes, or --fresh
-stamp="$build ${f%.*}::${f##*.} $depth"
-if [ -n "$fresh" ] || [ "$(cat "$dir/stamp" 2>/dev/null)" != "$stamp" ]; then
-  (cd "$root" && task rsre -- steptrace "$build" "${f%.*}::${f##*.}" --depth "$depth" --to "$dir") | tail -n 3
-  echo "$stamp" > "$dir/stamp"
-fi
-
-# 2. the input vector → $dir/input/<fn>.jsonl
+# 1. the input vector → $dir/input/<fn>.jsonl
 src=$("$mo" steppick "$f" "$input" "$dir" | tail -n 1)
 echo "stepdiff: input $src"
+
+# 2. vanilla overlay: rebuilt when the fn, depth or build changes, or --fresh
+steptrace() {
+  (cd "$root" && task rsre -- steptrace "$build" "$1" --depth "$depth" --to "$dir") 2> "$dir/steptrace.err" | tail -n 3
+  ! grep -qE "^(ambiguous|no method key)" "$dir/steptrace.err"
+}
+# overloads of a bare name: the one whose parameter count is the vector's arg count
+overload() {
+  n=$(jq -s '.[0].args | length' "$dir/input/$f.jsonl")
+  sed -n 's/^  //p' "$dir/steptrace.err" | while read -r k; do
+    p=${k#*\(}; p=${p%\)}
+    [ "$([ -z "$p" ] && echo 0 || echo $(( $(printf '%s' "$p" | tr -cd , | wc -c) + 1 )))" = "$n" ] && echo "$k"
+  done
+}
+key="${f%.*}::${f##*.}$sig"
+stamp="$build $key $depth"
+if [ -n "$fresh" ] || [ "$(cat "$dir/stamp" 2>/dev/null)" != "$stamp" ]; then
+  if ! steptrace "$key"; then
+    picks=$(if [ -z "$sig" ] && grep -q "^ambiguous" "$dir/steptrace.err"; then overload; fi)
+    [ "$(printf '%s\n' "$picks" | grep -c .)" = 1 ] || { cat "$dir/steptrace.err" >&2; echo "stepdiff: pass the overload as Type.Method(Sig)" >&2; exit 1; }
+    echo "stepdiff: overload $picks (the vector's arg count)"
+    steptrace "$picks" || { cat "$dir/steptrace.err" >&2; exit 1; }
+  fi
+  echo "$stamp" > "$dir/stamp"
+fi
 
 # 3. ours, traced, on that one vector (RSF_TRACE_LOCALS changes re-expand that crate: one rebuild)
 re=$(printf '%s' "$f" | sed 's/[.]/[.]/g')

@@ -10,7 +10,7 @@ use crate::truth::Prefabs;
 use crate::truth::ballista_fields::GunFields;
 use crate::truth::ballista_nodes::BallistaNodes;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Def {
     pub fields: GunFields,
     pub nodes: BallistaNodes,

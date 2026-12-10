@@ -65,6 +65,24 @@ fn uninferred_return_compiles() {
     assert_eq!(names, ["n"], "a String isn't a StepVal: skipped");
 }
 
+#[rsf_port::trace_locals(ret = "estimatedSpeed2D")]
+fn speed_2d(x: f32, z: f32) -> f32 {
+    let f = |v: f32| -> f32 {
+        return v * v;
+    };
+    (f(x) + f(z)).sqrt()
+}
+
+#[test]
+fn ret_names_the_result_not_closure_returns() {
+    let steps = traced(|| {
+        speed_2d(3.0, 4.0);
+    });
+    let names: Vec<_> = steps.iter().map(|s| s.name).collect();
+    assert_eq!(names, ["return", "return", "estimatedSpeed2D"]);
+    assert_eq!(steps[2].bytes, 5f32.to_bits().to_le_bytes());
+}
+
 #[test]
 fn unarmed_logs_nothing() {
     speed(1.0, 1.0);
