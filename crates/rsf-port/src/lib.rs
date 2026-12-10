@@ -22,9 +22,17 @@ mod trace;
 
 /// `#[trace_locals]`: stepdiff's per-statement log (`trace`; docs/oracle/STEPDIFF.md).
 #[proc_macro_attribute]
-pub fn trace_locals(_attr: TokenStream, item: TokenStream) -> TokenStream {
+pub fn trace_locals(attr: TokenStream, item: TokenStream) -> TokenStream {
     let f = parse_macro_input!(item as ItemFn);
-    trace::expand(f).into()
+    let ret = if attr.is_empty() {
+        None
+    } else {
+        match syn::parse::<MetaNameValue>(attr) {
+            Ok(MetaNameValue { path, value: Expr::Lit(ExprLit { lit: Lit::Str(s), .. }), .. }) if path.is_ident("ret") => Some(s.value()),
+            _ => return Error::new(proc_macro2::Span::call_site(), "expected `ret = \"<vanilla field>\"`").to_compile_error().into(),
+        }
+    };
+    trace::expand(f, ret).into()
 }
 
 use invoker::Opt;

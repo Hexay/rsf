@@ -94,6 +94,10 @@ impl Rerun {
         if out.exists() {
             return Err(format!("{} is a failed re-run (see {}.log); remove it with tools/rm-out.sh to retry", out.display(), out.display()));
         }
+        // without INPUT, det-record re-records with live bots: a different run, not this recording's
+        if !std::fs::read_to_string("tools/det-record.sh").is_ok_and(|t| t.contains("INPUT")) {
+            return Err("tools/det-record.sh has no INPUT replay mode at this master: no re-run".into());
+        }
         let probes = self.probes(replay, build)?;
         let store = self.entry.store();
         let to = self.at + PAST;

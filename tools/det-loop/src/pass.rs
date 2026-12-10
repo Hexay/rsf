@@ -37,13 +37,30 @@ fn master(o: &Opts) -> Result<Ctx, String> {
     Ok(Ctx { sha, replay: replay.display().to_string(), physx: physx.display().to_string() })
 }
 
-/// The entries' rows from this binary's regress runs (cached per binary and inputs).
+/// Past this many entries the regress takes the gate lock; at or under it, the one filtered slot at -j 1
+/// (FIX-AGENT-BRIEF § Iterating).
+const FILTERED_MAX: usize = 10;
+
+/// The entries' rows from this binary's regress runs. `--fresh`: the wave already cached these
+/// verdicts, and a cached verdict has no run dir (no report.json `det` first or boot).
 fn board_rows(cx: &Ctx, es: &[Entry]) -> Result<Vec<Row>, String> {
     let log = Path::new("out/det/loop").join(&cx.sha).join("regress.log");
     let mut args = vec![s("regress"), s("run")];
     args.extend(es.iter().map(|e| e.name.clone()));
-    args.extend([s("-j"), s("4")]);
-    let rc = cmd::run(&cx.replay, &args, &[], &log)?;
+    args.push(s("--fresh"));
+    let n = es.len().to_string();
+    let (prog, args, env) = if es.len() > FILTERED_MAX {
+        let mut wrapped = vec![s("gate"), cx.replay.clone()];
+        wrapped.extend(args);
+        wrapped.extend([s("-j"), s("4")]);
+        (s("tools/locked.sh"), wrapped, vec![(s("LOCK_ENTRIES"), n)])
+    } else {
+        let mut wrapped = vec![s("-n"), s("10"), cx.replay.clone()];
+        wrapped.extend(args);
+        wrapped.extend([s("-j"), s("1")]);
+        (s("nice"), wrapped, Vec::new())
+    };
+    let rc = cmd::run(&prog, &args, &env, &log)?;
     if rc > 1 {
         return Err(format!("regress run rc={rc}: {}", cmd::tail(&log, 5)));
     }

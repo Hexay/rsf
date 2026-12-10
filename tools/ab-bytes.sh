@@ -206,6 +206,12 @@ if [ $# -gt 12 ] && [ -n "$ca" ] && [ -x "out/bin/$ca_key/replay" ] && ! cmp -s 
   echo "ab-bytes: A ($a) is not the archive of its commit ${ca:0:9}; take A = $top/out/bin/$ca_key/replay (tools/replay-at.sh): its outputs are cached" >&2
   exit 2
 fi
+# no agent full A/Bs: the targeted set (tools/ab-needed.sh), the wave measures the rest; controls (A = B) are exempt.
+# Any call, AB_HELD or not (a direct AB_HELD=1 skipped it); the remote gate host gets AB_FULL_OK (tools/remote-gate.sh)
+if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b" && [ "${AB_FULL_OK:-}" != 1 ]; then
+  echo "ab-bytes: refused: no agent full A/Bs. A/B the set \`tools/ab-needed.sh --tripwire 10 \$(git merge-base origin/master HEAD) HEAD\` prints; the wave measures the rest (FIX-AGENT-BRIEF.md § Before pushing). AB_FULL_OK=1: main only" >&2
+  exit 2
+fi
 # one gate hold for the whole compare, small class up to 12 entries (tools/locked.sh header)
 if [ -z "${AB_HELD:-}" ]; then
   # inside someone's gate hold: its wait is over, so A/B would be pinned too late (locked.sh refuses a direct wrap)
@@ -213,11 +219,6 @@ if [ -z "${AB_HELD:-}" ]; then
   # refused before queueing, not after hours for the gate (fix-car-sim's entry "6")
   bad=$(for e in "$@"; do [ -f "data/regress/$e.toml" ] || printf ' %s' "$e"; done)
   [ -z "$bad" ] || { echo "ab-bytes: no data/regress/<name>.toml for:$bad" >&2; exit 2; }
-  # no agent full A/Bs: the targeted set (tools/ab-needed.sh), the wave measures the rest; controls (A = B) are exempt
-  if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b" && [ "${AB_FULL_OK:-}" != 1 ]; then
-    echo "ab-bytes: refused: no agent full A/Bs. A/B the set \`tools/ab-needed.sh --tripwire 10 \$(git merge-base origin/master HEAD) HEAD\` prints; the wave measures the rest (FIX-AGENT-BRIEF.md § Before pushing). AB_FULL_OK=1: main only" >&2
-    exit 2
-  fi
   # one full A/B per pushed HEAD
   if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b"; then
     br=$(git symbolic-ref --short -q HEAD || echo detached) sha=$(git rev-parse HEAD)
