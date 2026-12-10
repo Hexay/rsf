@@ -148,6 +148,7 @@ fn record(span: Span, name: &dyn ToString, place: &Tokens, cfgs: &[&Attribute]) 
     let name = name.to_string();
     syn::parse_quote_spanned! {span=>
         #(#cfgs)*
+        #[allow(unreachable_code)]
         if ::rsf_vectors::step::armed() {
             ::rsf_vectors::step::record(file!(), line!(), #name, ::rsf_vectors::step::val(&#place));
         }
