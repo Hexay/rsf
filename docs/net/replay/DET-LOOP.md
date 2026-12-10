@@ -9,7 +9,15 @@ task det-loop -- pass [name…] [--reruns 4] [--stepdiffs 1] [--dirty]   # backg
 task det-loop -- board [sha]                # print a board's totals
 ```
 
-Run it from a clean checkout at the master sha. `--dirty` is for testing the tool only.
+Run it from a clean checkout at the master sha. `--dirty` is for testing the tool only. A pass
+naming scenarios writes no board, and its queue goes to `out/det/loop/<sha>/queue-filtered.tsv`.
+Re-runs use det-loop's standing install, `/srv/agents/work/rust-builds/26139947-det-calldiff` (a
+reflink clone of `26139947-det`; keep it), on port 29760 (+1 rcon, +2 query; 29320 is det-record's
+default, which the det agents use). det-record locks its install, so sharing
+the det agents' would refuse re-runs. `SERVER_DIR`/`PORT` in the environment override both
+(`tools/det-loop/src/rerun.rs`). After a det install update (new tap), re-clone it. Scenarios
+with holder bots need `target/sim/rsf-client` in the checkout (or `CLIENT=<path>`); det-loop
+refuses their re-runs without one.
 
 ## A pass
 
@@ -18,15 +26,20 @@ Run it from a clean checkout at the master sha. `--dirty` is for testing the too
    prefix, exact, boot takes matched and boot divergence id (`-` once boot matches; DET.md § Judge),
    and the first stream, frame and divergence.
 2. **Diagnose** each non-exact scenario at its first divergent frame `at`:
-   - A boot divergence (`at` -1): probes arm from the det start and can't see it. The row is `boot`,
-     its `next` is `tools/det-phases.py <store> <ours run> --from <boot_div_id>`, and no re-run is queued.
+   - Boot-time (frame ≤ 0: boot takes, parents, the connect's sends): probes arm from the det start and
+     can't see it. Each boot-time stream is a `boot` row; its `next` is `tools/det-phases.py <store>
+     <ours run> --from <boot_div_id>`, and no re-run is queued.
+   - While boot diverges, the scenario's earliest stream past boot (frame ≥ 1) is diagnosed too, as
+     below, with note `after-boot`. Once calldiff has picked a call, the note is `after-boot:ids-only`
+     when only net ids differ (the boot's id shift: a boot shadow, don't chase it) or `after-boot:call`.
    - No wide-probe recording of it yet: queue a vanilla re-run with every probe armed
-     (`out/det/probe/<recording>/<scenario>/wide`). The re-run replays the scenario's `det-input.bin`
+     (`out/det/probe/<recording>/<scenario>/wide-f<at>`, keyed by frame, so a divergence that moves
+     later gets a recording that reaches it). The re-run replays the scenario's `det-input.bin`
      up to `at + 8`.
    - Ours traced up to `at + 10` with the same probes, then calldiff (CALLDIFF.md). It picks the first
      divergent call, its `/// port:` site and the vanilla decomp line.
    - A divergent call with a `pre` record is `ready`; its stepdiff line goes in the row. Without one,
-     queue a re-run with that fn armed as a vector probe (`…/vec/<fn>`). The same call is found there by
+     queue a re-run with that fn armed as a vector probe (`…/vec/<fn>@f<frame>`). The same call is found there by
      (det frame, `this`, occurrence).
 3. **Re-runs** (vanilla lock, `--reruns` per pass) run, and only the scenarios they fed are
    diagnosed again. Re-runs over budget are printed and wait for the next pass.
@@ -65,4 +78,4 @@ prefix shrinks. Gaining frames ratchets the floor via `--update`.
 | `out/det/queue.tsv` | the ranked work list (latest pass) |
 | `out/det/loop/<sha>/<scenario>/` | ours trace, calldiff report, `calldiff.first.json` |
 | `out/det/loop/<sha>/stepdiff-<fn>.txt` | stepdiff output |
-| `out/det/probe/<recording>/<scenario>/` | vanilla re-runs (`wide`, `vec/<fn>`), shared across shas |
+| `out/det/probe/<recording>/<scenario>/` | vanilla re-runs (`wide-f<at>`, `vec/<fn>@f<frame>`), shared across shas |
