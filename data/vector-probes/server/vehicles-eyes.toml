@@ -7,7 +7,7 @@ fn = "BaseMountable.EyePositionForPlayer"
 save = true
 clock = true
 ret = true
-state = ["_owner", "_seat", "_seatRelativePosition", "flags", "transform.rotation"]
+state = ["_owner", "_seat", "_seatRelativePosition", "flags", "transform.localScale", "transform.position", "transform.rotation"]
 graph = ["_owner", "_seat", "mounted.uid", "parentEntity.uid"]
 cap = 200
 

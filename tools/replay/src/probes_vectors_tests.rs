@@ -33,6 +33,17 @@ fn facepunch_invoke_callee_sets_invokes() {
 }
 
 #[test]
+fn transform_point_records_position_and_scale() {
+    let mut m = method("TreeEntity.TryAddTreeAddition", false);
+    m.externals = vec!["UnityEngine.Transform.get_rotation".into()];
+    let mut p = Packet { build: "1".into(), methods: vec![m], convars: Vec::new(), fields: Vec::new(), written: Vec::new() };
+    assert!(!keys(&p, &Excludes::parse(""), "TreeEntity").state.contains("transform.localScale"));
+    p.methods[0].externals.push("UnityEngine.Transform.TransformPoint".into());
+    let k = keys(&p, &Excludes::parse(""), "TreeEntity");
+    assert!(k.state.contains("transform.position") && k.state.contains("transform.localScale"));
+}
+
+#[test]
 fn held_type_writes_take_their_entity_path() {
     let mut m = method("CH47HelicopterAIController.OnSpawnedHuman", false);
     m.writes = vec!["AIBrainSenses::ignoreTutorialPlayers".into(), "Other::x".into()];
