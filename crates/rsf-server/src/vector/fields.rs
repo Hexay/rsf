@@ -76,6 +76,21 @@ pub fn read_static(world: &World, path: &str) -> Option<Value> {
     static_(path).map(|s| (s.read)(world).json())
 }
 
+/// The convar backed by C# field `path`; a property convar's backing field
+/// (`ConVar.Time._missiontimerscale`) has the property as source.
+fn convar_of<'v>(vars: &'v crate::conn::convars::ConsoleVars, path: &str) -> Option<&'v str> {
+    let property = path.rsplit_once("._").map(|(ty, f)| format!("{ty}.{f}"));
+    vars.name_of_source(path).or_else(|| vars.name_of_source(property.as_deref()?))
+}
+
+/// [`read_static`], else the convar backed by that C# field.
+pub fn read_static_or_convar(world: &World, path: &str) -> Option<Value> {
+    read_static(world, path).or_else(|| {
+        let vars = world.get_resource::<crate::conn::convars::ConsoleVars>()?;
+        vars.json(convar_of(vars, path)?)
+    })
+}
+
 fn held(got: Value, want: &Value) -> Result<(), String> {
     if &got == want { Ok(()) } else { Err(format!("not settable (ours {got}, vanilla {want})")) }
 }
@@ -102,9 +117,7 @@ pub fn set_static(world: &mut World, path: &str, val: &Value, undo: &mut Vec<(St
         };
     }
     let vars = world.get_resource::<crate::conn::convars::ConsoleVars>().ok_or("no convars")?;
-    // a property convar's backing field (`ConVar.Time._missiontimerscale`) has the property as source
-    let property = path.rsplit_once("._").map(|(ty, f)| format!("{ty}.{f}"));
-    let name = vars.name_of_source(path).or_else(|| vars.name_of_source(property.as_deref()?)).ok_or(UNMODELLED)?.to_owned();
+    let name = convar_of(vars, path).ok_or(UNMODELLED)?.to_owned();
     let text = match val {
         Value::Bool(b) => b.to_string(),
         Value::Number(n) => n.to_string(),

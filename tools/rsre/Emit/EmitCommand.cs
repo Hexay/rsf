@@ -57,7 +57,7 @@ internal static class EmitCommand
                 rows.Add(new EmitRow(t.Key, tag, "", 0, new List<string>(), ex.GetType().Name + ": " + ex.Message));
             }
         }
-        var bind = opts.Value("--bind") is { } dir ? new Binding(Path.Combine(repo, dir), opts.Value("--bind-type") ?? throw new ArgumentException("--bind needs --bind-type")) : null;
+        var bind = opts.Value("--bind") is { } dir ? new Binding(Path.Combine(repo, dir), opts.Value("--bind-type") ?? throw new ArgumentException("--bind needs --bind-type"), ConvarDefaults.Load(repo, index.Build)) : null;
         Write(outDir, code, table, traits, rows, unity, bind);
         PrintSummary(rows, outDir);
         return 0;
