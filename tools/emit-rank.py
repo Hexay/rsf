@@ -76,6 +76,7 @@ def ty(member):
 
 why = {}
 need = {}
+members = collections.defaultdict(set)
 for name, (tag, body) in emitted.items():
     kinds = [k for k, s in (("unported", unported), ("exact", exact), ("hand-only", hand_only)) if tag in s]
     if not kinds:
@@ -90,6 +91,7 @@ for name, (tag, body) in emitted.items():
             continue
         if mb not in bound:
             types.add(ty(mb))
+            members[tag].add(mb)
     why[tag] = kinds
     need[tag] = (types, "todo!(" in body)
 
@@ -110,10 +112,11 @@ for t in set(share) | set(completes):
 rows.sort(key=lambda r: (-r[0], -r[2]))
 ready = sorted((calls[t], t) for t, (s, todo) in need.items() if not s and not todo)
 with open(dst, "w") as o:
-    o.write("# completes_calls\tcompletes_fns\tshare_calls\tbinding\tfns (kinds)\n")
+    o.write("# completes_calls\tcompletes_fns\tshare_calls\tbinding\tfns (kinds)\tmembers to bind (fns needing each)\n")
     for c, n, s, t, done in rows:
         top = sorted(done, key=lambda f: -calls[f])[:6]
-        o.write(f"{c}\t{n}\t{s:.0f}\t{t}\t{' '.join(f'{f}({"+".join(why[f])})' for f in top)}\n")
+        ms = collections.Counter(m for f in done for m in members[f])
+        o.write(f"{c}\t{n}\t{s:.0f}\t{t}\t{' '.join(f'{f}({"+".join(why[f])})' for f in top)}\t{' '.join(f'{m}:{k}' for m, k in ms.most_common())}\n")
 k = collections.Counter(x for v in why.values() for x in v)
 print(f"targets with an emitted body: {len(need)} ({dict(k)}); todo-free and fully bound already: {len(ready)}")
 print("top by completed calls:")
