@@ -90,6 +90,20 @@ pub fn server_init(world: &mut World, e: Entity) {
     spawn_sub_entities(world);
 }
 
+/// port: HalloweenDungeon.PostServerLoad — `timeAlive += Random.Range(0, 60)` on the loaded
+/// record (`persist::clocks::advance` runs it on from there). Not on a running server's save.
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World, e: Entity) {
+    let live = crate::persist::live_snapshot(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    if live || !is(world, e, "HalloweenDungeon") {
+        return;
+    }
+    let add = crate::rand::range(world, "HalloweenDungeon.PostServerLoad", 0.0, 60.0);
+    if let Some(io) = world.get_mut::<crate::entity::saved::Restored>(e).and_then(|r| r.into_inner().0.io_entity.as_deref_mut()) {
+        io.generic_float2 += add;
+    }
+}
+
 /// port: HalloweenDungeon.SpawnSubEntities — the dungeon at `TryFindFreeNetworkGroup`'s point,
 /// identity rotation; its Spawn's OnParentSpawning spawns the cells' nested entities.
 /// TODO: `mapOffset`, the portal links (`targetPortal`, LinkPortal).
