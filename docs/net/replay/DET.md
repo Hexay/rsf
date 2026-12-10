@@ -45,7 +45,9 @@ The entry's child is `replay det run` (`tools/replay/src/det/`):
 
 - ours boots `world.sav` with `+rsf.lockstep`, the seed, `+rsf.detinput` and `+rsf.scenario`;
 - it steps frames 0..=N and saves;
-- it runs with `+rsf.physx 1`, since no pins place bodies.
+- it runs with `+rsf.physx 1`, since no pins place bodies;
+- it logs only when `RUST_LOG` is set (e.g. `RUST_LOG=warn,rsf_server::spawn_group=debug`), to the
+  entry's `last-*.log`.
 
 Ours-side det settings not mirrored yet (owner in brackets):
 
