@@ -114,7 +114,7 @@ pub fn delta(world: &World) -> f32 {
 
 /// After boot: the next step is vanilla's start frame.
 pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
-    crate::persist::boot_cache::build(world, c.seed.is_some());
+    crate::persist::boot_cache::build(world);
     let frame = world.resource::<SimTime>().frame + 1;
     let seed = c.seed.unwrap_or(1);
     let draws = load_or_off("rsf.detfill", c.fill.as_deref(), census::load).unwrap_or_default();
