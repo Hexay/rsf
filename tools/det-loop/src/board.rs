@@ -31,6 +31,8 @@ pub struct Row {
     pub after_boot: bool,
     /// report.json `det.subject` when it scoped one (DET.md § Subject).
     pub subject: Option<Subject>,
+    /// The draws lag (`det.draws_gap`): net vanilla − ours draws, and the top key with its gap.
+    pub lag: Option<(i64, String, i64)>,
 }
 
 /// The subject's prefixes; `None` frames mean that stream didn't diverge on the subject.
@@ -42,6 +44,8 @@ pub struct Subject {
     pub draws_proxy: Option<i64>,
     pub sends_conn: Option<i64>,
     pub state: u64,
+    /// Ours' Random state already differs at the prefix frame: a shadow of the draws lag, not a lead.
+    pub shadow: Option<bool>,
 }
 
 /// Boot-time: vanilla's frame -1 (boot) and 0 (ours' boot frame, the connects).
@@ -67,7 +71,7 @@ pub fn targets(r: &Row) -> Vec<Row> {
 /// The existing columns first (cut -f stays valid), then the scoped prefixes.
 pub const HEADER: &str = "scenario\tframes\tprefix\texact\tboot_takes\tboot_div_id\tstream\tframe\twhat\t\
 p_takes\tp_parent\tp_position\tp_reparent\tp_kills\tp_draws\tp_sends\t\
-subj_ids\tsubj_prefix\tsubj_draws_proxy\tsubj_sends_conn\tsubj_state";
+subj_ids\tsubj_prefix\tsubj_shadow\tsubj_draws_proxy\tsubj_sends_conn\tsubj_state\tdraws_lag\tdraws_top";
 
 /// The row of a run dir's report.json; `None` when it has no `det` (not a det run, or it failed).
 pub fn row(scenario: &str, report: &Value) -> Option<Row> {
@@ -87,6 +91,7 @@ pub fn row(scenario: &str, report: &Value) -> Option<Row> {
         }),
         after_boot: false,
         subject: subject(&d["subject"]),
+        lag: lag(&d["draws_gap"]),
     })
 }
 
@@ -98,7 +103,12 @@ fn subject(j: &Value) -> Option<Subject> {
         draws_proxy: frame(&j["draws_proxy"]),
         sends_conn: frame(&j["sends_conn"]),
         state: j["state_diffs"].as_u64().unwrap_or(0),
+        shadow: j["stream_shadow"].as_bool(),
     })
+}
+
+fn lag(g: &Value) -> Option<(i64, String, i64)> {
+    Some((g["net"].as_i64()?, g["top"].as_str()?.replace(['\t', '\n'], " "), g["top_gap"].as_i64()?))
 }
 
 /// A stream's prefix: its first frame clamped to 0 (boot), or every frame when it never diverges.
@@ -110,10 +120,14 @@ pub fn line(r: &Row) -> String {
     let (takes, id) = r.boot.map_or((s("-"), s("-")), |(t, i)| (t.to_string(), i.to_string()));
     let per: Vec<String> = STREAMS.iter().map(|st| prefix_of(r.streams.iter().find(|t| t.0 == *st).map(|t| t.1), r.frames)).collect();
     let subj = r.subject.as_ref().map_or_else(
-        || ["-"; 5].join("\t"),
-        |j| [j.ids.to_string(), j.prefix.to_string(), prefix_of(j.draws_proxy, r.frames), prefix_of(j.sends_conn, r.frames), j.state.to_string()].join("\t"),
+        || ["-"; 6].join("\t"),
+        |j| {
+            let shadow = j.shadow.map_or(s("-"), s);
+            [j.ids.to_string(), j.prefix.to_string(), shadow, prefix_of(j.draws_proxy, r.frames), prefix_of(j.sends_conn, r.frames), j.state.to_string()].join("\t")
+        },
     );
-    format!("{}\t{}\t{}\t{}\t{takes}\t{id}\t{}\t{}\t{}\t{}\t{subj}", r.scenario, r.frames, r.prefix, r.exact, r.stream, r.frame, r.what, per.join("\t"))
+    let lag = r.lag.as_ref().map_or_else(|| s("-\t-"), |(net, k, g)| format!("{net}\t{k}:{g}"));
+    format!("{}\t{}\t{}\t{}\t{takes}\t{id}\t{}\t{}\t{}\t{}\t{subj}\t{lag}", r.scenario, r.frames, r.prefix, r.exact, r.stream, r.frame, r.what, per.join("\t"))
 }
 
 pub fn write(path: &Path, rows: &[Row]) -> Result<(), String> {

@@ -49,15 +49,16 @@ fn a_report_gives_its_board_row_and_totals() {
 fn a_row_carries_a_prefix_per_stream_and_the_subjects() {
     let r = json!({"det": {"frames": 100, "prefix": 0, "exact": false, "first": {"stream": "takes", "frame": -1, "what": "t"},
         "streams": [{"stream": "takes", "frame": -1, "what": "t"}, {"stream": "draws", "frame": 7, "what": "d"}],
-        "subject": {"ids": 3, "prefix": 40, "streams": [{"stream": "position", "frame": 55}, {"stream": "kills", "frame": 40}],
-                    "draws_proxy": null, "sends_conn": {"stream": "sends", "frame": 60}, "state_diffs": 2}}});
+        "subject": {"ids": 3, "prefix": 40, "stream_shadow": true, "streams": [{"stream": "position", "frame": 55}, {"stream": "kills", "frame": 40}],
+                    "draws_proxy": null, "sends_conn": {"stream": "sends", "frame": 60}, "state_diffs": 2},
+        "draws_gap": {"top": "DoTick/BaseAIBrain.TickMovement", "top_gap": 14453, "net": 18416}}});
     let row = board::row("det-x", &r).unwrap_or_else(|| panic!("no row"));
     let cols: Vec<String> = board::line(&row).split('\t').skip(9).map(str::to_owned).collect();
-    assert_eq!(cols, ["0", "100", "100", "100", "100", "7", "100", "3", "40", "100", "60", "2"]);
+    assert_eq!(cols, ["0", "100", "100", "100", "100", "7", "100", "3", "40", "true", "100", "60", "2", "18416", "DoTick/BaseAIBrain.TickMovement:14453"]);
     assert_eq!(cols.len() + 9, board::HEADER.split('\t').count());
     assert_eq!(board::totals(&[row]), "0/1 exact, prefix 0/100 frames, subject prefix 40/100 in 1");
     let unscoped = board::row("det-y", &json!({"det": {"frames": 5, "prefix": 5, "exact": true, "first": null, "subject": {"ids": 0}}})).unwrap_or_else(|| panic!("no row"));
-    assert!(board::line(&unscoped).ends_with("\t-\t-\t-\t-\t-"));
+    assert!(board::line(&unscoped).ends_with("\t-\t-\t-\t-\t-\t-\t-\t-"));
 }
 
 #[test]
