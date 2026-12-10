@@ -45,6 +45,19 @@ pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
     parent_from(world.get_resource::<NetIndex>(), (world.get(e), world.get(e), world.get(e)))
 }
 
+/// [`parent_of`] with the bone it attached to (0 = the parent's root).
+pub fn parent_bone_of(world: &World, e: Entity) -> Option<(Entity, u32)> {
+    let index = world.get_resource::<NetIndex>();
+    let bone = if let Some(c) = world.get::<crate::base::slots::Child>(e) {
+        c.bone
+    } else if let Some(p) = world.get::<crate::weapons::world_object::Parented>(e) {
+        p.bone
+    } else {
+        world.get::<Restored>(e)?.0.parent.as_deref()?.bone
+    };
+    Some((parent_from(index, (world.get(e), world.get(e), world.get(e)))?, bone))
+}
+
 /// port: BaseEntityEx.HasEntityInParents — `ent` itself or an ancestor (a player's: its
 /// `TriggerParent` parent).
 #[crate::probe::hit]
