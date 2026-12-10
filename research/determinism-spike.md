@@ -165,7 +165,7 @@ than recorded): 0–1 frames.
   QueueAdd/QueueRemove, LateUpdate's ApplyRemoves/ApplyAdds/DoTick/RemoveExpired, the jitter
   `Random.Range(-random, random)` in list order. Gotcha: Mono sums `time + repeat - late % repeat`
   in double and rounds once (`reschedule`; f32 math missed 2 of 6 sentries at frame 1).
-- **Start list**: `start::TABLE` (class → randomized repeating invokes registered unconditionally
+- **Start list**: `start_list::TABLE` (class → randomized repeating invokes registered unconditionally
   at spawn/load), sorted by vanilla's key, due = Phase(type/method/place) × repeat. 45 entries,
   all dues bit-equal to vanilla's and in the same relative order (l3 frame 0).
 - **Census fill** (`+rsf.detfill <det run>`): before each draw the stream takes the state vanilla
