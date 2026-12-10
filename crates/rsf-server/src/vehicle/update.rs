@@ -90,7 +90,25 @@ pub fn heli_server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// Lockstep's [`HELI_UPDATE`] / `RidableHorse.UpdateClients` invoke; a replay's pinned runs
+pub const SUB_UPDATE: &str = "BaseSubmarine.UpdateClients";
+
+/// port: BaseSubmarine.ServerInit — `InvokeRandomized(UpdateClients, 0, 0.15, 0.02)` and
+/// `InvokeRandomized(SubmarineDecay, Random.Range(30, 60), 60, 6)`, on the shared list under
+/// lockstep as [`heli_server_init`]'s (SubmarineDecay cadence only).
+#[crate::probe::hit]
+pub fn sub_server_init(world: &mut World, e: Entity) {
+    let decay = crate::rand::unpinned_range(world, "BaseSubmarine.ServerInit", 30.0, 60.0);
+    if !world.contains_resource::<invoke_handler::InvokeHandler>() {
+        return;
+    }
+    invoke_handler::invoke_randomized(world, e, SUB_UPDATE, 0.0, 0.15, 0.02);
+    invoke_handler::invoke_randomized(world, e, "BaseSubmarine.SubmarineDecay", decay, 60.0, 6.0);
+    if let Some(mut v) = world.get_mut::<Vehicle>(e) {
+        v.lockstep = true;
+    }
+}
+
+/// Lockstep's [`HELI_UPDATE`] / [`SUB_UPDATE`] / `RidableHorse.UpdateClients` invoke; a replay's pinned runs
 /// replace it (`track::UpdatePins`).
 pub fn lockstep_update_invoke(world: &mut World, e: Entity) {
     if world.get::<super::track::UpdatePins>(e).is_none() {
