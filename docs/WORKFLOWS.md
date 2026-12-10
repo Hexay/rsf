@@ -8,7 +8,7 @@ Measured basis: research/iteration-speed-2026-11-24/REPORT.md, research/speed/it
 1. **Packet first.** `task rsre -- packet 26139947 <Type.Method>` → `out/packets/26139947/<Type.Method>.md`:
    the callee closure with decompile `file:line`, ported (our `file:line`) / pinned / unported, fields read
    and written, RNG draw sites, convars (tools/rsre/README.md § packet). Order: `task port:queue -- <T.M> --ready`.
-2. **Handover's files-read map** (`out/<area>/handover.md`, else `research/<area>-handover.md`): path:range → fact
+2. **Handover's files-read map** (`research/<line>-handover.md`): path:range → fact
    lines a predecessor already paid for.
 3. **Then grep narrowly:** ranged reads at the packet's `file:line`, Grep for a named fn. No `grep -n | sed -n`
    chains across crates, no whole decompile files.

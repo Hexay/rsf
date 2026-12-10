@@ -35,11 +35,12 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 2188
+max_state_diffs = 2120
 min_det_prefix = 0
 absent = [
     "det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,##.#,-###.# (crates/rsf-server/src/entity/mod.rs:###)",
     "det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,##.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)",
     "det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)",
+    "det @ takes: extra in ours (or out of order): f-# id ##### vending_mapmarker @-#.#,#.#,###.# on #### (crates/rsf-server/src/children/spawn.rs:###)",
 ]
-causes = ["det @ takes: extra in ours (or out of order): f-# id ##### vending_mapmarker @-#.#,#.#,###.# on #### (crates/rsf-server/src/children/spawn.rs:###)"]
+causes = ["det @ takes: extra in ours (or out of order): f-# id ##### vending_mapmarker @-#.#,#.#,###.# (crates/rsf-server/src/children/spawn.rs:###)"]

@@ -49,18 +49,22 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Read ≤20-line tails and ≤60-line ranges; never whole JSON/jsonl/captures.
 
 ## Iterating
-- `cargo check -p <crate>` and named tests; no clippy, `task test`/`lint` or workspace tests.
+- `cargo check -p <crate>` and named tests; no clippy or workspace tests.
   rsf-server: `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`.
 - Filtered regress on your target entries only: `nice -n 10`, ≤10 entries, never a full one (outside the gate
   lock it waits for the one filtered slot, `-j 1`). Quick check: `tools/prepush.sh --quick`.
 
 ## Before pushing (proof: § 2)
+- All of this in one backgrounded chain: `tools/ship.sh` (merge, A/B set, B build, A/B, trailer, prepush, push).
+  Forward its last line (`SHIP …` / `SHIP-STOP <why>`) to main as your one message; a STOP needs your judgement.
 - `tools/ab-needed.sh --tripwire 10 $(git merge-base origin/master HEAD) HEAD`:
   - `skip: <reason>` → no A/B; trailer `AB-Skip: <reason>`.
   - entry names (on `ALL`: its coverage picks + the 10 tripwire) → byte A/B on exactly those.
   - No agent full A/Bs: the wave measures the rest (ab-bytes refuses one). A truth install: tell main.
-- A = `tools/replay-at.sh <merge-base sha>`, never a private build, stale base, newest out/bin or dirty tree.
-  B = your own binary.
+- Merge origin/master first, then `tools/ab-bytes.sh --base target/sim/replay <entries>`: A is the merge base's
+  wave archive and its cached outputs, so nothing on A is built or replayed. If it refuses (an entry re-pinned
+  since that wave), merge the newer master; else A = `tools/replay-at.sh <merge-base sha>`, never a branch sha,
+  private build, newest out/bin or dirty tree. B = your own binary (det entries need its `-physx`: tools/det-build.sh).
 - Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`. One A/B per push, after iterating. No A-vs-A
   control unless a mover is unexplained.
 - Commit ab-bytes' last line as the trailer `AB-Entries: <n> selected, <m> changed: e1,…`. It must list every
@@ -73,13 +77,16 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Order-sensitive change (component insert/remove, query shape, HashMap walk, sort ties): wide byte A/B +
   `tools/det-twice.sh`.
 - After your last `git merge origin/master`: `tools/prepush.sh` once, backgrounded. Push on PASS; re-run after
-  a new commit or `merge-tree` overlap; don't chase master. It fails an unmarked `.clamp(` (tools/clampcheck.py,
+  a new commit or `merge-tree` overlap; don't chase master. A trailer- or handover-only commit re-runs in seconds:
+  the cargo stage's PASS is keyed on the crates/ tools/ data/ Cargo trees (PREPUSH_FRESH=1 forces it). It fails an unmarked `.clamp(` (tools/clampcheck.py,
   before any lock) and float->int `as` (tools/floatcast.sh, in its build hold): use rsf_cast / `.mono_clamp(` or mark `as-ok:` / `clamp-ok: <why>`.
 - Trailers (prepush parses them):
   - `Vector-Skip: <T.M>: <why>`: new vanilla-called port without vectors.
   - `Pin-Add: <T.M>: <why>` + a pins.toml entry per pin section read; unseedable state only.
   - `Regress-Accept: <entry>: <reason>` with `--accept`, on vanilla evidence, never blanket. Never `--update`.
   - `Regress-Retire: <entry>: replaced by <twin> (<why>)` per deleted entry; the twin toml exists; main approves.
+  - A malformed one in an unpushed commit: a new commit with the corrected line plus `Trailer-Fix: <sha>: <why>`,
+    which withdraws that commit's malformed lines (no rewording).
 - Pin 1–3 cleared windows (`task regress:pin`, `<area>-<cause>`) from a private cwd (§ 5).
 - Never edit a running job's scripts. Fixgate only on request.
 
@@ -100,9 +107,7 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Stop for context (§ 7). A named consumer gets a direct message, never a wait (§ 8).
 
 ## Handover and report
-- Each push: update `out/<area>/handover.md` (results, run dirs, staged truth, edits in progress,
-  path:range → fact; ≤150 lines, rewrite, don't append) and commit it as `research/<area>-handover.md` with
-  code, never alone.
+- Handover: one file per line at `research/<line>-handover.md` (≤150 lines, path:range → fact), overwritten each push with code, deleted when the line ends.
 - Report ≤20 lines to "main": per cause fixed/partly/not, before→after, shas, scores, clones left,
   deferred work + size, tools used/missing; breadth adds queue position, `TODO(exact)`, `Env`.
 - A stepdiff is optional in a report, never required for a push. When quoted, it counts only if both sides

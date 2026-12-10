@@ -1,7 +1,8 @@
 # Iteration speed, 2026-11-21 11:00–23:15 UTC
 
 Window: 50 porting subagents (39.0 agent-h) + main (12.2 h), session 88cad981. Measured from logs only, except the
-build and replay A/Bs in § Builds. Regenerate (from the main checkout root):
+build and replay A/Bs in § Builds. Regenerate (from the main checkout root; the scripts were deleted 2026-12-10,
+restore them with `git checkout 1f875a443 -- research/iteration-speed-2026-11-21`):
 
     python3 -I ~/.claude/skills/speed-up-iteration/mine-transcripts.py --since 2026-11-21T11:00 --until 2026-11-21T23:15 \
       --session 88cad981 --rules research/iteration-speed-2026-11-21/mine-rules.json --json out/speedup/mine3.json

@@ -97,6 +97,9 @@ pub struct ServerConfig {
     /// Command-line `+<admin command> <value>` lines (`+moderatorid <id>`), run as the server
     /// console after `ServerUsers.Load`.
     pub startup: Vec<String>,
+    /// Command-line `+<vanilla convar> <value>` pairs no setting above owns (`+bear.population 0`), set into
+    /// `ConsoleVars` before the spawn populations load, as vanilla's command line precedes its world load.
+    pub convars: Vec<(String, String)>,
     /// `rsf.director <scenes.toml>`: the fidelity scene director (`director`).
     pub director: Option<fidelity::scenes::SceneFile>,
     pub director_path: Option<PathBuf>,
@@ -174,6 +177,7 @@ impl ServerConfig {
             identity: "my_server_identity".into(),
             cfg_dir: None,
             startup: Vec::new(),
+            convars: Vec::new(),
             director: None,
             director_path: None,
             stability: Default::default(),

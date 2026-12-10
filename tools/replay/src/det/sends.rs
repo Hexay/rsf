@@ -2,6 +2,7 @@
 //! in send order with its frame, compared byte for byte. Vanilla's is tap.jsonl's `dir:out` records
 //! (`sf` − det.jsonl's start frame); ours' is `sends.jsonl`, written by `run.rs` from each step's
 //! commands. Exact means same bytes, same frame, same order: a same-frame swap is a divergence.
+//! Only sends that reach a connection count: vanilla's recipient-less writes are dropped.
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, BufWriter, Write};
@@ -74,6 +75,10 @@ fn vanilla(store: &Path) -> Result<(Conns, HashMap<u8, String>), String> {
         }
         let Ok(v) = serde_json::from_str::<Value>(&l) else { continue };
         let Some(c) = v["conn"].as_i64() else { continue };
+        // the tap logs a recipient-less write as conn 0, `to` 0
+        if v["to"].as_i64() == Some(0) {
+            continue;
+        }
         let n = *ord.entry(c).or_insert_with(|| {
             conns.push(Vec::new());
             conns.len() - 1
@@ -111,6 +116,17 @@ fn unhex(s: &str) -> Option<Vec<u8>> {
 pub fn first(store: &Path, out: &Path) -> Result<Option<First>, String> {
     let (van, names) = vanilla(store)?;
     Ok(diverge(&van, &ours(&out.join(OURS))?, &names))
+}
+
+/// [`first`] over the bot connections' entity traffic only (Entities, EntityDestroy, RPCMessage):
+/// the conn-scoped sends of a subject. The records carry no entity id, so this is as narrow as
+/// sends scope without a tap change.
+pub fn first_conn_scoped(store: &Path, out: &Path) -> Result<Option<First>, String> {
+    use rsf_net::MessageType as T;
+    let keep = [T::Entities.wire(), T::EntityDestroy.wire(), T::RPCMessage.wire()];
+    let only = |cs: Conns| -> Conns { cs.into_iter().map(|c| c.into_iter().filter(|m| keep.contains(&m.ty)).collect()).collect() };
+    let (van, names) = vanilla(store)?;
+    Ok(diverge(&only(van), &only(ours(&out.join(OURS))?), &names))
 }
 
 fn diverge(van: &[Vec<Msg>], ours: &[Vec<Msg>], names: &HashMap<u8, String>) -> Option<First> {
