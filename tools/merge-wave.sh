@@ -106,7 +106,7 @@ blame_regress() {
 }
 
 # undeclared: byte moves outside the branches' declared entries (tools/wave-declared.sh). One fresh rerun
-# of those entries keeps the ones that move again the same way; each is reported to its pin (WAVE MOVED), never held.
+# of those entries keeps the ones that move again the same way; each is reported to its branch (WAVE MOVED), never held.
 undeclared() {
   local e b und=() moved=()
   blamed=()
@@ -117,18 +117,28 @@ undeclared() {
   [ $rc = 0 ] && return 0
   mapfile -t und < <(awk '$1 == "undeclared" { print $2 }' "$log/declared.txt")
   [ ${#und[@]} -gt 0 ] || { stamp "declared-entries check failed to run ($log/declared.txt); not blamed"; return 0; }
-  tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${und[@]}" >"$log/declared-rerun.txt" 2>&1
-  tools/rm-out.sh "$log/declared-hashes"; tools/wave-hashes.sh store "$log/declared-hashes" "$log/declared-rerun.txt"
+  # det entries run lockstep (det-twice bit-identical): only the others get the nondeterminism rerun
+  local rer=()
   for e in "${und[@]}"; do
-    if cmp -s "$log/declared-hashes/$e.sums" "$log/hashes/$e.sums"; then moved+=("$e"); else stamp "undeclared $e: its rerun didn't repeat the bytes; not blamed"; fi
+    if grep -q '^\[replay\.det\]' "data/regress/$e.toml" 2>/dev/null; then moved+=("$e"); else rer+=("$e"); fi
   done
+  if [ ${#rer[@]} -gt 0 ]; then
+    tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${rer[@]}" >"$log/declared-rerun.txt" 2>&1
+    tools/rm-out.sh "$log/declared-hashes"; tools/wave-hashes.sh store "$log/declared-hashes" "$log/declared-rerun.txt"
+    for e in "${rer[@]}"; do
+      if cmp -s "$log/declared-hashes/$e.sums" "$log/hashes/$e.sums"; then moved+=("$e"); else stamp "undeclared $e: its rerun didn't repeat the bytes; not blamed"; fi
+    done
+  fi
   [ ${#moved[@]} -gt 0 ] || return 0
   stamp "undeclared byte moves (rerun repeats them): ${moved[*]}"
   # no branch's select picks it: a select miss (tools/select-audit.sh lists the log)
   local miss; miss=$(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] && $3 == "-" { print $2 }' <(printf '%s\n' "${moved[@]}") "$log/declared.txt" | paste -sd' ')
   [ -n "$miss" ] && { echo "WAVE WARN select-miss $miss"; echo "${log##*/} ${base:0:9}..$(git rev-parse --short=9 HEAD) $miss" >>out/merge-wave/select-miss.log; }
-  # the wave measures movers: ceilings held (no regress FAIL), so they land and go back to their pin to explain
-  tools/wave-declared.sh --moved "$log/declared.txt" "${moved[@]}" >"$log/moved.txt"
+  # the wave judges movers: ceilings held (no regress FAIL), so they land and their reports go back to the branches
+  local pw before=-
+  pw=$(grep -lx "${prev##*/}" out/merge-wave/*/head 2>/dev/null | tail -n 1)
+  [ -n "$pw" ] && before=$(dirname "$pw")/regress.txt
+  tools/wave-declared.sh --moved "$log" "$before" "${moved[@]}" >"$log/moved.txt"
   cat "$log/moved.txt"
   sed "s/^WAVE MOVED /${log##*/} /" "$log/moved.txt" >>out/merge-wave/moved.log
   return 0

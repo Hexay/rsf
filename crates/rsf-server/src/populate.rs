@@ -278,6 +278,8 @@ fn enforce_limits(world: &mut World, saved: &[(Entity, Spawnable)]) {
             .take(n as usize)
             .collect();
         for e in victims {
+            // runs before the boot's children::link_restored; vanilla's saved children die with the root
+            crate::children::link_restored_under(world, e);
             kill::kill(world, e);
         }
     }
