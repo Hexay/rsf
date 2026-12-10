@@ -134,7 +134,7 @@ pub fn should_reload(weapon: Option<&Weapon>, threshold: f32) -> bool {
     if approximately(threshold, 0.0) {
         return ammo <= 0;
     }
-    ammo <= (get_magazine_size(weapon) as f32 * threshold).floor() as i32
+    ammo <= rsf_unity::mathf::floor_to_int(get_magazine_size(weapon) as f32 * threshold)
 }
 
 /// port: Rust.Ai.Gen2.NpcShootingComponent.GetEntityPointToShootAt

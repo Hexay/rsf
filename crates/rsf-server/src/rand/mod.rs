@@ -114,6 +114,12 @@ pub fn range_as(world: &mut World, site: &str, key: &str, min: f32, max: f32) ->
     draw_keyed(world, site, key, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
 }
 
+/// [`value`] filled as census key `key` under lockstep ([`draw_keyed`]).
+#[track_caller]
+pub fn value_as(world: &mut World, site: &str, key: &str) -> f32 {
+    draw_keyed(world, site, key, Location::caller(), UnityRandom::value, SimRng::value)
+}
+
 /// [`range_int`] filled as census key `key` under lockstep ([`draw_keyed`]).
 #[track_caller]
 pub fn range_int_as(world: &mut World, site: &str, key: &str, min: i32, max: i32) -> i32 {

@@ -113,7 +113,7 @@ impl DecorComponent {
 /// port: SeedEx.Seed(Vector3,uint) — a negative sum wraps as Mono's float→uint does.
 #[crate::probe::hit]
 fn pos_seed(pos: Vec3, world_seed: u32) -> u32 {
-    world_seed.wrapping_add((pos.x * 10.0 + pos.y * 100.0 + pos.z * 1000.0) as i64 as u32)
+    world_seed.wrapping_add(crate::math::cast::f32_u32(pos.x * 10.0 + pos.y * 100.0 + pos.z * 1000.0))
 }
 
 /// port: SeedRandom.Xorshift01(uint)

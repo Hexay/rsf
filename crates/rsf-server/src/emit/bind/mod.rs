@@ -14,6 +14,7 @@ mod net;
 mod obj;
 mod part;
 mod player;
+mod rc;
 mod save;
 mod transform;
 mod turret;

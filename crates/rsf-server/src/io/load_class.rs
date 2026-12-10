@@ -104,7 +104,7 @@ fn seismic_load(io: &mut Io, id: u64, m: &IoMsg) {
 #[crate::probe::hit]
 fn power_counter_load(io: &mut Io, id: u64, m: &IoMsg, generic_int3: i32) {
     if let Kind::Counter(c) = &mut io.m(id).kind {
-        (c.counter_number, c.target_counter_number, c.reset_target_number) = (m.generic_int1, generic_int3, m.generic_float1 as i32);
+        (c.counter_number, c.target_counter_number, c.reset_target_number) = (m.generic_int1, generic_int3, crate::math::cast::f32_i32(m.generic_float1));
     }
 }
 

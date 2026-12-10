@@ -202,11 +202,16 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
         group: Some(bn.group),
         creation_frame: 0,
     };
+    let decor = crate::populate::has_decor_scale(info).then(|| super::bounds::EntityScale(super::bounds::prefab_scale(world, bn.prefab_id)));
     let mut ent = world.spawn((
         net,
         Transform { position, rotation },
         Restored(network_form(disk, info)),
     ));
+    // Gotcha: in at spawn so apply_restored_scale's overwrite moves no archetype (a move reorders tables: sends)
+    if let Some(s) = decor {
+        ent.insert(s);
+    }
     // Only `limitNetworking` puts an entity in Limbo (BaseEntity.UpdateNetworkGroup); a held
     // entity outside a player inventory is one (ItemModEntity.OnParentChanged). An NPC's held item
     // saved in a cell is held (`SetHeld(true)`): vanilla sends it with its NPC (frames-siege-r2).

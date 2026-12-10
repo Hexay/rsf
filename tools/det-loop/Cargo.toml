@@ -1,0 +1,14 @@
+[package]
+name = "det-loop"
+description = "Det scenarios on one master: board, first divergent calls, the stepdiff queue (docs/net/replay/DET-LOOP.md)"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1.1.8"
+
+[lints]
+workspace = true

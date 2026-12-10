@@ -3,6 +3,7 @@
 //! directly; FerryAvoid (oil rig) triggers steer the egress and filter the initial node.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
 use super::data::CargoData;
@@ -203,7 +204,7 @@ fn hits_avoid(d: &CargoData, origin: PVec3, dir: PVec3, max: f32) -> bool {
     let (o, n) = ([wide(origin.x), wide(origin.y), wide(origin.z)], [wide(dir.x), wide(dir.y), wide(dir.z)]);
     d.avoid.iter().any(|a| {
         let c = [wide(a.center.x) - o[0], wide(a.center.y) - o[1], wide(a.center.z) - o[2]];
-        let t = (c[0] * n[0] + c[1] * n[1] + c[2] * n[2]).clamp(0.0, wide(max));
+        let t = (c[0] * n[0] + c[1] * n[1] + c[2] * n[2]).mono_clamp(0.0, wide(max));
         let p = [c[0] - n[0] * t, c[1] - n[1] * t, c[2] - n[2] * t];
         let r = wide(a.radius) + wide(AVOID_RADIUS);
         p[0] * p[0] + p[1] * p[1] + p[2] * p[2] <= r * r

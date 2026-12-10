@@ -120,7 +120,7 @@ pub fn meshes(colliders: &[Collider]) -> Result<Vec<MeshBuf>, String> {
 /// The body's enabled, non-trigger colliders as PhysX shapes in the actor frame, mesh shapes
 /// pointing into `meshes` (from `meshes()`; keep it alive through `add_dynamic`); `round_at` = the
 /// body's world pose for Setup::world_round (`local_pose::unity`).
-pub fn shapes(colliders: &[Collider], meshes: &[MeshBuf], round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape>, String> {
+pub fn shapes<'m>(colliders: &[Collider], meshes: &'m [MeshBuf], round_at: Option<([f32; 3], [f32; 4])>, scale_mode: u8) -> Result<Vec<Shape<'m>>, String> {
     let mut out = Vec::new();
     let mut bufs = meshes.iter();
     for c in used(colliders) {
@@ -129,7 +129,8 @@ pub fn shapes(colliders: &[Collider], meshes: &[MeshBuf], round_at: Option<([f32
             let mut s = Shape::new(Shape::CONVEX, 0.0, 0.0, 0.0);
             s.scale = c.lossy;
             s.cook_flags = c.params[1].parse().map_err(|e| format!("MeshCollider cookingOptions: {e}"))?;
-            (s.verts, s.nverts, s.tris, s.ntris) = (verts.as_ptr(), (verts.len() / 3) as u32, tris.as_ptr(), (tris.len() / 3) as u32);
+            (s.nverts, s.ntris) = ((verts.len() / 3) as u32, (tris.len() / 3) as u32);
+            let mut s = s.mesh(verts, tris);
             let p = match round_at {
                 Some((at, q)) => crate::local_pose::unity(at, q, c.rel_p),
                 None => c.rel_p,

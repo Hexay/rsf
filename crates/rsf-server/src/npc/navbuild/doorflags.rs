@@ -60,7 +60,7 @@ struct Door {
 }
 
 fn cell(x: f32) -> i32 {
-    (x / 32.0).floor() as i32
+    crate::math::mathf::floor_to_int(x / 32.0)
 }
 
 fn reach_touches(p: [f32; 3], region: &Bounds) -> bool {

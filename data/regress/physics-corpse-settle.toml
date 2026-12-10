@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 56
+max_differ = 55
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 567
+max_state_diffs = 565
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -327,6 +327,7 @@ absent = [
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc pickup missing spawn metal_detector.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -358,7 +359,6 @@ causes = [
     "rpc itemcmd missing effect metal1 @ -: RPC_WantsMount: CanInteract",
     "rpc moveitem extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc pickup missing spawn metal_detector.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ chair.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ chair.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: CanInteract",

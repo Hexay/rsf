@@ -22,8 +22,7 @@ pub(super) const SEEN_DISTANCE: f32 = 10.0;
 const MUGSHOT_INTERVAL: f32 = 300.0;
 /// `RelationshipUpdateQueue.RunJob`: a player waits this long between updates.
 const UPDATE_EVERY: f32 = 1.0;
-/// `BasePlayer.PlayerFlags.Aiming` / `SafeZone`.
-const AIMING: i32 = 0x4000;
+/// `BasePlayer.PlayerFlags.SafeZone`.
 const SAFE_ZONE: i32 = 0x20000;
 /// Acquaintance weight that stops further increments.
 const WEIGHT_CAP: i32 = 60;
@@ -139,7 +138,7 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
             continue;
         }
         let in_safe = |e| world.get::<Player>(e).is_some_and(|p| p.has(SAFE_ZONE));
-        let n = if in_safe(player) || in_safe(other) { 0 } else { delta.ceil() as i32 };
+        let n = if in_safe(player) || in_safe(other) { 0 } else { crate::math::mathf::ceil_to_int(delta) };
         if r.kind != kind::ACQUAINTANCE || (r.weight < WEIGHT_CAP && n > 0) {
             set_relationship(world, player, other, kind::ACQUAINTANCE, n, false);
         }
@@ -194,7 +193,7 @@ pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity,
 fn wants_mugshot(world: &World, player: Entity, other: Entity) -> bool {
     let alive = world.get::<Player>(other).is_some_and(|p| p.lifestate == life::ALIVE);
     let Some(p) = world.get::<Player>(player) else { return false };
-    let calm = crate::combat::hurt::seconds_since_attacked(world, player) > 10.0 && !p.has(AIMING);
+    let calm = crate::combat::hurt::seconds_since_attacked(world, player) > 10.0 && !crate::emit::live::player::is_aiming(world, player);
     if !calm || !player_visible_to_us(world, player, other) {
         return false;
     }

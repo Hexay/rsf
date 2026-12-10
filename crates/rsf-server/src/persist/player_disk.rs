@@ -201,7 +201,7 @@ pub fn load_crafter(world: &World, p: &ProtoCrafter) -> Option<ItemCrafter> {
         return None;
     }
     let defs = world.resource::<ItemDefinitions>();
-    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|s| s.live_save);
     let started = |r: f32| r > 0.0 || (live && r < 0.0);
     let mut c = ItemCrafter::default();

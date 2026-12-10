@@ -111,6 +111,9 @@ pub fn key(e: &Entry) -> Result<String, String> {
     let mut h = blake3::Hasher::new();
     h.update(global()?.as_bytes());
     h.update(toml::to_string(&e.replay).map_err(|err| err.to_string())?.as_bytes());
+    if e.replay.det.is_some() {
+        h.update(entry::checksum(&crate::det::physx_exe()?)?.as_bytes());
+    }
     for (f, sum) in &e.files {
         h.update(format!("{f} {sum}\n").as_bytes());
     }

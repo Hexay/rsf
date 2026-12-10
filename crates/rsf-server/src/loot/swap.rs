@@ -2,6 +2,7 @@
 //! the occupant goes to the loot item's old slot.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use super::LootInventory;
 use super::panel::mark_dirty;
@@ -97,7 +98,7 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     if occupant.itemid == item.itemid && occupant.stackable > 1 {
         return false;
     }
-    let split = amount.clamp(1, item.amount) < item.amount;
+    let split = amount.mono_clamp(1, item.amount) < item.amount;
     let free = world.get::<PlayerInventory>(player).and_then(|inv| {
         let c = &inv.containers.0[from];
         (0..c.capacity).find(|&s| !c.slot_taken(s))

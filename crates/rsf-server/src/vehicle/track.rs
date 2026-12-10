@@ -286,7 +286,10 @@ fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut
 /// `SendNetworkUpdate`, a position step a `SendNetworkUpdate_Position`.
 fn pose(world: &mut World, e: Entity, s: &StepPin) {
     #[cfg(feature = "physx")]
-    if super::car_px::reference(world, e, s.t, s.pos, s.rot) || crate::item_physics::physx::boat::reference(world, e, s.t, s.pos) {
+    if super::car_px::reference(world, e, s.t, s.pos, s.rot)
+        || crate::item_physics::physx::boat::reference(world, e, s.t, s.pos)
+        || crate::item_physics::physx::holds_ride(world, e)
+    {
         return;
     }
     if let Some(mut tf) = world.get_mut::<Transform>(e) {

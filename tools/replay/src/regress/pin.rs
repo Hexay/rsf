@@ -77,6 +77,7 @@ pub fn pin(args: &[String]) -> Result<(), String> {
             save: None,
             save_end: None,
             save_mark: None,
+            det: None,
         },
         files,
         expect: Default::default(),

@@ -2,6 +2,7 @@
 //! decay entities, five over those in no building, each resuming where the last frame stopped.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use super::decay::{DecayState, decay_tick};
 use crate::building::BuildingManager;
@@ -29,7 +30,7 @@ pub fn frames(world: &mut World) {
     let mut cur = *world.get_resource_or_init::<DecayCursor>();
     let since = cur.frames_until.unwrap_or(now - 1.0 / SERVER_FPS);
     // The epsilon keeps a frame-long step from flooring to 0 on f32 rounding.
-    let n = (((now - since) * SERVER_FPS + 1e-3) as i32).clamp(0, MAX_FRAMES);
+    let n = (((now - since) * SERVER_FPS + 1e-3) as i32).mono_clamp(0, MAX_FRAMES); // as-ok: our frame stepping
     cur.frames_until = Some(if n == MAX_FRAMES { now } else { since + n as f32 / SERVER_FPS });
     world.insert_resource(cur);
     for _ in 0..n {

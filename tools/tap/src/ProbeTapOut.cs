@@ -19,6 +19,12 @@ namespace Rsf.Tap
 
         private static long _windowBytes;
 
+        /// `RSF_PROBE_FROM=start`: probes stay patched from boot but record nothing until det mode's
+        /// start frame (<see cref="Release"/>), so a scenario's run skips the boot's records.
+        private static bool _held = Environment.GetEnvironmentVariable("RSF_PROBE_FROM") == "start";
+
+        public static void Release() => _held = false;
+
         private static long Mb(string env, long fallback) =>
             (long.TryParse(Environment.GetEnvironmentVariable(env), out var mb) && mb > 0 ? mb : fallback) << 20;
 
@@ -46,7 +52,7 @@ namespace Rsf.Tap
         /// A record built outside the generic probes (NavTap); `v` writes the object's members.
         public static void Raw(string fn, Action<StringBuilder> v)
         {
-            if (_out == null || Thread.CurrentThread.ManagedThreadId != _mainThread) return;
+            if (_held || _out == null || Thread.CurrentThread.ManagedThreadId != _mainThread) return;
             var sb = new StringBuilder(256);
             sb.Append("{\"t\":").Append(TapWriter.Format(TapWriter.Seconds())).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
             ProbeValue.Str(sb, fn);

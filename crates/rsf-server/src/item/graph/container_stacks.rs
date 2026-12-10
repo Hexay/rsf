@@ -132,7 +132,7 @@ impl ItemGraph {
                 continue;
             }
             let num2 = self.item(item).amount as f32 * fraction;
-            let mut num3 = num2.floor() as i32;
+            let mut num3 = crate::math::mathf::floor_to_int(num2);
             let mut num4 = num2 - num3 as f32;
             let itemid = self.item(item).itemid;
             if num4 > 0.0 {
@@ -166,7 +166,7 @@ impl ItemGraph {
                 }
             }
         }
-        let n = (singles.len() as f32 * fraction).round_ties_even() as usize;
+        let n = crate::math::mathf::round_to_int(singles.len() as f32 * fraction).max(0) as usize;
         let seed = self.random_ints.pop_front().unwrap_or(0) as u32;
         crate::combat::drop_container::shuffle(&mut singles, seed);
         for &s in singles.iter().take(n) {

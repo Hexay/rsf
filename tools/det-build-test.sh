@@ -1,0 +1,49 @@
+# det-build.sh and its callers (sourced by wave-tools-test.sh: $wt, $d, check): the physx child of det entries.
+# A stub cargo writes target/sim/replay = "physx" with --features, else "plain"; DB_FAIL=1 fails the physx build.
+db=$d/detb
+rm -rf "${db:?}" "$d/rf-bisect" "$d/rf-bisect2" && mkdir -p "$db/tools" "$db/crates/a" "$db/data/regress" "$db/stub" || exit 2
+cp "$wt/tools/det-build.sh" "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$db/tools/"
+printf '#!/usr/bin/env bash\nshift\nexec "$@"\n' >"$db/tools/locked.sh"
+cat >"$db/stub/cargo" <<'EOF'
+#!/usr/bin/env bash
+echo "cargo $*" >>"$DB_CALLS"
+v=plain; [[ " $* " == *" --features rsf-server/physx "* ]] && { [ -n "${DB_FAIL:-}" ] && exit 101; v=physx; }
+mkdir -p target/sim && printf '#!/bin/sh\necho %s\n' "$v" >target/sim/replay && chmod +x target/sim/replay
+EOF
+chmod +x "$db/tools/locked.sh" "$db/stub/cargo"
+export DB_CALLS=$db/calls
+dbr() { : >"$DB_CALLS"; (cd "$db" && env PATH="$db/stub:$PATH" "$@" tools/det-build.sh "$db" "$db/bin/replay"); }
+mkdir -p "$db/bin"
+echo 'from_mark = "a"' >"$db/data/regress/w.toml"
+check "det-build: no det entries: builds nothing" 0 dbr
+check "det-build: ... no cargo call, no child" 0 test ! -s "$DB_CALLS" -a ! -e "$db/bin/replay-physx"
+printf '[replay.det]\nframes = 10\n' >"$db/data/regress/d.toml"
+check "det-build: det entries: builds the child" 0 dbr
+check "det-build: ... <bin>-physx is the physx build" 0 test "$("$db/bin/replay-physx")" = physx
+check "det-build: ... and target/sim/replay the plain one again" 0 test "$("$db/target/sim/replay")" = plain
+check "det-build: ... physx first, plain last" 0 test "$(grep -c physx "$DB_CALLS")$(tail -n 1 "$DB_CALLS" | grep -c physx)" = 10
+check "det-build: a failed physx build exits 1" 1 dbr DB_FAIL=1
+check "det-build: ... leaves <bin>-physx.failed, no stale child" 0 test -s "$db/bin/replay-physx.failed" -a ! -e "$db/bin/replay-physx"
+check "det-build: ... the plain binary isn't touched" 0 test "$("$db/target/sim/replay")" = plain
+check "det-build: a later success clears .failed" 0 dbr
+check "det-build: ... gone" 0 test ! -e "$db/bin/replay-physx.failed" -a -x "$db/bin/replay-physx"
+# replay-at: a commit with det entries archives replay-physx; an archive without one isn't reused for it
+dg() { git -C "$db" "$@"; }
+dg init -q -b master && dg config user.email t@t && dg config user.name t
+rm -rf "${db:?}/bin" "$db/target" && mkdir -p "$db/out" && printf 'out\ntarget\nbin\nstub\ncalls\n' >"$db/.gitignore"
+echo 'x' >"$db/crates/a/lib.rs"; rm "$db/data/regress/d.toml"
+dg add -A && dg commit -q -m plain && s0=$(dg rev-parse HEAD)
+dra() { (cd "$db" && env PATH="$db/stub:$PATH" tools/replay-at.sh "$1" 2>&1); }
+dra "$s0" >/dev/null
+check "replay-at: no det entries: no replay-physx" 0 test -x "$db/out/bin/$s0/replay" -a ! -e "$db/out/bin/$s0/replay-physx"
+printf '[replay.det]\nframes = 10\n' >"$db/data/regress/d.toml"
+dg add -A && dg commit -q -m det && s1=$(dg rev-parse HEAD)
+dra "$s1" >/dev/null
+check "replay-at: det entries: the ancestor's archive without replay-physx isn't reused" 0 test -x "$db/out/bin/$s1/replay"
+check "replay-at: ... replay-physx archived beside it" 0 test "$("$db/out/bin/$s1/replay-physx")" = physx
+check "replay-at: ... replay is the plain build" 0 test "$("$db/out/bin/$s1/replay")" = plain
+# the callers: after their replay build, outside its lock
+check "det-build: merge-wave calls it" 0 grep -q '^tools/det-build.sh "$PWD" "$bin"' "$wt/tools/merge-wave.sh"
+check "det-build: fixgate calls it" 0 grep -q 'tools/det-build.sh "$PWD" "$bin"' "$wt/tools/fixgate.sh"
+check "det-build: ab-bytes pins <bin>-physx" 0 grep -q '"$pin/$s-physx"' "$wt/tools/ab-bytes.sh"
+check "det-build: bin-archive archives replay-physx" 0 grep -q 'replay-physx' "$wt/tools/bin-archive.sh"

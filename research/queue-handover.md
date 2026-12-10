@@ -240,3 +240,15 @@ against vanilla's order. The tap's `conns` list for that packet is sorted, so it
   ~56 direct item-list mutation sites); two players touched by one message go in query order.
 - Queue: belt UpdatedItemContainer over-send (50 vs vanilla 19, combat2-deathmarker-s3), worn shield's
   metalshield.entity, Reserved7 leftovers after fix-car-sim18, queue18, GenerateOceanPatrolPath.
+
+## Push 20 (fix-metalshield)
+
+- Belt "50 vs 19" was a tap artifact: vanilla tap.jsonl logs a multi-recipient send as one row
+  (see docs/net/TAP.md:66). Real recipients: vanilla 53, ours 50. No over-send to fix.
+- persist/rehydrate.rs `held()`: an unparented saved held entity (ItemModEntity, limitNetworking until
+  ParentToPlayer) now gets `Held` with no owner; it keeps `Restored` so the disk save still writes
+  ioEntity/boomBox (dropping it: ab34, 32 FAILs). TODO(exact): held entities parented to racks/corpses
+  keep their saved state.
+- ab35 (ab34's 37): all pass; combat2-deathmarker-s3, drops-backpack-s21, physics-corpse-settle better.
+- Next: same-message updateditemcontainer role/count cluster (shared-cause look), then the causeattr
+  port queue (server_addmarker, unlock minigame, signalfromserverex, cui.*, door_barricade, ...).

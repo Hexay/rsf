@@ -70,6 +70,8 @@ pub struct ServerConfig {
     pub query: bool,
     /// `rsf.physx` (cargo feature `physx`): dropped items are PhysX bodies (`item_physics::physx`).
     pub physx: bool,
+    /// `rsf.physx.rides` (with `rsf.physx`): helis are dynamic PhysX actors (`item_physics::physx::rides`).
+    pub physx_rides: bool,
     /// `server.queryport`; 0 (vanilla's default) answers on the game port.
     pub query_port: u16,
     /// `rsf.save <path>`: a vanilla `.sav` of this map whose world entities are restored.
@@ -118,7 +120,7 @@ pub struct ServerConfig {
     pub save_backup_count: i32,
     /// `antihack.server_occlusion_*`, `rsf.serverocclusion`, `rsf.occlusion <grid|none>`.
     pub occlusion: crate::occlusion::OcclusionConvars,
-    /// `rsf.epoch <unix seconds>`: the epoch at sim second 0 instead of the wall clock (lockstep
+    /// `rsf.epoch <unix seconds>`: the epoch at boot (sim second `rsf.clock`) instead of the wall clock (lockstep
     /// replays, so two runs are bit-identical).
     pub epoch: Option<f64>,
     /// `rsf.clock` / `rsf.realclock <seconds>`: `Time.time` / `realtimeSinceStartup` at boot (0).
@@ -161,6 +163,7 @@ impl ServerConfig {
             watch: None,
             query: true,
             physx: false,
+            physx_rides: false,
             query_port: 0,
             save: None,
             truth: PathBuf::from(DEFAULT_TRUTH),

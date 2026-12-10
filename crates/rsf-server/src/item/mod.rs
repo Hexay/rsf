@@ -19,6 +19,8 @@ pub mod take;
 pub use container::ItemContainer;
 use rsf_proto::generated::protobuf::{Item as ProtoItem, ItemInstanceData};
 
+use crate::math::cast::MonoClamp;
+
 /// `ItemContainer.Flag`.
 pub mod container_flags {
     pub const IS_PLAYER: i32 = 1;
@@ -140,7 +142,7 @@ impl Item {
         };
         let old = *cond;
         let value = old - amount;
-        *cond = value.clamp(0.0, *max);
+        *cond = value.mono_clamp(0.0, *max);
         (value.ceil() != old.ceil(), *cond <= 0.0 && *cond < old)
     }
 
