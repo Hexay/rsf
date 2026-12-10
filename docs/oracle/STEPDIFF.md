@@ -11,7 +11,7 @@ task stepdiff -- <Type.Method> --input out/<run>/calldiff.first.json
 task stepdiff -- <Type.Method> --input data/vectors/…/<Type.Method>.jsonl[#<src>]
   [--depth N]      # also trace vanilla's callees N calls deep (default 0)
   [--trace TAGS]   # ours' fns to trace: comma-separated tags, `Type.*`, `*` (default the fn)
-  [--fresh]        # rebuild the vanilla overlay
+  [--fresh]        # rebuild the vanilla overlay, and build ours (not a master's traced archive)
 ```
 
 Exit 0: every paired value equal. Code: `tools/stepdiff.sh`, `tools/rsre/StepTrace/`,
@@ -62,6 +62,10 @@ same fn (a spawn's `ServerInit`) isn't logged.
 3. Ours: the port's crate's vectors test on that one vector, built with `RSF_TRACE_LOCALS=<fn>`.
    `#[hit]`, `#[port]` and `#[cover]` expand the named fns through `#[trace_locals]`; the env
    change rebuilds that crate once. Its steps go to `<dir>/ours.jsonl` (`RSF_STEP_OUT`).
+   No build for an rsf-server fn with the default `--trace` and no `--fresh`: when a recent master's
+   `out/bin/<master>/vectors-traced` (built `RSF_TRACE_LOCALS='*'` by each wave, tools/bin-archive-traced.sh)
+   has the fn's file as HEAD has it (tools/traced-at.sh), that binary runs and tools/step-filter.py keeps
+   the fn's own steps. A change elsewhere that the fn calls isn't in that binary: `--fresh` builds.
 4. `mono-oracle stepdiff`: the vector through Mono on the overlay (`RSF_MONO_MANAGED`), aligned
    against ours, reported.
 
