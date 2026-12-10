@@ -244,6 +244,34 @@ impl Mono {
         out
     }
 
+    /// Names of `k`'s own fields that method `m`'s IL loads (`ldfld`/`ldflda` on a FieldDef token).
+    /// A byte scan, not a decoder: an operand that looks like one can add a name, never drop one.
+    pub fn fields_loaded(&self, k: Class, m: P) -> Vec<String> {
+        // SAFETY: m is a live method; a method without a body (icall, abstract) has a null header.
+        let code = unsafe {
+            let h = (self.api.mono_method_get_header)(m);
+            if h.is_null() {
+                return Vec::new();
+            }
+            let (mut size, mut stack) = (0u32, 0u32);
+            let c = (self.api.mono_method_header_get_code)(h, &mut size, &mut stack);
+            if c.is_null() { &[][..] } else { std::slice::from_raw_parts(c, size as usize) }
+        };
+        let mut out = Vec::new();
+        for w in code.windows(5) {
+            if matches!(w[0], 0x7B | 0x7C) && w[4] == 0x04 {
+                let token = u32::from_le_bytes([w[1], w[2], w[3], w[4]]);
+                // SAFETY: k is a live class; Mono returns null for a token not in its table.
+                let f = unsafe { (self.api.mono_class_get_field)(k.0, token) };
+                if !f.is_null() {
+                    // SAFETY: f is a live field.
+                    out.push(owned(unsafe { (self.api.mono_field_get_name)(f) }));
+                }
+            }
+        }
+        out
+    }
+
     pub fn param_names(&self, m: P) -> Vec<String> {
         let n = self.param_types(m).len();
         let mut names: Vec<*const std::ffi::c_char> = vec![std::ptr::null(); n];

@@ -10,8 +10,10 @@ use serde_json::Value;
 
 pub fn pick(f: &str, spec: &str, scratch: &Path) -> Result<Vector, String> {
     let spec = if spec.ends_with(".json") { calldiff_input(spec)? } else { spec.to_owned() };
-    let (path, tag) = match spec.rsplit_once('#') {
-        Some((p, t)) => (p.to_owned(), Some(t.to_owned())),
+    // the first `#` after the file name: a src holds its own (`tree-addition#347`)
+    let name_at = spec.rfind('/').map_or(0, |i| i + 1);
+    let (path, tag) = match spec[name_at..].find('#') {
+        Some(i) => (spec[..name_at + i].to_owned(), Some(spec[name_at + i + 1..].to_owned())),
         None => (spec.clone(), None),
     };
     let path = Path::new(&path);

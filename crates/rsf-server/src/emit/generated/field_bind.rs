@@ -588,14 +588,6 @@ impl T_Gen2_ScientistNPC2 for crate::emit::bind::EcsCx<'_> {
     fn Gen2_ScientistNPC2__canBeHeadshot(&mut self, this: Self::R) -> bool { self.part_get(this, "canBeHeadshot") }
     fn set_Gen2_ScientistNPC2__canBeHeadshot(&mut self, this: Self::R, v: bool) { self.part_set(this, "canBeHeadshot", v) }
 }
-impl T_Gen2_SenseComponent for crate::emit::bind::EcsCx<'_> {
-    fn Gen2_SenseComponent__Target(&mut self, this: Self::R) -> Self::R { self.part_get(this, "Target") }
-    fn Gen2_SenseComponent__lookBehindDotThreshold(&mut self) -> f32 { self.static_get("Rust.Ai.Gen2.SenseComponent.lookBehindDotThreshold") }
-    fn Gen2_SenseComponent__lookDistanceThresholdSq(&mut self) -> f32 { self.static_get("Rust.Ai.Gen2.SenseComponent.lookDistanceThresholdSq") }
-    fn set_Gen2_SenseComponent__Target(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "Target", v) }
-    fn set_Gen2_SenseComponent__lookBehindDotThreshold(&mut self, v: f32) { self.static_set("Rust.Ai.Gen2.SenseComponent.lookBehindDotThreshold", v) }
-    fn set_Gen2_SenseComponent__lookDistanceThresholdSq(&mut self, v: f32) { self.static_set("Rust.Ai.Gen2.SenseComponent.lookDistanceThresholdSq", v) }
-}
 impl T_GroundVehicle for crate::emit::bind::EcsCx<'_> {
     fn GroundVehicle__engineController(&mut self, this: Self::R) -> Self::R { self.part_get(this, "engineController") }
     fn set_GroundVehicle__engineController(&mut self, this: Self::R, v: Self::R) { self.part_set(this, "engineController", v) }

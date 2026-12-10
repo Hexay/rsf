@@ -5,7 +5,28 @@ use crate::locate;
 use crate::queue::{Finding, Status, rank};
 
 fn finding(scenario: &str, frame: i64, f: &str, status: Status) -> Finding {
-    Finding { scenario: scenario.into(), frame, fnn: f.into(), kind: "unequal".into(), site: "X.cs:1".into(), status, stepdiff: None, report: "-".into() }
+    Finding { scenario: scenario.into(), frame, fnn: f.into(), kind: "unequal".into(), site: "X.cs:1".into(), status, stepdiff: None, report: "-".into(), note: "-".into() }
+}
+
+#[test]
+fn a_boot_blocked_row_targets_each_boot_time_stream_and_the_first_one_past_boot() {
+    let r = json!({"det": {"frames": 481, "prefix": 0, "exact": false, "first": {"stream": "takes", "frame": -1, "what": "t"},
+        "streams": [{"stream": "takes", "frame": -1, "what": "t"}, {"stream": "sends", "frame": 0, "what": "s"},
+                    {"stream": "draws", "frame": 1, "what": "d"}, {"stream": "position", "frame": 32, "what": "p"}]}});
+    let row = board::row("det-x", &r).unwrap_or_else(|| panic!("no row"));
+    let t: Vec<(String, i64, bool)> = board::targets(&row).into_iter().map(|t| (t.stream, t.frame, t.after_boot)).collect();
+    assert_eq!(t, [("takes".into(), -1, false), ("sends".into(), 0, false), ("draws".into(), 1, true)]);
+    let later = board::row("det-y", &json!({"det": {"frames": 9, "prefix": 4, "exact": false, "first": {"stream": "draws", "frame": 4, "what": "d"}}}))
+        .unwrap_or_else(|| panic!("no row"));
+    assert_eq!(board::targets(&later), std::slice::from_ref(&later));
+}
+
+#[test]
+fn a_pick_differing_only_in_net_ids_is_a_boot_shadow() {
+    let pick = |fields: serde_json::Value, v: serde_json::Value, o: serde_json::Value| json!({"kind": "unequal", "fields": fields, "vanilla": v, "ours": o});
+    assert!(crate::diagnose::ids_only(&pick(json!(["ent", "target"]), json!({"ent": 21746, "v": {"target": [21705, 3]}}), json!({"ent": 21720, "v": {"target": [21742, 3]}}))));
+    assert!(!crate::diagnose::ids_only(&pick(json!(["ent", "amount"]), json!({"ent": 21746, "v": {"amount": 5}}), json!({"ent": 21720, "v": {"amount": 4}}))));
+    assert!(!crate::diagnose::ids_only(&json!({"kind": "missing", "fields": []})));
 }
 
 #[test]
