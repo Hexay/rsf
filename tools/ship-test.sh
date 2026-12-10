@@ -7,9 +7,12 @@ git init -q --bare "$s/origin.git" && git clone -q "$s/origin.git" "$s/w" 2>/dev
 sg() { git -C "$s/w" "$@"; }
 sg config user.email t@t && sg config user.name t
 mkdir -p "$s/w/tools" "$s/w/data/regress" && cp "$wt/tools/ship.sh" "$s/w/tools/"
+touch "$s/w/data/regress/"{e1,e2,e3}.toml && printf '[replay.det]\nframes = 1\n' >"$s/w/data/regress/d1.toml"
 cat >"$s/w/tools/ab-needed.sh" <<'EOF'
 #!/bin/sh
+[ "$1" = --draw ] && { head -n "$2"; exit 0; }
 [ -n "$NEED_SKIP" ] && { echo "skip: $NEED_SKIP"; exit 3; }
+[ -n "$NEED_ALL" ] && { ls data/regress | sed 's/\.toml$//'; exit 0; }
 echo e1; echo e2
 EOF
 printf '#!/bin/sh\necho "$*" >>"$SHIP_REC"\n[ -z "$BUILD_FAIL" ]\n' >"$s/w/tools/locked.sh"
@@ -40,6 +43,9 @@ check "ship: ... the A/B is ab-bytes --base on ab-needed's set" 0 grep -qx 'ab -
 check "ship: ... B built under locked.sh first" 0 grep -q '^build nice -n 10 cargo build' "$SHIP_REC"
 check "ship: ... the trailer committed and pushed" 0 bash -c "$(declare -f sg pushed); s='$s'; pushed && sg log -1 --format=%B | grep -qx 'AB-Entries: 2 selected, 0 changed:'"
 check "ship: ... the line kept in out/ship.log" 0 grep -q ' SHIP fix-a .*pushed; AB-Entries: 2 selected, 0 changed:' "$s/w/out/ship.log"
+ship NEED_ALL=1
+check "ship: ALL over every entry: A/B every det entry + ab-needed's draw over the rest" 0 grep -qx 'ab --base target/sim/replay d1 e1 e2 e3' "$SHIP_REC"
+check "ship: ... the SHIP line says so" 0 grep -q ' SHIP fix-a .*(ALL fallback: 1 det + 3 tripwire; the wave measures the rest)' "$s/last"
 ship NEED_SKIP="no covered tag"
 check "ship: a skip commits AB-Skip" 0 bash -c "$(declare -f sg); s='$s'; sg log -1 --format=%B | grep -qx 'AB-Skip: no covered tag'"
 check "ship: ... and no A/B or B build (prepush's cargo stage is the one build)" 0 test ! -s "$SHIP_REC"

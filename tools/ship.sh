@@ -3,6 +3,7 @@
 # (tools/ab-needed.sh), build B (the compile check), tools/ab-bytes.sh --base, the trailer commit, tools/prepush.sh,
 # merge-tree, push. One wake: its last line, also appended to out/ship.log, is the one message for main.
 # usage: [SHIP_CHANGED_OK=1] tools/ship.sh [--dry]   (in the branch's worktree, backgrounded; --dry stops before the commit)
+# A select ALL over every entry A/Bs every det entry + a 10-entry tripwire instead (the line says so).
 # SHIP-STOP where judgement is needed: a merge conflict, an A/B that errored or moved entries (moved and intended:
 # SHIP_CHANGED_OK=1 commits them in the trailer), a refused --base, a failed build or prepush.
 set -uo pipefail
@@ -43,6 +44,16 @@ case $rc in
   0) entries=$(echo $sel) ;;
   *) end SHIP-STOP "ab-needed failed ($log/needed.txt)" ;;
 esac
+# select ALL whose picks are every entry: ab-bytes refuses that full A/B, so every det entry + ab-needed's 10-entry
+# draw over the others; the wave measures the rest (FIX-AGENT-BRIEF.md § Before pushing)
+fallback=
+names() { sed 's#.*/##; s#\.toml$##'; }
+if [ -n "$entries" ] && [ "$(wc -w <<<"$entries")" -ge "$(ls data/regress/*.toml | wc -l)" ]; then
+  det=$(grep -l '^\[replay\.det\]' data/regress/*.toml | names)
+  trip=$(ls data/regress/*.toml | names | grep -vxF -f <(echo "$det") | tools/ab-needed.sh --draw 10 HEAD)
+  entries=$(echo $det $trip)
+  fallback=" (ALL fallback: $(wc -w <<<"$det") det + $(wc -w <<<"$trip") tripwire; the wave measures the rest)"
+fi
 
 # B only for an A/B: on a skip, prepush's cargo stage is the one build (and its PASS is cached per tree)
 if [ -n "$entries" ]; then
@@ -63,7 +74,7 @@ if [ -n "$entries" ]; then
   fi
 fi
 
-[ -z "$dry" ] || end SHIP-DRY "would commit '$trailer', then prepush and push"
+[ -z "$dry" ] || end SHIP-DRY "would commit '$trailer'$fallback, then prepush and push"
 git commit -q --allow-empty -m "${trailer%%:*} for $br" -m "$trailer" || end SHIP-STOP "trailer commit failed"
 
 say "prepush"
@@ -71,4 +82,4 @@ tools/prepush.sh >"$log/prepush.txt" 2>&1 || end SHIP-STOP "prepush: $(grep -m1 
 git fetch -q origin
 git merge-tree --write-tree origin/master HEAD >/dev/null 2>&1 || end SHIP-STOP "conflicts with the new origin/master: ship again"
 git push -q origin "$br" 2>"$log/push.txt" || end SHIP-STOP "push failed ($log/push.txt)"
-end SHIP "pushed; $trailer"
+end SHIP "pushed; $trailer$fallback"

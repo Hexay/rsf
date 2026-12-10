@@ -146,6 +146,8 @@ trip() { (cd "$d" && STUB=A.Old PORTTAGS=$d/pt tools/ab-needed.sh --tripwire 2 "
 t1=$(trip)
 check "ab-needed --tripwire: the picks, then 2 others" 0 bash -c "[[ '$t1' == 'e1 '* ]] && [ \$(wc -w <<<'$t1') = 3 ] && [[ '$t1' != *' e1 '*' e1'* ]]"
 check "ab-needed --tripwire: same head, same draw" 0 test "$(trip)" = "$t1"
+check "ab-needed --draw: the tripwire's draw over the same entries" 0 test \
+  "$(cd "$d" && ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##' | grep -vx e1 | tools/ab-needed.sh --draw 2 HEAD | tr '\n' ' ')" = "${t1#e1 }"
 rm -f "$d"/data/regress/t{1,2,3,4,5}.toml
 
 # wave-declared: be declares e1 (AB-Entries), bs is AB-Skip, bl has no AB trailer (a full A/B's: declares all);
