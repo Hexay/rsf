@@ -6,14 +6,15 @@
 use std::cell::Cell;
 use std::collections::HashSet;
 
-use rsf_io::rng::UnityRandom;
+use rsf_unity::random;
 use rsf_vectors::check::{Observed, Port};
 use rsf_vectors::{Node, Vector};
 use serde_json::{Map, Value};
 
-use crate::graph::Graph;
-use crate::mono::{Mono, P};
+use crate::graph::{Graph, field_addr};
+use crate::mono::{Class, Mono, P};
 use crate::reflect::Kind;
+use crate::steplog;
 use crate::value::{Loc, decode, encode, encode_obj};
 
 thread_local! {
@@ -44,29 +45,61 @@ extern "C" fn frame() -> i32 {
 }
 thread_local! {
     /// `UnityEngine.Random.state`, seeded from the vector's `rng`.
-    static RNG: Cell<UnityRandom> = const { Cell::new(UnityRandom { s: [0; 4] }) };
+    static RNG: Cell<random::State> = const { Cell::new(random::State([0; 4])) };
 }
 
-fn draw<R>(f: impl FnOnce(&mut UnityRandom) -> R) -> R {
-    let mut r = RNG.get();
-    let out = f(&mut r);
-    RNG.set(r);
+/// One draw on [`RNG`], logged as a stepdiff step (`steplog::DRAWS`) as its f32/i32 words.
+fn draw<R: Copy>(name: &str, f: impl FnOnce(&mut random::State) -> R, words: impl FnOnce(R) -> Vec<u32>) -> R {
+    let mut s = RNG.get();
+    let out = f(&mut s);
+    RNG.set(s);
+    steplog::draw(name, &words(out));
     out
 }
 
+fn bits<const N: usize>(v: [f32; N]) -> Vec<u32> {
+    v.map(f32::to_bits).to_vec()
+}
+
+extern "C" fn rand_value() -> f32 {
+    draw("value", random::value, |x| vec![x.to_bits()])
+}
 extern "C" fn rand_range(min: f32, max: f32) -> f32 {
-    draw(|r| r.range(min, max))
+    draw("Range", |s| random::range(s, min, max), |x| vec![x.to_bits()])
 }
 extern "C" fn rand_range_int(min: i32, max: i32) -> i32 {
-    draw(|r| r.range_int(min, max))
+    draw("RandomRangeInt", |s| random::range_int(s, min, max), |x| vec![x as u32])
+}
+extern "C" fn rand_unit_circle(out: *mut [f32; 2]) {
+    let v = draw("insideUnitCircle", random::inside_unit_circle, bits);
+    // SAFETY: the managed `out Vector2`.
+    unsafe { *out = v };
+}
+extern "C" fn rand_on_sphere(out: *mut [f32; 3]) {
+    let v = draw("onUnitSphere", random::on_unit_sphere, bits);
+    // SAFETY: the managed `out Vector3`.
+    unsafe { *out = v };
+}
+extern "C" fn rand_in_sphere(out: *mut [f32; 3]) {
+    let v = draw("insideUnitSphere", random::inside_unit_sphere, bits);
+    // SAFETY: the managed `out Vector3`.
+    unsafe { *out = v };
+}
+extern "C" fn rand_rotation(out: *mut [f32; 4]) {
+    let v = draw("rotation", random::rotation, bits);
+    // SAFETY: the managed `out Quaternion`.
+    unsafe { *out = v };
+}
+extern "C" fn rand_init_state(seed: i32) {
+    RNG.set(random::init_state(seed));
 }
 extern "C" fn rand_get_state(out: *mut [u32; 4]) {
     // SAFETY: the managed `out Random.State` (four ints).
-    unsafe { *out = RNG.get().s };
+    unsafe { *out = RNG.get().0 };
 }
 extern "C" fn rand_set_state(v: *const [u32; 4]) {
     // SAFETY: the managed `ref Random.State`.
-    RNG.set(UnityRandom { s: unsafe { *v } });
+    RNG.set(random::State(unsafe { *v }));
 }
 extern "C" fn perlin(x: f32, y: f32) -> f32 {
     rsf_unity::perlin::perlin_noise(x, y)
@@ -93,8 +126,14 @@ pub fn install(m: &Mono) {
         ("UnityEngine.Time::get_frameCount", frame as *const _),
         ("UnityEngine.Object::GetOffsetOfInstanceIDInCPlusPlusObject", offset_of_instance_id as *const _),
         ("UnityEngine.Object::CurrentThreadIsMainThread", main_thread as *const _),
+        ("UnityEngine.Random::get_value", rand_value as *const _),
         ("UnityEngine.Random::Range", rand_range as *const _),
         ("UnityEngine.Random::RandomRangeInt", rand_range_int as *const _),
+        ("UnityEngine.Random::InitState", rand_init_state as *const _),
+        ("UnityEngine.Random::GetRandomUnitCircle", rand_unit_circle as *const _),
+        ("UnityEngine.Random::get_onUnitSphere_Injected", rand_on_sphere as *const _),
+        ("UnityEngine.Random::get_insideUnitSphere_Injected", rand_in_sphere as *const _),
+        ("UnityEngine.Random::get_rotation_Injected", rand_rotation as *const _),
         ("UnityEngine.Random::get_state_Injected", rand_get_state as *const _),
         ("UnityEngine.Random::set_state_Injected", rand_set_state as *const _),
         ("UnityEngine.Mathf::PerlinNoise", perlin as *const _),
@@ -104,6 +143,66 @@ pub fn install(m: &Mono) {
     for (n, f) in routes {
         m.icall(n, *f);
     }
+}
+
+/// The prefix of a replay error whose NRE lines up with owned fields `pre` never captured.
+pub const PRE_INCOMPLETE: &str = "pre incomplete: ";
+
+/// Null owned fields (a plain managed class: not a scene-held `UnityEngine.Object`, not a delegate)
+/// within 3 references of a `pre` node, on objects the oracle made without their ctor
+/// ([`crate::objects::raw`]) or of the NRE frame's type: state the probe graph didn't capture, as
+/// `Type.a.b.field`. Prefab-set fields (`TreeEntity.treeAdditionPrefab`) are null even after a ctor.
+fn null_owned(m: &Mono, objs: &[(&Node, P)], err: &str) -> Vec<String> {
+    // `at TreeEntity.TryAddTreeAddition () [0x00008]`: the frame that threw, and the fields it loads
+    let at = err.split(" at ").nth(1).and_then(|f| f.split(" (").next()).and_then(|f| f.rsplit_once('.'));
+    let frame = at.map(|(t, _)| t.trim().to_owned());
+    let loaded: HashSet<String> = at
+        .and_then(|(t, meth)| m.find_class(t.trim()).map(|k| (k, meth)))
+        .map(|(k, meth)| m.methods_named(k, meth).into_iter().flat_map(|f| m.fields_loaded(k, f)).collect())
+        .unwrap_or_default();
+    let uobj = m.find_class("UnityEngine.Object");
+    let deleg = m.find_class("System.Delegate");
+    // Graph::make's `net` is ctor-less on purpose: only its ID is ever read
+    let net = m.find_class("Network.Networkable");
+    let is = |k: Class, of: Option<Class>| of.is_some_and(|c| m.is_subclass(k, c));
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    let mut frontier: Vec<(P, String)> = objs.iter().map(|(n, o)| (*o, n.ty.clone())).collect();
+    for _ in 0..=3 {
+        let mut next = Vec::new();
+        for (o, path) in frontier {
+            if !seen.insert(o as usize) || net.is_some_and(|n| m.class_of(o) == n) {
+                continue;
+            }
+            // class_name is unqualified; the frame's type is namespace-qualified
+            let own = frame.as_deref().and_then(|f| f.rsplit('.').next()) == Some(m.class_name(m.class_of(o)).as_str());
+            let suspect = own || crate::objects::raw(o);
+            for (name, f) in m.fields(m.class_of(o)) {
+                let Kind::Ref(fk) = m.kind(f.ty) else { continue };
+                if is(fk, deleg) {
+                    continue;
+                }
+                let p = (Loc { owner: o, addr: field_addr(o, f.offset), ty: f.ty }).read_ptr();
+                if p.is_null() {
+                    if suspect && !is(fk, uobj) {
+                        let rank = if own && loaded.contains(&name) { 0 } else if own { 1 } else { 2 };
+                        out.push((rank, format!("{path}.{name}")));
+                    }
+                } else {
+                    next.push((p, format!("{path}.{name}")));
+                }
+            }
+        }
+        frontier = next;
+    }
+    // the throwing method's loaded fields, then its type's other fields; 5 at most
+    out.sort_by_key(|(rank, _)| *rank);
+    let more = out.len().saturating_sub(5);
+    let mut top: Vec<String> = out.into_iter().take(5).map(|(_, p)| p).collect();
+    if more > 0 {
+        top.push(format!("+{more} more"));
+    }
+    top
 }
 
 pub struct MonoPort<'m> {
@@ -144,7 +243,7 @@ impl MonoPort<'_> {
             clk.map_or(0, |c| c.2 as i32),
         ));
 
-        RNG.set(UnityRandom { s: v.pre.rng.unwrap_or_default().map(|w| w as u32) });
+        RNG.set(random::State(v.pre.rng.unwrap_or_default().map(|w| w as u32)));
         let mut g = Graph::new(m);
         let ih = g.singleton("InvokeHandler")?;
         g.link_static(ih, "profiler", "InvokeProfiler.update")?;
@@ -154,6 +253,14 @@ impl MonoPort<'_> {
                 continue;
             }
             objs.push((n, g.spawn(&n.ty, n.id)?));
+        }
+        let mut parts = Vec::new();
+        for n in &v.pre.nodes {
+            let Some((host, at)) = n.part() else { continue };
+            let h = g.node(host).ok_or_else(|| format!("part {at}: no host node {host}"))?;
+            let o = g.spawn_part(h, at, &n.ty)?;
+            parts.push((host, n.ty.as_str(), o));
+            objs.push((n, o));
         }
         // a path that can't be built here isn't read back either: compared only if vanilla wrote it
         let mut unmodelled = Vec::new();
@@ -178,8 +285,12 @@ impl MonoPort<'_> {
             }
         }
 
+        // a part's fn (PlayerMetabolism.RunMetabolism) records its host entity as `ent`
         let this = match v.ent {
-            Some(id) => g.node(id).ok_or("no this node")?,
+            Some(id) => match parts.iter().find(|(h, t, _)| *h == id && *t == ty) {
+                Some((_, _, o)) => *o,
+                None => g.node(id).ok_or("no this node")?,
+            },
             None => g.anon.unwrap_or(std::ptr::null_mut()),
         };
         let names = m.param_names(method);
@@ -196,12 +307,21 @@ impl MonoPort<'_> {
             decode(m, &g, at, val).map_err(|e| format!("arg {pn}: {e}"))?;
             args.push(if matches!(m.kind(*t), Kind::Ref(_) | Kind::Str) { at.read_ptr() } else { at.addr.cast() });
         }
+        crate::vport_spawn::prepare(&mut g, v)?;
+        if let Err(e) = crate::vport_spawn::prime_manifest(m) {
+            unmodelled.push(format!("GameManifest: {e}"));
+        }
         let before = read_back(&mut g, &objs, &readable, &statics);
         let out = m.invoke(method, this, &mut args).map_err(|e| {
             if std::env::var_os("RSF_ORACLE_TRACE").is_some() {
                 eprintln!("{} threw: {e}", v.f);
             }
-            format!("vanilla threw: {}", short(&e))
+            let nulls = if e.contains("NullReferenceException") { null_owned(m, &objs, &e) } else { Vec::new() };
+            if nulls.is_empty() {
+                format!("vanilla threw: {}", short(&e))
+            } else {
+                format!("{PRE_INCOMPLETE}{} (vanilla threw: {})", nulls.join(", "), short(&e))
+            }
         })?;
         let rt = m.return_type(method);
         let ret = match m.kind(rt) {
@@ -212,7 +332,7 @@ impl MonoPort<'_> {
             _ => Some(encode(m, &g, Loc { owner: out, addr: m.unbox(out), ty: rt })),
         };
 
-        let rng = v.pre.rng.map(|_| RNG.get().s.map(i64::from));
+        let rng = v.pre.rng.map(|_| RNG.get().0.map(i64::from));
         let after = Observed { ret, rng, unmodelled, calls: v.calls.clone(), ..read_back(&mut g, &objs, &readable, &statics) };
         Ok((before, after))
     }

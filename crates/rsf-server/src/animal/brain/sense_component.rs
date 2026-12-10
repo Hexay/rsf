@@ -21,6 +21,35 @@ pub fn find_target(world: &mut World, e: Entity) -> Option<bool> {
     })
 }
 
+/// `SenseComponent.CanTarget(target)` of `e`'s brain (the emit binding's); `None` = no brain.
+pub(crate) fn can_target(world: &mut World, e: Entity, target: Option<Entity>) -> Option<bool> {
+    use rsf_ai::vision::SightWorld as _;
+    let now = crate::clocks::vanilla::time(world);
+    let id = target.and_then(|t| world.get::<crate::entity::Networkable>(t)).map(|n| n.id.0);
+    with_gen2(world, e, |w, ai, parts| {
+        let sw = ServerSight { me: Some(e), ..ServerSight::new(w, ai) };
+        parts.senses.can_target(id.and_then(|id| sw.facts(id)).as_ref(), now)
+    })
+}
+
+/// `SenseComponent.Target` of `e`'s brain as a net id (the emit binding's); `None` = no brain.
+pub(crate) fn target(world: &mut World, e: Entity) -> Option<Option<u64>> {
+    with_gen2(world, e, |_, _, parts| parts.senses.target)
+}
+
+/// Sets [`target`]; `None` = no brain.
+pub(crate) fn set_target(world: &mut World, e: Entity, id: Option<u64>) -> Option<()> {
+    with_gen2(world, e, |_, _, parts| parts.senses.target = id)
+}
+
+/// `SenseComponent.ClearTarget(forget)` of `e`'s brain (the emit binding's); `None` = no brain.
+pub(crate) fn clear_target(world: &mut World, e: Entity, forget: bool) -> Option<()> {
+    with_gen2(world, e, |w, ai, parts| {
+        let sw = ServerSight { me: Some(e), ..ServerSight::new(w, ai) };
+        parts.sight.clear_target(parts.senses, &sw, forget);
+    })
+}
+
 /// port: Rust.Ai.Gen2.SenseComponent.GetEyeTransform
 /// The rotation of the eye matrix (what callers read off it); `None` = `e` has no brain.
 #[crate::probe::hit(vector = invoke_get_eye_transform)]

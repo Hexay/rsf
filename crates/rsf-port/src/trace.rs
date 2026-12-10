@@ -6,7 +6,7 @@ use proc_macro2::{Span, TokenStream as Tokens};
 use quote::{ToTokens, quote_spanned};
 use syn::spanned::Spanned;
 use syn::visit_mut::{self, VisitMut};
-use syn::{BinOp, Block, Expr, Item, ItemFn, Pat, ReturnType, Stmt, Type};
+use syn::{Attribute, BinOp, Block, Expr, Item, ItemFn, Pat, ReturnType, Stmt, Type};
 
 /// `ret`: the name the fn's result is logged under (default `return`); a getter ours computes on
 /// demand, named after the field vanilla stores, pairs with that store (STEPDIFF.md § Alignment).
@@ -18,7 +18,10 @@ fn traced(mut f: ItemFn, ret: Option<String>) -> ItemFn {
     let name = ret.unwrap_or_else(|| "return".to_owned());
     let mut t = Tracer { ret: ret_ty(&f.sig.output), name, in_closure: false };
     t.visit_block_mut(&mut f.block);
-    if let Some(Stmt::Expr(tail, None)) = f.block.stmts.last_mut() {
+    // an attributed tail (`#[cfg(..)] if ..`) can't move into a `let`: it stays a statement, unlogged
+    if let Some(Stmt::Expr(tail, None)) = f.block.stmts.last_mut()
+        && !matches!(tail.to_token_stream().into_iter().next(), Some(proc_macro2::TokenTree::Punct(p)) if p.as_char() == '#')
+    {
         let span = tail.span();
         *tail = ret_value(span, tail, t.ret.as_ref(), &t.name);
     }
@@ -26,7 +29,7 @@ fn traced(mut f: ItemFn, ret: Option<String>) -> ItemFn {
 }
 
 /// The type a `let` can name for the fn's result: `"x".into()` has none until the return site
-/// coerces it, and the probe's method lookup needs one. `impl Trait` can't be named in a `let`.
+/// coerces it, and `let __rsf_ret` needs one. `impl Trait` can't be named in a `let`.
 fn ret_ty(out: &ReturnType) -> Option<Type> {
     match out {
         ReturnType::Type(_, t) if !t.to_token_stream().to_string().contains("impl ") => Some((**t).clone()),
@@ -85,17 +88,31 @@ impl VisitMut for Tracer {
     fn visit_item_mut(&mut self, _: &mut Item) {}
 }
 
-/// The record statements following `s`: a `let`'s bound names, an assignment's place.
+/// The record statements following `s`: a `let`'s bound names, an assignment's places. They carry
+/// `s`'s `#[cfg]`s, or a cfg'd-out `let` leaves them naming nothing.
 fn logged(s: &Stmt) -> Vec<Stmt> {
-    match s {
+    let (attrs, places): (&[Attribute], Vec<(String, Span, Tokens)>) = match s {
         Stmt::Local(l) => {
             let mut names = Vec::new();
             idents(&l.pat, &mut names);
-            names.into_iter().map(|(n, span)| record(span, &n, &n.to_token_stream())).collect()
+            (&l.attrs, names.into_iter().map(|(n, span)| (n.to_string(), span, n.to_token_stream())).collect())
         }
-        Stmt::Expr(Expr::Assign(a), Some(_)) => vec![record(a.left.span(), &name(&a.left), &a.left.to_token_stream())],
-        Stmt::Expr(Expr::Binary(b), Some(_)) if compound(&b.op) => vec![record(b.left.span(), &name(&b.left), &b.left.to_token_stream())],
-        _ => Vec::new(),
+        Stmt::Expr(Expr::Assign(a), Some(_)) => (&a.attrs, places(&a.left)),
+        Stmt::Expr(Expr::Binary(b), Some(_)) if compound(&b.op) => (&b.attrs, places(&b.left)),
+        _ => return Vec::new(),
+    };
+    let cfgs: Vec<&Attribute> = attrs.iter().filter(|a| a.path().is_ident("cfg")).collect();
+    places.into_iter().map(|(n, span, place)| record(span, &n, &place, &cfgs)).collect()
+}
+
+/// An assignment's places: each element of a destructuring `(a, b) = ..` (a tuple of them would move out of
+/// fields), none for `_`.
+fn places(e: &Expr) -> Vec<(String, Span, Tokens)> {
+    match e {
+        Expr::Infer(_) => Vec::new(),
+        Expr::Paren(p) => places(&p.expr),
+        Expr::Tuple(t) => t.elems.iter().flat_map(places).collect(),
+        _ => vec![(name(e), e.span(), e.to_token_stream())],
     }
 }
 
@@ -110,7 +127,10 @@ fn compound(op: &BinOp) -> bool {
 /// The by-value identifiers a pattern binds.
 fn idents(p: &Pat, out: &mut Vec<(syn::Ident, Span)>) {
     match p {
-        Pat::Ident(i) if i.by_ref.is_none() => out.push((i.ident.clone(), i.ident.span())),
+        // `None`, `MAX`: a variant or const the pattern matches, not a binding
+        Pat::Ident(i) if i.by_ref.is_none() && !i.ident.to_string().starts_with(char::is_uppercase) => {
+            out.push((i.ident.clone(), i.ident.span()))
+        }
         Pat::Type(t) => idents(&t.pat, out),
         Pat::Tuple(t) => t.elems.iter().for_each(|e| idents(e, out)),
         Pat::TupleStruct(t) => t.elems.iter().for_each(|e| idents(e, out)),
@@ -123,21 +143,21 @@ fn name(e: &Expr) -> String {
     e.to_token_stream().to_string().replace(' ', "")
 }
 
-/// `if armed { record(file!(), line!(), name, bytes of place) }`, at `span`'s line.
-fn record(span: Span, name: &dyn ToString, place: &Tokens) -> Stmt {
+/// `#[cfg..] if armed { record(file!(), line!(), name, bytes of place) }`, at `span`'s line.
+fn record(span: Span, name: &dyn ToString, place: &Tokens, cfgs: &[&Attribute]) -> Stmt {
     let name = name.to_string();
     syn::parse_quote_spanned! {span=>
+        #(#cfgs)*
+        #[allow(unreachable_code)]
         if ::rsf_vectors::step::armed() {
-            #[allow(unused_imports)]
-            use ::rsf_vectors::step::{ViaNone as _, ViaVal as _};
-            ::rsf_vectors::step::record(file!(), line!(), #name, (&::rsf_vectors::step::Probe(&#place)).step());
+            ::rsf_vectors::step::record(file!(), line!(), #name, ::rsf_vectors::step::val(&#place));
         }
     }
 }
 
 /// `{ let __rsf_ret: ty = v; <record name>; __rsf_ret }`
 fn ret_value(span: Span, v: &Expr, ty: Option<&Type>, name: &str) -> Expr {
-    let rec = record(span, &name, &quote_spanned! {span=> __rsf_ret});
+    let rec = record(span, &name, &quote_spanned! {span=> __rsf_ret}, &[]);
     match ty {
         Some(ty) => syn::parse_quote_spanned! {span=> { let __rsf_ret: #ty = #v; #rec __rsf_ret } },
         None => syn::parse_quote_spanned! {span=> { let __rsf_ret = #v; #rec __rsf_ret } },

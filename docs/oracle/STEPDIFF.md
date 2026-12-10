@@ -11,7 +11,7 @@ task stepdiff -- <Type.Method> --input out/<run>/calldiff.first.json
 task stepdiff -- <Type.Method> --input data/vectors/…/<Type.Method>.jsonl[#<src>]
   [--depth N]      # also trace vanilla's callees N calls deep (default 0)
   [--trace TAGS]   # ours' fns to trace: comma-separated tags, `Type.*`, `*` (default the fn)
-  [--fresh]        # rebuild the vanilla overlay
+  [--fresh]        # rebuild the vanilla overlay, and build ours (not a master's traced archive)
 ```
 
 Exit 0: every paired value equal. Code: `tools/stepdiff.sh`, `tools/rsre/StepTrace/`,
@@ -23,7 +23,7 @@ One vector (PROBES.md § Vectors): the call's `pre` state, args and statics; bot
 A probe record without `pre` can't be replayed. calldiff then prints the probe file that arms the
 fn as a vector probe; re-run the window with it (replay/CALLDIFF.md § Hand-off to stepdiff).
 `#<seq>` picks a raw probe.jsonl record by its seq, `#<src>` a vector by its src (`r2#64968` or
-just `64968`); no `#` takes the file's first vector of the fn. `calldiff.first.json` is followed
+just `64968`; the first `#` after the file name splits, so `x.jsonl#r2#64968` works); no `#` takes the file's first vector of the fn. `calldiff.first.json` is followed
 through its `input` field.
 
 An overloaded fn resolves to the overload whose parameter count is the vector's arg count; when
@@ -31,19 +31,41 @@ counts tie, pass the full key: `task stepdiff -- 'RidableHorse.UpdateClients(Sys
 
 Not yet rebuilt on the vanilla side: `ref` struct args (`PlayerServerStates&`) and `NativeList<T>`
 (`GatherPlayersToUpdate` fails with `no overload … over the recorded args`, mono-oracle vport.rs).
-Not runnable on the vanilla side: `UnityEngine.Random` (an unresolved icall at the first draw) and
-`GameManager.CreateEntity` (no spawn path in the oracle).
+Spawns are stubbed (rsre `StepTrace/SpawnStubs.cs` → mono-oracle `vport_spawn.rs`): `CreateEntity`
+returns the post node vanilla made (same net id) or a fresh one of the prefab's type; its pos/rot
+args aren't applied. `Spawn`/`SendNetworkUpdate*` are no-ops on those stand-ins. GameManifest's
+guid→path is primed from `out/truth/<build>/prefabs.json`. The oracle ignores node `save`s, so a
+transform's position and scale exist only when the probe records `transform.*` keys.
+
+`UnityEngine.Random` runs on rsf-unity's port from the vector's recorded `rng` state; each draw is a
+vanilla step (`Random.value`, `Random.Range`, …), so it pairs by value with the ours `let` holding
+the same draw. `onUnitCircle` and `rotationUniform` aren't routed and still throw. The routing's
+own check: `mono-oracle randcheck [N]` (vanilla's managed `Random` on fixed seeds vs vanilla rand-log
+state steps and rsf-unity).
+
+A vanilla `NullReferenceException` on a null field the pre should have held is `SKIPPED: pre
+incomplete: <fields>`: the throwing method's loaded fields first, then its type's, 5 at most. A
+throw after some steps compares up to it and is `PARTIAL` at best.
+
+Ours' steps start at the call under test (rsf-server's `vector::scope`); world setup that runs the
+same fn (a spawn's `ServerInit`) isn't logged.
 
 ## What it runs
 
 1. `rsre steptrace <build> <Type::Method> --to out/stepdiff/<build>/<fn>`: a Cecil copy of the
    method's assemblies where each stloc/starg/stfld/stsfld, auto-property setter and `ret` also
    passes its value to an `RsfStep` icall, plus `sites.json` (site → IL offset → decompiled C#
-   line). Reused until the fn, depth or build changes.
+   line). Reused only for the same fn, overload, depth, build, input vector (its hash) and rsre source;
+   `--dry` stops here. A failed pick fails the run and leaves no input behind; ours' steps must
+   come from the picked vector (`src`). `tools/stepdiff-test.sh` checks this on two vectors.
 2. `mono-oracle steppick`: the input vector → `<dir>/input/<fn>.jsonl`.
 3. Ours: the port's crate's vectors test on that one vector, built with `RSF_TRACE_LOCALS=<fn>`.
    `#[hit]`, `#[port]` and `#[cover]` expand the named fns through `#[trace_locals]`; the env
    change rebuilds that crate once. Its steps go to `<dir>/ours.jsonl` (`RSF_STEP_OUT`).
+   No build for an rsf-server fn with the default `--trace` and no `--fresh`: when a recent master's
+   `out/bin/<master>/vectors-traced` (built `RSF_TRACE_LOCALS='*'` by each wave, tools/bin-archive-traced.sh)
+   has the fn's file as HEAD has it (tools/traced-at.sh), that binary runs and tools/step-filter.py keeps
+   the fn's own steps. A change elsewhere that the fn calls isn't in that binary: `--fresh` builds.
 4. `mono-oracle stepdiff`: the vector through Mono on the overlay (`RSF_MONO_MANAGED`), aligned
    against ours, reported.
 
@@ -85,8 +107,12 @@ ours' last traced step: the line ours died on, or the one after it.
 
 ## Proof
 
-A `no difference` proves a fix only when the fixed value is paired: if it is among the unpaired
-vanilla stores, it was never compared. A `SKIPPED` proves nothing.
+stepdiff is a diagnostic: use it when a fn-level divergence has a runnable vector, and never block a
+push on it. A push's proof is the targeted A/B plus the det gate; the wave does the rest
+(FIX-AGENT-BRIEF.md § Loop).
+
+When a stepdiff is quoted, a `no difference` counts only when both sides ran and the fixed value is
+paired: if it is among the unpaired vanilla stores, it was never compared. A `SKIPPED` proves nothing.
 
 - **FlameTurret.MovementUpdate, f32::clamp**: § Worked example.
 - **BasePlayer.UpdateEstimatedVelocity** (passive-gather `r2#371247`, a moving player): no

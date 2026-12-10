@@ -294,6 +294,23 @@ rm "$d/out/bin/$bh/replay-physx"
 check "bin-archive-physx: a failed physx build fails" 1 bp "$bh" 1
 check "bin-archive-physx: ... and leaves no sibling" 0 test ! -e "$d/out/bin/$bh/replay-physx"
 mv "$d/replay-at.sh" "$d/tools/replay-at.sh"
+# traced-at: the newest master's vectors-traced whose file equals HEAD's (HEAD = code-on-top, built.rs changed)
+cp "$wt/tools/traced-at.sh" "$wt/tools/step-filter.py" "$d/tools/"
+g update-ref refs/remotes/origin/master "$bh"
+for m in "$bm" "$bh"; do rm -rf "${d:?}/out/bin/$m"; mkdir -p "$d/out/bin/$m" && printf '#!/bin/sh\n' >"$d/out/bin/$m/vectors-traced" && chmod +x "$d/out/bin/$m/vectors-traced"; done
+u=$(comm -23 <(g ls-files | sort) <(g diff --name-only "$bm" HEAD | sort) | head -n 1)
+check "traced-at: an unchanged file takes the newest master's archive" 0 test "$(cd "$d" && tools/traced-at.sh "$u")" = "$d/out/bin/$bh/vectors-traced"
+check "traced-at: a file HEAD changed has none (stepdiff builds)" 1 bash -c "cd '$d' && tools/traced-at.sh crates/a/src/built.rs"
+rm -rf "${d:?}/out/bin/$bh"
+check "traced-at: a master without one is skipped" 0 test "$(cd "$d" && tools/traced-at.sh "$u")" = "$d/out/bin/$bm/vectors-traced"
+g update-ref -d refs/remotes/origin/master
+# step-filter: a '*' build's callee steps dropped, the fn's own (its body's lines in its file) kept
+printf '%s\n' '/// port: T.F' '#[hit]' 'fn f(x: f32) -> f32 {' '    let a = g(x); // }' '    let s = "}";' '    a' '}' 'fn g(x: f32) -> f32 {' '    let b = x;' '    b' '}' >"$d/sf.rs"
+echo '{"f":"T.F","src":"s","outcome":"Ok","steps":[{"file":"sf.rs","line":9,"name":"b","hex":"00"},{"file":"sf.rs","line":4,"name":"a","hex":"00"},{"file":"o.rs","line":5,"name":"q","hex":"00"},{"file":"sf.rs","line":6,"name":"ret","hex":"00"}]}' >"$d/sf.jsonl"
+(cd "$d" && python3 -I tools/step-filter.py sf.jsonl sf.rs T.F)
+check "step-filter: keeps the fn's own steps, in order" 0 test "$(jq -r '[.steps[] | "\(.line)\(.name)"] | join(" ")' "$d/sf.jsonl")" = "4a 6ret"
+check "step-filter: a fn with no port line exits 1" 1 bash -c "cd '$d' && python3 -I tools/step-filter.py sf.jsonl sf.rs T.G 2>/dev/null"
+rm -f "$d/sf.rs" "$d/sf.jsonl"; rm -rf "${d:?}/out/bin"
 g rm -q data/regress/rt.toml crates/a/src/built.rs && commit bin-cleanup >/dev/null
 rm -rf "${d:?}/out/bin" "$d/out/merge-wave" "$d/pin13" "$d/rep"
 

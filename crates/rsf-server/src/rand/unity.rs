@@ -1,6 +1,7 @@
 //! `UnityEngine.Random` (Unity 6000.3): xorshift128 over `Random.State`'s four words, and the
 //! native formulas of the APIs vanilla's server code calls. Checked bit for bit against vanilla's
 //! own outputs (tools/tap `cal` block; `tests` below).
+// TODO: duplicated in rsf_unity::random (and rsf-io rng.rs); edit both until fix-unityrandom dedupes
 
 use std::f32::consts::PI;
 
