@@ -39,9 +39,8 @@ This file: state for the next agent.
 - det-loop rows (fix-car-sim20):
   - `BaseMountable.FixedUpdateCycle` extra on frame 0 (det-ai-short): the fixed grid restarted at
     `ceil(now)` so the start frame ran a step; now `floor(now) + 1/16` (clocks/fixed.rs), and the tag sits on
-    the step (engine/mod.rs `fixed_step`). Ours steps on det frames 2, 4, … like vanilla. calldiff's det
-    keying (tools/calldiff/src/det.rs) subtracts 1 from a trace `f` that is already the det frame, so it
-    still lists the cycle one frame off.
+    the step (engine/mod.rs `fixed_step`). Ours steps on det frames 2, 4, … like vanilla. Rebuild replay
+    after merging master before calldiff: a pre-b4fc7e3fd binary keys det frames one off.
   - Boot EnforceLimits kills (det-q0-io-small, io-small-a on the m2 world): victims' saved children were
     not linked yet (populate.rs `enforce_limits` links them first), and the halloween entry portal →
     dungeon → exit portal chain (events/dungeon_destroy.rs). Boot kills 20 → 81 of 81; first kills at f128.
