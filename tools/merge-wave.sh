@@ -320,7 +320,7 @@ if [ ${#fails[@]} -eq 0 ]; then
   # after the push, detached: its replay-at queues for a build slot like any agent's (7666 s once), which would hold
   # the next wave back; a failure only shows in its log (det A sides at $h then build it via replay-at)
   if [ -n "$push" ] && [ "${WAVE_PHYSX_ARCHIVE:-1}" != 0 ]; then
-    setsid nohup tools/bin-archive-physx.sh "$h" >"$log/physx-archive.txt" 2>&1 </dev/null &
+    setsid nohup tools/bin-archive-physx.sh "$h" >"$log/physx-archive.txt" 2>&1 </dev/null 9>&- &
     stamp "physx archive started: $log/physx-archive.txt"
   fi
   exit 0
