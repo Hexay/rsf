@@ -63,6 +63,11 @@ impl IdMap {
         Self { net: HashMap::new(), uid: HashMap::new(), identity: true, loaded }
     }
 
+    /// Vanilla net id → ours' from `net`; ids loaded from the start save stay themselves.
+    pub fn with_net(net: HashMap<u64, u64>, loaded: Option<Loaded>) -> Self {
+        Self { net, uid: HashMap::new(), identity: true, loaded }
+    }
+
     pub fn load(path: &Path, loaded: Option<Loaded>) -> Result<Self, String> {
         let s = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let f: File = serde_json::from_str(&s).map_err(|e| format!("{}: {e}", path.display()))?;

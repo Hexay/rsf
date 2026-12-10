@@ -135,9 +135,11 @@ pub fn flush(world: &World) {
             }
             Ev::Spawn(e, id, prefab) => {
                 let pos = world.get::<Transform>(e).map(|t| [t.position.x, t.position.y, t.position.z]);
-                let parent = world
-                    .get::<crate::children::SpawnedBy>(e)
-                    .and_then(|p| world.get::<Networkable>(p.0))
+                // vanilla's tap logs parentEntity; SpawnedBy is ownership (a loose map marker dies with its machine)
+                let parent = crate::parent::of(world, e)
+                    .map(|p| p.entity)
+                    .or_else(|| crate::children::parent_of(world, e))
+                    .and_then(|p| world.get::<Networkable>(p))
                     .map_or(0, |n| n.id.0);
                 serde_json::json!({ "ev": "spawn", "frame": frame, "id": id, "prefab": prefab, "parent": parent, "pos": pos })
             }

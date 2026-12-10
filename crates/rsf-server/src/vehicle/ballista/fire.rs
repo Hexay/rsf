@@ -1,6 +1,6 @@
 //! Firing: the ballista's client-flown bolt (`SERVER_FireClientProjectile`), a Cannon's fuse
 //! (`RequestLightFuse`) and server-flown shot (`Fire`; a Mortar's is in `mortar`), and the state
-//! every shot resets (`SERVER_OnProjectileFired`). Plan: docs/server/BALLISTA-PLAN.md §2(c).
+//! every shot resets (`SERVER_OnProjectileFired`). Status: docs/server/VEHICLES-SIEGE.md § Siege guns.
 
 use bevy_ecs::prelude::*;
 use rsf_net::NetReader;
