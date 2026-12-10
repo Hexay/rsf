@@ -164,6 +164,12 @@ absolute (the server runs from its install). What it changes, what still differs
 numbers: research/determinism-spike.md § Stage 3. Boot and frame cost, the navmesh cache
 (`<save>.navmesh` + `.key`, written by the first det boot of a build/.sav/.map, `NAVCACHE=0` to
 build) and the parallel synchronous tile builds (`DetNavDefer.cs`): § Cost there.
+Clocks (`DetClock.cs`): `DateTime.Now/UtcNow` and `DateTimeOffset.Now/UtcNow` read 2026-01-01T01:00Z +
+frames·dt (ours: `LOCKSTEP_EPOCH`); `Time.frameCount` reads `(1<<24)` + frames since start; seeded
+`new System.Random()`/`Guid.NewGuid()` counters reset at start and log to `det-ids.jsonl`
+(`{f, kind, n, caller}`). `RSF_DET_ENDSAVE=boundary`: the end save at the start of frame N+1, where ours'
+lockstep saves (det scenarios use it). The start line's `navbuilding`: Unity navmeshes still building.
+Det scenarios as regress entries: docs/net/replay/DET.md.
 
 ## Traffic without a client: RustRelay fake spectator
 

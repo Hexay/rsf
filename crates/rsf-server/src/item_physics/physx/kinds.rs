@@ -99,14 +99,20 @@ fn gib_mass(geom: &rsf_physics::Geom, q: [f32; 4]) -> f32 {
 
 /// The body's shapes (in its frame) and its Rigidbody.
 pub struct Built {
-    /// Own the mesh buffers `shapes` point into.
-    _buffers: Vec<StaticActor>,
-    pub shapes: Vec<Shape>,
+    parts: Vec<StaticActor>,
+    /// A shape with no mesh, in place of `parts`.
+    lone: Option<Shape<'static>>,
     pub body: Body,
     /// `PxRigidDynamicLockFlags` (`Rigidbody.constraints`).
     pub lock: u8,
     /// A script hears its collisions (`thrown::on_reports`).
     pub reports: bool,
+}
+
+impl Built {
+    pub fn shapes(&self) -> Vec<Shape<'_>> {
+        self.lone.map_or_else(|| body_shapes(&self.parts), |s| vec![s])
+    }
 }
 
 /// `kind`'s body at pose `p`, `q` launched at `v`, `w`; a boat's `kids` add their colliders.
@@ -151,7 +157,7 @@ pub fn build(s: &Scene, kind: Kind, kids: &[super::boat::ChildPart], p: [f32; 3]
             (sh.static_friction, sh.dynamic_friction) = (0.4, 0.4);
             sh.layer = u32::from(b.layer);
             let body = rigidbody(10.0, (0.5, 0.5), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w);
-            return Ok(Built { _buffers: Vec::new(), shapes: vec![sh], body, lock: 0, reports: false });
+            return Ok(Built { parts: Vec::new(), lone: Some(sh), body, lock: 0, reports: false });
         }
         Kind::Thrown { prefab, rb } => {
             let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
@@ -164,7 +170,7 @@ pub fn build(s: &Scene, kind: Kind, kids: &[super::boat::ChildPart], p: [f32; 3]
             if actors.is_empty() {
                 return Err("no colliders".into());
             }
-            return Ok(Built { shapes: body_shapes(&actors), _buffers: actors, body, lock: lock_flags(rb.constraints), reports: true });
+            return Ok(Built { parts: actors, lone: None, body, lock: lock_flags(rb.constraints), reports: true });
         }
         Kind::Boat { prefab, rb } => {
             let lib = s.cells.library();
@@ -185,7 +191,7 @@ pub fn build(s: &Scene, kind: Kind, kids: &[super::boat::ChildPart], p: [f32; 3]
     if actors.is_empty() {
         return Err("no colliders".into());
     }
-    Ok(Built { shapes: body_shapes(&actors), _buffers: actors, body, lock: 0, reports: false })
+    Ok(Built { parts: actors, lone: None, body, lock: 0, reports: false })
 }
 
 /// `CollisionDetectionMode` → body flags, as the kinds above map theirs: ContinuousDynamic CCD,

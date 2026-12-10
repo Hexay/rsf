@@ -51,7 +51,7 @@ type Pending = (Entity, Kind, [f32; 3], [f32; 3], bool, [f32; 3], rsf_physics::Q
 fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, kids: &[super::boat::ChildPart], rid: Option<u32>) -> Result<u32, String> {
     let built = kinds::build(s, kind, kids, p, [r.x, r.y, r.z, r.w], v, w)?;
     super::ids::force(&mut s.world, rid);
-    let id = s.world.add_dynamic([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes, &built.body)?;
+    let id = s.world.add_dynamic([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes(), &built.body)?;
     if built.lock != 0 {
         s.world.set_lock_flags(id, built.lock);
     }

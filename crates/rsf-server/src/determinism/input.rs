@@ -16,8 +16,8 @@ use crate::sim::SimTime;
 
 /// RakNet's ID_NEW_INCOMING_CONNECTION.
 const NEW_CONNECTION: u8 = 19;
-/// Fed connections' ids: far from the driver's own.
-const CONN_BASE: u64 = 1 << 40;
+/// Fed connections' ids, `CONN_BASE + ordinal`: far from the driver's own.
+pub const CONN_BASE: u64 = 1 << 40;
 
 #[derive(Resource, Debug, Default)]
 pub struct InputFeed {

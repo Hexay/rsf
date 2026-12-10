@@ -231,6 +231,9 @@ else
     { stamp "BUILD FAILED (see $log/build.txt)"; tail -n 20 "$log/build.txt"; exit 1; }
   stamp "built"
 fi
+# det entries' physx child (no-op without det entries); a failure fails only those entries
+tools/det-build.sh "$PWD" "$bin" && [ -x "$bin-physx" ] && stamp "built det child"
+[ -e "$bin-physx.failed" ] && stamp "DET-BUILD FAILED: det entries will error ($(cat "$bin-physx.failed"))"
 : >"out/regress/.merge-pending.$$" && rm -f "out/regress/.merge-building.$$"
 
 truth apply "${merged[@]}" || { stamp "TRUTH INSTALL FAILED: $(tail -n 1 "$man.applied" 2>/dev/null)"; exit 1; }

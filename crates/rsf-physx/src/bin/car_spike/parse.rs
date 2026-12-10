@@ -134,7 +134,7 @@ pub fn parse(path: &str, car: &str, actor: &str) -> (Vec<WheelSetup>, Vec<Step>)
 
 /// The car's solid, enabled box/sphere/capsule shapes at its first fixed step, in the actor frame as PhysX holds them
 /// (`s` lines: pose q xyzw p xyz, geom PxGeometryType + params). Materials aren't dumped: Unity's default.
-pub fn shapes(path: &str, car: &str) -> Vec<Shape> {
+pub fn shapes(path: &str, car: &str) -> Vec<Shape<'static>> {
     let text = std::fs::read_to_string(path).expect("history");
     let mut cur = false;
     let mut out = Vec::new();

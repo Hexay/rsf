@@ -95,12 +95,25 @@ fn hierarchy_prefabs(world: &mut World, car: Entity) -> HashMap<u64, u32> {
     out
 }
 
-/// The simulated shapes of `body` (triggers left out), each on its collider's layer; the convex hulls' vertex
-/// buffers the shapes point into come along.
-pub fn actor_shapes(world: &mut World, car: Entity, body: &Body) -> (Vec<Shape>, Vec<Vec<f32>>) {
+/// A car actor's shapes without their meshes, and the convex hulls' vertex buffers in shape order.
+#[derive(Default)]
+pub struct CarShapes {
+    shapes: Vec<Shape<'static>>,
+    verts: Vec<Vec<f32>>,
+}
+
+impl CarShapes {
+    pub fn shapes(&self) -> Vec<Shape<'_>> {
+        let mut hulls = self.verts.iter();
+        self.shapes.iter().map(|s| if s.kind == Shape::CONVEX { s.mesh(hulls.next().map_or(&[], Vec::as_slice), &[]) } else { *s }).collect()
+    }
+}
+
+/// The simulated shapes of `body` (triggers left out), each on its collider's layer.
+pub fn actor_shapes(world: &mut World, car: Entity, body: &Body) -> CarShapes {
     let prefabs = hierarchy_prefabs(world, car);
-    let Some(data) = world.get_resource::<ModuleData>() else { return (Vec::new(), Vec::new()) };
-    let Ok(list) = rsf_physics::rigid::record::shape_list(&body.shapes) else { return (Vec::new(), Vec::new()) };
+    let Some(data) = world.get_resource::<ModuleData>() else { return CarShapes::default() };
+    let Ok(list) = rsf_physics::rigid::record::shape_list(&body.shapes) else { return CarShapes::default() };
     let (mut shapes, mut verts) = (Vec::new(), Vec::new());
     for (s, owner) in list.iter().zip(&body.owners) {
         // PxShapeFlag: eSIMULATION_SHAPE 1, eTRIGGER_SHAPE 4
@@ -130,9 +143,5 @@ pub fn actor_shapes(world: &mut World, car: Entity, body: &Body) -> (Vec<Shape>,
         out.layer = layer;
         shapes.push(out);
     }
-    // the buffers are final now: point the convex shapes at them
-    for (s, v) in shapes.iter_mut().filter(|s| s.kind == Shape::CONVEX).zip(&verts) {
-        s.verts = v.as_ptr();
-    }
-    (shapes, verts)
+    CarShapes { shapes, verts }
 }
