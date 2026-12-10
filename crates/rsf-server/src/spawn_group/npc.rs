@@ -147,6 +147,10 @@ const SERVER_INIT: &str = "NPCDwelling.ServerInit";
 /// and spans its groups' draws, so they draw nested in it and it ends with the dwelling.
 /// TODO(exact): the awake's LocalClock.Add draws are unpinned (vanilla's precede the record loop, after the scene groups' ours doesn't draw at boot)
 pub fn restored_dwelling(world: &mut World, e: Entity) {
+    // a window's pinned world already holds what vanilla's groups spawned
+    if !crate::children::restored::inline_boot(world) {
+        return;
+    }
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
     if !world.get_resource::<SpawnGroups>().is_some_and(|s| s.dwellings.contains_key(&prefab)) || !world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("NPCDwelling")) {
         return;
