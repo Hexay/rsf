@@ -141,7 +141,8 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
         return;
     };
     credit(s, cat.in_category, dt, move_speed, (sleeping, running));
-    // the life's first update stays ours: it runs the frame after RespawnAt, ahead of its send's stamp
+    // TODO(exact): a life's first update stays ours. LifeStoryStart resets only hasSentPresenceState, so
+    // it waits on the carried 7-14 s timer, whose phase is unrecorded; see presence_pins' det scenario
     let first = s.sent_category.is_none();
     if let Some(sends) = pinned.filter(|_| !first) {
         world.entity_mut(e).insert(cat);
