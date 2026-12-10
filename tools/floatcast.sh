@@ -15,6 +15,6 @@ if [ ${#pkgs[@]} = 0 ]; then
 fi
 out=${FLOATCAST_OUT:-out/floatcast}
 mkdir -p "$out"
-${FLOATCAST_CARGO:-cargo} clippy --offline -q -j 4 --profile sim "${pkgs[@]}" --message-format=json -- -A clippy::all -W clippy::cast_possible_truncation \
-  >"$out/clippy.json" 2>"$out/clippy.err" || { tail -n 5 "$out/clippy.err" >&2; exit 2; }
-python3 -I tools/floatcast.py "$top" "$out/clippy.json" $list
+${FLOATCAST_CARGO:-cargo} clippy --offline -q -j 4 --profile sim "${pkgs[@]}" -- -A clippy::all -W clippy::cast_possible_truncation \
+  >"$out/clippy.txt" 2>&1 || { tail -n 5 "$out/clippy.txt" >&2; exit 2; }
+python3 -I tools/floatcast.py "$top" "$out/clippy.txt" $list

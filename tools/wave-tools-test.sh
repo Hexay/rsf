@@ -553,7 +553,16 @@ check "fixgate --cargo: clippy level 1 (prepush) skips clippy-features" 1 grep -
 check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0 grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
 check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy .*-D warnings' && test \$(grep -c -- '-D warnings' '$p.fg') = 1"
 check "fixgate --cargo: clippy level 1 (prepush) runs floatcast next, through rcargo, on the set" 0 bash -c "sed -n 2p '$p.fg' | grep -q '^clippy .*-p rsf-farm -p rsf-server .*cast_possible_truncation'"
-check "fixgate --cargo: ... into the gate's log, not the shared out/floatcast" 0 test -e "$p/out/fg/floatcast/clippy.json"
+check "fixgate --cargo: ... into the gate's log, not the shared out/floatcast" 0 test -e "$p/out/fg/floatcast/clippy.txt"
+# floatcast.py reads cargo's rendered warnings (a buildbox clippy can't take --message-format=json)
+printf 'let a = x as i32;\n// as-ok: clamped\nlet b = y as i32;\n' >"$p/fc.rs.txt"
+mkdir -p "$p/crates/rsf-farm/src" && cp "$p/fc.rs.txt" "$p/crates/rsf-farm/src/fc.rs"
+printf '%s\n' 'warning: casting `f32` to `i32` may truncate the value' '  --> crates/rsf-farm/src/fc.rs:1:9' '' \
+  $'\e[1mwarning\e[0m: casting `f64` to `i32` may truncate the value' '  --> crates/rsf-farm/src/fc.rs:3:9' \
+  'warning: casting `i64` to `i32` may truncate the value' '  --> crates/rsf-farm/src/fc.rs:1:9' >"$p/fc.out"
+check "floatcast.py: the unmarked f32 cast in rendered output, not the as-ok one or an int cast" 0 \
+  test "$(cd "$p" && python3 -I tools/floatcast.py . fc.out --list | head -n 1)" = 'crates/rsf-farm/src/fc.rs:1:9: f32 as i32: let a = x as i32;'
+rm -f "$p/fc.rs.txt" "$p/fc.out" "$p/crates/rsf-farm/src/fc.rs"
 fg '-p rsf-farm ' 2
 check "fixgate --cargo: clippy level 2 (wave) runs no floatcast" 1 grep -q cast_possible_truncation "$p.fg"
 check "fixgate --cargo: clippy level 2 (wave) keeps it after the tests" 0 bash -c "head -n 1 '$p.fg' | grep -q '^build ' && tail -n 1 '$p.fg' | grep -q '^clippy '"
