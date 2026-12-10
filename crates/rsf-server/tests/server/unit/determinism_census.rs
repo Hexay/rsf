@@ -1,5 +1,5 @@
-use super::census;
-use crate::rand::UnityRandom;
+use rsf_server::determinism::census;
+use rsf_server::rand::UnityRandom;
 
 fn ahead(s: [u32; 4], n: usize) -> [u32; 4] {
     let mut g = UnityRandom::from_state(s);
