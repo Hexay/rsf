@@ -7,7 +7,7 @@ fn = "BasePlayer.AirFactor"
 save = true
 clock = true
 ret = true
-state = ["transform.rotation"]
+state = ["transform.localScale", "transform.position", "transform.rotation"]
 graph = ["mounted.uid"]
 when = { prefab = "player.prefab", frames = "36-200" }
 cap = 200
@@ -126,7 +126,7 @@ fn = "BasePlayer.IsBuildingBlockedByVehicle"
 save = true
 clock = true
 ret = true
-state = ["HasBuildingPrivilege", "cachedVehicleBuildingPrivilege", "cachedVehicleBuildingPrivilegeBlocked", "cachedVehicleBuildingPrivilegePosition", "cachedVehicleBuildingPrivilegeTime", "transform.rotation"]
+state = ["HasBuildingPrivilege", "cachedVehicleBuildingPrivilege", "cachedVehicleBuildingPrivilegeBlocked", "cachedVehicleBuildingPrivilegePosition", "cachedVehicleBuildingPrivilegeTime", "transform.localScale", "transform.position", "transform.rotation"]
 graph = ["cachedVehicleBuildingPrivilege"]
 when = { prefab = "player.prefab", frames = "36-200" }
 cap = 200
@@ -136,7 +136,7 @@ fn = "BasePlayer.IsBuildingBlockedByEntity"
 save = true
 clock = true
 ret = true
-state = ["authorizedPlayers", "cachedEntityBuildingPrivilege", "cachedEntityBuildingPrivilegeBlocked", "cachedEntityBuildingPrivilegePosition", "cachedEntityBuildingPrivilegeTime", "transform.rotation", "userID"]
+state = ["authorizedPlayers", "cachedEntityBuildingPrivilege", "cachedEntityBuildingPrivilegeBlocked", "cachedEntityBuildingPrivilegePosition", "cachedEntityBuildingPrivilegeTime", "transform.localScale", "transform.position", "transform.rotation", "userID"]
 graph = ["cachedEntityBuildingPrivilege", "parentEntity.uid"]
 when = { prefab = "player.prefab", frames = "36-200" }
 cap = 200
@@ -146,7 +146,7 @@ fn = "BasePlayer.get_currentCraftLevel"
 save = true
 clock = true
 ret = true
-state = ["Workbenchlevel", "_cachedWorkbench", "cachedCraftLevel", "nextCheckTime", "transform.rotation", "upgradeSlotCount"]
+state = ["Workbenchlevel", "_cachedWorkbench", "cachedCraftLevel", "nextCheckTime", "transform.localScale", "transform.position", "transform.rotation", "upgradeSlotCount"]
 graph = ["_cachedWorkbench", "mounted.uid", "parentEntity.uid"]
 statics = ["PlayerEyes.EyeOffset"]
 rng = true
@@ -158,7 +158,7 @@ fn = "BasePlayer.get_currentComfort"
 save = true
 clock = true
 ret = true
-state = ["lifestate", "transform.rotation"]
+state = ["lifestate", "transform.localScale", "transform.position", "transform.rotation"]
 graph = ["mounted.uid"]
 when = { prefab = "player.prefab", frames = "36-200" }
 cap = 200

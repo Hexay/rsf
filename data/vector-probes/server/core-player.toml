@@ -44,7 +44,7 @@ fn = "BasePlayer.WaterFactor"
 save = true
 clock = true
 ret = true
-state = ["transform.rotation"]
+state = ["transform.localScale", "transform.position", "transform.rotation"]
 graph = ["mounted.uid"]
 when = { prefab = "player.prefab", frames = "36-200" }
 cap = 200

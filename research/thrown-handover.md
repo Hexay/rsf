@@ -96,11 +96,18 @@
   static B, terrain, A, C, each split per sub shape). `--vanilla-ids` doesn't change it. Next: pair/constraint order.
 - Order rule (main): docs/physics/PHYSICS.md line; --vanilla-ids removed. physx/ids.rs (forced rids) is a
   legacy wall-clock exception, off under Lockstep; replacing it is ours, after the det sub scenario.
-- Physx tripwire (fix-flare's 10 accepts, A 595d7b1a3 / B cad3fe7be): 0 changed (out/thrown/tripwire-ab.sh).
-- Det-entry A/B of the Lockstep gate: run once fix-det lands, report then.
-- fix-det's vehicle-sub has no sub (teleports only). Record our own det sub scenario after fix-det lands
-  (data/det/corpus.txt + <name>.scenario.txt, `tools/locked.sh vanilla tools/det-corpus.sh <name>`).
-- LiveSpawn logs `off` (randomOffset bits) per wp line. RSF_DIAG_BUOY_OFFSETS is a local diagnostic only.
+- Det entry det-vehicle-subpool (fix-detsub): vanilla end health 491.15115 = 3 hurts 99.77+76.20+32.88.
+  Vanilla re-runs: own reflink clone /srv/agents/work/rust-builds/26139947-thrown, PORT=29840 (never
+  26139947-det-calldiff, det-loop's); probes out/thrown/sub-probes.toml; cmp the end save first.
+- ProcessCollision ported (physx/sub_collision.rs; Report.impulse). Tick times and max/0.33 s match vanilla;
+  impulses don't. Per-step pose: out/thrown/posecmp.py <`replay probes --fn VehicleFixedUpdate --bits`> <SUBPOSE dump>.
+- First differing step is 0, before any simulate. (a) inertia: Unity retakes the automatic tensor about a
+  set centerOfMass; fixed (shim compute_mass 2), now within 1-2 ulps. (b) parked (TODO(exact) shim.cpp):
+  vanilla's rigidbody pose at ServerInit is off its exact transform (|q|² 1+1.25e-5, y -1e-5). Not the cmass
+  rotation: c is unit (|c|²-1 3e-8) and UnityPlayer's PxDiagonalize (0x1e735a0; updateMassAndInertia
+  0x1e6e600) is stock (sqrtf + divss). Suspect Unity's transform→actor pose sync (tools/sse-lift).
+  Boot-world cars/bikes shift A/B only on det-vehicle-subpool: scene-wide solver knock-on of the sub.
+- RSF_DIAG_BUOY_OFFSETS is a local diagnostic only.
 
 ## Earlier notes (fix-flare)
 - physx/boat.rs admits dry root BaseSubmarine; held boat/sub track pins are reference only (`boat::reference`).
