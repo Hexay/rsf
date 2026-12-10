@@ -171,6 +171,16 @@ fn advance(world: &mut World, op: &mut Opening) -> Option<Resume> {
 /// finished coroutine resumes a frame later; `true` while one is left.
 pub(crate) fn generate_island_nav_meshes(world: &mut World, done: &mut usize) -> bool {
     let islands = world.resource::<Content>().0[ISLANDS].clone();
+    // `AI.move` off: each island's GenerateNavMesh (its 5 s re-ask) with no yield between them
+    if !crate::npc::ai_move(world) {
+        for &island in islands.iter().skip(*done) {
+            if world.get_entity(island).is_ok() {
+                crate::deep_sea_nav::generate_nav_mesh(world, island);
+            }
+        }
+        *done = islands.len();
+        return false;
+    }
     if let Some(&island) = islands.get(*done) {
         if world.get_entity(island).is_ok() {
             crate::deep_sea_nav::update_nav_mesh(world, island);

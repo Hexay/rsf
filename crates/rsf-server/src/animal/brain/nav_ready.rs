@@ -15,7 +15,7 @@ impl Host {
             return false;
         }
         let position = self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position);
-        BoundAgent { agent_type: AgentType::Animal, position, agent: self.parts.agent.as_mut(), nav: self.nav.as_ref() }.evaluate()
+        BoundAgent { agent_type: AgentType::Animal, position, agent: self.parts.agent.as_mut(), nav: self.nav.as_ref(), ai_move: self.ai_move }.evaluate()
     }
 }
 
@@ -25,6 +25,8 @@ pub(crate) struct BoundAgent<'a> {
     pub position: V3,
     pub agent: Option<&'a mut Agent>,
     pub nav: Option<&'a NavMesh>,
+    /// `crate::npc::ai_move` as the tick found it.
+    pub ai_move: bool,
 }
 
 impl BoundAgent<'_> {
@@ -36,7 +38,7 @@ impl BoundAgent<'_> {
 /// The Unity-navmesh members answer as on a build without one: the evaluation never reads them.
 impl NavReadyEnv for BoundAgent<'_> {
     fn ai_move(&self) -> bool {
-        true
+        self.ai_move
     }
 
     fn use_unity_navmesh(&self) -> bool {

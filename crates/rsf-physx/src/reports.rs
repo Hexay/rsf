@@ -14,6 +14,7 @@ struct Raw {
     sb: u32,
     p: [f32; 3],
     n: [f32; 3],
+    impulse: [f32; 3],
 }
 
 unsafe extern "C" {
@@ -49,6 +50,8 @@ pub struct Report {
     pub b: (Actor, u32),
     pub point: [f32; 3],
     pub normal: [f32; 3],
+    /// port: Collision.impulse — the pair's point impulses, summed in point order.
+    pub impulse: [f32; 3],
 }
 
 impl World {
@@ -68,7 +71,7 @@ impl World {
         let mut buf = [Raw::default(); 256];
         loop {
             let n = unsafe { rsfpx_reports(self.0, buf.as_mut_ptr(), buf.len() as u32) } as usize;
-            out.extend(buf[..n].iter().map(|r| Report { a: (Actor::of(r.a), r.sa), b: (Actor::of(r.b), r.sb), point: r.p, normal: r.n }));
+            out.extend(buf[..n].iter().map(|r| Report { a: (Actor::of(r.a), r.sa), b: (Actor::of(r.b), r.sb), point: r.p, normal: r.n, impulse: r.impulse }));
             if n < buf.len() {
                 return out;
             }

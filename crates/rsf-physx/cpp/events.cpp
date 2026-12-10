@@ -17,11 +17,12 @@ struct RsfContact {
 };
 
 // A touch found on a reporting shape (filter word2 bit 0): actor ids as RsfContact's, each
-// shape's index in its actor, the pair's first contact point; n points from shape b to shape a.
+// shape's index in its actor, the pair's first contact point; n points from shape b to shape a;
+// impulse: its points' impulses summed in point order (Unity's Collision.impulse).
 struct RsfReport {
     int32_t a, b;
     uint32_t sa, sb;
-    float p[3], n[3];
+    float p[3], n[3], impulse[3];
 };
 
 }  // extern "C"
@@ -85,11 +86,15 @@ struct Events : PxSimulationEventCallback {
             const PxContactPair& c = pairs[i];
             if (!(c.events & PxPairFlag::eNOTIFY_TOUCH_FOUND) || (c.flags & (PxContactPairFlag::eREMOVED_SHAPE_0 | PxContactPairFlag::eREMOVED_SHAPE_1))) continue;
             if (!((c.shapes[0]->getSimulationFilterData().word2 | c.shapes[1]->getSimulationFilterData().word2) & 1)) continue;
-            PxContactPairPoint pt[1];
-            RsfReport r{id_of(h.actors[0]), id_of(h.actors[1]), shape_index(h.actors[0], c.shapes[0]), shape_index(h.actors[1], c.shapes[1]), {}, {}};
-            if (c.extractContacts(pt, 1) == 1) {
+            PxContactPairPoint pt[64];
+            RsfReport r{id_of(h.actors[0]), id_of(h.actors[1]), shape_index(h.actors[0], c.shapes[0]), shape_index(h.actors[1], c.shapes[1]), {}, {}, {}};
+            const PxU32 k = c.extractContacts(pt, 64);
+            if (k > 0) {
                 r.p[0] = pt[0].position.x; r.p[1] = pt[0].position.y; r.p[2] = pt[0].position.z;
                 r.n[0] = pt[0].normal.x; r.n[1] = pt[0].normal.y; r.n[2] = pt[0].normal.z;
+            }
+            for (PxU32 j = 0; j < k; j++) {
+                r.impulse[0] += pt[j].impulse.x; r.impulse[1] += pt[j].impulse.y; r.impulse[2] += pt[j].impulse.z;
             }
             reports.push_back(r);
         }
