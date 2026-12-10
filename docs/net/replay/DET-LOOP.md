@@ -62,7 +62,7 @@ mode; without it, the re-run is refused.
 | `stepped:unproven` | make the skipped `pre` field settable on ours, then stepdiff again |
 | `stepped:same` | this vector agrees: the cause is in the caller or the inputs; read the calldiff report |
 | `needs-vector` / `needs-probes` | a vanilla re-run is queued for the next pass |
-| `ours-only` | ours makes a call vanilla doesn't: read the site, there is no vanilla vector |
+| `ours-only` | ours makes a call vanilla doesn't. First check that ours' probe hit sits in the fn whose `port:` tag names the call, not a per-frame wrapper around it (BaseMountable.FixedUpdateCycle was hit in `vehicle::engine::fixed_update`, not `fixed_step`: a probe fault, not behaviour). Then read the site; there is no vanilla vector |
 | `no-call` | no armed fn diverges: the cause is below the probes; arm deeper (PROBES.md) |
 
 ## Gate

@@ -12,7 +12,8 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 ## Loop
 1. Take the top unowned row of `out/det/queue.tsv` (docs/net/replay/DET-LOOP.md; status `ready`,
    `boot`, `stepped:differs` or `stepped:unproven`). Its fn, site and scenarios are your scope. Skip
-   `after-boot:ids-only` rows: boot shadows that clear when boot matches.
+   `after-boot:ids-only` rows: boot shadows that clear when boot matches. An `ours-only` row: first
+   check ours' probe hit is in the fn whose `port:` tag names the call (DET-LOOP.md § Statuses).
 2. Run its `next` column: stepdiff's first differing statement names the fix (docs/oracle/STEPDIFF.md).
    `unproven` (ours skipped a `pre` field): make that field settable first. `boot`: det-phases places the
    boot-order gap; proof is the board's boot_div_id moving on. Vanilla unclear: packet (§ 1),
