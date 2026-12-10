@@ -40,24 +40,29 @@ pub struct Pin {
 /// port: RidableHorse.ServerInit — `SetBreed(Random.Range(0, breeds.Length))`, then (after
 /// base.ServerInit) `InvokeRandomized(UpdateClients, 0, 0.333, 0.1)` and
 /// `InvokeRandomized(HorseDecay, Random.Range(30, 60), 60, 6)` (lockstep's invoke list; else the
-/// vehicle's own `UpdateClients` cadence, `vehicle::frame`). A loaded horse stays a save record
-/// (`vehicle::restorable`).
+/// vehicle's own `UpdateClients` cadence, `vehicle::frame`). A loaded horse's `Load` follows
+/// (SaveRestore spawns before it loads): its saved breed and stamina replace ServerInit's.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if world.get::<SavedRecord>(e).is_some() {
-        return;
-    }
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let breed = crate::rand::unpinned_range_int(world, SITE, 0, BREEDS as i32);
-    // SpawnWildSaddle → SetSeatCount(1)
-    flags::set_local(world, e, flags::RESERVED9, true);
+    let loaded = world.get::<SavedRecord>(e).is_some();
+    // SpawnWildSaddle → SetSeatCount(1); a loaded horse's saved flags win (its Load follows)
+    if !loaded {
+        flags::set_local(world, e, flags::RESERVED9, true);
+    }
     let decay = crate::rand::unpinned_range(world, SITE, 30.0, 60.0);
     // a replay pins the body (`vehicle_tracks`) and the updates (`track::UpdatePins`): no model
     // Gotcha: every sim holds a (default) SpawnPins; a replay is its pins' clock running.
     if crate::vehicle::pins::replaying(world) {
         return;
     }
-    world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse: Horse::new(breed), ..Default::default() }));
+    let mut horse = Horse::new(breed);
+    if let Some(saved) = world.get::<SavedRecord>(e).and_then(|r| r.0.horse.as_deref()) {
+        // the movement's part of RidableHorse.Load (rsf_vehicle::horse_save::horse_load)
+        (horse.breed, horse.stamina, horse.max_stamina) = (saved.breed_index, saved.stamina, saved.max_stamina);
+    }
+    world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse, ..Default::default() }));
     if !world.contains_resource::<InvokeHandler>() {
         return;
     }
