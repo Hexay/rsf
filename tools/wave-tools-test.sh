@@ -150,7 +150,7 @@ check "ab-needed --draw: the tripwire's draw over the same entries" 0 test \
   "$(cd "$d" && ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##' | grep -vx e1 | tools/ab-needed.sh --draw 2 HEAD | tr '\n' ' ')" = "${t1#e1 }"
 rm -f "$d"/data/regress/t{1,2,3,4,5}.toml
 
-# wave-declared: be declares e1 (AB-Entries), bs is AB-Skip, bl has no AB trailer (a full A/B's: declares all);
+# wave-declared: be declares e1 (AB-Entries), bs is AB-Skip, bl has no AB trailer (declares its accepts only);
 # the stub select picks e1 for be, can for bs
 for b in be bs bl; do
   g checkout -q -b "$b" "$cb"; echo "$b" >"$d/$b.txt"; g add "$b.txt"
@@ -164,7 +164,7 @@ printf 'changed e1: ours.jsonl\nchanged can: ours.jsonl\nbytes: 2 of 3 entries c
 wd() { (cd "$d" && PORTTAGS=$d/pt2 tools/wave-declared.sh bytes.txt "$cb" "$@"); }
 check "wave-declared: can moved, only bs's select picks it" 0 test "$(wd - be=be bs=bs | grep '^undeclared')" = "undeclared can bs "
 check "wave-declared: undeclared exits 1" 1 wd - be=be bs=bs
-check "wave-declared: a branch without an AB trailer declares all" 0 wd - be=be bs=bs bl=bl
+check "wave-declared: a branch without an AB trailer declares none: its mover is undeclared" 0 test "$(wd - be=be bl=bl | grep '^undeclared')" = "undeclared can -"
 printf 'bs\tnew\tx.bin\n' >"$d/inst.tsv"
 check "wave-declared: an installing branch declares all" 0 wd inst.tsv be=be bs=bs
 # bo: an Oracle-Proof branch (no agent A/B) declares what its select picks (the stub: can), and the log names it
@@ -180,12 +180,34 @@ printf '#!/bin/sh\ncase $5 in be) echo e1 ;; bs) echo can ;; ba) echo ALL ;; esa
 check "wave-declared: a mover picked by one branch goes to it, not to a select-ALL one" 0 test "$(wd - be=be bs=bs ba=ba | grep '^undeclared')" = "undeclared can bs "
 printf '#!/bin/sh\ncase $5 in be) echo e1 ;; ba) echo ALL ;; esac\n' >"$d/pt2"
 check "wave-declared: ... and to the select-ALL ones when no branch picks it" 0 test "$(wd - be=be bs=bs ba=ba | grep '^undeclared')" = "undeclared can ALL ba "
-printf '%s\n' 'declared x 1' 'undeclared e1 bs ' 'undeclared e2 bs be ' 'undeclared e3 ALL ba bb ' 'undeclared e4 ALL ba bb ' 'undeclared e5 - ' 'undeclared e6 bs ' >"$d/decl.txt"
-check "wave-declared --moved: one line per picking branch, one unattributed line, misses and unconfirmed left out" 0 \
-  test "$(cd "$d" && tools/wave-declared.sh --moved decl.txt e1 e2 e3 e4 e5 | paste -sd'|')" = \
-  "WAVE MOVED be: e2|WAVE MOVED bs: e1 e2|WAVE MOVED e3 e4 (unattributed: ba bb)"
-check "wave-declared --moved: no unattributed line without one" 0 test "$(cd "$d" && tools/wave-declared.sh --moved decl.txt e1)" = "WAVE MOVED bs: e1"
-rm "$d/decl.txt"
+# --moved: an undeclared mover lands; its branch gets a report (files, state≠ before→after) and one MOVED line
+mkdir -p "$d/mw"
+printf '%s\n' 'declared bs 0' 'declared be 1' 'declared ba 0' 'declared bb 0' 'undeclared e1 bs ' 'undeclared e2 bs be ' \
+  'undeclared e3 ALL ba bb ' 'undeclared e4 ALL ba bb ' 'undeclared e5 - ' 'undeclared e6 bs ' >"$d/mw/declared.txt"
+printf 'changed e1: ours.jsonl sends.jsonl\nchanged e2: ours.end.sav\nbytes: 2 of 9 entries changed\n' >"$d/mw/bytes.txt"
+printf 'PASS    e1   0/1 differ, 0 unmapped, 0 kicked, 0 probes≠, 12 state≠, 0 causes [1.0s] out/regress/e1/last-x\n' >"$d/mw/regress.txt"
+printf 'PASS    e1   0/1 differ, 0 unmapped, 0 kicked, 0 probes≠, 9 state≠, 0 causes [1.0s] out/regress/e1/last-y\n' >"$d/before.txt"
+check "wave-declared --moved: one MOVED line per suspect branch, naming its report; ALL and unpicked movers reach every candidate" 0 \
+  test "$(cd "$d" && tools/wave-declared.sh --moved mw before.txt e1 e2 e3 e4 e5 | paste -sd'|')" = \
+  "WAVE MOVED ba: 3 entries (mw/moved-ba.txt)|WAVE MOVED bb: 3 entries (mw/moved-bb.txt)|WAVE MOVED be: 2 entries (mw/moved-be.txt)|WAVE MOVED bs: 3 entries (mw/moved-bs.txt)"
+check "wave-declared --moved: the report lists entry, files moved, state≠ before→after and why" 0 \
+  grep -qxF "e1  files: ours.jsonl sends.jsonl  state≠ 9→12  (its select picks it)" "$d/mw/moved-bs.txt"
+check "wave-declared --moved: ... unknowns as ?" 0 grep -qxF "e5  files: ?  state≠ ?→?  (no branch's select picks it)" "$d/mw/moved-be.txt"
+check "wave-declared --moved: an unconfirmed entry is in no report" 0 bash -c "! grep -q '^e6 ' '$d'/mw/moved-*.txt"
+rm -rf "${d:?}/mw" "$d/before.txt"
+# held: a det prefix shrink and a state≠ past its ceiling are regress FAILs (outcome.rs judge tests); the wave's
+# failing + blame_regress hold the branch on them
+(
+  eval "$(awk '/^failing\(\) / { print; next } /^blame_regress\(\) \{/,/^}$/' "$wt/tools/merge-wave.sh")"
+  printf '%s\n' 'PASS    e1   0/1 differ [1.0s] out/regress/e1/last-x' 'FAIL    det-x   det prefix 39/100, 5 state≠, 0 causes — prefix 39<40' \
+    'FAIL    e2   0/1 differ, 10 state≠, 0 causes — state≠ 10>9' >"$d/held.txt"
+  mapfile -t fails < <(failing "$d/held.txt"); merged=(bq) report=r
+  blame_regress >"$d/held.out"
+)
+check "wave: a shrinking det prefix is held (WAVE FAIL)" 0 grep -q '^WAVE FAIL bq regress: det-x' "$d/held.out"
+check "wave: a state≠ past its ceiling is held (WAVE FAIL)" 0 grep -q '^WAVE FAIL bq regress: .* e2' "$d/held.out"
+rm -f "$d/held.txt" "$d/held.out"
+check "merge-wave: det movers skip the --fresh rerun" 0 grep -q 'replay\\.det.*moved+=("\$e"); else rer+=("\$e")' "$wt/tools/merge-wave.sh"
 check "merge-wave: an undeclared mover lands as WAVE MOVED, never a WAVE FAIL hold" 0 bash -c "grep -q 'WAVE MOVED' '$wt/tools/merge-wave.sh' && ! grep -q \"WAVE FAIL .* bytes: moved\" '$wt/tools/merge-wave.sh'"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
@@ -541,7 +563,7 @@ gp add -A && gp commit -q -m base
 git clone -q --bare "$p" "$p.git" && gp remote add origin "$p.git" && gp fetch -q origin
 echo 'pub fn g() {}' >>"$p/crates/rsf-unity/src/lib.rs"; echo 'pub fn g() {}' >>"$p/crates/rsf-farm/src/lib.rs"
 gp add -A && gp commit -q -m two
-check "prepush: a code push without AB-Entries or AB-Skip fails" 1 bash -c "cd '$p' && CARGO_NET_OFFLINE=true tools/prepush.sh --dry"
+check "prepush: a code push needs no AB trailer (the wave judges bytes)" 0 bash -c "cd '$p' && CARGO_NET_OFFLINE=true tools/prepush.sh --dry >/dev/null 2>&1"
 { printf 'two\n\n'; yes 'a long merge message line, past the 64 KB pipe buffer' | head -n 4000; } >"$p.msg"
 gp commit -q --amend -F "$p.msg"
 gp commit -q --allow-empty -m $'skip\n\nAB-Skip: toy'
@@ -580,9 +602,9 @@ rm -f "$p/out/.prepush.log"
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
 check "prepush: lint, pins and porttags' tests pass first, then PASS after the cargo stage" 0 bash -c "grep -q '^porttags lint + pins + tests ok' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
 check "prepush: out/.prepush.log gets <time> <worktree> <stage> <rc> <secs> per stage, in order" 0 \
-  test "$(awk '{ print $3 "=" $4 }' "$p/out/.prepush.log" | tr '\n' ' ')" = "trailers=0 ab-trailer=0 unseen=0 clampcheck=0 porttags-build=0 lint=0 pins=0 porttags-test=0 cargo=0 "
+  test "$(awk '{ print $3 "=" $4 }' "$p/out/.prepush.log" | tr '\n' ' ')" = "trailers=0 clampcheck=0 porttags-build=0 lint=0 pins=0 porttags-test=0 cargo=0 "
 (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry >/dev/null 2>&1)
-check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 9
+check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 7
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
   grep -qx 'build|-p porttags -p rsf-farm ||2|1|build nice -n 10 tools/fixgate.sh --cargo out/prepush-[^ ]* 1' "$p.lk"
 # one build per tree: a PASS keys out/prepush-pass on the trees the cargo stage reads + the package set
@@ -643,20 +665,6 @@ check "fixgate --cargo: PREPUSH_LOG gets lock-wait, then each stage, clippy firs
 fg ''
 check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
 check "fixgate: its own (wave) run defaults to clippy level 2" 0 grep -qx 'regress=1 clippy=2' "$p/tools/fixgate.sh"
-# check_unseen: entries master added after the branch's AB-Entries commit, filtered by a stub `porttags select` ($SEL)
-printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
-printf '#!/bin/sh\n[ "$1" = select ] && printf "%%s\\n" $SEL\nexit 0\n' >"$p/target/sim/porttags"
-chmod +x "$p/tools/porttags-build.sh"
-gp checkout -q -b up origin/master && mkdir -p "$p/data/regress" && touch "$p/data/regress/new1.toml" "$p/data/regress/new2.toml" &&
-  gp add -A && gp commit -q -m entries && gp push -q origin up:master && gp checkout -q - && gp fetch -q origin && gp merge -q --no-edit origin/master
-mb=$(gp rev-parse origin/master)
-us() { (cd "$p" && SEL="$1" CARGO_NET_OFFLINE=true tools/prepush.sh --dry 2>&1); }
-check "prepush check_unseen: a new entry select picks fails" 1 us 'new1 other'
-check "prepush check_unseen: ... printing the targeted A/B with only that entry" 0 grep -qx "  tools/ab-bytes.sh --base target/sim/replay new1" <(us 'new1 other')
-check "prepush check_unseen: new entries select doesn't pick pass" 0 us other
-check "prepush check_unseen: select ALL names every new entry" 0 grep -q -- "--base target/sim/replay new1 new2$" <(us ALL)
-gp commit -q --allow-empty -m $'reproved\n\nAB-Entries: 2 selected, 0 changed:'
-check "prepush check_unseen: an AB-Entries commit after the merge passes" 0 us ALL
 
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock
