@@ -52,6 +52,19 @@ ship AB_ERR=1 -- --det
 check "ship --det: an A/B ERROR stops it, before prepush" 0 bash -c "grep -q 'SHIP-STOP .*A/B: 0 DIFF, 1 ERROR' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
 ship BUILD_FAIL=1 -- --det
 check "ship --det: a failed build stops it before the A/B" 0 bash -c "grep -q 'SHIP-STOP .*build failed' '$s/last' && ! grep -q '^ab ' '$SHIP_REC'"
+mkdir -p "$s/w/out/wave-daemon" && echo "fix-a 0123456789abcdef" >"$s/w/out/wave-daemon/queue.txt"
+ship X=1
+check "ship: a branch in the daemon's queue stops it, naming the queued sha, before any work" 0 \
+  bash -c "grep -q 'SHIP-STOP .*queued at 012345678; ship to a new branch name' '$s/last' && [ ! -s '$SHIP_REC' ]"
+rm "$s/w/out/wave-daemon/queue.txt"
+mkdir -p "$s/w/out/merge-wave/20990101-000000" "$s/w/out/regress" && : >"$s/w/out/merge-wave/20990101-000000/merge-fix-a.txt"
+: >"$s/w/out/regress/.merge-pending.$$"
+ship X=1
+check "ship: ... or in a running wave" 0 grep -q 'SHIP-STOP .*queued at .*; ship to a new branch name' "$s/last"
+rm "$s/w/out/regress/.merge-pending.$$"
+ship X=1
+check "ship: ... not once that wave has ended" 0 grep -q ' SHIP fix-a .* pushed$' "$s/last"
+rm -rf "${s:?}/w/out/merge-wave"
 ship PP_FAIL=1
 check "ship: a prepush FAIL stops it, unpushed, naming it" 0 bash -c "$(declare -f sg pushed); s='$s'; grep -q 'SHIP-STOP .*prepush: trailers FAIL: toy' '$s/last' && ! pushed"
 ship X=1 -- --dry

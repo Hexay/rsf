@@ -36,3 +36,5 @@
 +wolf2.population 0
 +zombie.population 0
 +ai.npc_enable false
+# NPCDwelling's NPCSpawner waits on it (WaitingForNavMesh), so tunnel dwellers never spawn; no navigator moves
++ai.move false

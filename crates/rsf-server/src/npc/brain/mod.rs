@@ -217,6 +217,9 @@ fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
 fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBrain, f: impl FnOnce(&mut Kind, &mut Live) -> R) -> Option<R> {
     let mut body = brain.body.take()?.into_inner();
     let id = uid(world, e)?;
+    // the navigator reads these live (BaseNavigator.SetDestination / Think)
+    body.navigator.cv.move_ = crate::npc::ai_move(world);
+    body.navigator.cv.navthink = crate::conn::convars::flag(world, "ai.navthink", true);
     let NpcAi { data, nav, ind, used, zones } = ai;
     let before = dump::state_key(&brain.kind);
     let navs = crate::npc::navbuild::indnav::Navs::new(nav, ind);

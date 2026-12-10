@@ -78,7 +78,7 @@
   on both sides and the compared part agreed there. First run found the bind/entity.rs ticksSinceStopped
   gap (read the player component only; a non-player's count is the handler's): fixed, which also
   cleared emit_vectors' one EMIT-FAIL. Most mutants skip because the emitted side is unbound.
-- Binding rank (T8): tools/emit-rank.py → (unported + TODO(exact) + hand-only-vector fns) × census
+- Binding rank (T8): (unported + TODO(exact) + hand-only-vector fns) × census; the script, tools/emit-rank.py, was deleted in a1ae8a0e4 (`git show a1ae8a0e4^:tools/emit-rank.py`)
   calls per unbound type (usage in its docstring).
 
 ## A/B

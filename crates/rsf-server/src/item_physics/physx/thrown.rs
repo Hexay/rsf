@@ -134,8 +134,7 @@ fn other(world: &World, s: &Scene, live: &HashMap<u32, Entity>, (a, shape): (Act
 /// TODO(exact): a stuck body's later reports in the same step are skipped (Unity's removal of the
 /// message component is deferred); `IgnoreCollision` for a refused stick is not applied
 #[crate::probe::hit]
-pub(super) fn on_reports(world: &mut World) {
-    let Some(reports) = world.get_non_send_mut::<Scene>().map(|mut s| s.world.reports()) else { return };
+pub(super) fn on_reports(world: &mut World, reports: &[Report]) {
     if reports.is_empty() {
         return;
     }
@@ -149,7 +148,7 @@ pub(super) fn on_reports(world: &mut World) {
         .collect();
     for r in reports {
         for (me, them, sign) in [(r.a, r.b, 1.0f32), (r.b, r.a, -1.0)] {
-            hear(world, &live, &r, me, them, sign);
+            hear(world, &live, r, me, them, sign);
         }
     }
 }
