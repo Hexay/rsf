@@ -1,0 +1,5 @@
+# A SubmarineDuo spawned 1 m deep in an above-ground pool's walls, beside a mortar (gather8-auto-s8's
+# console spawn, research/thrown-handover.md): sub depenetration under physx. No players.
+32 rsf.spawnat mortar assets/prefabs/deployable/mortar/mortar.entity.prefab 299.7528 2.5504 317.0102 9.4527
+32 rsf.spawnat pool assets/prefabs/misc/summer_dlc/abovegroundpool/abovegroundpool.deployed.prefab 302.49 2.5 319.04 -9.5
+64 rsf.spawnat sub assets/content/vehicles/submarine/submarineduo.entity.prefab 300.98 2.46 319.18 19.939

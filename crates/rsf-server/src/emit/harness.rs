@@ -160,11 +160,12 @@ fn guarded<R>(body: impl FnOnce() -> R) -> Result<R, String> {
 
 // an `unrunnable` row's arg kinds have no decoder, so its body must not mention them
 macro_rules! call_body {
-    (unrunnable, $f:ident, $name:literal, $w:ident, $vec:ident, $($v:ident $p:literal : $t:ident),*) => {{
+    (unrunnable, $f:ident, $name:literal, $w:ident, $vec:ident, $($v:ident $p:literal : $t:ident $($out:ident)?),*) => {{
         let _ = ($w, $vec);
         Err("emit: a parameter or return has no Rust type".into())
     }};
-    ($kind:ident, $f:ident, $name:literal, $w:ident, $vec:ident, $($v:ident $p:literal : $t:ident),*) => {{
+    // a `ref`/`out` param (`… out`) starts at its recorded entry value; what the body leaves in it isn't compared
+    ($kind:ident, $f:ident, $name:literal, $w:ident, $vec:ident, $($v:ident $p:literal : $t:ident $($out:ident)?),*) => {{
         #[allow(unused_imports)]
         use crate::vector::{DecArg as _, DecSkip as _};
         let mut dcx = crate::vector::Cx::new(&*$w, $vec);
@@ -175,8 +176,8 @@ macro_rules! call_body {
             let cx = &mut EcsCx::new($w);
             cx.site = $name;
             cx.seed($vec);
-            $(let $v = cx.adopt($v);)*
-            let r = call_body!(@call $kind, $f, cx, this, $($v),*);
+            $(let mut $v = cx.adopt($v);)*
+            let r = call_body!(@call $kind, $f, cx, this, $(call_body!(@pass $v $($out)?)),*);
             (r, cx.saved_msg(), cx.via_registry)
         })?;
         if let Some(m) = msg {
@@ -198,19 +199,21 @@ macro_rules! call_body {
         }
     };
     (@this static, $dcx:ident) => { H::Null };
+    (@pass $v:ident) => { $v };
+    (@pass $v:ident out) => { &mut $v };
     (@call this, $f:ident, $cx:ident, $this:expr, $($a:expr),*) => { $f($cx, $this, $($a),*) };
     (@call static, $f:ident, $cx:ident, $this:expr, $($a:expr),*) => {{ let _ = $this; $f($cx, $($a),*) }};
 }
 
 macro_rules! emit_table {
-    ($($name:literal => $f:ident, $kind:ident, ($($v:ident $p:literal : $t:ident),*);)*) => {
+    ($($name:literal => $f:ident, $kind:ident, ($($v:ident $p:literal : $t:ident $($out:ident)?),*);)*) => {
         /// The emitted fn for vanilla `f`, as a vector [`Call`].
         #[allow(unreachable_patterns, unused_variables, unused_mut, clippy::let_unit_value, clippy::unit_arg)]
         pub fn get(f: &str) -> Option<Call> {
             Some(match f {
                 $($name => {
                     fn call(w: &mut World, v: &Vector) -> Result<Option<Json>, String> {
-                        call_body!($kind, $f, $name, w, v, $($v $p : $t),*)
+                        call_body!($kind, $f, $name, w, v, $($v $p : $t $($out)?),*)
                     }
                     call as Call
                 })*

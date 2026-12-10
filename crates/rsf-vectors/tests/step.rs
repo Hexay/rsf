@@ -84,6 +84,59 @@ fn ret_names_the_result_not_closure_returns() {
 }
 
 #[test]
+fn val_logs_what_vanilla_logs_and_skips_the_rest() {
+    assert_eq!(step::val(&-2i32), Some((-2i32).to_le_bytes().to_vec()));
+    assert_eq!(step::val(&1.5f64), Some(1.5f64.to_bits().to_le_bytes().to_vec()));
+    assert_eq!(step::val(&[true, false]), Some([1i32.to_le_bytes(), 0i32.to_le_bytes()].concat()));
+    assert_eq!(step::val(&[[1u8, 2], [3, 4]]), Some(vec![1, 2, 3, 4]));
+    assert_eq!(step::val(&7usize), None, "C# has no usize: unlogged, as before");
+    assert_eq!(step::val(&String::from("x")), None);
+    assert_eq!(step::val(&(1f32, 2f32)), None);
+    assert_eq!(step::val(&&3f32), None);
+}
+
+// shapes that broke an RSF_TRACE_LOCALS='*' build (2026-12-10): inference after the probe, `_ =`, a tuple
+// assignment of fields, a variant in a let-else pattern, a cfg'd let, an attributed unit tail
+#[derive(Default)]
+struct Pair {
+    a: Option<String>,
+    b: Vec<u32>,
+}
+
+#[rsf_port::trace_locals]
+fn shapes(p: &mut Pair, t: (Option<u8>, u32)) -> usize {
+    let mut r = 0;
+    let mut v = Vec::new();
+    v.push(r);
+    r += 1;
+    _ = v.pop();
+    (p.a, p.b) = (Some("x".into()), vec![1]);
+    let (None, k) = t else { return r };
+    #[cfg(any())]
+    let gone = 1;
+    r + k as usize + v.len()
+}
+
+#[rsf_port::trace_locals]
+fn unit_tail(on: bool) {
+    let x = 1f32;
+    #[cfg(not(any()))]
+    if on {
+        let _ = x;
+    }
+}
+
+#[test]
+fn star_build_shapes_compile_and_log() {
+    let steps = traced(|| {
+        assert_eq!(shapes(&mut Pair::default(), (None, 4)), 5);
+        unit_tail(true);
+    });
+    let names: Vec<_> = steps.iter().map(|s| s.name).collect();
+    assert_eq!(names, ["k", "x"], "usize, Vec, Option and String locals are unlogged; u32 k and f32 x are");
+}
+
+#[test]
 fn unarmed_logs_nothing() {
     speed(1.0, 1.0);
     assert!(step::take().is_empty());

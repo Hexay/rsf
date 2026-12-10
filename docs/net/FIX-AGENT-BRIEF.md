@@ -11,18 +11,22 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 
 ## Loop
 1. Take the top unowned row of `out/det/queue.tsv` (docs/net/replay/DET-LOOP.md; status `ready`,
-   `boot`, `stepped:differs` or `stepped:unproven`). Its fn, site and scenarios are your scope.
+   `boot`, `stepped:differs` or `stepped:unproven`). Its fn, site and scenarios are your scope. Skip
+   `after-boot:ids-only` rows: boot shadows that clear when boot matches. An `ours-only` row: first
+   check ours' probe hit is in the fn whose `port:` tag names the call (DET-LOOP.md § Statuses).
 2. Run its `next` column: stepdiff's first differing statement names the fix (docs/oracle/STEPDIFF.md).
    `unproven` (ours skipped a `pre` field): make that field settable first. `boot`: det-phases places the
    boot-order gap; proof is the board's boot_div_id moving on. Vanilla unclear: packet (§ 1),
    `out/decomp/26139947/src/`, `task rsre -- xref`; dump or probe it (§ 4); never guess.
 3. Fix at the `/// port: T.M` site (+`#[port]`). Never approximate an unported callee: port it
    (`task port:queue -- <x> --ready`, callees first) or tag its equivalent.
-4. Proof: stepdiff on the same record says `no difference`; `replay regress run <det-entry>` for the row's
-   scenarios grows each exact prefix (the det gate fails any that shrinks). Then § Before pushing.
+4. Proof: the targeted A/B plus the det gate (`replay regress run <det-entry>` for the row's scenarios: no
+   exact prefix shrinks); the wave does the rest. Then § Before pushing. stepdiff is a diagnostic for a
+   fn-level divergence with a runnable vector; never block a push on it.
 5. Prefer engine-free crates; replay is for wiring. Port a big system's bounded part, or write up its size.
 - Before any temporary trace: REPLAY.md § Which tool. Never a scratch decoder.
-- Fn-level divergence → `task stepdiff` before reading code by hand (docs/oracle/STEPDIFF.md).
+- Fn-level divergence with a runnable vector → `task stepdiff` before reading code by hand
+  (docs/oracle/STEPDIFF.md). Without one, don't wait for it.
 - Find your runs with `regress mine`, not mtime. Hand-run A/Bs and on/off checks need `--fresh`.
 - Master broke an entry: `tools/regress-bisect.sh` (MERGING.md § Bisect).
 
@@ -101,5 +105,5 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   code, never alone.
 - Report ≤20 lines to "main": per cause fixed/partly/not, before→after, shas, scores, clones left,
   deferred work + size, tools used/missing; breadth adds queue position, `TODO(exact)`, `Env`.
-- A fn-level fix's report quotes the stepdiff line that found it, then stepdiff's `no difference: …` line after the fix.
-  It proves the fix only if the value the fix changed is a paired step; `vanilla only` for it is unproven.
+- A stepdiff is optional in a report, never required for a push. When quoted, it counts only if both sides
+  ran and the value the fix changed is a paired step; `vanilla only` or `SKIPPED` is unproven.

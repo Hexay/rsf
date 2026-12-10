@@ -22,14 +22,15 @@ pub fn probe_root(e: &Entry) -> PathBuf {
     PathBuf::from(format!("out/det/probe/{}/{}", e.rec, e.name))
 }
 
-/// The wide-probe recording (`replay calldiff gen --wide`) up to the first divergence.
-pub fn wide(e: &Entry) -> PathBuf {
-    probe_root(e).join("wide")
+/// The wide-probe recording (`replay calldiff gen --wide`) up to divergence frame `at`: keyed by it,
+/// since a fix that moves the divergence later needs a recording that reaches it.
+pub fn wide(e: &Entry, at: i64) -> PathBuf {
+    probe_root(e).join(format!("wide-f{at}"))
 }
 
-/// The recording with `f` armed as a vector probe (`pre`, for stepdiff).
-pub fn vector(e: &Entry, f: &str) -> PathBuf {
-    probe_root(e).join("vec").join(f)
+/// The recording with `f` armed as a vector probe (`pre`, for stepdiff) up to frame `at`.
+pub fn vector(e: &Entry, f: &str, at: i64) -> PathBuf {
+    probe_root(e).join("vec").join(format!("{f}@f{at}"))
 }
 
 pub fn wide_toml() -> PathBuf {

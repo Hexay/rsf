@@ -307,6 +307,10 @@ impl MonoPort<'_> {
             decode(m, &g, at, val).map_err(|e| format!("arg {pn}: {e}"))?;
             args.push(if matches!(m.kind(*t), Kind::Ref(_) | Kind::Str) { at.read_ptr() } else { at.addr.cast() });
         }
+        crate::vport_spawn::prepare(&mut g, v)?;
+        if let Err(e) = crate::vport_spawn::prime_manifest(m) {
+            unmodelled.push(format!("GameManifest: {e}"));
+        }
         let before = read_back(&mut g, &objs, &readable, &statics);
         let out = m.invoke(method, this, &mut args).map_err(|e| {
             if std::env::var_os("RSF_ORACLE_TRACE").is_some() {
