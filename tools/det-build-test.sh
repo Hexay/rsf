@@ -43,6 +43,10 @@ dra "$s1" >/dev/null
 check "replay-at: det entries: the ancestor's archive without replay-physx isn't reused" 0 test -x "$db/out/bin/$s1/replay"
 check "replay-at: ... replay-physx archived beside it" 0 test "$("$db/out/bin/$s1/replay-physx")" = physx
 check "replay-at: ... replay is the plain build" 0 test "$("$db/out/bin/$s1/replay")" = plain
+: >"$DB_CALLS"; (cd "$db" && env PATH="$db/stub:$PATH" REPLAY_AT_FEATURES=rsf-server/physx tools/replay-at.sh "$s1" >/dev/null 2>&1)
+check "replay-at: a physx key with det entries builds no det child (its replay is one)" 0 \
+  test -x "$db/out/bin/$s1+rsf-server_physx/replay" -a ! -e "$db/out/bin/$s1+rsf-server_physx/replay-physx"
+check "replay-at: ... one cargo call" 0 test "$(wc -l <"$DB_CALLS")" = 1
 # the callers: after their replay build, outside its lock
 check "det-build: merge-wave calls it" 0 grep -q '^tools/det-build.sh "$PWD" "$bin"' "$wt/tools/merge-wave.sh"
 check "det-build: fixgate calls it" 0 grep -q 'tools/det-build.sh "$PWD" "$bin"' "$wt/tools/fixgate.sh"
