@@ -23,7 +23,7 @@ One vector (PROBES.md § Vectors): the call's `pre` state, args and statics; bot
 A probe record without `pre` can't be replayed. calldiff then prints the probe file that arms the
 fn as a vector probe; re-run the window with it (replay/CALLDIFF.md § Hand-off to stepdiff).
 `#<seq>` picks a raw probe.jsonl record by its seq, `#<src>` a vector by its src (`r2#64968` or
-just `64968`); no `#` takes the file's first vector of the fn. `calldiff.first.json` is followed
+just `64968`; the first `#` after the file name splits, so `x.jsonl#r2#64968` works); no `#` takes the file's first vector of the fn. `calldiff.first.json` is followed
 through its `input` field.
 
 An overloaded fn resolves to the overload whose parameter count is the vector's arg count; when
@@ -51,7 +51,9 @@ same fn (a spawn's `ServerInit`) isn't logged.
 1. `rsre steptrace <build> <Type::Method> --to out/stepdiff/<build>/<fn>`: a Cecil copy of the
    method's assemblies where each stloc/starg/stfld/stsfld, auto-property setter and `ret` also
    passes its value to an `RsfStep` icall, plus `sites.json` (site → IL offset → decompiled C#
-   line). Reused until the fn, depth or build changes.
+   line). Reused only for the same fn, overload, depth, build, input vector (its hash) and rsre source;
+   `--dry` stops here. A failed pick fails the run and leaves no input behind; ours' steps must
+   come from the picked vector (`src`). `tools/stepdiff-test.sh` checks this on two vectors.
 2. `mono-oracle steppick`: the input vector → `<dir>/input/<fn>.jsonl`.
 3. Ours: the port's crate's vectors test on that one vector, built with `RSF_TRACE_LOCALS=<fn>`.
    `#[hit]`, `#[port]` and `#[cover]` expand the named fns through `#[trace_locals]`; the env
