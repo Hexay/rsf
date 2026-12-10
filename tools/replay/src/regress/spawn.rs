@@ -113,6 +113,10 @@ fn det_command(dir: &Path, e: &Entry, spec: &crate::det::Spec, last: &Path, serv
     for a in &e.replay.server {
         args.push_str(&format!(" {a}"));
     }
+    // a det run takes its truth dir from the server args (det/run.rs config), not --truth
+    if let Ok(t) = std::env::var("RSF_REGRESS_TRUTH") {
+        args.push_str(&format!(" +rsf.truth {t}"));
+    }
     let mut cmd = Command::new(crate::det::physx_exe()?);
     cmd.args(["det", "run"])
         .arg(dir)
