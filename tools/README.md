@@ -18,6 +18,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | `replay-at.sh <sha>` | a replay binary for a commit: `out/bin/<sha>`, else a buildbox build (2 at once, `REPLAY_AT_SLOTS`) |
 | `vector-drops.py` | vector pass drops over all master waves still present today (research/vector-drops.md) |
 | `samply-top.py <profile.json> [--grep S] [--top N]` | flat inclusive/self % per fn of a `samply record -s --unstable-presymbolicate` run |
+| `dup-builds.py [--since <unix>]` | build-lock grants (out/.locks.log) that rebuilt a tree another worktree had built; replay-at builds by master/branch sha |
 
 ### `ab-needed.sh`
 
@@ -37,8 +38,9 @@ the wave's byte ratchet (docs/net/replay/MERGING.md § Byte ratchet) shows any e
 `data/` paths no replay opens (`data/replay-unread.txt`: repro scripts, botfarm scenarios) select nothing and
 stay out of the regress cache key.
 
-One full A/B per pushed HEAD: a full (every-entry, A ≠ B) `ab-bytes.sh` writes `out/ab-full/<branch>@<sha>`;
-another on that HEAD exits 2 unless `FULL_AGAIN=1`, which logs a `full-again` line to `out/.locks.log`.
+A full (every-entry, A ≠ B) `ab-bytes.sh` exits 2 unless `AB_FULL_OK=1` (main only: installs; agents A/B the
+`ab-needed.sh` set and the wave measures the rest). With it: one per pushed HEAD, recorded in
+`out/ab-full/<branch>@<sha>`; another exits 2 unless `FULL_AGAIN=1`, which logs `full-again` to `out/.locks.log`.
 
 ### A/B run dirs
 
@@ -74,7 +76,8 @@ Every delete is guarded and logged, so a lost shared dir names its deleter:
 | Script | Use |
 |---|---|
 | `merge-batch.sh` | tracked source of the installed `out/coord/merge-batch.sh` |
-| `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push (MERGING.md) |
+| `wave-daemon.sh`, `wave-checks.sh` | back-to-back waves from main's queue, pre-wave checks, bisect (docs/net/replay/MERGING.md § Wave daemon) |
+| `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push, archive `out/bin/<master>/replay` + `replay-physx` (MERGING.md) |
 | `docs-only.sh <base>` | the docs-only fast path's allowlist |
 | `wave-hashes.sh` | per-entry output digests, `out/wave-hashes/<master>/` |
 | `mq-scratch.sh <dir>` | scratch clone + local origin for merge-batch dry runs (`MB_ROOT=`) |

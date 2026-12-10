@@ -101,7 +101,7 @@ pub(crate) fn collectible_pickup_unrouted(world: &mut World, player: Entity, e: 
     let mut items: Vec<HookItem> = c
         .items
         .iter()
-        .map(|(name, amount, _tutorial)| HookItem { item_id: defs.by_name(name).map_or(0, |d| d.itemid), amount: *amount as i32, skin: 0 })
+        .map(|(name, amount, _tutorial)| HookItem { item_id: defs.by_name(name).map_or(0, |d| d.itemid), amount: crate::math::cast::f32_i32(*amount), skin: 0 })
         .collect();
     if crate::plugins::hooks::collectible_pickup(world, e, player, eat, &mut items) {
         return;

@@ -50,6 +50,25 @@ pub fn firsts(vanilla: &Path, ours: &Path, offset: i64, tol: f32, pool: &Names) 
     Ok(out)
 }
 
+/// Boot progress while boot diverges (the exact prefix stays 0 then): the boot takes paired before
+/// the first unpaired one, and that take's id (vanilla's, or ours' when ours took extra).
+pub fn boot(vanilla: &Path, ours: &Path, offset: i64) -> Result<(usize, Option<u64>), String> {
+    let a = stream::load(vanilla, 0, i64::MAX)?;
+    let b = stream::load(ours, offset, i64::MAX)?;
+    let ops = align_split(&a.takes, &b.takes);
+    let boot = a.takes.partition_point(|t| t.frame < 0);
+    let mut matched = 0;
+    for o in &ops {
+        match *o {
+            Op::Pair(i, _) if i < boot => matched += 1,
+            Op::Missing(i) if i < boot => return Ok((matched, Some(a.takes[i].id))),
+            Op::Extra(j) if b.takes[j].frame < 0 => return Ok((matched, Some(b.takes[j].id))),
+            _ => break,
+        }
+    }
+    Ok((matched, None))
+}
+
 /// The first (frame, prefab) whose kill counts differ.
 fn first_kill(a: &Stream, b: &Stream, n: &Namer) -> Option<(i64, String)> {
     let count = |s: &Stream| {

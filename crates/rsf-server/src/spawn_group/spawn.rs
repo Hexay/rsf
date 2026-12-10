@@ -249,7 +249,7 @@ fn location(world: &mut World, p: &Point) -> (Vec3, Quat) {
     let mut pos = p.position;
     let mut rot = p.rotation;
     if p.random_rot {
-        let steps = (360.0 / p.snap_degrees).floor() as i32;
+        let steps = crate::math::mathf::floor_to_int(360.0 / p.snap_degrees);
         let k = rand::range_int(world, "GenericSpawnPoint.GetRandomRotation", 0, steps);
         rot = rot * Quat::euler(Vec3::new(0.0, k as f32 * p.snap_degrees, 0.0));
     }

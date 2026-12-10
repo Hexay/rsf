@@ -121,7 +121,7 @@ pub fn pay(world: &mut World, player: Entity, cost: &[Cost], deployable: Option<
 pub fn pay_costs(world: &mut World, player: Entity, cost: &[Cost], toast: Toast) {
     let mut taken = Vec::new();
     for c in cost {
-        taken.extend(take(world, player, c.itemid, c.amount as i32));
+        taken.extend(take(world, player, c.itemid, crate::math::cast::f32_i32(c.amount)));
         let (id, n) = (c.itemid.to_string(), (-c.amount).to_string());
         match toast {
             Toast::Quoted => crate::entity::rpc::command(world, player, "note.inv", &[id, n]),
@@ -149,7 +149,7 @@ pub fn send_failed_resources(world: &mut World, player: Entity, cost: &[Cost]) {
     };
     let msg = ItemAmountList {
         item_id: cost.iter().map(|c| c.itemid).collect(),
-        amount: cost.iter().map(|c| c.amount as i32 as f32).collect(),
+        amount: cost.iter().map(|c| crate::math::cast::f32_i32(c.amount) as f32).collect(),
     };
     let name = world
         .resource::<crate::truth::StringPool>()

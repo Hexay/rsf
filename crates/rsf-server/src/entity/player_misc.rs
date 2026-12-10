@@ -13,8 +13,7 @@ fn now(world: &World) -> f32 {
 #[crate::probe::hit]
 pub fn triggered_movement_anti_hack(world: &World, player: Entity, seconds: f32) -> bool {
     let Some(a) = world.get::<AntiHack>(player) else { return false };
-    // TODO(exact): vanilla reads realtimeSinceStartup; ours' violation stamps are sim seconds.
-    now(world) - a.state.player.last_movement_violation_time < seconds
+    super::antihack::clock(world) - a.state.player.last_movement_violation_time < seconds
 }
 
 /// port: BasePlayer.UpdateUnparentTime — `UnparentTime = Time.time`.

@@ -1,0 +1,71 @@
+note = "hunt-9 s39: fixed by fix-alloweditems (alloweditems-workbench-s39); re-capture (ClockTap frames/needs) of alloweditems-workbench-s39; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-alloweditems-workbench-s39/s1"
+area = "alloweditems"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "79c751830cf60d5f77edcd02c6e2b2b1a36b6a159bb313253e5d40e893330918"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "298bf5dde8284846675901505aedfdc50155fa112888204b27d11fe67705c5c1"
+"tap.jsonl" = "e74b12bbcb20b1aaa31a4e094f51286fae7d07a4417c5f8a141191ae025de279"
+"vanilla.log" = "c57c0ca1734741f3188e9816c7868950136888f20f1b750866803a9067296216"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "59037f5921f49a71f578b636346f817b5c2fbb1b114c3d7cc3d0dd17dcdce8e6"
+"window.end.sav" = "e59acbc551c8398b23d561bd6c83d668cce2e16629c3e39c37556354482c3ffb"
+"window.navmesh" = "0408fe148b39d498f1e48efd61bddb2c9cd781666175d5f045e92156dd5c1b58"
+"window.sav" = "1e06ef25d4cfe789a23c225962a3445633fea8d75412878b2d8c6be6c80fe6ae"
+
+[expect]
+max_differ = 32
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 2323
+max_state_diffs = 46
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing destroy @ building_planner.entity: -",
+    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: -",
+    'rpc moveitem missing destroy hatchet.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc rpc_lead missing destroy @ cow: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
+]
+causes = [
+    "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand extra spawn bush_spicebush_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: -",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing effect attack @ building_planner.entity: -",
+    'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc doplace missing effect fleshbloodimpact @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc moveitem missing effect attack @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem missing effect bounce @ -: -",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: -",
+    'rpc moveitem missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc updatespectatepositionfromdebugcamera missing destroy pitchfork.entity @ -: -",
+]

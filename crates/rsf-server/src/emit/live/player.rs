@@ -69,6 +69,36 @@ crate::probe::inventory::submit! {
     }
 }
 
+/// port: BasePlayer.get_currentTimeCategory — emitted
+#[crate::probe::hit]
+pub fn current_time_category(world: &World, player: Entity) -> i32 {
+    e::emit_BasePlayer__get_currentTimeCategory(&mut EcsCx::shared(world), H::Ent(player))
+}
+
+/// port: BasePlayer.set_currentTimeCategory — emitted
+#[crate::probe::hit]
+pub fn set_current_time_category(world: &mut World, player: Entity, v: i32) {
+    e::emit_BasePlayer__set_currentTimeCategory(&mut EcsCx::new(world), H::Ent(player), v)
+}
+
+/// port: BasePlayer.get_hasPreviousLife — emitted
+#[crate::probe::hit]
+pub fn has_previous_life(world: &World, player: Entity) -> bool {
+    e::emit_BasePlayer__get_hasPreviousLife(&mut EcsCx::shared(world), H::Ent(player))
+}
+
+/// port: BasePlayer.set_desyncTimeRaw — emitted
+#[crate::probe::hit]
+pub fn set_desync_time_raw(world: &mut World, player: Entity, v: f32) {
+    e::emit_BasePlayer__set_desyncTimeRaw(&mut EcsCx::new(world), H::Ent(player), v)
+}
+
+/// port: BasePlayer.get_IsAiming — emitted
+#[crate::probe::hit]
+pub fn is_aiming(world: &World, player: Entity) -> bool {
+    e::emit_BasePlayer__get_IsAiming(&mut EcsCx::shared(world), H::Ent(player))
+}
+
 /// port: PlayerMetabolism.UpdateWorkbenchFlags — emitted; the metabolism is the player's
 /// `metabolism` part (`owner` by the field above)
 #[crate::probe::hit]

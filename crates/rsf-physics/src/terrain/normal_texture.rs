@@ -42,7 +42,7 @@ fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
 /// `BitUtility.EncodeNormal` then Unity's Color -> Color32 rounding.
 fn encode_normal(n: Vec3) -> [u8; 4] {
     // Mathf.Round is Math.Round: halves go to even.
-    let b = |c: f32| (((c + 1.0) * 0.5).clamp(0.0, 1.0) * 255.0).round_ties_even() as u8;
+    let b = |c: f32| (((c + 1.0) * 0.5).clamp(0.0, 1.0) * 255.0).round_ties_even() as u8; // as-ok: clamped
     let (x, z) = (b(n.x), b(n.z));
     [z, z, z, x]
 }

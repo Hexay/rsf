@@ -93,12 +93,12 @@ impl Population {
     #[crate::probe::hit]
     pub fn update_weights(&mut self, target: i32) {
         let total: f32 = self.prefabs.iter().map(|p| p.weight).sum();
-        let per_weight = (target as f32 / total).ceil() as i32;
+        let per_weight = crate::math::mathf::ceil_to_int(target as f32 / total);
         self.sum_to_spawn = 0;
         for (i, p) in self.prefabs.iter().enumerate() {
             let w = p.weight * p.weight_scale.unwrap_or(1.0);
             let have = self.distribution.count_of(p.id);
-            let n = ((w * per_weight as f32 - have as f32).floor() as i32).max(0);
+            let n = crate::math::mathf::floor_to_int(w * per_weight as f32 - have as f32).max(0);
             self.num_to_spawn[i] = n;
             self.sum_to_spawn += n;
         }

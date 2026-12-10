@@ -14,7 +14,7 @@ const SEARCH_STEP: f32 = 8.0;
 pub fn find_spawn_point(height: &HeightMap, hint: (f32, f32)) -> Vec3 {
     let half = height.size() * 0.5;
     let at = |x: f32, z: f32| Vec3::new(x, height.height(x, z), z);
-    let rings = (height.size() / SEARCH_STEP) as i32;
+    let rings = crate::math::cast::f32_i32(height.size() / SEARCH_STEP);
     for r in 0..=rings {
         for (dx, dz) in ring(r) {
             let x = hint.0 + dx as f32 * SEARCH_STEP;

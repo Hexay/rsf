@@ -1,0 +1,76 @@
+note = "hunt-3 s35: MapEntity.Save default fog/paint image ids (paintImages 144, fogImages 1); re-capture (ClockTap frames/needs) of world-paint"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-world-paint/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "b850a84dcb54806abf0086d05dc248db91abdcc6105d6bd03ed1a803b5c78d94"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "37412b3cc496d062b45b31a32073565925086c528da25e2ebaa4935d5de281eb"
+"tap.jsonl" = "b867fb4f96e010a17ff6cfd6386bc1187b6be4736aca49e76be3e3d57d2ae5d7"
+"vanilla.log" = "f0fbdae2044e6d55172058ef03298992c5d25bcd08984ac1708539661c91a70b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2de980e8214e0d0c06b4ea5a56220f96e3da98101a9f644d5f528bf6de38513b"
+"window.end.sav" = "d2c7f2a936c84cf089cf0750626b3b4ee74a6ad54f7925484111e92f7acb1562"
+"window.navmesh" = "cd69839f009246e37393677f515a7fb1799ca601cd694f3ff87b722f1ad95659"
+"window.sav" = "dca74e2adbbea9dd1a8a922aaa2e7997a0060f5387174051fda44bc7b6cbcabc"
+
+[expect]
+max_differ = 38
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 238
+max_state_diffs = 101
+absent = [
+    "ConsoleCommand extra destroy woodenshield.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: RPC #: IsActiveItem failed",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+]
+causes = [
+    "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy generic_world @ -: -",
+    "ConsoleCommand extra destroy mortar.entity @ -: -",
+    "ConsoleCommand extra destroy waterstorage @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing destroy fuel_storage @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing destroy oceanwreckbuoysmall @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing effect handcuffs-break @ -: Handcuffs: SV_HandcuffVictim is not ported",
+    "ConsoleCommand missing rpc client_domugshot @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodemolish missing destroy oceanwreckbuoysmall @ snowmachine: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish extra destroy waterstorage @ waterpurifier.deployed: -",
+    "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing effect handcuffs-break @ vendingmachine.deployed: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy mobileinventory.entity @ -: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+    "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc pickup extra destroy generic_world @ generic_world: -",
+    "rpc rpc_lead missing effect handcuffs-break @ calf: -",
+    "rpc rpc_openfuel missing rpc client_recievelocalrelationships @ snowmobile: fuelStoragePrefab loot RPC: vehicle refused",
+    "rpc rpc_pickupstart extra destroy waterstorage @ snowmachine: -",
+    "rpc rpc_pickupstart missing rpc signalfromserverex @ hotairballoon: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_wantsdismount missing destroy oceanwreckbuoysmall @ mortar.entity: DoDemolish rejected: CanDemolish",
+    "rpc rpc_wantsdismount missing effect handcuffs-break @ drumkit.deployed: -",
+    "rpc rpc_wantsdismount missing rpc signalfromserverex @ catapult.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc setfogoff extra destroy generic_world @ snowmachine: -",
+]

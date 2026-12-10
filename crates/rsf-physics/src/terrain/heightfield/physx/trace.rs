@@ -47,7 +47,7 @@ fn clamp_cell(x: f32, nb: usize, round: fn(f32) -> f32) -> i32 {
     } else if x > nb as f32 {
         nb as i32
     } else {
-        round(x) as u32 as i32
+        round(x) as u32 as i32 // as-ok: 0 <= x <= nb here
     }
 }
 
@@ -215,8 +215,8 @@ impl PxField {
         };
         let expand_u = (extent.x * self.one_over_row).ceil();
         let expand_v = (extent.z * self.one_over_column).ceil();
-        ov.offset_u = expand_u as i32 + 1;
-        ov.offset_v = expand_v as i32 + 1;
+        ov.offset_u = rsf_cast::f32_i32(expand_u) + 1;
+        ov.offset_v = rsf_cast::f32_i32(expand_v) + 1;
 
         let (nb_ui, nb_vi) = (rows as i32, columns as i32);
         let clamp_eps = 1e-7f32;
@@ -231,15 +231,15 @@ impl PxField {
         let (mut du, mut dv) = (uu1 - uu0, uv1 - uv0);
         let step_uif = if du >= 0.0 { 1.0f32 } else { -1.0 };
         let step_vif = if dv >= 0.0 { 1.0f32 } else { -1.0 };
-        let (step_ui, step_vi) = (step_uif as i32, step_vif as i32);
+        let (step_ui, step_vi) = (step_uif as i32, step_vif as i32); // as-ok: ±1
         if du.abs() < 1e-10 {
             du = step_uif * 1e-10;
         }
         if dv.abs() < 1e-10 {
             dv = step_vif * 1e-10;
         }
-        let mut ui = if du > 0.0 { u0.floor() as i32 } else { u0.ceil() as i32 };
-        let mut vi = if dv > 0.0 { v0.floor() as i32 } else { v0.ceil() as i32 };
+        let mut ui = rsf_cast::f32_i32(if du > 0.0 { u0.floor() } else { u0.ceil() });
+        let mut vi = rsf_cast::f32_i32(if dv > 0.0 { v0.floor() } else { v0.ceil() });
         let uhit0 = if du > 0.0 { ceil_up(u0) } else { floor_down(u0) };
         let vhit0 = if dv > 0.0 { ceil_up(v0) } else { floor_down(v0) };
         let mut tu = (uhit0 - uu0) / du;

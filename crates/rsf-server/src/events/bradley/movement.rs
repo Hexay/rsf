@@ -3,6 +3,7 @@
 //! `UpdateMovement_Hunt` (the nodes near the target's last seen position).
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::{Vec3 as PVec3, v3};
 
 use super::path::{self, distance};
@@ -61,7 +62,7 @@ fn looped_index(b: &Bradley, index: i32) -> i32 {
         return 0;
     }
     if !b.looping {
-        return index.clamp(0, n - 1);
+        return index.mono_clamp(0, n - 1);
     }
     if index >= n {
         return index % n;

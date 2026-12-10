@@ -1,0 +1,12 @@
+# AI awake everywhere, extra animals and scientists near the bigmap rally; no players.
+16 ai.sleepwake false
+32 rsf.spawn bear assets/rust.ai/agents/bear/bear.prefab -300 470
+32 rsf.spawn boar assets/rust.ai/agents/boar/boar.prefab -295 480
+32 rsf.spawn stag assets/rust.ai/agents/stag/stag.prefab -305 460
+32 rsf.spawn wolf1 assets/rust.ai/agents/wolf/wolf2.prefab -310 475
+32 rsf.spawn wolf2 assets/rust.ai/agents/wolf/wolf2.prefab -312 478
+32 rsf.spawn ch1 assets/rust.ai/agents/chicken/chicken.prefab -280 500
+32 rsf.spawn s1 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roam.prefab -240 455
+32 rsf.spawn s2 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roam.prefab -236 450
+32 rsf.spawn s3 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_junkpile_pistol.prefab -220 420
+32 rsf.spawn s4 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roam.prefab -150 -150

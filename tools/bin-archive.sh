@@ -21,6 +21,11 @@ if ! cmp -s "$exe" "$d/replay"; then
   printf '{"commit":"%s","profile":"%s","archived":%s,"from":"%s"}' "$sha" "$(jq -r '.profile // "sim"' <<<"$info")" "$(date +%s)" "$exe" >"$d/build.json"
   echo "bin-archive: $d/replay"
 fi
+# det entries' child (tools/det-build.sh), the same commit's
+if [ -x "$exe-physx" ] && ! cmp -s "$exe-physx" "$d/replay-physx"; then
+  cp "$exe-physx" "$d/replay-physx.tmp.$$" && mv "$d/replay-physx.tmp.$$" "$d/replay-physx" || exit 1
+  echo "bin-archive: $d/replay-physx"
+fi
 # HEAD = the wave's ratchet commit (data/regress only on top of the built merge): out/bin/<HEAD> links to the archive,
 # so the literal out/bin/<master>/replay path works and bin-prune keeps it as that wave's head
 head=$(git rev-parse HEAD)

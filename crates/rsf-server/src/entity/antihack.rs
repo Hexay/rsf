@@ -74,12 +74,18 @@ fn force(world: &mut World, e: Entity, which: ForceRpc, pos: rsf_physics::Vec3) 
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
+/// AntiHack's clock: every stamp it keeps (violations, admin cheat, in air) is `realtimeSinceStartup`.
+pub fn clock(world: &World) -> f32 {
+    crate::sim::realtime(world)
+}
+
 /// port: BasePlayer.UpdatePositionFromTick — the tick's position (in its parent's space) into the
 /// AntiHack tick path; a tick naming another parent is dropped. Riders are not parented to their
 /// seat: a tick whose model state (finalized or its own) says mounted is dropped, as vanilla drops
 /// a mounted player's.
 #[crate::probe::port(this = e)]
-pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
+pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
+    let now = clock(world);
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
     let Some((who, mounted)) = world
         .get::<AntiHack>(e)
@@ -162,7 +168,7 @@ pub fn antihack_frame(world: &mut World) {
         let parent = p.parent;
         let slice_due = match crate::clocks::terrain_check_due(world, p.userid) {
             Some(due) => due && cfg.terrain_protection > 0,
-            None => terrain_due(&cfg, time.frame, id),
+            None => terrain_due(&cfg, crate::determinism::start::frame_count(world), id),
         };
         let pos: rsf_physics::Vec3 = world
             .get::<Transform>(e)
@@ -179,7 +185,7 @@ pub fn antihack_frame(world: &mut World) {
             world.entity_mut(e).insert(ah);
             continue;
         }
-        let now = time.seconds();
+        let now = clock(world);
         let claimed = (ah.state.path.start(), ah.state.path.end());
         let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending && active);
         let cast_before = ah.state.noclip.force_cast_time;

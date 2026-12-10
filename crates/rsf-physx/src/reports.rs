@@ -82,7 +82,7 @@ mod tests {
     use crate::dropped::{DROPPED_LAYER, scene_cfg};
     use crate::{Body, Shape, World};
 
-    fn cube(half: f32) -> Shape {
+    fn cube(half: f32) -> Shape<'static> {
         let mut s = Shape::new(Shape::BOX, half, half, half);
         s.layer = DROPPED_LAYER;
         s

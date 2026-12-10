@@ -47,7 +47,7 @@ impl Scatter {
     pub fn new(kinds: &[Kind]) -> Self {
         let min = kinds.iter().map(|k| k.radius).fold(f32::INFINITY, f32::min);
         let cell = min / 2f32.sqrt();
-        let (gx, gy) = ((SIZE / cell).ceil() as i32, (SIZE / cell).ceil() as i32);
+        let (gx, gy) = ((SIZE / cell).ceil() as i32, (SIZE / cell).ceil() as i32); // as-ok: our own grid
         Self { placed: Vec::new(), cell, gx, gy, grid: vec![Vec::new(); (gx * gy) as usize] }
     }
 
@@ -87,7 +87,7 @@ impl Scatter {
     /// port: DeepSeaManager.IsValidPosition
     fn valid(&self, p: (f32, f32), radius: f32, min_dist: f32, start: usize) -> bool {
         let (cx, cy) = self.cell_of(p);
-        let n = (radius.max(min_dist) / self.cell).ceil() as i32;
+        let n = (radius.max(min_dist) / self.cell).ceil() as i32; // as-ok: our own grid
         for y in (cy - n).max(0)..=(cy + n).min(self.gy - 1) {
             for x in (cx - n).max(0)..=(cx + n).min(self.gx - 1) {
                 for &i in &self.grid[(x * self.gy + y) as usize] {

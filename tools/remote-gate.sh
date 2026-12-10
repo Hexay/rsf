@@ -77,8 +77,9 @@ read -r ra rb <"$tmp/bins"
 t1=$(date +%s)
 rh=$(r 'echo $HOME') || unavailable "buildbox unreachable"
 hsh="bash $T/tools/remote-gate-host.sh"
-envs="AB_J=${AB_J:-4} AB_CACHE=${AB_CACHE:-1} AB_KEEP_RUNS=${AB_KEEP_RUNS:-} AB_KEYS=$rh/$G/jobs/$id.keys"
-[ "${AB_CACHE:-1}" = 0 ] && envs="AB_J=${AB_J:-4} AB_CACHE=0 AB_KEEP_RUNS=${AB_KEEP_RUNS:-}"
+# AB_FULL_OK: the host's ab-bytes runs the full-A/B guard too
+envs="AB_J=${AB_J:-4} AB_CACHE=${AB_CACHE:-1} AB_KEEP_RUNS=${AB_KEEP_RUNS:-} AB_FULL_OK=${AB_FULL_OK:-} AB_KEYS=$rh/$G/jobs/$id.keys"
+[ "${AB_CACHE:-1}" = 0 ] && envs="AB_J=${AB_J:-4} AB_CACHE=0 AB_KEEP_RUNS=${AB_KEEP_RUNS:-} AB_FULL_OK=${AB_FULL_OK:-}"
 why=$(r "$envs $hsh $(printf '%q ' start "$id" "$rh/$ra" "$rh/$rb" "$@")" 2>&1) || unavailable "start: ${why:-buildbox unreachable}"
 cancel() { r "$hsh cancel $id" </dev/null; }
 trap 'cancel; rm -rf "$tmp"; exit 130' INT TERM HUP

@@ -188,12 +188,7 @@ fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }
 for x in "$1" "$2"; do [ -x "$x" ] || { echo "ab-bytes: no replay binary at $x" >&2; exit 2; }; done
 a=$(realpath "$1") b=$(realpath "$2") self=$(realpath "$0"); shift 2
-# an lto=off rsf_server (tools/rustc-wrap.sh) replays ~1.3x slower: a full compare would stretch the gate queue
-if [ $# -gt 12 ] && "$b" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
-  echo "ab-bytes: B ($b) was built with lto=off; for a full A/B take B from \`tools/replay-at.sh HEAD\` (commit first; it builds RSF_LTO=thin)" >&2
-  exit 2
-fi
-# A too: a private lto=off A also never hits the wave's cache seed, which is keyed by the archived binary's bytes
+# a private lto=off A never hits the wave's cache seed, which is keyed by the archived binary's bytes
 if [ $# -gt 12 ] && "$a" --build-info 2>/dev/null | grep -q '"lto":"off"'; then
   echo "ab-bytes: A ($a) was built with lto=off; for a full A/B take A from \`tools/replay-at.sh <merge base>\` (the wave's archive: its outputs are cached)" >&2
   exit 2
@@ -210,6 +205,12 @@ if [ $# -gt 12 ] && [ -n "$ca" ] && [ -x "out/bin/$ca_key/replay" ] && ! cmp -s 
   echo "ab-bytes: A ($a) is not the archive of its commit ${ca:0:9}; take A = $top/out/bin/$ca_key/replay (tools/replay-at.sh): its outputs are cached" >&2
   exit 2
 fi
+# no agent full A/Bs: the targeted set (tools/ab-needed.sh), the wave measures the rest; controls (A = B) are exempt.
+# Any call, AB_HELD or not (a direct AB_HELD=1 skipped it); the remote gate host gets AB_FULL_OK (tools/remote-gate.sh)
+if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b" && [ "${AB_FULL_OK:-}" != 1 ]; then
+  echo "ab-bytes: refused: no agent full A/Bs. A/B the set \`tools/ab-needed.sh --tripwire 10 \$(git merge-base origin/master HEAD) HEAD\` prints; the wave measures the rest (FIX-AGENT-BRIEF.md § Before pushing). AB_FULL_OK=1: main only" >&2
+  exit 2
+fi
 # one gate hold for the whole compare, small class up to 12 entries (tools/locked.sh header)
 if [ -z "${AB_HELD:-}" ]; then
   # inside someone's gate hold: its wait is over, so A/B would be pinned too late (locked.sh refuses a direct wrap)
@@ -217,7 +218,7 @@ if [ -z "${AB_HELD:-}" ]; then
   # refused before queueing, not after hours for the gate (fix-car-sim's entry "6")
   bad=$(for e in "$@"; do [ -f "data/regress/$e.toml" ] || printf ' %s' "$e"; done)
   [ -z "$bad" ] || { echo "ab-bytes: no data/regress/<name>.toml for:$bad" >&2; exit 2; }
-  # one full A/B per pushed HEAD (FIX-AGENT-BRIEF.md § Before pushing); controls (A = B) are exempt
+  # one full A/B per pushed HEAD
   if [ $# -ge "$(ls data/regress/*.toml | wc -l)" ] && ! cmp -s "$a" "$b"; then
     br=$(git symbolic-ref --short -q HEAD || echo detached) sha=$(git rev-parse HEAD)
     export AB_FULL_REC=out/ab-full/${br//\//_}@$sha
@@ -266,9 +267,22 @@ if [ -z "${AB_HELD:-}" ]; then
   # pinned while queued: out/bin's pruner deleted a waiting A/B's A (fix-subsorder, 2026-12-03)
   pin=$AB_OUT/bin
   mkdir -p "$pin" || exit 2
+  # det entries run <bin>-physx (tools/det-build.sh): built here for this checkout's own binary, before the queue
+  det=$(for e in "$@"; do grep -qs '^\[replay\.det\]' "data/regress/$e.toml" && echo 1; done | head -n 1)
   for s in a b; do
     x=${!s}
     ln -f "$x" "$pin/$s" 2>/dev/null || cp --reflink=auto "$x" "$pin/$s" || exit 2
+    [ -n "$det" ] || continue
+    [ -x "$x-physx" ] || [ -e "$x-physx.failed" ] || [ "$(realpath "$x")" != "$(realpath "${CARGO_TARGET_DIR:-target}/sim/replay")" ] ||
+      tools/det-build.sh "$top" "$x"
+    if [ -x "$x-physx" ]; then
+      ln -f "$x-physx" "$pin/$s-physx" 2>/dev/null || cp --reflink=auto "$x-physx" "$pin/$s-physx" || exit 2
+    elif [ -e "$x-physx.failed" ]; then
+      cp "$x-physx.failed" "$pin/$s-physx.failed" || exit 2
+    else
+      echo "ab-bytes: $s ($x) has no det child $x-physx; take it from tools/replay-at.sh or run tools/det-build.sh <checkout> $x" >&2
+      exit 2
+    fi
   done
   # and data/ (entry tomls, allow-lists, schema): a master merge while queued retired an entry (fix-queue ab8b).
   # The replay reads only data/ and out/ under its cwd (research/speed/gate-throughput.md § Unread data's strace).

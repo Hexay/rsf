@@ -121,6 +121,8 @@ pub struct Opts<'a> {
     pub vectors: Option<&'a str>,
     pub strict: bool,
     pub coverage: Option<&'a str>,
+    /// On ALL, print `ALL` on stderr's summary line but still the coverage picks on stdout: the wave measures the rest.
+    pub targeted: bool,
 }
 
 pub fn select(o: &Opts) -> Result<u8, String> {
@@ -149,10 +151,13 @@ pub fn select(o: &Opts) -> Result<u8, String> {
         if verbose {
             sel.all.iter().for_each(|r| eprintln!("  ALL: {r}"));
         }
-        println!("ALL");
-        return Ok(0);
+        if !o.targeted {
+            println!("ALL");
+            return Ok(0);
+        }
     }
     if let Some(status) = vectors
+        && sel.all.is_empty()
         && sel.entries.is_empty()
         && !sel.tags.is_empty()
         && crate::vectors::all_pass(status, &sel.tags)?

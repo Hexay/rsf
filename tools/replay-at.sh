@@ -18,10 +18,15 @@ sha=$(git rev-parse "$1^{commit}") || exit 2
 feat=${REPLAY_AT_FEATURES:-}
 sfx=${feat:++${feat//\//_}}
 
+# det entries at $sha run <archive>/replay-physx (tools/det-build.sh), so an archive without one is incomplete
+det=
+git grep -q '^\[replay\.det\]' "$sha" -- data/regress 2>/dev/null && det=1
+complete() { [ -x "$1/replay" ] && { [ -z "$det" ] || [ -x "$1/replay-physx" ]; }; }
+
 archived() { # the archive for $1, or for an ancestor whose binary inputs are identical
   local s=$1
   for _ in $(seq 0 12); do
-    [ -x "out/bin/$s$sfx/replay" ] && { touch "out/bin/$s$sfx/.used"; echo "out/bin/$s$sfx/replay"; return 0; }
+    complete "out/bin/$s$sfx" && { touch "out/bin/$s$sfx/.used"; echo "out/bin/$s$sfx/replay"; return 0; }
     git diff --quiet "$s^" "$s" -- "${BIN_PATHS[@]}" 2>/dev/null || return 1
     s=$(git rev-parse "$s^")
   done
@@ -68,6 +73,8 @@ if readelf -d "$wt/target/sim/replay" 2>/dev/null | grep -q 'NEEDED.*libsteam_ap
     { echo "replay-at: ${sha:0:10}'s replay links libsteam_api.so but the build has none ($wt)" >&2; exit 1; }
   cp "$wt/$so" "out/bin/$key/" || exit 1
 fi
+# before replay lands: a waiter takes the archive once replay is there; a failure leaves replay-physx.failed
+[ -n "$det" ] && (cd "$wt" && RSF_LTO=thin RBUILD_PREFER=remote "$top/tools/det-build.sh" "$wt" "$top/out/bin/$key/replay")
 cp "$wt/target/sim/replay" "out/bin/$key/replay.tmp" && mv "out/bin/$key/replay.tmp" "out/bin/$key/replay" || exit 1
 printf '{"commit":"%s","profile":"sim","features":"%s","archived":%s,"from":"%s"}' "$sha" "$feat" "$(date +%s)" "$wt/target/sim/replay" >"out/bin/$key/build.json"
 echo "out/bin/$key/replay"

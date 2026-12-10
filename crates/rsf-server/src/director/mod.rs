@@ -127,7 +127,7 @@ fn resend_clock(world: &mut World, index: usize) {
 
 /// Appends a signal; a write error is logged, the run goes on.
 fn signal(world: &mut World, event: Event, scene: &str, hold_ms: u64, poses: Vec<PlayerPose>) {
-    let t_ms = (world.resource::<SimTime>().seconds() * 1000.0) as u64;
+    let t_ms = (world.resource::<SimTime>().seconds() * 1000.0) as u64; // as-ok: our director
     let mut d = world.resource_mut::<Director>();
     let s = Signal {
         seq: 0,

@@ -79,11 +79,11 @@ impl BodyCollider {
     }
 }
 
-fn bits(v: &Value) -> Option<f32> {
+pub(crate) fn bits(v: &Value) -> Option<f32> {
     u32::from_str_radix(v.as_str()?, 16).ok().map(f32::from_bits)
 }
 
-fn vec3(v: &Value) -> Option<Vec3> {
+pub(crate) fn vec3(v: &Value) -> Option<Vec3> {
     let a = v.as_array()?;
     Some(rsf_physics::v3(bits(a.first()?)?, bits(a.get(1)?)?, bits(a.get(2)?)?))
 }

@@ -41,7 +41,7 @@ fn spawn_pose(world: &World, tree: Entity, d: &TreeAdditionDef) -> (Vec3, Vec3) 
 pub fn try_add(world: &mut World, tree: Entity) {
     let Some(d) = def(world, tree) else { return };
     let Some(prefab) = world.resource::<Prefabs>().id_of(&d.prefab) else { return };
-    let roll = crate::rand::value(world, "TreeEntity.TryAddTreeAddition");
+    let roll = crate::rand::value_as(world, super::tree::SERVER_INIT, "TreeEntity.TryAddTreeAddition");
     // A replay's outcome is vanilla's: its addition is a world pin of its own (`link_pinned`).
     if world.get_resource::<super::pins::SpawnPins>().is_some_and(super::pins::SpawnPins::pins_world) {
         link(world);

@@ -1,0 +1,8 @@
+# fix-livestock: CritterAnimalFSM critters around the bigmap rally (data/repro/critters.txt drives the bot).
+400 rsf.spawn fr1 assets/rust.ai/agents/frog/frog.prefab -270 455
+400 rsf.spawn fr2 assets/rust.ai/agents/frog/frog.prefab -244 462
+420 rsf.spawn rb1 assets/rust.ai/agents/rabbit/rabbit.prefab -275 430
+420 rsf.spawn rb2 assets/rust.ai/agents/rabbit/rabbit.prefab -236 425
+440 rsf.spawn sq1 assets/rust.ai/agents/squirrel/squirrel.prefab -262 470
+440 rsf.spawn sq2 assets/rust.ai/agents/squirrel/squirrel.prefab -282 448
+460 rsf.spawn cr1 assets/rust.ai/agents/crabs/crabs.prefab -250 415

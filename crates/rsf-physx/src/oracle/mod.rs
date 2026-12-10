@@ -85,7 +85,7 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
     }
     let case = a.cases.last_mut().ok_or("data before the first case")?;
     match tag {
-        "pool-pre" | "px" | "act" | "bpscan" | "bpmgr" | "bpobj" => {}
+        "pool-pre" | "px" | "act" | "bpscan" | "bpmgr" | "bpobj" | "prop" => {}
         "core" => {
             if w.word()? == "step" {
                 let (k, i) = (w.u()? as usize, w.u()? as usize);
