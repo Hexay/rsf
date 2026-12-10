@@ -136,14 +136,15 @@ draw order: rf-det out/det/id/r1/rand.jsonl (written at call end, nested first; 
   that draws fewer must `end_call` at the function's end (SpawnGroup.Spawn, GetSpawnPoint).
 - Restored NPCDwellings: groups wake in the record loop inside the `NPCDwelling.ServerInit` call;
   `DefaultNavBuilding` holds over the loop, so NPCSpawners queue LateSpawn 10 s (vanilla's list).
-- Results: boot takes match 227 → 288, first divergence 21459 → 21701; boot positions all match.
-- Next (21701): vanilla takes 3 ids in `LootableCorpse.Load` (StartServer coroutine, 21677-21679)
-  before PostServerLoad's modular cars; ours has none, so the cratemarker is 3 early.
-- Unpinned boot draws 50: AutoTurret.restored 42 (fix-det a591f0954, its 2nd push), GrowableEntity 1
-  (fix-growseed), LocalClock.Add 7 (TODO(exact) at `restored_dwelling`: ours lacks the scene
-  groups' 112 boot draws; port them and the dwellings' line up as calls 113-119).
+- Results: boot takes match 227 → all (first takes f32 21746), first divergence 21459 → none at
+  boot; boot positions all match; unpinned boot draws 165 → 7.
+- LootableCorpse.Load (fromDisk) GiveUIDs one container per saved container before its Load:
+  `spawn_takes` counts them (`Takes.load`), so 21701's cratemarker lines up.
+- Unpinned boot draws 7: LocalClock.Add (TODO(exact) at `restored_dwelling`; 222 timed groups vs
+  vanilla's 113 draws, a Tier filter) → fix-monooracle. Frame-1 TickMovement draws → fix-emit.
 - TODO(exact) at `deep_sea_nav::invoke_late_spawn`: no InvokeHandler outside lockstep, so a live
   server drops LateSpawn (needs a non-lockstep invoke path).
-- vending_mapmarker is parented to the shopkeeper in ours, vanilla parent 0 (first parent diff).
-- Owned after: the tincan trip volume, det-turret-aim residuals, fix-det's turret/sentry
-  divergences, signalfromserverex. Wall-clock items above wait.
+- Measurement fixes: det-spawns' parent is the network parent, not SpawnedBy (vending_mapmarker
+  dies with its machine, parent 0); det sends drop the tap's recipient-less writes (conn 0, to 0),
+  which shifted every player scenario's conns by one.
+- Owned after: tincan trip volume, det-turret-aim residuals, turret/sentry divergences, signalfromserverex.

@@ -29,6 +29,8 @@ pub struct BoatRb {
     /// `CollisionDetectionMode` as `kinds::ccd_flags` takes it.
     pub collision: u32,
     pub com: [f32; 3],
+    /// Its `OnCollisionEnter` hears hits: a `BaseSubmarine` (`sub_collision`).
+    pub reports: bool,
 }
 
 /// `e`'s Rigidbody if it is a free boat: a root `BaseBoat` (`centerOfMass`) or `BaseSubmarine`
@@ -63,6 +65,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         iters: rb.solver_iterations?,
         collision,
         com: [com.x, com.y, com.z],
+        reports: info.is("BaseSubmarine"),
     })
 }
 

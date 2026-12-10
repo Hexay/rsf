@@ -52,33 +52,30 @@ so that entry goes unhashed. Runs are leased (`RSF_REGRESS_LEASE`) until the wav
 
 ### Declared entries (`tools/wave-declared.sh`)
 
-A green wave with changed entries then checks them against what its branches declared (`<wave>/declared.txt`):
-- `AB-Entries: <n> selected, <m> changed: e1,e2` (ab-bytes prints the line) and `Regress-Accept: <e>:` declare
-  their entries; `AB-Skip` declares none.
+The wave judges bytes; agents don't A/B (user, 2026-12-10). A branch lands when regress passes: no det exact
+prefix shrinks, no state≠ past a non-det entry's ceiling (`Regress-Accept` only for a deliberate raise).
+A green wave's changed entries are then checked against what its branches declared (`<wave>/declared.txt`):
+- `AB-Entries: … changed: e1,e2` (`tools/ship.sh --det`) and `Regress-Accept: <e>:` declare their entries; any other
+  branch declares none; a truth install (`--install`) declares every entry and the check passes.
 - A branch with `Oracle-Proof` and no AB-Entries declares what its `porttags select base..branch` picks (§ Oracle
-  proofs); the wave log stamps `oracle-proof <branch> moved: <entries>` (`oracle-moved` in `declared.txt`).
-- No AB trailer at all (a push from before the trailer) or a truth install (`--install`) declares every entry, and
-  the check passes.
-- A changed entry outside every declared set gets its suspects: the branches whose `porttags select base..branch`
-  picks it, else those whose select says ALL (one pin where possible). Those entries rerun once `--fresh`
-  (`declared-rerun.txt`); an entry whose rerun doesn't repeat its bytes is nondeterminism and names nobody.
-- The wave measures movers (user-approved 2026-12-09; no agent full A/Bs): a repeated undeclared move lands
-  (ceilings already held: a worse entry is a regress FAIL) and prints `WAVE MOVED <b>: <entries>` per picking branch,
-  and one `WAVE MOVED <entries> (unattributed: <select-ALL branches>)` for the rest (`tools/wave-declared.sh --moved`;
-  `<wave>/moved.txt`, `out/merge-wave/moved.log`; merge-batch echoes it once). The pin explains or fixes it forward
-  within one wave. An undeclared move with no suspect (`-`) is a select miss: it lands, prints `WAVE WARN select-miss <entries>`
-  (merge-batch echoes it after VERIFIED) and appends to `out/merge-wave/select-miss.log`, which
-  `tools/select-audit.sh` lists. Read the run dirs with `statediff --ab`.
+  proofs); the wave log stamps `oracle-proof <branch> moved: <entries>`.
+- An undeclared mover's suspects: the branches whose select picks it, else those whose select says ALL, else
+  every branch of the wave. Non-det movers rerun once `--fresh` (`declared-rerun.txt`); one whose rerun doesn't
+  repeat its bytes is nondeterminism and names nobody. Det movers skip it (lockstep).
+- Movers land. Each suspect branch gets `<wave>/moved-<branch>.txt` (entry, files moved, state≠ before→after, why
+  it's theirs) and `WAVE MOVED <branch>: N entries (<report>)` (daemon event `MOVED`; `out/merge-wave/moved.log`).
+  The owner reviews it after landing, then follows up or reverts. A mover no select picks also prints
+  `WAVE WARN select-miss <entries>` (`out/merge-wave/select-miss.log`, `tools/select-audit.sh`).
+  Read run dirs with `statediff --ab`.
 
 ### Oracle proofs
 
 A fn-level fix proven bit-exact against vanilla by the mono-oracle may carry, instead of an agent A/B:
 `Oracle-Proof: <Type.Method>: <N> inputs, 0 mismatches (tools/mono-oracle <cmd>)` (one line per proven method,
 N ≥ 1; user-approved 2026-12-08).
-- `prepush.sh` (and merge-batch's `--trailers` preflight) accepts it in place of AB-Entries only when the branch's
-  diff, under `porttags select --strict`, is port fn bodies alone and every changed port tag is a proven method.
-  Anything else (a non-port fn, a struct, a line outside fns, a `data/` file) needs AB-Entries; AB-Skip doesn't
-  widen a proof. A branch that also has AB-Entries is judged by the A/B.
+- `prepush.sh` (and merge-batch's `--trailers` preflight) accepts it only when the branch's diff, under
+  `porttags select --strict`, is port fn bodies alone and every changed port tag is a proven method; otherwise drop
+  the line and let the wave judge. A branch that also has AB-Entries is judged by the A/B.
 - The wave's full regress is the safety net: the entries the proof's select picks count as declared (§ Declared
   entries), so a move there doesn't hold the branch, and the wave log lists what it moved.
 - Malformed (no `Type.Method`, 0 inputs, any mismatch, no `(tools/mono-oracle <cmd>)`) fails the trailer check.
@@ -92,6 +89,16 @@ the wave binary's outputs on the installed state and A/Bs against that master sk
 bake paths, sizes and mtimes; an install after the wave would leave master with no seed). A dropped branch's files
 come back out before the retry, and everything comes out if the wave doesn't land (old file and mtime restored).
 Never cp into `out/truth` by hand.
+
+### Regress installs (`tools/regress-install.sh`)
+
+A re-pin changes an entry's inputs with its toml, so it is made off the shared store: `regress pin-det` (or `pin`)
+run with a staging root as cwd, whose `out/` links every shared child but a real `out/regress`, and
+`RSF_REGRESS_SET` at the branch's `data/regress` (the store path is cwd-relative). Right before the branch's wave,
+main runs `tools/locked.sh gate tools/regress-install.sh apply <stage root> <entry>…` from its checkout: it refuses
+unless each current store still matches master's toml, then swaps the staged stores in (old ones to
+`out/regress-backup/`). `revert <stage root>` puts them back if the branch doesn't land. Never write a pinned
+entry's store in `out/regress` from a branch.
 
 ### Wave daemon (`tools/wave-daemon.sh`)
 

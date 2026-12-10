@@ -32,7 +32,7 @@ rally (-256, 440); `-` runs the entry's console scenario alone. The world is the
 build 26139947), with its navmesh cache.
 
 Reproducibility check before trusting a recording setup: 3 runs plus `replay statediff` with an
-empty allow-list (research/det-handover.md § Step 1).
+empty allow-list (research/determinism-spike.md § Reproduce).
 
 ## Pin and run
 
@@ -45,7 +45,12 @@ The entry's child is `replay det run` (`tools/replay/src/det/`):
 
 - ours boots `world.sav` with `+rsf.lockstep`, the seed, `+rsf.detinput` and `+rsf.scenario`;
 - it steps frames 0..=N and saves;
-- it runs with `+rsf.physx 1`, since no pins place bodies.
+- it runs with `+rsf.physx 1`, since no pins place bodies;
+- it runs every brain live (`regress::spawn::ai_args` + `+rsf.npc.live 1`), on `<store>/window.navmesh`:
+  the boot save's `<sav>.navmesh`, the cache vanilla's det run loaded. `pin-det` copies it; a store
+  without it fails the run;
+- it logs only when `RUST_LOG` is set (e.g. `RUST_LOG=warn,rsf_server::spawn_group=debug`), to the
+  entry's `last-*.log`.
 
 Ours-side det settings not mirrored yet (owner in brackets):
 

@@ -28,7 +28,7 @@ snapshots carry vanilla's wear: `snaps`), `HumanNPC` mounting.
 
 ## Live brains (`npc/brain/`, `+rsf.npc.live 1`)
 
-Off by default: replays keep puppeting NPCs. With the flag, every NPC whose prefab truth
+Off by default: replays keep puppeting NPCs. Det runs turn it on (docs/net/replay/DET.md § Pin and run). With the flag, every NPC whose prefab truth
 `npcs.json` covers (`+rsf.npcs <file>`, default the truth dir's; designs from
 `+rsf.npc.designs <cfg/ai>`, default beside `+rsf.rustnative`'s install; navmesh `+rsf.navmesh`)
 gets a `NpcBrain` at its first frame, spawn-group NPCs the frame they spawn (`attach_spawned`,
@@ -153,7 +153,7 @@ spawns.json `prefabWeights` (all 1 without it). The static mic stand's speaker o
 pruner order, measured into `data/fresh/mic-chains.toml`. ElevatorStatic shafts of a fresh world
 carry `StaticFloors`/`StaticOwner` (`deployable/elevator/statics.rs`). The minedungeon grid from
 `baseseed` is `spawn_group::dungeon_grid::generate` (checked against a truth layout); wiring it
-into the fresh boot is open (fix-npc54; `git log --all -- research/npc-handover-1.md`).
+into the fresh boot is open (fix-npc54; `git show 92a0f95e8^:research/npc-handover-1.md`).
 
 ## Pins (`rsf.pins` → `npcs`)
 

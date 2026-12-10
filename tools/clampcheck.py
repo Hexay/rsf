@@ -7,7 +7,7 @@ import pathlib
 import re
 import sys
 
-EXEMPT = ("/src/bin/", "crates/rsf-server/src/truth/", "crates/rsf-client/", "crates/rsf-host/", "crates/rsf-cast/", "crates/rsf-game/")
+EXEMPT = ("/src/bin/", "crates/rsf-server/src/truth/", "crates/rsf-client/","crates/rsf-cast/", "crates/rsf-game/")
 NUM = r"\s*-?[0-9][0-9_.]*(?:e-?[0-9]+)?(?:f32|f64|u8|u16|u32|u64|usize|i8|i16|i32|i64|isize)?\s*"
 LITERAL = re.compile(r"\.clamp\(" + NUM + "," + NUM + r"\)")
 CALL = re.compile(r"\.clamp\(")

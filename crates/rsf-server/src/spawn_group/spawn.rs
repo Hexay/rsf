@@ -228,7 +228,7 @@ fn first_free_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, 
 /// mask (triggers too) in the prefab's bounds, scaled, at the point's own pose. TODO: anchored
 /// points (cargo).
 fn space_free(world: &World, p: &Point, prefab: u32) -> bool {
-    p.bounds_check.is_none_or(|(mask, scale)| bounds_free(world, prefab, p.position, p.rotation, scale, mask))
+    p.bounds_check.is_none_or(|(custom, scale)| bounds_free(world, prefab, p.position, p.rotation, scale, custom.unwrap_or_else(|| crate::spawn::checks_port::handler_mask(world))))
 }
 
 /// `SpawnHandler.CheckBounds` with triggers (the spawn point callers' `UseGlobal`).

@@ -178,6 +178,21 @@ pub fn checksum(p: &Path) -> Result<String, String> {
     }
 }
 
+/// `regress verify <entry>…`: each store against its toml's checksums, no replay (tools/regress-install.sh).
+pub fn verify_cli(names: &[String]) -> Result<u8, String> {
+    let mut bad = 0;
+    for name in names {
+        match load(name).and_then(|e| verify(name, &e)) {
+            Ok(()) => println!("OK      {name}"),
+            Err(err) => {
+                println!("BAD     {name} {err}");
+                bad += 1;
+            }
+        }
+    }
+    Ok(u8::from(bad > 0))
+}
+
 /// `Err` names the first pinned file that is missing or no longer matches its checksum.
 pub fn verify(name: &str, e: &Entry) -> Result<(), String> {
     let dir = store(name);

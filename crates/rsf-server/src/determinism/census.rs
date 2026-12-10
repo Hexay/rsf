@@ -186,7 +186,10 @@ fn label_jitter(draws: &mut [Draw], invokes: &str) {
         }
         let (_, due, repeat, random) = list[*i];
         let base = crate::entity::invoke_handler::reschedule(*f as f32 * DT, due, repeat);
-        fires.entry(*f).or_default().push(Fire { key: key.clone(), base, random, next: list.get(*i + 1).map(|r| r.1) });
+        // gotcha: repeat 0 (AIDriverUpdateLoop) makes DoTick's `% repeat` NaN: the due stays NaN, it fires
+        // every frame and no drawn value can be checked, so it takes the frame's next draw unchecked
+        let next = list.get(*i + 1).map(|r| r.1).filter(|n| !n.is_nan());
+        fires.entry(*f).or_default().push(Fire { key: key.clone(), base, random, next });
     }
     let mut at = 0;
     while at < draws.len() {

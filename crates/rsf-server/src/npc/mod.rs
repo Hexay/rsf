@@ -24,6 +24,19 @@ pub mod throws;
 pub mod wake_aiz_port;
 pub mod weapon;
 
+/// `ConVar.AI.move` (default true), the one reader for every port of its vanilla readers (`rsre xref reads
+/// ConVar.AI::move`): NPCSpawner.WaitingForNavMesh, BaseNavigator.SetDestination (float and speed overloads,
+/// via `NavConvars`) / Think / UpdateMovement, Trans_IsNavmeshReady, BoatAI.OnTick,
+/// DeepSeaManager.GenerateIslandNavMeshes, DeepSeaIsland.GenerateNavMesh.
+/// TODO(exact): readers in unported code: BaseNavigator.SetBaseDestination / SetCustomDestination /
+/// SetDestination(BasePath), AIInformationZone.BudgetedTick (rsf-npc zone_life, no server caller),
+/// BaseNpc.TickNavigation(Water) (legacy nav), AiMountedWeaponController.UpdateLoop, BaseAIBrain.DebugMoveTo.
+/// NavMeshTools.CollectSourcesAsync and RustNavigation.BootstrapBuildNavMesh wait on it; ours' navmeshes load
+/// built (det vanilla's too: DetNav's cache), so no build waits.
+pub fn ai_move(world: &World) -> bool {
+    crate::conn::convars::flag(world, "ai.move", true)
+}
+
 use bevy_ecs::prelude::*;
 use rsf_proto::Limits;
 use rsf_proto::Message;
