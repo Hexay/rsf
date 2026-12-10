@@ -20,7 +20,7 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
    `out/decomp/26139947/src/`, `task rsre -- xref`; dump or probe it (§ 4); never guess.
 3. Fix at the `/// port: T.M` site (+`#[port]`). Never approximate an unported callee: port it
    (`task port:queue -- <x> --ready`, callees first) or tag its equivalent.
-4. Proof: the targeted A/B plus the det gate (`replay regress run <det-entry>` for the row's scenarios: no
+4. Proof: the det gate (`replay regress run <det-entry>` for the row's scenarios: no
    exact prefix shrinks); the wave does the rest. Then § Before pushing. stepdiff is a diagnostic for a
    fn-level divergence with a runnable vector; never block a push on it.
 5. Prefer engine-free crates; replay is for wiring. Port a big system's bounded part, or write up its size.
@@ -49,33 +49,24 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Read ≤20-line tails and ≤60-line ranges; never whole JSON/jsonl/captures.
 
 ## Iterating
-- `cargo check -p <crate>` and named tests; no clippy, `task test`/`lint` or workspace tests.
+- `cargo check -p <crate>` and named tests; no clippy or workspace tests.
   rsf-server: `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`.
 - Filtered regress on your target entries only: `nice -n 10`, ≤10 entries, never a full one (outside the gate
   lock it waits for the one filtered slot, `-j 1`). Quick check: `tools/prepush.sh --quick`.
 
 ## Before pushing (proof: § 2)
-- All of this in one backgrounded chain: `tools/ship.sh` (merge, A/B set, B build, A/B, trailer, prepush, push).
-  Forward its last line (`SHIP …` / `SHIP-STOP <why>`) to main as your one message; a STOP needs your judgement.
-- `tools/ab-needed.sh --tripwire 10 $(git merge-base origin/master HEAD) HEAD`:
-  - `skip: <reason>` → no A/B; trailer `AB-Skip: <reason>`.
-  - entry names (on `ALL`: its coverage picks + the 10 tripwire) → byte A/B on exactly those.
-  - No agent full A/Bs: the wave measures the rest (ab-bytes refuses one). A truth install: tell main.
-- Merge origin/master first, then `tools/ab-bytes.sh --base target/sim/replay <entries>`: A is the merge base's
-  wave archive and its cached outputs, so nothing on A is built or replayed. If it refuses (an entry re-pinned
-  since that wave), merge the newer master; else A = `tools/replay-at.sh <merge-base sha>`, never a branch sha,
-  private build, newest out/bin or dirty tree. B = your own binary (det entries need its `-physx`: tools/det-build.sh).
-- Run `tools/ab-bytes.sh` itself, never under `locked.sh gate`. One A/B per push, after iterating. No A-vs-A
-  control unless a mover is unexplained.
-- Commit ab-bytes' last line as the trailer `AB-Entries: <n> selected, <m> changed: e1,…`. It must list every
-  entry you moved. A mover the wave finds outside it lands and comes back as `WAVE MOVED <branch>: <entries>`:
-  explain or fix it forward within one wave (MERGING.md § Declared entries). prepush fails without it or `AB-Skip`, and on entries master
-  added since your A/B that select picks: run the ab-bytes line it prints and commit its trailer.
-- A fix confined to port fn bodies the mono-oracle proves bit-exact may carry `Oracle-Proof:` instead
+- No agent A/Bs (user, 2026-12-10): prepush and push; the wave judges bytes. `tools/ship.sh`, backgrounded
+  (merge, prepush, merge-tree, push). Forward its last line (`SHIP …` / `SHIP-STOP <why>`) to main as your one
+  message; a STOP needs your judgement. A truth install: tell main.
+- `tools/ship.sh --det` when your proof is det progress: it A/Bs every det entry (`ab-bytes --base`) and commits
+  its `AB-Entries:` trailer, so those moves count as declared.
+- The wave lands a branch whose regress passes (no det exact prefix shrinks, no state≠ past a ceiling). Your other
+  byte movers come back as `MOVED <branch>: N entries (<report>)`: read the report, then follow up or revert
+  (MERGING.md § Declared entries).
+- A fix confined to port fn bodies the mono-oracle proves bit-exact may carry `Oracle-Proof:`
   (MERGING.md § Oracle proofs).
-- `replay regress run` every changed entry: ab-bytes compares outputs, not causes. Don't copy run dirs out.
-- Order-sensitive change (component insert/remove, query shape, HashMap walk, sort ties): wide byte A/B +
-  `tools/det-twice.sh`.
+- `replay regress run` the entries your fix targets (causes, not bytes). Don't copy run dirs out.
+- Order-sensitive change (component insert/remove, query shape, HashMap walk, sort ties): `tools/det-twice.sh`.
 - After your last `git merge origin/master`: `tools/prepush.sh` once, backgrounded. Push on PASS; re-run after
   a new commit or `merge-tree` overlap; don't chase master. A trailer- or handover-only commit re-runs in seconds:
   the cargo stage's PASS is keyed on the crates/ tools/ data/ Cargo trees (PREPUSH_FRESH=1 forces it). It fails an unmarked `.clamp(` (tools/clampcheck.py,
@@ -107,9 +98,7 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Stop for context (§ 7). A named consumer gets a direct message, never a wait (§ 8).
 
 ## Handover and report
-- Each push: update `out/<area>/handover.md` (results, run dirs, staged truth, edits in progress,
-  path:range → fact; ≤150 lines, rewrite, don't append) and commit it as `research/<area>-handover.md` with
-  code, never alone.
+- Handover: one file per line at `research/<line>-handover.md` (≤150 lines, path:range → fact), overwritten each push with code, deleted when the line ends.
 - Report ≤20 lines to "main": per cause fixed/partly/not, before→after, shas, scores, clones left,
   deferred work + size, tools used/missing; breadth adds queue position, `TODO(exact)`, `Env`.
 - A stepdiff is optional in a report, never required for a push. When quoted, it counts only if both sides

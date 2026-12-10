@@ -2,6 +2,7 @@
 //! in send order with its frame, compared byte for byte. Vanilla's is tap.jsonl's `dir:out` records
 //! (`sf` − det.jsonl's start frame); ours' is `sends.jsonl`, written by `run.rs` from each step's
 //! commands. Exact means same bytes, same frame, same order: a same-frame swap is a divergence.
+//! Only sends that reach a connection count: vanilla's recipient-less writes are dropped.
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, BufWriter, Write};
@@ -74,7 +75,7 @@ fn vanilla(store: &Path) -> Result<(Conns, HashMap<u8, String>), String> {
         }
         let Ok(v) = serde_json::from_str::<Value>(&l) else { continue };
         let Some(c) = v["conn"].as_i64() else { continue };
-        // `to:0`: a Send to an empty connection list (conn 0 is TapWriter's placeholder); nothing goes on the wire
+        // the tap logs a recipient-less write as conn 0, `to` 0
         if v["to"].as_i64() == Some(0) {
             continue;
         }

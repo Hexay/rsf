@@ -1,6 +1,6 @@
 # fix-detclocks3 handover (2026-12-10)
 
-Follows research/detclocks2-handover.md. Tasks: boot-cache gate on `determinism::det(world)`;
+Follows `git show 1f875a443:research/detclocks2-handover.md`. Tasks: boot-cache gate on `determinism::det(world)`;
 the halloweenportalentry genericFloat2 (timeAlive) rows.
 
 ## Gate
@@ -24,7 +24,7 @@ added to the `Restored` record's genericFloat2; skipped on live-snapshot / `live
 ## Proof
 
 - One base (A = 6caea3859 = master + fix-detclocks2, B = this); ab-bytes, 12 entries: the 10
-  windows (list in research/detclocks-handover.md) byte-identical; det-ai-short and
+  windows (list in `git show 1f875a443:research/detclocks-handover.md`) byte-identical; det-ai-short and
   det-gather-nodes change only the 4 portal genericFloat2 rows.
 - det-ai-short: 2174 → 2170 state≠, prefix 0/481; all 4 portals equal vanilla (draws `gen:pin`).
 - det-gather-nodes: 2193 → 2193, prefix 0/1001. Its store's rand.jsonl has no
