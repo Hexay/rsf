@@ -56,6 +56,28 @@ fn ours_frames_shift_by_the_offset_and_untaken_spawns_are_save_records() -> Resu
     Ok(())
 }
 
+#[test]
+fn boot_progress_counts_the_boot_takes_paired_before_the_first_unpaired() -> Result<(), String> {
+    let dir = std::env::temp_dir().join(format!("spawndiff-boot-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let side = |name: &str, frame: i64, prefabs: [u32; 3]| -> Result<std::path::PathBuf, String> {
+        let lines: Vec<String> = prefabs.iter().enumerate().flat_map(|(k, p)| {
+            let id = 10 + k;
+            [format!(r#"{{"ev":"uid","frame":{frame},"id":{id},"site":"s"}}"#), format!(r#"{{"ev":"spawn","frame":{frame},"id":{id},"prefab":{p},"parent":0,"pos":null}}"#)]
+        }).collect();
+        let p = dir.join(name);
+        std::fs::write(&p, lines.join("\n")).map_err(|e| e.to_string())?;
+        Ok(p)
+    };
+    let van = side("v.jsonl", -1, [1, 2, 3])?;
+    let diverged = crate::spawndiff::first::boot(&van, &side("o.jsonl", 0, [1, 2, 4])?, 1);
+    let matched = crate::spawndiff::first::boot(&van, &side("m.jsonl", 0, [1, 2, 3])?, 1);
+    std::fs::remove_dir_all(dir).ok();
+    assert_eq!(diverged?, (2, Some(12)));
+    assert_eq!(matched?, (3, None));
+    Ok(())
+}
+
 fn stream(tag: &str, lines: &[String], offset: i64) -> Result<Stream, String> {
     static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);

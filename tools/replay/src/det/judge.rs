@@ -8,7 +8,7 @@ use capdiff::names::Names;
 use serde_json::{Value, json};
 
 use super::{OURS_END, Spec, WORLD};
-use crate::spawndiff::first::{First, firsts};
+use crate::spawndiff::first::{First, boot as boot_progress, firsts};
 
 /// Ours' frame = vanilla's + 1 (boot is ours' frame 0).
 const OFFSET: i64 = 1;
@@ -21,6 +21,7 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
     text += &draws_text;
     found.extend(draws);
     found.extend(firsts(&store.join("det-spawns.jsonl"), &out.join("det-spawns.jsonl"), OFFSET, 0.01, &pool)?);
+    let (boot_takes, boot_div) = boot_progress(&store.join("det-spawns.jsonl"), &out.join("det-spawns.jsonl"), OFFSET)?;
     found.extend(super::sends::first(store, out)?);
     found.sort_by_key(|f| f.frame);
     let state = crate::statediff::strict(&store.join("det-end.sav"), &out.join(OURS_END), &store.join(WORLD), &pool)?;
@@ -35,6 +36,9 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
     let prefix = first.map_or(i64::from(spec.frames) + 1, |f| f.frame.max(0));
     let exact = first.is_none() && state.totals.differences == 0 && boot_sim == 0;
     let mut head = format!("det: {}, prefix {prefix} of {} frames\n", if exact { "EXACT" } else { "parts" }, spec.frames + 1);
+    if let Some(id) = boot_div {
+        head += &format!("  boot: {boot_takes} takes match, first divergence id {id}\n");
+    }
     for f in &found {
         head += &format!("  first {} at frame {}: {}\n", f.stream, f.frame, f.what);
     }
@@ -48,6 +52,8 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
             "exact": exact,
             "boot_sim": boot_sim,
             "boot_sim_sites": boot["sim"],
+            "boot_takes": boot_takes,
+            "boot_div_id": boot_div,
             "first": first.map(|f| json!({ "stream": f.stream, "frame": f.frame, "what": f.what, "context": f.context })),
             "streams": found.iter().map(|f| json!({ "stream": f.stream, "frame": f.frame, "what": f.what })).collect::<Vec<_>>(),
             "state_groups": state.groups.iter().take(20).map(|g| json!([g.prefab, g.path, g.count])).collect::<Vec<_>>(),
