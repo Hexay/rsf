@@ -9,7 +9,11 @@ use rsf_physx::ids::UNFORCED_BASE;
 use crate::gather::pins::SpawnPins;
 
 /// The recorded ID of `e`'s body: its launch's, else (a saved body, by its own uid) the start save's.
+/// Never under lockstep: det entries take order from the actor set (docs/physics/PHYSICS.md).
 pub fn vanilla(world: &World, e: Entity) -> Option<u32> {
+    if world.contains_resource::<crate::determinism::Lockstep>() {
+        return None;
+    }
     let pins = world.get_resource::<SpawnPins>()?;
     let launch = super::reference::vanilla_uid(world, e).and_then(|u| pins.clocks.launch.get(&u.to_string())?.front()?.rid);
     launch.or_else(|| {
@@ -26,6 +30,7 @@ pub fn keep_apart(px: &mut rsf_physx::World) {
 }
 
 /// The next body added takes `rid`, unless a live body of ours holds it.
+// TODO(exact): legacy exception to docs/physics/PHYSICS.md's actor-order rule; replace with vanilla's actor set and creation order.
 pub fn force(px: &mut rsf_physx::World, rid: Option<u32>) {
     if let Some(r) = rid
         && !px.force_rigid_id(r)

@@ -196,8 +196,16 @@ pub fn for_case(case: &Case, src: &WorldSrc, mask: u32, opts: TerrainOpts) -> Re
         }
     }
     let mut out = region(src, lo, hi, mask, opts)?;
+    // Sibling MeshColliders share one transform (abovegroundpool: Pool/Metal/Wood_Collider), so
+    // layer and mesh are part of a part's identity.
     let same = |a: &StaticActor, b: &StaticActor| {
-        a.pose == b.pose && a.shape.kind == b.shape.kind && a.shape.pose == b.shape.pose
+        a.pose == b.pose
+            && a.shape.kind == b.shape.kind
+            && a.shape.pose == b.shape.pose
+            && a.shape.layer == b.shape.layer
+            && [a.shape.a, a.shape.b, a.shape.c] == [b.shape.a, b.shape.b, b.shape.c]
+            && a.verts == b.verts
+            && a.tris == b.tris
     };
     let keep = |pp: &PlacedPart| keep_part(pp, mask, lo, hi);
     // Entities nested in monuments are map placement parts too (scene-diff): add those once.
