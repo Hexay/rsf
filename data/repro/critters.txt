@@ -1,0 +1,8 @@
+# botfarm repro script (docs/net/REPRO.md): critters wake near the bot, roam/idle, deactivate after it
+# leaves (Trans_NoPlayerConnectionsInRange: 128 m, 5 s check), then wake again on its return.
+walk -262 452
+wait 25000
+teleport -256 760
+wait 20000
+teleport -256 440
+wait 15000

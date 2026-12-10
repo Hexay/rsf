@@ -169,10 +169,19 @@ impl NetIds {
     /// [`aside`](Self::aside)'s ids start past this.
     pub const ASIDE: u64 = 1 << 40;
 
-    /// port: Network.Server.TakeUID
-    #[crate::probe::hit]
+    /// [`take_uid`](Self::take_uid), logged with this call's site.
     #[track_caller]
     pub fn take(&mut self) -> NetId {
+        // outside #[hit]: its body runs in a closure, where Location::caller() is the closure's own
+        let at = std::panic::Location::caller();
+        let id = self.take_uid();
+        crate::determinism::spawnlog::took(id.0, at);
+        id
+    }
+
+    /// port: Network.Server.TakeUID
+    #[crate::probe::hit]
+    fn take_uid(&mut self) -> NetId {
         self.last += 1;
         // Rebased below ids already given out (a pin spawned after a later uid): never reissue one.
         while self.known.contains(&self.last) || (self.outer.is_some() && self.issued.contains(&self.last)) {
@@ -183,7 +192,6 @@ impl NetIds {
         }
         debug_assert!(self.last <= self.rewound || !self.issued.contains(&self.last), "NetIds::take reissued uid {}", self.last);
         self.issue(self.last);
-        crate::determinism::spawnlog::took(self.last, std::panic::Location::caller());
         NetId(self.last)
     }
 

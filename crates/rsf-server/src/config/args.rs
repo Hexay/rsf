@@ -59,6 +59,7 @@ impl ServerConfig {
                 "rsf.watch" => cfg.watch = Some(value),
                 "rsf.query" => cfg.query = flag()?,
                 "rsf.physx" => cfg.physx = flag()? && (cfg!(feature = "physx") || Err(bad(&"needs the physx feature"))?),
+                "rsf.physx.rides" => cfg.physx_rides = flag()?,
                 "rsf.save" => cfg.save = Some(value.into()),
                 "rsf.truth" => cfg.truth = value.into(),
                 "rsf.climate" => cfg.climate = value.into(),

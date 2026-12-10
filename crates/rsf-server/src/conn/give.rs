@@ -4,6 +4,7 @@
 //! announces it in chat. Replies (`ReplyWith`) are returned for the caller to send.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use super::chat::{broadcast_player_action, broadcast_player_action2, chat_add};
 use super::connection;
@@ -100,7 +101,7 @@ fn give(world: &mut World, player: Entity, args: &mut Args) -> Option<String> {
     item.amount = n;
     let condition = args.float(2, 1.0);
     if let Some((c, max)) = item.condition.as_mut() {
-        *c = (condition * *max).clamp(0.0, *max);
+        *c = (condition * *max).mono_clamp(0.0, *max);
     }
     spawned_by(world, &mut item, player);
     let container = match args.get(4) {

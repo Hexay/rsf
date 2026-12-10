@@ -58,9 +58,9 @@ fn fires(kind: DestroyKind, at: Vec3, world_seed: u32, no_build: &impl Fn(Vec3) 
     }
 }
 
-/// port: SeedEx.Seed(Vector3,uint) — a negative sum wraps as Mono's float→uint does.
+/// port: SeedEx.Seed(Vector3,uint)
 pub fn position_seed(pos: Vec3, base: u32) -> u32 {
-    base.wrapping_add((pos.x * 10.0 + pos.y * 100.0 + pos.z * 1000.0) as i64 as u32)
+    base.wrapping_add(rsf_cast::f32_u32(pos.x * 10.0 + pos.y * 100.0 + pos.z * 1000.0))
 }
 
 /// port: SeedRandom.Xorshift01

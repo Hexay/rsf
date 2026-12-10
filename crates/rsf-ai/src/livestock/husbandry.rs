@@ -1,6 +1,7 @@
 //! `LivestockAnimal`'s condition (health drifting toward contentment), day budget and dung.
 
 use super::life::DUNG_TIMER_ID;
+use rsf_unity::cast::MonoClamp;
 use super::{ConditionEnv, Convars, DAY_ACTIVITY_COUNT, DayActivity, Gene, LifeEnv, Livestock, Need, genome};
 use crate::math;
 use crate::rng::Draws;
@@ -254,7 +255,7 @@ impl Livestock {
         if f64::from(rng.draw_value("LivestockAnimal.LitterSize")) < f64::from(n) - f64::from(k as f32) {
             k += 1;
         }
-        (1 + k).clamp(1, 1.max(cv.max_litter_size))
+        (1 + k).mono_clamp(1, 1.max(cv.max_litter_size))
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.HerdLoadTarget

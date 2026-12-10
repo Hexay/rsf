@@ -53,7 +53,7 @@ pub fn weapon_tick(world: &mut World, e: Entity) {
     if !s.static_respawn && ammo.is_none_or(|a| a <= 0) {
         return;
     }
-    let low = super::field_f32(world, e, "lowAmmoThreshold").map(|v| v as i32);
+    let low = super::field_f32(world, e, "lowAmmoThreshold").map(|v| v as i32); // as-ok: JSON decode
     let at_low = !s.static_respawn && ammo.is_some() && ammo == low;
     if !s.static_respawn {
         use_ammo(world, e);

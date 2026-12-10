@@ -165,6 +165,8 @@ pub fn on_disconnected(world: &mut World, conn: ConnId, reason: &str) {
         return;
     };
     tracing::info!("{conn:?} disconnected: {reason}");
+    // Analytics.Azure.OnPlayerDisconnected's EventRecord guid: see determinism::det_ids
+    crate::determinism::det_ids::next_guid(world);
     auth::routine::on_disconnect(world, conn);
     world.resource_mut::<Connections>().0.remove(&conn);
     match world.resource::<crate::entity::groups::SubscriberIndex>().0.get(&conn).copied() {

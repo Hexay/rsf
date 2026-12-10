@@ -37,6 +37,8 @@ const SUBCOMMAND: &str = "another subcommand, never a regress child";
 const NAME: &str = "a file-name const of statediff/mod.rs (not a judge)";
 const REFS: &[(&str, &[&str], &str)] = &[
     ("decode/watch.rs", &["statediff::tree"], SUBCOMMAND),
+    ("det/judge.rs", &["randdiff::det", "randdiff::load", "statediff::strict"], REPORT),
+    ("det/mod.rs", &["statediff::OURS_END"], NAME),
     ("end_save.rs", &["statediff::OURS_END"], NAME),
     ("firstdiv.rs", &["randdiff::Rec", "randdiff::ab", "randdiff::det", "randdiff::load", "randdiff::vanilla", "statediff::watch"], SUBCOMMAND),
     ("firstdiv_wire.rs", &["randdiff::load"], SUBCOMMAND),
@@ -51,6 +53,7 @@ const REFS: &[(&str, &[&str], &str)] = &[
         &["kicks::VANILLA_LOG", "outcome::baseline", "outcome::summary", "randdiff::load", "randdiff::vanilla", "run::replay_in"],
         PARENT,
     ),
+    ("regress/det.rs", &["cache::get", "cache::key", "outcome::baseline", "outcome::summary", "run::replay"], PARENT),
     (
         "regress/pin.rs",
         &["kicks::VANILLA_LOG", "outcome::baseline", "outcome::from_report", "outcome::summary", "run::replay", "statediff::VANILLA_END"],

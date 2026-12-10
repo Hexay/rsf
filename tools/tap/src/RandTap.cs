@@ -99,9 +99,10 @@ namespace Rsf.Tap
             var prefix = new HarmonyMethod(typeof(RandTap), nameof(Prefix));
             var finalizer = new HarmonyMethod(typeof(RandTap), nameof(Finalizer));
             var patched = 0;
-            // RSF_TAP_RAND_SITES: extra comma-separated sites (fresh-boot pins: EquipLoadout, StartHealth)
+            // RSF_TAP_RAND_SITES: extra comma-separated sites (fresh-boot pins: EquipLoadout, StartHealth); `*` adds RandTapAll's
             var extra = (Environment.GetEnvironmentVariable("RSF_TAP_RAND_SITES") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (var site in Sites.Concat(extra))
+            var done = new HashSet<MethodBase>();
+            foreach (var site in Sites.Concat(extra.Where(s => s != RandTapAll.Wildcard)))
             {
                 // a nested type is named by its full name (`Ns.Outer+Inner.Method`)
                 var dot = site.LastIndexOf('.');
@@ -111,11 +112,12 @@ namespace Rsf.Tap
                 if (methods.Count == 0) Debug.LogWarning("[rsf-tap] rand site missing: " + site);
                 foreach (var m in methods)
                 {
-                    try { harmony.Patch(m, prefix: prefix, finalizer: finalizer); patched++; }
+                    try { harmony.Patch(m, prefix: prefix, finalizer: finalizer); patched++; done.Add(m); }
                     catch (Exception ex) { Debug.LogWarning($"[rsf-tap] rand site {site} not patched: {ex.Message}"); }
                 }
             }
             Debug.Log($"[rsf-tap] rand: {patched} methods patched");
+            if (extra.Contains(RandTapAll.Wildcard)) RandTapAll.Arm(harmony, prefix, finalizer, done);
             AimTickTap.Arm(harmony);
             ClockTap.Arm(harmony);
             SaveClockTap.Arm(harmony);

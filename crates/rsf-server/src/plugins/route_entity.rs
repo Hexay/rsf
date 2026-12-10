@@ -58,7 +58,7 @@ fn query(world: &mut World, site: Site, e: Entity) -> Option<f64> {
 
 /// Cow.MilkedAmount, `native` unless patched.
 pub fn milked_amount(world: &mut World, cow: Entity, native: i32) -> i32 {
-    query(world, Site::CowMilkedAmount, cow).map_or(native, |r| r as i32)
+    query(world, Site::CowMilkedAmount, cow).map_or(native, |r| r as i32) // as-ok: a plugin's int
 }
 
 /// BaseOven.get_CanRunWithNoFuel (BaseOven's own, not an override), `native` unless patched.

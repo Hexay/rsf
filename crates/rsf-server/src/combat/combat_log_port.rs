@@ -165,7 +165,7 @@ pub fn build_event(a: &LogArgs, now: f32) -> Event {
     if a.projectile_prefab.is_some()
         && let Some(d) = a.desync_life_time
     {
-        val.desync = (f64::from(d) * 1000.0) as i32;
+        val.desync = crate::math::cast::f64_i32(f64::from(d) * 1000.0);
     }
     val
 }

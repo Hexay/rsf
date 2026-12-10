@@ -74,8 +74,8 @@ impl Grid {
         let cs = cell_size as f32;
         let w = bb.extents[0] * 2.0;
         let d = bb.extents[2] * 2.0;
-        let x_count = ((f64::from(w) / f64::from(cs)) as f32).ceil() as i32;
-        let z_count = ((f64::from(d) / f64::from(cs)) as f32).ceil() as i32;
+        let x_count = rsf_unity::mathf::ceil_to_int((f64::from(w) / f64::from(cs)) as f32);
+        let z_count = rsf_unity::mathf::ceil_to_int((f64::from(d) / f64::from(cs)) as f32);
         let origin = bb.min();
         let x0 = (f64::from(origin[0]) + f64::from(cs) / 2.0) as f32;
         let mut cz = (f64::from(origin[2]) + f64::from(cs) / 2.0) as f32;
@@ -107,7 +107,7 @@ impl Grid {
             return None;
         }
         let cs = f64::from(self.cell_size);
-        let (x, z) = ((f64::from(v[0]) / cs) as i32, (f64::from(v[2]) / cs) as i32);
+        let (x, z) = (rsf_unity::cast::f64_i32(f64::from(v[0]) / cs), rsf_unity::cast::f64_i32(f64::from(v[2]) / cs));
         (x < self.x_count && z < self.z_count).then_some((x, z))
     }
 
@@ -121,7 +121,7 @@ impl Grid {
 
     /// port: AIInformationGrid.GetCellsInRange
     fn cells_in_range(&self, p: V3, max_range: f32) -> Vec<(i32, i32)> {
-        let n = (f64::from(max_range) / f64::from(self.cell_size)) as i32;
+        let n = rsf_unity::cast::f64_i32(f64::from(max_range) / f64::from(self.cell_size));
         let Some((cx, cz)) = self.cell_index(p).or_else(|| self.cell_index(self.clamp_to_grid(p))) else { return Vec::new() };
         let mut out = Vec::new();
         for z in (cz - n).max(0)..=(cz + n).min(self.z_count - 1) {

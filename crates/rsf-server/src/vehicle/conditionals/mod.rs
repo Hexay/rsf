@@ -2,6 +2,7 @@
 //! its colliders stand, from its socket, its neighbours, its health and the car's lock.
 
 pub mod body_data;
+pub mod ride_bodies;
 pub mod camper;
 pub mod data;
 

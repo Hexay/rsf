@@ -39,6 +39,9 @@ fn ai_args(map: &str, dir: &Path, last: &Path) -> String {
 pub fn command(name: &str, e: &Entry, tag: &str, server: &str, log: File) -> Result<Command, String> {
     let dir = entry::store(name);
     let last = last(name, tag);
+    if let Some(spec) = &e.replay.det {
+        return det_command(&dir, e, spec, &last, server, log);
+    }
     let mut mods: String = e.replay.moderators.iter().map(|id| format!("+moderatorid {id} ")).collect();
     mods.push_str(&format!("+rsf.randlog {} {server} ", last.join("randlog.jsonl").display()));
     // RSF_REGRESS_LIVE_ANIMALS: a trial of the live AI on every entry
@@ -90,7 +93,36 @@ pub fn command(name: &str, e: &Entry, tag: &str, server: &str, log: File) -> Res
             cmd.args(["--save-mark", m]);
         }
     }
+    with_log(cmd, log)
+}
+
+fn with_log(mut cmd: Command, log: File) -> Result<Command, String> {
     let err_log = log.try_clone().map_err(|err| err.to_string())?;
     cmd.stdin(Stdio::null()).stdout(log).stderr(err_log);
     Ok(cmd)
+}
+
+/// A det entry's child: `replay det run` on the store (`crate::det`). The recorded bots were vanilla
+/// owners (tools/det-record.sh OWNERS), so `moderators` go in as `+ownerid`.
+fn det_command(dir: &Path, e: &Entry, spec: &crate::det::Spec, last: &Path, server: &str, log: File) -> Result<Command, String> {
+    let mut args: String = e.replay.moderators.iter().map(|id| format!("+ownerid {id} ")).collect();
+    args.push_str(server);
+    if let Ok(s) = std::env::var("RSF_REGRESS_SERVER") {
+        args.push_str(&format!(" {s}"));
+    }
+    for a in &e.replay.server {
+        args.push_str(&format!(" {a}"));
+    }
+    let mut cmd = Command::new(crate::det::physx_exe()?);
+    cmd.args(["det", "run"])
+        .arg(dir)
+        .arg("--out")
+        .arg(last)
+        .args(["--map", &e.replay.map, "--frames", &spec.frames.to_string(), "--seed", &spec.seed.to_string(), "--dt", &spec.dt.to_string()])
+        .args(["--server", args.trim()])
+        .env("RSF_COVERAGE", last.join(COVERAGE));
+    if let Some(c) = &e.replay.colliders {
+        cmd.args(["--colliders", c]);
+    }
+    with_log(cmd, log)
 }

@@ -1,0 +1,33 @@
+# botfarm repro script (docs/net/REPRO.md): AutoTurret.UpdateAiming on det frames (fix-snapqueue).
+# A bandit sentry (NPCAutoTurret: Merged rig, fallback gun, targets hostiles) and a powered, armed
+# player autoturret (Separate rig, nobody authorised) engage the god bot; walks between shots make
+# the gun re-aim from different rests (Unity quaternion == residual). Hatchet hits on the bot's own
+# box mark it hostile (BaseCombatEntity.Hurt markAttackerHostile → MarkHostileFor 60 s).
+god
+clear 25
+spawn sentry.bandit.static 0 -250 452
+box
+swing -1252059217 woodbox_deployed 3 centre
+wait 6000
+walk -246 448
+wait 4000
+walk -254 446
+wait 4000
+swing -1252059217 woodbox_deployed 2 centre
+walk -250 444
+wait 5000
+teleport -300 440
+clear 20
+spawn generator.small 0 -304 444
+spawn autoturret_deployed 0 -300 446
+rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+fill autoturret_deployed -904863145 1
+fill autoturret_deployed -1211166256 128
+rpc autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wire generator.small 0 autoturret_deployed 0
+front autoturret_deployed 6
+wait 6000
+walk -296 440
+wait 4000
+walk -304 438
+wait 6000

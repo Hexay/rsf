@@ -154,7 +154,7 @@ impl NavMesh {
         let (mut verts, mut tris, mut areas) = (Vec::new(), Vec::new(), Vec::new());
         let bounds = grid.expand(grid.tile_bounds(tx, ty));
         if let Some(t) = terrain {
-            let (m, size) = (bounds.min(), bounds.size()[0].ceil() as i32);
+            let (m, size) = (bounds.min(), rsf_unity::mathf::ceil_to_int(bounds.size()[0]));
             let centre = |c: f32| (f64::from(c) + f64::from(size as f32 * 0.5)) as f32;
             let deep = t.deep_sea.as_ref().filter(|_| terrain::inside_deep_sea(centre(m[0]), centre(m[2])));
             let (h, hm) = match deep {
@@ -195,7 +195,7 @@ impl NavMesh {
         }
         let y0 = nav.min()[1];
         lo = (f64::from(y0) + f64::from(((f64::from(lo) - f64::from(y0)) / f64::from(ch)) as f32).floor() * f64::from(ch)) as f32;
-        if ((((f64::from(hi) - f64::from(lo)) / f64::from(ch)) as f32).ceil() as i32) > 8191 {
+        if rsf_unity::mathf::ceil_to_int(((f64::from(hi) - f64::from(lo)) / f64::from(ch)) as f32) > 8191 {
             return Err(Fail::SpanHeightError);
         }
         let tb = grid.tile_bounds(tx, ty);

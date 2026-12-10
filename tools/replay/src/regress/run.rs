@@ -159,7 +159,8 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
 fn uncached(names: &[String]) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     for n in names {
-        if !cache::has(n, &cache::key(&entry::load(n)?)?) {
+        // a key that can't be made (a det entry without its physx child) is uncached, not a failed run
+        if !cache::key(&entry::load(n)?).is_ok_and(|k| cache::has(n, &k)) {
             out.push(n.clone());
         }
     }

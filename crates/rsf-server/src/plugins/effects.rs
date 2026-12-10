@@ -2,6 +2,7 @@
 //! re-entered while a call runs).
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_plugins::{Effects, SkyTime};
 
 use crate::conn::chat::{broadcast_to_all_clients, chat_add};
@@ -57,11 +58,11 @@ pub fn apply(world: &mut World, fx: Effects) -> String {
 /// as vanilla's does).
 fn set_sky(world: &mut World, t: SkyTime) {
     let Some(mut c) = world.get_resource_mut::<crate::metabolism::tod::TodClock>() else { return };
-    let (y, m) = (i64::from(t.year.clamp(1, 9999)), i64::from(t.month.clamp(1, 12)));
+    let (y, m) = (i64::from(t.year.mono_clamp(1, 9999)), i64::from(t.month.mono_clamp(1, 12)));
     let first = days_from_civil(y, m, 1);
     let next = if m == 12 { days_from_civil(y + 1, 1, 1) } else { days_from_civil(y, m + 1, 1) };
-    let d = i64::from(t.day).clamp(1, next - first);
-    c.set_cycle(first + d - 1, t.hour.clamp(0.0, 24.0));
+    let d = i64::from(t.day).mono_clamp(1, next - first);
+    c.set_cycle(first + d - 1, t.hour.mono_clamp(0.0, 24.0));
 }
 
 /// Days since 0001-01-01 of a proleptic Gregorian date (inverse of `tod::Cycle::date`).

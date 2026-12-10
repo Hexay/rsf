@@ -3,6 +3,7 @@
 //! are not tracked: outside its collider the dose formula is 0 already.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::math::unity::euler;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
@@ -163,7 +164,7 @@ fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> 
     let (d, e) = box_axes(z, center, size, position);
     let inner: [f32; 3] = match z.v.per_axis {
         Some(f) => std::array::from_fn(|i| (e[i] - f[i]).max(0.0)),
-        None => e.map(|x| x * (1.0 - z.v.falloff.clamp(0.01, 1.0))),
+        None => e.map(|x| x * (1.0 - z.v.falloff.mono_clamp(0.01, 1.0))),
     };
     if (0..3).all(|i| d[i] <= inner[i]) {
         return 1.0;
@@ -191,7 +192,7 @@ pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protecti
     let fraction = match v.shape {
         Shape::Sphere(r) => {
             let d = if v.increase_near_center { distance(z.position, position) } else { 0.0 };
-            inverse_lerp(r, r * (1.0 - v.falloff.clamp(0.01, 1.0)), d)
+            inverse_lerp(r, r * (1.0 - v.falloff.mono_clamp(0.01, 1.0)), d)
         }
         Shape::Box { center, size } => box_fraction(z, center, size, position),
     };
@@ -200,7 +201,7 @@ pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protecti
     } else if v.scale_by_armor {
         v.amount * (1.0 - clamp01(protection / (MAX_EXPOSURE_PROTECTION * 100.0)))
     } else {
-        (v.amount - protection).clamp(0.0, v.amount)
+        (v.amount - protection).mono_clamp(0.0, v.amount)
     };
     dose * fraction
 }
@@ -214,7 +215,7 @@ fn scale_inv(a: PVec3, s: PVec3) -> PVec3 {
 #[crate::probe::hit]
 pub fn radiation_protection(world: &World, player: Entity) -> f32 {
     let p = crate::combat::protection::base_protection(world, player);
-    p[RADIATION_EXPOSURE].clamp(-1.0, MAX_EXPOSURE_PROTECTION) * 100.0
+    p[RADIATION_EXPOSURE].mono_clamp(-1.0, MAX_EXPOSURE_PROTECTION) * 100.0
 }
 
 /// port: BaseEntity.radiationLevel — the strongest dose among the zones at its world position.

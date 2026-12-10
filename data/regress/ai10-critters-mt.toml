@@ -24,14 +24,14 @@ server = ["+rsf.wolf.live 0"]
 "window.sav" = "0c206a6f2ef0b4b3f0c9b0c9f4314cf6869a878ce2c2c70b61646483217b70ae"
 
 [expect]
-max_differ = 2
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 17
-absent = []
-causes = [
+max_state_diffs = 16
+absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
 ]
+causes = ["ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]"]
 accepted = ["frame_grid + wolf.live 0, as the entries they recapture — let through: state≠ 19>17"]

@@ -124,6 +124,7 @@ namespace Rsf.Truth
             }
 
             var pre = new StringBuilder();
+            DropPile.SpawnDue(pre, extras, -1);
             PxIds.Line(pre, "pool-pre 0");
             var rb = DropPile.Spawn(t[1], pos, rot, vel, ang, out var entity, out var body);
             Physics.SyncTransforms();
@@ -161,8 +162,9 @@ namespace Rsf.Truth
                 DropPile.Encapsulate(ref path, extras);
             }
             DropContacts.End();
-            DropPile.Kill(extras);
+            DropPile.Kill(extras, false);
             if (ground == null) DropWorld.Near(sb, path);
+            DropPile.Kill(extras, true);
             if (prop != null)
             {
                 foreach (var c in prop.GetComponentsInChildren<Collider>())

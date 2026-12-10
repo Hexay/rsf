@@ -17,6 +17,7 @@
     "Facepunch.Steamworks.Posix",
     "Facepunch.Console",
     "Facepunch.System",
+    "Facepunch.Unity",
     "Facepunch.UnityEngine",
     "Facepunch.Rcon",
     "Fleck",
