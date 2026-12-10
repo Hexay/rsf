@@ -137,19 +137,20 @@ pub fn player_dismounted(world: &mut World, seat: Entity) {
     }
 }
 
-/// port: BaseMountable.FixedUpdateCycle — each frame the engine storages' polls; per 1/16 s fixed
-/// step (`clocks::fixed`; `AllMountables` from the last registered: net id order, descending), engines on or off —
-/// BaseVehicle's `Reserved7`, a car's modules' fuel burn (`VehicleModuleEngine.VehicleFixedUpdate`)
-/// before its own `CheckEngineState`, a bike's or snowmobile's burn and check, a helicopter's, a
-/// boat's, a submarine's and a train's step. Then the balloons' own `FixedUpdate` (a
-/// MonoBehaviour's: after ServerMgr's, vanilla's census), then the magnet cranes' Animator (`crane_colliders`).
-#[crate::probe::hit]
+/// Each frame: the engine storages' and heli flares' polls, then `fixed_step` per 1/16 s fixed step (`clocks::fixed`).
 pub fn fixed_update(world: &mut World) {
     storage::poll(world);
     heli_flares::poll(world);
     crate::clocks::fixed::each_step(world, fixed_step);
 }
 
+/// port: BaseMountable.FixedUpdateCycle — in ServerMgr.FixedUpdate, so only on frames with a fixed step.
+/// `AllMountables` from the last registered (net id order, descending), engines on or off: BaseVehicle's
+/// `Reserved7`, a car's modules' fuel burn (`VehicleModuleEngine.VehicleFixedUpdate`) before its own
+/// `CheckEngineState`, a bike's or snowmobile's burn and check, a helicopter's, a boat's, a submarine's and a
+/// train's step. Then the balloons' own `FixedUpdate` (a MonoBehaviour's: after ServerMgr's, vanilla's census),
+/// then the magnet cranes' Animator (`crane_colliders`).
+#[crate::probe::hit]
 fn fixed_step(world: &mut World, dt: f32) {
     #[cfg(feature = "physx")]
     crate::item_physics::physx::cars_before_fixed_update(world);
