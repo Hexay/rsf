@@ -12,6 +12,7 @@ pub mod arr;
 pub mod dotnet_sort;
 pub mod mathf;
 pub mod perlin;
+pub mod random;
 pub mod rot;
 pub mod unity;
 pub mod wide;

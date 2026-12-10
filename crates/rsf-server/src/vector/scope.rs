@@ -154,6 +154,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let tracer = super::callees::install(world, cfg.probed)?;
     super::save_arg::take_msg();
     super::save_arg::take_chain_msg();
+    rsf_vectors::step::restart();
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);

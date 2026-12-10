@@ -31,8 +31,20 @@ counts tie, pass the full key: `task stepdiff -- 'RidableHorse.UpdateClients(Sys
 
 Not yet rebuilt on the vanilla side: `ref` struct args (`PlayerServerStates&`) and `NativeList<T>`
 (`GatherPlayersToUpdate` fails with `no overload … over the recorded args`, mono-oracle vport.rs).
-Not runnable on the vanilla side: `UnityEngine.Random` (an unresolved icall at the first draw) and
-`GameManager.CreateEntity` (no spawn path in the oracle).
+Not runnable on the vanilla side: `GameManager.CreateEntity` (no spawn path in the oracle).
+
+`UnityEngine.Random` runs on rsf-unity's port from the vector's recorded `rng` state; each draw is a
+vanilla step (`Random.value`, `Random.Range`, …), so it pairs by value with the ours `let` holding
+the same draw. `onUnitCircle` and `rotationUniform` aren't routed and still throw. The routing's
+own check: `mono-oracle randcheck [N]` (vanilla's managed `Random` on fixed seeds vs vanilla rand-log
+state steps and rsf-unity).
+
+A vanilla `NullReferenceException` on a null field the pre should have held is `SKIPPED: pre
+incomplete: <fields>`: the throwing method's loaded fields first, then its type's, 5 at most. A
+throw after some steps compares up to it and is `PARTIAL` at best.
+
+Ours' steps start at the call under test (rsf-server's `vector::scope`); world setup that runs the
+same fn (a spawn's `ServerInit`) isn't logged.
 
 ## What it runs
 
