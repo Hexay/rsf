@@ -130,12 +130,39 @@ pub fn cleanup_spawned(world: &mut World, e: Entity) {
     }
 }
 
+/// The dwelling `e`'s ServerInit with its awoken `groups`: its zone points, then [`dwelling_server_init`].
+pub fn dwelling_spawned(world: &mut World, e: Entity, prefab: u32, groups: Vec<usize>) {
+    crate::npc::brain::dwelling::add_points(world, e);
+    for &g in &groups {
+        world.resource_mut::<SpawnGroups>().live[g].owner = Some(e);
+    }
+    dwelling_server_init(world, prefab, &groups);
+    world.entity_mut(e).insert(DwellingGroups(groups));
+}
+
+const SERVER_INIT: &str = "NPCDwelling.ServerInit";
+
+/// A restored NPCDwelling's groups awake (its instantiate), then [`dwelling_spawned`]; SaveRestore
+/// runs it inside the record's Spawn. Vanilla's recorded ServerInit call opens with the NPC roll
+/// and spans its groups' draws, so they draw nested in it and it ends with the dwelling.
+/// TODO(exact): the awake's LocalClock.Add draws are unpinned (vanilla's precede the record loop, after the scene groups' ours doesn't draw at boot)
+pub fn restored_dwelling(world: &mut World, e: Entity) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    if !world.get_resource::<SpawnGroups>().is_some_and(|s| s.dwellings.contains_key(&prefab)) || !world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("NPCDwelling")) {
+        return;
+    }
+    let Some(tf) = world.get::<crate::entity::Transform>(e).copied() else { return };
+    let groups = dwelling_awake(world, prefab, tf.position, Quat::euler(tf.rotation));
+    rand::with_nested(world, SERVER_INIT, |w| dwelling_spawned(w, e, prefab, groups));
+    rand::end_call(world, SERVER_INIT);
+}
+
 #[crate::probe::hit]
 /// port: NPCDwelling.ServerInit — its NPC spawner on a `NPCSpawnChance` roll, then each group.
 pub fn dwelling_server_init(world: &mut World, prefab: u32, groups: &[usize]) {
     let Some(d) = world.resource::<SpawnGroups>().dwellings.get(&prefab).cloned() else { return };
     if let Some(s) = d.npc_spawner
-        && rand::unpinned_range(world, "NPCDwelling.ServerInit", 0.0, 1.0) <= d.npc_spawn_chance
+        && rand::unpinned_range(world, SERVER_INIT, 0.0, 1.0) <= d.npc_spawn_chance
     {
         spawn_initial(world, groups[s]);
     }

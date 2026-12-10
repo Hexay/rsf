@@ -2,7 +2,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::{SpawnGroups, npc};
+use super::npc;
 use crate::math::Vec3;
 use crate::spawn::quat::Quat;
 use crate::truth::Prefabs;
@@ -50,12 +50,7 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
         npc::gen2_init(world, e, prefab);
     }
     if let Some(groups) = nested {
-        crate::npc::brain::dwelling::add_points(world, e);
-        for &g in &groups {
-            world.resource_mut::<SpawnGroups>().live[g].owner = Some(e);
-        }
-        npc::dwelling_server_init(world, prefab, &groups);
-        world.entity_mut(e).insert(npc::DwellingGroups(groups));
+        npc::dwelling_spawned(world, e, prefab, groups);
     }
     crate::children::spawn_for_group(world, e);
     crate::entity::components_port::broadcast_on_parent_spawning(world, e);

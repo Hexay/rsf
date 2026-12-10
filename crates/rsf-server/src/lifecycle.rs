@@ -80,11 +80,13 @@ pub fn init_restored(world: &mut World) {
     if let Some(takes) = &inline {
         takes.sort(&mut es);
     }
+    world.insert_resource(crate::deep_sea_nav::DefaultNavBuilding);
     for &(id, e) in &es {
         if let Some(takes) = &inline {
             takes.spawn(world, id);
         }
         server_init(world, e);
+        crate::spawn_group::restored_dwelling(world, e);
         if let Some(takes) = &inline {
             crate::children::restored::server_init_children(world, e);
             takes.load(world, id);
@@ -93,6 +95,7 @@ pub fn init_restored(world: &mut World) {
         // SaveRestore.Load's `Spawn()`: after ServerInit
         crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     }
+    world.remove_resource::<crate::deep_sea_nav::DefaultNavBuilding>();
     crate::persist::load::post_load(world);
     // SaveRestore.Load's per-record UpdateNetworkGroup (before each PostServerLoad); a live snapshot keeps its saved groups.
     if !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {

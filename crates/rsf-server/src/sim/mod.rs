@@ -156,8 +156,9 @@ impl Sim {
             tracing::warn!("scenario: {e}");
         }
         crate::events::load_data(&mut world);
-        // before init_restored: its records' ServerInit gives shopkeepers their kits
+        // before init_restored: its records' ServerInit gives shopkeepers their kits, dwellings their groups
         crate::spawn_group::load_npc_defs(&mut world);
+        crate::spawn_group::load(&mut world);
         if let Some(layers) = &content.layers {
             world.insert_resource(layers.clone());
             // SaveRestore.Load's Spawn(): InitShared (the decor scale) precedes each ServerInit (TreeEntity's addition pose)

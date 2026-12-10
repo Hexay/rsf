@@ -182,7 +182,7 @@ pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData
     crate::metabolism::climate::load(sim.world_mut(), &climate);
     crate::world::monuments::load(sim.world_mut());
     crate::metabolism::radiation::load(sim.world_mut());
-    crate::spawn_group::load(sim.world_mut());
+    crate::spawn_group::post_server_load(sim.world_mut());
     crate::spawn_group::end_boot();
 }
 

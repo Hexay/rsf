@@ -52,8 +52,8 @@ fn nested<R>(world: &mut World, site: &str, own_tried: bool, at: &Location, pin:
     }
     match live {
         Some((g, end, _)) if g.s == *end => return None,
-        // only a fresh boot opens the next call (windows: pinned only inside an open one)
-        None if !crate::determinism::start::boots_fresh(world) => return None,
+        // only draws recorded from vanilla's start open the next call (windows: pinned only inside an open one)
+        None if !(crate::determinism::start::boots_fresh(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.boot)) => return None,
         _ => {}
     }
     let (r, call, s0, s1) = world.resource_mut::<Draws>().draw(outer, pin)?;
