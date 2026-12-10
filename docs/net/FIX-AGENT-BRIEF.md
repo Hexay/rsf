@@ -11,9 +11,10 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 
 ## Loop
 1. Take the top unowned row of `out/det/queue.tsv` (docs/net/replay/DET-LOOP.md; status `ready`,
-   `stepped:differs` or `stepped:unproven`). Its fn, site and scenarios are your scope.
-2. Run its `stepdiff` column: the first differing statement names the fix (docs/oracle/STEPDIFF.md).
-   `unproven` (ours skipped a `pre` field): make that field settable first. Vanilla unclear: packet (§ 1),
+   `boot`, `stepped:differs` or `stepped:unproven`). Its fn, site and scenarios are your scope.
+2. Run its `next` column: stepdiff's first differing statement names the fix (docs/oracle/STEPDIFF.md).
+   `unproven` (ours skipped a `pre` field): make that field settable first. `boot`: det-phases places the
+   boot-order gap; proof is the board's boot_div_id moving on. Vanilla unclear: packet (§ 1),
    `out/decomp/26139947/src/`, `task rsre -- xref`; dump or probe it (§ 4); never guess.
 3. Fix at the `/// port: T.M` site (+`#[port]`). Never approximate an unported callee: port it
    (`task port:queue -- <x> --ready`, callees first) or tag its equivalent.
@@ -68,7 +69,8 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Order-sensitive change (component insert/remove, query shape, HashMap walk, sort ties): wide byte A/B +
   `tools/det-twice.sh`.
 - After your last `git merge origin/master`: `tools/prepush.sh` once, backgrounded. Push on PASS; re-run after
-  a new commit or `merge-tree` overlap; don't chase master.
+  a new commit or `merge-tree` overlap; don't chase master. It fails an unmarked `.clamp(` (tools/clampcheck.py,
+  before any lock) and float->int `as` (tools/floatcast.sh, in its build hold): use rsf_cast / `.mono_clamp(` or mark `as-ok:` / `clamp-ok: <why>`.
 - Trailers (prepush parses them):
   - `Vector-Skip: <T.M>: <why>`: new vanilla-called port without vectors.
   - `Pin-Add: <T.M>: <why>` + a pins.toml entry per pin section read; unseedable state only.

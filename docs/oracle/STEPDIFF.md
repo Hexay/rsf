@@ -26,6 +26,14 @@ fn as a vector probe; re-run the window with it (replay/CALLDIFF.md § Hand-off 
 just `64968`); no `#` takes the file's first vector of the fn. `calldiff.first.json` is followed
 through its `input` field.
 
+An overloaded fn resolves to the overload whose parameter count is the vector's arg count; when
+counts tie, pass the full key: `task stepdiff -- 'RidableHorse.UpdateClients(System.Boolean)' …`.
+
+Not yet rebuilt on the vanilla side: `ref` struct args (`PlayerServerStates&`) and `NativeList<T>`
+(`GatherPlayersToUpdate` fails with `no overload … over the recorded args`, mono-oracle vport.rs).
+Not runnable on the vanilla side: `UnityEngine.Random` (an unresolved icall at the first draw) and
+`GameManager.CreateEntity` (no spawn path in the oracle).
+
 ## What it runs
 
 1. `rsre steptrace <build> <Type::Method> --to out/stepdiff/<build>/<fn>`: a Cecil copy of the
@@ -59,13 +67,26 @@ ours, first match wins, in three passes:
 Then vanilla's steps are walked in order; the n-th assignment of a vanilla variable is compared
 with the n-th of its pair. The report says which pass paired the differing variable: an `order`
 pairing on a Rust temporary vanilla doesn't have can point at the wrong line, so read the 3 steps
-before it. Variables left unpaired on either side are listed, not compared. Rust's shadowed
-`let`s with one name count as one variable, as does C#'s reused local slot.
+before it. Variables left unpaired on either side are listed, not compared; the `no difference`
+line ends with the count and names of unpaired vanilla stores. Rust's shadowed `let`s with one name
+count as one variable, as does C#'s reused local slot.
+
+A field vanilla stores but ours computes on read (`estimatedSpeed2D`) has no ours store to pair
+with. Put `#[rsf_port::trace_locals(ret = "estimatedSpeed2D")]` on ours' getter for the session:
+its result is logged under that name and pairs by name, provided the port calls the getter during
+the vector's check.
+
+`SKIPPED` (exit 1): no value was compared. Ours' check skipped the vector (the reason is printed:
+usually a `pre` field with no setter, which names the setter to add, or a parameter type with no
+`FromProbe`), either side logged no step, or no variable paired.
 
 A panic on ours (its check's outcome is in ours.jsonl) is reported at the first vanilla store past
 ours' last traced step: the line ours died on, or the one after it.
 
 ## Proof
+
+A `no difference` proves a fix only when the fixed value is paired: if it is among the unpaired
+vanilla stores, it was never compared. A `SKIPPED` proves nothing.
 
 - **FlameTurret.MovementUpdate, f32::clamp**: § Worked example.
 - **BasePlayer.UpdateEstimatedVelocity** (passive-gather `r2#371247`, a moving player): no

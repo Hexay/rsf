@@ -128,11 +128,9 @@ undeclared() {
   local miss; miss=$(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] && $3 == "-" { print $2 }' <(printf '%s\n' "${moved[@]}") "$log/declared.txt" | paste -sd' ')
   [ -n "$miss" ] && { echo "WAVE WARN select-miss $miss"; echo "${log##*/} ${base:0:9}..$(git rev-parse --short=9 HEAD) $miss" >>out/merge-wave/select-miss.log; }
   # the wave measures movers: ceilings held (no regress FAIL), so they land and go back to their pin to explain
-  while read -r b es; do
-    echo "WAVE MOVED $b:$es" | tee -a "$log/moved.txt"
-    echo "${log##*/} $b$es" >>out/merge-wave/moved.log
-  done < <(awk 'NR == FNR { m[$1] = 1; next } $1 == "undeclared" && m[$2] { for (i = 3; i <= NF; i++) if ($i != "-") s[$i] = s[$i] " " $2 }
-                END { for (b in s) print b s[b] }' <(printf '%s\n' "${moved[@]}") "$log/declared.txt" | sort)
+  tools/wave-declared.sh --moved "$log/declared.txt" "${moved[@]}" >"$log/moved.txt"
+  cat "$log/moved.txt"
+  sed "s/^WAVE MOVED /${log##*/} /" "$log/moved.txt" >>out/merge-wave/moved.log
   return 0
 }
 
@@ -314,6 +312,12 @@ if [ ${#fails[@]} -eq 0 ]; then
   if [ $arc = 1 ]; then
     stamp "ARCHIVE-FAILED: out/bin/$h (A for queued A/Bs, the A-cache's wave seeds); rerun tools/bin-archive.sh $bin"
     exit 1
+  fi
+  # after the push, detached: its replay-at queues for a build slot like any agent's (7666 s once), which would hold
+  # the next wave back; a failure only shows in its log (det A sides at $h then build it via replay-at)
+  if [ -n "$push" ] && [ "${WAVE_PHYSX_ARCHIVE:-1}" != 0 ]; then
+    setsid nohup tools/bin-archive-physx.sh "$h" >"$log/physx-archive.txt" 2>&1 </dev/null &
+    stamp "physx archive started: $log/physx-archive.txt"
   fi
   exit 0
 fi
