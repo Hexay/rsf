@@ -44,7 +44,7 @@ mode; without it, the re-run is refused.
 
 | status | next step |
 |---|---|
-| `ready` / `stepped:differs` | take it: run the row's stepdiff, fix, prove (BRIEF § Loop) |
+| `ready` / `stepped:differs` | take it: run the row's stepdiff, fix, prove with the targeted A/B and det gate (BRIEF § Loop); stepdiff never blocks a push |
 | `boot` | run the row's det-phases; fix the boot order; proof is boot_div_id moving on |
 | `stepped:unproven` | make the skipped `pre` field settable on ours, then stepdiff again |
 | `stepped:same` | this vector agrees: the cause is in the caller or the inputs; read the calldiff report |

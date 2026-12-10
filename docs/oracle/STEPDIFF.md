@@ -99,8 +99,12 @@ ours' last traced step: the line ours died on, or the one after it.
 
 ## Proof
 
-A `no difference` proves a fix only when the fixed value is paired: if it is among the unpaired
-vanilla stores, it was never compared. A `SKIPPED` proves nothing.
+stepdiff is a diagnostic: use it when a fn-level divergence has a runnable vector, and never block a
+push on it. A push's proof is the targeted A/B plus the det gate; the wave does the rest
+(FIX-AGENT-BRIEF.md § Loop).
+
+When a stepdiff is quoted, a `no difference` counts only when both sides ran and the fixed value is
+paired: if it is among the unpaired vanilla stores, it was never compared. A `SKIPPED` proves nothing.
 
 - **FlameTurret.MovementUpdate, f32::clamp**: § Worked example.
 - **BasePlayer.UpdateEstimatedVelocity** (passive-gather `r2#371247`, a moving player): no
