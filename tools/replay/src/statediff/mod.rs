@@ -110,6 +110,15 @@ pub fn compare(i: &Inputs) -> Result<Report, String> {
     Ok(diff::report(&van, &ours, &ids, &allow, &name))
 }
 
+/// A det entry's end saves (docs/net/replay/DET.md): vanilla's net ids on both sides (no idmap), no allow-list.
+pub fn strict(vanilla: &Path, ours: &Path, start: &Path, names: &Names) -> Result<Report, String> {
+    let schema = Schema::load(Path::new(DEFAULT_SCHEMA))?;
+    let ids = IdMap::identity(Some(Loaded::of(&records(&schema, start)?)));
+    let (van, ours) = (records(&schema, vanilla)?, records(&schema, ours)?);
+    let name = |p: u32| crate::events::short(&names.get(p)).to_owned();
+    Ok(diff::report(&van, &ours, &ids, &allow::Allow::default(), &name))
+}
+
 /// The replay report's `== state` section, when the window's end saves exist.
 pub fn section(start: &Path, out: &Path, names: &Names, text: &mut String) -> Result<Option<Report>, String> {
     let (vanilla, ours, idmap) = (start.with_file_name(VANILLA_END), out.join(OURS_END), out.join(IDMAP));
