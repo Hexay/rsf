@@ -1,5 +1,5 @@
 //! Leases on run dirs: a comparison that reads or copies run dirs after its `regress run` exited
-//! (tools/ab-bytes.sh, det-twice.sh, regress-keep.sh) holds them against every other run's prune.
+//! (tools/ab-bytes.sh, det-twice.sh) holds them against every other run's prune.
 //! `RSF_REGRESS_LEASE=<pid>` makes the run write `<run>/.lease` = that pid as it creates each dir;
 //! prune keeps a run while its lease names a live pid and is younger than [`TTL`] (a reused pid or a
 //! hung holder). Release: remove the file, or let the holder exit.

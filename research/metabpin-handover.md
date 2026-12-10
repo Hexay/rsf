@@ -38,7 +38,7 @@ Worktree /srv/agents/work/rf-metabpin. Scripts: out/metabpin/scripts/ (`python3 
 - Full A/B out/metabpin/full5 (A = da79932a0, B = c8f7216fc) + full5b (bagpose rerun): 76 DIFF; regress
   lines 28 better, 10 worse (accepted). State≠ totals: dateTime 15 → 0, metabolism temperature 48 → 12,
   inventory temperature (×3 containers) 226 → 235. Per entry: out/metabpin/full5-invtemp.txt
-  (research/metabpin-invtemp.txt). Cleared accepts dropped: deaths4-corpseorder-s8, metab-lifestory-s3.
+  (`git show 1f875a443:research/metabpin-invtemp.txt`). Cleared accepts dropped: deaths4-corpseorder-s8, metab-lifestory-s3.
   antihack3-vineterrain-s32 has no frames (head-start path), unchanged.
 - Tried, rejected: sample frame shift −1/+1/+2, inventory hour before the frame's step (RSF_INVEARLY):
   none better on all (out/metabpin/todx.log, todshift*.log).

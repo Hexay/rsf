@@ -1,6 +1,7 @@
 # Interop spike — Rust host inside RustDedicated
 
 > Archived 2026-11-24: the Harmony-bridge track stopped 2026-10-17; a measured record only.
+> Code (crates/rsf-host, bridge/, mods/, wit/) deleted 2026-12-10; it lives at tag `archive/harmony-mvp`.
 
 Question: can the vanilla server's Mono load a Rust cdylib from a Harmony mod, at what per-call cost,
 and do panic containment and shadow-copy hot reload work in-process?

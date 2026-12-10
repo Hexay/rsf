@@ -47,7 +47,8 @@ Not causes:
 
 ## Regenerate
 
-From the worktree root:
+From the worktree root, after `git checkout 1f875a443 -- research/iteration-speed-2026-11-21 research/iteration-speed-2026-11-24`
+(scripts deleted 2026-12-10):
 - `mine-transcripts.py --rules research/iteration-speed-2026-11-21/mine-rules.json --json out/speedup/mine-{last,prev}.json`, run once per window;
 - `sinks.py`, `waves.py --until '2026-11-24 12:17'`, `latency.py`, `gatewait.py` and `longcalls.py` (sink 2) in this directory;
 - `research/iteration-speed-2026-11-21/locks.py --since … --until …`.

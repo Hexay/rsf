@@ -103,7 +103,8 @@ certain: abbb2 took A = out/bin/51f4324c4, not the wave's 21482aa1a. Fix: both s
 
 - `mine-transcripts.py --hours 24 --rules research/iteration-speed-2026-11-21/mine-rules.json --json
   out/speediter/mine-24h.json` (sinks, per-agent jobs).
-- research/speed/iteration-2026-12-04/: locks24.py (wait/hold by lock and class), attrib.py (rank table: miner
+- research/speed/iteration-2026-12-04/ (deleted 2026-12-10; `git checkout 1f875a443 -- research/speed/iteration-2026-12-04
+  research/iteration-speed-2026-11-21`): locks24.py (wait/hold by lock and class), attrib.py (rank table: miner
   jobs × out/.locks.log by worktree), abstats.py (A/B report.txt side times, cache hits, timeouts; takes a list of
   report.txt paths), gatesim.py (table above; `--policy now|med2|decl|both`). Window 1796292155–1796378600.
 - After this lands: rerun locks24.py and gatesim.py `--policy now` on a post-landing day; med waits should fall

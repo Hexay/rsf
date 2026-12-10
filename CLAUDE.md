@@ -21,11 +21,11 @@ From-scratch server + headless client for Facepunch's Rust, in Rust; parity firs
 - `tools/modscan` (research/12-mod-compat.md), `tools/bench` (docs/client/BENCH.md).
 - `tools/rsre/` (decompile, xref, packet, ledger), `tools/truth/` (→ `out/truth/<build>/`, never tracked),
   `tools/il2cpp/` (client formulas; don't assume) — their READMEs, docs/truth/TRUTH-EXTRACTOR.md.
-- `crates/rsf-host`, `bridge/`, `mods/`, `wit/` — stopped Harmony-bridge MVP, reference only.
 - `out/` is gitignored and shared by every worktree. `out/decomp/` is Facepunch's code: read only, never commit or copy into tracked files.
 
 ## Rules
 
+- Searches (rg/Grep/Glob) skip the bulk data and generated paths in `.ignore`; for those use `git grep` or Read.
 - Network protocol 2635 since 26139947 (2634 before; 289 = save protocol); confirm per build (`rsf_net::PROTOCOL`).
 - Find vanilla code: `task rsre -- xref <build> rpcs|convars|callers <T::M>|writes <T::f>|…`.
 - Server data defaults to build 26139947 (other builds: SERVER.md § Subsystem index).
