@@ -235,6 +235,7 @@ pub fn install_start_invokes(world: &mut World) {
 /// The start frame's invoke list: [`TABLE`]'s and the spawn groups' / puzzle tickers', in
 /// canonical order, each at its start due.
 fn start_invokes(world: &mut World) -> InvokeHandler {
+    crate::truth::bones::get(world);
     let mut list = boot_invokes(world);
     let held = super::boot_queue::take(world, &list);
     list.extend(held);
