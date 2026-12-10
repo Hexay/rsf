@@ -67,7 +67,8 @@ if [ -n "$entries" ]; then
   tools/ab-bytes.sh --base target/sim/replay $entries >"$log/ab.txt" 2>&1
   trailer=$(grep -o 'AB-Entries: .*' "$log/ab.txt" | tail -n 1 | sed 's/ *$//')
   sum=$(grep -E '^ab-bytes: [0-9]+ DIFF, [0-9]+ ERROR' "$log/ab.txt" | tail -n 1)
-  [ -n "$trailer" ] && [ -n "$sum" ] || end SHIP-STOP "A/B gave no result: $(tail -n 1 "$log/ab.txt" | cut -c1-200) ($log/ab.txt)"
+  [ -n "$trailer" ] && [ -n "$sum" ] || end SHIP-STOP "A/B gave no result: $(tail -n 1 "$log/ab.txt" | cut -c1-400) ($log/ab.txt)"
+  fallback+=$(sed -n 's/^ab-bytes --base: A = [^,]*, \(replayed for .*\)/ (A \1)/p' "$log/ab.txt")
   [[ $sum =~ ,\ 0\ ERROR ]] || end SHIP-STOP "A/B: ${sum#ab-bytes: } ($log/ab.txt)"
   if ! [[ $trailer =~ ,\ 0\ changed ]] && [ "${SHIP_CHANGED_OK:-}" != 1 ]; then
     end SHIP-STOP "A/B moved entries: ${trailer#AB-Entries: }; intended? SHIP_CHANGED_OK=1 ($log/ab.txt)"

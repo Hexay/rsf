@@ -384,6 +384,18 @@ echo 'ab-bytes --seed: 5 of 5 run dirs stored' >"$d/out/merge-wave/t1/ab-seed.tx
 abase --out "$d/ab12" "$d/repB" s >/dev/null
 check "ab-bytes --base: a seeded wave tip is A, from its cache (no A replay)" 0 test "$(cat "$d/ab12/summary.txt" 2>/dev/null)" = "cached s"
 check "ab-bytes --base: an entry its wave didn't seed is refused" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab13' '$d/repB' s e | grep -q '1 of 2 entries miss wave t1'"
+check "ab-bytes --base: ... naming the cause" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab13' '$d/repB' s e | grep -q \"seed (e.g. e): no bake or branch input changed\""
+mkdir -p "$d/out/truth" && touch "$d/out/truth/new.bin"
+check "ab-bytes --base: ... a bake newer than the seed named" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab13' '$d/repB' s e | grep -q 'bakes changed after the seed (e.g. out/truth/new.bin)'"
+rm -rf "${d:?}/out/truth"
+touch "$d/data/regress/f.toml"
+abase --out "$d/ab14" "$d/repB" s f >"$d/ab14.out"
+check "ab-bytes --base: an entry the branch re-pins replays A, named" 0 bash -c "grep -qx 'ab-bytes --base: A = wave t1.s ${mb:0:9}, replayed for 1 entries this branch re-pins: f' '$d/ab14.out' && grep -qx 'cached s' '$d/ab14/summary.txt' && ! grep -qx 'cached f' '$d/ab14/summary.txt'"
+rm -f "$d/data/regress/f.toml" && mkdir -p "$d/data/det" && echo 1 >"$d/data/det/q.convars"
+check "ab-bytes --base: a branch data/ change replays A for all, naming the file" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab15' '$d/repB' s e | grep -q \"replayed for 1 of 2: this branch changes data/det/q.convars (every key hashes data/)\""
+echo 'data/det/' >"$d/data/replay-unread.txt"
+check "ab-bytes --base: ... unless replay-unread.txt lists it" 0 bash -c "$(declare -f abase); d='$d'; abase --out '$d/ab16' '$d/repB' s e | grep -q 'this branch changes data/replay-unread.txt (every'"
+rm -rf "${d:?}/data/det" "$d/data/replay-unread.txt"
 rm -rf "${d:?}/out/merge-wave" "$d/out/bin/$mb" && g update-ref -d refs/remotes/origin/master
 abno() { (cd "$d" && AB_FULL_OK= FULL_AGAIN=${FA:-} tools/ab-bytes.sh "$d/repA" "$d/repB" $(ls data/regress | sed 's/\.toml$//') 2>&1 >/dev/null); echo "rc=$?"; }
 check "ab-bytes: an agent full A/B is refused (2), naming the targeted set" 0 bash -c "o=\$($(declare -f abno); d='$d'; abno); grep -q 'no agent full A/Bs' <<<\"\$o\" && grep -qx rc=2 <<<\"\$o\""
