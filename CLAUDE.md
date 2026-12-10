@@ -26,6 +26,7 @@ From-scratch server + headless client for Facepunch's Rust, in Rust; parity firs
 
 ## Rules
 
+- Searches (rg/Grep/Glob) skip the bulk data and generated paths in `.ignore`; for those use `git grep` or Read.
 - Network protocol 2635 since 26139947 (2634 before; 289 = save protocol); confirm per build (`rsf_net::PROTOCOL`).
 - Find vanilla code: `task rsre -- xref <build> rpcs|convars|callers <T::M>|writes <T::f>|…`.
 - Server data defaults to build 26139947 (other builds: SERVER.md § Subsystem index).
