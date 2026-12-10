@@ -19,7 +19,7 @@
 # --seed (merge-wave.sh, after its regress): store each logged run dir's digests as that binary's cached A outputs,
 # keyed by `regress key` in the run's own cwd and env, so the first A/B or control on a new master skips A's replay.
 # tools/ab-bytes.sh --base <replay-B> <entry>…: A = HEAD's merge base's wave archive, its outputs that wave's seed: no A build or replay
-#   (refused unless the merge base is a seeded wave tip and every entry still hits its key, i.e. no re-pin or bake since)
+#   (refused unless the merge base is a seeded wave tip; A replays only misses the branch causes: its data/ or re-pins)
 set -u
 seed= preflight= judge_dir= explain= base=
 while [ $# -gt 0 ]; do
@@ -127,13 +127,31 @@ keys() {
   # every wave seed missed every agent's A (2026-12-03); the binary's bytes already carry its LTO
   while read -r e k; do into[$e]=$k; done < <(if [ -n "${AB_KEYS:-}" ]; then cat "$AB_KEYS/$1"; else (cd "${rt:-.}" && env -u RSF_LTO "$2" regress key "${@:3}") 2>/dev/null; fi)
 }
-# a_misses <replay> <entry>…: how many entries have no cached outputs under that binary's key
-a_misses() {
+# a_missed <replay> <entry>…: the entries with no cached outputs under that binary's key
+a_missed() {
   local -A ak=()
-  local e n=0
+  local e
   keys ak "$1" "${@:2}"
-  for e in "${@:2}"; do [ -s "$cache/$e/${ak[$e]:-none}.sums" ] || n=$((n + 1)); done
-  echo "$n"
+  for e in "${@:2}"; do [ -s "$cache/$e/${ak[$e]:-none}.sums" ] || echo "$e"; done
+}
+a_misses() { a_missed "$@" | wc -l; }
+# key_data <commit>: data/ paths this checkout changes vs <commit> that every key hashes (regress/cache.rs inputs)
+key_data() {
+  local u=data/replay-unread.txt
+  [ -f "$u" ] || u=/dev/null
+  { git diff --name-only "$1" -- data; git ls-files -o --exclude-standard -- data; } | sort -u |
+    awk -v u="$u" 'BEGIN { while ((getline l <u) > 0) if (l !~ /^#/ && l ~ /[^ ]/) { gsub(/ /, "", l); p[++n] = l } }
+      /^data\/regress\// || /^data\/regress-framed\// || $0 == "data/replay-sendcount-known.toml" { next }
+      { for (i = 1; i <= n; i++) if (index($0, p[i]) == 1) next; print }'
+}
+# stale_cause <seed file>: why a seed misses that no branch input explains (bakes since the seed, else this env)
+stale_cause() {
+  local b
+  b=$(find out/truth/ out/physics/ out/building/ out/combat/ out/climate/ out/occlusion/ out/ledger/ out/nav/ -type f -newer "$1" \
+    ! -name '*.lock' ! -name '*-shm' -print 2>/dev/null | head -n 1)
+  if [ -n "$b" ]; then echo "bakes changed after the seed (e.g. $b)"; return; fi
+  b=$(env | grep -o '^RSF_[A-Za-z0-9_]*' | grep -vx RSF_LTO | sort | tr '\n' ' ')
+  echo "no bake or branch input changed; ${b:+this env sets ${b% } (keys hash RSF_* vars), else }the binary or its det child differs from the seed's"
 }
 # seeded_master: the newest wave head whose regress seeded out/ab-cache (merge-wave.sh `--seed`)
 seeded_master() {
@@ -199,12 +217,25 @@ if [ -n "$base" ]; then
     exit 2
   fi
   a=$btop/out/bin/$mb/replay
-  nmiss=$(cd "$btop" && a_misses "$a" "${@:2}")
-  if [ "$nmiss" != 0 ]; then
-    echo "ab-bytes --base: $nmiss of $(($# - 1)) entries miss wave $(basename "$(dirname "$w")")'s seed (inputs re-pinned or baked since); merge a newer seeded master, or pass A explicitly" >&2
-    exit 2
+  wn=$(basename "$(dirname "$w")")
+  mapfile -t missed < <(cd "$btop" && a_missed "$a" "${@:2}")
+  # misses the branch's own inputs cause hit no wave's seed: A is still the archive, replayed for them
+  kd=$(cd "$btop" && key_data "$mb" | tr '\n' ' ')
+  if [ ${#missed[@]} = 0 ]; then
+    echo "ab-bytes --base: A = wave $wn's ${mb:0:9} (all $(($# - 1)) entries seeded)"
+  elif [ -n "$kd" ]; then
+    echo "ab-bytes --base: A = wave $wn's ${mb:0:9}, replayed for ${#missed[@]} of $(($# - 1)): this branch changes ${kd% } (every key hashes data/)"
+  else
+    repin=() stale=()
+    for e in "${missed[@]}"; do
+      if git -C "$btop" diff --quiet "$mb" -- "data/regress/$e.toml" && [ -z "$(git -C "$btop" ls-files -o -- "data/regress/$e.toml")" ]; then stale+=("$e"); else repin+=("$e"); fi
+    done
+    if [ ${#stale[@]} != 0 ]; then
+      echo "ab-bytes --base: ${#stale[@]} of $(($# - 1)) entries miss wave $wn's seed (e.g. ${stale[0]}): $(cd "$btop" && stale_cause "$(dirname "$w")/ab-seed.txt"); merge a newer seeded master, or pass A explicitly" >&2
+      exit 2
+    fi
+    echo "ab-bytes --base: A = wave $wn's ${mb:0:9}, replayed for ${#repin[@]} entries this branch re-pins: ${repin[*]}"
   fi
-  echo "ab-bytes --base: A = wave $(basename "$(dirname "$w")")'s ${mb:0:9} (all $(($# - 1)) entries seeded)"
   set -- "$a" "$@"
 fi
 [ $# -ge 3 ] || { sed -n '3p' "$0" >&2; exit 2; }

@@ -21,6 +21,7 @@ pub mod map_marker_port;
 pub mod convars_port;
 pub mod misc_port;
 pub mod halloween_dungeon_port;
+pub mod dungeon_destroy;
 pub mod seasonal_port;
 pub mod schedule;
 pub mod vendor;
