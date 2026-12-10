@@ -56,10 +56,12 @@ pub(super) fn on_reports(world: &mut World, reports: &[Report]) {
 /// port: BaseSubmarine.VehicleFixedUpdate's collision damage, at fixed time `now`.
 #[crate::probe::hit]
 pub(super) fn deal(world: &mut World, e: Entity, now: f32) {
-    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let Some(h) = s.sub_hits.get_mut(&e).filter(|h| now >= h.next && h.max > 0.0) else { return };
-    let amount = h.max;
-    (h.next, h.max) = (now + 0.33, 0.0);
-    drop(s);
+    let amount = {
+        let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
+        let Some(h) = s.sub_hits.get_mut(&e).filter(|h| now >= h.next && h.max > 0.0) else { return };
+        let amount = h.max;
+        (h.next, h.max) = (now + 0.33, 0.0);
+        amount
+    };
     crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::COLLISION, Some(e), false);
 }
