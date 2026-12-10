@@ -1,0 +1,41 @@
+note = ""
+source = "out/det/scen/loot-vend"
+area = "loot"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[replay.det]
+frames = 800
+seed = 1
+dt = 0.03125
+
+[files]
+"det-end.sav" = "9b9f4c7da808310b4e8a3c147861e81eca0655f0dab7a6d6a25251762d51e0cd"
+"det-ids.jsonl" = "91a3b7ee07a330bc48c4b411c61bdea98a1a21ae307faf01e208c38fd373a513"
+"det-input.bin" = "a045aa43beade5bfb397e70058c5c4924474145fc672b25130da8674e575fd05"
+"det-invokes.txt" = "f12730ce52277cb516eea2c143e76b9d500d135afc8521eb1df7654f9e68c9cf"
+"det-rand.jsonl" = "0959ed84dd574e26db67433a744138f12c2f914c7b8e2ae240c4874ab3574913"
+"det-spawns.jsonl" = "263ed4faa59276f312f746f3f98d3d13580c20fd7a83aeba2bd11fab842f91c1"
+"det.jsonl" = "fe1d2ef3426fb2053c82f08977ba6660e63366877a170e3c90aad5b9ae58aa8a"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "571a29de56051792eddef573b0b2b8b442443fa4faf2d164fabc1e6ffa0eba97"
+"scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
+"server.log" = "a88cdad49a9f13e2d49d2ba45a99e97c809cedd814462c1b7cbc32d93b996a9a"
+"tap.jsonl" = "85726e9a2aeb6c96929c86ea7d32a187aae3a2788323af71de6a8899a9417319"
+"world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 2380
+min_det_prefix = 0
+absent = []
+causes = ["det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)"]

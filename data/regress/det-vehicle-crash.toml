@@ -1,0 +1,41 @@
+note = ""
+source = "out/det/scen/vehicle-crash"
+area = "vehicle"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[replay.det]
+frames = 900
+seed = 1
+dt = 0.03125
+
+[files]
+"det-end.sav" = "12755a0b51c07cad88803b13c64c4f1c5e3b335cc7664dba7b7ae435c6e9e8cd"
+"det-ids.jsonl" = "80b9f93bca75ac330ffb7573fd6637b84554b0985d402f3b06dd8ac50fe1e86b"
+"det-input.bin" = "04547b71768719f0d654bd5720ab0473a01643b21d7c3b75f259ca0fdcddbe39"
+"det-invokes.txt" = "d4a55014fa16ef879257ae6ab395b75506fadde37d25e7009a4110556e8b28c1"
+"det-rand.jsonl" = "199b0d93edc2f5e0b0a22c95c82b065edc8cdf5d0ab352aaa11022c641a47a51"
+"det-spawns.jsonl" = "c4a1b951d7e21a53b919c5ec086137d5cfa4fcdb71b616ff0b01083d05124b47"
+"det.jsonl" = "b7da211c8c7149530b9a63de1741d9142110e7be2729b3685f500f2040bd6b51"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "85e12aaf492d66939646d6d8cf68dc4022230ed5f2cd4a4a44b9f90eddd52971"
+"scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
+"server.log" = "2180d1c16b7727c48cf585349bd9fc292a832f17efc14e5154b2df3e5eabb2a7"
+"tap.jsonl" = "de5cd9ed81eb08eaa70ab47e861477bb88e85bb2e9639971dedc82d703989904"
+"world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 2437
+min_det_prefix = 0
+absent = []
+causes = ["det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)"]
