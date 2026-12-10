@@ -38,7 +38,7 @@ pub fn held_rotation(world: &World, e: Entity) -> Option<Quat> {
     let t = world.get::<Transform>(e)?;
     match (world.get::<StoredRotation>(e), world.get::<RestoredEuler>(e)) {
         (Some(s), _) if s.euler == t.rotation => Some(s.q),
-        (_, Some(r)) if r.0 == t.rotation => Some(crate::math::unity::transform::store(euler(t.rotation.x, t.rotation.y, t.rotation.z))),
+        (_, Some(r)) if r.euler == t.rotation => Some(crate::math::unity::transform::store(euler(r.raw.x, r.raw.y, r.raw.z))),
         _ => None,
     }
 }
@@ -47,18 +47,22 @@ pub fn held_rotation(world: &World, e: Entity) -> Option<Quat> {
 /// (it store-normalises itself; a second store is not idempotent).
 pub fn instantiate_rotation(world: &World, e: Entity) -> Quat {
     match (world.get::<RestoredEuler>(e), world.get::<Transform>(e)) {
-        (Some(r), Some(t)) if r.0 == t.rotation && world.get::<StoredRotation>(e).is_none_or(|s| s.euler != t.rotation) => {
-            euler(t.rotation.x, t.rotation.y, t.rotation.z)
+        (Some(r), Some(t)) if r.euler == t.rotation && world.get::<StoredRotation>(e).is_none_or(|s| s.euler != t.rotation) => {
+            euler(r.raw.x, r.raw.y, r.raw.z)
         }
         _ => rotation_of(world, e),
     }
 }
 
 /// A save record's root (SaveRestore.Load `CreateEntity(…, Quaternion.Euler(rot))`, then
-/// BaseEntity.Load's `localRotation`): the Transform holds the Euler store-normalised. Stands while
-/// `Transform.rotation` still holds the saved angles.
+/// BaseEntity.Load's `localRotation`): the Transform holds the Euler of `raw` (the record's angles)
+/// store-normalised; `euler` is what `Transform.rotation` showed then (`entity::saved::load_rotation`).
+/// Stands while it still does.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
-pub struct RestoredEuler(pub crate::math::Vec3);
+pub struct RestoredEuler {
+    pub raw: crate::math::Vec3,
+    pub euler: crate::math::Vec3,
+}
 
 /// The quaternion Unity's transform kept when it was assigned one (`CreateEntity` with a
 /// `LookRotation`): its Euler round trip is off by ulps, which moves contacts on it. Stands while
