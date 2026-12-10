@@ -32,7 +32,7 @@ rally (-256, 440); `-` runs the entry's console scenario alone. The world is the
 build 26139947), with its navmesh cache.
 
 Reproducibility check before trusting a recording setup: 3 runs plus `replay statediff` with an
-empty allow-list (research/det-handover.md § Step 1).
+empty allow-list (research/determinism-spike.md § Reproduce).
 
 ## Pin and run
 
