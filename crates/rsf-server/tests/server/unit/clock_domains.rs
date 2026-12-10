@@ -78,9 +78,7 @@ fn lockstep_epoch_and_frame_count_are_detclock() {
     rsf_server::determinism::lockstep_defaults(&mut cfg).unwrap();
     rsf_server::persist::init(&mut w, &cfg, None);
     for f in [40_u64, 41, 71, 72, 1000] {
-        let mut t = w.resource_mut::<SimTime>();
-        t.frame = 10 + f;
-        drop(t);
+        w.resource_mut::<SimTime>().frame = 10 + f;
         assert_eq!(rsf_server::persist::epoch_now(&w), 1_767_225_600 + 3600 + (f as f64 * DT) as u32, "f {f}");
         assert_eq!(start::frame_count(&w), (1 << 24) + f);
     }
