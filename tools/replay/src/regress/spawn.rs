@@ -26,7 +26,7 @@ pub fn last(name: &str, tag: &str) -> PathBuf {
 /// [`WINDOW_NAVMESH`] else `out/nav/<map>.navmesh` (tools/map-sav.sh), the install's
 /// libRustNative (`RSF_RUSTNATIVE` overrides). The brains' trace goes to `<last>/aitrace.jsonl`
 /// (`replay aicmp`).
-fn ai_args(map: &str, dir: &Path, last: &Path) -> String {
+pub(crate) fn ai_args(map: &str, dir: &Path, last: &Path) -> String {
     let own = dir.join(WINDOW_NAVMESH);
     let nav = if own.is_file() { own.display().to_string() } else { format!("out/nav/{}.navmesh", map.trim_end_matches(".map")) };
     let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());

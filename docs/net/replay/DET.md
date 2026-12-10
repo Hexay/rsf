@@ -45,7 +45,10 @@ The entry's child is `replay det run` (`tools/replay/src/det/`):
 
 - ours boots `world.sav` with `+rsf.lockstep`, the seed, `+rsf.detinput` and `+rsf.scenario`;
 - it steps frames 0..=N and saves;
-- it runs with `+rsf.physx 1`, since no pins place bodies.
+- it runs with `+rsf.physx 1`, since no pins place bodies;
+- it runs every brain live (`regress::spawn::ai_args` + `+rsf.npc.live 1`), on `<store>/window.navmesh`:
+  the boot save's `<sav>.navmesh`, the cache vanilla's det run loaded. `pin-det` copies it; a store
+  without it fails the run.
 
 It runs `<replay>-physx`, the same commit built with `rsf-server/physx`. `tools/det-build.sh
 <checkout> <bin>` builds it, into its own target dir (`<target>/physx`, so the plain binary is never

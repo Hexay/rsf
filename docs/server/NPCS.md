@@ -28,7 +28,7 @@ snapshots carry vanilla's wear: `snaps`), `HumanNPC` mounting.
 
 ## Live brains (`npc/brain/`, `+rsf.npc.live 1`)
 
-Off by default: replays keep puppeting NPCs. With the flag, every NPC whose prefab truth
+Off by default: replays keep puppeting NPCs. Det runs turn it on (docs/net/replay/DET.md § Pin and run). With the flag, every NPC whose prefab truth
 `npcs.json` covers (`+rsf.npcs <file>`, default the truth dir's; designs from
 `+rsf.npc.designs <cfg/ai>`, default beside `+rsf.rustnative`'s install; navmesh `+rsf.navmesh`)
 gets a `NpcBrain` at its first frame, spawn-group NPCs the frame they spawn (`attach_spawned`,
