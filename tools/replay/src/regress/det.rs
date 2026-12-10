@@ -62,7 +62,8 @@ pub fn pin(args: &[String]) -> Result<(), String> {
             console: false,
             live_animals: false,
             frame_grid: false,
-            server: Vec::new(),
+            // det-record CONVARS: vanilla ran with them, so ours does
+            server: meta["convars"].as_str().filter(|s| !s.is_empty()).map(|s| vec![s.to_owned()]).unwrap_or_default(),
             save: None,
             save_end: None,
             save_mark: None,

@@ -83,7 +83,13 @@ esac
 [ -f "$root/crates/$crate/tests/vectors.rs" ] || { echo "stepdiff: $crate has no vectors test" >&2; exit 1; }
 echo "stepdiff: ours ($crate, tracing $trace)"
 export RSF_TRACE_LOCALS="$trace" RSF_VECTORS_DIR="$dir/input" RSF_VECTORS="$f" RSF_STEP_OUT="$dir/ours.jsonl" RSF_VECTORS_ALL=1
-if [ "$crate" = rsf-server ]; then
+rel=${file#"$root"/}
+if [ "$crate" = rsf-server ] && [ "$trace" = "$f" ] && [ -z "$fresh" ] && arc=$(cd "$root" && tools/traced-at.sh "$rel"); then
+  # no build: a master's RSF_TRACE_LOCALS='*' archive with this file unchanged; only $f's own steps kept
+  echo "stepdiff: ours from ${arc#"$root"/} (no build)"
+  (cd "$root/crates/rsf-server" && LD_LIBRARY_PATH="$(dirname "$arc")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" "$arc" --nocapture) > "$dir/ours.log" 2>&1 || true
+  [ ! -s "$dir/ours.jsonl" ] || (cd "$root" && python3 -I tools/step-filter.py "$dir/ours.jsonl" "$rel" "$f") || exit 1
+elif [ "$crate" = rsf-server ]; then
   (cd "$root" && REMOTE_SLOTS=0 tools/locked.sh build nice -n 10 cargo test -q -j 4 --profile sim -p rsf-server --test vectors -- --nocapture) > "$dir/ours.log" 2>&1 || true
 else
   (cd "$root" && nice -n 10 cargo test -q -j 4 -p "$crate" --test vectors -- --nocapture) > "$dir/ours.log" 2>&1 || true

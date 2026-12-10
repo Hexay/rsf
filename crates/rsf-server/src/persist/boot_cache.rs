@@ -3,8 +3,7 @@
 //! `WriteEntities`) rebuilds only the caches an `InvalidateNetworkCache` cleared since. An entity
 //! never cleared saves its boot bytes: clock fields as at boot (a loaded loot countdown keeps its
 //! saved remainder) and state changed without a network update (food spoiling's
-//! `DeductTimeFromFoodItem(setDirty: false)`). Det runs only (`rsf.detseed`, which only the det
-//! runner sets): a recorded window, lockstep too, pins those fields from vanilla's saves instead.
+//! `DeductTimeFromFoodItem(setDirty: false)`). Det runs only (`determinism::det`): a recorded window, lockstep too, pins those fields from vanilla's saves instead.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -29,11 +28,11 @@ thread_local! {
     static BOOT: RefCell<Option<Boot>> = const { RefCell::new(None) };
 }
 
-/// port: SaveRestore.GetSaveCache (Bootstrap) — every save-list entity's cache, built now (`det`:
-/// a det run's boot).
+/// port: SaveRestore.GetSaveCache (Bootstrap) — every save-list entity's cache, built now on a det
+/// run's boot; a no-op otherwise.
 #[crate::probe::hit]
-pub fn build(world: &World, det: bool) {
-    if !det {
+pub fn build(world: &World) {
+    if !crate::determinism::det(world) {
         return;
     }
     let clock = world.resource::<SimTime>();
