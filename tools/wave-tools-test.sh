@@ -610,12 +610,15 @@ done
 echo 'pub fn k(x: i32, n: i32) -> i32 { x.clamp(0, n) }' >>"$p/crates/rsf-farm/src/lib.rs"
 rm -f "$p.lk"; (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1); echo "rc=$?" >>"$p.pp"
 check "prepush: an unmarked .clamp( fails clampcheck before any lock request" 0 bash -c "grep -qx 'clampcheck FAIL' '$p.pp' && grep -q 'rsf-farm/src/lib.rs' '$p.pp' && grep -qx rc=1 '$p.pp' && [ ! -e '$p.lk' ]"
+check "prepush: a FAIL still ends on the stage summary, the failed stage with its rc" 0 grep -qE '^prepush stages: trailers=[0-9]+s clampcheck=[0-9]+s\(rc 1\)$' "$p.pp"
 gp checkout -q -- crates/rsf-farm/src/lib.rs
 rm -f "$p/out/.prepush.log"
 (cd "$p" && PP_LOG=$p.lk CARGO_NET_OFFLINE=true tools/prepush.sh >"$p.pp" 2>&1)
 check "prepush: lint, pins and porttags' tests pass first, then PASS after the cargo stage" 0 bash -c "grep -q '^porttags lint + pins + tests ok' '$p.pp' && tail -n 1 '$p.pp' | grep -qx 'prepush PASS'"
 check "prepush: out/.prepush.log gets <time> <worktree> <stage> <rc> <secs> per stage, in order" 0 \
   test "$(awk '{ print $3 "=" $4 }' "$p/out/.prepush.log" | tr '\n' ' ')" = "trailers=0 clampcheck=0 porttags-build=0 lint=0 pins=0 porttags-test=0 cargo=0 "
+check "prepush: one stage-summary line just before PASS, this run's stages only" 0 bash -c \
+  "tail -n 2 '$p.pp' | head -n 1 | grep -qE '^prepush stages: trailers=[0-9]+s clampcheck=[0-9]+s porttags-build=[0-9]+s lint=[0-9]+s pins=[0-9]+s porttags-test=[0-9]+s cargo=[0-9]+s$'"
 (cd "$p" && CARGO_NET_OFFLINE=true tools/prepush.sh --dry >/dev/null 2>&1)
 check "prepush: --dry logs no stages" 0 test "$(wc -l <"$p/out/.prepush.log")" = 7
 check "prepush: cargo stage = one locked.sh build hold over the touched set, local first (remote with 2+ ahead)" 0 \
