@@ -91,12 +91,10 @@ impl BikeBodyEnv for BikeEnv<'_> {
     fn grounded(&mut self, _ent: u64) -> bool {
         self.grounded
     }
-    /// port: Bike.PDDirectionStab
     fn pd_direction_stab(&mut self, _ent: u64) {
         let st = self.state();
         let mut w = st.w;
-        let num = if self.grounded { (0.05 + f64::from(self.steer_angle).abs() * 0.15) as f32 } else { 0.05 };
-        w[1] = rsf_vehicle::math::clamp(w[1], -num, num);
+        rsf_vehicle::ground_parts::bike_clamp_yaw_rate(&mut w, self.grounded, self.steer_angle);
         cars::with_car(self.world, self.e, |px, c| px.set_velocity(c.id, st.v, w));
     }
     fn sync_sidecar_capsule(&mut self, _ent: u64) {}
