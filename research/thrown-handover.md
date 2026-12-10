@@ -102,10 +102,11 @@
 - ProcessCollision ported (physx/sub_collision.rs; Report.impulse). Tick times and max/0.33 s match vanilla;
   impulses don't. Per-step pose: out/thrown/posecmp.py <`replay probes --fn VehicleFixedUpdate --bits`> <SUBPOSE dump>.
 - First differing step is 0, before any simulate. (a) inertia: Unity retakes the automatic tensor about a
-  set centerOfMass; fixed (shim compute_mass 2), now within 1-2 ulps. (b) open: vanilla's rigidbody pose at
-  ServerInit is off its exact transform (|q|² 1+1.2e-5, y -1e-5): getGlobalPose = body2World·conj(c) with
-  Unity's automatic cmass rotation c non-unit (|c|² 1+1e-5); ours is unit and ~2e-6 off. Check whether Unity's
-  updateMassAndInertia calls the same PhysX fn on the same shapes in the same order (tools/il2cpp, tools/sse-lift).
+  set centerOfMass; fixed (shim compute_mass 2), now within 1-2 ulps. (b) parked (TODO(exact) shim.cpp):
+  vanilla's rigidbody pose at ServerInit is off its exact transform (|q|² 1+1.25e-5, y -1e-5). Not the cmass
+  rotation: c is unit (|c|²-1 3e-8) and UnityPlayer's PxDiagonalize (0x1e735a0; updateMassAndInertia
+  0x1e6e600) is stock (sqrtf + divss). Suspect Unity's transform→actor pose sync (tools/sse-lift).
+  Boot-world cars/bikes shift A/B only on det-vehicle-subpool: scene-wide solver knock-on of the sub.
 - RSF_DIAG_BUOY_OFFSETS is a local diagnostic only.
 
 ## Earlier notes (fix-flare)
