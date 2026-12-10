@@ -89,6 +89,7 @@ fn drive(mut cfg: ServerConfig, spec: &Spec, out: &Path) -> Result<(), String> {
     sends.finish()?;
     let w = ls.sim.world_mut();
     // DetMode's boundary save runs before frame N+1's update, on that frame's clocks (`cachedTime`)
+    // TODO(exact): `Time.fixedTime` there is frame N's last fixed step; `persist::clocks::fixed_time` floors N+1's time
     {
         let mut t = w.resource_mut::<SimTime>();
         t.now += lockstep.0;
