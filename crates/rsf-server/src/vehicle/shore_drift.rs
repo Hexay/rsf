@@ -80,7 +80,7 @@ pub fn load(world: &mut World) {
         Ok(s) => {
             world.insert_resource(ShoreMap(s));
         }
-        Err(e) => tracing::info!("shore map: {e} (boats do not drift to shore)"),
+        Err(e) => tracing::warn!("shore map: {e} (boats do not drift to shore; spawn populations skip MaxDistanceFromWater)"),
     }
 }
 

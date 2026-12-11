@@ -10,6 +10,7 @@ use crate::math::Vec3;
 use crate::physics::Physics;
 use crate::spawn::{Quat, SpawnWorld};
 use crate::truth::spawn_points::SpawnPoint;
+use crate::vehicle::shore_drift::ShoreMap;
 use crate::world::layers::TerrainLayers;
 
 pub struct Env<'a> {
@@ -24,6 +25,7 @@ pub trait Live {
     fn brains_in_sphere(&self, pos: Vec3, radius: f32) -> Vec<Option<u32>>;
     fn spawn_point_available(&self, p: &SpawnPoint, prefab: u32, handler_mask: u32) -> bool;
     fn drop_to_ground(&self, pos: &mut Vec3, rot: &mut Quat);
+    fn coarse_distance_to_shore(&self, pos: Vec3) -> Option<f32>;
 }
 
 impl Live for RefCell<&mut World> {
@@ -37,6 +39,11 @@ impl Live for RefCell<&mut World> {
 
     fn drop_to_ground(&self, pos: &mut Vec3, rot: &mut Quat) {
         crate::spawn_group::spawn::drop_to_ground(&self.borrow(), pos, rot);
+    }
+
+    fn coarse_distance_to_shore(&self, pos: Vec3) -> Option<f32> {
+        let world = self.borrow();
+        world.get_resource::<ShoreMap>().map(|s| s.0.coarse_distance([pos.x, pos.y, pos.z]))
     }
 }
 
@@ -77,6 +84,10 @@ impl SpawnWorld for Env<'_> {
         if let Some(l) = self.live {
             l.drop_to_ground(pos, rot);
         }
+    }
+
+    fn coarse_distance_to_shore(&self, pos: Vec3) -> Option<f32> {
+        self.live.and_then(|l| l.coarse_distance_to_shore(pos))
     }
 
     fn layers(&self) -> &TerrainLayers {
