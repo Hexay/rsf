@@ -24,10 +24,12 @@ pub struct Tick {
     stopped: u8,
 }
 
-/// port: BaseEntity.NetworkPositionTick — for a sender with no tick of its own.
+/// port: BaseEntity.NetworkPositionTick — a physics body's runs its own state
+/// (`net_position::handler_tick`); a player's is `position_tick`'s.
 #[crate::probe::hit(vector = skip("lockstep handler state; vectors run position_tick_vector"))]
 pub fn network_position_tick(world: &mut World, e: Entity) {
     if world.get::<super::player::Player>(e).is_some() || world.get::<crate::item_physics::net_position::PositionTick>(e).is_some() {
+        crate::item_physics::net_position::handler_tick(world, e);
         return;
     }
     let pose = world.get::<Transform>(e).map(|t| (t.position, t.rotation));
@@ -73,10 +75,19 @@ pub(crate) fn transform_changed(world: &mut World, e: Entity) {
     crate::animal::brain::food::transform_changed(world, e);
 }
 
+/// A loaded NPC's first `NetworkPositionTick`, in vanilla's boot frames before lockstep's start:
+/// Unity's `hasChanged` starts set, so `TransformChanged` schedules the group update.
+pub fn loaded_npc_first_tick(world: &mut World, e: Entity) {
+    let npc = world.get::<Networkable>(e).and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("NPCPlayer"));
+    if npc && crate::determinism::boot_queue::is_open(world) {
+        try_schedule_update_network_group(world, e);
+    }
+}
+
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup — the invoke is `InvokeHandler`'s; the flag is
 /// `network::PendingGroupUpdate`'s, cleared as the invoke runs (`invoke_actions`).
 #[crate::probe::hit(vector = skip("lockstep handler state; vectors run network::try_schedule_group_update"))]
-fn try_schedule_update_network_group(world: &mut World, e: Entity) {
+pub(crate) fn try_schedule_update_network_group(world: &mut World, e: Entity) {
     if !super::network::is_calling_update_network_group(world, e) {
         invoke_randomized(world, e, UPDATE_NETWORK_GROUP, GROUP_UPDATE_DELAY, -1.0, 0.0);
         super::network::set_calling_invoked(world, e);

@@ -52,20 +52,32 @@ start-list gap vs vanilla, in slices.
 - notify/contacts.rs `server_init`: RelationshipManager.ServerInit's UpdateReputations /
   SendRelationships InvokeRepeating under lockstep's handler (frame() keeps its own clock
   only without an InvokeHandler); run via entity/invoke_actions.rs.
-- det-q-mount: rows 289 -> 298 of vanilla's 342; frames 1-7 match vanilla on every shared row.
-  Prefix 11 -> 8: the frame-8 parting is TrainSignal 1321 (vanilla's list tail) swap-removed
-  into a different hole because ours' frame-0 list is still 44 rows short. Closes with the rows below.
+- spawn_group/junk.rs: a restored pile's StartTimeout (TimeOut, CheckEmpty) then Spawn's
+  KillIfOnSleepingBag. Their load-time draws come from vanilla's frame-0 list
+  (`census::start_dues`, det-invokes.txt beside det-input.bin): TODO(exact) fix-loadstream.
+- deployable/elevator: the four elevator timers run on lockstep's handler (ctx::invoke), so
+  PostServerLoad's UpdateFloorPositions is on the start list.
+- entity/position_net.rs `loaded_npc_first_tick`: a loaded NPC's boot-frame first tick
+  (`hasChanged` starts set) → TryScheduleUpdateNetworkGroup, after the load's per-record
+  UpdateNetworkGroup (which clears isCalling: before it, ours re-added the invoke at frame 1).
+- item_physics/net_position.rs `handler_tick`: under lockstep a physics body's
+  NetworkPositionTick runs from its handler row (ours' clock skips it) and its group update is
+  a handler invoke. Vanilla appends ElevatorLiftStatic/crane-container UpdateNetworkGroup at
+  frame 1; without it the frame-2 sync-var holes took the wrong tail rows (frame-8 parting).
+- det-q-mount and det-q-presence: prefix 4 -> 32; frames 1-12 match vanilla on every shared row.
 
-## Open (next slices), det-q-mount frame-0 rows still missing, by (method, id)
+## Open, det-q-mount frame-0 rows still missing (by (method, id))
 
-- JunkPile(Water).KillIfOnSleepingBag x8, JunkPile.TimeOut x8,
-  ElevatorStatic.UpdateFloorPositions x7, MissionPoint.DropToGround,
-  EventSchedule.RunSchedule, EventScheduleWipeOffset.RunSchedule, PowergridManager.ServerTick,
-  Climate.CheckRainGracePeriod, DynamicNavMesh.FinishBuildingNavmesh.
-- Gap: BaseEntity.UpdateNetworkGroup x4 on loaded NPCs. Vanilla's boot-frame
-  NetworkPositionTick → TransformChanged → TryScheduleUpdateNetworkGroup (Invoke 5 s); ours
-  doesn't model that path on the load path.
-- Regenerate: run det-q-mount (cwd out/det/repin-mount, RSF_REGRESS_SET=rf-detmount's set)
-  with `RSF_REGRESS_SERVER="+rsf.detinvokes <file> +rsf.detinvokes.all 1"`, then diff
-  frame 0 (method, id) against det-invokes.txt; the scratch diff takes (ours, vanilla, maxframe)
-  and prints the first order divergence on shared rows.
+- Climate.CheckRainGracePeriod, EventSchedule / EventScheduleWipeOffset.RunSchedule x8,
+  PowergridManager.ServerTick (repeat 0): run on ours' own clocks (metabolism/rain_grace.rs,
+  events/schedule.rs, io/grid.rs); senders are non-networked (spawn_group::boot_invokes'
+  pattern). Repeating, unremoved: they don't move other rows.
+- Gap: MissionPoint.DropToGround x6 (0.5 s one-shots, removed at frame 16): notify/
+  mission_point_port.rs is unwired; no mission points in ours' world.
+- Gap: DynamicNavMesh.FinishBuildingNavmesh: not ported.
+- Dues: DroppedItemContainer.RemoveMe x2 (vanilla 30, ours 1200/2400), Buoyancy.CheckSleepState.
+- Vanilla's mid-run adds aren't logged without det-invokereg.txt: infer them from which rows
+  later run out of a removed one-shot's slot (the tail order).
+- Regenerate: run the entry with `RSF_REGRESS_SERVER="+rsf.detinvokes <file> +rsf.detinvokes.all 1"`
+  (the runner's own +rsf.randlog must stay), then diff frame 0 (method, id) and per-frame
+  index moves against det-invokes.txt.
