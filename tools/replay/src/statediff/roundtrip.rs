@@ -50,7 +50,7 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
 /// none (`persist::load::unparented_orphans`) in its cell's group (ours', by uid), `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
-/// countdown re-roll; `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
+/// countdown re-roll; BaseEntity.Load's rotation round trip (`entity::saved::loaded_euler`); `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
 /// Reserved3 off and its empty floor list; an AnimatedBuildingBlock's Busy off; BoatAI's kills;
 /// HalloweenDungeon.PostServerLoad's `timeAlive += Random.Range(0, 60)`: ours' value (`alive`, by
 /// uid) when within that range of the saved one (the draw is unpinned outside det runs).
@@ -77,6 +77,9 @@ fn loaded(world: &bevy_ecs::world::World, vanilla: &Path, (alive, groups): (&Has
         let prefab = e.base_networkable.as_deref().map_or(0, |n| n.prefab_id);
         if let Some(info) = prefabs.get(prefab) {
             vanilla_load(&mut e, info, defs.and_then(|d| d.get(prefab)).is_some_and(|c| c.can_be_demolished));
+            if let Some(b) = e.base_entity.as_deref_mut() {
+                b.rot = rsf_server::entity::saved::loaded_euler(rsf_server::math::Vec3::from_proto(&b.rot)).proto();
+            }
             if info.is("HalloweenDungeon")
                 && let Some(&ours) = alive.get(&uid(&e))
                 && let Some(io) = e.io_entity.as_mut()
