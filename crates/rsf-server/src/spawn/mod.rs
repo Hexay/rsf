@@ -64,6 +64,10 @@ pub trait SpawnWorld {
     fn brains_in_sphere(&self, _pos: Vec3, _radius: f32) -> Vec<Option<u32>> {
         Vec::new()
     }
+    /// `TerrainTexturing.Instance.GetCoarseDistanceToShore` (`None`: no shore map loaded).
+    fn coarse_distance_to_shore(&self, _pos: Vec3) -> Option<f32> {
+        None
+    }
     /// `BaseSpawnPoint.IsAvailableTo(prefab)` on the live world (`false` without one).
     fn spawn_point_available(&self, _point: &crate::truth::spawn_points::SpawnPoint, _prefab: u32, _handler_mask: u32) -> bool {
         false
