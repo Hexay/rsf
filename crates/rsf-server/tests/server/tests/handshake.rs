@@ -22,7 +22,7 @@ fn connect_asks_for_user_information() {
 fn approved_describes_the_loaded_map() {
     let mut h = Harness::new();
     h.connect(1);
-    let out = h.send(1, user_info(76561198000000001).encode().unwrap());
+    let out = h.give_user_info(1, user_info(76561198000000001));
     let ps = packets(&out, 1);
     let [Packet::Approved(a)] = ps.as_slice() else {
         panic!("expected only Approved, got {}", names(&ps).join(","));
@@ -96,6 +96,19 @@ fn bad_user_information_is_rejected() {
 }
 
 #[test]
+fn approved_goes_out_on_the_fifth_frame_after_user_information() {
+    let mut h = Harness::new();
+    h.connect(1);
+    let mut out = h.send(1, user_info(76561198000000001).encode().unwrap());
+    for _ in 0..4 {
+        out.extend(h.advance(Duration::from_millis(1)));
+    }
+    assert!(packets(&out, 1).is_empty(), "{}", names(&packets(&out, 1)).join(","));
+    let ps = packets(&h.advance(Duration::from_millis(1)), 1);
+    assert!(matches!(ps.as_slice(), [Packet::Approved(_)]), "{}", names(&ps).join(","));
+}
+
+#[test]
 fn second_user_information_is_a_state_error() {
     let mut h = Harness::new();
     h.connect(1);
@@ -119,7 +132,7 @@ fn same_steamid_twice_is_rejected() {
     let mut h = Harness::new();
     h.join(1, 77);
     h.connect(2);
-    let out = h.send(2, user_info(77).encode().unwrap());
+    let out = h.give_user_info(2, user_info(77));
     assert_eq!(
         kicked(&out, 2).as_deref(),
         Some("You are already connected as a player!")
