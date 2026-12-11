@@ -120,8 +120,11 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
         if kept.contains(&uid) {
             let npc_held = e.parent.as_deref().is_some_and(|p| npcs.contains(&p.uid.0));
             let ent = spawn_record(world, e, info, npc_held);
-            if !live_save && npcs.contains(&uid) {
-                crate::npc::spawn::start_life_story(world, ent);
+            if !live_save {
+                load_rotation(world, ent);
+                if npcs.contains(&uid) {
+                    crate::npc::spawn::start_life_story(world, ent);
+                }
             }
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
@@ -188,6 +191,28 @@ pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_h
     ent
 }
 
+/// port: BaseEntity.Load — `transform.localRotation = Quaternion.Euler(rot)`: the Transform keeps
+/// it store-normalised, so its angles (Save's `localEulerAngles`) are that round trip. Disk loads
+/// only: a running vanilla's save (`live_save`, a vector's pre) carries its live angles already.
+#[crate::probe::hit]
+fn load_rotation(world: &mut World, e: Entity) {
+    let Some(raw) = world.get::<Transform>(e).map(|t| t.rotation) else { return };
+    let rotation = loaded_euler(raw);
+    if let Some(mut t) = world.get_mut::<Transform>(e) {
+        t.rotation = rotation;
+    }
+    if let Some(mut r) = world.get_mut::<super::bounds::RestoredEuler>(e).filter(|r| r.euler == raw) {
+        r.euler = rotation;
+    }
+}
+
+/// The angles a record's `rot` saves as after a disk load ([`load_rotation`]).
+pub fn loaded_euler(raw: Vec3) -> Vec3 {
+    use crate::math::unity;
+    let a = unity::euler_angles(unity::transform::store(unity::euler(rsf_physics::v3(raw.x, raw.y, raw.z))));
+    Vec3::new(a.x, a.y, a.z)
+}
+
 fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: bool) -> Entity {
     let bn = disk
         .base_networkable
@@ -245,7 +270,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
     world.resource_mut::<Groups>().join(bn.group, id);
     // A child's transform is parent-local; vehicle modules get theirs once linked (child_colliders).
     if disk.parent.as_deref().is_none_or(|p| p.uid.0 == 0) {
-        world.entity_mut(e).insert(super::bounds::RestoredEuler(rotation));
+        world.entity_mut(e).insert(super::bounds::RestoredEuler { raw: rotation, euler: rotation });
         super::colliders::add_colliders(world, e);
     }
     e

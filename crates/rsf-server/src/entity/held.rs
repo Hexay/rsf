@@ -128,7 +128,14 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     {
         send_network_group_change(world, e);
     }
+    log_parent(world, e);
     set_held(world, e, false);
+}
+
+/// A held entity's `SetParent` in the det spawn log: ours' parent link is `Held.owner`.
+pub(crate) fn log_parent(world: &World, e: Entity) {
+    let owner = world.get::<Held>(e).and_then(|h| h.owner).and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());
+    crate::determinism::spawnlog::parented(world, e, owner);
 }
 
 /// port: AutoTurret.TryAddWeaponToTurret's re-parent — onto `parent`'s `bone` (its group),
@@ -148,6 +155,7 @@ pub fn attach_to_entity(world: &mut World, e: Entity, parent: Entity, bone: u32)
     {
         send_network_group_change(world, e);
     }
+    log_parent(world, e);
     set_limit_networking(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);
 }
@@ -181,6 +189,7 @@ pub fn unparent(world: &mut World, e: Entity) {
     if switch_group(world, e, LIMBO_GROUP) {
         send_network_group_change(world, e);
     }
+    log_parent(world, e);
 }
 
 /// port: HeldEntity.SetHeld — Reserved4 = held; not held is invisible (`UpdateVisiblity_Invis`:
