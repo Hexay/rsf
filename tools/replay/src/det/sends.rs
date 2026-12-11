@@ -108,7 +108,7 @@ fn ours(p: &Path) -> Result<Vec<Vec<Msg>>, String> {
     Ok(conns)
 }
 
-fn unhex(s: &str) -> Option<Vec<u8>> {
+pub(super) fn unhex(s: &str) -> Option<Vec<u8>> {
     (0..s.len()).step_by(2).map(|i| s.get(i..i + 2).and_then(|b| u8::from_str_radix(b, 16).ok())).collect()
 }
 

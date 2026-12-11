@@ -11,6 +11,7 @@
 //! differences (no allow-list); its exact prefix is the frames before the first divergence.
 
 mod boot;
+mod ids;
 mod judge;
 pub mod known;
 mod run;
