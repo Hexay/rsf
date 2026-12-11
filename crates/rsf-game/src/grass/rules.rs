@@ -158,7 +158,7 @@ pub fn spots(rule: &Rule, cell: &Cell, seed: u32, out: &mut impl FnMut(Spot)) {
     };
     let rs = rule.random_scaling;
     let mut s = s1;
-    for index in 0..(rule.density as u32).max(1) {
+    for index in 0..(rule.density as u32).max(1) { // as-ok: render
         let s_z = lcg(s);
         let s_scale = lcg(s_z);
         let s_rot = lcg(s_scale);

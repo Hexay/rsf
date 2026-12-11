@@ -114,7 +114,7 @@ fn secondary_detail(p: &mut Props<'_, '_, '_>) -> Option<Detail> {
     p.mark(&["_SecondaryDetailLayer", &k("AlbedoMapScroll")]);
     let lerp = p.float(&k("BlendType")) > 0.5;
     let blend_flags = if lerp {
-        p.float(&k("BlendFlags")) as i32 as u32
+        p.float(&k("BlendFlags")) as i32 as u32 // as-ok: render
     } else {
         p.mark(&[&k("BlendFlags")]);
         0
@@ -190,7 +190,7 @@ struct LayerSlots {
 
 /// Unity UV set 0..=3 (`Enum(UV0,0,UV1,1,UV2,2,UV3,3)`).
 fn uv_set(p: &mut Props<'_, '_, '_>, name: &str) -> u8 {
-    p.float(name).clamp(0.0, 3.0) as u8
+    p.float(name).clamp(0.0, 3.0) as u8 // as-ok: render
 }
 
 /// The layer's shared inputs; family-specific fields keep their neutral values.

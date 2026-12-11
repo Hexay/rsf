@@ -135,7 +135,7 @@ fn grading(m: &mut BTreeMap<&'static str, [f32; 4]>, p: &RustPost) {
 }
 
 /// Face size of `sky_cube.exr`: the client's reflection probe.
-const SKY_CUBE_FACE: u32 = crate::sky::envmap::VANILLA_PROBE_FACE as u32;
+const SKY_CUBE_FACE: u32 = crate::sky::envmap::VANILLA_PROBE_FACE as u32; // as-ok: render
 
 impl FrameInputs<'_, '_> {
     /// [`Self::values`] plus this frame's cloud globals (`sky::clouds::globals` keys).

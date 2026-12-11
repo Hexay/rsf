@@ -17,7 +17,7 @@ impl SkyClock {
     pub fn from_date(year: i32, month: u32, day: u32, hours: f32) -> Self {
         let days = days_from_civil(i64::from(year), month, day) + EPOCH_DAYS;
         Self {
-            ticks: days * TICKS_PER_DAY + (f64::from(hours) * TICKS_PER_HOUR as f64).round() as i64,
+            ticks: days * TICKS_PER_DAY + (f64::from(hours) * TICKS_PER_HOUR as f64).round() as i64, // as-ok: render
         }
     }
 
@@ -30,7 +30,7 @@ impl SkyClock {
     }
 
     pub fn advance_hours(&mut self, hours: f64) {
-        self.ticks += (hours * TICKS_PER_HOUR as f64).round() as i64;
+        self.ticks += (hours * TICKS_PER_HOUR as f64).round() as i64; // as-ok: render
     }
 }
 
