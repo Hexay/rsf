@@ -31,6 +31,15 @@ fn no_players() -> Leaf {
     Leaf::NoPlayerConnectionsInRange(crate::animal::critter_fsm::NoPlayerConnections::new(10.0))
 }
 
+/// The `Init(owner)` pass of `InitShared` over the graph's `Trans_NoPlayerConnectionsInRange`s.
+pub fn init_no_players<H: Host<Leaf = Leaf>>(fsm: &mut Fsm<H>, now: f32) {
+    for t in &mut fsm.trans {
+        if let crate::fsm::TransKind::Leaf(Leaf::NoPlayerConnectionsInRange(n)) = &mut t.kind {
+            n.init(now);
+        }
+    }
+}
+
 /// port: Rust.Ai.Gen2.JellyfishFSM.InitShared
 pub fn build_jellyfish<H: Host<State = Kind, Leaf = Leaf>>() -> (Fsm<H>, SeaHandles) {
     let mut f = Fsm::<H>::default();

@@ -38,7 +38,7 @@ impl Predator {
                 rsf_ai::sense::growl::is_in_target_view_cone(self.host.transform_position, target, angle)
             }
             // TODO(exact): unported guards: TargetInRange's prediction (tiger),
-            // IsTargetOnNavmesh_Slow, and SwimmingNPCFSM's NoPlayerConnectionsInRange / RecentlyHurt / LoudNoiseNearby
+            // IsTargetOnNavmesh_Slow, and SwimmingNPCFSM's RecentlyHurt / LoudNoiseNearby
             _ => false,
         }
     }

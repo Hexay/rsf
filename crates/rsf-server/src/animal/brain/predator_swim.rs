@@ -20,7 +20,20 @@ fn v(p: V3) -> Vec3 {
     Vec3::new(p[0], p[1], p[2])
 }
 
+/// `HasCloseConnections` at the owner's position, for `Trans_NoPlayerConnectionsInRange`.
+impl rsf_ai::animal::critter_fsm::ConnectionsEnv for Predator {
+    fn has_close_connections(&mut self, p: V3, radius: f32) -> bool {
+        self.world.as_ref().is_some_and(|w| crate::entity::close_connections::has_close_connections(w, v(p), radius))
+    }
+}
+
 impl Predator {
+    /// SwimmingNPCFSM's `Trans_NoPlayerConnectionsInRange` (rsf-ai's `NoPlayerConnections::evaluate`).
+    pub(super) fn no_players_in_range(&mut self, n: &mut rsf_ai::animal::critter_fsm::NoPlayerConnections) -> bool {
+        let (now, owner) = (self.host.now as f32, self.swim_position());
+        n.evaluate(self, now, owner)
+    }
+
     fn swim_position(&self) -> V3 {
         let t = self.world.as_ref().and_then(|w| w.get::<Transform>(self.me));
         t.map_or(self.host.pose.0, |t| [t.position.x, t.position.y, t.position.z])

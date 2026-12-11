@@ -283,11 +283,17 @@ fn live_class(world: &World, p: &Prefab) -> bool {
     brained(world, p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
-/// Whether class `p` gets ours' brain: every non-predator and sea predator; Wolf2 unless
-/// `rsf.wolf.live 0`, the crocodile under `rsf.croc.live`.
+/// Whether class `p` gets ours' brain: every non-predator; a sea predator outside a pinned replay
+/// window; Wolf2 unless `rsf.wolf.live 0`, the crocodile under `rsf.croc.live`.
 fn brained(world: &World, p: &Prefab) -> bool {
     let ai = &world.resource::<crate::config::ServerConfig>().ai;
-    !predator::is_predator(p) || p.sea.is_some() || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
+    !predator::is_predator(p) || (p.sea.is_some() && sea_live(world)) || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
+}
+
+// TODO(exact): a pinned window's sea predators stay brainless (unpinned, they sit put) until their
+// live wake and surface clamp are exact; RSF_LIVE_CRITTERS trials them
+fn sea_live(world: &World) -> bool {
+    crate::determinism::det(world) || world.resource::<crate::config::ServerConfig>().pins.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some()
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -369,7 +375,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
             let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };
             (map((fsm, handles)), Some(part))
         }
-        None => match predator::build(&prefab) {
+        None => match predator::build(&prefab, now as f32) {
             Some(g) => {
                 // TODO(exact): TigerFSM's EncounterEndTrans (no tiger graph on the server)
                 let encounter_end = g.wolf.map(|w| w.encounter_end).or(g.croc.map(|c| c.encounter_end));
