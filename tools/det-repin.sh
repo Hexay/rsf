@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# The day's combined det re-pin in one command (throughput audit 2026-12-11, item 13): fix-repin-<tag> from
+# origin/master + the listed shas, built, every det entry pinned into out/det/repin-<tag> (private out/physics there
+# with any listed physics files), local regress all PASS, shipped plain, out/det/repin-<tag>/entries.txt written.
+# List (out/coord/repin-next.txt): `<branch> <sha> [note]`, `ppth|physics <file under …/<build>/>`,
+# `record <entry> <det run dir>` (a source for an entry with no installed store); `#` comments.
+# An entry's recording is the out/det/*/a/<name> whose det.jsonl + det-input.bin match its installed store.
+# usage (backgrounded): tools/det-repin.sh <list file> [--dry]   (--dry: ship.sh --dry; tag <date>-dry)
+# Last line: REPIN|REPIN-STOP|REPIN-DRY <tag> <text>; REPIN also prints the out/coord/repin-wave.sh line.
+set -uo pipefail
+[ $# -ge 1 ] || { sed -n 8p "$0" >&2; exit 2; }
+list=$(realpath "$1") dry=${2:-}
+root=$(cd "$(dirname "$0")/.." && pwd)
+tag=${REPIN_TAG:-$(date +%Y%m%d)}${dry:+-dry}
+br=fix-repin-$tag wt=${REPIN_WT_DIR:-$(dirname "$root")}/rf-repin-$tag stage=$root/out/det/repin-$tag
+t0=$(date +%s)
+say() { echo "[$(($(date +%s) - t0))s] $*"; }
+end() { echo "$1 $tag [$(($(date +%s) - t0))s] ${*:2}"; [ "$1" = REPIN-STOP ] && exit 1; exit 0; }
+[ -s "$list" ] || end REPIN-STOP "no list $list"
+[ -e "$wt" ] || [ -e "$stage" ] && end REPIN-STOP "$wt or $stage exists; pick another REPIN_TAG"
+
+merges=() physics=() declare -A rec
+while read -r a b c; do
+  case $a in
+    '' | '#'*) ;;
+    ppth | physics) [ -f "$b" ] || end REPIN-STOP "physics file $b missing"; physics+=("$(realpath "$b")") ;;
+    record) [ -d "$c" ] || end REPIN-STOP "record $b: no dir $c"; rec[$b]=$(realpath "$c") ;;
+    *) [ -n "$b" ] || end REPIN-STOP "list line '$a': no sha"; merges+=("$a $b") ;;
+  esac
+done <"$list"
+
+git -C "$root" fetch -q origin || end REPIN-STOP "fetch failed"
+(cd "$root" && tools/worktree-add.sh "$wt" -b "$br" origin/master) >/dev/null || end REPIN-STOP "worktree-add failed"
+for m in "${merges[@]}"; do
+  set -- $m
+  if ! git -C "$wt" merge -q --no-edit -m "Merge $1 $2 into $br" "$2" >/dev/null 2>&1; then
+    git -C "$wt" merge --abort 2>/dev/null
+    end REPIN-STOP "merging $1 $2 conflicts (on origin/master + the lines above it)"
+  fi
+  say "merged $1 $2"
+done
+
+hash2() { cat "$1/det.jsonl" "$1/det-input.bin" 2>/dev/null | md5sum | cut -c1-32; }
+mapfile -t entries < <(grep -l '^\[replay.det\]' "$wt"/data/regress/*.toml | xargs -n1 basename | sed 's/\.toml$//' | sort)
+[ ${#entries[@]} -gt 0 ] || end REPIN-STOP "no det entries"
+declare -A src world
+miss=()
+for e in "${entries[@]}"; do
+  s=${rec[$e]:-}
+  if [ -z "$s" ] && [ -f "$root/out/regress/$e/det.jsonl" ]; then
+    h=$(hash2 "$root/out/regress/$e")
+    for c in "$root"/out/det/*/a/"${e#det-}"; do
+      [ -f "$c/det.jsonl" ] && [ "$(hash2 "$c")" = "$h" ] && { s=$c; break; }
+    done
+  fi
+  map=$(sed -n 's/^map = "\(.*\)\.map"$/\1/p' "$wt/data/regress/$e.toml")
+  w=$(ls "$root"/out/det/world*/"$map".sav 2>/dev/null | head -n 1)
+  [ -n "$s" ] && [ -n "$w" ] || { miss+=("$e"); continue; }
+  src[$e]=$s world[$e]=${w%.sav}
+done
+[ ${#miss[@]} -eq 0 ] || end REPIN-STOP "no recording or world for: ${miss[*]} (add 'record <entry> <dir>' lines)"
+say "${#entries[@]} det entries, every recording found"
+
+(cd "$wt" && tools/locked.sh build cargo build -q --profile sim -p replay -j 4) >"$wt/repin-build.txt" 2>&1 ||
+  end REPIN-STOP "build failed ($wt/repin-build.txt)"
+(cd "$wt" && tools/det-build.sh "$wt" "$wt/target/sim/replay") >>"$wt/repin-build.txt" 2>&1 ||
+  end REPIN-STOP "det child build failed ($wt/repin-build.txt)"
+say built
+
+# the stage: data/tools from the branch, out/* shared but regress (and physics when files are listed)
+mkdir -p "$stage/out/regress" "$stage/old" || end REPIN-STOP "mkdir $stage"
+ln -s "$wt/data" "$stage/data" && ln -s "$wt/tools" "$stage/tools"
+sidecar=
+if [ ${#physics[@]} -gt 0 ]; then
+  for f in "${physics[@]}"; do
+    b=$(basename "$(dirname "$f")")
+    mkdir -p "$stage/physics" || end REPIN-STOP "mkdir $stage/physics"
+    [ -d "$stage/physics/$b" ] || cp -a --reflink=auto "$root/out/physics/$b" "$stage/physics/" || end REPIN-STOP "copying out/physics/$b"
+    cp --reflink=auto "$f" "$stage/physics/$b/" || end REPIN-STOP "copying $f"
+    sidecar="$sidecar $f $root/out/physics/$b"
+  done
+  ln -s "$stage/physics" "$stage/out/physics"
+fi
+for c in "$root"/out/* "$root"/out/.[!.]*; do
+  b=${c##*/}
+  [ "$b" = regress ] || [ -e "$stage/out/$b" ] || ln -s "$c" "$stage/out/$b"
+done
+
+replay=$wt/target/sim/replay failed=()
+export RSF_REGRESS_SET=$wt/data/regress
+for e in "${entries[@]}"; do
+  t=$wt/data/regress/$e.toml
+  area=$(sed -n 's/^area = "\(.*\)"$/\1/p' "$t") note=$(sed -n 's/^note = "\(.*\)"$/\1/p' "$t")
+  cp "$t" "$stage/old/" && git -C "$wt" rm -q "data/regress/$e.toml" || end REPIN-STOP "git rm $e"
+  out=$( (cd "$stage" && "$replay" regress pin-det "${src[$e]}" "$e" --world "${world[$e]}.sav" --map "${world[$e]}.map" \
+    --area "$area" --note "$note") 2>&1 | tail -n 1)
+  [ -f "$t" ] || failed+=("$e")
+  say "$e: $out"
+done
+[ ${#failed[@]} -eq 0 ] || end REPIN-STOP "pin-det failed: ${failed[*]} (tomls removed in $wt; olds in $stage/old)"
+git -C "$wt" add data/regress && git -C "$wt" commit -q -m "regress: det re-pin $tag (${merges[*]:-master only})" ||
+  end REPIN-STOP "commit failed"
+
+sum=$( (cd "$stage" && "$replay" regress run "${entries[@]}") 2>&1 | tee "$stage/regress.txt" | grep '^regress:' | tail -n 1)
+n=${#entries[@]}
+[[ $sum == "regress: $n pass, 0 fail, 0 missing/changed, 0 error of $n"* ]] || end REPIN-STOP "local regress: ${sum:-no summary} ($stage/regress.txt)"
+printf '%s\n' "${entries[@]}" >"$stage/entries.txt"
+say "local regress: $n pass"
+
+line=$( (cd "$wt" && tools/ship.sh $dry) 2>&1 | tail -n 1)
+say "$line"
+case $line in
+  *" SHIP-DRY "*) end REPIN-DRY "$n entries staged in $stage; ship dry" ;;
+  *" SHIP "*) ;;
+  *) end REPIN-STOP "ship: $line" ;;
+esac
+echo "wave: out/coord/repin-wave.sh $stage $br $stage/entries.txt$sidecar"
+end REPIN "$br $(git -C "$wt" rev-parse --short=9 HEAD): $n entries in $stage"
