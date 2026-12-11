@@ -1,4 +1,4 @@
-# car-sim handover (fix-car-sim26)
+# car-sim handover (fix-car-sim27)
 
 Doc: research/vehicles/car-sim.md, research/vehicles/wheelcollider.md, docs/server/PHYSX.md (§ Not done).
 This file: state for the next agent.
@@ -56,11 +56,13 @@ This file: state for the next agent.
   - `DetermineIfStationary` without a pin: the physx actor's IsSleeping && !AnyMounted (engine/env.rs).
     det-ai-short DoTerrainCheck 50 → 637 of 673; det runs ~1.2× slower (cars step until they sleep).
   - BoatAI.SpawnAllScientists is not a row: vanilla also draws 4 per boat; the crew gap is earlier RNG.
+- det-loot-vend "1 in 5" boot flake (fix-car-sim27) was not nondeterminism. A rerun of `replay det run` into the
+  same `--out` booted from the previous run's ours.end.sav, because `persist::startup_save` prefers `rsf.persist`.
+  Evidence: the bad boot's map-entity base was 24744 (that end save's max uid 24743, store 21424), and its bike
+  pose equals that save's. det run now deletes a stale ours.end.sav first. 10 fresh 1-frame boots on binS were
+  identical. Regress slots were never affected (fresh dirs).
 
 ## Next (approved order)
-- det-loot-vend boot flake (1 run in 5): motorbike 11685 settles 0.3 mm elsewhere in frame 0 (det-spawns
-  reads pos at end of frame), then everything cascades. PhysX runs single-threaded (threads 0). Repro: loop
-  `det run out/regress/det-loot-vend --frames 1` on out/det-npc/binS-physx and compare 11685's pos.
 - Pedal bikes (3 of det-ai-short's 19 woken vehicles at f10): no actor, so they keep the saved `Reserved7`.
 - Post-wake creep: the first target for the det vehicle scenario. sja2-firespread pedalbike 11697 wakes at
   t≈91 and tracks vanilla within 0.2 mm / 0.001° while vanilla sends poses (to t=96; static would be 0.8°
