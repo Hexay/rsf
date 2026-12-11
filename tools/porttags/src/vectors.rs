@@ -21,9 +21,13 @@ const TRAILER: &str = "Vector-Skip:";
 pub fn all_pass(status: &str, tags: &BTreeSet<String>) -> Result<bool, String> {
     let text = std::fs::read_to_string(status).map_err(|e| format!("{status}: {e}"))?;
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("{status}: {e}"))?;
-    let n = |c: &Value, k: &str| c.get(k).and_then(Value::as_u64).unwrap_or(0) as usize;
-    let clean = |c: &Value| n(c, "fail") == 0 && n(c, "fail_unmodelled") == 0 && n(c, "skip") == 0;
-    Ok(tags.iter().all(|t| v.get(t).is_some_and(|c| n(c, "pass") >= MIN_PASS && clean(c))))
+    Ok(tags.iter().all(|t| v.get(t).is_some_and(passes)))
+}
+
+/// A status entry with [`MIN_PASS`] passes and no fail or skip.
+pub fn passes(c: &Value) -> bool {
+    let n = |k: &str| c.get(k).and_then(Value::as_u64).unwrap_or(0) as usize;
+    n("pass") >= MIN_PASS && n("fail") == 0 && n("fail_unmodelled") == 0 && n("skip") == 0
 }
 
 /// Decision 2 over the working tree against merge-base(`base`, HEAD); `tags` = every rsf-server
