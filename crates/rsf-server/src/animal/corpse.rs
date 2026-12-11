@@ -54,9 +54,6 @@ pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
     }
     crate::lifecycle::server_init(world, c);
     crate::entity::network::send_network_update_immediate(world, c);
-    let launch = crate::item_physics::velocity::corpse_launch(world);
-    let shape = body(world, prefab);
-    crate::item_physics::settle(world, c, launch, shape, crate::item_physics::net_position::RATE);
     crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::KILL_MESSAGE), 0.5);
     true
 }
@@ -73,15 +70,23 @@ fn body(world: &World, prefab: u32) -> crate::item_physics::Shape {
     crate::item_physics::Shape { radius, offset: 0.0, drag: 0.5 }
 }
 
-/// port: BaseCorpse.ServerInit — `ResetRemovalTime`, the `ResourceDispenser`; the rigidbody is
-/// `start_ragdoll`'s `settle`. Every non-lootable corpse: a ragdoll's, a console spawn's, a
-/// restored one's (`LootableCorpse`s are `combat::corpse`'s).
+/// port: BaseCorpse.ServerInit — `SetupRigidBody` (its launch draws, then the body `settle`s),
+/// `ResetRemovalTime`, the `ResourceDispenser`. Every non-lootable corpse: a ragdoll's, a console
+/// spawn's, a save-loaded one's (`LootableCorpse`s are `combat::corpse`'s).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, c: Entity) {
-    let Some(p) = world.get::<Networkable>(c).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else { return };
+    let Some(prefab) = world.get::<Networkable>(c).map(|n| n.prefab_id) else { return };
+    let Some(p) = world.resource::<Prefabs>().get(prefab) else { return };
     if !p.is("BaseCorpse") || p.is("LootableCorpse") {
         return;
     }
+    // a live snapshot's corpse was mid-life (no ServerInit): its poses are the replay's pins
+    let live = world.get::<crate::persist::load::SavedRecord>(c).is_some() && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    if !live {
+        let launch = crate::item_physics::velocity::corpse_launch(world);
+        crate::item_physics::settle(world, c, launch, body(world, prefab), crate::item_physics::net_position::RATE);
+    }
+    let Some(p) = world.resource::<Prefabs>().get(prefab) else { return };
     let dispenser = p.components.dispenser.clone().and_then(|d| Dispenser::new(&d, world.resource::<ItemDefinitions>()));
     let mut ent = world.entity_mut(c);
     // BaseCorpse.Save always writes `corpse` (`parentID` only with a parent): a console spawn too.
