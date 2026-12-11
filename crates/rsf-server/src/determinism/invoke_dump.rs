@@ -70,7 +70,7 @@ fn line(world: &World, f: i64, handler: &str, i: usize, a: InvokeAction, due: f3
 }
 
 /// Mono's `float.ToString("R")`: "G7" when it round-trips, else "G9".
-fn cs_r(v: f32) -> String {
+pub fn cs_r(v: f32) -> String {
     if v.is_nan() {
         return "NaN".into();
     }
@@ -96,16 +96,4 @@ fn g_format(v: f32, p: usize) -> String {
     }
     let decimals = (p as i32 - 1 - exp).max(0) as usize;
     trim(&format!("{:.*}", decimals, f64::from(v)))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::cs_r;
-
-    #[test]
-    fn formats_as_mono_r() {
-        for (v, s) in [(0.1f32, "0.1"), (-1.0, "-1"), (0.0, "0"), (30.0, "30"), (1e-5, "1E-05"), (1e-4, "0.0001"),(12_345_678.0, "12345678"), (0.03125, "0.03125"), (f32::NAN, "NaN")] {
-            assert_eq!(cs_r(v), s, "{v}");
-        }
-    }
 }
