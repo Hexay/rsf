@@ -15,7 +15,7 @@ namespace Rsf.Tap
     /// {"ev":"sub","f","pop","n","init"} per SubFill; {"ev":"smp","s"} per Sample (Random state at entry);
     /// {"ev":"try","x","z","h"[,"fac"][,"cast":{"y","layer","path","ent","prefab"}][,"sphere"]} per try;
     /// {"ev":"smp_end","ok"}; after an ok sample the filters SubFill ran: {"ev":"fr","fac"} per FilterRadius probe, {"ev":"npc","r"}, {"ev":"shore","d"},
-    /// {"ev":"monument","r"}, then {"ev":"take","ok","prefab"}, {"ev":"count","n"}, {"ev":"spawn","status"}.
+    /// {"ev":"monument","r"}, then {"ev":"take","ok","prefab"}, {"ev":"count","n"}, {"ev":"val","k","ok","x","y","z"} per SpawnHandler.Validate stage (Prefab.Apply*s, pos after decor), {"ev":"spawn","status"}.
     /// </summary>
     internal static class FillTap
     {
@@ -44,6 +44,9 @@ namespace Rsf.Tap
             Patch(h, AccessTools.Method(typeof(DensitySpawnPopulation), nameof(DensitySpawnPopulation.TryTakeRandomPrefab)), null, nameof(TakePost));
             Patch(h, AccessTools.Method(typeof(SpawnDistribution), nameof(SpawnDistribution.GetCount), new[] { typeof(Vector3) }), null, nameof(CountPost));
             Patch(h, AccessTools.Method(typeof(SpawnHandler), "SpawnPopulationBase.ISpawnHandler.TrySpawn"), null, nameof(SpawnPost));
+            foreach (var m in typeof(Prefab).GetMethods())
+                if (m.DeclaringType == typeof(Prefab) && m.Name.StartsWith("Apply", StringComparison.Ordinal) && m.Name.EndsWith("s", StringComparison.Ordinal) && m.ReturnType == typeof(bool))
+                    Patch(h, m, null, nameof(ValPost));
             Debug.Log("[rsf-tap] fill tap armed");
         }
 
@@ -163,6 +166,12 @@ namespace Rsf.Tap
         private static void TakePost(bool __result, ref Prefab<Spawnable> result)
         {
             if (On) Line("{\"ev\":\"take\",\"ok\":" + (__result ? "true" : "false") + ",\"prefab\":" + (result != null ? result.ID.ToString(CultureInfo.InvariantCulture) : "null") + "}");
+        }
+
+        private static void ValPost(bool __result, System.Reflection.MethodBase __originalMethod, object[] __args)
+        {
+            if (!On || _inSample != 0 || !(__args[0] is Vector3 pos)) return;
+            Line("{\"ev\":\"val\",\"k\":\"" + __originalMethod.Name + "\",\"ok\":" + (__result ? "true" : "false") + ",\"x\":" + B(pos.x) + ",\"y\":" + B(pos.y) + ",\"z\":" + B(pos.z) + "}");
         }
 
         private static void CountPost(int __result)
