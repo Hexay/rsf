@@ -14,7 +14,7 @@ namespace Rsf.Tap
     /// `replay fillcheck` (research/audit-2026-12-11-throughput.md item 3). Floats are their uint bits.
     /// {"ev":"sub","f","pop","n","init"} per SubFill; {"ev":"smp","s"} per Sample (Random state at entry);
     /// {"ev":"try","x","z","h"[,"fac"][,"cast":{"y","layer","path","ent","prefab"}][,"sphere"]} per try;
-    /// {"ev":"smp_end","ok"}; after an ok sample the filters SubFill ran: {"ev":"npc","r"}, {"ev":"shore","d"},
+    /// {"ev":"smp_end","ok"}; after an ok sample the filters SubFill ran: {"ev":"fr","fac"} per FilterRadius probe, {"ev":"npc","r"}, {"ev":"shore","d"},
     /// {"ev":"monument","r"}, then {"ev":"take","ok","prefab"}, {"ev":"count","n"}, {"ev":"spawn","status"}.
     /// </summary>
     internal static class FillTap
@@ -112,6 +112,7 @@ namespace Rsf.Tap
         {
             _nested--;
             if (InTry) _try?.Append(",\"fac\":").Append(B(__result));
+            else if (On && _inSample == 0 && _nested == 0) Line("{\"ev\":\"fr\",\"fac\":" + B(__result) + "}");
         }
 
         private static void CastPost(bool __result, ref RaycastHit hitInfo)
