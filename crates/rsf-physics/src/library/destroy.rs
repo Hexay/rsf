@@ -58,9 +58,10 @@ fn fires(kind: DestroyKind, at: Vec3, world_seed: u32, no_build: &impl Fn(Vec3) 
     }
 }
 
-/// port: SeedEx.Seed(Vector3,uint)
+/// port: SeedEx.Seed(Vector3,uint) — Mono sums in f64 and converts that unrounded.
 pub fn position_seed(pos: Vec3, base: u32) -> u32 {
-    base.wrapping_add(rsf_cast::f32_u32(pos.x * 10.0 + pos.y * 100.0 + pos.z * 1000.0))
+    let sum = f64::from(pos.x) * 10.0 + f64::from(pos.y) * 100.0 + f64::from(pos.z) * 1000.0;
+    base.wrapping_add(rsf_cast::f64_u32(sum))
 }
 
 /// port: SeedRandom.Xorshift01
@@ -70,7 +71,6 @@ pub fn seed_value(seed: &mut u32) -> f32 {
     *seed ^= *seed << 5;
     *seed as f32 * 2.328_306_4e-10
 }
-
 impl ColliderLibrary {
     pub fn destroyers(&self, id: u32) -> &[Destroyer] {
         self.destroyers.get(&id).map_or(&[], Vec::as_slice)
