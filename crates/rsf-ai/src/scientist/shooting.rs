@@ -102,11 +102,6 @@ fn w(x: f32) -> f64 {
     f64::from(x)
 }
 
-/// `Mathf.Approximately`.
-fn approximately(a: f32, b: f32) -> bool {
-    (b - a).abs() < (1e-6 * a.abs().max(b.abs())).max(f32::EPSILON * 8.0)
-}
-
 /// port: Rust.Ai.Gen2.NpcShootingComponent.GetAmmoCount
 pub fn get_ammo_count(weapon: Option<&Weapon>) -> i32 {
     match weapon.map(|w| w.ammo) {
@@ -131,7 +126,7 @@ pub fn should_reload(weapon: Option<&Weapon>, threshold: f32) -> bool {
         return false;
     }
     let ammo = get_ammo_count(weapon);
-    if approximately(threshold, 0.0) {
+    if math::approximately(threshold, 0.0) {
         return ammo <= 0;
     }
     ammo <= rsf_unity::mathf::floor_to_int(get_magazine_size(weapon) as f32 * threshold)
