@@ -230,6 +230,13 @@ impl Prefab {
         let critter = recs.iter().find(|r| r.f == INIT_SHARED).map(|r| critter_fields(r, &mut states));
         let wolf = wolf_init.map(|r| wolf_fields(r, &mut states));
         let croc = croc_init.map(|r| CrocParams { names: state_fields(r, &croc::STATES, &mut states) });
+        if let Some((r, s)) = sea_init {
+            let fields: &[(&str, &str)] = match s {
+                Sea::Jellyfish => &crate::predator::sea::JELLYFISH_STATES,
+                Sea::SeaTurtle => &crate::predator::sea::SEA_TURTLE_STATES,
+            };
+            state_fields(r, fields, &mut states);
+        }
         Prefab {
             critter,
             wolf,

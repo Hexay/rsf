@@ -45,20 +45,24 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(Swim { destination: clamped, last_swim_tick: now, ..Swim::default() });
 }
 
-/// `WaterLevel.GetOverallWaterDepth(point, waves: false, volumes: false)` — what `CanSwimAt` tests.
-/// TODO: `WaterSystem.Collision` ignore volumes, as [`water_clamp`].
-pub(super) fn water_depth(world: &World, point: Vec3) -> f32 {
+/// `WaterLevel.GetWaterAndTerrainSurface(point, waves: false, volumes: false)`: (surface, terrain).
+/// TODO: `WaterSystem.Collision` ignore volumes.
+pub(super) fn water_and_terrain(world: &World, point: Vec3) -> (f32, f32) {
     let surface = world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(point.x, point.z));
     let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(point.x, point.z));
+    (surface, terrain)
+}
+
+/// `WaterLevel.GetOverallWaterDepth(point, waves: false, volumes: false)` — what `CanSwimAt` tests.
+pub(super) fn water_depth(world: &World, point: Vec3) -> f32 {
+    let (surface, terrain) = water_and_terrain(world, point);
     crate::math::mathf::max(0.0, surface - terrain)
 }
 
-/// port: SwimmingNPC.WaterClamp — `WaterLevel.GetWaterAndTerrainSurface(waves: false, volumes:
-/// false)`; TODO: `WaterSystem.Collision` ignore volumes, SeaTurtle's `forceSurfaceAmount` convar (0).
+/// port: SwimmingNPC.WaterClamp — over [`water_and_terrain`]; TODO: SeaTurtle's `forceSurfaceAmount` convar (0).
 #[crate::probe::hit]
 pub(super) fn water_clamp(world: &World, _this: Entity, point: Vec3) -> Vec3 {
-    let surface = world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(point.x, point.z));
-    let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(point.x, point.z));
+    let (surface, terrain) = water_and_terrain(world, point);
     let top = surface - MIN_SURFACE_DIST;
     let floor = (terrain + MIN_FLOOR_DIST).min(top);
     // Mathf.Clamp: min first, then max

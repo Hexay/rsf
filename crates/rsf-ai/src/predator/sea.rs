@@ -14,6 +14,19 @@ pub struct SeaHandles {
     pub debug: DebugMove,
 }
 
+/// `JellyfishFSM`'s state fields (field, class): their `InitShared` record splits by these.
+pub const JELLYFISH_STATES: [(&str, &str); 4] =
+    [("drift", "State_Drift"), ("roamWater", "State_RoamWater"), ("deactivate", "State_Deactivate"), ("dead", "State_Dead")];
+
+/// `SeaTurtleFSM`'s state fields (field, class).
+pub const SEA_TURTLE_STATES: [(&str, &str); 5] = [
+    ("randomIdle", "State_PlayRandomAnimation"),
+    ("roamWater", "State_RoamWater"),
+    ("flee", "State_Flee"),
+    ("deactivate", "State_Deactivate"),
+    ("dead", "State_Dead"),
+];
+
 fn no_players() -> Leaf {
     Leaf::NoPlayerConnectionsInRange(crate::animal::critter_fsm::NoPlayerConnections::new(10.0))
 }
