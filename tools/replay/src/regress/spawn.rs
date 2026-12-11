@@ -72,11 +72,7 @@ pub fn command(name: &str, e: &Entry, tag: &str, server: &str, log: File) -> Res
         .arg("--out")
         .arg(&last)
         .env("RSF_COVERAGE", last.join(COVERAGE));
-    // RSF_REGRESS_COLLIDERS: a trial library for entries on the default one (a bake change's impact),
-    // which includes those that pin the installed colliders5.bin by path.
-    let trial = std::env::var("RSF_REGRESS_COLLIDERS").ok();
-    let pinned = e.replay.colliders.clone().filter(|c| trial.is_none() || !(c.starts_with("out/physics/") && c.ends_with("/colliders5.bin")));
-    if let Some(c) = pinned.or(trial) {
+    if let Some(c) = colliders(e) {
         cmd.args(["--colliders", &c]);
     }
     // RSF_REGRESS_TRUTH: a trial truth dump (a staged truth run's impact before installing it)
@@ -125,8 +121,16 @@ fn det_command(dir: &Path, e: &Entry, spec: &crate::det::Spec, last: &Path, serv
         .args(["--map", &e.replay.map, "--frames", &spec.frames.to_string(), "--seed", &spec.seed.to_string(), "--dt", &spec.dt.to_string()])
         .args(["--server", args.trim()])
         .env("RSF_COVERAGE", last.join(COVERAGE));
-    if let Some(c) = &e.replay.colliders {
-        cmd.args(["--colliders", c]);
+    if let Some(c) = colliders(e) {
+        cmd.args(["--colliders", &c]);
     }
     with_log(cmd, log)
+}
+
+/// The entry's library. RSF_REGRESS_COLLIDERS: a trial library for entries on the default one (a bake
+/// change's impact), which includes those that pin the installed colliders5.bin by path.
+fn colliders(e: &Entry) -> Option<String> {
+    let trial = std::env::var("RSF_REGRESS_COLLIDERS").ok();
+    let pinned = e.replay.colliders.clone().filter(|c| trial.is_none() || !(c.starts_with("out/physics/") && c.ends_with("/colliders5.bin")));
+    pinned.or(trial)
 }
