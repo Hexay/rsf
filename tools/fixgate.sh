@@ -8,7 +8,7 @@
 # REGRESS_J (default 7: p90 replay PSS 1.1 GB, research/speed/agent-time.md § Replay memory) = `regress run -j`. PKGS overrides the tested packages.
 set -uo pipefail
 if [ "${1:-}" = --cargo ]; then
-  # clippy: 0 none, 1 clippy first (prepush), 2 clippy last + the physx,steam pass (wave; it never caught a bug in prepush, 2026-11-24..12-08)
+  # clippy: 0 none, 1 clippy first (prepush), 2 clippy last (wave; it never caught a bug in prepush, 2026-11-24..12-08); both lint features
   log=$2; clippy=$3
   pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm -p rsf-io}
   # porttags' tests read other crates' sources as files: they run whatever PKGS names (wave 37)
@@ -29,13 +29,21 @@ if [ "${1:-}" = --cargo ]; then
     [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks|UNJUSTIFIED|^  section|^porttags:|^floatcast:|^crates/' "$log/$name.txt" | head -n 12; exit 1; }
   }
   rcargo() { tools/rcargo.sh "$@"; }
+  # the opt-in features (physx broke unnoticed once; steam), when rsf-server is in the set: prepush runs it too, so
+  # it fails at the agent; the wave's right after its build (last, it failed wave 20261210-172001's try 1 at 956 s)
+  features() {
+    [[ " $pk " == *" -p rsf-server "* ]] || return 0
+    run clippy-features rcargo clippy -q -j 4 --profile sim -p rsf-server --features physx,steam --all-targets -- -D warnings
+  }
   [ -z "${PREPUSH_LOG:-}" ] || [ -z "${PREPUSH_REQ:-}" ] || echo "$(date -Is) $(basename "$PWD") lock-wait 0 $(($(date +%s) - PREPUSH_REQ))" >>"$PREPUSH_LOG"
   # prepush (level 1): clippy first, check-only (~84 s in a wave): it failed fix-monooracle3 at minute 41 when last
   # shellcheck disable=SC2086
   [ "$clippy" = 1 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
   # shellcheck disable=SC2086
   [ "$clippy" = 1 ] && run floatcast env FLOATCAST_OUT="$log/floatcast" FLOATCAST_CARGO=tools/rcargo.sh tools/floatcast.sh --list $pk
+  [ "$clippy" = 1 ] && features
   run build rcargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
+  [ "$clippy" = 2 ] && features
   # tools/wave-cargo.sh queues the wave's gate from here
   [ -n "${FIXGATE_BUILT:-}" ] && : >"$FIXGATE_BUILT"
   run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
@@ -64,8 +72,6 @@ if [ "${1:-}" = --cargo ]; then
   run test rcargo test -q -j 4 --profile sim --no-default-features $pk
   # shellcheck disable=SC2086
   [ "$clippy" = 2 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
-  # the opt-in features (physx broke unnoticed once; steam): lint them too, when rsf-server is in the set
-  [ "$clippy" = 2 ] && [[ " $pk " == *" -p rsf-server "* ]] && run clippy-features rcargo clippy -q -j 4 --profile sim -p rsf-server --features physx,steam --all-targets -- -D warnings
   exit 0
 fi
 

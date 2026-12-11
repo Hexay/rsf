@@ -206,8 +206,8 @@ pub fn join_game(world: &mut World, conn: ConnId) {
 
 /// The `Approval` fields `JoinGame` sets (ServerMgr.cs:2037-2072), from config and the loaded
 /// map. Unset strings are still on the wire as "" (pooled protos reset them, Approval.cs:71-93):
-/// `levelConfig` is `World.Config.JsonString`, empty without a world config. `version` keeps
-/// vanilla's `<branch>#<changeset>` shape. No Nexus: `nexus` false, `nexusId` 0.
+/// `levelConfig` is `World.Config.JsonString`, empty without a world config. `version` is
+/// `ServerConfig::version`. No Nexus: `nexus` false, `nexusId` 0.
 pub fn approval(cfg: &ServerConfig, w: &WorldInfo) -> Approval {
     Approval {
         level: Some(cfg.level.clone()),
@@ -219,7 +219,7 @@ pub fn approval(cfg: &ServerConfig, w: &WorldInfo) -> Approval {
         encryption: 0,
         level_url: Some(cfg.level_url.clone()),
         level_transfer: cfg.level_transfer,
-        version: Some(format!("rsf#{}", env!("CARGO_PKG_VERSION"))),
+        version: Some(cfg.version.clone()),
         level_config: Some(String::new()),
         nexus_endpoint: Some(cfg.nexus_endpoint.clone()),
         dns_endpoint: Some(cfg.favorites_endpoint.clone()),
