@@ -22,6 +22,7 @@ pub mod dungeon_port;
 pub mod group_port;
 mod invokes;
 pub mod junk;
+pub mod junk_water;
 mod loadout;
 pub mod members;
 mod npc;

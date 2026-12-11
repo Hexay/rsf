@@ -168,6 +168,7 @@ pub fn add_schedules(world: &mut World) {
                 network::send_network_positions,
                 admission::connected_players_update,
                 life_story::run_queue,
+                crate::spawn_group::junk_water::run_list,
                 crate::io::industrial::run_queue,
                 crate::notify::contacts::frame,
                 crate::teams::update::frame,
