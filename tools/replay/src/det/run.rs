@@ -23,6 +23,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         return Err("--frames N required".into());
     }
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    // gotcha: a rerun's boot would load the last run's end save (persist::startup_save prefers rsf.persist)
+    match std::fs::remove_file(out.join(OURS_END)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", out.join(OURS_END).display())),
+        _ => {}
+    }
     let pins = boot::pins(store, &out)?;
     let server = format!("+rsf.pins {} {}", pins.display(), flag(&flags, "server").unwrap_or(""));
     let cfg = config(store, &out, &spec, need("map")?, flag(&flags, "colliders"), &server)?;
