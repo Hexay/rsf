@@ -45,6 +45,10 @@ if ! git merge -q --no-edit origin/master >"$log/merge.txt" 2>&1; then
   end SHIP-STOP "merging origin/master conflicts ($log/merge.txt)"
 fi
 say "merged origin/master"
+# minutes-long checks fail before any lock, B build or A/B (a lint FAIL once came after a 57 min A/B, 2026-12-11)
+say "quickcheck"
+tools/quickcheck.sh >"$log/quickcheck.txt" 2>&1 ||
+  end SHIP-STOP "quickcheck: $(grep -m1 -E 'FAIL' "$log/quickcheck.txt" | cut -c1-200) ($log/quickcheck.txt)"
 
 trailer= note=
 if [ -n "$det" ]; then
