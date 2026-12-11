@@ -43,5 +43,13 @@ A `~` kind (`~factor`, `~cast`) is a value that moved without changing the try's
 last: float drift draws nothing different. A cast row's detail names both sides' hit prefab, then (after `; ids`)
 the net ids. Its group is keyed by vanilla's collider path and both prefabs.
 
+## Every capture
+
+`data/det/fillcaps.txt` lists the captures (`<name> <entry> <capture dir> [server args]`).
+`tools/fillcheck-all.sh [name…]` checks each one on the checkout's built replay and prints one line per
+capture: outcome-changing rows and drift rows. It exits 1 on any outcome-changing row. The coordinator's
+re-pin wave runs it on the re-pinned binary. A new capture is recorded once per entry and kept under
+`out/det/scen/fillcap-<name>`.
+
 A `cast` group on one collider path is a collider ours has (or lacks) that vanilla's doesn't, such as a runtime
 collider toggle (research/collider-toggles.md).
