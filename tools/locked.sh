@@ -244,7 +244,8 @@ unset LOCK_PUSH
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
 # LOCK_NO_LANE2: a det A/B (tools/ab-bytes.sh) at lane2's 3 replays held the gate 2x as long (rf-detclocks2, 2026-12-11)
-[ $prio = 1 ] && [ -z "${LOCK_NO_LANE2:-}" ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
+# lane2 is the gate's (lock-class.sh is sourced only for it): a prio-1 [push] build hold has none
+[ "$name" = gate ] && [ $prio = 1 ] && [ -z "${LOCK_NO_LANE2:-}" ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
 det_ab=
 [ "$name" = gate ] && det_ab=${LOCK_NO_LANE2:-} && unset LOCK_NO_LANE2
 prefer=${RBUILD_PREFER:-local}

@@ -5,10 +5,11 @@ the lint (tools/fixgate.sh), so this reads that run's log; tools/floatcast.sh ru
 Rust's `as` saturates and maps NaN to 0; C# on x64 Mono does not (crates/rsf-cast, measured by
 `mono-oracle convs`; rsf-unity re-exports it as `rsf_unity::cast`). In scope: library code in crates/*/src minus the
 paths below. Test code ports no C# formulas, and the folded clippy run is --all-targets, so a crate's tests/, benches/
-and examples/, `#[cfg(test)]` items and the `mod x;` files they declare are out of scope. A site passes if its line or
+and examples/, `#[cfg(test)]` items and the `mod x;` files they declare (`#[path]` honoured) are out of scope. A site passes if its line or
 the line above carries `as-ok: <why>` (e.g. the value is clamped or the code isn't a C# port).
 usage: floatcast.py <repo> <clippy stderr> [--list]   exit 1 if any site is unmarked.
 """
+import os
 import re
 import sys
 from pathlib import Path
@@ -21,6 +22,7 @@ AT = re.compile(r"^\s*--> (\S+?):(\d+):(\d+)")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 CFG_TEST = re.compile(r"#\[cfg\((all\()?test\b")
 MOD_DECL = re.compile(r"\s*(pub(\([^)]*\))?\s+)?mod\s+(\w+)\s*;")
+PATH_ATTR = re.compile(r'#\[path\s*=\s*"([^"]+)"\s*\]')
 
 
 def skip_code(s, i):
@@ -53,7 +55,7 @@ def skip_code(s, i):
 
 
 def test_spans(src):
-    """(first, last) 1-based line spans of `#[cfg(test)]` items, and the names of `mod x;` they declare."""
+    """(first, last) 1-based line spans of `#[cfg(test)]` items, and (name, #[path] or None) of the `mod x;` they declare."""
     spans, mods = [], []
     for m in CFG_TEST.finditer(src):
         # only an attribute opening its line (not one a comment or string mentions)
@@ -70,7 +72,8 @@ def test_spans(src):
                 nest, i = nest - 1, i + 1
             elif src[i] == ";" and nest == 0:
                 if d := MOD_DECL.search(src[m.start():i + 1]):
-                    mods.append(d.group(3))
+                    a = PATH_ATTR.search(src[m.start():i + 1])
+                    mods.append((d.group(3), a and a.group(1)))
                 break
             elif src[i] == "{" and nest == 0:
                 depth, k = 0, i
@@ -102,8 +105,12 @@ class Scope:
             spans, mods = test_spans(src)
             p = Path(f)
             base = p.parent if p.name in ("mod.rs", "lib.rs", "main.rs") else p.parent / p.stem
-            for n in mods:
-                self.test_files.update({str(base / f"{n}.rs"), str(base / n / "mod.rs")})
+            for n, path in mods:
+                # a #[path] is relative to the declaring file's directory (sphere_quick.rs's tests, 2026-12-11)
+                if path:
+                    self.test_files.add(os.path.normpath(str(p.parent / path)))
+                else:
+                    self.test_files.update({str(base / f"{n}.rs"), str(base / n / "mod.rs")})
             self.spans[f] = (spans, src.splitlines())
         return self.spans[f]
 
@@ -112,6 +119,12 @@ class Scope:
         if TEST_DIR.match(f) or f in self.test_files:
             return True
         p = Path(f)
+        # a #[path] declarer can be any file of the dir the path is relative to, not just the parent module
+        for sib in sorted((self.repo / p.parent).glob("*.rs")):
+            if str(p.parent / sib.name) != f:
+                self.lines(str(p.parent / sib.name))
+        if f in self.test_files:
+            return True
         if depth > 8 or p.name in ("lib.rs", "main.rs") or p.parent.name == "src" and p.name == "mod.rs":
             return False
         d = p.parent.parent if p.name == "mod.rs" else p.parent

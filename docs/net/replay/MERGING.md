@@ -61,7 +61,9 @@ A green wave's changed entries are then checked against what its branches declar
   proofs); the wave log stamps `oracle-proof <branch> moved: <entries>`.
 - An undeclared mover's suspects: the branches whose select picks it, else those whose select says ALL, else
   every branch of the wave. Non-det movers rerun once `--fresh` (`declared-rerun.txt`); one whose rerun doesn't
-  repeat its bytes is nondeterminism and names nobody. Det movers skip it (lockstep).
+  repeat its bytes is nondeterminism and names nobody. Det movers skip it (lockstep). Over `WAVE_RERUN_ALL` (40)
+  non-det movers, only `tools/wave-rerun-sample.sh`'s 30 rerun (20 flakiest by past reruns, 10 seeded by the wave id;
+  stamped); the rest count as repeating. A wrong blame there costs a review note, never a verdict.
 - Movers land. Each suspect branch gets `<wave>/moved-<branch>.txt` (entry, files moved, state≠ before→after, why
   it's theirs) and `WAVE MOVED <branch>: N entries (<report>)` (daemon event `MOVED`; `out/merge-wave/moved.log`).
   The owner reviews it after landing, then follows up or reverts. A mover no select picks also prints

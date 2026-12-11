@@ -234,7 +234,7 @@ pub fn post_server_load(world: &mut World) {
         }
         ids
     });
-    let live = crate::persist::live_snapshot(world);
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     for id in ids {
         let turret = matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::AutoTurret(_)));
         match (turret, live) {
@@ -257,7 +257,7 @@ pub fn post_server_load(world: &mut World) {
         }
         rsf_io::spooky::post_server_load(io);
     });
-    if !crate::persist::live_snapshot(world) {
+    if !live {
         with_io(world, rsf_io::oil::post_server_load_all);
         with_io(world, super::life::post_server_load);
     }
