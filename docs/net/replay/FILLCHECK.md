@@ -34,7 +34,8 @@ spawns so far: the same as vanilla's until the first real mismatch.
 | `cast` | placement ray: vanilla's hit (y@layer) vs ours'; detail is vanilla's collider path, prefab and net id |
 | `sphere` | radius-check sphere result |
 | `outcome` | `try_once`'s class differs with every query equal (port logic) |
-| `filter` | post-sample filter verdict (FilterRadius, Npc, Shore, Monument) |
+| `filterradius`, `npc`, `shore` | one post-sample filter's reject, compared on its own wherever vanilla recorded it (FilterRadius needs a capture with `fr` lines) |
+| `filter` | the filter chain's verdict differs and no single filter row explains it (TutorialIsland, Monument) |
 | `count` | density count at the position |
 | `sub`, `samples` | a SubFill or sample count only one side made |
 

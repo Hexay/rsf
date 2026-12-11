@@ -5,6 +5,8 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use crate::spawn::population::PostSample;
+
 pub struct Cast {
     pub y: f32,
     pub layer: u8,
@@ -97,6 +99,16 @@ pub fn load(path: &Path) -> Result<VecDeque<Sub>, String> {
 }
 
 impl Sample {
+    /// Whether vanilla's filter `f` rejected it (`None`: not recorded, or the population doesn't run it).
+    pub fn rejects(&self, f: PostSample, max_distance_from_water: f32) -> Option<bool> {
+        match f {
+            PostSample::FilterRadius => (!self.fr.is_empty()).then(|| self.fr.iter().any(|&f| f <= 0.0)),
+            PostSample::Npc => self.npc,
+            PostSample::Shore => self.shore.map(|d| d <= -max_distance_from_water),
+            PostSample::Ok => None,
+        }
+    }
+
     /// Which of SubFill's post-sample filters rejected it (`Ok`: it reached the prefab take).
     pub fn verdict(&self) -> &'static str {
         if self.take.is_some() {

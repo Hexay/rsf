@@ -121,10 +121,22 @@ impl FillCheck {
         let pos = Vec3::new(last.x, placed_y(last, handler), last.z);
         let ours = pop.post_sample(w, pos);
         let v = s.verdict();
-        if !v.split('|').any(|v| v == format!("{ours:?}")) {
-            let brains = w.brains_in_sphere(pos, def.npc_radius_check_distance);
-            let detail = format!("shore vanilla {:?} ours {:?}; ours' brains in radius {brains:?}", s.shore, w.coarse_distance_to_shore(pos));
-            self.row(sub.f, &sub.pop, Some((k, None)), "filter", v, &format!("{ours:?}"), detail);
+        // each filter vanilla ran on its own, so one that rejects first can't hide another
+        let mut explained = false;
+        for f in PostSample::FILTERS {
+            let (Some(vr), Some(or)) = (s.rejects(f, def.max_distance_from_water), pop.rejects(f, w, pos)) else { continue };
+            if vr != or {
+                explained = true;
+                let detail = match f {
+                    PostSample::Npc => format!("ours' brains in radius {:?}", w.brains_in_sphere(pos, def.npc_radius_check_distance)),
+                    PostSample::Shore => format!("distance vanilla {:?} ours {:?}", s.shore, w.coarse_distance_to_shore(pos)),
+                    _ => format!("factors vanilla {:?}", s.fr),
+                };
+                self.row(sub.f, &sub.pop, Some((k, None)), &format!("{f:?}").to_lowercase(), &vr.to_string(), &or.to_string(), detail);
+            }
+        }
+        if !explained && !v.split('|').any(|v| v == format!("{ours:?}")) {
+            self.row(sub.f, &sub.pop, Some((k, None)), "filter", v, &format!("{ours:?}"), String::new());
         }
         if let (Some(n), PostSample::Ok) = (s.count, ours) {
             let c = pop.distribution.count_at(pos);

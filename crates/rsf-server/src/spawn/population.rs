@@ -285,25 +285,26 @@ impl Population {
     /// `SubFill`'s rejections of a sampled position, in vanilla's order.
     /// TODO: FilterOutTutorialIslands, FilterOutMonuments (bounds, shore).
     pub fn post_sample(&self, world: &dyn SpawnWorld, pos: Vec3) -> PostSample {
+        PostSample::FILTERS.into_iter().find(|&f| self.rejects(f, world, pos) == Some(true)).unwrap_or(PostSample::Ok)
+    }
+
+    /// One post-sample filter on its own (`None`: the population doesn't run it).
+    pub fn rejects(&self, f: PostSample, world: &dyn SpawnWorld, pos: Vec3) -> Option<bool> {
         let def = &self.def;
-        if def.filter_radius > 0.0 {
-            let layers = world.layers();
-            let r = def.filter_radius;
-            let ok = [(0.0, r), (0.0, -r), (r, 0.0), (-r, 0.0)]
-                .iter()
-                .all(|(dx, dz)| def.filter.factor_world(layers, pos.x + dx, pos.z + dz) > 0.0);
-            if !ok {
-                return PostSample::FilterRadius;
-            }
+        match f {
+            PostSample::FilterRadius => (def.filter_radius > 0.0).then(|| {
+                let layers = world.layers();
+                let r = def.filter_radius;
+                ![(0.0, r), (0.0, -r), (r, 0.0), (-r, 0.0)]
+                    .iter()
+                    .all(|(dx, dz)| def.filter.factor_world(layers, pos.x + dx, pos.z + dz) > 0.0)
+            }),
+            PostSample::Npc => (def.npc_radius_check_distance > 0.0).then(|| def.any_blocking_npc_in_radius(world, pos)),
+            // Gotcha: vanilla always has TerrainTexturing; without a shore map ours skips the filter (boot warns: shore_drift::load).
+            PostSample::Shore => (def.max_distance_from_water > 0.0)
+                .then(|| world.coarse_distance_to_shore(pos).is_some_and(|d| d <= -def.max_distance_from_water)),
+            PostSample::Ok => None,
         }
-        if def.npc_radius_check_distance > 0.0 && def.any_blocking_npc_in_radius(world, pos) {
-            return PostSample::Npc;
-        }
-        // Gotcha: vanilla always has TerrainTexturing; without a shore map ours skips the filter (boot warns: shore_drift::load).
-        if def.max_distance_from_water > 0.0 && world.coarse_distance_to_shore(pos).is_some_and(|d| d <= -def.max_distance_from_water) {
-            return PostSample::Shore;
-        }
-        PostSample::Ok
     }
 }
 
@@ -313,4 +314,9 @@ pub enum PostSample {
     Npc,
     Shore,
     Ok,
+}
+
+impl PostSample {
+    /// `SubFill`'s order.
+    pub const FILTERS: [PostSample; 3] = [PostSample::FilterRadius, PostSample::Npc, PostSample::Shore];
 }
