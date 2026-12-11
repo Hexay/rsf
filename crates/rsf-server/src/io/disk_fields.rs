@@ -52,11 +52,11 @@ fn sprinkler_load(world: &World, r: &ProtoEntity, s: &mut rsf_io::sprinkler::Spr
 }
 
 /// port: ContainerIOEntity.PostServerLoad — Open off (an update if it was set). The inventory's
-/// `GiveUID` is the loader's (`persist::load::register_uids`). Not on a replay's live snapshot
-/// nor a vector's pre save (`live_save`).
+/// `GiveUID` is the loader's (`persist::load::register_uids`). Not on a running vanilla's save
+/// (`live_save`: a replay's window, a vector's pre).
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World, e: Entity) {
-    let live = crate::persist::live_snapshot(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     if ctx::is(world, e, "ContainerIOEntity") && !live {
         ctx::set(world, e, crate::base::flags::OPEN, false);
     }

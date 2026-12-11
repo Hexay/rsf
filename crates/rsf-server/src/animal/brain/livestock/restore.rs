@@ -49,21 +49,26 @@ fn mind_of(m: &Map<String, Value>) -> Mind {
     }
 }
 
-fn owner_of(m: &Map<String, Value>, p: &LsPrefab, needs: Vec<f32>) -> Livestock {
+/// port: Rust.Ai.Gen2.LivestockAnimal.ServerInit — its clocks at `now` ([`Livestock::server_init_clocks`]),
+/// each overwritten by a recorded one (a fresh FSM on a loaded animal records none).
+#[crate::probe::hit]
+fn owner_of(m: &Map<String, Value>, p: &LsPrefab, needs: Vec<f32>, now: f32) -> Livestock {
     let o = |k: &str| format!("owner.{k}");
     let mut l = Livestock { params: p.owner_params(), needs, ..Livestock::default() };
+    l.server_init_clocks(now);
+    let clock = |k: &str, init: TimeSince| f32_of(m, &o(k)).map_or(init, TimeSince);
     l.is_male = bool_of(m, &o("<IsMale>k__BackingField")).unwrap_or(false);
     l.age = if m.get(&o("Age")).and_then(Value::as_i64) == Some(0) { AgeStage::Infant } else { AgeStage::Adult };
     l.is_curious = bool_of(m, &o("<IsCurious>k__BackingField")).unwrap_or(false);
     l.decay_started = bool_of(m, &o("<DecayStarted>k__BackingField")).unwrap_or(false);
     l.startled = bool_of(m, &o("startled")).unwrap_or(false);
     l.finding_its_feet = bool_of(m, &o("findingItsFeet")).unwrap_or(false);
-    l.pose_held_for = since(m, &o("poseHeldFor"));
+    l.pose_held_for = clock("poseHeldFor", l.pose_held_for);
     l.on_its_feet_in = until(m, &o("onItsFeetIn"));
-    l.head_coming_up_for = since(m, &o("headComingUpFor"));
-    l.last_loud_noise = since(m, &o("lastLoudNoise"));
-    l.last_aggression = since(m, &o("lastAggression"));
-    l.last_herd_distress = since(m, &o("lastHerdDistress"));
+    l.head_coming_up_for = clock("headComingUpFor", l.head_coming_up_for);
+    l.last_loud_noise = clock("lastLoudNoise", l.last_loud_noise);
+    l.last_aggression = clock("lastAggression", l.last_aggression);
+    l.last_herd_distress = clock("lastHerdDistress", l.last_herd_distress);
     l.home_position = v3_of(m, &o("homePosition")).unwrap_or_default();
     l.herd.mother = ent_of(m, &o("Mother"));
     l
@@ -173,7 +178,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f3
         h,
         b: Some(Box::new(Bodies::of(&prefab))),
         mind: mind_of(&start.mind),
-        own: owner_of(&start.mind, &prefab, needs),
+        own: owner_of(&start.mind, &prefab, needs, start.at),
         flags: crate::base::flags::get(world, e) as u32,
         flag_changes: Vec::new(),
         id,

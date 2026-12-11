@@ -81,8 +81,8 @@ pub fn clear_owner_entry(world: &mut World, v: Entity) {
 
 /// A loaded vehicle's `PostServerLoad` (`persist::load::post_load`).
 pub fn post_load(world: &mut World, v: Entity) {
-    // a replay's (or vector bench's) save is a live snapshot: vanilla's own boot cleared it long before
-    let live = crate::persist::live_snapshot(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    // a replay window's (or vector bench's) save is a running vanilla's: its own boot cleared it long before
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     if !live && is(world, v, "BaseVehicle") {
         post_server_load(world, v);
     }

@@ -48,6 +48,7 @@ pub fn server_init_children(world: &mut World, root: Entity) {
     let Some(prefab) = world.get::<Networkable>(root).map(|n| n.prefab_id) else { return };
     if is(world, prefab, "NPCShopKeeper") {
         boot_only(world, &|w| crate::spawn_group::restored_kit(w, root, prefab));
+        crate::npc::shopkeeper::server_init_greeting(world, root);
     }
     if is(world, prefab, "MiningQuarry") {
         // port: MiningQuarry.ServerInit's SpawnChildEntities, then its Load.
