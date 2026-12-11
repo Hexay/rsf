@@ -5,6 +5,7 @@ use super::water::can_swim_at;
 use crate::fsm::Status;
 use crate::math::{self, V3, normalize_xz_2d as normalize_xz};
 use crate::timer::TimeSince;
+use rsf_unity::wide::Wide;
 
 /// What the flee reads beyond [`SwimFsmEnv`].
 pub trait TurtleFleeEnv: SwimFsmEnv {
@@ -67,8 +68,10 @@ impl TurtleFlee {
     /// port: Rust.Ai.Gen2.SeaTurtleFSM+State_Flee.OnStateUpdate
     pub fn update(&mut self, env: &mut impl TurtleFleeEnv) -> Status {
         let target = env.find_target_position();
+        // Mono keeps the unstored sum in double (as State_Flee, animal/chase.rs)
+        let w = f64::from;
         if let Some(t) = target
-            && math::distance(t, env.position()) > self.desired_distance + self.start_distance
+            && w(math::distance(t, env.position())) > w(self.desired_distance) + w(self.start_distance)
         {
             return Status::SUCCESS;
         }
@@ -143,7 +146,8 @@ impl SwimToPoint for Picker<'_> {
         }
         let steps = self.flee.flee_retreat_steps;
         for num in (1..steps).rev() {
-            let v = math::add(position, math::scale(dir, self.flee.distance * num as f32 / steps as f32));
+            let f = (Wide::load(self.flee.distance) * Wide::load(num as f32) / Wide::load(steps as f32)).store();
+            let v = math::add(position, math::scale(dir, f));
             if can_swim_at(env, v) {
                 return (true, v);
             }

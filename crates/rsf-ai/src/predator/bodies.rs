@@ -173,17 +173,10 @@ fn mover(r: &Rec) -> MoveToTarget {
     MoveToTarget { off_navmesh_radius: None, ..move_to(r) }
 }
 
-/// A `Vector2` field `k` (an array in the record).
-fn v2(r: &Rec, k: &str, d: [f32; 2]) -> [f32; 2] {
-    let a = r.pre.get(k).and_then(Value::as_array);
-    let at = |n: usize| a.and_then(|a| f32_hex(a.get(n)?)).unwrap_or(d[n]);
-    [at(0), at(1)]
-}
-
 fn roam_water(r: &Rec) -> RoamWater {
     let d = RoamWater::default();
     RoamWater {
-        distance_range: v2(r, "distanceRange", d.distance_range),
+        distance_range: pair(r,"distanceRange", d.distance_range),
         home_radius: f(r, "homeRadius", d.home_radius),
         arrive_distance: f(r, "arriveDistance", d.arrive_distance),
         min_water_depth: f(r, "minWaterDepth", d.min_water_depth),
@@ -247,7 +240,7 @@ pub fn body(k: &Kind, r: &Rec) -> Body {
         Kind::CrocCharge => Body::Charge(CrocCharge::default()),
         Kind::CrocIntimidate => Body::Intimidate(CrocIntimidate::default()),
         Kind::CrocTurn => Body::Turn(croc_turn(r)),
-        Kind::Drift => Body::Drift(Drift { duration: v2(r, "driftDurationRange", Drift::default().duration), ..Drift::default() }),
+        Kind::Drift => Body::Drift(Drift { duration: pair(r,"driftDurationRange", Drift::default().duration), ..Drift::default() }),
         Kind::RoamWater => Body::RoamWater(roam_water(r)),
         Kind::Deactivate => Body::Deactivate,
         Kind::TurtleFlee => Body::TurtleFlee(turtle_flee(r)),
