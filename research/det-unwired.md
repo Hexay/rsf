@@ -9,26 +9,26 @@ Their census replays are in `out/det/census/<name>/`, and ours' runs in `out/det
 
 ## Counts
 
+Ours' runs map the bot's input ids (fix-detinputids, docs/net/replay/DET.md); "reached by no det run" still reads
+the other entries' stores from before that change.
+
 | recording | instrumented ported methods vanilla calls | ours misses | reached by no det run | only in this recording |
 |---|---:|---:|---:|---:|
-| det-q-items | 1946 | 1180 | 1103 | 93 |
-| det-q-combat | 1894 | 1181 | 1083 | 85 |
+| det-q-items | 1946 | 1117 | 1070 | 73 |
+| det-q-combat | 1894 | 1096 | 1033 | 38 |
 
-## Reading: read the net-id drift first
+Before the input id map, the counts were 1180/93 for items and 1181/85 for combat. Ours had dropped the bot's input:
+it named vanilla's net ids (the bot is 5585 in vanilla, 5807 in ours). With the map in place, ours reaches
+`PlayerInventory.ItemCmd`/`MoveItem` (items), `BaseMelee.PlayerAttack`, `BaseProjectile.CLProject`/`Reload` and
+`BasePlayer.OnProjectileAttack` (combat). Combat gained 124 hits and items gained 95.
 
-Most of the misses are not unwired ports. Ours parts from vanilla at frame 4: the spawn-group spawns differ from f32
-on, and net ids drift (the bot is 5585 in vanilla, 5830 in ours). The bot's recorded inputs then name vanilla's
-entities, so ours drops them. In ours' runs of these two entries, ours never handles `PlayerInventory.ItemCmd` (the
-drops) or `BaseMelee.PlayerAttack` (the swings), although the bot sent both and other det entries reach them. So the
-scenario-driven rows below say "ours never got the input", not "ours has the port unwired". Re-run the tool once the
-boot-time differences (net ids) are pinned: fix-seabrain and fix-lsnav, per the census re-baseline.
+## Boot and shared misses
 
-The boot and shared misses (about 1090 per recording, the same set in both) are a separate, longer list. Top by
-vanilla calls: `ByteMap.get_Item` (11.0M), `TerrainPlacementMap.GetBlocked` (9.7M over two tags), `ByteMap.get_Size`,
-`ByteMap.set_Item`, `ServerOcclusion.GetGridIndex` (2.6M), `WorldPositionGenerator.SlopeCheck`,
-`TerrainHeightMap.GetSlope`, `SpawnHandler.FindAll`. These run at boot and spawn fill in vanilla. Ours loads its
-world through pinned boot state, so these tags stay cold in every det run. They are the candidates for "the work is
-done inline elsewhere", and each needs a look at where ours samples the terrain and placement maps.
+These are about 1050 per recording, the same set in both. Top by vanilla calls: `ByteMap.get_Item` (11.0M),
+`TerrainPlacementMap.GetBlocked` (9.7M over two tags), `ByteMap.get_Size`, `ByteMap.set_Item`,
+`ServerOcclusion.GetGridIndex` (2.6M), `WorldPositionGenerator.SlopeCheck`, `TerrainHeightMap.GetSlope` and
+`SpawnHandler.FindAll`. These run at boot and spawn fill in vanilla. Ours loads its world through pinned boot state,
+so these tags stay cold in every det run. They are the candidates for "the work is done inline elsewhere".
 
 ## Scenario-only misses, top by vanilla calls
 
@@ -42,25 +42,27 @@ det-q-items:
 | 16 | `DroppedItem.GetDespawnDuration` | `crates/rsf-server/src/item_physics/dropped_item.rs:111` | no |
 | 13 | `StorageContainer.ShouldRequireAuthIfNoCodelock` | `crates/rsf-server/src/loot/storage_container.rs:234` | no |
 | 13 | `BaseEntity.CanBeLooted` | `crates/rsf-server/src/entity/state_port.rs:75` | no |
-| 10 | `DroppedItem.OnDroppedOn` | `crates/rsf-server/src/item_physics/merge.rs:29` | no |
 | 6 | `Item.CreateWorldObject` | `crates/rsf-server/src/weapons/world_object.rs:48` | no |
-| 5 | `BasePlayer.GetDropPosition` | `crates/rsf-server/src/entity/rpc_item_cmd.rs:112` | no |
-| 4 | `PlayerInventory.ItemCmd` | `crates/rsf-server/src/entity/rpc_item_cmd.rs:16` | no |
+| 6 | `DroppedItem.OnParentChanging` / `DoServerDestroy` | `crates/rsf-server/src/item_physics/dropped_item.rs:250`, `dropped_item_pose.rs:43` | no |
+| 6 | `BaseMission.RemovePositionBlockers` / `MissionInstance.Reset` | `crates/rsf-server/src/notify/mission_instance_port.rs:181`, `:138` | no |
+| 5 | `BasePlayer.GetInheritedDropVelocity` | `crates/rsf-server/src/entity/player_held.rs:81` | no |
 
 det-q-combat:
 
 | calls | method | port tag | another det run reaches it |
 |---:|---|---|---|
 | 20 | `BaseEntity.GetParentVelocity` | `crates/rsf-server/src/deployable/sam/velocity.rs:47` | no |
-| 14 | `BaseEntity.AntiHackVelocity` | `crates/rsf-server/src/entity/bounds.rs:242` | no |
 | 9 | `Rust.DamageTypeList.Set` / `.Get` | `crates/rsf-server/src/combat/hit_info_port.rs:13`, `:7` | no |
 | 9 | `HeldEntity.get_UsingInfiniteAmmoCheat` | `crates/rsf-server/src/guns/fire.rs:30` | no |
 | 9 | `BasePlayer.GetInfoBool` | `crates/rsf-server/src/entity/player_lookup.rs:62` | no |
 | 7 | `Projectile.WaterMaterialID` | `crates/rsf-server/src/combat/effect_init_port.rs:87` | no |
 | 7 | `BasePlayer.MarkHostileFor` / `IsHostilePaused` | `crates/rsf-server/src/combat/state.rs:156`, `entity/player_state.rs:51` | no |
-| 5 | `HitInfo.PositionOnRay` | `crates/rsf-server/src/combat/hit.rs:141` | no |
-| 5 | `GamePhysics.OverlapSphereHasEntity` | `crates/rsf-server/src/melee/check.rs:193` | no |
+| 5 | `UnityEngine.RayEx.ClosestPoint` | `crates/rsf-server/src/entity/ext_port.rs:70` | no |
 | 5 | `Effect.server.HandleWeaponEffects` / `CanPlayImpactEffect` | `crates/rsf-server/src/combat/effect_init_port.rs:108`, `:93` | no |
+| 4 | `BaseProjectile.GetProjectileVelocityScale` | `crates/rsf-server/src/guns/projectile_port.rs:103` | no |
+| 4 | `BasePlayer.GetMountVelocity` | `crates/rsf-server/src/entity/player_held.rs:66` | no |
+
+Each of these rows is a real candidate now: ours ran the same action and took another path.
 
 ## Caveats
 
@@ -69,3 +71,5 @@ det-q-combat:
 - Vanilla census counting starts at `ServerMgr.Initialize`, and callers JIT-compiled before patching keep inlined
   copies of small callees, so a few vanilla calls are missed (tools/rsre/README.md § census).
 - Shared fns give false coverage hits: a name ours reaches may stand for a different call site.
+- Ours' state still parts from frame 4 (spawn fill), so a miss can also mean ours' world differs where the action
+  landed, for example a dropped item merging differently.
