@@ -63,9 +63,9 @@ pub fn player_stopped_looting(world: &mut World, e: Entity) {
 }
 
 /// Every machine's PostServerLoad (`rsf_io::fog::post_server_load`) on its fuel as loaded; not in
-/// a replayed window (`persist::live_snapshot`).
+/// a running vanilla's save (`live_save`: a replay's window, a vector's pre).
 pub fn post_server_load(world: &mut World) {
-    if crate::persist::live_snapshot(world) {
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
         return;
     }
     poll(world);
