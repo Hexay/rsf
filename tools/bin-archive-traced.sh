@@ -28,7 +28,7 @@ log=out/bin/$sha.traced.build.txt
 exe=$(jq -r 'select(.reason == "compiler-artifact" and .target.name == "vectors" and .executable != null) | .executable' "$log" 2>/dev/null | tail -n 1)
 [ -x "$exe" ] || { echo "bin-archive-traced: no vectors executable in $log" >&2; exit 1; }
 mkdir -p "$d" || exit 1
-if readelf -d "$exe" 2>/dev/null | grep -q 'NEEDED.*libsteam_api'; then
+if readelf -d "$exe" 2>/dev/null | grep 'NEEDED.*libsteam_api' >/dev/null; then
   so=$(cd "$wt" && "$top/tools/steam-lib.sh" target/sim) || { echo "bin-archive-traced: no libsteam_api.so in $wt" >&2; exit 1; }
   [ -e "$d/libsteam_api.so" ] || cp "$wt/$so" "$d/" || exit 1
 fi

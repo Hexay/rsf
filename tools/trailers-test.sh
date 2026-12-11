@@ -75,3 +75,11 @@ ab "Oracle-Proof: BasePlayer.Hurt: 4096 inputs, 0 mismatches"
 check "trailers: Oracle-Proof without its mono-oracle command is malformed" 1 op "BasePlayer.Hurt"
 ab "Oracle-Proof: Hurt: 0 inputs, 0 mismatches (tools/mono-oracle hurt)"
 check "trailers: Oracle-Proof without Type.Method or with 0 inputs is malformed" 1 op "BasePlayer.Hurt"
+# a Trailer-Fix that withdraws a well-formed proof: no scope check on it (fix-monooracle remade its branch)
+ab "$proof"
+gr commit -q --allow-empty -m z -m "Trailer-Fix: $(gr rev-parse --short=9 HEAD): proof withdrawn; the wave measures it"
+check "trailers: a withdrawn Oracle-Proof isn't scope-checked (diff outside port fns passes)" 0 op all
+ab "$proof" "Oracle-Proof: BasePlayer.Heal: 64 inputs, 0 mismatches (tools/mono-oracle heal)"
+gr commit -q --allow-empty -m z -m "Trailer-Fix: $(gr rev-parse --short=9 HEAD~1): Hurt's proof withdrawn"
+check "trailers: ... a proof left standing is still checked, without the withdrawn one's fns" 1 op "BasePlayer.Hurt BasePlayer.Heal"
+check "trailers: ... and passes on its own fn" 0 op "BasePlayer.Heal"
