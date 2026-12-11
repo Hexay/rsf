@@ -84,14 +84,23 @@ pub struct Statics<'a> {
 }
 
 impl Livestock {
+    /// port: Rust.Ai.Gen2.LivestockAnimal.ServerInit — the unsaved clocks it sets (InitSleep's
+    /// `poseHeldFor` and the closing `headComingUpFor` included), at `now`: a loaded animal's FSM
+    /// restore takes them too (no save keeps them).
+    pub fn server_init_clocks(&mut self, now: f32) {
+        self.last_loud_noise.set(now, 100.0);
+        self.last_herd_distress.set(now, 100.0);
+        self.last_aggression.set(now, f32::MAX);
+        self.pose_held_for.set(now, f32::MAX);
+        self.head_coming_up_for.set(now, f32::MAX);
+    }
+
     /// port: Rust.Ai.Gen2.LivestockAnimal.ServerInit — after `base.ServerInit()`, the timer set and
     /// `NeedsQueue.Add` (the host's).
     pub fn server_init(&mut self, env: &mut impl LifeEnv, st: Statics, cv: &Convars) {
         self.join_population(st.population);
         let now = env.time();
-        self.last_loud_noise.set(now, 100.0);
-        self.last_herd_distress.set(now, 100.0);
-        self.last_aggression.set(now, f32::MAX);
+        self.server_init_clocks(now);
         if self.params.form != SexForm::Either {
             let m = self.params.form == SexForm::Male;
             self.set_is_male(env, m);
@@ -112,7 +121,6 @@ impl Livestock {
         self.init_condition(env);
         let now = env.time();
         self.life.last_needs_tick.set(now, 0.0);
-        self.head_coming_up_for.set(now, f32::MAX);
         self.life.is_being_purchased = false;
     }
 
@@ -295,11 +303,9 @@ impl Livestock {
         (sq > (f64::from(d) * f64::from(d)) as f32, home)
     }
 
-    /// port: Rust.Ai.Gen2.LivestockAnimal.InitSleep
+    /// port: Rust.Ai.Gen2.LivestockAnimal.InitSleep — its `poseHeldFor` is [`Self::server_init_clocks`]'.
     fn init_sleep(&mut self, env: &mut impl LifeEnv) {
         self.life.sleep_fraction = env.draw_value("LivestockAnimal.InitSleep");
-        let now = env.time();
-        self.pose_held_for.set(now, f32::MAX);
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.SetSleepFraction
