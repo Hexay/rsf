@@ -29,7 +29,9 @@ namespace Rsf.Tap
         {
             if (Environment.GetEnvironmentVariable("RSF_DET_NAVCACHE") != "save") return;
             var nm = RustNavigation.Instance?.DefaultNavmesh;
-            var ok = nm != null && nm.Save(Path.Combine(dir, "boot.navmesh"));
+            // ai.move false holds BootstrapBuildNavMesh's WaitUntil: no navmesh, which det-record records
+            if (nm == null) { Debug.Log("[rsf-det] boot.navmesh none"); return; }
+            var ok = nm.Save(Path.Combine(dir, "boot.navmesh"));
             Debug.Log("[rsf-det] boot.navmesh saved " + ok);
         }
     }
