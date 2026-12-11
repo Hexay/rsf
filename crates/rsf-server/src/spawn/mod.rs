@@ -50,6 +50,8 @@ pub trait SpawnRng {
 pub enum FillAt {
     Start,
     Sample,
+    /// The sample's spawn attempt (density check and `TrySpawn`) ended; true when it placed one.
+    Spawned(bool),
     End,
 }
 

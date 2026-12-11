@@ -37,6 +37,7 @@ spawns so far: the same as vanilla's until the first real mismatch.
 | `filterradius`, `npc`, `shore` | one post-sample filter's reject, compared on its own wherever vanilla recorded it (FilterRadius needs a capture with `fr` lines) |
 | `filter` | the filter chain's verdict differs and no single filter row explains it (TutorialIsland, Monument) |
 | `count` | density count at the position |
+| `spawn` | `TrySpawn`'s result (`SpawnHandler.Validate` checks and bounds); detail is vanilla's x z |
 | `sub`, `samples` | a SubFill or sample count only one side made |
 
 A `~` kind (`~factor`, `~cast`) is a value that moved without changing the try's outcome. Those groups sort

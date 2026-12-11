@@ -4,10 +4,10 @@
 //! `<out>.groups.tsv` counts them by cause. See docs/net/replay/FILLCHECK.md.
 
 mod capture;
+mod report;
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, VecDeque};
-use std::io::Write;
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
 use bevy_ecs::prelude::*;
@@ -18,6 +18,7 @@ use crate::spawn::quadtree::Node;
 use crate::spawn::distribution::TryOutcome;
 use crate::spawn::{FillAt, HandlerSettings, SpawnWorld};
 use capture::{Sample, Sub, Try};
+use report::{CAUSE_END, Report};
 
 /// A vanilla SubFill this far from ours' frame still pairs with it (the two clocks' frame bases).
 const FRAME_SLACK: u64 = 2;
@@ -28,9 +29,7 @@ pub struct FillCheck {
     /// The vanilla SubFill paired with ours' current one, and its next sample.
     cur: Option<(Sub, usize)>,
     nsub: usize,
-    rows: Vec<String>,
-    groups: BTreeMap<String, (u32, String)>,
-    out: PathBuf,
+    report: Report,
 }
 
 /// `rsf.fillcheck`'s value: the capture and the tsv (default out/fillcheck/<capture dir>.tsv).
@@ -44,7 +43,7 @@ pub fn load(v: &Path) -> Result<FillCheck, String> {
     });
     let subs = capture::load(input)?;
     tracing::info!("fillcheck: {} vanilla SubFill calls from {} -> {}", subs.len(), input.display(), out.display());
-    Ok(FillCheck { subs, cur: None, nsub: 0, rows: Vec::new(), groups: BTreeMap::new(), out })
+    Ok(FillCheck { subs, cur: None, nsub: 0, report: Report::new(out) })
 }
 
 /// The [`crate::spawn::SpawnWorld::fill_check`] of the live world.
@@ -64,6 +63,7 @@ pub fn hook(cell: &RefCell<&mut World>, w: &dyn SpawnWorld, pop: &Population, ha
     match at {
         FillAt::Start => fc.start(frame, &pop.def.name),
         FillAt::Sample => fc.next_sample(w, &who, pop, handler),
+        FillAt::Spawned(ok) => fc.spawned(ok),
         FillAt::End => fc.end(w, &who, pop, handler),
     }
     cell.borrow_mut().insert_resource(fc);
@@ -92,6 +92,17 @@ impl FillCheck {
         self.cur = Some((sub, k + 1));
     }
 
+    /// Ours' spawn result for the sample `next_sample` last checked, against vanilla's `TrySpawn` status.
+    fn spawned(&mut self, ok: bool) {
+        let Some((sub, k)) = &self.cur else { return };
+        let Some(k) = k.checked_sub(1) else { return };
+        let Some(s) = sub.samples.get(k) else { return };
+        let Some(vs) = s.spawn.clone().filter(|vs| (vs == "Success") != ok) else { return };
+        let at = s.tries.last().map_or(String::new(), |t| format!("{} {}", t.x, t.z));
+        let (f, pop) = (sub.f, sub.pop.clone());
+        self.row(f, &pop, Some((k, None)), "spawn", &vs, if ok { "Success" } else { "Fail" }, at);
+    }
+
     fn end(&mut self, w: &dyn SpawnWorld, who: Who, pop: &Population, handler: &HandlerSettings) {
         if let Some((sub, k)) = self.cur.take() {
             if k < sub.samples.len() {
@@ -101,8 +112,8 @@ impl FillCheck {
                 self.check(w, who, pop, handler, &sub, i, s);
             }
         }
-        if let Err(e) = self.flush() {
-            tracing::warn!("fillcheck: {}: {e}", self.out.display());
+        if let Err(e) = self.report.flush() {
+            tracing::warn!("fillcheck: {}: {e}", self.report.out.display());
         }
     }
 
@@ -150,42 +161,12 @@ impl FillCheck {
 
     #[allow(clippy::too_many_arguments)]
     fn row(&mut self, f: u64, pop: &str, at: Option<(usize, Option<usize>)>, kind: &str, v: &str, o: &str, detail: String) {
-        let (k, t) = at.map_or(("-".into(), "-".into()), |(k, t)| (k.to_string(), t.map_or("-".into(), |t| t.to_string())));
-        let row = format!("{f}\t{}\t{pop}\t{k}\t{t}\t{kind}\t{v}\t{o}\t{detail}", self.nsub);
-        let cause = match kind.trim_start_matches('~') {
-            "cast" => format!("{kind}\t{}", detail.split(CAUSE_END).next().unwrap_or("")),
-            "height" | "factor" | "count" => kind.to_string(),
-            _ => format!("{kind}\t{v} -> {o}"),
-        };
-        let g = self.groups.entry(cause).or_insert((0, row.clone()));
-        g.0 += 1;
-        self.rows.push(row);
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        if let Some(d) = self.out.parent() {
-            std::fs::create_dir_all(d)?;
-        }
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&self.out)?;
-        for r in self.rows.drain(..) {
-            writeln!(f, "{r}")?;
-        }
-        let mut g = std::fs::File::create(self.out.with_extension("groups.tsv"))?;
-        writeln!(g, "count\tcause\tfirst (f sub pop sample try kind vanilla ours detail)")?;
-        let mut groups: Vec<_> = self.groups.iter().collect();
-        groups.sort_by_key(|(cause, (n, _))| (cause.starts_with('~'), std::cmp::Reverse(*n)));
-        for (cause, (n, first)) in groups {
-            writeln!(g, "{n}\t{cause}\t{first}")?;
-        }
-        Ok(())
+        self.report.row(self.nsub, f, pop, at, kind, v, o, detail);
     }
 }
 
 /// Ours' placement hit's owner straight down from `origin`, as (prefab, net id) (`None`: a static or the terrain).
 type Who<'a> = &'a dyn Fn(Vec3) -> (Option<u32>, Option<u64>);
-
-/// A cast row's detail past this is per entity, not part of its cause.
-const CAUSE_END: &str = "; ids ";
 
 fn ours_hit(world: &World, origin: Vec3, handler: &HandlerSettings) -> (Option<u32>, Option<u64>) {
     let filter = rsf_physics::QueryFilter::mask(handler.placement_check_mask as i32).with_triggers();

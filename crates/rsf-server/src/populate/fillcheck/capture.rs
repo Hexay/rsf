@@ -35,6 +35,8 @@ pub struct Sample {
     pub monument: Option<bool>,
     pub take: Option<bool>,
     pub count: Option<i32>,
+    /// `TrySpawn`'s status, recorded only past the take.
+    pub spawn: Option<String>,
 }
 
 pub struct Sub {
@@ -92,6 +94,7 @@ pub fn load(path: &Path) -> Result<VecDeque<Sub>, String> {
             "monument" if filters && s.monument.is_none() => s.monument = v["r"].as_bool(),
             "take" if s.ok && s.take.is_none() => s.take = v["ok"].as_bool(),
             "count" if s.take == Some(true) && s.count.is_none() => s.count = v["n"].as_i64().map(|n| n as i32),
+            "spawn" if s.take == Some(true) && s.spawn.is_none() => s.spawn = v["status"].as_str().map(str::to_string),
             _ => {}
         }
     }

@@ -251,7 +251,9 @@ impl Population {
                     continue;
                 };
                 let decision = SpawnDecision { population: self.index, prefab_id: self.prefabs[i].id, position: pos, rotation: rot };
-                if (self.distribution.count_at(pos) as f32) < max_per_cell && try_spawn(&decision) {
+                let spawned = (self.distribution.count_at(pos) as f32) < max_per_cell && try_spawn(&decision);
+                ctx.world.fill_check(self, ctx.handler, FillAt::Spawned(spawned));
+                if spawned {
                     num_to_fill -= 1;
                     self.distribution.add_instance(decision.prefab_id, pos);
                     out.push(decision);
