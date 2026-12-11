@@ -3,28 +3,35 @@
 # origin/master + the listed shas, built, every det entry pinned into out/det/repin-<tag> (private out/physics there
 # with any listed physics files), local regress all PASS, shipped plain, out/det/repin-<tag>/entries.txt written.
 # List (out/coord/repin-next.txt): `<branch> <sha> [note]`, `ppth|physics <file under …/<build>/>`,
-# `record <entry> <det run dir>` (a source for an entry with no installed store); `#` comments.
+# `record <entry> <det run dir>` (a source for an entry with no installed store), `new <entry> <det run dir> <area>
+# <map>` (an entry not on the branch yet, e.g. `new det-q-items out/det/items/a/q-items loot proceduralmap.1000.12345.289`);
+# `#` comments.
 # An entry's recording is the out/det/*/a/<name> whose det.jsonl + det-input.bin match its installed store.
 # usage (backgrounded): tools/det-repin.sh <list file> [--dry]   (--dry: ship.sh --dry; tag <date>-dry)
 # Last line: REPIN|REPIN-STOP|REPIN-DRY <tag> <text>; REPIN also prints the out/coord/repin-wave.sh line.
 set -uo pipefail
-[ $# -ge 1 ] || { sed -n 8p "$0" >&2; exit 2; }
+[ $# -ge 1 ] || { grep -m1 '^# usage' "$0" >&2; exit 2; }
 list=$(realpath "$1") dry=${2:-}
 root=$(cd "$(dirname "$0")/.." && pwd)
+# the shared out's real path: the stage and the wave line must outlive whichever worktree ran this
+O=$(cd "$root/out" && pwd -P) || exit 2
 tag=${REPIN_TAG:-$(date +%Y%m%d)}${dry:+-dry}
-br=fix-repin-$tag wt=${REPIN_WT_DIR:-$(dirname "$root")}/rf-repin-$tag stage=$root/out/det/repin-$tag
+br=fix-repin-$tag wt=${REPIN_WT_DIR:-$(dirname "$root")}/rf-repin-$tag stage=$O/det/repin-$tag
 t0=$(date +%s)
 say() { echo "[$(($(date +%s) - t0))s] $*"; }
 end() { echo "$1 $tag [$(($(date +%s) - t0))s] ${*:2}"; [ "$1" = REPIN-STOP ] && exit 1; exit 0; }
 [ -s "$list" ] || end REPIN-STOP "no list $list"
 [ -e "$wt" ] || [ -e "$stage" ] && end REPIN-STOP "$wt or $stage exists; pick another REPIN_TAG"
 
-merges=() physics=() declare -A rec
-while read -r a b c; do
+merges=() physics=()
+declare -A rec newarea newmap
+while read -r a b c d e; do
   case $a in
     '' | '#'*) ;;
     ppth | physics) [ -f "$b" ] || end REPIN-STOP "physics file $b missing"; physics+=("$(realpath "$b")") ;;
     record) [ -d "$c" ] || end REPIN-STOP "record $b: no dir $c"; rec[$b]=$(realpath "$c") ;;
+    new) [ -d "$c" ] && [ -n "$e" ] || end REPIN-STOP "new $b: needs <dir> <area> <map>"
+      rec[$b]=$(realpath "$c") newarea[$b]=$d newmap[$b]=${e%.map} ;;
     *) [ -n "$b" ] || end REPIN-STOP "list line '$a': no sha"; merges+=("$a $b") ;;
   esac
 done <"$list"
@@ -43,18 +50,22 @@ done
 hash2() { cat "$1/det.jsonl" "$1/det-input.bin" 2>/dev/null | md5sum | cut -c1-32; }
 mapfile -t entries < <(grep -l '^\[replay.det\]' "$wt"/data/regress/*.toml | xargs -n1 basename | sed 's/\.toml$//' | sort)
 [ ${#entries[@]} -gt 0 ] || end REPIN-STOP "no det entries"
+for e in "${!newarea[@]}"; do
+  [ -e "$wt/data/regress/$e.toml" ] && end REPIN-STOP "new $e: already on the branch (use record)"
+  entries+=("$e")
+done
 declare -A src world
 miss=()
 for e in "${entries[@]}"; do
   s=${rec[$e]:-}
-  if [ -z "$s" ] && [ -f "$root/out/regress/$e/det.jsonl" ]; then
-    h=$(hash2 "$root/out/regress/$e")
-    for c in "$root"/out/det/*/a/"${e#det-}"; do
+  if [ -z "$s" ] && [ -f "$O/regress/$e/det.jsonl" ]; then
+    h=$(hash2 "$O/regress/$e")
+    for c in "$O"/det/*/a/"${e#det-}"; do
       [ -f "$c/det.jsonl" ] && [ "$(hash2 "$c")" = "$h" ] && { s=$c; break; }
     done
   fi
-  map=$(sed -n 's/^map = "\(.*\)\.map"$/\1/p' "$wt/data/regress/$e.toml")
-  w=$(ls "$root"/out/det/world*/"$map".sav 2>/dev/null | head -n 1)
+  map=${newmap[$e]:-$(sed -n 's/^map = "\(.*\)\.map"$/\1/p' "$wt/data/regress/$e.toml")}
+  w=$(ls "$O"/det/world*/"$map".sav 2>/dev/null | head -n 1)
   [ -n "$s" ] && [ -n "$w" ] || { miss+=("$e"); continue; }
   src[$e]=$s world[$e]=${w%.sav}
 done
@@ -75,13 +86,13 @@ if [ ${#physics[@]} -gt 0 ]; then
   for f in "${physics[@]}"; do
     b=$(basename "$(dirname "$f")")
     mkdir -p "$stage/physics" || end REPIN-STOP "mkdir $stage/physics"
-    [ -d "$stage/physics/$b" ] || cp -a --reflink=auto "$root/out/physics/$b" "$stage/physics/" || end REPIN-STOP "copying out/physics/$b"
+    [ -d "$stage/physics/$b" ] || cp -a --reflink=auto "$O/physics/$b" "$stage/physics/" || end REPIN-STOP "copying out/physics/$b"
     cp --reflink=auto "$f" "$stage/physics/$b/" || end REPIN-STOP "copying $f"
-    sidecar="$sidecar $f $root/out/physics/$b"
+    sidecar="$sidecar $f $O/physics/$b"
   done
   ln -s "$stage/physics" "$stage/out/physics"
 fi
-for c in "$root"/out/* "$root"/out/.[!.]*; do
+for c in "$O"/* "$O"/.[!.]*; do
   b=${c##*/}
   [ "$b" = regress ] || [ -e "$stage/out/$b" ] || ln -s "$c" "$stage/out/$b"
 done
@@ -90,8 +101,12 @@ replay=$wt/target/sim/replay failed=()
 export RSF_REGRESS_SET=$wt/data/regress
 for e in "${entries[@]}"; do
   t=$wt/data/regress/$e.toml
-  area=$(sed -n 's/^area = "\(.*\)"$/\1/p' "$t") note=$(sed -n 's/^note = "\(.*\)"$/\1/p' "$t")
-  cp "$t" "$stage/old/" && git -C "$wt" rm -q "data/regress/$e.toml" || end REPIN-STOP "git rm $e"
+  if [ -n "${newarea[$e]:-}" ]; then
+    area=${newarea[$e]} note=
+  else
+    area=$(sed -n 's/^area = "\(.*\)"$/\1/p' "$t") note=$(sed -n 's/^note = "\(.*\)"$/\1/p' "$t")
+    cp "$t" "$stage/old/" && git -C "$wt" rm -q "data/regress/$e.toml" || end REPIN-STOP "git rm $e"
+  fi
   out=$( (cd "$stage" && "$replay" regress pin-det "${src[$e]}" "$e" --world "${world[$e]}.sav" --map "${world[$e]}.map" \
     --area "$area" --note "$note") 2>&1 | tail -n 1)
   [ -f "$t" ] || failed+=("$e")
