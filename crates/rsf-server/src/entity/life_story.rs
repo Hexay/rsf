@@ -142,7 +142,7 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
     };
     credit(s, cat.in_category, dt, move_speed, (sleeping, running));
     // TODO(exact): a life's first update stays ours. LifeStoryStart resets only hasSentPresenceState, so
-    // it waits on the carried 7-14 s timer, whose phase is unrecorded; see presence_pins' det scenario
+    // it waits on the carried 7-14 s timer, whose phase a window doesn't record (det matches; see presence_pins)
     let first = s.sent_category.is_none();
     cat.next_update -= dt * if move_speed > 0.1 { 1.0 } else { 0.25 };
     if cat.next_update <= 0.0 && !cat.queued {
@@ -159,9 +159,9 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
 /// `None` under det or when the user wasn't connected in the capture. A window-only stand-in for
 /// the unrecorded `nextTimeCategoryUpdate` phase: vanilla's recorded changes replace ours' category
 /// decision. The 7–14 s timer and queue keep running as vanilla's, so a respawn's first (unpinned)
-/// update lands on a timer that never stopped.
-/// TODO(exact): a det scenario that covers presence (teleports into and out of a displayed
-/// monument) proves the unpinned sample and [`category`].
+/// update lands on a timer that never stopped. Under det the unpinned sample and [`category`] match
+/// vanilla: det-q-presence (teleports into and out of a displayed monument) has the same six
+/// `UpdateRichPresenceState` sends and LifeStoryUpdate draw frames under `rsf.detfill`.
 fn presence_pins(world: &World, e: Entity) -> Option<Vec<[f64; 2]>> {
     if crate::determinism::det(world) {
         return None;
