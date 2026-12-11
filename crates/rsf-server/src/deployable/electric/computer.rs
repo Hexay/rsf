@@ -147,6 +147,7 @@ pub fn control_check(world: &mut World, e: Entity) {
     let cam = controlling(world, e);
     let ok = match (cam, mounted) {
         (Some(c), Some(p)) => {
+            // TODO(exact): vanilla's camera range check unverified; f32 length_squared, Mono's sqrMagnitude is wide.
             let near = (crate::entity::bounds::position(world, e).unwrap_or_default() - crate::entity::bounds::position(world, c).unwrap_or_default()).length_squared() < 1e8;
             cctv_view::can_control(world, c) && near && {
                 let g = world.get::<crate::entity::Networkable>(c).and_then(|n| n.group);
