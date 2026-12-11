@@ -199,6 +199,7 @@ fn fixed_step(world: &mut World, dt: f32) {
             rsf_vehicle::engine::check_engine_state(env, v);
             rsf_vehicle::terrain::fixed_update(env, v);
         });
+        crate::vehicle::balloon_colliders::fixed_update(world, e);
     }
     crate::vehicle::crane_colliders::animator_step(world);
 }

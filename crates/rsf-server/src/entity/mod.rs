@@ -28,6 +28,7 @@ pub mod force_triggers;
 pub mod entity_tree_port;
 pub mod entity_updates;
 pub mod estimated;
+pub mod field_parts;
 pub mod file_request;
 pub mod global;
 pub mod global_handler_port;

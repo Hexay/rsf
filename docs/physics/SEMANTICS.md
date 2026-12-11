@@ -99,6 +99,14 @@ Part of docs/physics/PHYSICS.md (API, pipeline). Oracles and fits: ORACLE.md, NA
   field's path from the library before the map statics are built, so map-placed trees (statics
   until a save's entity replaces them) lack it too; it blocked `SpawnDistribution.Sample`'s
   placement ray, which vanilla's passes. Without `.ppth` it keeps both.
+- **Runtime collider toggles.** The bake keeps every collider a prefab has active; vanilla's
+  entities `SetActive` some at runtime (the list, and which ours ports: research/collider-toggles.md,
+  `tools/coltoggle.py`). A per-entity toggle is a `keep` filter in `entity::colliders::own_parts`
+  that drops the parts under the field's GameObjects (`entity::field_parts`, by part path), with its
+  state on an existing component and a `move_colliders` on each flip: `HotAirBalloon.balloonColliders`
+  (`vehicle::balloon_colliders`), elevators' `FloorBlockerVolume` and lifts' `MovementCollider`
+  (`deployable::elevator::colliders`). Before `Prefabs` exists (a save's restore) every part stays,
+  the prefab's state.
 - **Door poses.** The bake prefab holds the leaves at rest (closed); vanilla's server animator snaps
   them to the end pose (`AnimatedBuildingBlock.UpdateAnimationParameters(init: true)`), so an open
   door's colliders swing with it. truth `doorposes.json` (`DoorPoseDump.cs`) records each Door

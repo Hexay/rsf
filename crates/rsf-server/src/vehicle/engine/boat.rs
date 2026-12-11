@@ -82,7 +82,7 @@ pub fn boat_ai_stop_engine(world: &mut World, e: Entity) {
 pub(super) fn balloon_loaded(world: &World, e: Entity) -> rsf_vehicle::balloon::Balloon {
     let rec = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.hot_air_balloon.as_deref());
     match rec {
-        Some(h) => rsf_vehicle::balloon::Balloon { inflation: h.inflation_amount, last_blast: crate::determinism::start::time(world) - h.since_last_blast },
+        Some(h) => rsf_vehicle::balloon::Balloon { inflation: h.inflation_amount, last_blast: crate::determinism::start::time(world) - h.since_last_blast, ..Default::default() },
         None => rsf_vehicle::balloon::Balloon { last_blast: super::vanilla_time_zero(world), ..Default::default() },
     }
 }

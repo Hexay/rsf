@@ -55,6 +55,16 @@ pub fn pinned_speed(world: &World, e: Entity) -> Option<f32> {
 #[derive(Component, Debug, Clone, Default)]
 pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool, Option<f64>);
 
+/// `rigidBody.IsSleeping()`: a window's tapped sleep ([`tapped_sleeping`]), then a replay's
+/// Reserved7 pins ([`body_sleeping`]), else the model's wake half (`rsf_vehicle::body_sleep`: the
+/// Engine's, or a pinned body's `engine::pinned_wake`). `None`: unknown.
+pub fn rigidbody_sleeping(world: &World, e: Entity) -> Option<bool> {
+    tapped_sleeping(world, e)
+        .or_else(|| body_sleeping(world, e))
+        .or_else(|| world.get::<super::engine::Engine>(e)?.0.heli.body.is_sleeping())
+        .or_else(|| super::engine::pinned_wake::is_sleeping(world, e))
+}
+
 /// Vanilla's `rigidBody.IsSleeping()` at ours' now from the tap's `veh_sleep` rows
 /// (tools/tap VehicleSleepTap.cs: each VehicleFixedUpdate flip, mounted or not, and every vehicle
 /// at a mark): at a SAM scan, the scan's own read (`state:"scan"`); else the latest flip by now;

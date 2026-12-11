@@ -9,11 +9,13 @@ pub const SCHEDULE_OFF: &str = "HotAirBalloon.ScheduleOff";
 
 const RESERVED2: i32 = 0x100;
 
-/// `inflationLevel` and `sinceLastBlast`'s zero time ([`Env::time`]), both saved.
+/// `inflationLevel` and `sinceLastBlast`'s zero time ([`Env::time`]), both saved; whether
+/// FixedUpdate has set `balloonColliders` inactive (active in the prefab; not saved).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Balloon {
     pub inflation: f32,
     pub last_blast: f32,
+    pub colliders_off: bool,
 }
 
 impl Balloon {
