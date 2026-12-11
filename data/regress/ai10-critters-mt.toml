@@ -28,7 +28,7 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 16
+max_state_diffs = 14
 absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",

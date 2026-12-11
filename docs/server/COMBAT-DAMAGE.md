@@ -55,7 +55,8 @@ Part of docs/server/COMBAT.md (vanilla citations, damage data, hit bones there).
   `secondsAlive`, to `secondsWilderness` / `secondsInBase` (building-authed at its bounds) / the
   mount's counter / `secondsInMonument` (topology 0x400 or a shouldDisplayOnMap monument's
   bounds, per-world `monuments.{size}.{seed}.json`) / `secondsSwimming` once UpdateTimeCategory
-  flagged it, to `secondsSleeping`
+  flagged it (a window replay applies vanilla's recorded UpdateRichPresenceState sends instead of
+  ours' 7–14 s sample, off under det: `life_story::presence_pins`), to `secondsSleeping`
   while asleep, else `estimatedSpeed × dt` (on the ground) to `metersRun`/`metersWalked`.
   Offline sleepers count nothing. A replayed window with SaveClockTap `frames` runs vanilla's
   frames instead (`clocks::frames`: each frame's f32 `deltaTime` once the next frame began, shifted

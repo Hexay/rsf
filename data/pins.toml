@@ -51,6 +51,7 @@
 "metabolism_sent_users" = ["PlayerMetabolism.SendChanges"]
 "velocity_dts_by_user" = ["BasePlayer.GatherPlayersToFinalize"]
 "plant_ticks" = ["GrowableEntity.RunUpdate"]
+"presence_sends_by_user" = ["BasePlayer.LifeStoryUpdate", "BasePlayer.UpdateTimeCategory"]
 "chicken_ticks" = ["FarmableAnimal.QueueHappinessTick", "FarmableAnimal.TickHappiness"]
 "conveyor_frames" = ["IndustrialConveyor.RunConveyor"]
 # animals / NPCs (animal/pins.rs, npc/pins.rs)

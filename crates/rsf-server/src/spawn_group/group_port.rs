@@ -62,11 +62,10 @@ pub fn awake_clock(world: &mut World, g: &Group) -> Clock {
     local_clock_add(world, now, delta, variance)
 }
 
-/// port: LocalClock.Add — the event's due time `Time.time + delta + Range(-variance, variance)`;
-/// unpinned (rand::unpinned_range).
+/// port: LocalClock.Add — the event's due time `Time.time + delta + Range(-variance, variance)`.
 #[crate::probe::hit]
 pub fn local_clock_add(world: &mut World, now: f32, delta: f32, variance: f32) -> Clock {
-    let r = crate::rand::unpinned_range(world, "LocalClock.Add", -variance, variance);
+    let r = crate::rand::range(world, "LocalClock.Add", -variance, variance);
     Clock { time: now + delta + r, delta, variance }
 }
 
