@@ -39,6 +39,14 @@ pub struct Draws {
     pending: Vec<String>,
 }
 
+/// A draw site's key: the method with its innermost type only (`LivestockAnimalFSM+State_Rest.OnStateEnter`
+/// → `State_Rest.OnStateEnter`). RandTap's rand.jsonl names nested types `Outer+Inner`, its det-rand
+/// census and ours' sites `Inner`; every reader of vanilla's names keys by this so both compare
+/// (no inner name maps to two outers in the det stores' rand.jsonl).
+pub fn short_site(site: &str) -> &str {
+    site.rsplit_once('+').map_or(site, |(_, inner)| inner)
+}
+
 /// Longest stretch of one recorded call searched for the cursor.
 pub(super) const MAX_CALL_DRAWS: usize = 4096;
 
@@ -63,21 +71,21 @@ impl Draws {
         Self::tagged(draws, &HashMap::new())
     }
 
-    /// `new` with `tags`: site → one tag per call (missing = 0).
+    /// `new` with `tags`: site → one tag per call (missing = 0). Sites key by [`short_site`].
     pub fn tagged(draws: HashMap<String, Vec<[u32; 8]>>, tags: &HashMap<String, Vec<u64>>) -> Self {
-        let sites = draws
-            .into_iter()
-            .map(|(site, calls)| {
-                let t = tags.get(&site).map_or(&[][..], Vec::as_slice);
-                let calls = calls
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, c)| (([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]), t.get(i).copied().unwrap_or(0)))
-                    .collect();
-                let tagged = t.iter().any(|&x| x != 0);
-                (site, Site { calls, live: None, opened: 0, tagged, labels: Vec::new() })
-            })
-            .collect();
+        let mut sites = HashMap::new();
+        for (site, calls) in draws {
+            let t = tags.get(&site).map_or(&[][..], Vec::as_slice);
+            let calls = calls
+                .into_iter()
+                .enumerate()
+                .map(|(i, c)| (([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]), t.get(i).copied().unwrap_or(0)))
+                .collect();
+            let tagged = t.iter().any(|&x| x != 0);
+            if sites.insert(short_site(&site).to_owned(), Site { calls, live: None, opened: 0, tagged, labels: Vec::new() }).is_some() {
+                tracing::error!(target: "rsf_server::rand", "pins: {site}'s short key {} names two sites; one's calls are dropped", short_site(&site));
+            }
+        }
         Self { sites, ..Self::default() }
     }
 

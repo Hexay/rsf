@@ -66,7 +66,7 @@ impl StopIdle {
     /// port: Rust.Ai.Gen2.CritterAnimalFSM+State_Idle.OnStateEnter
     pub fn enter(&mut self, env: &mut impl CritterEnv) -> Status {
         env.reset_path();
-        let d = env.draw_range("CritterAnimalFSM+State_Idle.OnStateEnter", self.idle_duration_range[0], self.idle_duration_range[1]);
+        let d = env.draw_range("State_Idle.OnStateEnter", self.idle_duration_range[0], self.idle_duration_range[1]);
         self.idle_end_time.set(env.now() as f32, d);
         Status::NONE
     }
