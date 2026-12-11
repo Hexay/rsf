@@ -898,7 +898,7 @@ DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
 # a syntax error ends a sourced file early with no FAIL line (gate-class-test.sh, 2026-12-04)
-for t in out-guard remote-build lock-order gate-class trailers slot-lane det-build; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
+for t in out-guard remote-build lock-order gate-class trailers slot-lane det-build cache-prune; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/remote-share-test.sh"
@@ -910,5 +910,6 @@ for t in out-guard remote-build lock-order gate-class trailers slot-lane det-bui
 . "$wt/tools/slot-lane-test.sh"
 . "$wt/tools/det-build-test.sh"
 . "$wt/tools/merge-wave-test.sh"
+. "$wt/tools/cache-prune-test.sh"
 check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
 exit $bad
