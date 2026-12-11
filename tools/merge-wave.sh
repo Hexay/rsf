@@ -118,16 +118,25 @@ undeclared() {
   mapfile -t und < <(awk '$1 == "undeclared" { print $2 }' "$log/declared.txt")
   [ ${#und[@]} -gt 0 ] || { stamp "declared-entries check failed to run ($log/declared.txt); not blamed"; return 0; }
   # det entries run lockstep (det-twice bit-identical): only the others get the nondeterminism rerun
-  local rer=()
+  local rer=() run=() rerun_all=${WAVE_RERUN_ALL:-40}
+  local -A flip=()
   for e in "${und[@]}"; do
     if grep -q '^\[replay\.det\]' "data/regress/$e.toml" 2>/dev/null; then moved+=("$e"); else rer+=("$e"); fi
   done
   if [ ${#rer[@]} -gt 0 ]; then
-    tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${rer[@]}" >"$log/declared-rerun.txt" 2>&1
+    run=("${rer[@]}")
+    # all 265 rerunning held the gate 11-16 min (4 of 12 waves, 2026-12-11): past the cap only a sample reruns
+    if [ ${#rer[@]} -gt "$rerun_all" ] && mapfile -t run < <(tools/wave-rerun-sample.sh "$log" "${rer[@]}") && [ ${#run[@]} -gt 0 ]; then
+      stamp "undeclared: ${#rer[@]} movers, over $rerun_all: the rerun samples ${#run[@]} (tools/wave-rerun-sample.sh), the rest count as repeating: ${run[*]}"
+    else
+      run=("${rer[@]}")
+    fi
+    tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${run[@]}" >"$log/declared-rerun.txt" 2>&1
     tools/rm-out.sh "$log/declared-hashes"; tools/wave-hashes.sh store "$log/declared-hashes" "$log/declared-rerun.txt"
-    for e in "${rer[@]}"; do
-      if cmp -s "$log/declared-hashes/$e.sums" "$log/hashes/$e.sums"; then moved+=("$e"); else stamp "undeclared $e: its rerun didn't repeat the bytes; not blamed"; fi
+    for e in "${run[@]}"; do
+      cmp -s "$log/declared-hashes/$e.sums" "$log/hashes/$e.sums" || { flip[$e]=1; stamp "undeclared $e: its rerun didn't repeat the bytes; not blamed"; }
     done
+    for e in "${rer[@]}"; do [ -n "${flip[$e]:-}" ] || moved+=("$e"); done
   fi
   [ ${#moved[@]} -gt 0 ] || return 0
   stamp "undeclared byte moves (rerun repeats them): ${moved[*]}"

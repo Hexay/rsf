@@ -209,6 +209,35 @@ check "wave: a state≠ past its ceiling is held (WAVE FAIL)" 0 grep -q '^WAVE F
 rm -f "$d/held.txt" "$d/held.out"
 check "merge-wave: det movers skip the --fresh rerun" 0 grep -q 'replay\\.det.*moved+=("\$e"); else rer+=("\$e")' "$wt/tools/merge-wave.sh"
 check "merge-wave: an undeclared mover lands as WAVE MOVED, never a WAVE FAIL hold" 0 bash -c "grep -q 'WAVE MOVED' '$wt/tools/merge-wave.sh' && ! grep -q \"WAVE FAIL .* bytes: moved\" '$wt/tools/merge-wave.sh'"
+# undeclared(): past WAVE_RERUN_ALL movers only wave-rerun-sample.sh's sample reruns; stub locked/hashes/declared
+u=$d/uw
+mkdir -p "$u/tools" "$u/data/regress" "$u/out/merge-wave/old/declared-hashes" "$u/out/merge-wave/old/hashes" "$u/out/merge-wave/w1/hashes"
+cp "$wt/tools/wave-rerun-sample.sh" "$u/tools/"
+printf '#!/bin/sh\nshift 7; echo "$*" >locked.args; for e; do echo "PASS $e"; done\n' >"$u/tools/locked.sh"
+printf '#!/bin/sh\n[ "$1" = store ] || exit 0; mkdir -p "$2"; for e in $(cut -d" " -f2 "$3"); do if [ "$e" = "${FLIP:-}" ]; then echo b >"$2/$e.sums"; else echo a >"$2/$e.sums"; fi; done\n' >"$u/tools/wave-hashes.sh"
+printf '#!/bin/sh\n[ "$1" = --moved ] || { cat und.txt; exit 1; }; shift 3; echo "$*" >moved.args\n' >"$u/tools/wave-declared.sh"
+printf '#!/bin/sh\nrm -rf "$@"\n' >"$u/tools/rm-out.sh"
+chmod +x "$u"/tools/*.sh
+echo '[replay.det]' >"$u/data/regress/det1.toml"
+for i in $(seq -w 1 50); do echo "undeclared n$i -"; echo a >"$u/out/merge-wave/w1/hashes/n$i.sums"; done >"$u/und.txt"
+echo 'undeclared det1 -' >>"$u/und.txt"
+echo x >"$u/out/merge-wave/old/declared-hashes/n37.sums"; echo y >"$u/out/merge-wave/old/hashes/n37.sums"
+uw() { # uw <wave id> [env…]: undeclared() on the toy's 51 movers; prints its stamps
+  (cd "$u" && rm -f locked.args moved.args && env "${@:2}" bash -c "$(awk '/^undeclared\(\) \{/,/^}$/' "$wt/tools/merge-wave.sh")
+    stamp() { echo \"\$*\"; }; log=out/merge-wave/$1 base=b man=- bin=r jobs=1 prev=p merged=(); declare -A ref_of=(); undeclared")
+}
+uw w1 >"$u/s1"
+check "merge-wave rerun: 50 movers over 40 rerun a sample of 30 (20 flakiest + 10 seeded)" 0 test "$(wc -w <"$u/locked.args")" = 30
+check "merge-wave rerun: ... the flakiest by past reruns is in it" 0 grep -qw n37 "$u/locked.args"
+check "merge-wave rerun: ... and the stamp names the sample" 0 grep -qF "undeclared: 50 movers, over 40: the rerun samples 30 (tools/wave-rerun-sample.sh), the rest count as repeating: $(cat "$u/locked.args")" "$u/s1"
+check "merge-wave rerun: ... the det and unsampled movers are all blamed" 0 test "$(wc -w <"$u/moved.args")" = 51
+check "merge-wave rerun: the sample is reproducible from the wave id" 0 test "$(cat "$u/locked.args")" = "$(uw w1 >/dev/null; cat "$u/locked.args")"
+check "merge-wave rerun: ... and another wave draws another" 1 test "$(cat "$u/locked.args")" = "$(cp -r "$u/out/merge-wave/w1" "$u/out/merge-wave/w2"; uw w2 >/dev/null; cat "$u/locked.args")"
+uw w1 FLIP=n37 >"$u/s2"
+check "merge-wave rerun: a sampled entry that doesn't repeat is not blamed" 0 bash -c "grep -qx 'undeclared n37: its rerun didn.t repeat the bytes; not blamed' '$u/s2' && test \"\$(wc -w <'$u/moved.args')\" = 50 && ! grep -qw n37 '$u/moved.args'"
+uw w1 WAVE_RERUN_ALL=60 >"$u/s3"
+check "merge-wave rerun: at or under WAVE_RERUN_ALL every mover reruns, unstamped" 0 bash -c "test \"\$(wc -w <'$u/locked.args')\" = 50 && ! grep -q 'rerun samples' '$u/s3'"
+rm -rf "${u:?}"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
