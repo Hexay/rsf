@@ -14,11 +14,6 @@ set -uo pipefail
 log=$1 pending=$2 building=${3:-}
 built=$log.built
 rm -f "$built"
-# anon bytes of this user's slice, in whole GB; empty when unreadable
-slice_gb() {
-  local st=${WAVE_MEM_STAT:-/sys/fs/cgroup/user.slice/user-$(id -u).slice/memory.stat}
-  awk '$1 == "anon" { printf "%d\n", $2 / 1e9 }' "$st" 2>/dev/null
-}
 t=$(date +%s)
 FIXGATE_BUILT=$built tools/fixgate.sh --no-regress >"$log" 2>&1 &
 fg=$!
@@ -28,7 +23,7 @@ if [ -e "$built" ]; then
   : >"$pending"
   slots="agents keep 1 build slot"
   if [ -n "$building" ] && [ -e "$building" ]; then
-    gb=$(slice_gb)
+    gb=$(tools/slice-gb.sh)
     if [ -n "$gb" ] && [ "$gb" -lt "${WAVE_RELEASE_GB:-40}" ]; then
       rm -f "$building" && dropped=1 slots="agents get the pending build slots (user slice ${gb} GB)"
     else
