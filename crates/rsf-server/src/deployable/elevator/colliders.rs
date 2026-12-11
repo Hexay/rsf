@@ -70,6 +70,7 @@ pub fn keep<'a>(world: &World, e: Entity, lib: &'a ColliderLibrary) -> Option<im
 /// port: Elevator.OnFlagsChanged's `FloorBlockerVolume.SetActive(Reserved1)` on a Reserved1 change,
 /// port: ElevatorLift.OnFlagsChanged (`ToggleMovementCollider(!Busy)`): the toggled parts are
 /// rebuilt under the new flags.
+#[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     let changed = (old ^ new) & (RESERVED1 | BUSY) != 0;
     if !changed || !world.contains_resource::<crate::truth::Prefabs>() {
@@ -86,6 +87,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
 }
 
 /// port: Elevator.Load's `FloorBlockerVolume.SetActive(Floor > 0)`.
+#[crate::probe::hit]
 pub fn on_load(world: &mut World, e: Entity) {
     let Some(mut m) = world.get_mut::<Elevator>(e) else { return };
     let off = m.floor <= 0;
