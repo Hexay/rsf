@@ -243,7 +243,9 @@ case ${cls%% *} in small | med) prio=1 ;; esac
 unset LOCK_PUSH
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
-[ $prio = 1 ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
+# LOCK_NO_LANE2: a det A/B (tools/ab-bytes.sh) at lane2's 3 replays held the gate 2x as long (rf-detclocks2, 2026-12-11)
+[ $prio = 1 ] && [ -z "${LOCK_NO_LANE2:-}" ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
+[ "$name" = gate ] && unset LOCK_NO_LANE2
 prefer=${RBUILD_PREFER:-local}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
