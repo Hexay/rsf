@@ -69,7 +69,7 @@ log=out/bin/$key.build.txt
 # a waiter's lock may outlive a failed builder's dir removal
 mkdir -p "out/bin/$key" || exit 1
 # `-p replay` alone builds without the steam feature; copy the lib only when the binary links it
-if readelf -d "$wt/target/sim/replay" 2>/dev/null | grep -q 'NEEDED.*libsteam_api'; then
+if readelf -d "$wt/target/sim/replay" 2>/dev/null | grep 'NEEDED.*libsteam_api' >/dev/null; then
   so=$(cd "$wt" && "$top/tools/steam-lib.sh" target/sim) ||
     { echo "replay-at: ${sha:0:10}'s replay links libsteam_api.so but the build has none ($wt)" >&2; exit 1; }
   cp "$wt/$so" "out/bin/$key/" || exit 1

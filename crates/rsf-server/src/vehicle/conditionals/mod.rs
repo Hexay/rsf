@@ -40,7 +40,7 @@ fn approximately(a: f32, b: f32) -> bool {
 /// port: BaseModularVehicle.TryDeduceSocketIndex — the socket within √0.1 m of the module.
 #[crate::probe::hit]
 fn deduce_socket(sockets: &[Socket], local: Vec3) -> Option<usize> {
-    sockets.iter().position(|s| (s.position - local).length_squared() < 0.1)
+    sockets.iter().position(|s| crate::math::unity::sqr_magnitude(s.position - local) < 0.1)
 }
 
 fn attached(world: &World, car: Entity, data: &ModuleData, sockets: &[Socket]) -> Vec<Placed> {

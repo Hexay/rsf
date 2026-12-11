@@ -69,7 +69,7 @@ pub fn lift_position_to_floor(world: &World, e: Entity) -> i32 {
     let p = pos(world, l);
     let mut best = (-1, f32::MAX);
     for i in 0..=floor(world, e) {
-        let d = (floor_position(world, e, i) - p).length();
+        let d = crate::math::unity::distance_v(floor_position(world, e, i), p);
         if d < best.1 {
             best = (i, d);
         }

@@ -72,9 +72,10 @@ fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
 /// prefabs dropped, the uid registered (`InitLoad` → `RegisterUID`) so later ids follow the
 /// highest; spawned in file order into the saved group (`Spawn` → `UpdateNetworkGroup`
 /// recomputes the same cell for an entity that has not moved; a child inherits its parent's).
-/// Must run before anything else takes a net id.
+/// Must run before anything else takes a net id. `live_save`: a running server's snapshot
+/// (`SpawnPins::live_save`), whose dangling parent refs are live state, not a disk boot's orphans.
 #[crate::probe::hit]
-pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
+pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool) -> LoadReport {
     let mut report = LoadReport::default();
     let time = world.resource::<crate::sim::SimTime>().seconds();
     let real = crate::sim::real_time(world, time);
@@ -110,6 +111,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     world.insert_resource(chassis);
     let base = if records.is_empty() { 1024 } else { last };
     world.insert_resource(super::map_entities::MapEntityBase(base));
+    let orphans = if live_save { Default::default() } else { crate::persist::load::unparented_orphans(records.iter().map(|(e, _)| *e)) };    let records: Vec<_> = records.into_iter().map(|(e, info)| (e.base_networkable.as_deref().and_then(|b| orphans.get(&b.uid.0)).unwrap_or(e), info)).collect();
     let kept = kept_uids(&records);
     let npcs: HashSet<u64> = records.iter().filter(|(_, info)| crate::npc::restorable(info)).map(|(e, _)| e.base_networkable.as_deref().map_or(0, |b| b.uid.0)).collect();
     let mut billboards = 0;

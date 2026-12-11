@@ -240,7 +240,7 @@ shorts themselves, and terr-slope17's exact replay confirms it.
 - **Loaded saves**: a `.sav` has no velocities, wake counters or contact caches.
 - **Callbacks**: OnCollisionEnter order drives merges and PhysicsEffects; pins stay until contacts match.
 - **Build**: ~4 min cold C++ build; `rsf-physx` stays a standalone workspace (path deps on
-  rsf-map and rsf-physics only), so master's build and the gate never compile it.
+  rsf-map and rsf-physics only). Since 2026-12-11 replay builds it (docs/server/PHYSX.md); rsf-server alone doesn't.
 
 ## Server
 

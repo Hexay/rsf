@@ -120,7 +120,7 @@ impl SpawnConvars {
     /// port: SpawnHandler.PlayerLerp
     #[crate::probe::hit]
     pub fn player_lerp(&self, min: f32, max: f32, players: u32) -> f32 {
-        min + (max - min) * self.player_fraction(players)
+        crate::math::mathf::lerp(min, max, self.player_fraction(players))
     }
 
     /// port: SpawnHandler.PlayerExcess

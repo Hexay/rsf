@@ -23,7 +23,7 @@ pub fn avoid_obstacles(world: &mut World, boat: Entity, b: &mut Brain) {
     let reach = b.fields.awareness_distance;
     for (i, hit) in b.feelers.iter().enumerate() {
         if let Some(d) = hit {
-            b.ctx.danger(context::directions()[i], (1.0 - d / reach).clamp(0.0, 1.0), 0);
+            b.ctx.danger(context::directions()[i], crate::math::mathf::clamp01((1.0 - f64::from(*d) / f64::from(reach)) as f32), 0);
         }
     }
 }

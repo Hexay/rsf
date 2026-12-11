@@ -26,8 +26,7 @@ pub(crate) fn cross(a: Vec3, b: Vec3) -> Vec3 {
 
 /// `Vector3.Lerp` (clamped).
 pub(crate) fn lerp(a: Vec3, b: Vec3, t: f32) -> Vec3 {
-    let t = t.clamp(0.0, 1.0);
-    add(a, scale(add(b, scale(a, -1.0)), t))
+    crate::math::unity::lerp_v(a.into(), b.into(), t).into()
 }
 
 /// `Vector3.normalized`: zero below Unity's 1e-5 magnitude cutoff.

@@ -186,7 +186,7 @@ fn ideal_seat(world: &mut World, v: Entity, player: Entity) -> Option<Entity> {
         if crate::vehicle::mount::mounted_on(world, s).is_some() {
             continue;
         }
-        let d = (crate::vehicle::mount::anchor_position(world, s) - aim).length();
+        let d = crate::math::unity::distance_v(crate::vehicle::mount::anchor_position(world, s), aim);
         if d <= best.1 {
             best = (Some(s), d);
         }

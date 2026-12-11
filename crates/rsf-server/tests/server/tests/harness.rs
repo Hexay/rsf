@@ -132,6 +132,19 @@ impl Harness {
         }])
     }
 
+    /// The frames `AuthorisationRoutine` takes after Steam's verdict, through Approved
+    /// (`conn::auth::routine::advance`).
+    pub fn auth_routine(&mut self) -> Vec<NetCommand> {
+        (0..5).flat_map(|_| self.advance(Duration::from_millis(1))).collect()
+    }
+
+    /// GiveUserInformation, then the routine through Approved (or its reject).
+    pub fn give_user_info(&mut self, conn: u64, info: GiveUserInformation) -> Vec<NetCommand> {
+        let mut out = self.send(conn, info.encode().unwrap());
+        out.extend(self.auth_routine());
+        out
+    }
+
     pub fn disconnect(&mut self, conn: u64) -> Vec<NetCommand> {
         self.step(vec![NetEvent::Disconnected {
             conn: ConnId(conn),
@@ -151,7 +164,7 @@ impl Harness {
     /// Connect → GiveUserInformation → Ready → the next Network run: everything sent.
     pub fn join(&mut self, conn: u64, userid: u64) -> Vec<NetCommand> {
         let mut out = self.connect(conn);
-        out.extend(self.send(conn, user_info(client(userid)).encode().unwrap()));
+        out.extend(self.give_user_info(conn, user_info(client(userid))));
         out.extend(self.send(conn, ready()));
         out.extend(self.advance(NET));
         out

@@ -91,7 +91,7 @@ fn densify(nodes: &[[f32; 3]], step: f32) -> Vec<[f32; 3]> {
     let mut out = Vec::with_capacity(nodes.len());
     for w in nodes.windows(2) {
         let (a, b) = (w[0], w[1]);
-        let n = ((a[0] - b[0]).hypot(a[2] - b[2]) / step).ceil().max(1.0) as usize;
+        let n = ((a[0] - b[0]).hypot(a[2] - b[2]) / step).ceil().max(1.0) as usize; // as-ok: render
         out.extend((0..n).map(|k| {
             let t = k as f32 / n as f32;
             [0, 1, 2].map(|c| a[c] + (b[c] - a[c]) * t)

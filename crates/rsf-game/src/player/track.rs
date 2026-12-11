@@ -62,7 +62,7 @@ impl Tracker {
         let mut e: Vec<f32> = self.samples.iter().map(|s| s.lagged).collect();
         e.sort_by(f32::total_cmp);
         let q = |f: f32| {
-            e.get(((e.len() as f32 - 1.0) * f) as usize)
+            e.get(((e.len() as f32 - 1.0) * f) as usize) // as-ok: client tooling
                 .copied()
                 .unwrap_or(0.0)
         };

@@ -116,11 +116,11 @@ impl MailboxEnv for WorldEnv<'_> {
         let q = crate::building::geom::euler(tf.rotation.into());
         let forward = crate::building::geom::rot(q, rsf_physics::v3(0.0, 0.0, 1.0));
         let at = PVec3::from(tf.position);
-        let to = (position(self.0, p).unwrap_or(at) - at).normalize_or_zero();
+        let to = crate::math::unity::normalized_v(position(self.0, p).unwrap_or(at) - at);
         let eye = at + crate::building::geom::rot(q, rsf_physics::v3(EYE_POINT[0], EYE_POINT[1], EYE_POINT[2]));
         let from = eyes_position(self.0, p);
         let los = self.0.resource::<Physics>().game().line_of_sight(from, eye, BEHIND_LOS_MASK, 0.0, 0.0, None);
-        forward.dot(to) <= 0.0 && los
+        crate::math::unity::dot_v(forward, to) <= 0.0 && los
     }
 
     fn room_authed(&mut self, _m: &Mailbox, _user: u64) -> Option<bool> {
