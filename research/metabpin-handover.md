@@ -109,13 +109,19 @@ Worktree /srv/agents/work/rf-metabpin. Scripts: out/metabpin/scripts/ (`python3 
   populations empty (vanilla skips InitialSpawn after a load) and make the same attempts.
 - Junkpile placements 17/14 on det-q-io-small are a shadow: its draw streams part at frame 4.
 
-## JunkPileWater work queue (next)
-- Port is deployable/small/junk_port.rs (unwired). Main's storage call: JunkPileWaterState as a
-  Component in the pile's spawn/load bundle; the workList beside lifeStoryQueue's state (no new
-  Resource) or a net_cached keyed slot; RunList right after lifeStoryQueue (ServerMgr.cs:1441).
-- Next: det presence scenario (respawn + teleport across a displayed monument's bounds), stepdiff on
+## JunkPileWater work queue (fix-junkwater)
+- spawn_group/junk_water.rs: the list (net uids, Add order, never removed; a killed pile is skipped) and
+  each pile's fields live in a net_cached slot (`take_slot`/`put_slot`), run after lifeStoryQueue.
+- Boot: vanilla's Time.time is frozen through loading, so each loaded pile's ServerInit enqueue and one
+  due UpdateNearbyPlayers (its boot-pinned draw) run before the start frame. det-q-io-small: first in-run
+  checks at census frames 18,18,21,21,22,25,29,31 on both sides; the key parts at f40, a shadow of the
+  frame-4 stream parting.
+- TODO(exact): SimpleBuoyancyUpdate (UpdateMovementFixedTick is cadence only).
+
+## Next
+- Det presence scenario (respawn + teleport across a displayed monument's bounds), stepdiff on
   BasePlayer.UpdateTimeCategory.
 
 ## Debug patches used (all reverted)
 - RSF_DBGQ (queue/switch/flush traces), RSF_DBGT (inventory tick temperature), RSF_TODFRAC (forced phase),
-  RSF_TODSHIFT, RSF_INVEARLY.
+  RSF_TODSHIFT, RSF_INVEARLY; a tracing subscriber in det::main (subfill debug).

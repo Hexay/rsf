@@ -96,7 +96,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::farming::frame,
             )
                 .chain(),
-            auth::auth_poll,
+            (auth::routine::advance, auth::auth_poll).chain(),
             crate::entity::antihack::antihack_frame,
             housekeeping::apply_pending_kicks,
             crate::stability::cycle,
@@ -168,6 +168,7 @@ pub fn add_schedules(world: &mut World) {
                 network::send_network_positions,
                 admission::connected_players_update,
                 life_story::run_queue,
+                crate::spawn_group::junk_water::run_list,
                 crate::io::industrial::run_queue,
                 crate::notify::contacts::frame,
                 crate::teams::update::frame,

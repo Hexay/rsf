@@ -73,7 +73,7 @@ fn tint(p: &PlaceRule, layers: &MapLayers, x: f32, z: f32) -> [u8; 4] {
         let w = layers.biome_weights(x, z);
         c = std::array::from_fn(|i| c[i] * (0..5).map(|b| biomes[b][i] * w[b]).sum::<f32>());
     }
-    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8;
+    let q = |v: f32| (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8; // as-ok: render
     [q(c[0]), q(c[1]), q(c[2]), 255]
 }
 

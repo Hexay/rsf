@@ -2,7 +2,7 @@
 //! own (fuzz only; the native halves they reach are routed to rsf-unity, icalls.rs).
 
 use rsf_unity::unity::{self, builtins as b, vec as uv, vector2 as v2};
-use rsf_unity::{mathf as m, rot};
+use rsf_unity::{mathf as m, rot, seed};
 
 use crate::cases::{CORE, Case, sig};
 use crate::codec::{In, Out};
@@ -155,6 +155,16 @@ pub fn all() -> Vec<Case> {
         qc("q_look_rotation_fwd", "LookRotation(Vector3)", "v>q", p!(b::look_rotation_fwd; v)),
         sig("mathx_lerp", "Rust.Global", "Mathx", "Lerp(Quaternion,Quaternion,single,single)", "qqff>q", p!(unity::mathx_lerp; q, q, f, f)),
         sig("mathx_lerp_v", "Rust.Global", "Mathx", "Lerp(Vector3,Vector3,single,single)", "vvff>v", p!(unity::mathx_lerp_v; v, v, f, f)),
+        sig("seed_ex_seed", "Rust.Global", "SeedEx", "Seed(Vector3,uint)", "vi>i", |i| {
+            let mut a = In(i);
+            (seed::position(a.v(), a.i() as u32) as i32).out()
+        }),
+        sig("seed_value", "Rust.Global", "SeedRandom", "Value(uint)", "i>f", |i| seed::value(&mut (In(i).i() as u32)).out()),
+        sig("seed_range", "Rust.Global", "SeedRandom", "Range(uint,single,single)", "iff>f", |i| {
+            let mut a = In(i);
+            let mut s = a.i() as u32;
+            seed::range(&mut s, a.f(), a.f()).out()
+        }),
         sig("magnitude_xz", "Rust.Global", "UnityEngine.Vector3Ex", "MagnitudeXZ(Vector3)", "v>f", p!(uv::magnitude_xz; v)),
         sig("distance_2d", "Rust.Global", "UnityEngine.Vector3Ex", "Distance2D(Vector3,Vector3)", "vv>f", p!(uv::distance_2d; v, v)),
         sig("direction_2d", "Rust.Global", "UnityEngine.Vector3Ex", "Direction2D(Vector3,Vector3)", "vv>v", p!(rot::direction_2d; v, v)),

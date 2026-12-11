@@ -50,5 +50,5 @@ pub fn physics_changed_at(world: &mut World, origin: Vec3, radius: f32, layer_ma
 pub fn physics_changed(world: &mut World, obj: Option<Entity>) {
     let Some(obj) = obj else { return };
     let Some(b) = world_bounds(world, obj) else { return };
-    physics_changed_at(world, b.position, b.extents.length() + 1.0, PHYSICS_CHANGED_MASK);
+    physics_changed_at(world, b.position, crate::math::unity::magnitude(b.extents) + 1.0, PHYSICS_CHANGED_MASK);
 }

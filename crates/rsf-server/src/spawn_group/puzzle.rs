@@ -133,7 +133,7 @@ pub fn puzzlereset_command(world: &mut World, arg: &crate::console::Arg) -> Stri
     tracing::debug!("debug.puzzlereset: caller {caller:?}, {} resets", resets.len());
     let mut reply = String::new();
     for (sender, cfg) in resets {
-        let d = |a: crate::math::Vec3, b: crate::math::Vec3| ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z)).sqrt();
+        let d = |a: crate::math::Vec3, b: crate::math::Vec3| crate::math::unity::distance_v(rsf_physics::v3(a.x, a.y, a.z), rsf_physics::v3(b.x, b.y, b.z));
         if within.is_some_and(|(at, r)| d(at, cfg.position) > r) {
             continue;
         }

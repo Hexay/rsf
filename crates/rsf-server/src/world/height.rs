@@ -125,7 +125,7 @@ impl HeightMap {
         let (x0, z0) = (cell(fx), cell(fz));
         let (x1, z1) = ((x0 + 1).min(last), (z0 + 1).min(last));
         let h = |x: usize, z: usize| f32::from(self.data[z * self.res + x]) * SHORT_TO_FLOAT;
-        let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t.mono_clamp(0.0, 1.0);
+        let lerp = crate::math::mathf::lerp;
         let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
         let h01 = lerp(lerp(h(x0, z0), h(x1, z0), tx), lerp(h(x0, z1), h(x1, z1), tx), tz);
         TERRAIN_Y + h01 * TERRAIN_HEIGHT

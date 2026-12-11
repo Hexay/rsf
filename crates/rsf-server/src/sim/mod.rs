@@ -104,7 +104,7 @@ impl Sim {
         physics.server_preprocess(&content.truth.prefabs);
         world.insert_resource(physics);
         if let Some(sav) = &content.save {
-            let report = saved::load(&mut world, sav, &content.truth.prefabs);
+            let report = saved::load(&mut world, sav, &content.truth.prefabs, content.pins.live_save);
             log_load(&report);
             crate::physics::map_entities::release(&mut world);
             world.insert_resource(report);

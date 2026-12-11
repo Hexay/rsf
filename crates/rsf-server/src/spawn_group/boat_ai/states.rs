@@ -147,7 +147,7 @@ fn wander_update(world: &mut World, boat: Entity, b: &mut Brain, delta: f32) {
         w.target_angle = rand::range(world, "WanderState.Update", -5.0, 5.0);
         w.angle_changed = t;
     }
-    w.angle += (w.target_angle - w.angle) * (delta * 0.5).clamp(0.0, 1.0);
+    w.angle = crate::math::mathf::lerp(w.angle, w.target_angle, delta * 0.5);
     let (pos, rot) = pose(world, boat);
     let fwd = unity::rotate(rot, unity::FORWARD);
     let wander = unity::rotate(unity::angle_axis(w.angle, Vec3::UP), fwd);

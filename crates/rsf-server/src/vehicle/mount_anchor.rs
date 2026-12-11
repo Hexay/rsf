@@ -39,7 +39,7 @@ pub(crate) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> 
     let (mut best, mut best_d, mut vanilla_d) = (None, f32::INFINITY, f32::INFINITY);
     let mut owner_locked = None;
     for s in free {
-        let d = (anchor_position(world, s) - aim).length();
+        let d = crate::math::unity::distance_v(anchor_position(world, s), aim);
         let clip = d <= vanilla_d && (!replaying || want.is_some()) && super::clipping::is_seat_clipping(world, vehicle, s);
         if d <= vanilla_d && !clip {
             vanilla_d = d;

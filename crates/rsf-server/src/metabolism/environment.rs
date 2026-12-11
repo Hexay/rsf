@@ -46,10 +46,7 @@ fn position(world: &World, e: Entity) -> PVec3 {
         .map_or(PVec3::ZERO, |t| t.position.into())
 }
 
-fn distance(a: PVec3, b: PVec3) -> f32 {
-    let d = a - b;
-    (d.x * d.x + d.y * d.y + d.z * d.z).sqrt()
-}
+use crate::math::unity::distance_v as distance;
 
 /// `WaterSystem.OceanLevel` at rest: no waves, water volumes or `WaterSystem.Collision` ignore volumes.
 const OCEAN_LEVEL: f32 = 0.0;

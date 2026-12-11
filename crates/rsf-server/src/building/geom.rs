@@ -2,16 +2,13 @@
 //! over rsf-physics' vector types. Native ops are f32; managed ones go through the
 //! `*_managed` helpers where the width matters.
 
-use rsf_physics::math::unity::{euler as euler_xyz, normalized_managed};
+use rsf_physics::math::unity::normalized_managed;
 use rsf_physics::vanilla::{Bounds as PBounds, Obb};
 use rsf_physics::{Quat, Vec3, v3};
 
 use super::defs::Bounds;
 
-/// `Quaternion.Euler(v)`.
-pub fn euler(v: Vec3) -> Quat {
-    euler_xyz(v.x, v.y, v.z)
-}
+pub use crate::math::unity::euler;
 
 /// `Quaternion.eulerAngles`, with Unity's gimbal branch (x at ±90°: z = 0), which a socket
 /// rotated −90° about X sits on.
@@ -68,15 +65,7 @@ pub fn distance(a: Vec3, b: Vec3) -> f32 {
     magnitude(a - b)
 }
 
-/// `Vector3.Angle` in degrees.
-pub fn angle(from: Vec3, to: Vec3) -> f32 {
-    let d = (from.length_squared() as f64 * to.length_squared() as f64).sqrt() as f32;
-    if d < 1e-15 {
-        return 0.0;
-    }
-    let c = (from.dot(to) / d).clamp(-1.0, 1.0);
-    (c as f64).acos() as f32 * 57.29578
-}
+pub use crate::math::unity::angle_v as angle;
 
 /// `Vector3Ex.DotDegrees`.
 pub fn dot_degrees(a: Vec3, b: Vec3) -> f32 {

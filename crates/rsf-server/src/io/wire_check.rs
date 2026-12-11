@@ -113,7 +113,7 @@ pub fn validate_line(world: &World, points: &[Vec3], input: Entity, output: Enti
     }
     let mut len = 0.0;
     for w in points.windows(2) {
-        len += (w[1] - w[0]).length();
+        len += crate::math::unity::distance_v(w[0], w[1]);
         if len > MAX_WIRE_LENGTH {
             return false;
         }

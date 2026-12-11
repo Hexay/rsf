@@ -86,6 +86,11 @@ pub struct InvokeHandler {
 }
 
 impl InvokeHandler {
+    /// The senders of `method`'s listed actions, in `curList` order.
+    pub fn listed_senders<'a>(&'a self, method: &'a str) -> impl Iterator<Item = Entity> + 'a {
+        self.keys.iter().filter(move |a| a.key.method == method).map(|a| a.key.sender)
+    }
+
     /// `curList.Add`, bypassing the queue: `determinism::start`'s normalized boot list.
     pub fn insert(&mut self, a: InvokeAction, due: f32) {
         self.remove(a.key);
