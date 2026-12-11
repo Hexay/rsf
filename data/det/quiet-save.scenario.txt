@@ -1,0 +1,6 @@
+# Builds the quiet tier's boot save (DET.md § Quiet tier): on 1000/12345 under data/det/quiet.convars, what the
+# convar populations' load-time EnforceLimits leaves that still thinks or moves. Its boundary end save is the world.
+8 ai.killscientists
+8 ai.killanimals
+8 debug.deleteentitiesbyshortname murderer_corpse
+8 debug.deleteentitiesbyshortname hotairballoon

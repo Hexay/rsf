@@ -71,6 +71,10 @@ pub fn physx_exe() -> Result<std::path::PathBuf, String> {
 }
 
 pub fn main(args: &[String]) -> ExitCode {
+    // opt-in: tracing costs a det run time, so only RUST_LOG turns it on (stderr: the entry's .log)
+    if let Ok(f) = tracing_subscriber::EnvFilter::try_from_default_env() {
+        tracing_subscriber::fmt().with_env_filter(f).with_writer(std::io::stderr).with_ansi(false).init();
+    }
     let res = match args.first().map(String::as_str) {
         Some("run") => run::run(&args[1..]),
         _ => Err("usage: replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--colliders F] [--server ARGS]".into()),

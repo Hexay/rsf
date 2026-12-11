@@ -64,6 +64,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::deployable::elevator::on_kill(world, e);
     crate::vehicle::balloon_equip::on_kill(world, e);
     crate::livestock::lifecycle::on_destroy(world, e);
+    crate::events::dungeon_destroy::before_base(world, e);
     for child in super::held::children_of(world, id) {
         kill(world, child);
     }
@@ -79,6 +80,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::animal::brain::fire::remove(world, e);
     crate::parent::on_parent_removed(world, e);
     crate::events::heli::on_parent_removed(world, e);
+    crate::events::dungeon_destroy::after_base(world, e);
     crate::spawn_group::on_destroy(world, e);
     crate::base::oven_life::on_kill(world, e);
     crate::loot::on_destroy(world, e);
