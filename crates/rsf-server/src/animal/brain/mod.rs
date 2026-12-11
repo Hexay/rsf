@@ -219,6 +219,11 @@ impl Brain {
     fn is_critter(&self) -> bool {
         self.parts.as_ref().is_some_and(|p| p.0.prefab.critter.is_some())
     }
+
+    /// port: FSMComponent.get_workQueue (overridden by CritterAnimalFSM and SwimmingNPCFSM).
+    fn on_critter_queue(&self) -> bool {
+        self.parts.as_ref().is_some_and(|p| p.0.prefab.critter.is_some() || p.0.prefab.sea.is_some())
+    }
 }
 
 /// Startup: `rsf.ai`'s prefab data and `rsf.navmesh` + `rsf.rustnative`'s navmesh.
@@ -377,7 +382,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     sight.allies.init_shared(now);
     let parts = Parts { senses: prefab.senses.clone(), detect: prefab.detect.clone(), encounter: Default::default(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None, entry_pins: Default::default() };
     let brain = Brain { fsm, handles, parts: Some(Excl(parts)) };
-    let critter = brain.is_critter();
+    let critter = brain.on_critter_queue();
     match crate::item_physics::net_position::animal_tick(world, e) {
         Some(t) => _ = world.entity_mut(e).insert((brain, t, crate::item_physics::net_position::LateTick)),
         None => _ = world.entity_mut(e).insert(brain),
