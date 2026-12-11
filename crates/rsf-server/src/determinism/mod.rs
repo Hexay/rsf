@@ -11,6 +11,7 @@ mod census_rand;
 pub mod census_pairs;
 pub mod det_ids;
 pub mod important;
+pub mod invoke_dump;
 pub mod input;
 mod place;
 pub mod spawnlog;
@@ -48,11 +49,14 @@ pub struct DetermConvars {
     pub fillcheck: Option<PathBuf>,
     /// `rsf.framegrid 1`: a replayed window steps on vanilla's recorded frames (`clocks::grid`).
     pub frame_grid: bool,
+    /// `rsf.detinvokes <file>` (+ `rsf.detinvokes.all 1`): see [`invoke_dump`].
+    pub invokes: Option<PathBuf>,
+    pub invokes_all: bool,
 }
 
 impl DetermConvars {
     pub fn owns(k: &str) -> bool {
-        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput" | "rsf.detids" | "rsf.fillcheck" | "rsf.framegrid")
+        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput" | "rsf.detids" | "rsf.fillcheck" | "rsf.framegrid" | "rsf.detinvokes" | "rsf.detinvokes.all")
     }
 
     pub fn set(&mut self, k: &str, v: &str) -> Result<(), String> {
@@ -67,6 +71,8 @@ impl DetermConvars {
             "rsf.detids" => self.ids = Some(v.into()),
             "rsf.fillcheck" => self.fillcheck = Some(v.into()),
             "rsf.framegrid" => self.frame_grid = crate::config::parse_bool(v).ok_or(format!("rsf.framegrid: {v}"))?,
+            "rsf.detinvokes" => self.invokes = Some(v.into()),
+            "rsf.detinvokes.all" => self.invokes_all = crate::config::parse_bool(v).ok_or(format!("rsf.detinvokes.all: {v}"))?,
             _ => self.canary = Canary::parse(v)?,
         }
         Ok(())

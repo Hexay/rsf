@@ -50,6 +50,7 @@ fn config(store: &Path, out: &Path, spec: &Spec, map: &str, colliders: Option<&s
         ("+rsf.detseed", spec.seed.to_string()),
         ("+rsf.randlog", p(&out.join("randlog.jsonl"))),
         ("+rsf.persist", p(&out.join(OURS_END))),
+        ("+rsf.detinvokes", p(&out.join(super::starts::OURS))),
     ]
     .into_iter()
     .flat_map(|(k, v)| [k.to_owned(), v])
