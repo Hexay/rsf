@@ -562,6 +562,26 @@ check "ab-bytes: ... with room for 7, no cap line" 0 \
   env WAVE_MEM_STAT="$d/mem.stat" bash -c "$(declare -f lk); d='$d'; lk ab24 dx px >/dev/null; ! grep -q 'not 7' '$d/ab24/report.txt'"
 check "ab-bytes: ... a non-det A/B is never capped" 0 \
   env WAVE_MEM_STAT="$d/mem.stat" AB_MEM_GB=1 bash -c "$(declare -f lk); d='$d'; lk ab25 px >/dev/null; ! grep -q 'not 7' '$d/ab25/report.txt'"
+# the caller's own cgroup chain (fake /sys/fs/cgroup): min(max, high) minus anon, the tightest level winning
+cp "$wt/tools/cgroup-headroom-mb.sh" "$d/tools/"
+cg() { # cg <path> <max> <high> <anon bytes>
+  mkdir -p "$d/cg$1" && echo "$2" >"$d/cg$1/memory.max" && echo "$3" >"$d/cg$1/memory.high" && echo "anon $4" >"$d/cg$1/memory.stat"
+}
+hr() { (cd "$d" && CGROUP_ROOT=$d/cg CGROUP_SELF=/s/a tools/cgroup-headroom-mb.sh); }
+G1=1073741824
+cg /s max max $((30 * G1)); cg /s/a $((8 * G1)) max $((2 * G1))
+check "cgroup-headroom: the scope's memory.max minus its anon, in MB" 0 test "$(hr)" = 6144
+check "ab-bytes: a det A/B's -j fits its own cgroup when that's tighter than the slice" 0 \
+  env WAVE_MEM_STAT="$d/mem.stat" CGROUP_ROOT="$d/cg" CGROUP_SELF=/s/a bash -c "$(declare -f lk); d='$d'; lk ab26 dx px >/dev/null; grep -qx 'ab-bytes: b at -j 2, not 7: own cgroup 6144 MB free, det replays up to 2700 MB' '$d/ab26/report.txt'"
+cg /s/a $((8 * G1)) $((4 * G1)) $((2 * G1))
+check "cgroup-headroom: ... memory.high below max wins" 0 test "$(hr)" = 2048
+cg /s $((33 * G1)) max $((30 * G1)); cg /s/a max max $((2 * G1))
+check "cgroup-headroom: ... a tighter ancestor wins" 0 test "$(hr)" = 3072
+cg /s max max $((30 * G1))
+check "cgroup-headroom: ... \"max\" everywhere is no limit: prints nothing" 0 test -z "$(hr)"
+check "ab-bytes: ... no cgroup limit leaves the slice's cap alone" 0 \
+  env WAVE_MEM_STAT="$d/mem.stat" CGROUP_ROOT="$d/cg" CGROUP_SELF=/s/a bash -c "$(declare -f lk); d='$d'; lk ab27 dx px >/dev/null; ! grep -q 'not 7' '$d/ab27/report.txt'"
+rm -rf "$d/cg" "$d/tools/cgroup-headroom-mb.sh"
 rm -f "$d/data/regress/dx.toml" "$d/data/regress/px.toml" "$d"/q[AB] "$d"/q[AB]-physx "$d/lk.rec" "$d/mem.stat"
 mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e

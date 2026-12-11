@@ -467,13 +467,20 @@ declare -A dir_a dir_b key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 run() {
   local side=$1 bin=$2 d e; shift 2
-  local j=${AB_J:-7} gb mj
+  local j=${AB_J:-7} gb mb mj= cj why= rss=${AB_DET_RSS_MB:-2700}
   [ "$j" -gt "${LOCK_GATE_JMAX:-$j}" ] && j=$LOCK_GATE_JMAX
-  # det replays peak 1.85-2.7 GB each (out/speed/detrss, 2026-12-11): -j fits the slice's headroom under AB_MEM_GB
-  if [ -n "${AB_DET:-}" ] && gb=$(tools/slice-gb.sh) && [ -n "$gb" ]; then
-    mj=$(((${AB_MEM_GB:-40} - gb) * 1024 / ${AB_DET_RSS_MB:-2700}))
-    [ "$mj" -lt 1 ] && mj=1
-    [ "$j" -gt "$mj" ] && echo "ab-bytes: $side at -j $mj, not $j: user slice ${gb} GB of ${AB_MEM_GB:-40}, det replays up to ${AB_DET_RSS_MB:-2700} MB" && j=$mj
+  # det replays peak 1.85-2.7 GB each (out/speed/detrss, 2026-12-11): -j fits the slice's headroom under AB_MEM_GB and
+  # the caller's own cgroup chain, where the replays run (an ~8 GB session scope thrashed fix-emit into 7 B timeouts)
+  if [ -n "${AB_DET:-}" ]; then
+    gb=$(tools/slice-gb.sh) && [ -n "$gb" ] && mj=$(((${AB_MEM_GB:-40} - gb) * 1024 / rss)) why="user slice ${gb} GB of ${AB_MEM_GB:-40}"
+    if mb=$(tools/cgroup-headroom-mb.sh) && [ -n "$mb" ]; then
+      cj=$((mb / rss))
+      { [ -z "$mj" ] || [ "$cj" -lt "$mj" ]; } && mj=$cj why="own cgroup ${mb} MB free"
+    fi
+    if [ -n "$mj" ]; then
+      [ "$mj" -lt 1 ] && mj=1
+      [ "$j" -gt "$mj" ] && echo "ab-bytes: $side at -j $mj, not $j: $why, det replays up to $rss MB" && j=$mj
+    fi
   fi
   (cd "$rt" && "$bin" regress run --fresh -j "$j" --keep 200 "$@") >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
