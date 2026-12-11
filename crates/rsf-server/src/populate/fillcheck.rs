@@ -113,11 +113,8 @@ impl FillCheck {
         let node = Node { x: 0, y: 0, level: 0 };
         for (t, vt) in s.tries.iter().enumerate() {
             let ours = pop.distribution.try_once(w, handler, node, vt.x, vt.z, 0.0, filter);
-            if let Some((kind, v, o, detail)) = try_diff(w, who, pop, handler, vt, &ours) {
-                // a value that moved without changing the try's outcome
-                let drift = vanilla_class(vt, def.filter_cutoff, handler) == class(&ours);
-                let kind = if drift { format!("~{kind}") } else { kind.to_string() };
-                self.row(sub.f, &sub.pop, Some((k, Some(t))), &kind, &v, &o, detail);
+            if let Some(d) = try_diff(w, who, pop, handler, vt, &ours) {
+                self.row(sub.f, &sub.pop, Some((k, Some(t))), &d.kind, &d.v, &d.o, d.detail);
             }
         }
         let Some(last) = s.tries.last().filter(|_| s.ok) else { return };
@@ -218,35 +215,54 @@ fn hit(y: f32, layer: u8) -> String {
     format!("{y}@{layer}")
 }
 
-/// The try's first difference (its later checks read off a different state): (kind, vanilla, ours, detail).
-fn try_diff(w: &dyn SpawnWorld, who: Who, pop: &Population, handler: &HandlerSettings, t: &Try, ours: &TryOutcome) -> Option<(&'static str, String, String, String)> {
+struct Diff {
+    kind: String,
+    v: String,
+    o: String,
+    detail: String,
+    /// The difference alone flips its check (a factor across the cutoff, a hit's layer in or out of the mask).
+    decisive: bool,
+}
+
+fn diff(kind: &str, v: String, o: String, detail: String, decisive: bool) -> Diff {
+    Diff { kind: kind.into(), v, o, detail, decisive }
+}
+
+/// The try's row: when its outcome differs, the first decisive difference (else its first, else `outcome`);
+/// when it doesn't, its first difference as `~kind` (drift).
+fn try_diff(w: &dyn SpawnWorld, who: Who, pop: &Population, handler: &HandlerSettings, t: &Try, ours: &TryOutcome) -> Option<Diff> {
+    let mut diffs = Vec::new();
     let h = w.height(t.x, t.z);
     if h.to_bits() != t.h.to_bits() {
-        return Some(("height", t.h.to_string(), h.to_string(), format!("{} {}", t.x, t.z)));
+        diffs.push(diff("height", t.h.to_string(), h.to_string(), format!("{} {}", t.x, t.z), false));
     }
+    let cutoff = pop.def.filter_cutoff;
     if let Some(vf) = t.fac {
         let of = pop.def.filter.factor_world(w.layers(), t.x, t.z);
         if of.to_bits() != vf.to_bits() {
-            return Some(("factor", vf.to_string(), of.to_string(), format!("{} {}", t.x, t.z)));
+            diffs.push(diff("factor", vf.to_string(), of.to_string(), format!("{} {}", t.x, t.z), (vf <= cutoff) != (of <= cutoff)));
         }
     }
     let mut y = h;
     if let Some(vc) = &t.cast {
         let ch = handler.placement_check_height;
-        let oc = w.placement_cast(Vec3::new(t.x, h + ch, t.z), ch, 0.0, handler.placement_check_mask);
+        let origin = Vec3::new(t.x, h + ch, t.z);
+        let oc = w.placement_cast(origin, ch, 0.0, handler.placement_check_mask);
         let same = match (vc, oc) {
             (None, None) => true,
             (Some(c), Some((oy, ol))) => c.y.to_bits() == oy.to_bits() && c.layer == ol,
             _ => false,
         };
         if !same {
+            let allowed = |l: u8| (1u32 << l) & handler.placement_mask != 0;
+            let decisive = vc.as_ref().is_some_and(|c| !allowed(c.layer)) != oc.is_some_and(|(_, l)| !allowed(l));
             let v = vc.as_ref().map_or("miss".into(), |c| hit(c.y, c.layer));
             let o = oc.map_or("miss".into(), |(oy, ol)| hit(oy, ol));
             let vd = vc.as_ref().map_or("-".into(), |c| format!("{} prefab {:?}", c.path, c.prefab));
             let ve = vc.as_ref().and_then(|c| c.ent);
-            let (op, oe) = who(Vec3::new(t.x, h + ch, t.z));
+            let (op, oe) = who(origin);
             let detail = format!("vanilla {vd} | ours prefab {op:?}{CAUSE_END}vanilla {ve:?} ours {oe:?}");
-            return Some(("cast", v, o, detail));
+            diffs.push(diff("cast", v, o, detail, decisive));
         }
         if let Some((oy, _)) = oc {
             y = oy;
@@ -255,9 +271,19 @@ fn try_diff(w: &dyn SpawnWorld, who: Who, pop: &Population, handler: &HandlerSet
     if let Some(vs) = t.sphere {
         let os = w.check_sphere(Vec3::new(t.x, y, t.z), handler.radius_check_distance, handler.radius_check_mask);
         if os != vs {
-            return Some(("sphere", vs.to_string(), os.to_string(), format!("{} {y} {}", t.x, t.z)));
+            diffs.push(diff("sphere", vs.to_string(), os.to_string(), format!("{} {y} {}", t.x, t.z), true));
         }
     }
-    let v = vanilla_class(t, pop.def.filter_cutoff, handler);
-    (v != class(ours)).then(|| ("outcome", v.to_string(), class(ours).to_string(), String::new()))
+    let v = vanilla_class(t, cutoff, handler);
+    if v == class(ours) {
+        let mut d = diffs.into_iter().next()?;
+        d.kind = format!("~{}", d.kind);
+        return Some(d);
+    }
+    if diffs.is_empty() {
+        return Some(diff("outcome", v.into(), class(ours).into(), String::new(), true));
+    }
+    let mut d = diffs.swap_remove(diffs.iter().position(|d| d.decisive).unwrap_or(0));
+    d.detail = format!("{v}->{} {}", class(ours), d.detail);
+    Some(d)
 }
