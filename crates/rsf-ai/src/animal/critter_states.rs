@@ -131,7 +131,7 @@ impl Interested {
                 return Status::NONE;
             }
             self.investigating = true;
-            self.end = env.now() as f32 + env.draw_range("CritterAnimalFSM+State_Interested.OnStateUpdate", self.duration[0], self.duration[1]);
+            self.end = env.now() as f32 + env.draw_range("State_Interested.OnStateUpdate", self.duration[0], self.duration[1]);
             env.set_interested(true);
             return Status::NONE;
         }
