@@ -83,6 +83,7 @@ fn server_init_invokes(world: &mut World, e: Entity, prefab: u32) {
 
 /// port: NPCPlayer.ServerInit's invokes on a restored record (SaveRestore.Load spawns it before
 /// `Load`); its draws and loadout are the boot stream's, before lockstep starts.
+#[crate::probe::hit]
 pub fn restored_server_init(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
     let is_npc = world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("NPCPlayer"));

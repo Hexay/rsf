@@ -234,6 +234,7 @@ pub const SCHEDULED_DEATH: &str = "BasePlayer.ScheduledDeath";
 /// port: BasePlayer.StartSleeping's safe-zone part for a record `Load(fromDisk)` puts to sleep:
 /// no trigger holds it while the save loads, so its bounds decide, at 4 × `sleeperhostiledelay`.
 /// TODO(exact): ScheduledDeath's action (safezone suicide) is cadence only.
+#[crate::probe::hit]
 pub fn loaded_sleeper_scheduled_death(world: &mut World, e: Entity) {
     let asleep = world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING));
     let is_player = world
