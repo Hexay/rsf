@@ -267,7 +267,7 @@ impl TerrainLayers {
     /// port: TerrainMeta.NormalizeX
     #[crate::probe::hit]
     pub fn normalize(&self, v: f32) -> f32 {
-        (v + self.size * 0.5) / self.size
+        super::height::normalize(self.size, v)
     }
 
     /// port: WaterLevel.GetWaterLevel (waves false) — the water map, raised to the ocean at

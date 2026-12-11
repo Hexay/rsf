@@ -14,6 +14,11 @@ pub const TERRAIN_Y: f32 = -500.0;
 /// `BitUtility.Short2Float` scale (Facepunch.System).
 const SHORT_TO_FLOAT: f32 = 3.051944e-5;
 
+/// `TerrainMeta.NormalizeX/Z` on a centred square of side `size`: `(x - Position.x) * OneOverSize.x`, Mono in double.
+pub fn normalize(size: f32, v: f32) -> f32 {
+    ((f64::from(v) - f64::from(size * -0.5)) * f64::from(1.0 / size)) as f32
+}
+
 #[derive(Debug, Clone)]
 pub struct HeightMap {
     size: f32,
@@ -69,8 +74,7 @@ impl HeightMap {
     /// port: TerrainMeta.NormalizeX
     #[crate::probe::hit]
     pub fn normalize(&self, v: f32) -> f32 {
-        // (x - Position.x) * OneOverSize.x
-        ((f64::from(v) - f64::from(self.size * -0.5)) * f64::from(1.0 / self.size)) as f32
+        normalize(self.size, v)
     }
 
     /// port: TerrainHeightMapJobs.HeightMapData.GetHeight01(Vector2,ReadOnly,int)
