@@ -2,7 +2,7 @@
 
 use super::def::PopulationDef;
 use super::prefabs::PrefabEntry;
-use super::{SpawnContext, SpawnConvars, SpawnDistribution, round_to_int};
+use super::{FillAt, SpawnContext, SpawnConvars, SpawnDistribution, SpawnWorld, round_to_int};
 use crate::math::Vec3;
 use crate::spawn::quat::Quat;
 use crate::truth::spawn_points::SpawnPoint;
@@ -231,6 +231,7 @@ impl Population {
         ctx.rng.enter("DensitySpawnPopulation.SubFill");
         ctx.rng.label(&self.def.name);
         tracing::debug!(target: "subfill", "SubFill {} fill {num_to_fill} cluster {} budget {budget} sum {}", self.def.name, self.def.cluster_size_max, self.sum_to_spawn);
+        ctx.world.fill_check(self, ctx.handler, FillAt::Start);
         while num_to_fill >= self.def.cluster_size_max && budget > 0 && self.sum_to_spawn > 0 {
             let node = self.distribution.sample_node(ctx.rng);
             ctx.rng.site("DensitySpawnPopulation.SubFill");
@@ -238,6 +239,7 @@ impl Population {
             let cluster = cluster.min(budget).min(num_to_fill).min(self.sum_to_spawn);
             for _ in 0..cluster {
                 budget -= 1;
+                ctx.world.fill_check(self, ctx.handler, FillAt::Sample);
                 let Some((pos, rot)) = self.sample(ctx, node) else {
                     continue;
                 };
@@ -258,6 +260,7 @@ impl Population {
                 }
             }
         }
+        ctx.world.fill_check(self, ctx.handler, FillAt::End);
         out
     }
 
@@ -276,24 +279,38 @@ impl Population {
             0.0,
             filter,
         )?;
-        // TODO: FilterOutTutorialIslands, FilterOutMonuments (bounds, shore).
+        (self.post_sample(ctx.world, pos) == PostSample::Ok).then_some((pos, rot))
+    }
+
+    /// `SubFill`'s rejections of a sampled position, in vanilla's order.
+    /// TODO: FilterOutTutorialIslands, FilterOutMonuments (bounds, shore).
+    pub fn post_sample(&self, world: &dyn SpawnWorld, pos: Vec3) -> PostSample {
+        let def = &self.def;
         if def.filter_radius > 0.0 {
-            let layers = ctx.world.layers();
+            let layers = world.layers();
             let r = def.filter_radius;
             let ok = [(0.0, r), (0.0, -r), (r, 0.0), (-r, 0.0)]
                 .iter()
                 .all(|(dx, dz)| def.filter.factor_world(layers, pos.x + dx, pos.z + dz) > 0.0);
             if !ok {
-                return None;
+                return PostSample::FilterRadius;
             }
         }
-        if def.npc_radius_check_distance > 0.0 && def.any_blocking_npc_in_radius(ctx.world, pos) {
-            return None;
+        if def.npc_radius_check_distance > 0.0 && def.any_blocking_npc_in_radius(world, pos) {
+            return PostSample::Npc;
         }
         // Gotcha: vanilla always has TerrainTexturing; without a shore map ours skips the filter (boot warns: shore_drift::load).
-        if def.max_distance_from_water > 0.0 && ctx.world.coarse_distance_to_shore(pos).is_some_and(|d| d <= -def.max_distance_from_water) {
-            return None;
+        if def.max_distance_from_water > 0.0 && world.coarse_distance_to_shore(pos).is_some_and(|d| d <= -def.max_distance_from_water) {
+            return PostSample::Shore;
         }
-        Some((pos, rot))
+        PostSample::Ok
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PostSample {
+    FilterRadius,
+    Npc,
+    Shore,
+    Ok,
 }

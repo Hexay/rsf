@@ -77,6 +77,9 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
     tracing::info!("lockstep: start frame {frame}, seed {seed}, {} census draws to fill from", draws.len());
     world.insert_resource(StartFrame { frame, dt });
+    if let Some(fc) = load_or_off("rsf.fillcheck", c.fillcheck.as_deref(), crate::populate::fillcheck::load) {
+        world.insert_resource(fc);
+    }
     crate::animal::brain::hazards::boot_tick(world);
     // vanilla's in-frame run order of the invokes ours has (det-invokes.txt beside the census)
     let order = c.fill.as_deref().and_then(census::invoke_order);

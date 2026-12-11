@@ -8,6 +8,7 @@ pub mod claim;
 pub mod collider_pins;
 mod env;
 mod fill;
+pub mod fillcheck;
 pub mod junkpile;
 pub mod pin_live;
 mod pin_spawn;
