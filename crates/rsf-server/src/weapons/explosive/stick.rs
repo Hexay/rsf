@@ -180,7 +180,7 @@ pub fn server_init_loaded(world: &mut World, e: Entity) {
     let Some(&p) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(uid)) else { return };
     let Some(t) = world.get::<Transform>(e).copied() else { return };
     let r = t.rotation;
-    let local_rot = crate::math::unity::transform::store(rsf_physics::math::unity::euler(r.x, r.y, r.z));
+    let local_rot = crate::math::unity::transform::store(crate::math::unity::builtins::euler3(r.x, r.y, r.z));
     let (bone, at) = crate::children::parenting::bone_pose(world, p, bone);
     world.entity_mut(e).insert(Parented { parent: p, bone, local_pos: t.position.into(), local_rot });
     if bone != 0 {

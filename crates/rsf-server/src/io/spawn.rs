@@ -104,7 +104,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let catcher = rsf_io::catcher::is_catcher(&p.type_name);
     let Some(mut node) = rsf_io::prefab::node_of_chain(id, &p.chain, &fields) else { return };
     if let Some(tf) = world.get::<crate::entity::Transform>(e) {
-        let q = rsf_physics::math::unity::euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
+        let q = crate::math::unity::builtins::euler3(tf.rotation.x, tf.rotation.y, tf.rotation.z);
         (node.pos, node.rot) = ([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
     }
     let baked = p.flags;

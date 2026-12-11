@@ -15,6 +15,7 @@ bytes = "1.12.1"
 rsf-map = { path = "../rsf-map" }
 rsf-net = { path = "../rsf-net" }
 rsf-physics = { path = "../rsf-physics" }
+rsf-unity = { path = "../rsf-unity" }
 rsf-proto = { path = "../rsf-proto" }
 rsf-raknet = { path = "../rsf-raknet" }
 serde = { version = "1", features = ["derive"] }
