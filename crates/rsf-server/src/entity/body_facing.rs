@@ -5,7 +5,7 @@
 //! leaves it. A replay also applies vanilla's recorded values (BodyTap `body`, `clocks::pins`).
 
 use bevy_ecs::prelude::*;
-use rsf_physics::math::unity::euler;
+use crate::math::unity::builtins::euler3 as euler;
 use rsf_physics::{Quat, quat};
 
 use super::player::Player;

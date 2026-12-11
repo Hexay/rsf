@@ -97,17 +97,17 @@
 - Order rule (main): docs/physics/PHYSICS.md line; --vanilla-ids removed. physx/ids.rs (forced rids) is a
   legacy wall-clock exception, off under Lockstep; replacing it is ours, after the det sub scenario.
 - Det entry det-vehicle-subpool (fix-detsub): vanilla end health 491.15115 = 3 hurts 99.77+76.20+32.88.
-  Vanilla re-runs: own reflink clone /srv/agents/work/rust-builds/26139947-thrown, PORT=29840 (never
-  26139947-det-calldiff, det-loop's); probes out/thrown/sub-probes.toml; cmp the end save first.
+  Vanilla re-runs: own clone rust-builds/26139947-thrown, PORT=$(tools/det-port.sh); VANILLA_WRAP=gdb works.
 - ProcessCollision ported (physx/sub_collision.rs; Report.impulse). Tick times and max/0.33 s match vanilla;
   impulses don't. Per-step pose: out/thrown/posecmp.py <`replay probes --fn VehicleFixedUpdate --bits`> <SUBPOSE dump>.
-- First differing step is 0, before any simulate. (a) inertia: Unity retakes the automatic tensor about a
-  set centerOfMass; fixed (shim compute_mass 2), now within 1-2 ulps. (b) parked (TODO(exact) shim.cpp):
-  vanilla's rigidbody pose at ServerInit is off its exact transform (|q|² 1+1.25e-5, y -1e-5). Not the cmass
-  rotation: c is unit (|c|²-1 3e-8) and UnityPlayer's PxDiagonalize (0x1e735a0; updateMassAndInertia
-  0x1e6e600) is stock (sqrtf + divss). Suspect Unity's transform→actor pose sync (tools/sse-lift).
+- First differing step is 0. (a) inertia retaken about a set centerOfMass (shim compute_mass 2). (b) vanilla's
+  actor pose is off its transform (|q|² 1+1.25e-5) at Buoyancy.Awake: each Unity mass update (0x15c2aa0) is a setCMassLocalPose round trip, q·c·c⁻¹,
+  never renormalised: |q|² ×|c_i|⁴. gdb trace (out/thrown/masstrace.py, massseq.py; c at actor+0xb0, b2w +0x140):
+  Instantiate 1 + one per collider join incl. triggers, SetActive 1 + one per collider, ServerInit com = 92.
+  Ported (add_dynamic_synced, boats only); shape poses via rigid::shape_pose (dropped::unity_body_parts, not mesh
+  mass: hulls matched). Traced order fed by hand: c bit-exact all 92 steps. Open: Instantiate joins pre-order (.ordr post).
   Boot-world cars/bikes shift A/B only on det-vehicle-subpool: scene-wide solver knock-on of the sub.
-- RSF_DIAG_BUOY_OFFSETS is a local diagnostic only.
+- fix-subdraws: Buoyancy.Awake's CheckSleepState (item_physics/buoyant.rs, cadence only) and BaseSubmarine.ServerInit's invokes; draws 0 → 26/28, 87/88; residual ±1–2 open. RSF_DIAG_BUOY_OFFSETS: local only.
 
 ## Earlier notes (fix-flare)
 - physx/boat.rs admits dry root BaseSubmarine; held boat/sub track pins are reference only (`boat::reference`).

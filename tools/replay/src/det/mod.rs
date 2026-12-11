@@ -2,7 +2,7 @@
 //! RSF_DETERMINISM) against ours in lockstep on vanilla's frames, no pins, no timing inference.
 //!
 //! ```text
-//! replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--colliders F] [--server "+k v …"]
+//! replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--navmesh none] [--colliders F] [--server "+k v …"]
 //! replay regress pin-det <det run dir> <name> --world <boot .sav> --map F [--note TEXT] [--area A]
 //! replay regress det-summary [name…]
 //! ```
@@ -41,7 +41,19 @@ pub struct Spec {
     pub seed: i32,
     #[serde(default = "dt")]
     pub dt: f64,
+    /// det-record's `navmesh`: "none" when vanilla had no default navmesh at the start frame (no
+    /// cache, and `ai.move false` holds BootstrapBuildNavMesh), so ours runs without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub navmesh: Option<String>,
 }
+
+impl Spec {
+    pub fn no_navmesh(&self) -> bool {
+        self.navmesh.as_deref() == Some(NO_NAVMESH)
+    }
+}
+
+pub const NO_NAVMESH: &str = "none";
 
 fn seed() -> i32 {
     1
@@ -77,7 +89,7 @@ pub fn main(args: &[String]) -> ExitCode {
     }
     let res = match args.first().map(String::as_str) {
         Some("run") => run::run(&args[1..]),
-        _ => Err("usage: replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--colliders F] [--server ARGS]".into()),
+        _ => Err("usage: replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--navmesh none] [--colliders F] [--server ARGS]".into()),
     };
     // the entry's port-tag hits, as main.rs writes them for a window replay (porttags select)
     if let Some(p) = std::env::var_os("RSF_COVERAGE")

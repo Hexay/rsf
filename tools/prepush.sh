@@ -26,7 +26,7 @@ retire='^Regress-Retire: ([^:[:space:]]+): replaced by ([^:[:space:]]+)( .*)?$'
 # trailer_ok <line> <range>: parses the way merge-wave.sh / porttags read it; a Trailer-Fix names a commit in range
 trailer_ok() {
   case $1 in
-    Trailer-Fix:*) [[ $1 =~ ^Trailer-Fix:\ ([0-9a-f]{7,40}):\ .+ ]] && git -C "$root" rev-list "$2" | grep -q "^${BASH_REMATCH[1]}" ;;
+    Trailer-Fix:*) [[ $1 =~ ^Trailer-Fix:\ ([0-9a-f]{7,40}):\ .+ ]] && git -C "$root" rev-list "$2" | grep "^${BASH_REMATCH[1]}" >/dev/null ;; # not -q: under pipefail its early exit SIGPIPEs rev-list (6/50 failed)
     Regress-Accept:*) [[ $1 =~ ^Regress-Accept:\ [^:[:space:]]+:\ .+ ]] ;;
     Regress-Retire:*) [[ $1 =~ $retire ]] ;;
     Vector-Skip:*) [[ $1 =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
@@ -90,8 +90,13 @@ check_trailers() {
     git -C "$root" cat-file -e "$tip:$t/$twin.toml" 2>/dev/null || { echo "trailers FAIL: Regress-Retire $old: twin $t/$twin.toml missing"; bad=1; }
   done <<<"$lines"
   # AB-Skip claims no server change, so it doesn't widen a proof's scope; AB-Entries covers the whole branch
-  grep -qE '^Oracle-Proof:' <<<"$lines" && ! grep -qE '^AB-Entries:' <<<"$lines" &&
-    { oracle_scope "$range" || bad=1; }
+  # a proof a Trailer-Fix withdraws proves nothing and asks for no scope check (fix-monooracle, 2026-12-11)
+  local proofs="" p
+  while IFS= read -r p; do
+    [ -n "$p" ] && ! withdrawn "$range" "$p" "$fixed" && proofs+="$p"$'\n'
+  done < <(grep -E '^Oracle-Proof:' <<<"$lines")
+  [ -n "$proofs" ] && ! grep -qE '^AB-Entries:' <<<"$lines" &&
+    { oracle_scope "$range" "$proofs" || bad=1; }
   [ $bad = 0 ] && echo "trailers ok"
   return $bad
 }
@@ -99,9 +104,10 @@ check_trailers() {
 # An Oracle-Proof stands in for AB-Entries only when the server diff is the named fns' bodies alone
 # (docs/net/replay/MERGING.md § Oracle proofs): `porttags select --strict` must not say ALL, and every port tag it
 # names must be a proven method.
+# usage: oracle_scope <range> <Oracle-Proof lines still standing>
 oracle_scope() {
   local base=${1%%..*} tip=${1##*..} proven pt out tags extra
-  proven=$(git -C "$root" log --format=%B "$1" | sed -nE "s#^Oracle-Proof: ($method): $oracle\$#\\1#p" | sort -u)
+  proven=$(sed -nE "s#^Oracle-Proof: ($method): $oracle\$#\\1#p" <<<"$2" | sort -u)
   pt=${PORTTAGS:-$(cd "$root" && tools/porttags-build.sh)} || { echo "trailers FAIL: Oracle-Proof: porttags build failed"; return 1; }
   out=$(cd "$root" && "$pt" select --strict -v --base "$base" --head "$tip" 2>&1)
   if grep -qx ALL <<<"$out"; then
@@ -134,6 +140,15 @@ stage() { # stage <name> <cmd…>: run it, log it (not under --dry)
   [ $dry = 1 ] || echo "$(date -Is) $(basename "$root") $name $rc $(($(date +%s) - t0))" >>"$PREPUSH_LOG"
   return $rc
 }
+# summary: this run's stages (fixgate's included) on one line, `<stage>=<s>s`, a failed one with its rc
+run_n=$(cat "$PREPUSH_LOG" 2>/dev/null | wc -l)
+summary() {
+  [ $dry = 1 ] && return
+  awk -v n0="$run_n" -v w="$(basename "$root")" 'NR > n0 && $2 == w {
+      printf "%s%s=%ss%s", (n++ ? " " : "prepush stages: "), $3, $5, ($4 != 0 ? "(rc " $4 ")" : "") }
+    END { if (n) print "" }' "$PREPUSH_LOG" 2>/dev/null
+}
+trap summary EXIT
 git fetch -q origin master
 git merge-base --is-ancestor origin/master HEAD || echo "warning: origin/master is not merged into HEAD"
 # no A/B proof required: the wave judges bytes (MERGING.md § Declared entries)
@@ -194,7 +209,7 @@ echo "porttags lint + pins + tests ok in $(($(date +%s) - t)) s"
 export RBUILD_REMOTE_AHEAD=${RBUILD_REMOTE_AHEAD:-2}
 if [ -n "$pk" ] && [ $quick = 1 ]; then
   # a second rcargo in one hold is re-entrant
-  stage check-locked env LOCK_REMOTE_OK=1 tools/locked.sh build nice -n 10 bash -c "tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1" ||
+  stage check-locked env LOCK_REMOTE_OK=1 LOCK_PUSH=1 tools/locked.sh build nice -n 10 bash -c "tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1" ||
     { grep -E '^error' -A 3 "$log/check.txt" | head -n 20; echo "cargo check FAIL ($log/check.txt)"; exit 1; }
   echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the wave)"
 elif [ -n "$pk" ] && [ "${PREPUSH_FRESH:-}" != 1 ] && key=$(tree_key) && [ -s "out/prepush-pass/$key" ]; then
@@ -204,11 +219,13 @@ elif [ -n "$pk" ]; then
   key=$(tree_key) || key=
   # The gate's own cargo stage over $pk in one hold; RBUILD_JOBS=6 (buildbox cap).
   # fixgate logs lock-wait (from PREPUSH_REQ) and each of its stages: clippy, build, porttags, pins, test-build, test
-  PREPUSH_REQ=$(date +%s) PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 stage cargo tools/locked.sh build nice -n 10 \
+  PREPUSH_REQ=$(date +%s) PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 LOCK_PUSH=1 stage cargo tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
   # an edit during the hold changes the key: no marker for a tree that wasn't the one built
   [ -n "$key" ] && [ "$(tree_key)" = "$key" ] && mkdir -p out/prepush-pass &&
     echo "$(git rev-parse --short=9 HEAD) $(basename "$root") $(date -Is)" >"out/prepush-pass/$key"
 fi
+trap - EXIT
+summary
 echo "prepush PASS"

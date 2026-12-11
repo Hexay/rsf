@@ -109,6 +109,21 @@ pub fn awake(world: &mut World, groups: &[Group], pos: Vec3, rot: Quat) -> Vec<u
     out
 }
 
+#[crate::probe::hit]
+/// port: SpawnGroup.Awake of the scene's groups `live[..scene]` at load, in Awake order (the truth
+/// boot's `$handlerIndex`): a timed one's `LocalClock.Add`. The dump lists only groups whose Awake
+/// passed its Tier/topology check; registering and SpawnInitial come with the start list.
+pub fn awake_scene(world: &mut World, scene: usize) {
+    let live = &world.resource::<SpawnGroups>().live;
+    let mut order: Vec<usize> = (0..scene).filter(|&i| super::group_port::wants_timed_spawn(&live[i].def)).collect();
+    order.sort_by_key(|&i| live[i].def.handler_index.unwrap_or(i64::MAX));
+    for i in order {
+        let g = world.resource::<SpawnGroups>().live[i].def.clone();
+        let clock = super::group_port::awake_clock(world, &g);
+        world.resource_mut::<SpawnGroups>().live[i].clock = Some(clock);
+    }
+}
+
 /// A spawned NPCDwelling's live groups (`dwelling_awake`'s indices).
 #[derive(Component, Debug, Clone)]
 pub struct DwellingGroups(pub Vec<usize>);
@@ -145,7 +160,6 @@ const SERVER_INIT: &str = "NPCDwelling.ServerInit";
 /// A restored NPCDwelling's groups awake (its instantiate), then [`dwelling_spawned`]; SaveRestore
 /// runs it inside the record's Spawn. Vanilla's recorded ServerInit call opens with the NPC roll
 /// and spans its groups' draws, so they draw nested in it and it ends with the dwelling.
-/// TODO(exact): the awake's LocalClock.Add draws are unpinned (vanilla's precede the record loop, after the scene groups' ours doesn't draw at boot)
 pub fn restored_dwelling(world: &mut World, e: Entity) {
     // a window's pinned world already holds what vanilla's groups spawned
     if !crate::children::restored::inline_boot(world) {

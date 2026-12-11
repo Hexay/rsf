@@ -17,7 +17,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let need = |k: &str| flag(&flags, k).ok_or(format!("--{k} required"));
     let out = PathBuf::from(need("out")?);
     let num = |k: &str, d: f64| flag(&flags, k).map_or(Ok(d), |v| v.parse::<f64>().map_err(|e| format!("--{k} {v}: {e}")));
-    let spec = Spec { frames: num("frames", f64::NAN)? as u32, seed: num("seed", 1.0)? as i32, dt: num("dt", 0.03125)? };
+    let navmesh = flag(&flags, "navmesh").map(str::to_owned);
+    let spec = Spec { frames: num("frames", f64::NAN)? as u32, seed: num("seed", 1.0)? as i32, dt: num("dt", 0.03125)?, navmesh };
     if spec.frames == 0 {
         return Err("--frames N required".into());
     }
@@ -62,10 +63,14 @@ fn config(store: &Path, out: &Path, spec: &Spec, map: &str, colliders: Option<&s
     }
     // vanilla's det run thinks every brain; no pins drive a det run's animals or NPCs
     let mesh = store.join(crate::regress::spawn::WINDOW_NAVMESH);
-    if !mesh.is_file() {
+    let nav = if spec.no_navmesh() {
+        None
+    } else if mesh.is_file() {
+        Some(mesh.display().to_string())
+    } else {
         return Err(format!("{} missing: copy the boot save's <sav>.navmesh there (regress pin-det does)", mesh.display()));
-    }
-    let ai = crate::regress::spawn::ai_args(map, store, out) + "+rsf.npc.live 1";
+    };
+    let ai = crate::regress::spawn::ai_args(nav.as_deref(), out) + "+rsf.npc.live 1";
     a.extend(ai.split_whitespace().map(str::to_owned));
     a.extend(server.split_whitespace().map(str::to_owned));
     ServerConfig::from_args(a)

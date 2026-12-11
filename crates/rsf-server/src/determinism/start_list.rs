@@ -1,5 +1,6 @@
 //! Lockstep's start-frame invoke list (`start::install_start_invokes`): [`TABLE`]'s per-class
-//! invokes, the spawn groups' / puzzle tickers' and held boot rows, in canonical order, each
+//! invokes, each Buoyancy's sleep check (`item_physics::buoyant`), the spawn groups' / puzzle
+//! tickers' and held boot rows, in canonical order, each
 //! repeating one due at `Phase(type/method/place) × repeat` (tools/tap InvokeOrder.cs).
 
 use bevy_ecs::prelude::*;
@@ -112,8 +113,10 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         };
         let rows = TABLE.iter().filter(|r| info.is(r.0) && !skip(r.1)).map(|r| (r.1, r.2, r.3, r.4));
         let signal = crate::vehicle::engine::train_signal::start_invoke(world, e);
-        for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(signal) {
-            let site = format!("{}/{method}/{place}", info.type_name);
+        let (i, r, v) = crate::item_physics::buoyant::CHECK_SLEEP_TIMING;
+        let sleep = crate::item_physics::buoyant::placed_buoyancy(world, e).then_some((crate::item_physics::buoyant::CHECK_SLEEP, i, r, v));
+        for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(signal).chain(sleep) {
+            let site = format!("{}/{method}/{place}", super::place::sender_type(&info.type_name, method));
             let key = format!("{site}/{:020}", net.id.0);
             let a = InvokeAction { key: Key::named(e, method), id: net.id.0, initial, repeat, random };
             out.push((key, site, a));

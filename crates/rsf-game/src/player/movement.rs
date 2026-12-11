@@ -124,7 +124,7 @@ fn approach(from: Vec3, to: Vec3, max: f32) -> Vec3 {
 pub fn advance_body(world: &PhysicsWorld, body: &mut Body, intent: &Intent, dt: f32) {
     let n = (dt / MAX_SUBSTEP).ceil().max(1.0);
     let mut intent = *intent;
-    for _ in 0..n as u32 {
+    for _ in 0..n as u32 { // as-ok: substep count
         step(world, body, &intent, dt / n);
         intent.jump = false;
     }

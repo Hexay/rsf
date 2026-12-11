@@ -96,7 +96,7 @@ impl Env for ServerEnv<'_> {
 /// port: WaterCatcher.TestIsOutside — nothing on its mask straight above the offset point.
 #[crate::probe::hit]
 fn test_is_outside(world: &World, tf: &Transform, offset: [f32; 3], size: f32, distance: f32) -> bool {
-    use rsf_physics::math::unity::{euler, rotate_native};
+    use {crate::math::unity::builtins::euler3 as euler, rsf_physics::math::unity::rotate_native};
     const MASK: i32 = 161_546_513;
     let o = rotate_native(euler(tf.rotation.x, tf.rotation.y, tf.rotation.z), rsf_physics::v3(offset[0], offset[1], offset[2]));
     let origin = rsf_physics::v3(tf.position.x + o.x, tf.position.y + o.y, tf.position.z + o.z);
@@ -185,7 +185,7 @@ pub fn host_init(world: &World, e: Entity, kind: &mut Kind) {
         }
         Kind::Windmill(w) => {
             if let Some(tf) = world.get::<Transform>(e) {
-                use rsf_physics::math::unity::{euler, rotate_native};
+                use {crate::math::unity::builtins::euler3 as euler, rsf_physics::math::unity::rotate_native};
                 let p = tf.position;
                 let up = rotate_native(euler(tf.rotation.x, tf.rotation.y, tf.rotation.z), rsf_physics::v3(0.0, 1.0, 0.0));
                 (w.position, w.up) = ([p.x, p.y, p.z], [up.x, up.y, up.z]);
@@ -217,7 +217,7 @@ fn windmill_height(world: &World, e: Entity, p: [f32; 3]) -> f32 {
 
 /// `sunSampler`'s world forward and position (SolarPanel.Large: see [`SAMPLER_LOCAL`]).
 fn solar_sampler(tf: &Transform) -> ([f32; 3], [f32; 3]) {
-    use rsf_physics::math::unity::{euler, rotate_native};
+    use {crate::math::unity::builtins::euler3 as euler, rsf_physics::math::unity::rotate_native};
     let q = euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
     let ([fx, fy, fz], [ox, oy, oz]) = SAMPLER_LOCAL;
     let f = rotate_native(q, rsf_physics::v3(fx, fy, fz));

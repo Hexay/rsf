@@ -30,6 +30,31 @@ check "slot lanes: a local-only waiter behind a remote-only head gets the local 
 check "slot lanes: remote lane FIFO, R1 before R2" 0 awk -v a="$(got R1)" -v b="$(got R2)" 'BEGIN { exit !(a < b) }'
 check "slot lanes: remote-only jobs ran in the remote slot" 0 grep -q '\[remote\]' "$k/out/.locks.log"
 
+# Push class: one slot held 4 s; A (plain) queues, then P (LOCK_PUSH=1, prepush) passes it; nested calls don't inherit it
+(
+  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS LOCK_PUSH
+  : >"$k/out/got"
+  job H HOLD=4; sleep 1
+  job A; sleep 1
+  (cd "$k" && env BUILD_SLOTS=1 REMOTE_SLOTS=0 LOCK_REPORT_S=3600 LOCK_PUSH=1 tools/locked.sh build \
+    sh -c 'echo P $(date +%s.%N) ${LOCK_PUSH:-unset} >>out/got') &
+  wait
+)
+check "push class: a prepush hold passes an earlier plain build" 0 awk -v a="$(got A)" -v p="$(got P)" 'BEGIN { exit !(p < a) }'
+check "push class: its command doesn't see LOCK_PUSH" 0 grep -q '^P .* unset$' "$k/out/got"
+check "push class: logged [push]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] sh -c' "$k/out/.locks.log"
+
+# detab: one holder; a second det A/B waits for it; detab under a held gate is refused (order detab → gate)
+(
+  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS
+  : >"$k/out/got"
+  for j in 1 2; do (cd "$k" && LOCK_REPORT_S=3600 tools/locked.sh detab sh -c "echo s$j \$(date +%s.%N) >>out/got; sleep 3; echo e$j \$(date +%s.%N) >>out/got") & done
+  wait
+)
+check "detab: two det A/Bs don't overlap" 0 awk '{ t[$1] = $2 } END { exit !((t["s2"] >= t["e1"]) || (t["s1"] >= t["e2"])) }' "$k/out/got"
+check "detab: logged" 0 test "$(grep -c '^detab ' "$k/out/.locks.log")" = 2
+check "detab: requested under a held gate is refused (78)" 78 bash -c "cd '$k' && RSF_HELD_LOCKS=gate tools/locked.sh detab true"
+
 # A wave caps agents' local build slots (4 here): 1 while it builds, 3 once pending; WAVE_*_SLOTS override
 capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; waiters take a slot ~1 s apart) start in 5 s
   local m t

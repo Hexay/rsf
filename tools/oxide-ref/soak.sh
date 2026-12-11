@@ -35,7 +35,7 @@ STEAM_LIB=${STEAM_LIB:-$(ls -t "$ROOT"/target/*/build/steamworks-sys-*/out/libst
   "$(realpath out/..)"/target/*/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -1 || true)}
 [ -f "$STEAM_LIB" ] || die "no libsteam_api.so (set STEAM_LIB)"
 export LD_LIBRARY_PATH=$(dirname "$STEAM_LIB")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-! ldd "$CLIENT" | grep -q "not found" || die "$CLIENT: $(ldd "$CLIENT" | grep "not found" | head -1)"
+! ldd "$CLIENT" | grep "not found" >/dev/null || die "$CLIENT: $(ldd "$CLIENT" | grep "not found" | head -1)"
 [ -x "$SERVER/RustDedicated" ] || die "no install at $SERVER (tools/oxide-ref/build.sh)"
 
 # requires <plugin.cs>: its `// Requires:` closure (plugin-load/deps.rs), from its dir then $RSF_PLUGIN_DEPS.
@@ -49,7 +49,7 @@ requires() {
     while read -r n; do
       p=
       for d in "${dirs[@]}"; do [ -n "$d" ] && [ -f "$d/$n.cs" ] && { p=$d/$n.cs; break; }; done
-      [ -n "$p" ] && [ "$p" != "$top" ] && ! printf '%s\n' "${found[@]}" | grep -qxF "$p" && { found+=("$p"); queue+=("$p"); }
+      [ -n "$p" ] && [ "$p" != "$top" ] && ! printf '%s\n' "${found[@]}" | grep -xF "$p" >/dev/null && { found+=("$p"); queue+=("$p"); }
     done < <(sed -e 's/^\xef\xbb\xbf//' -e 's/\r$//' "$f" | sed -n 's,^[[:space:]]*//[[:space:]]*Requires:[[:space:]]*,,p' \
       | sed -e 's/[[:space:]]*$//' -e 's/\.cs$//' | grep -v '^$' || true)
   done

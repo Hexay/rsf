@@ -33,12 +33,12 @@ pub fn pin(args: &[String]) -> Result<(), String> {
     let dir = entry::store(name);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     // the boot save's navmesh cache: what vanilla's det run loaded (NAVCACHE), ours' live AI's mesh
-    let navmesh = std::path::PathBuf::from(format!("{}.navmesh", world.display()));
-    let copies = REQUIRED.iter().chain(&OPTIONAL).map(|f| (src.join(f), *f)).chain([(world.to_owned(), WORLD), (map.to_owned(), map_name), (navmesh, WINDOW_NAVMESH)]);
+    let navmesh = (!spec.no_navmesh()).then(|| (std::path::PathBuf::from(format!("{}.navmesh", world.display())), WINDOW_NAVMESH));
+    let copies = REQUIRED.iter().chain(&OPTIONAL).map(|f| (src.join(f), *f)).chain([(world.to_owned(), WORLD), (map.to_owned(), map_name)]).chain(navmesh);
     let mut files = BTreeMap::new();
     for (from, to) in copies {
         if !from.exists() {
-            if OPTIONAL.contains(&to) || to == WINDOW_NAVMESH {
+            if OPTIONAL.contains(&to) {
                 continue;
             }
             return Err(format!("{} missing", from.display()));

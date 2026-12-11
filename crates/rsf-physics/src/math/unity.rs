@@ -7,11 +7,11 @@
 
 use super::vec::{Quat, Vec3, quat, v3};
 
-/// `Quaternion.Euler(x, y, z)` in degrees. The degree-to-radian products are managed (wide, narrowed
-/// at the `Vector3` store); `EulerToQuaternion` is native f32 ZXY.
-pub fn euler(x: f32, y: f32, z: f32) -> Quat {
-    let radians = |degrees: f32| (degrees as f64 * (std::f32::consts::PI / 180.0) as f64) as f32;
-    euler_to_quaternion(radians(x), radians(y), radians(z))
+/// `Quaternion.Euler(x, y, z)` in degrees, for this crate's own placement and tests; every other
+/// crate calls rsf-unity's `builtins::euler3` (rsf-unity depends on this crate).
+pub(crate) fn euler(x: f32, y: f32, z: f32) -> Quat {
+    let k = std::f32::consts::PI / 180.0;
+    euler_to_quaternion(x * k, y * k, z * k)
 }
 
 // Gotcha: `sin`/`cos` must be the f32 libm entry points (UCRT on windows-msvc), not a wide spelling.
