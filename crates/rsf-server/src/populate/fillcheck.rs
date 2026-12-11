@@ -124,7 +124,9 @@ impl FillCheck {
         // each filter vanilla ran on its own, so one that rejects first can't hide another
         let mut explained = false;
         for f in PostSample::FILTERS {
-            let (Some(vr), Some(or)) = (s.rejects(f, def.max_distance_from_water), pop.rejects(f, w, pos)) else { continue };
+            // vanilla recorded it only if it ran it; ours not running it passes
+            let Some(vr) = s.rejects(f, def.max_distance_from_water) else { continue };
+            let or = pop.rejects(f, w, pos).unwrap_or(false);
             if vr != or {
                 explained = true;
                 let detail = match f {
