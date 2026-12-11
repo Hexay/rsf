@@ -61,7 +61,9 @@ A green wave's changed entries are then checked against what its branches declar
   proofs); the wave log stamps `oracle-proof <branch> moved: <entries>`.
 - An undeclared mover's suspects: the branches whose select picks it, else those whose select says ALL, else
   every branch of the wave. Non-det movers rerun once `--fresh` (`declared-rerun.txt`); one whose rerun doesn't
-  repeat its bytes is nondeterminism and names nobody. Det movers skip it (lockstep).
+  repeat its bytes is nondeterminism and names nobody. Det movers skip it (lockstep). Over `WAVE_RERUN_ALL` (40)
+  non-det movers, only `tools/wave-rerun-sample.sh`'s 30 rerun (20 flakiest by past reruns, 10 seeded by the wave id;
+  stamped); the rest count as repeating. A wrong blame there costs a review note, never a verdict.
 - Movers land. Each suspect branch gets `<wave>/moved-<branch>.txt` (entry, files moved, state≠ before→after, why
   it's theirs) and `WAVE MOVED <branch>: N entries (<report>)` (daemon event `MOVED`; `out/merge-wave/moved.log`).
   The owner reviews it after landing, then follows up or reverts. A mover no select picks also prints
@@ -99,6 +101,10 @@ main runs `tools/locked.sh gate tools/regress-install.sh apply <stage root> <ent
 unless each current store still matches master's toml, then swaps the staged stores in (old ones to
 `out/regress-backup/`). `revert <stage root>` puts them back if the branch doesn't land. Never write a pinned
 entry's store in `out/regress` from a branch.
+
+The day's combined det re-pin is one command: `tools/det-repin.sh <list>` (list format and steps in its header;
+`--dry` first). It stages every det entry in `out/det/repin-<date>`, with a private `out/physics` for any listed
+physics file, and ships `fix-repin-<date>`. Its last lines are the `repin-wave.sh` command for main.
 
 ### Wave daemon (`tools/wave-daemon.sh`)
 

@@ -61,7 +61,13 @@ fn do_tick<H: Handler>(world: &mut World, time: f32) {
         let due: Vec<Entity> = h.keys.iter().zip(&h.dues).filter(|(a, d)| a.key.method == crate::npc::poses::NPT && time >= **d).map(|(a, _)| a.key.sender).collect();
         crate::npc::poses::record_due(world, &due);
     }
-    for i in visit_order::<H>(world) {
+    let order = visit_order::<H>(world);
+    if crate::determinism::invoke_dump::wants(world) {
+        let rows: Vec<_> = world.resource::<H>().list().listed_all().collect();
+        let name = std::any::type_name::<H>().rsplit("::").next().unwrap_or("?");
+        crate::determinism::invoke_dump::frame(world, name, time, &rows, &order);
+    }
+    for i in order {
         let h = world.resource::<H>().list();
         let (a, due) = (h.keys[i], h.dues[i]);
         // NaN due (a NaN initial or a 0 repeat) runs every frame

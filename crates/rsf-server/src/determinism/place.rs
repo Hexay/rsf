@@ -17,10 +17,16 @@ const MAX_DEPTH: u8 = 16;
 /// its [`hierarchy`] and `transform.position` bits. Parented senders need `truth::bones::get` loaded.
 pub(crate) fn entity_place(world: &World, e: Entity) -> Option<String> {
     let net = world.get::<Networkable>(e)?;
-    let t = world.get::<Transform>(e)?;
+    world.get::<Transform>(e)?;
     if world.resource::<Prefabs>().get(net.prefab_id)?.is("BaseVehicle") {
         return Some(format!("#{}", net.id.0));
     }
+    sender_where(world, e)
+}
+
+/// tools/tap InvokeOrder.Where itself: [`hierarchy`] and `transform.position` bits, vehicles too.
+pub(crate) fn sender_where(world: &World, e: Entity) -> Option<String> {
+    let t = world.get::<Transform>(e)?;
     let pos = match crate::children::parent_bone_of(world, e) {
         Some(_) => world_position(&chain(world, e, 0)),
         None => t.position.into(),

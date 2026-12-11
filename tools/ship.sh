@@ -3,8 +3,8 @@
 # No agent A/B: the wave judges bytes and reports movers to their branch (MERGING.md § Declared entries).
 # One wake: its last line, also appended to out/ship.log, is the one message for main.
 # usage: tools/ship.sh [--det] [--dry]   (in the branch's worktree, backgrounded; --dry stops before any commit or prepush)
-# --det: for a branch whose proof is det progress, `ab-bytes --base` over every det entry first and its AB-Entries
-# trailer committed, so the wave counts those moves as declared.
+# --det: for a branch whose proof is det progress, `ab-bytes --base` over the det entries `tools/det-boot.sh select`
+# picks first and its AB-Entries trailer committed, so the wave counts those moves as declared.
 # SHIP-STOP where judgement is needed: a merge conflict, a --det A/B with no result or an ERROR, a failed build or prepush.
 set -uo pipefail
 dry= det=
@@ -45,10 +45,14 @@ if ! git merge -q --no-edit origin/master >"$log/merge.txt" 2>&1; then
   end SHIP-STOP "merging origin/master conflicts ($log/merge.txt)"
 fi
 say "merged origin/master"
+# minutes-long checks fail before any lock, B build or A/B (a lint FAIL once came after a 57 min A/B, 2026-12-11)
+say "quickcheck"
+tools/quickcheck.sh >"$log/quickcheck.txt" 2>&1 ||
+  end SHIP-STOP "quickcheck: $(grep -m1 -E 'FAIL' "$log/quickcheck.txt" | cut -c1-200) ($log/quickcheck.txt)"
 
 trailer= note=
 if [ -n "$det" ]; then
-  entries=$(grep -l '^\[replay\.det\]' data/regress/*.toml | sed 's#.*/##; s#\.toml$##')
+  entries=$(tools/det-boot.sh select 2>>"$log/build.txt")
   [ -n "$entries" ] || end SHIP-STOP "--det: no det entries in data/regress"
   say "build B"
   tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
@@ -60,6 +64,9 @@ if [ -n "$det" ]; then
   sum=$(grep -E '^ab-bytes: [0-9]+ DIFF, [0-9]+ ERROR' "$log/ab.txt" | tail -n 1)
   [ -n "$trailer" ] && [ -n "$sum" ] || end SHIP-STOP "A/B gave no result: $(tail -n 1 "$log/ab.txt" | cut -c1-400) ($log/ab.txt)"
   [[ $sum =~ ,\ 0\ ERROR ]] || end SHIP-STOP "A/B: ${sum#ab-bytes: } ($log/ab.txt)"
+  # a det-boot entry's DIFF stands for its world's skipped entries
+  changed=$(tools/det-boot.sh expand "$(sed 's/.*changed: *//' <<<"$trailer")")
+  trailer=$(printf '%s, %s changed: %s' "${trailer%%,*}" "$(tr ',' '\n' <<<"$changed" | grep -c .)" "$changed" | sed 's/ *$//')
   note=$(sed -n 's/^ab-bytes --base: A = [^,]*, \(replayed for .*\)/ (A \1)/p' "$log/ab.txt")
 fi
 

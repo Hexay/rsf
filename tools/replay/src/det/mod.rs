@@ -8,13 +8,16 @@
 //! ```
 //! `run` is a det regress entry's child (`regress/spawn.rs`). An entry is exact when draws, spawns
 //! and sends (bytes, frame and order: `sends.rs`) match on every frame and the end saves have 0
-//! differences (no allow-list); its exact prefix is the frames before the first divergence.
+//! differences (no allow-list); its exact prefix is the frames before the first divergence. Exact also
+//! needs the frame-0 start lists to match (`starts.rs`; outside the prefix). A det-boot-<world> entry is
+//! such a run of tools/det-boot.sh's BOOT_FRAMES frames: its end save is that frame's.
 
 mod boot;
 mod judge;
 pub mod known;
 mod run;
 mod sends;
+pub mod starts;
 mod subject;
 
 use std::process::ExitCode;

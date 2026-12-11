@@ -115,9 +115,9 @@ pub fn saved_ids(world: &World, e: Entity) -> Option<(u64, u64)> {
 /// record, not among the children (a deep-sea RHIB's storages need not be its children).
 #[crate::probe::hit]
 pub fn check_invalid_boat(world: &mut World, e: Entity) {
-    // Gotcha: a replay's save is a live server's snapshot (vanilla checked at its own boot); an AI
-    // RHIB's storages are not in it (hurt-fire-s33).
-    if crate::persist::live_snapshot(world) {
+    // Gotcha: a running vanilla's save (`live_save`; vanilla checked at its own boot); an AI RHIB's
+    // storages are not in it (hurt-fire-s33).
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
         return;
     }
     let Some(info) = super::prefab(world, e).cloned() else { return };

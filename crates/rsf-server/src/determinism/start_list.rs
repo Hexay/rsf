@@ -75,6 +75,7 @@ pub fn start_invokes(world: &mut World) -> InvokeHandler {
         list.push((format!("{site}/{:020}", a.id), site, a));
     }
     list.sort_by(|a, b| a.0.cmp(&b.0));
+    super::invoke_dump::note_sites(world, list.iter().map(|r| (r.2.key, r.1.as_str())));
     let mut h = InvokeHandler::default();
     for (_, site, a) in list {
         // one-shots keep their due: registered at time 0 by the start frame's load

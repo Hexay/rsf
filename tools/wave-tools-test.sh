@@ -209,6 +209,35 @@ check "wave: a state≠ past its ceiling is held (WAVE FAIL)" 0 grep -q '^WAVE F
 rm -f "$d/held.txt" "$d/held.out"
 check "merge-wave: det movers skip the --fresh rerun" 0 grep -q 'replay\\.det.*moved+=("\$e"); else rer+=("\$e")' "$wt/tools/merge-wave.sh"
 check "merge-wave: an undeclared mover lands as WAVE MOVED, never a WAVE FAIL hold" 0 bash -c "grep -q 'WAVE MOVED' '$wt/tools/merge-wave.sh' && ! grep -q \"WAVE FAIL .* bytes: moved\" '$wt/tools/merge-wave.sh'"
+# undeclared(): past WAVE_RERUN_ALL movers only wave-rerun-sample.sh's sample reruns; stub locked/hashes/declared
+u=$d/uw
+mkdir -p "$u/tools" "$u/data/regress" "$u/out/merge-wave/old/declared-hashes" "$u/out/merge-wave/old/hashes" "$u/out/merge-wave/w1/hashes"
+cp "$wt/tools/wave-rerun-sample.sh" "$u/tools/"
+printf '#!/bin/sh\nshift 7; echo "$*" >locked.args; for e; do echo "PASS $e"; done\n' >"$u/tools/locked.sh"
+printf '#!/bin/sh\n[ "$1" = store ] || exit 0; mkdir -p "$2"; for e in $(cut -d" " -f2 "$3"); do if [ "$e" = "${FLIP:-}" ]; then echo b >"$2/$e.sums"; else echo a >"$2/$e.sums"; fi; done\n' >"$u/tools/wave-hashes.sh"
+printf '#!/bin/sh\n[ "$1" = --moved ] || { cat und.txt; exit 1; }; shift 3; echo "$*" >moved.args\n' >"$u/tools/wave-declared.sh"
+printf '#!/bin/sh\nrm -rf "$@"\n' >"$u/tools/rm-out.sh"
+chmod +x "$u"/tools/*.sh
+echo '[replay.det]' >"$u/data/regress/det1.toml"
+for i in $(seq -w 1 50); do echo "undeclared n$i -"; echo a >"$u/out/merge-wave/w1/hashes/n$i.sums"; done >"$u/und.txt"
+echo 'undeclared det1 -' >>"$u/und.txt"
+echo x >"$u/out/merge-wave/old/declared-hashes/n37.sums"; echo y >"$u/out/merge-wave/old/hashes/n37.sums"
+uw() { # uw <wave id> [env…]: undeclared() on the toy's 51 movers; prints its stamps
+  (cd "$u" && rm -f locked.args moved.args && env "${@:2}" bash -c "$(awk '/^undeclared\(\) \{/,/^}$/' "$wt/tools/merge-wave.sh")
+    stamp() { echo \"\$*\"; }; log=out/merge-wave/$1 base=b man=- bin=r jobs=1 prev=p merged=(); declare -A ref_of=(); undeclared")
+}
+uw w1 >"$u/s1"
+check "merge-wave rerun: 50 movers over 40 rerun a sample of 30 (20 flakiest + 10 seeded)" 0 test "$(wc -w <"$u/locked.args")" = 30
+check "merge-wave rerun: ... the flakiest by past reruns is in it" 0 grep -qw n37 "$u/locked.args"
+check "merge-wave rerun: ... and the stamp names the sample" 0 grep -qF "undeclared: 50 movers, over 40: the rerun samples 30 (tools/wave-rerun-sample.sh), the rest count as repeating: $(cat "$u/locked.args")" "$u/s1"
+check "merge-wave rerun: ... the det and unsampled movers are all blamed" 0 test "$(wc -w <"$u/moved.args")" = 51
+check "merge-wave rerun: the sample is reproducible from the wave id" 0 test "$(cat "$u/locked.args")" = "$(uw w1 >/dev/null; cat "$u/locked.args")"
+check "merge-wave rerun: ... and another wave draws another" 1 test "$(cat "$u/locked.args")" = "$(cp -r "$u/out/merge-wave/w1" "$u/out/merge-wave/w2"; uw w2 >/dev/null; cat "$u/locked.args")"
+uw w1 FLIP=n37 >"$u/s2"
+check "merge-wave rerun: a sampled entry that doesn't repeat is not blamed" 0 bash -c "grep -qx 'undeclared n37: its rerun didn.t repeat the bytes; not blamed' '$u/s2' && test \"\$(wc -w <'$u/moved.args')\" = 50 && ! grep -qw n37 '$u/moved.args'"
+uw w1 WAVE_RERUN_ALL=60 >"$u/s3"
+check "merge-wave rerun: at or under WAVE_RERUN_ALL every mover reruns, unstamped" 0 bash -c "test \"\$(wc -w <'$u/locked.args')\" = 50 && ! grep -q 'rerun samples' '$u/s3'"
+rm -rf "${u:?}"
 
 # replay-at: a stub locked.sh "builds" for 3 s, stamping start/end; worktrees land beside the toy (../rf-bisect*)
 cp "$wt/tools/replay-at.sh" "$wt/tools/steam-lib.sh" "$wt/tools/rm-out.sh" "$d/tools/"
@@ -533,6 +562,26 @@ check "ab-bytes: ... with room for 7, no cap line" 0 \
   env WAVE_MEM_STAT="$d/mem.stat" bash -c "$(declare -f lk); d='$d'; lk ab24 dx px >/dev/null; ! grep -q 'not 7' '$d/ab24/report.txt'"
 check "ab-bytes: ... a non-det A/B is never capped" 0 \
   env WAVE_MEM_STAT="$d/mem.stat" AB_MEM_GB=1 bash -c "$(declare -f lk); d='$d'; lk ab25 px >/dev/null; ! grep -q 'not 7' '$d/ab25/report.txt'"
+# the caller's own cgroup chain (fake /sys/fs/cgroup): min(max, high) minus anon, the tightest level winning
+cp "$wt/tools/cgroup-headroom-mb.sh" "$d/tools/"
+cg() { # cg <path> <max> <high> <anon bytes>
+  mkdir -p "$d/cg$1" && echo "$2" >"$d/cg$1/memory.max" && echo "$3" >"$d/cg$1/memory.high" && echo "anon $4" >"$d/cg$1/memory.stat"
+}
+hr() { (cd "$d" && CGROUP_ROOT=$d/cg CGROUP_SELF=/s/a tools/cgroup-headroom-mb.sh); }
+G1=1073741824
+cg /s max max $((30 * G1)); cg /s/a $((8 * G1)) max $((2 * G1))
+check "cgroup-headroom: the scope's memory.max minus its anon, in MB" 0 test "$(hr)" = 6144
+check "ab-bytes: a det A/B's -j fits its own cgroup when that's tighter than the slice" 0 \
+  env WAVE_MEM_STAT="$d/mem.stat" CGROUP_ROOT="$d/cg" CGROUP_SELF=/s/a bash -c "$(declare -f lk); d='$d'; lk ab26 dx px >/dev/null; grep -qx 'ab-bytes: b at -j 2, not 7: own cgroup 6144 MB free, det replays up to 2700 MB' '$d/ab26/report.txt'"
+cg /s/a $((8 * G1)) $((4 * G1)) $((2 * G1))
+check "cgroup-headroom: ... memory.high below max wins" 0 test "$(hr)" = 2048
+cg /s $((33 * G1)) max $((30 * G1)); cg /s/a max max $((2 * G1))
+check "cgroup-headroom: ... a tighter ancestor wins" 0 test "$(hr)" = 3072
+cg /s max max $((30 * G1))
+check "cgroup-headroom: ... \"max\" everywhere is no limit: prints nothing" 0 test -z "$(hr)"
+check "ab-bytes: ... no cgroup limit leaves the slice's cap alone" 0 \
+  env WAVE_MEM_STAT="$d/mem.stat" CGROUP_ROOT="$d/cg" CGROUP_SELF=/s/a bash -c "$(declare -f lk); d='$d'; lk ab27 dx px >/dev/null; ! grep -q 'not 7' '$d/ab27/report.txt'"
+rm -rf "$d/cg" "$d/tools/cgroup-headroom-mb.sh"
 rm -f "$d/data/regress/dx.toml" "$d/data/regress/px.toml" "$d"/q[AB] "$d"/q[AB]-physx "$d/lk.rec" "$d/mem.stat"
 mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
@@ -732,12 +781,19 @@ pub fn after(x: f32) -> i32 { x as i32 }
 fn one(v: [f64; 2]) -> u8 { v[0] as u8 }
 #[cfg(test)]
 mod tm;
+#[cfg(test)]
+#[path = "pt_tests.rs"]
+mod pt;
 EOF
 echo 'pub fn z(x: f32) -> i64 { x as i64 }' >"$fct/src/tm.rs"
+echo 'pub fn w(x: f32) -> i64 { x as i64 }' >"$fct/src/pt_tests.rs"
+# a sibling (not the parent module) declaring its tests by #[path], its warning first (sphere_quick.rs, 2026-12-11)
+printf 'pub fn q() {}\n#[cfg(test)]\n#[path = "sq_tests.rs"]\nmod tests;\n' >"$fct/src/sq.rs"
+echo 'pub fn v(x: f32) -> i64 { x as i64 }' >"$fct/src/sq_tests.rs"
 echo 'fn y(x: f32) -> i32 { x as i32 }' >"$fct/tests/it.rs"
 fcw() { for s in "$@"; do printf 'warning: casting `f32` to `i32` may truncate the value\n  --> crates/fct/%s\n' "$s"; done; }
-fcw src/lib.rs:2:34 src/lib.rs:7:27 src/lib.rs:9:31 src/lib.rs:11:29 src/tm.rs:1:27 tests/it.rs:1:23 >"$p/fc.out"
-check "floatcast.py: library casts kept; a #[cfg(test)] mod (nested block, braces in a string, char and comment), a #[cfg(test)] fn, its \`mod x;\` file and tests/ dropped" 0 \
+fcw src/sq_tests.rs:1:27 src/lib.rs:2:34 src/lib.rs:7:27 src/lib.rs:9:31 src/lib.rs:11:29 src/tm.rs:1:27 src/pt_tests.rs:1:27 tests/it.rs:1:23 >"$p/fc.out"
+check "floatcast.py: library casts kept; a #[cfg(test)] mod (nested block, braces in a string, char and comment), a #[cfg(test)] fn, its \`mod x;\` file (#[path] too) and tests/ dropped" 0 \
   test "$(cd "$p" && python3 -I tools/floatcast.py . fc.out --list | grep '^crates/' | cut -d: -f1,2 | paste -sd' ')" = 'crates/fct/src/lib.rs:2 crates/fct/src/lib.rs:9'
 rm -rf "$p/fc.rs.txt" "$p/fc.out" "$fct"
 # real clippy: the force-warned cast stays a warning under -D warnings; any other lint still fails the run
@@ -748,7 +804,19 @@ check "clippy --force-warn: a cast alone passes, as a warning" 0 bash -c "$(decl
 check "clippy --force-warn: another lint still fails under -D warnings" 101 bash -c "$(declare -f fwc); fw='$fw'; fwc 'pub fn f(x: f32) -> i32 { x as i32 }' 'pub fn g() -> usize { vec![1].iter().count() }'"
 rm -rf "$fw"
 fg '-p rsf-farm ' 2
-check "fixgate --cargo: clippy level 2 (wave) runs no floatcast" 1 grep -q cast_possible_truncation "$p.fg"
+check "fixgate --cargo: clippy level 2 (wave) force-warns floatcast's lint, as prepush does" 0 grep -q -- '-D warnings --force-warn clippy::cast_possible_truncation' "$p.fg"
+check "fixgate --cargo: ... and floatcast reads that clippy log" 0 grep -q '^floatcast: 0 unmarked' "$p/out/fg/floatcast.txt"
+(
+  eval "$(awk '/^blame_gate\(\) \{/,/^}$/' "$wt/tools/merge-wave.sh")"
+  git() { echo crates/a/src/x.rs; }
+  mkdir -p "$p.bg/g" && log=$p.bg merged=(bf) base=b
+  declare -A ref_of=([bf]=r)
+  printf 'clippy ok 0 1s\nfloatcast FAIL 1 1s\ngate x → %s\n' "$p.bg/g" >"$p.bg/build.txt"
+  printf 'crates/a/src/x.rs:3:9: f32 as i32: let a = x as i32;\nfloatcast: 1 unmarked float->int `as`\n' >"$p.bg/g/floatcast.txt"
+  blame_gate >"$p.bg/out"
+)
+check "wave: a floatcast FAIL blames the branch whose diff holds the cast's file" 0 grep -q '^WAVE FAIL bf floatcast: crates/a/src/x.rs' "$p.bg/out"
+rm -rf "$p.bg"
 check "fixgate --cargo: clippy level 2 (wave) keeps it after the tests" 0 bash -c "head -n 1 '$p.fg' | grep -q '^build ' && tail -n 1 '$p.fg' | grep -q '^clippy '"
 rm -f "$p.fgl"; (cd "$p" && PREPUSH_LOG=$p.fgl PREPUSH_REQ=$(($(date +%s) - 5)) FG_REC=$p.fg PKGS='-p rsf-farm ' CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg 1 >/dev/null 2>&1)
 check "fixgate --cargo: PREPUSH_LOG gets lock-wait, then each stage, clippy first" 0 \
@@ -767,6 +835,43 @@ git -C "$m" add tools && git -C "$m" commit -q -m base
 for w in p n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
 check "worktree-add: adds the worktree with the shared out symlink" 0 \
   sh -c '"$1/tools/worktree-add.sh" "$1-ws" --detach >/dev/null 2>&1 && test "$(readlink "$1-ws/out")" = "$1/out"' _ "$m"
+# --slot: one reused worktree per agent next to the main checkout; a clean one switches, anything else is refused
+o=$d-slot
+rm -rf "${o:?}" && mkdir -p "$o/main/tools" "$o/main/out" || exit 2
+git init -q --bare -b master "$o/origin.git"
+git -C "$o/main" init -q -b master && git -C "$o/main" config user.email t@t && git -C "$o/main" config user.name t
+cp "$wt/tools/worktree-add.sh" "$o/main/tools/" && printf 'out\ntarget/\n' >"$o/main/.gitignore"
+git -C "$o/main" add -A && git -C "$o/main" commit -q -m base && git -C "$o/main" remote add origin "$o/origin.git" && git -C "$o/main" push -q origin master
+s=$o/rf-slot-a
+ws() { "$o/main/tools/worktree-add.sh" --slot a "$@"; }
+obd=${CARGO_BUILD_BUILD_DIR-}
+mkdir -p "$o/cache/h1" && head -c 4096 /dev/zero >"$o/cache/h1/f" && export CARGO_BUILD_BUILD_DIR="$o/cache/{workspace-path-hash}"
+check "worktree-add --slot: a new slot, on the branch, with the shared out" 0 \
+  bash -c "ws() { '$o/main/tools/worktree-add.sh' --slot a \"\$@\"; }; ws -b f1 | grep -qxF '$s: new slot, on f1 from origin/master (out -> $o/main/out)' && test \"\$(readlink '$s/out')\" = '$o/main/out'"
+mkdir -p "$s/target" && echo warm >"$s/target/x"
+ws -b f2 >"$o/f2.out" 2>&1
+check "worktree-add --slot: a clean slot switches and prints the branch it left" 0 test "$(head -n 1 "$o/f2.out")" = "$s: switched from f1 to f2 (origin/master) (out -> $o/main/out)"
+check "worktree-add --slot: ... then the cargo build-dir cache's size and its disk's use" 0 grep -qE "^cargo build-dir cache $o/cache: [0-9.]+[KMG]? \([0-9]+% of its disk used, [0-9.]+[KMGT]? free\)$" "$o/f2.out"
+check "worktree-add --slot: ... keeping target/ and the out symlink" 0 test "$(cat "$s/target/x")" = warm -a "$(readlink "$s/out")" = "$o/main/out"
+echo y >"$s/new.txt"
+check "worktree-add --slot: an untracked file is refused" 2 ws -b f3
+check "worktree-add --slot: ... in one line, naming it dirty, and nothing changed" 0 \
+  test "$(ws -b f3 2>&1 | grep -c 'uncommitted or untracked changes.*nothing changed')" = 1 -a "$(git -C "$s" branch --show-current)" = f2
+git -C "$s" add new.txt && git -C "$s" commit -q -m new
+check "worktree-add --slot: a commit on no origin branch is refused" 2 ws -b f3
+check "worktree-add --slot: ... naming the branch and count" 0 test "$(ws -b f3 2>&1 | grep -c 'on f2 with 1 commit(s) on no origin branch')" = 1
+git -C "$s" push -q origin f2
+check "worktree-add --slot: ... and switches once it is pushed" 0 test "$(ws -b f3 2>&1 | head -n 1)" = "$s: switched from f2 to f3 (origin/master) (out -> $o/main/out)"
+(cd "$s" && exec sleep 30) & sp=$!
+check "worktree-add --slot: a live process in the slot is refused, by pid" 0 test "$(ws -b f4 2>&1 | grep -c "has a live process in it (pid $sp)")" = 1
+kill "$sp"; wait "$sp" 2>/dev/null
+check "worktree-add --slot: the caller's own shell in the slot doesn't count" 0 bash -c "cd '$s' && '$o/main/tools/worktree-add.sh' --slot a -b f4 >/dev/null"
+touch "$(git -C "$s" rev-parse --absolute-git-dir)/MERGE_HEAD"
+check "worktree-add --slot: mid merge is refused" 0 test "$(ws -b f5 2>&1 | grep -c 'is mid merge or rebase')" = 1
+rm -f "$(git -C "$s" rev-parse --absolute-git-dir)/MERGE_HEAD"
+check "worktree-add --slot: -b is required" 2 ws f5
+rm -rf "${o:?}"
+if [ -n "$obd" ]; then export CARGO_BUILD_BUILD_DIR=$obd; else unset CARGO_BUILD_BUILD_DIR; fi
 mkdir "$m-wp/out"
 lk() { (cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true); }
 check "locked.sh: a private out/ is refused" 2 lk "$m-wp"
@@ -898,7 +1003,7 @@ DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
 # a syntax error ends a sourced file early with no FAIL line (gate-class-test.sh, 2026-12-04)
-for t in out-guard remote-build lock-order gate-class trailers slot-lane det-build; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
+for t in out-guard remote-build lock-order gate-class trailers slot-lane det-build cache-prune; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/remote-share-test.sh"
@@ -909,6 +1014,9 @@ for t in out-guard remote-build lock-order gate-class trailers slot-lane det-bui
 . "$wt/tools/ship-test.sh"
 . "$wt/tools/slot-lane-test.sh"
 . "$wt/tools/det-build-test.sh"
+. "$wt/tools/det-repin-test.sh"
 . "$wt/tools/merge-wave-test.sh"
+. "$wt/tools/cache-prune-test.sh"
+. "$wt/tools/det-boot-test.sh"
 check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
 exit $bad

@@ -56,13 +56,6 @@ impl Persist {
     }
 }
 
-/// A replayed window's save: a live vanilla's snapshot, where no PostServerLoad ran (lockstep
-/// runs boot from theirs). PostServerLoad side effects skip it.
-pub fn live_snapshot(world: &World) -> bool {
-    let lockstep = world.get_resource::<ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
-    !lockstep && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.frame_origin.is_some())
-}
-
 /// `Epoch.Current`: the startup wall clock plus sim time, so saved times stay comparable after a
 /// restart; sim seconds without [`Persist`]. Lockstep's is on vanilla's `Time.time`, which SimTime
 /// runs a step ahead of (DetClock's `UtcNow` is a function of the frame).

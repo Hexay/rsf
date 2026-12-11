@@ -18,10 +18,18 @@ Task (main): the `live_snapshot || live_save` PostServerLoad gates, checked agai
   window (data/regress: 0 of 265 non-det), so no bytes should move; det runs are lockstep
   (`live_snapshot` false) either way.
 
-## Open
+## fix-livesig2
 
-- The `live_snapshot`-only PostServerLoad gates make the same proxy choice: io/fog.rs
-  `post_server_load`, io/spawn.rs (turret PostServerLoad branch; oil/life post_server_load_all),
-  vehicle/boat_load.rs `check_invalid_boat`. Not changed: vectors have `live_save` without a
-  frame clock, so these still run in a vector's pre load today, and switching them would move
-  vector results.
+- Vector capture (tools/vectors-run.sh → determinism-run.sh) boots vanilla's save once, then
+  `pre` = Save(forDisk) at the probed call. Mid-run vectors: a running server's state, no
+  PostServerLoad pending. Load-path vectors (*-load, PostServerLoad fns): state at the call's
+  entry, before it ran. Either way the bench's pre build (vector/scope.rs `build_nodes` →
+  `persist::load::spawn_records` → `post_load`) must not apply PostServerLoad effects, so the
+  vectors' `live_save = true` is right. The call under test runs through the emit table, not
+  our gated port fns.
+- So the four `live_snapshot`-only gates were the bug (false in a vector: no frame clock):
+  io/fog.rs `post_server_load`, io/spawn.rs (turret branch; oil/life), vehicle/boat_load.rs
+  `check_invalid_boat`. All now `live_save`.
+- `task vectors` before/after (on c36047ca7): 2554 pass, 298 known, 452 skip, 56
+  fail-unmodelled, 0 fail both; no per-fn tally moved.
+- After fix-detclocks7 lands, `persist::live_snapshot` has no reader left; delete it then.

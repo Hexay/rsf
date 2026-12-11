@@ -87,3 +87,20 @@ fn unmatched_record_at_a_logged_site_fails() {
     let err = load_pair("miss", &[line(Some(0), "Brain.Think", a1, a2, 0), gap], &rand).unwrap_err();
     assert!(err.contains("1 det records at logged sites match no call"), "{err}");
 }
+
+/// A randomized invoke re-registered after its run (PuzzleReset.ResetTimer) lists a next due no
+/// jitter reaches: its DoTick draw is still its own, keyed by position.
+#[test]
+fn reregistered_invoke_keys_its_jitter() {
+    let s = [9, 10, 11, 12];
+    let dir = std::env::temp_dir().join(format!("rsf-census-rereg-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("det-rand.jsonl"), line(Some(1), census::DO_TICK, s, ahead(s, 1), 0)).unwrap();
+    let log = |f: i64, due: f32| format!("{f} InvokeHandler 0 {due} PuzzleReset.ResetTick PuzzleReset 0 10 0.5 /p@1");
+    std::fs::write(dir.join("det-invokes.txt"), [log(0, 0.03125), log(1, 0.03125), log(9, 3.0)].join("\n")).unwrap();
+    let draws = census::load(&dir);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let draws = draws.unwrap();
+    let key = census::jitter_key("PuzzleReset.ResetTick", census::place_id("/p@1"));
+    assert_eq!(draws.iter().map(|d| d.key.as_str()).collect::<Vec<_>>(), [key.as_str()]);
+}
