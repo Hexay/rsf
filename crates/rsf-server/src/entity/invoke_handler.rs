@@ -162,6 +162,11 @@ impl InvokeHandler {
         self.keys.len()
     }
 
+    /// `curList` in order with each action's due time (det start-list dump).
+    pub fn listed_all(&self) -> impl Iterator<Item = (InvokeAction, f32)> + '_ {
+        self.keys.iter().copied().zip(self.dues.iter().copied())
+    }
+
     /// The listed action of `k`, if any.
     pub fn listed(&self, k: Key) -> Option<InvokeAction> {
         self.idx.get(&k).map(|&i| self.keys[i])
