@@ -4,6 +4,7 @@
 //! DoTick prefix runs (after `LateUpdate`'s ApplyAdds): the start frame lists everything pending;
 //! with `all`, each later frame its due invokes in run order.
 
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::Path;
@@ -11,20 +12,29 @@ use std::path::Path;
 use bevy_ecs::prelude::*;
 
 use crate::entity::Networkable;
-use crate::entity::invoke_handler::InvokeAction;
+use crate::entity::invoke_handler::{InvokeAction, Key};
 use crate::truth::Prefabs;
 
 #[derive(Resource)]
 pub struct InvokeDump {
     out: BufWriter<File>,
     all: bool,
+    /// The start list's `type/method/place` per key: its unnetworked senders' (groups, puzzle tickers).
+    sites: HashMap<Key, String>,
 }
 
 /// Starts the dump (`start::install`, before the start frame).
 pub fn open(world: &mut World, path: &Path, all: bool) -> Result<(), String> {
     let f = File::create(path).map_err(|e| format!("rsf.detinvokes {}: {e}", path.display()))?;
-    world.insert_resource(InvokeDump { out: BufWriter::new(f), all });
+    world.insert_resource(InvokeDump { out: BufWriter::new(f), all, sites: HashMap::new() });
     Ok(())
+}
+
+/// The start list's rows' sites (`start_list::start_invokes`), while a dump is open.
+pub fn note_sites<'a>(world: &mut World, rows: impl Iterator<Item = (Key, &'a str)>) {
+    if let Some(mut d) = world.get_resource_mut::<InvokeDump>() {
+        d.sites.extend(rows.map(|(k, s)| (k, s.to_owned())));
+    }
 }
 
 /// Whether this frame is dumped: the start frame, or any lockstep frame with `all`.
@@ -59,14 +69,26 @@ pub fn frame(world: &mut World, handler: &str, time: f32, rows: &[(InvokeAction,
 fn line(world: &World, f: i64, handler: &str, i: usize, a: InvokeAction, due: f32) -> String {
     let net = world.get::<Networkable>(a.key.sender);
     let info = net.and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
-    let ty = info.map_or("-", |p| super::place::sender_type(&p.type_name, a.key.method));
-    // a component's invoke targets the component, not a BaseNetworkable: InvokeLog's id is 0
-    let id = match (net, info) {
-        (Some(n), Some(p)) if ty == p.type_name => n.id.0,
-        _ => 0,
+    let (ty, id, at) = match (net, info) {
+        (Some(n), Some(p)) => {
+            let ty = super::place::sender_type(&p.type_name, a.key.method).to_owned();
+            // a component's invoke targets the component, not a BaseNetworkable: InvokeLog's id is 0
+            let id = if ty == p.type_name { n.id.0 } else { 0 };
+            (ty, id, super::place::sender_where(world, a.key.sender).unwrap_or_else(|| "-".into()))
+        }
+        // a MonoBehaviour sender (spawn group, puzzle ticker): its start-list site; InvokeLog's id is 0
+        _ => unnetworked(world, a).map_or(("-".into(), 0, "-".into()), |(t, p)| (t, 0, p)),
     };
-    let at = super::place::sender_where(world, a.key.sender).unwrap_or_else(|| "-".into());
     format!("{f} {handler} {i} {} {} {ty} {id} {} {} {at}\n", cs_r(due), a.key.method, cs_r(a.repeat), cs_r(a.random))
+}
+
+/// An unnetworked sender's type and place, from its `type/method/place` site.
+fn unnetworked(world: &World, a: InvokeAction) -> Option<(String, String)> {
+    let noted = world.get_resource::<InvokeDump>().and_then(|d| d.sites.get(&a.key).cloned());
+    let site = noted.or_else(|| crate::spawn_group::sender_site(world, a.key.sender, a.key.method))?;
+    let (ty, rest) = site.split_once('/')?;
+    let place = rest.strip_prefix(a.key.method)?.strip_prefix('/')?;
+    Some((ty.to_owned(), place.to_owned()))
 }
 
 /// Mono's `float.ToString("R")`: "G7" when it round-trips, else "G9".
