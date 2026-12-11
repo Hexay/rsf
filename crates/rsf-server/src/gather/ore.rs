@@ -4,7 +4,8 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
-use rsf_physics::math::unity::{euler, normalized_managed as normalized};
+use crate::math::unity::builtins::euler3 as euler;
+use rsf_physics::math::unity::normalized_managed as normalized;
 
 pub use super::ore_spot::HotspotOwner;
 use crate::entity::invoke::Invoke;

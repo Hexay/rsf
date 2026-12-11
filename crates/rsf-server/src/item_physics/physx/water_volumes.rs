@@ -34,7 +34,7 @@ pub(super) struct Volume {
 /// port: NativeGrid.Clamp — truncation, clamped to the grid (`CellColumns` = 253).
 #[crate::probe::hit]
 fn clamp(input: f32) -> i32 {
-    let columns = (WORLD / CELL + 0.5) as i32;
+    let columns = (WORLD / CELL + 0.5) as i32; // as-ok: constants; the next line is C#'s (int) truncation, clamped
     (input as i32).clamp(0, columns - 1) // clamp-ok: columns is the constant 253
 }
 

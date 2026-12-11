@@ -55,7 +55,7 @@ impl FlameEnv for WorldEnv<'_> {
 
     fn aim_direction(&mut self, turret: u64, aim: [f32; 3]) -> [f32; 3] {
         let Some(e) = crate::farming::entity_of(self.0, turret) else { return [0.0, 0.0, 1.0] };
-        let local = rsf_physics::math::unity::euler(aim[0], aim[1], aim[2]).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
+        let local = crate::math::unity::builtins::euler3(aim[0], aim[1], aim[2]).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
         let d = crate::entity::bounds::rotation_of(self.0, e).rotate(local);
         [d.x, d.y, d.z]
     }

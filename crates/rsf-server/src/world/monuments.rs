@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
-use rsf_physics::math::unity::euler;
+use crate::math::unity::builtins::euler3 as euler;
 use rsf_physics::vanilla::{Bounds, Obb};
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 use serde_json::Value;

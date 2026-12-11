@@ -2,7 +2,7 @@
 //! `WorldSpaceBounds` and the distance helpers vanilla's RPC guards and validation measure with.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::math::unity::euler;
+use crate::math::unity::builtins::euler3 as euler;
 use rsf_physics::vanilla::Obb;
 use rsf_physics::{Quat, Vec3 as PVec3};
 

@@ -22,7 +22,7 @@ struct Planes {
 impl Planes {
     fn new(data: &[u8], planes: usize) -> Option<Self> {
         let px = data.len() / planes.max(1);
-        let res = (px as f64).sqrt().round() as usize;
+        let res = (px as f64).sqrt().round() as usize; // as-ok: render
         (res > 0 && res * res * planes == data.len()).then(|| Self {
             data: data.to_vec(),
             res,
@@ -35,14 +35,14 @@ impl Planes {
     }
 
     fn texel(&self, u: f32) -> usize {
-        ((u * self.res as f32) as isize).clamp(0, self.res as isize - 1) as usize
+        ((u * self.res as f32) as isize).clamp(0, self.res as isize - 1) as usize // as-ok: render
     }
 
     fn bilinear(&self, p: usize, u: f32, v: f32) -> f32 {
         let l = self.res as f32 - 1.0;
         let fx = (u * self.res as f32 - 0.5).clamp(0.0, l);
         let fz = (v * self.res as f32 - 0.5).clamp(0.0, l);
-        let (x0, z0) = (fx as usize, fz as usize);
+        let (x0, z0) = (fx as usize, fz as usize); // as-ok: render
         let (x1, z1) = ((x0 + 1).min(self.res - 1), (z0 + 1).min(self.res - 1));
         let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
         let lo = self.at(p, x0, z0) + (self.at(p, x1, z0) - self.at(p, x0, z0)) * tx;
@@ -64,7 +64,7 @@ pub struct MapLayers {
 impl MapLayers {
     pub fn new(map: &Map, heights: Arc<Heights>) -> Self {
         let topology = map.layer("topology").and_then(|l| {
-            let res = ((l.len() / 4) as f64).sqrt().round() as usize;
+            let res = ((l.len() / 4) as f64).sqrt().round() as usize; // as-ok: render
             (res * res * 4 == l.len()).then(|| (l.to_vec(), res))
         });
         Self {
@@ -92,7 +92,7 @@ impl MapLayers {
         let Some((data, res)) = &self.topology else {
             return 1;
         };
-        let t = |c: f32| ((c * *res as f32) as isize).clamp(0, *res as isize - 1) as usize;
+        let t = |c: f32| ((c * *res as f32) as isize).clamp(0, *res as isize - 1) as usize; // as-ok: render
         let i = (t(v) * res + t(u)) * 4;
         u32::from_le_bytes([data[i], data[i + 1], data[i + 2], data[i + 3]])
     }

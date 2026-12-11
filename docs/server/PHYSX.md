@@ -1,9 +1,12 @@
 # Dropped bodies with PhysX (`item_physics::physx`, `+rsf.physx 1`, cargo feature `physx`)
 
-Off by default. The default build does not compile PhysX: rsf-physx is excluded from the
-workspace, and the feature needs `out/physx/src` (`tools/physx-fetch.sh`). Build with
-`--features physx` on rsf-server (`rsf-server/physx` from tools/replay). The C++ PhysX core
-compiles once per OUT_DIR (~1 min); after that, a shim change rebuilds only the shim.
+Off at runtime by default. tools/replay always builds rsf-server with the feature (its Cargo.toml),
+so one replay binary serves plain runs (flag off: byte-identical to a featureless build on all 300
+regress entries, 2026-12-11) and det runs (`+rsf.physx 1`; tools/det-build.sh just copies it). The
+feature needs `out/physx/src` (`tools/physx-fetch.sh`); rsf-server alone (`-p rsf-server`, `task m1`)
+still builds without it. rsf-physx is excluded from the workspace. The C++ PhysX core compiles once
+per OUT_DIR (~1 min; each new worktree's build-dir pays it once); after that, a shim change rebuilds
+only the shim. Tests' PhysX branches: `RSF_TEST_PHYSX=1` with the feature (`event_world_cases.rs`).
 
 One PxFoundation per process: a second live `rsf_physx::World` is `None`. rsf-physx's tests that
 build a World hold `one_world()` (they segfaulted when run in parallel before it). The scene's

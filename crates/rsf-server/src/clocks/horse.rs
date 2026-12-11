@@ -3,7 +3,7 @@
 //! their dormant save record, or on the entity a window replay restored ([`Target`]).
 
 use bevy_ecs::prelude::*;
-use rsf_physics::math::unity::euler;
+use crate::math::unity::builtins::euler3 as euler;
 use rsf_physics::vanilla::Obb;
 use rsf_physics::{Vec3, v3};
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
