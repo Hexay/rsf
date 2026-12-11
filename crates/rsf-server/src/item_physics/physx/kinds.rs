@@ -184,11 +184,13 @@ pub fn build(s: &Scene, kind: Kind, kids: &[super::boat::ChildPart], p: [f32; 3]
             let mut sync: Vec<u8> = all.iter().map(|&(_, trigger)| u8::from(!trigger)).collect();
             sync.extend(std::iter::repeat_n(0, 1 + all.len()));
             let mut parts: Vec<_> = all.into_iter().filter(|&(_, trigger)| !trigger).map(|(pp, _)| pp).collect();
-            // TODO(exact): a kid's colliders join after ServerInit, each with its own rerun
+            let mut actors = rsf_physx::dropped::unity_body_parts(&parts, p, q, 0);
+            // TODO(exact): a kid's colliders join after ServerInit, each with its own rerun and Unity pose
+            let own = parts.len();
             for &(kid, pos, rot, scale) in kids {
                 parts.extend(lib.placed_parts(kid, pos, rot, scale));
             }
-            let mut actors = body_parts(&parts, p, q, 0);
+            actors.extend(body_parts(&parts[own..], p, q, 0));
             for (a, pp) in actors.iter_mut().zip(&parts) {
                 a.shape.layer = u32::from(pp.part.layer);
             }

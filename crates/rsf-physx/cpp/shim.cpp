@@ -231,7 +231,6 @@ void rsfpx_remove_dynamic(RsfWorld* w, uint32_t id) {
 // port: Rigidbody mass sync (UnityPlayer 0x15c2aa0) — with a non-trigger, non-heightfield shape,
 // setMassAndUpdateInertia(getMass()); without one Unity's defaults (identity mass frame: no pose change).
 // Each is a setCMassLocalPose round trip that never renormalises the pose (research/thrown-handover.md).
-// TODO(exact): a SubmarineDuo mesh's mass properties part from vanilla's in the low bits (final c x 3b8bc2ce vs 3b8bc351)
 static void unity_mass_update(PxRigidDynamic* a, const PxVec3* com) {
     PxShape* s[64];
     for (PxU32 at = 0, n = a->getNbShapes(); at < n; at += 64) {

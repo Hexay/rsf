@@ -104,8 +104,8 @@
   actor pose is off its transform (|q|² 1+1.25e-5) at Buoyancy.Awake: each Unity mass update (0x15c2aa0) is a setCMassLocalPose round trip, q·c·c⁻¹,
   never renormalised: |q|² ×|c_i|⁴. gdb trace (out/thrown/masstrace.py, massseq.py; c at actor+0xb0, b2w +0x140):
   Instantiate 1 + one per collider join incl. triggers, SetActive 1 + one per collider, ServerInit com = 92.
-  Ported (add_dynamic_synced, boats only). Open: Instantiate joins pre-order (ours post-order .ordr; traced
-  order fed by hand matches rows 0-2 bit-exact), and one mesh's mass props differ in low bits from row 3.
+  Ported (add_dynamic_synced, boats only); shape poses via rigid::shape_pose (dropped::unity_body_parts, not mesh
+  mass: hulls matched). Traced order fed by hand: c bit-exact all 92 steps. Open: Instantiate joins pre-order (.ordr post).
   Boot-world cars/bikes shift A/B only on det-vehicle-subpool: scene-wide solver knock-on of the sub.
 - fix-subdraws: Buoyancy.Awake's CheckSleepState (item_physics/buoyant.rs, cadence only) and BaseSubmarine.ServerInit's invokes; draws 0 → 26/28, 87/88; residual ±1–2 open. RSF_DIAG_BUOY_OFFSETS: local only.
 
