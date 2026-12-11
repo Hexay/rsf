@@ -27,12 +27,20 @@ start-list gap vs vanilla, in slices.
   (the component), as Buoyancy's already did.
 - det-q-mount: prefix 4 -> 6; start rows 233 -> 274.
 
+## Slice 2 (fix-invorder2)
+
+- entity/map_entities.rs: a loaded world's kept map entities (DisableSave: sirens, alarms, oil
+  rig radiation spheres) are still the scene's GameObjects, so they keep the scene name
+  (`SceneFields.go_path` from the mapspawn dump by key, as `map_spawn::spawn_fresh`). Fixes
+  RadiationSphere's start-list place, so its phase. det-q-mount: prefix 6 -> 11.
+
 ## Open (next slices), det-q-mount frame-0 rows still missing (vanilla / ours)
 
-- frame-6 blocker: RadiationSphere 4707's place. Vanilla's Where is `/oil_rig_radiation@…`, ours
-  `/assets/…/oil_rig_radiation.prefab@…`, so its phase differs. Cause: `PrefabPool.Pop` keeps a
-  pooled GameObject's name, so the save's CreateEntity reuses the killed scene sphere with its
-  scene name (GameManager.Instantiate renames only a fresh Instantiate).
+- frame-11 blocker: removals at frame 7 (VendingMachine.FullUpdate x3, due 0.2) and frame 8
+  (NPCPlayer.EquipTest x4, due 0.25) ours lacks. FullUpdate: SaveRestore runs Spawn (ServerInit
+  installs `onItemAddedRemoved`) before Load, so the save's items added in Load call
+  OnItemAddedOrRemoved → `Invoke(FullUpdate, 0.2)`. EquipTest: NPCPlayer.ServerInit on a loaded
+  NPC (ours' load path doesn't run spawn_group::npc::server_init's invokes).
 - NPC rows of loaded shopkeepers / mission providers (4 each): UpdateNetworkGroup (TransformChanged
   → TryScheduleUpdateNetworkGroup), ScheduledDeath (StartSleeping in a safe zone), EquipTest
   and ServerThink_Internal (NPCPlayer.ServerInit, not run on ours' load path).

@@ -94,6 +94,15 @@ fn read(world: &World) -> Option<Dump> {
     Some(dump)
 }
 
+/// The scene GameObject path of each map entity by dump key; empty when this world has no
+/// mapspawn dump (a save load's map entities then keep their prefab path).
+pub fn go_paths(world: &World) -> HashMap<String, String> {
+    let Some(w) = world.get_resource::<crate::world::WorldInfo>() else { return HashMap::new() };
+    let path = world.resource::<crate::config::ServerConfig>().truth.join(format!("mapspawn.{}.{}.json", w.size, w.seed));
+    let Some(dump) = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<Dump>(&t).ok()) else { return HashMap::new() };
+    dump.entities.into_iter().filter_map(|r| Some((r.key, r.go_path?))).collect()
+}
+
 /// ServerMgr's `SaveRestore.SpawnMapEntities(FindMapEntities())` on a world no save
 /// loaded — each `SpawnAsMapEntity` (Spawn → ServerInit), then each `PostMapEntitySpawn`.
 pub fn spawn_fresh(world: &mut World) {
