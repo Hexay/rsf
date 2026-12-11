@@ -61,10 +61,10 @@ pub fn self_heal(world: &mut World, e: Entity) {
 }
 
 /// port: SamSite.PostServerLoad — a static SAM saved broken heals `staticrepairseconds` after
-/// the load (not on a live snapshot: its invoke was pending).
+/// the load (not on a running vanilla's save, `live_save`: its invoke was pending).
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World, e: Entity) {
-    let live = crate::persist::live_snapshot(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     if !live && is_static(world, e) && ctx::has(world, e, RESERVED1) {
         let t = repair_seconds(world);
         schedule::invoke_self_heal(world, e, t);

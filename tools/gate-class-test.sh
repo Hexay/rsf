@@ -61,6 +61,17 @@ check "gate lane2: a 13-entry (med) regress run beside a full hold, -j 3" 0 \
 check "gate lane2: a 101-entry regress run waits (124)" 124 lanecmd "$q/replay" regress run $(seq -f e%g 101)
 check "gate lane2: a med ab-bytes runs beside a full hold, -j capped at 3" 0 test "$(lane LOCK_ENTRIES=20)" = "jmax=3"
 check "gate lane2: a det A/B (LOCK_NO_LANE2) waits for the main slot (124)" 124 lane LOCK_ENTRIES=20 LOCK_NO_LANE2=1
+# a pending wave (.merge-pending.<live pid>): smalls keep lane2, everything else yields
+pend() { : >"$q/lane"; mkdir -p "$q/out/regress" && : >"$q/out/regress/.merge-pending.$$"; timeout 2 env "$@" bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"; local rc=$?; rm -f "$q/out/regress/.merge-pending.$$"; cat "$q/lane"; return $rc; }
+check "gate lane2: a small ab-bytes runs while a wave is pending, -j 3" 0 test "$(pend LOCK_ENTRIES=2)" = "jmax=3"
+check "gate lane2: ... a med waits (124)" 124 pend LOCK_ENTRIES=20
+pend_behind() {
+  : >"$q/lane"; mkdir -p "$q/out/regress" && : >"$q/out/regress/.merge-pending.$$"
+  timeout 3 env LOCK_ENTRIES=20 bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2" & local mp=$!; sleep 0.5
+  timeout 2 env LOCK_ENTRIES=2 bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"; local rc=$?
+  kill "$mp" 2>/dev/null; wait; rm -f "$q/out/regress/.merge-pending.$$"; cat "$q/lane"; return $rc
+}
+check "gate lane2: ... a small behind a yielding med still gets lane2" 0 test "$(pend_behind)" = "jmax=3"
 # a small-1 one-vanilla botfarm capture (fix-recapture) uses lane2; a stub botfarm records its args
 mkdir -p "$q/bf" && printf '#!/bin/sh\necho "$*" >>"%s/lane"\n' "$q" >"$q/bf/botfarm" && chmod +x "$q/bf/botfarm"
 bfcap() { LOCK_ENTRIES=1 lanecmd "$q/bf/botfarm" --run rc-x "$@"; }
@@ -113,6 +124,8 @@ idle() {
 check "gate remote: a full ab-bytes prefers buildbox with the main slot free" 0 test "$(idle 0)" = "remote=1 "
 check "gate remote: probe down, a full takes the free main slot" 0 test "$(idle 74)" = "remote=no "
 check "gate remote: RBUILD_PREFER=local keeps a full on the free main slot" 0 test "$(idle 0 RBUILD_PREFER=local)" = "remote=no "
+check "gate remote: a full det A/B (LOCK_NO_LANE2) stays local" 0 test "$(idle 0 LOCK_NO_LANE2=1)" = "remote=no "
+check "gate remote: ... even under RBUILD_PREFER=remote-only (an ab-shard half)" 0 test "$(idle 0 LOCK_NO_LANE2=1 RBUILD_PREFER=remote-only)" = "remote=no "
 # a wrapped ab-bytes (not its own AB_HELD=1 call) is refused before queueing: it would pin A/B only after the wait
 check "gate: a wrapped ab-bytes is refused at once (2)" 2 timeout 1 bash -c "$(declare -f gk); q=$q; AB_HELD= gk $q/tools/ab-bytes.sh A B e1"
 check "gate remote: a --trial-truth A/B stays local" 1 bash -c ". '$q/tools/lock-class.sh' && remote_lane nice -n 10 x/ab-bytes.sh --trial-truth d A B e1"

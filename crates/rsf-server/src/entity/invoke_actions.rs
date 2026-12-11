@@ -26,6 +26,9 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::deep_sea_terrain::APPLY => crate::deep_sea_terrain::apply(world, e),
         crate::deployable::excavator::arm::PRODUCE => crate::deployable::excavator::arm::produce_resources(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
+        crate::npc::shopkeeper::GREETING => {
+            crate::npc::shopkeeper::greeting(world, e);
+        }
         crate::dive_buoy::CHECK => crate::dive_buoy::check_for_nearby_players(world, e),
         crate::npc::poses::NPT => super::position_net::network_position_tick(world, e),
         // TODO(exact): the regroup itself (ours regroups per frame / puppet pins; research/navwire-handover.md)

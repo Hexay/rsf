@@ -36,7 +36,7 @@ mirrored are det/known.rs's owners. Audited 2026-12-09; "partly" rows are unaudi
 | 4 | Stopwatch elapsed 0, realtime constant within a frame: every wall-clock budget unlimited, 34 work-queue runners and IOEntity budgets forced unlimited | partly: Gen2 FSM queue, conveyor; spoil queue (clocks/spoil_queue.rs), TreeManager (entity/trees.rs), nav tiles a frame late (npc/navbuild/queue.rs) |
 | 5 | Random.InitState(seed) at load, StartServer and the start frame | yes: rand/shared.rs |
 | 6 | new System.Random() = System.Random(seed + 7919 n); Guid.NewGuid from System.Random(seed·31 + 104729 n); BuriedItems.Random = System.Random(seed) | no System.Random port; respawnId from SimTime (combat/respawn.rs) |
-| 7 | InvokeOrder: list sorted, repeating dues Phase(type/method/place) × repeat, nullIndex 0 | yes: determinism/start.rs TABLE |
+| 7 | InvokeOrder: list sorted, repeating dues Phase(type/method/place) × repeat, nullIndex 0 | yes: determinism/start_list.rs TABLE |
 | 8 | SpawnOrder: SpawnGroups sorted, spawnClock = delta + (2 Phase − 1) variance, PuzzleReset groups and FindMapEntities sorted | yes: spawn_group/tick.rs, puzzle.rs, entity/map_entities.rs |
 | 9 | RandIsolate: Buoyancy, BuoyancyPoint, BoatAI per-type streams | BoatAI yes (rand/shared.rs); Buoyancy n/a |
 | 10 | Gen2 RustNavigation builds synchronous (DetNavDefer), default navmesh loaded from the det cache | partly: see 4 |
