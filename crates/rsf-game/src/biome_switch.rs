@@ -39,7 +39,7 @@ fn layer_max_type(layer: &[u8], size: f32, x: f32, z: f32) -> u32 {
     let Some((planes, res)) = rsf_map::biome_planes(layer.len()) else {
         return NO_MAP;
     };
-    let index = |c: f32| (((c + size * 0.5) / size * res as f32) as isize).clamp(0, res as isize - 1) as usize;
+    let index = |c: f32| rsf_unity::cast::f32_i32((c + size * 0.5) / size * res as f32).clamp(0, res as i32 - 1) as usize;
     let (ix, iz) = (index(x), index(z));
     let mut best = (0u8, 0usize);
     for p in 0..planes {

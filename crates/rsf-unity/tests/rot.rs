@@ -1,4 +1,4 @@
-use rsf_physics::math::unity::euler;
+use rsf_unity::unity::builtins::euler3 as euler;
 use rsf_physics::{Vec3, v3};
 use rsf_unity::rot::*;
 

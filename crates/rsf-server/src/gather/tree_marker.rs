@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
-use rsf_physics::math::unity::euler;
+use crate::math::unity::builtins::euler3 as euler;
 use serde_json::Value;
 
 use super::pins::SpawnPins;

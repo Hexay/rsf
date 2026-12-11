@@ -23,6 +23,7 @@ const SLACK: i64 = 1;
 
 /// Our step index for the step ending at physics time `now`.
 pub fn index(now: f32) -> i64 {
+    // as-ok: our step index; physics time is finite and small
     (now / FIXED_DT).round() as i64
 }
 
@@ -30,6 +31,7 @@ pub fn index(now: f32) -> i64 {
 fn vanilla_step(world: &World, e: Entity) -> Option<i64> {
     let uid = super::reference::vanilla_uid(world, e)?;
     let tt = world.get_resource::<SpawnPins>()?.clocks.launch.get(&uid.to_string())?.front()?.tt?;
+    // as-ok: our step index from a recorded vanilla time
     Some((f32::from_bits(tt) / FIXED_DT).floor() as i64 + 1)
 }
 

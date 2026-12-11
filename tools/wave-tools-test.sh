@@ -675,8 +675,11 @@ fg() { rm -f "$p.fg"; (cd "$p" && FG_REC=$p.fg PKGS="$1" CARGO_NET_OFFLINE=true 
 check "fixgate --cargo: rsf-farm alone passes" 0 fg '-p rsf-farm '
 check "fixgate --cargo: rsf-farm alone skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
 check "fixgate --cargo: rsf-farm alone still runs clippy" 0 grep -q '^clippy .*-p rsf-farm --all-targets' "$p.fg"
+check "fixgate --cargo: rsf-farm alone: tests without rsf-server/physx" 1 grep -q '^test .*rsf-server/physx' "$p.fg"
 fg '-p rsf-farm -p rsf-server '
 check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clippy .*-p rsf-server --features physx,steam' "$p.fg"
+check "fixgate --cargo: with rsf-server, test-build and test take replay's physx (one rsf-server lib unit)" 0 \
+  test "$(grep -c '^test .*--no-default-features -p porttags -p rsf-farm -p rsf-server --features rsf-server/physx' "$p.fg")" = 2
 check "fixgate --cargo: (wave) clippy-features right after the build, before the tests" 0 \
   bash -c "sed -n 1p '$p.fg' | grep -q '^build ' && sed -n 2p '$p.fg' | grep -q 'features physx,steam'"
 fg '-p rsf-farm -p rsf-server ' 1

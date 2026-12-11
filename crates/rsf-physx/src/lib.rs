@@ -253,7 +253,7 @@ unsafe extern "C" {
     fn rsfpx_new(cfg: *const SceneCfg) -> *mut c_void;
     fn rsfpx_free(w: *mut c_void);
     fn rsfpx_add_static(w: *mut c_void, pose: *const f32, shapes: *const Shape<'static>, n: u32) -> i32;
-    fn rsfpx_add_dynamic(w: *mut c_void, pose: *const f32, shapes: *const Shape<'static>, n: u32, b: *const Body) -> i32;
+    fn rsfpx_add_dynamic(w: *mut c_void, pose: *const f32, shapes: *const Shape<'static>, n: u32, b: *const Body, sync: *const u8, n_sync: u32) -> i32;
     fn rsfpx_step(w: *mut c_void, dt: f32);
     fn rsfpx_state(w: *mut c_void, id: u32, out: *mut State);
     fn rsfpx_mass(w: *mut c_void, id: u32, out: *mut MassFrame);
@@ -296,7 +296,17 @@ impl World {
     }
 
     pub fn add_dynamic(&mut self, pose: [f32; 7], shapes: &[Shape], body: &Body) -> Result<u32, String> {
-        let r = unsafe { rsfpx_add_dynamic(self.0, pose.as_ptr(), shapes.as_ptr().cast(), shapes.len() as u32, body) };
+        self.add_dynamic_synced(pose, shapes, body, &[])
+    }
+
+    /// `add_dynamic` with a `compute_mass` body's Unity mass sync: Unity reruns its automatic mass
+    /// (`setMassAndUpdateInertia`) as each collider joins and again on each enable, and every rerun is
+    /// a `setCMassLocalPose` round trip, `q·c·c⁻¹`, that never renormalises the actor pose: |q|² grows
+    /// by |c|⁴ a time (SubmarineDuo: 92 before ServerInit, |q|² 1+1.25e-5). Each `sync` entry is one
+    /// rerun, after attaching the next shape when 1; 0 is a trigger joining (no shape here, no mass)
+    /// or an enable. Shapes left over attach after; `compute_mass` 2's centre of mass rerun comes last.
+    pub fn add_dynamic_synced(&mut self, pose: [f32; 7], shapes: &[Shape], body: &Body, sync: &[u8]) -> Result<u32, String> {
+        let r = unsafe { rsfpx_add_dynamic(self.0, pose.as_ptr(), shapes.as_ptr().cast(), shapes.len() as u32, body, sync.as_ptr(), sync.len() as u32) };
         if r < 0 { Err("dynamic shape failed".into()) } else { Ok(r as u32) }
     }
 

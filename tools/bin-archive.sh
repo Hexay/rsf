@@ -16,7 +16,7 @@ d=out/bin/$sha
 if ! cmp -s "$exe" "$d/replay"; then
   mkdir -p "$d" || exit 1
   lib=$(dirname "$exe")/libsteam_api.so
-  if readelf -d "$exe" 2>/dev/null | grep -q 'NEEDED.*libsteam_api' && [ -f "$lib" ]; then cp "$lib" "$d/" || exit 1; fi
+  if readelf -d "$exe" 2>/dev/null | grep 'NEEDED.*libsteam_api' >/dev/null && [ -f "$lib" ]; then cp "$lib" "$d/" || exit 1; fi
   cp "$exe" "$d/replay.tmp.$$" && mv "$d/replay.tmp.$$" "$d/replay" || exit 1
   printf '{"commit":"%s","profile":"%s","archived":%s,"from":"%s"}' "$sha" "$(jq -r '.profile // "sim"' <<<"$info")" "$(date +%s)" "$exe" >"$d/build.json"
   echo "bin-archive: $d/replay"

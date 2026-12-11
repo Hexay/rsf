@@ -23,7 +23,7 @@ top=$(git rev-parse --show-toplevel) || exit 0
 cd "$top" || exit 0
 cmp -s "$a" "$b" && exit 0
 # the commit a binary was built from; empty when dirty
-rev() { "$1" --build-info 2>/dev/null | grep -q '"dirty":false' && "$1" --build-info | grep -o '"commit":"[0-9a-f]*"' | cut -d'"' -f4; }
+rev() { "$1" --build-info 2>/dev/null | grep '"dirty":false' >/dev/null && "$1" --build-info | grep -o '"commit":"[0-9a-f]*"' | cut -d'"' -f4; }
 ra=$(rev "$a") rb=$(rev "$b")
 no() { echo "ab-covsel: every entry replays: $1" >&2; exit 0; }
 [ -n "$ra" ] && [ -n "$rb" ] || no "a side's binary is dirty or has no build info"

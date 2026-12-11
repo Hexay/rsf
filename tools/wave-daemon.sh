@@ -46,7 +46,7 @@ gate_first() {
   gate_waiters || return 0
   n=$(wc -l <"$log" 2>/dev/null || echo 0) t0=$(date +%s)
   event "GATE-FIRST an agent's gate request is waiting; the wave starts after it gets the gate"
-  while gate_waiters && ! tail -n +"$((n + 1))" "$log" 2>/dev/null | grep -q '^got gate '; do
+  while gate_waiters && ! tail -n +"$((n + 1))" "$log" 2>/dev/null | grep '^got gate ' >/dev/null; do
     [ $(($(date +%s) - t0)) -lt "${WD_GATE_WAIT_S:-3600}" ] || { event "GATE-FIRST waited ${WD_GATE_WAIT_S:-3600} s; starting"; return 0; }
     sleep "$poll"
   done

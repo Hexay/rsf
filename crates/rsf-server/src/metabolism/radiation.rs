@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
-use rsf_physics::math::unity::euler;
+use crate::math::unity::builtins::euler3 as euler;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
 use crate::entity::Transform;
