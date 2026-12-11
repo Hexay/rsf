@@ -69,6 +69,13 @@ check "det-repin: ... no binary built" 0 test ! -e "$r/rf-repin-t3/target"
 printf 'fix-one %s\nrecord det-a %s\n' "$s1" "$O/det/b2/a/a" >"$r/list"
 check "det-repin: a record line gives that entry's source" 0 grep -q '^REPIN t4 ' <<<"$(dr t4 2>&1)"
 check "det-repin: ... used" 0 grep -q "from $O/det/b2/a/a" "$r/rf-repin-t4/data/regress/det-a.toml"
+printf 'fix-one %s\nrecord det-a %s\nnew det-q-n %s nn w.map\n' "$s1" "$O/det/b2/a/a" "$O/det/b2/a/q-b" >"$r/list"
+out=$(dr t9 2>&1)
+check "det-repin: a new line pins an entry not on the branch" 0 grep -q '^REPIN t9 .*: 3 entries' <<<"$out"
+check "det-repin: ... with its area and source, listed" 0 test "$(grep -c "area = \"nn\"\|from $O/det/b2/a/q-b" "$r/rf-repin-t9/data/regress/det-q-n.toml")$(grep -c det-q-n "$O/det/repin-t9/entries.txt")" = 21
+printf 'record det-a %s\nnew det-a %s x w.map\n' "$O/det/b2/a/a" "$O/det/b2/a/a" >"$r/list"
+check "det-repin: a new line for an entry already on the branch stops" 0 grep -q '^REPIN-STOP t10 .*new det-a: already on the branch' <<<"$(dr t10 2>&1)"
+printf 'fix-one %s\nrecord det-a %s\n' "$s1" "$O/det/b2/a/a" >"$r/list"
 check "det-repin: a failed pin-det stops before regress" 0 grep -q '^REPIN-STOP t5 .*pin-det failed: det-q-b' <<<"$(dr t5 PIN_FAIL=det-q-b 2>&1)"
 check "det-repin: a failing local regress stops before ship, no entries.txt" 0 grep -q '^REPIN-STOP t6 .*local regress: regress: 1 pass, 1 fail' <<<"$(dr t6 REG_FAIL=1 2>&1)"
 check "det-repin: ... no entries.txt" 0 test ! -e "$O/det/repin-t6/entries.txt"
