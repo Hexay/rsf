@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a command under one of the shared locks (docs/net/FIX-AGENT-BRIEF.md § Locks and waiting).
-# usage: tools/locked.sh build|gate|vanilla <command…>
+# usage: tools/locked.sh build|gate|vanilla|detab <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
 # heavy (HEAVY_SLOTS, default 2; rsf_server checks/clippy take one too; a thin rustc first takes one of 2 `thin`
@@ -68,6 +68,8 @@ case ${1:-} in
   # .gate-small.lock: the small lane, only for small ab-bytes/det-twice holds (rule: header)
   gate) rels=(out/regress/.gate.lock) xrels=(out/regress/.gate-small.lock) ;;
   pending) rels=() ;;
+  # detab: one det A/B on the box at a time (tools/ship.sh --det), taken before its gate hold
+  detab) rels=(out/regress/.detab.lock) ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;
 esac
@@ -202,6 +204,9 @@ done
 case $name/" ${RSF_HELD_LOCKS:-} " in
   build/*" heavy "* | gate/*" heavy "* | thin/*" heavy "*)
     echo "locked.sh: refused: $name requested while this process holds heavy; order is build → heavy (tools/locked.sh header). Take $name outside the heavy hold." >&2
+    exit 78 ;;
+  detab/*" gate "*)
+    echo "locked.sh: refused: detab requested while this process holds gate; order is detab → gate. Take detab first." >&2
     exit 78 ;;
 esac
 export RSF_HELD_LOCKS="${RSF_HELD_LOCKS:+$RSF_HELD_LOCKS }$name"

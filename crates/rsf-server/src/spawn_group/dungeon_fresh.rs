@@ -94,8 +94,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// record (`persist::clocks::advance` runs it on from there). Not on a running server's save.
 #[crate::probe::hit]
 pub fn portal_post_server_load(world: &mut World, e: Entity) {
-    let live = crate::persist::live_snapshot(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
-    if live || !is(world, e, "HalloweenDungeon") {
+    if crate::persist::live_load(world) || !is(world, e, "HalloweenDungeon") {
         return;
     }
     let add = crate::rand::range(world, "HalloweenDungeon.PostServerLoad", 0.0, 60.0);

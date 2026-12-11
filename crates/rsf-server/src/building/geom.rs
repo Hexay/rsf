@@ -65,15 +65,7 @@ pub fn distance(a: Vec3, b: Vec3) -> f32 {
     magnitude(a - b)
 }
 
-/// `Vector3.Angle` in degrees.
-pub fn angle(from: Vec3, to: Vec3) -> f32 {
-    let d = (from.length_squared() as f64 * to.length_squared() as f64).sqrt() as f32;
-    if d < 1e-15 {
-        return 0.0;
-    }
-    let c = (from.dot(to) / d).clamp(-1.0, 1.0);
-    (c as f64).acos() as f32 * 57.29578
-}
+pub use crate::math::unity::angle_v as angle;
 
 /// `Vector3Ex.DotDegrees`.
 pub fn dot_degrees(a: Vec3, b: Vec3) -> f32 {

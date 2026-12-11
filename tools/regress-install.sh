@@ -21,7 +21,7 @@ case $op in
       [ -n "$(find "$root/out/regress/$e" -maxdepth 1 -type f 2>/dev/null)" ] || { echo "regress-install: no staged store $root/out/regress/$e" >&2; exit 1; }
       awk -F'\t' -v e="$e" '$1 == e { f = 1 } END { exit !f }' "$man" && { echo "regress-install: $e already installed ($man)" >&2; exit 1; }
       [ -e "out/regress/$e" ] || continue
-      "${REPLAY:-target/sim/replay}" regress verify "$e" | grep -q '^OK ' || {
+      "${REPLAY:-target/sim/replay}" regress verify "$e" | grep '^OK ' >/dev/null || {
         echo "regress-install: out/regress/$e does not match data/regress/$e.toml; nothing installed" >&2; exit 1; }
     done
     for e in "$@"; do

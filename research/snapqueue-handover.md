@@ -121,30 +121,30 @@ fix-groupsched 670051ee8 stays unpushed (steers toward the recording).
   (net-handover.md § Update-frame gap).
 - rsf-vehicle's crane port is unwired (fix-queue).
 
-## Det boot order (fix-bootorder)
-Measure: `tools/det-phases.py <rf-det out/det/id/r1> <ours run> --from 21455` and report.txt's
-`boot: N takes match, first divergence id` + `BOOT: N boot draws unpinned`. Vanilla's per-site
-draw order: rf-det out/det/id/r1/rand.jsonl (written at call end, nested first; s0 = call start).
-- SaveRestore.Load: map entities not in the save first; then per record Spawn (ServerInit, its
-  children inline) then Load (item uids), file order (= id order here); PostServerLoad after.
-  `lifecycle::init_restored` + `spawn_takes::Loop` + `children::restored::server_init_children`.
-- Tree additions: roll from `TreeEntity.TryAddTreeAddition` when the tap records it (RandTapAll),
-  else ServerInit's 2nd draw (older taps); the hive's draws nest in the call, `end_call` after.
-- rand nesting (`rand/calls.rs` nested()): a site with records replays its own first; only when
-  they can't serve it does it draw inside the open outer call. Boot-pin runs (SpawnPins.boot) open
-  an outer's next call like fresh boots. Gotcha: a recorded call spans its nested draws, so a port
-  that draws fewer must `end_call` at the function's end (SpawnGroup.Spawn, GetSpawnPoint).
-- Restored NPCDwellings: groups wake in the record loop inside the `NPCDwelling.ServerInit` call;
-  `DefaultNavBuilding` holds over the loop, so NPCSpawners queue LateSpawn 10 s (vanilla's list).
-- Results: boot takes match 227 → all (first takes f32 21746), first divergence 21459 → none at
-  boot; boot positions all match; unpinned boot draws 165 → 7.
-- LootableCorpse.Load (fromDisk) GiveUIDs one container per saved container before its Load:
-  `spawn_takes` counts them (`Takes.load`), so 21701's cratemarker lines up.
-- Unpinned boot draws 7: LocalClock.Add (TODO(exact) at `restored_dwelling`; 222 timed groups vs
-  vanilla's 113 draws, a Tier filter) → fix-monooracle. Frame-1 TickMovement draws → fix-emit.
-- TODO(exact) at `deep_sea_nav::invoke_late_spawn`: no InvokeHandler outside lockstep, so a live
-  server drops LateSpawn (needs a non-lockstep invoke path).
-- Measurement fixes: det-spawns' parent is the network parent, not SpawnedBy (vending_mapmarker
-  dies with its machine, parent 0); det sends drop the tap's recipient-less writes (conn 0, to 0),
-  which shifted every player scenario's conns by one.
+## Det boot order and det rows (fix-bootorder … fix-buoyshark)
+Measure: report.txt (`first … at frame`, `BOOT: N boot draws unpinned`); vanilla's draws are
+per call (at call end, nested first). Name ours' prefab ids via stringpool.json `byId`, never
+vanilla's spawn names. Survey: each det run dir's report.txt from a wave's regress.txt.
+- SaveRestore.Load: map entities not in the save first; then per record Spawn (ServerInit, children
+  inline) then Load (item uids), id order; PostServerLoad after (`lifecycle::init_restored`).
+- rand nesting (`rand/calls.rs`): a recorded call spans its nested draws, so a port that draws
+  fewer must `end_call` at the function's end (SpawnGroup.Spawn, GetSpawnPoint).
+- Restored NPCDwellings wake inside `NPCDwelling.ServerInit`; `DefaultNavBuilding` holds over the
+  loop. NPCSpawner waits while `!AI.move` (3899cd7dc): quiet det tier spawns no dwellers.
+- SpaceCheckingSpawnPoint bounds (fix-spawnbounds): scale ≠ 0 checks the custom mask or the
+  handler's `BoundsCheckMask` (`checks_port::handler_mask`).
+- Measurement: det-spawns parent = network parent; det sends drop recipient-less writes (to 0);
+  `replay det` logs only with RUST_LOG (fix-dettrace), to the entry's `last-*.log`.
+- Shadow (downstream of the f1/f4 draw parting; don't chase): crate/barrel positions, f32
+  underwaterlab/dwelling-crate groups (+2 Spawn on det-q-io-small: different dwelling picks),
+  det-ai-short LocalClock.Add 9/6 (each side's adds = its dwelling picks' timed groups exactly).
+- Held until fix-censusreach lands (re-check with its randdiff): det-q-io-small walk f1920/f1921
+  (both start at f1920, one slot per frame; counts differ), wood 40/39 at f1933, Sample/RandChild.
+- Survey on fc354c8c8: every det entry's first parting is f1 `DoTick/NPCShopKeeper.Greeting`
+  (unported ServerInit invoke → fix-emit). Missing-key table went to main; routed there.
+- fix-buoyshark: DiveSiteBuoy CheckForNearbyPlayers and SimpleShark ServerInit (rsf_ai's port:
+  patrol ring, 64 draws per shark) + CheckSleepState; restored ones via the start TABLE. Per-shark
+  draws match; counts follow the population's picks.
+- TODO(exact): `deep_sea_nav::invoke_late_spawn` (no non-lockstep invoke path); shark Think and
+  buoy UpdateMovement unrun (cadence only).
 - Owned after: tincan trip volume, det-turret-aim residuals, turret/sentry divergences, signalfromserverex.

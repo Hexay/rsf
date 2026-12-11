@@ -117,7 +117,8 @@ fn ok_approves_records_the_owner_and_ends_the_session_on_disconnect() {
     let owner = 76561198000000099;
     fake.respond(ID, owner, AuthResponse::Ok);
     let out = h.advance(Duration::from_millis(1));
-    assert!(approved(&out));
+    assert!(!approved(&out), "AuthorisationRoutine's later steps take frames");
+    assert!(approved(&h.auth_routine()));
     let c = connection(h.sim.world(), ConnId(1)).unwrap();
     assert_eq!((c.owner_id, c.auth_status_steam.as_str()), (owner, "ok"));
     assert_eq!(fake.state().updated, vec![(ID, format!("player{ID}"))]);
@@ -153,7 +154,8 @@ fn bans_and_failures_reject_and_end_the_session() {
 fn steam_timed_out_passes_only_unprivileged_non_strict() {
     let (mut h, fake) = waiting(|_| {});
     fake.respond(ID, ID, AuthResponse::TimedOut);
-    assert!(approved(&h.advance(Duration::from_millis(1))));
+    h.advance(Duration::from_millis(1));
+    assert!(approved(&h.auth_routine()));
 
     let (mut h, fake) = waiting(|c| c.auth.strict_steam = true);
     assert_eq!(answer(&mut h, &fake, AuthResponse::TimedOut).as_deref(), Some("Steam Auth Failed"));
