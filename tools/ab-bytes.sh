@@ -364,7 +364,7 @@ if [ -z "${AB_HELD:-}" ]; then
   # one det A/B on the box at a time: two at once (main slot + lane2) hit the 50 GB cap and timed out B (2026-12-11 02:30)
   hold=()
   [ -n "$det" ] && hold=(tools/locked.sh detab)
-  AB_HELD=1 AB_SPLIT=$$ LOCK_ENTRIES=$# "${hold[@]}" tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
+  AB_DET=$det LOCK_NO_LANE2=$det AB_HELD=1 AB_SPLIT=$$ LOCK_ENTRIES=$# "${hold[@]}" tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
   rc=$?
   # judged here unless the run never split (remote, refused, failed early): then it has said everything itself
   split=
@@ -467,8 +467,14 @@ declare -A dir_a dir_b key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 run() {
   local side=$1 bin=$2 d e; shift 2
-  local j=${AB_J:-7}
+  local j=${AB_J:-7} gb mj
   [ "$j" -gt "${LOCK_GATE_JMAX:-$j}" ] && j=$LOCK_GATE_JMAX
+  # det replays peak 1.85-2.7 GB each (out/speed/detrss, 2026-12-11): -j fits the slice's headroom under AB_MEM_GB
+  if [ -n "${AB_DET:-}" ] && gb=$(tools/slice-gb.sh) && [ -n "$gb" ]; then
+    mj=$(((${AB_MEM_GB:-40} - gb) * 1024 / ${AB_DET_RSS_MB:-2700}))
+    [ "$mj" -lt 1 ] && mj=1
+    [ "$j" -gt "$mj" ] && echo "ab-bytes: $side at -j $mj, not $j: user slice ${gb} GB of ${AB_MEM_GB:-40}, det replays up to ${AB_DET_RSS_MB:-2700} MB" && j=$mj
+  fi
   (cd "$rt" && "$bin" regress run --fresh -j "$j" --keep 200 "$@") >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
   local got
