@@ -196,8 +196,16 @@ impl Env for WorldEnv<'_> {
     }
 
     /// The world check's pinned `Reserved7` (velocity is physics); else as it is.
+    /// The pinned `Reserved7`; else a simulated actor's `IsSleeping() && !AnyMounted()`.
     fn stationary(&mut self, _ent: u64) -> Option<bool> {
-        super::dump::pinned_flags(self.world, self.e).map(|f| f & flags::RESERVED7 != 0)
+        if let Some(f) = super::dump::pinned_flags(self.world, self.e) {
+            return Some(f & flags::RESERVED7 != 0);
+        }
+        #[cfg(feature = "physx")]
+        if let Some(st) = crate::item_physics::physx::cars::state(self.world, self.e) {
+            return Some(st.sleeping == 1 && !crate::vehicle::mountable_port::is_mounted(self.world, self.e));
+        }
+        None
     }
 
     fn balloon_state(&mut self, _ent: u64) -> Option<(bool, bool)> {
