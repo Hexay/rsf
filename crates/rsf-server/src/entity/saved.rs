@@ -120,7 +120,9 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
         if kept.contains(&uid) {
             let npc_held = e.parent.as_deref().is_some_and(|p| npcs.contains(&p.uid.0));
             let ent = spawn_record(world, e, info, npc_held);
-            load_rotation(world, ent);
+            if !live_save {
+                load_rotation(world, ent);
+            }
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
                 billboards += 1;
@@ -187,8 +189,8 @@ pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_h
 }
 
 /// port: BaseEntity.Load — `transform.localRotation = Quaternion.Euler(rot)`: the Transform keeps
-/// it store-normalised, so its angles (Save's `localEulerAngles`) are that round trip. Save-file
-/// loads only: a vector's records already carry vanilla's angles (a second trip isn't idempotent).
+/// it store-normalised, so its angles (Save's `localEulerAngles`) are that round trip. Disk loads
+/// only: a running vanilla's save (`live_save`, a vector's pre) carries its live angles already.
 #[crate::probe::hit]
 fn load_rotation(world: &mut World, e: Entity) {
     use crate::math::unity;
