@@ -1,0 +1,43 @@
+note = ""
+source = "out/det/combat/a/q-combat"
+area = "combat"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.1000.12345.289.map"
+moderators = [76561190000000000]
+console = false
+server = ["+bike.motorbikemonumentpopulation 0 +bike.pedalmonumentpopulation 0 +bike.pedalroadsidepopulation 0 +rhib.rhibpopulation 0 +motorrowboat.population 0 +ridablehorse.population 0 +minicopter.population 0 +modularcar.population 0 +scraptransporthelicopter.population 0 +traincar.population 0 +hotairballoon.population 0 +halloweendungeon.population 0 +xmasdungeon.xmaspopulation 0 +halloween.murdererpopulation 0 +halloween.scarecrowpopulation 0 +metaldetectorsource.population 0 +bear.population 0 +polarbear.population 0 +boar.population 0 +chicken.population 0 +cow.population 0 +crabs.population 0 +crocodile.population 0 +frog.population 0 +jellyfish.population 0 +panther.population 0 +rabbit.population 0 +seaturtle.population 0 +sheep.population 0 +snakehazard.population 0 +squirrel.population 0 +stag.population 0 +tiger.population 0 +wolf2.population 0 +zombie.population 0 +ai.npc_enable false +ai.move false"]
+
+[replay.det]
+frames = 2200
+seed = 1
+dt = 0.03125
+navmesh = "none"
+
+[files]
+"det-end.sav" = "6902a2865e86ff8f710a245fef6deae96fe07d7662d9da6855e94400ba66dde4"
+"det-ids.jsonl" = "a65e66e8d96b99c7b3d318ff7360eeb9bb87c8d29e5d9321256015af3cfa22d4"
+"det-input.bin" = "b734031880338f1a87cf1363a8d4ac438b1a3db898ccbb366492c3d5e18f5c85"
+"det-invokes.txt" = "cbdb19e0e982b9805eb42d9760e05bfdf381c07e2f34c5c676f092835a9bf131"
+"det-rand.jsonl" = "8dbf4fe5f6c24f03ca62ea7245249153f13ecead2ebed89f9756d0f8a0143322"
+"det-spawns.jsonl" = "9a579de434e57b827e1b27f1b14173d3b7ec2c2610481e869cb9dddfbe9c554c"
+"det.jsonl" = "b0be87d0100b0dfb0af12ebd159b322cad9ae3f1dadbf0441b2cc6422a9cadc9"
+"proceduralmap.1000.12345.289.map" = "eb2d767f8e1e581117fe5dfd80558b719d9fba7500e3738645d8f06ff905600f"
+"rand.jsonl" = "923dce57abef255dc4fa9c6d87e92f65c1afb34fb6ede0ac4f021c74aed4d4ac"
+"scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
+"server.log" = "b1290570be4a5cb8c66837b6bac13192e6eaa1f0f1f4702910026095e3e9fe65"
+"tap.jsonl" = "1b5cfd17277222f3b858d5bf7e23dbb8aaacb8c6b9da46cd6af0c4f76654c5da"
+"world.sav" = "e7736966500234c2716a82f4256815c80dc69c236dc6978537df5f890180e153"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 213
+min_det_prefix = 11
+absent = []
+causes = ["det @ draws: first parting: vanilla frame ##, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/TrainSignal.RefreshLightState/#### / ours InvokeHandlerBase`#.DoTick/BasePlayer.OfflineMetabolism/####"]
