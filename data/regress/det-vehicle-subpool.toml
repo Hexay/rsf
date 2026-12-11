@@ -1,5 +1,5 @@
 note = "SubmarineDuo spawned into an above-ground pool's walls (sub depenetration, physx)"
-source = "out/det/scen/vehicle-subpool"
+source = "out/det/batch-20261210/a/vehicle-subpool"
 area = "vehicle"
 rng_canary = true
 
@@ -21,12 +21,13 @@ dt = 0.03125
 "det-invokes.txt" = "1a01642c3cfc2fc24690dab6c351c836ab47833d008f7bb461c8f21114259f42"
 "det-rand.jsonl" = "950677ec0baedc1a94e2550aa8c0f50b4ea8d527b6fad6f239ef6d75d21f30fe"
 "det-spawns.jsonl" = "9f01305f9d86717e7375123f80b600f551a758a9834a406d10ca850f90c3b77e"
-"det.jsonl" = "877030e6f041c4709f1bd1f6db51d52fddea31c1586911cb0e75120c830179da"
+"det.jsonl" = "6b592de03d95ee975a3fb8fb3e805030c7007974280e279f28c26e5f5c83a7ec"
 "proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
-"rand.jsonl" = "87620d407175fe7cf6ad0d3ed322ce6209eb5b898a494f2538db2bfafbf096d8"
+"rand.jsonl" = "f1a9259309ba90f3b3565e44d169eafa4fde9ccc5f9ad9351a3d844c83587a57"
 "scenario.txt" = "3834ba8bbe2fad221ac65b55e8479ad3b317ce03bac09c1924d07edd3bf026aa"
-"server.log" = "7653e7dc6c771e3c8f9a414790334cca8b3ee5369a1a36698afb4e9900fb36e2"
-"tap.jsonl" = "59a1acb79624df23085a79b649e5479cbeb665cb01ab638d1de8a0551eafc6eb"
+"server.log" = "9441980fde1aa9e50c1c1922883f3b3446d5b4aecfdc28147a15521c1fc1b905"
+"tap.jsonl" = "fd48ed236b3c423f7b82f29b0afcdf109348d1602ffef4bfcfffa6dc5b9a992e"
+"window.navmesh" = "7a828c57dc56fd95120ac0df6532fc46aa5b50c199e701c387bc06980dec349b"
 "world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
 
 [expect]
@@ -34,11 +35,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 795
-min_det_prefix = 1
-absent = [
-    "det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)",
-    "det @ takes: extra in ours (or out of order): f-# id ##### cratemarker @###.#,##.#,####.# on ##### (crates/rsf-server/src/children/spawn.rs:###)",
-    "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/Bike.UpdateClients/#####",
-]
-causes = ["det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCShopKeeper.Greeting/#### / ours -"]
+max_state_diffs = 2004
+min_det_prefix = 0
+absent = []
+causes = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -"]

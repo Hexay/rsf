@@ -178,7 +178,7 @@ pub fn is_very_happy(env: &mut impl LivestockFsmEnv, chance: f32, has_frisky_can
     if env.remembered_aggressor().is_some() {
         return false;
     }
-    env.draw_value("LivestockAnimalFSM+Trans_IsVeryHappy.EvaluateInternal") < chance
+    env.draw_value("Trans_IsVeryHappy.EvaluateInternal") < chance
 }
 
 /// `Trans_WantsBedtimeRest`.
@@ -210,7 +210,7 @@ impl WantsBedtimeRest {
         }
         if !self.rolled {
             self.rolled = true;
-            self.dozing = env.draw_value("LivestockAnimalFSM+Trans_WantsBedtimeRest.EvaluateInternal") <= self.chance;
+            self.dozing = env.draw_value("Trans_WantsBedtimeRest.EvaluateInternal") <= self.chance;
         }
         self.dozing
     }
@@ -254,7 +254,7 @@ impl WantsRest {
     /// port: Rust.Ai.Gen2.LivestockAnimalFSM+Trans_WantsRest.RollBedtimeRest
     /// (whether to rest, the duration).
     pub fn roll_bedtime_rest(&self, env: &mut impl LivestockFsmEnv) -> (bool, f32) {
-        let site = "LivestockAnimalFSM+Trans_WantsRest.RollBedtimeRest";
+        let site = "Trans_WantsRest.RollBedtimeRest";
         let duration = env.draw_range(site, self.around_bedtime_duration[0], self.around_bedtime_duration[1]);
         (env.draw_value(site) <= self.around_bedtime_chance, duration)
     }

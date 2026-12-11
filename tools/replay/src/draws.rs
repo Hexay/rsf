@@ -111,6 +111,7 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
             continue;
         }
         let mut r: Rec = serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
+        r.site = rsf_server::rand::short_site(&r.site).to_owned();
         r.tag = r.ent.unwrap_or_else(|| car_tag(&r, car));
         out.push(r);
     }

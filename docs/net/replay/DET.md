@@ -143,6 +143,11 @@ A divergence no row matches is NEW.
   draws between sites (PuzzleReset.ResetTimer vs LocalClock.Add). Boot has no Stopwatch deadline
   wait in the rewritten assemblies; `GetTimestamp` (profiling only) stays wall-timed through boot.
   Out of scope, wall-timed by design: UnityEngine's UnitySynchronizationContext budget, Network.*, Steamworks.
+- A save holding more of a population than its convar allows isn't reproducible: at load,
+  `SpawnHandler.EnforceLimits` kills `FindAll`'s first N, and `FindAll` is `FindObjectsByType(SortMode.None)`,
+  whose order changes between runs. Example: quiet convars on the m2 save (`modularcar.population 0`
+  with cars in the save), the dropped `det-q0-io-small`. Its two runs part at f192. Record the quiet
+  tier on `out/det/world-quiet`, whose save already obeys the convars.
 - Calendar code sees 2026-01-01 (`PlayerInventory.IsBirthday` false, no Advent/Halloween).
 - Calldiff probes don't change a det run's outcome (`PROBES=`). Wide ones (`replay calldiff gen
   --wide`) need `RSF_PROBE_MAX_MB` raised. det-record records from the start frame
