@@ -15,7 +15,7 @@ use crate::truth::PrefabInfo;
 /// port: BaseEntity.ServerInit's ToggleNetworkPositionTick for a `syncPosition` prefab.
 pub fn position_tick(world: &mut World, e: Entity, info: &PrefabInfo) {
     let Some((rate, _)) = info.position_tick.filter(|&(rate, fixed)| rate >= 0.0 && !fixed) else { return };
-    let (method, initial, repeat, random) = crate::determinism::start::position_tick(rate);
+    let (method, initial, repeat, random) = crate::determinism::start_list::position_tick(rate);
     invoke_randomized(world, e, method, initial, repeat, random);
 }
 

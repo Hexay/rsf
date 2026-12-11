@@ -32,6 +32,45 @@ crate::probe::inventory::submit! {
     }
 }
 
+pub const GREETING: &str = "NPCShopKeeper.Greeting";
+const SERVER_INIT: &str = "NPCShopKeeper.ServerInit";
+
+/// ServerInit's drawn `Greeting` invoke: (initial, random); its repeat is 5.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct GreetingInvoke(pub f32, pub f32);
+
+#[crate::probe::hit]
+/// port: NPCShopKeeper.ServerInit's tail — `InvokeRandomized(Greeting, Random.Range(5f, 10f), 5f,
+/// Random.Range(0f, 2f))`, after its base's EquipLoadout (`spawn_group::restored_kit`), closing the
+/// recorded ServerInit call. TODO(exact): a fresh world's keepers (map spawn) don't draw it.
+pub fn server_init_greeting(world: &mut World, keeper: Entity) {
+    let initial = crate::rand::range(world, SERVER_INIT, 5.0, 10.0);
+    let random = crate::rand::range(world, SERVER_INIT, 0.0, 2.0);
+    crate::rand::end_call(world, SERVER_INIT);
+    world.entity_mut(keeper).insert(GreetingInvoke(initial, random));
+}
+
+/// Every keeper's ServerInit `Greeting` invoke as lockstep start-list rows.
+pub fn greeting_rows(world: &mut World) -> Vec<crate::determinism::boot_queue::Row> {
+    let keepers: Vec<(Entity, u64, GreetingInvoke)> =
+        world.query::<(Entity, &crate::entity::Networkable, &GreetingInvoke)>().iter(world).map(|(e, n, g)| (e, n.id.0, *g)).collect();
+    let world: &World = world;
+    keepers
+        .into_iter()
+        .filter_map(|(e, id, GreetingInvoke(initial, random))| {
+            let key = crate::entity::invoke_handler::Key::named(e, GREETING);
+            crate::determinism::boot_queue::row(world, crate::entity::invoke_handler::InvokeAction { key, id, initial, repeat: 5.0, random })
+        })
+        .collect()
+}
+
+/// The `Greeting` invoke: its early out only (no draws), false when no connection is within
+/// 10 m. TODO(exact): vanilla's check is the keeper's net group's; the wave itself
+/// (`deployable::small::npc_vending_port::greeting`; needs the keeper's `lastWavedAtPlayer`).
+pub fn greeting(world: &World, keeper: Entity) -> bool {
+    world.get::<crate::entity::Transform>(keeper).is_some_and(|t| crate::entity::close_connections::has_close_connections(world, t.position, 10.0))
+}
+
 /// port: NPCShopKeeper.NotifyEvent — `ClientNotifyShopEvent(event)` to the network group.
 #[crate::probe::hit]
 pub fn notify_event(world: &mut World, keeper: Entity, shop_event: i32) {

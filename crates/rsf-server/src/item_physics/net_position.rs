@@ -71,7 +71,7 @@ pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
     let net = world.get::<crate::entity::Networkable>(e)?;
     let (rate, fixed_time) = world.resource::<crate::truth::Prefabs>().get(net.prefab_id)?.position_tick.filter(|t| t.0 >= 0.0)?;
     let now = crate::clocks::vanilla::time(world) as f32;
-    let key = format!("default/{}/{}", net.id.0, crate::determinism::start::position_tick(rate).0);
+    let key = format!("default/{}/{}", net.id.0, crate::determinism::start_list::position_tick(rate).0);
     let pin = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| p.clocks.invoke_at.get(&key).copied());
     let next = match pin {
         Some(InvokeAt { at: Some(at), .. }) => f32::from_bits(at),
@@ -111,7 +111,7 @@ pub fn run_late(world: &mut World) {
     due.sort_by_key(|&(id, _)| id);
     for (id, e) in due {
         let Some(rate) = world.get::<PositionTick>(e).map(|t| t.rate) else { continue };
-        let (method, _, repeat, random) = crate::determinism::start::position_tick(rate);
+        let (method, _, repeat, random) = crate::determinism::start_list::position_tick(rate);
         let jitter = crate::rand::jitter::pinned(world, method, id, random).unwrap_or(0.0);
         let Some(mut t) = world.get_mut::<PositionTick>(e) else { continue };
         t.next = now + repeat - (now - t.next) % repeat + jitter;

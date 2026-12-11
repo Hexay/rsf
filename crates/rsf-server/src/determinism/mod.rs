@@ -15,6 +15,7 @@ pub mod input;
 mod place;
 pub mod spawnlog;
 pub mod start;
+pub mod start_list;
 
 use std::path::PathBuf;
 use std::time::Duration;
