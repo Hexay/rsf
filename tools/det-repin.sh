@@ -13,8 +13,10 @@ set -uo pipefail
 [ $# -ge 1 ] || { grep -m1 '^# usage' "$0" >&2; exit 2; }
 list=$(realpath "$1") dry=${2:-}
 root=$(cd "$(dirname "$0")/.." && pwd)
+# the shared out's real path: the stage and the wave line must outlive whichever worktree ran this
+O=$(cd "$root/out" && pwd -P) || exit 2
 tag=${REPIN_TAG:-$(date +%Y%m%d)}${dry:+-dry}
-br=fix-repin-$tag wt=${REPIN_WT_DIR:-$(dirname "$root")}/rf-repin-$tag stage=$root/out/det/repin-$tag
+br=fix-repin-$tag wt=${REPIN_WT_DIR:-$(dirname "$root")}/rf-repin-$tag stage=$O/det/repin-$tag
 t0=$(date +%s)
 say() { echo "[$(($(date +%s) - t0))s] $*"; }
 end() { echo "$1 $tag [$(($(date +%s) - t0))s] ${*:2}"; [ "$1" = REPIN-STOP ] && exit 1; exit 0; }
@@ -56,14 +58,14 @@ declare -A src world
 miss=()
 for e in "${entries[@]}"; do
   s=${rec[$e]:-}
-  if [ -z "$s" ] && [ -f "$root/out/regress/$e/det.jsonl" ]; then
-    h=$(hash2 "$root/out/regress/$e")
-    for c in "$root"/out/det/*/a/"${e#det-}"; do
+  if [ -z "$s" ] && [ -f "$O/regress/$e/det.jsonl" ]; then
+    h=$(hash2 "$O/regress/$e")
+    for c in "$O"/det/*/a/"${e#det-}"; do
       [ -f "$c/det.jsonl" ] && [ "$(hash2 "$c")" = "$h" ] && { s=$c; break; }
     done
   fi
   map=${newmap[$e]:-$(sed -n 's/^map = "\(.*\)\.map"$/\1/p' "$wt/data/regress/$e.toml")}
-  w=$(ls "$root"/out/det/world*/"$map".sav 2>/dev/null | head -n 1)
+  w=$(ls "$O"/det/world*/"$map".sav 2>/dev/null | head -n 1)
   [ -n "$s" ] && [ -n "$w" ] || { miss+=("$e"); continue; }
   src[$e]=$s world[$e]=${w%.sav}
 done
@@ -84,13 +86,13 @@ if [ ${#physics[@]} -gt 0 ]; then
   for f in "${physics[@]}"; do
     b=$(basename "$(dirname "$f")")
     mkdir -p "$stage/physics" || end REPIN-STOP "mkdir $stage/physics"
-    [ -d "$stage/physics/$b" ] || cp -a --reflink=auto "$root/out/physics/$b" "$stage/physics/" || end REPIN-STOP "copying out/physics/$b"
+    [ -d "$stage/physics/$b" ] || cp -a --reflink=auto "$O/physics/$b" "$stage/physics/" || end REPIN-STOP "copying out/physics/$b"
     cp --reflink=auto "$f" "$stage/physics/$b/" || end REPIN-STOP "copying $f"
-    sidecar="$sidecar $f $root/out/physics/$b"
+    sidecar="$sidecar $f $O/physics/$b"
   done
   ln -s "$stage/physics" "$stage/out/physics"
 fi
-for c in "$root"/out/* "$root"/out/.[!.]*; do
+for c in "$O"/* "$O"/.[!.]*; do
   b=${c##*/}
   [ "$b" = regress ] || [ -e "$stage/out/$b" ] || ln -s "$c" "$stage/out/$b"
 done
