@@ -61,6 +61,17 @@ check "gate lane2: a 13-entry (med) regress run beside a full hold, -j 3" 0 \
 check "gate lane2: a 101-entry regress run waits (124)" 124 lanecmd "$q/replay" regress run $(seq -f e%g 101)
 check "gate lane2: a med ab-bytes runs beside a full hold, -j capped at 3" 0 test "$(lane LOCK_ENTRIES=20)" = "jmax=3"
 check "gate lane2: a det A/B (LOCK_NO_LANE2) waits for the main slot (124)" 124 lane LOCK_ENTRIES=20 LOCK_NO_LANE2=1
+# a pending wave (.merge-pending.<live pid>): smalls keep lane2, everything else yields
+pend() { : >"$q/lane"; mkdir -p "$q/out/regress" && : >"$q/out/regress/.merge-pending.$$"; timeout 2 env "$@" bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"; local rc=$?; rm -f "$q/out/regress/.merge-pending.$$"; cat "$q/lane"; return $rc; }
+check "gate lane2: a small ab-bytes runs while a wave is pending, -j 3" 0 test "$(pend LOCK_ENTRIES=2)" = "jmax=3"
+check "gate lane2: ... a med waits (124)" 124 pend LOCK_ENTRIES=20
+pend_behind() {
+  : >"$q/lane"; mkdir -p "$q/out/regress" && : >"$q/out/regress/.merge-pending.$$"
+  timeout 3 env LOCK_ENTRIES=20 bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2" & local mp=$!; sleep 0.5
+  timeout 2 env LOCK_ENTRIES=2 bash -c "$(declare -f gk); q=$q; gk $q/tools/ab-bytes.sh A B e1 e2"; local rc=$?
+  kill "$mp" 2>/dev/null; wait; rm -f "$q/out/regress/.merge-pending.$$"; cat "$q/lane"; return $rc
+}
+check "gate lane2: ... a small behind a yielding med still gets lane2" 0 test "$(pend_behind)" = "jmax=3"
 # a small-1 one-vanilla botfarm capture (fix-recapture) uses lane2; a stub botfarm records its args
 mkdir -p "$q/bf" && printf '#!/bin/sh\necho "$*" >>"%s/lane"\n' "$q" >"$q/bf/botfarm" && chmod +x "$q/bf/botfarm"
 bfcap() { LOCK_ENTRIES=1 lanecmd "$q/bf/botfarm" --run rc-x "$@"; }

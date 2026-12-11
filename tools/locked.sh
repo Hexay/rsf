@@ -263,7 +263,7 @@ ticket=$queue/$prio.$(date +%s%N).$$
 # Gotcha: the small lane queues only its own takers (<queue>.lane2/<ticket name>): a small head that can't use it
 # (another command, or an older locked.sh) kept lane2 idle all of 2026-12-02 (research/speed/gate-throughput.md)
 l2q=$queue.lane2
-if [ -n "$lane2" ]; then mkdir -p "$l2q" && : >"$l2q/${ticket##*/}" || exit 2; fi
+if [ -n "$lane2" ]; then mkdir -p "$l2q" && printf '%s' "${cls%% *}" >"$l2q/${ticket##*/}" || exit 2; fi
 # the command drops the ticket once it holds a slot: a ticket still here at exit was never served
 left() {
   rm -f "$l2q/${ticket##*/}"
@@ -293,11 +293,12 @@ lane_head() { lane_tickets "$1" | head -n 1; }
 # waiters ranked before ours in lane $1
 lane_ahead() { lane_tickets "$1" | awk -v t="$ticket" '$0 == t { print NR - 1; f = 1; exit } END { if (!f) print 0 }'; }
 # the oldest live lane2 taker's ticket: the small lane's head
-small_head() {
+small_head() { # small_head [small]: with `small`, the oldest small taker (a pending wave's lane2)
   local f LC_ALL=C
   for f in "$l2q"/1.*; do
     [ -e "$f" ] || continue
     kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
+    [ -n "${1:-}" ] && [ "$(cat "$f" 2>/dev/null)" != "$1" ] && continue
     echo "$queue/${f##*/}"
     return
   done
@@ -350,7 +351,10 @@ while [ -z "$got" ]; do
   fi
   # a small takes the small lane first, leaving the main slot to the holds behind; a med takes it only when the
   # main slot is busy (-j 3 there runs it ~2x slower than main's -j 7)
-  if [ -n "$lane2" ] && [ -z "$yielding" ] && [ "$(small_head)" = "$ticket" ]; then
+  # a small keeps lane2 while a wave is pending (tests, clippy, det-build: ~11.5 min idle per wave, 2026-12-11):
+  # lane2 isn't the wave's .gate.lock, and a small's ≤4 min at -j 3 beside its regress is the cost
+  if [ -n "$lane2" ] && { { [ -z "$yielding" ] && [ "$(small_head)" = "$ticket" ]; } ||
+    { [ "$yield" = pending ] && [ "${cls%% *}" = small ] && [ "$(small_head small)" = "$ticket" ]; }; }; then
     case $cls in med*) slots+=("$lane2") ;; *) slots=("$lane2" "${slots[@]}") ;; esac
   fi
   # remote slots never yield to a merge: meanwhile any remote-capable waiter may take one, not only the lane head
@@ -370,6 +374,7 @@ while [ -z "$got" ]; do
     is_remote "$l" && { remote_cmd "$@"; cmd=(env RBUILD_SLOT=1 "${cmd[@]}") y= rt='[remote] '; }
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
     [ "$l" = "$lane2" ] && lane2_cmd 3 "${cmd[@]}" && cmd=(env LOCK_GATE_JMAX=3 "${l2[@]}") rt='[lane2] '
+    [ "$l" = "$lane2" ] && [ "${cls%% *}" = small ] && y=
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
       printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3" "${3%/*}.lane2/${3##*/}"; shift 6; exec "$@"' \
       "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$ctag$(echo "$*" | cut -c1-120)" "${cmd[@]}"
