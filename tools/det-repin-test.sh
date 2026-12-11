@@ -6,7 +6,7 @@ git init -q --bare "$r/origin.git" && git clone -q "$r/origin.git" "$r/root" 2>/
 rg_() { git -C "$r/root" "$@"; }
 rg_ config user.email t@t && rg_ config user.name t
 mkdir -p "$r/root/tools" "$r/root/data/regress" && cp "$wt/tools/det-repin.sh" "$r/root/tools/"
-printf 'out\ntarget\nrepin-build.txt\n' >"$r/root/.gitignore"
+printf 'out\ntarget\nrepin-build.txt\nrepin-fillcheck.txt\n' >"$r/root/.gitignore"
 cat >"$r/root/tools/worktree-add.sh" <<'EOF'
 #!/bin/sh
 p=$1; shift; git worktree add -q "$p" "$@" && ln -s "$(pwd)/out" "$p/out"
@@ -31,6 +31,7 @@ esac
 R
 chmod +x target/sim/replay
 EOF
+printf '#!/bin/sh\n[ -n "$FILL_FAIL" ] && { echo "c: 2 outcome-changing, 0 drift"; exit 1; }\necho "c: 0 outcome-changing, 0 drift"\n' >"$r/root/tools/fillcheck-all.sh"
 chmod +x "$r/root/tools/"*.sh "$r/stub/cargo"
 for e in det-a det-q-b; do printf '[replay.det]\nframes = 1\nmap = "w.map"\narea = "x"\n' >"$r/root/data/regress/$e.toml"; done
 echo 'from_mark = "m"' >"$r/root/data/regress/win.toml"
@@ -82,3 +83,6 @@ check "det-repin: ... no entries.txt" 0 test ! -e "$O/det/repin-t6/entries.txt"
 check "det-repin: a ship stop is the repin's stop" 0 grep -q '^REPIN-STOP t7 .*ship: t SHIP-STOP' <<<"$(dr t7 SHIP_FAIL=1 2>&1)"
 check "det-repin: --dry ships dry under <tag>-dry" 0 grep -q '^REPIN-DRY t8-dry ' <<<"$(DRY=--dry dr t8 2>&1)"
 check "det-repin: ... its stage is repin-<tag>-dry" 0 test -s "$O/det/repin-t8-dry/entries.txt"
+check "det-repin: a fill regression stops before the pins" 0 grep -q '^REPIN-STOP t11 .*fillcheck: c: 2 outcome-changing' <<<"$(dr t11 FILL_FAIL=1 2>&1)"
+check "det-repin: ... no stage, no entries.txt" 0 test ! -e "$O/det/repin-t11"
+check "det-repin: clean fills go on" 0 grep -q 'fillcheck: 1 captures clean' <<<"$(dr t12 2>&1)"
