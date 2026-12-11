@@ -88,7 +88,7 @@ fn turret_angle_to_world_angle(world: &World, e: Entity, turret_yaw: f32, turret
     let num = if flip_pitch(world, e).unwrap_or(false) { -1.0 } else { 1.0 };
     let dir = u::rotate(u::euler(rsf_physics::v3(-turret_pitch * num, turret_yaw, 0.0)), u::FORWARD);
     let rot = crate::children::parenting::world_pose(world, e).map_or_else(|| crate::entity::bounds::transform_rotation(world, e), |(_, r)| r);
-    let f = u::rotate(rot, dir).normalize_or_zero();
+    let f = u::normalized_v(u::rotate(rot, dir));
     // Mathf.Atan2/Asin are Math's double fns cast to float
     let yaw = (f.x as f64).atan2(f.z as f64) as f32;
     let pitch = -((f.y as f64).asin() as f32);

@@ -33,7 +33,7 @@ pub fn begin_controlling_bookmark(world: &mut World, rpc: &Rpc) -> Result<(), Rp
     }
     let Some(cam) = cctv_view::find(world, &text) else { return Ok(()) };
     let at = |e| crate::entity::bounds::position(world, e).unwrap_or_default();
-    if !cctv_view::can_control(world, cam) || (at(rpc.target) - at(cam)).length() >= 10_000.0 {
+    if !cctv_view::can_control(world, cam) || crate::math::unity::distance_v(at(rpc.target), at(cam)) >= 10_000.0 {
         return Ok(());
     }
     if bookmark(world, Hook::OnBookmarkControl, rpc.target, Some(rpc.player), &text, Some(cam)) {

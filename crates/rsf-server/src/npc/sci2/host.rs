@@ -282,11 +282,11 @@ impl ScientistEnv for Host {
         let ph = self.w.get_resource::<crate::physics::Physics>()?;
         let o = rsf_physics::v3(origin[0] + EYE_OFFSET[0], origin[1] + EYE_OFFSET[1], origin[2] + EYE_OFFSET[2]);
         let d = rsf_physics::v3(dir[0], dir[1], dir[2]);
-        let len = d.length();
+        let len = crate::math::unity::magnitude(d);
         if len <= 0.0 {
             return None;
         }
-        let h = ph.game().trace(o, d * (1.0 / len), 0.0, len, PATROL_MASK, None)?;
+        let h = ph.game().trace(o, crate::math::unity::normalized_v(d), 0.0, len, PATROL_MASK, None)?;
         Some([h.normal.x, h.normal.y, h.normal.z])
     }
     fn death_effect(&mut self) {}

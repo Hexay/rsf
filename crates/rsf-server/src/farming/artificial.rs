@@ -92,7 +92,7 @@ pub fn temperature(world: &World, at: Vec3) -> f32 {
         let (Some(n), Some(t)) = (r.get::<Networkable>(), r.get::<Transform>()) else { continue };
         let Some(h) = a.heat.get(&n.prefab_id) else { continue };
         let pos = Vec3::from(t.position);
-        if (pos - at).length() > range || !on(world, r.id()) {
+        if crate::math::unity::distance_v(pos, at) > range || !on(world, r.id()) {
             continue;
         }
         let src = pos + crate::entity::bounds::rotation_of(world, r.id()).rotate(h.offset);

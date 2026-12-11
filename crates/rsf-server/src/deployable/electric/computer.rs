@@ -236,7 +236,7 @@ pub fn add_remote_voice_listeners(world: &mut World, to: &mut Vec<crate::net::Co
     for (seat, cam) in seats {
         let Some(c) = crate::vehicle::mount::mounted_on(world, seat).and_then(|p| world.get::<crate::entity::player::Player>(p)?.owner) else { continue };
         let Some(at) = crate::entity::bounds::position(world, cam) else { continue };
-        if (at - pos.into()).length_squared() <= range * range && !to.contains(&c) {
+        if crate::math::unity::sqr_magnitude(at - pos.into()) <= range * range && !to.contains(&c) {
             to.push(c);
         }
     }
