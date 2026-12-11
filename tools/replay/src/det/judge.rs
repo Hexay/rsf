@@ -34,8 +34,12 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
     let first = found.first();
     // a boot divergence (frame -1) leaves no exact frame
     let prefix = first.map_or(prefix_none(spec), |f| f.frame.max(0));
-    let exact = first.is_none() && state.totals.differences == 0 && boot_sim == 0;
+    let starts = super::starts::diff(store, out)?;
+    let exact = first.is_none() && state.totals.differences == 0 && boot_sim == 0 && starts.as_ref().is_none_or(super::starts::same);
     let mut head = format!("det: {}, prefix {prefix} of {} frames\n", if exact { "EXACT" } else { "parts" }, spec.frames + 1);
+    if let Some(s) = &starts {
+        head += &super::starts::line(s);
+    }
     if let Some(id) = boot_div {
         head += &format!("  boot: {boot_takes} takes match, first divergence id {id}\n");
     }
@@ -69,6 +73,7 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
             "state_groups": state.groups.iter().take(20).map(|g| json!([g.prefab, g.path, g.count])).collect::<Vec<_>>(),
             "subject": subject,
             "draws_gap": draws_gap,
+            "starts": starts,
         },
     });
     let put = |f: &str, s: String| std::fs::write(out.join(f), s).map_err(|e| format!("{}: {e}", out.join(f).display()));
