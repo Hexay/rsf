@@ -34,13 +34,26 @@ start-list gap vs vanilla, in slices.
   (`SceneFields.go_path` from the mapspawn dump by key, as `map_spawn::spawn_fresh`). Fixes
   RadiationSphere's start-list place, so its phase. det-q-mount: prefix 6 -> 11.
 
+## Slice 3 (fix-invorder3)
+
+- spawn_group/npc.rs `restored_server_init`: NPCPlayer.ServerInit's invokes (ServerThink_Internal,
+  EquipTest, TickMovement) on a restored NPC record (lifecycle::init_restored).
+- deployable/display/vending_load.rs: Load after Spawn, so the save's items dirty the inventory:
+  VendingMachine.OnInventoryDirty → `Invoke(FullUpdate, 0.2)`.
+- entity/respawn.rs `loaded_sleeper_scheduled_death`: BasePlayer.Load(fromDisk)'s StartSleeping
+  safe-zone part (bounds while loading, 4 × sleeperhostiledelay). Action cadence only.
+- det-q-mount: prefix stays 11 (rows 279 -> 289); the frame-11 parting is now the list tail.
+
 ## Open (next slices), det-q-mount frame-0 rows still missing (vanilla / ours)
 
-- frame-11 blocker: removals at frame 7 (VendingMachine.FullUpdate x3, due 0.2) and frame 8
-  (NPCPlayer.EquipTest x4, due 0.25) ours lacks. FullUpdate: SaveRestore runs Spawn (ServerInit
-  installs `onItemAddedRemoved`) before Load, so the save's items added in Load call
-  OnItemAddedOrRemoved → `Invoke(FullUpdate, 0.2)`. EquipTest: NPCPlayer.ServerInit on a loaded
-  NPC (ours' load path doesn't run spawn_group::npc::server_init's invokes).
+- Do these together: vanilla's tail (frame 0 rows 296-341) still lacks in ours
+  RelationshipManager.SendRelationships/UpdateReputations (ours runs them on
+  notify::contacts' own clock: move under lockstep's handler), BaseEntity.UpdateNetworkGroup
+  x4 on loaded NPCs (likely BaseNavigator.Init's warp → TransformChanged →
+  TryScheduleUpdateNetworkGroup), and BaseProjectile.DelayedModSetup x7 (removed at frame 4).
+  Adding DelayedModSetup alone (BaseProjectile.ServerInit's `Invoke(.., 0.1)`, in
+  lifecycle::server_init + entity/held.rs) dropped det-q-mount 11 -> 8: with the tail
+  incomplete, its removals swap the wrong rows forward.
 - NPC rows of loaded shopkeepers / mission providers (4 each): UpdateNetworkGroup (TransformChanged
   → TryScheduleUpdateNetworkGroup), ScheduledDeath (StartSleeping in a safe zone), EquipTest
   and ServerThink_Internal (NPCPlayer.ServerInit, not run on ours' load path).

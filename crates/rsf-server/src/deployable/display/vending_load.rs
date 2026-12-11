@@ -136,6 +136,11 @@ pub fn server_init(world: &mut World, e: Entity) {
             vend::update_map_marker(env, m, false);
         }
     });
+    // SaveRestore.Load after Spawn: ItemContainer.Load's inserts dirty the inventory ServerInit made
+    let loads_items = record.as_ref().and_then(|r| r.storage_box.as_deref()?.contents.as_deref()).is_some_and(|c| !c.contents.is_empty());
+    if loads_items {
+        with_machine(world, e, |env, m| vend::on_inventory_dirty(env, m.id));
+    }
     if npc {
         // a replayed window's save is a running server's snapshot: no reinstall (post_server_load)
         let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
