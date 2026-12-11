@@ -122,6 +122,9 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
             let ent = spawn_record(world, e, info, npc_held);
             if !live_save {
                 load_rotation(world, ent);
+                if npcs.contains(&uid) {
+                    crate::npc::spawn::start_life_story(world, ent);
+                }
             }
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
