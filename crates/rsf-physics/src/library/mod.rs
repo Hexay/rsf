@@ -27,6 +27,7 @@ mod map_entities;
 mod mesh_cache;
 mod names;
 mod part_bones;
+mod part_paths;
 mod place;
 mod preprocess;
 mod prevent;
@@ -154,6 +155,8 @@ pub struct ColliderLibrary {
     sweeps: HashMap<u32, door_sweeps::DoorSweeps>,
     /// Magnet crane fixed-step poses, from the `.crn` sidecar (`crane_poses`).
     cranes: HashMap<u32, crane_poses::CranePoses>,
+    /// Per prefab, each part's GameObject path, from the `.ppth` sidecar (`part_paths`).
+    paths: HashMap<u32, Vec<String>>,
     /// Static collider creation ranks, from the `.ordr` sidecar (`creation_order`).
     creation: HashMap<u32, creation_order::Creation>,
     /// `BiomeVisuals` switches, from the `.biom` sidecar (`biome_visuals`).

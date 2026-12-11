@@ -223,7 +223,7 @@ pub fn load_world(
         let parsed = joined(started.parsed.join())?;
         let (physics, building) = thread::scope(|b| {
             let building = b.spawn(|| crate::building::load::load_quiet(cfg, &truth));
-            let physics = crate::physics::load(&parsed, cfg.colliders.as_deref());
+            let physics = crate::physics::load_with_prefabs(&parsed, cfg.colliders.as_deref(), Some(&truth.prefabs));
             (physics, joined(building.join()))
         });
         let mut physics = physics?;
