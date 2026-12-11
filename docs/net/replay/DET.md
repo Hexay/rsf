@@ -48,7 +48,9 @@ The entry's child is `replay det run` (`tools/replay/src/det/`):
 - it runs with `+rsf.physx 1`, since no pins place bodies;
 - it runs every brain live (`regress::spawn::ai_args` + `+rsf.npc.live 1`), on `<store>/window.navmesh`:
   the boot save's `<sav>.navmesh`, the cache vanilla's det run loaded. `pin-det` copies it; a store
-  without it fails the run;
+  without it fails the run. Exception: det-meta `"navmesh":"none"` (vanilla had no default navmesh at
+  the start frame: no cache and `ai.move false` holds BootstrapBuildNavMesh; the quiet tier) pins
+  `[replay.det] navmesh = "none"`, and ours runs with no `+rsf.navmesh`;
 - it logs only when `RUST_LOG` is set (e.g. `RUST_LOG=warn,rsf_server::spawn_group=debug`), to the
   entry's `last-*.log`.
 
