@@ -168,7 +168,7 @@ fn closest_block_damage(world: &mut World, e: Entity, f: &ExplosiveFields, cente
     let Some((b, d)) = best else {
         return;
     };
-    let scale = 1.0 - ((d - min_r) / (r - min_r)).clamp(0.0, 1.0);
+    let scale = 1.0 - crate::math::mathf::clamp01(((f64::from(d) - f64::from(min_r)) / (f64::from(r) - f64::from(min_r))) as f32);
     let mut h = hit(world, e, &damage_list(world, f, Some(b)), scale);
     h.hit_entity = Some(b);
     h.point_start = center;

@@ -253,7 +253,7 @@ pub fn get_dismount_position(world: &mut World, seat: Entity, player: Entity) ->
 #[crate::probe::hit]
 fn vehicle_dismount_position(world: &mut World, m: Entity, at: PVec3) -> Option<PVec3> {
     let mut still: Vec<PVec3> = stationary_points(world, m).into_iter().filter(|&p| valid_dismount_position(world, m, p)).collect();
-    still.sort_by(|a, b| (*a - at).length().total_cmp(&(*b - at).length()));
+    still.sort_by(|a, b| crate::math::unity::sqr_magnitude(*a - at).total_cmp(&crate::math::unity::sqr_magnitude(*b - at)));
     if let Some(&p) = still.first() {
         return Some(p);
     }
@@ -261,7 +261,7 @@ fn vehicle_dismount_position(world: &mut World, m: Entity, at: PVec3) -> Option<
     if fields(world, m).closest {
         let tp = at + rsf_antihack::noclip::noclip_offset();
         // Gotcha: .NET's List.Sort is unstable; equal distances may order differently there.
-        pts.sort_by(|a, b| (*a - tp).length_squared().total_cmp(&(*b - tp).length_squared()));
+        pts.sort_by(|a, b| crate::math::unity::sqr_magnitude(*a - tp).total_cmp(&crate::math::unity::sqr_magnitude(*b - tp)));
     }
     pts.into_iter().find(|&p| valid_dismount_position(world, m, p))
 }

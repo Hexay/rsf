@@ -88,8 +88,11 @@ cp "$SCENARIO" "$OUT/scenario.txt"
 # navmesh: "none" when vanilla had no default navmesh at the start frame (tap DetNav.SaveCache), else the save's cache
 nav=cache
 grep -qs '\[rsf-det\] boot.navmesh none' "$OUT/server.log" && nav=none
-printf '{"frames":%d,"seed":%d,"dt":%s,"endsave":"boundary","owners":[%s],"convars":"%s","navmesh":"%s"}\n' "$FRAMES" "$DET_SEED" "$DT" \
-  "$(IFS=,; echo "${owners[*]:-}")" "$CONVARS" "$nav" >"$OUT/det-meta.json"
+# rand_sites: "*" when RandTap patched every UnityEngine.Random caller (pin-det refuses anything else)
+sites=curated
+grep -aqs '\[rsf-tap\] rand \*:' "$OUT/server.log" && sites='*'
+printf '{"frames":%d,"seed":%d,"dt":%s,"endsave":"boundary","owners":[%s],"convars":"%s","navmesh":"%s","rand_sites":"%s"}\n' \
+  "$FRAMES" "$DET_SEED" "$DT" "$(IFS=,; echo "${owners[*]:-}")" "$CONVARS" "$nav" "$sites" >"$OUT/det-meta.json"
 [ -s "$OUT/det-end.sav" ] || { echo "det-record: no det-end.sav (rc=$rc)"; exit 1; }
 echo "det-record: $OUT rc=$rc"
 exit $rc

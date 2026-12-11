@@ -13,6 +13,7 @@ pub mod life_stats;
 pub mod pins;
 pub mod puppet;
 pub mod shadow;
+pub mod shark;
 pub mod swim_tick;
 pub mod swimming;
 

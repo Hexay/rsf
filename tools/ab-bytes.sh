@@ -361,7 +361,10 @@ if [ -z "${AB_HELD:-}" ]; then
   mkdir -p "$AB_TREE" && cp -a --reflink=auto data "$AB_TREE/" && ln -sfn "$(realpath out)" "$AB_TREE/out" || exit 2
   # Split hold: the held run replays and stores, saves its state and exits, freeing the gate; this process (its pid
   # leases the run dirs) then judges. Post-replay work held the gate 164-475 s per full A/B (research/speed/gate-sinks.md).
-  AB_HELD=1 AB_SPLIT=$$ LOCK_ENTRIES=$# tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
+  # one det A/B on the box at a time: two at once (main slot + lane2) hit the 50 GB cap and timed out B (2026-12-11 02:30)
+  hold=()
+  [ -n "$det" ] && hold=(tools/locked.sh detab)
+  AB_DET=$det LOCK_NO_LANE2=$det AB_HELD=1 AB_SPLIT=$$ LOCK_ENTRIES=$# "${hold[@]}" tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
   rc=$?
   # judged here unless the run never split (remote, refused, failed early): then it has said everything itself
   split=
@@ -464,8 +467,14 @@ declare -A dir_a dir_b key_a key_b
 # each entry replays in its own child process, so -j can't change its bytes (tools/replay/src/regress/run.rs)
 run() {
   local side=$1 bin=$2 d e; shift 2
-  local j=${AB_J:-7}
+  local j=${AB_J:-7} gb mj
   [ "$j" -gt "${LOCK_GATE_JMAX:-$j}" ] && j=$LOCK_GATE_JMAX
+  # det replays peak 1.85-2.7 GB each (out/speed/detrss, 2026-12-11): -j fits the slice's headroom under AB_MEM_GB
+  if [ -n "${AB_DET:-}" ] && gb=$(tools/slice-gb.sh) && [ -n "$gb" ]; then
+    mj=$(((${AB_MEM_GB:-40} - gb) * 1024 / ${AB_DET_RSS_MB:-2700}))
+    [ "$mj" -lt 1 ] && mj=1
+    [ "$j" -gt "$mj" ] && echo "ab-bytes: $side at -j $mj, not $j: user slice ${gb} GB of ${AB_MEM_GB:-40}, det replays up to ${AB_DET_RSS_MB:-2700} MB" && j=$mj
+  fi
   (cd "$rt" && "$bin" regress run --fresh -j "$j" --keep 200 "$@") >>"$log/$side" 2>&1
   echo "$side: $(tail -n 1 "$log/$side")"
   local got
@@ -538,7 +547,7 @@ else
     [ -n "${dir_b[$e]:-}" ] && sums "${dir_b[$e]}" "$log/map.b" >"$log/$e.b.sums"
   done
   # a hit whose B differs is DIFF from the sums, A not replayed: statediff on demand (--explain; REGRESS.md § Output-digest cache)
-  declare -A cached=() sumdiff=()
+  declare -A cached=() sumdiff=() berr=()
   rerun=()
   for e in "${hit[@]}"; do
     if [ -s "$log/$e.b.sums" ] && same_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.same"; then
@@ -546,13 +555,16 @@ else
     elif [ -s "$log/$e.b.sums" ]; then
       sum_lines "$cache/$e/${key_a[$e]}.sums" "$log/$e.b.sums" >"$log/$e.sumdiff"
       sumdiff[$e]=1
+    # B's ERROR is the verdict whatever A gives: replaying A only held the gate (300-450 s, 2026-12-11)
+    elif awk -v e="$e" '$1 == "ERROR" && $2 == e { f = 1 } END { exit !f }' "$log/b"; then
+      berr[$e]=1
     else
       rerun+=("$e")
     fi
   done
   todo=("${miss[@]}" "${rerun[@]}")
   if [ ${#todo[@]} -gt 0 ]; then run a "$a" "${todo[@]}"; fi
-  echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache; ${#hit[@]} had A's outputs; ${#sumdiff[@]} DIFF from cached sums), ${#todo[@]} replayed"
+  echo "a: ${#cached[@]} of ${#todo_b[@]} entries same from cached outputs (out/ab-cache; ${#hit[@]} had A's outputs; ${#sumdiff[@]} DIFF from cached sums), ${#todo[@]} replayed${berr[*]:+, ${#berr[@]} not (B ERRORed)}"
   site_map "$log/map.a" "$rev_a" "${dir_a[@]}"
   for e in "$@"; do
     [ -s "$log/$e.b.sums" ] && [ -n "${key_b[$e]:-}" ] && store "$e" "${key_b[$e]}" "${dir_b[$e]}" "$log/map.b"
@@ -560,7 +572,7 @@ else
   done
   if [ -n "${AB_SPLIT:-}" ]; then
     # pins, leases and $log stay for the judge; state.sh last, so a partial save is no state
-    { declare -p dir_a dir_b key_a key_b skip cached sumdiff unreached rev_a rev_b nall short a b
+    { declare -p dir_a dir_b key_a key_b skip cached sumdiff berr unreached rev_a rev_b nall short a b
       printf 'set --'; printf ' %q' "$@"; echo; } >"$log/state.sh.tmp" && mv "$log/state.sh.tmp" "$log/state.sh" || exit 2
     echo "ab-bytes: replays stored after ${SECONDS}s; gate released, judging outside it"
     trap - EXIT
@@ -611,7 +623,7 @@ judge() {
       case $v in
         ERROR*) echo "  $side ERROR: $(cause "$v")" ;;
         PASS*) ;;
-        '') echo "  $side: no verdict line" ;;
+        '') [ "$side" = a ] && [ -n "${berr[$e]:-}" ] && echo "  a: not replayed (B ERRORed; A's outputs cached)" || echo "  $side: no verdict line" ;;
         *) echo "  $side: ${v:0:300}" ;;
       esac
     done

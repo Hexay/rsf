@@ -23,6 +23,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
         return Err("--frames N required".into());
     }
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    // gotcha: a rerun's boot would load the last run's end save (persist::startup_save prefers rsf.persist)
+    match std::fs::remove_file(out.join(OURS_END)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", out.join(OURS_END).display())),
+        _ => {}
+    }
     let pins = boot::pins(store, &out)?;
     let server = format!("+rsf.pins {} {}", pins.display(), flag(&flags, "server").unwrap_or(""));
     let cfg = config(store, &out, &spec, need("map")?, flag(&flags, "colliders"), &server)?;
@@ -100,6 +105,10 @@ fn drive(mut cfg: ServerConfig, spec: &Spec, out: &Path) -> Result<(), String> {
     }
     sends.finish()?;
     let w = ls.sim.world_mut();
+    // DetMode's boundary save runs before frame N+1's update, on that frame's clocks (`cachedTime`):
+    // `now` already is (a step ahead of `Time.time`), the frame-derived clocks need its frame
+    // TODO(exact): `Time.fixedTime` there is frame N's last fixed step; `persist::clocks::fixed_time` floors N+1's time
+    w.resource_mut::<SimTime>().frame += 1;
     let saved = rsf_server::persist::save_now(w);
     rsf_server::rand::log::flush(w);
     rsf_server::probe::trace::finish(w);

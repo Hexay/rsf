@@ -12,7 +12,6 @@ use super::held::{Held, entity_flags, hand_bone, owner_player, set_limit_network
 use super::inventory::PlayerInventory;
 use super::invoke::Invoke;
 use super::net_cached::with_query;
-use super::player::{Player, life};
 use super::{NetId, NetIndex, NetworkDirty, Networkable};
 use crate::truth::prefabs::{HolsterInfo, HolsterSlot};
 use crate::truth::{ItemDefinitions, Prefabs};
@@ -41,8 +40,7 @@ pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
     if world.get::<Held>(e).is_none_or(|h| h.vis == Vis::Invis) {
         return false;
     }
-    let dead_owner = owner_player(world, e)
-        .is_some_and(|p| world.get::<Player>(p).is_none_or(|p| p.lifestate == life::DEAD));
+    let dead_owner = owner_player(world, e).is_some() && super::held_port::get_owner_player(world, e).is_none();
     if dead_owner {
         unparent_to_cell(world, e);
     }
@@ -53,6 +51,7 @@ pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
     h.vis = Vis::Invis;
     h.bone = bone;
     h.flags |= entity_flags::DISABLED;
+    super::held::log_parent(world, e);
     set_limit_networking(world, e, true);
     world.entity_mut(e).insert(NetworkDirty);
     true
@@ -77,12 +76,10 @@ pub(super) fn holster_info(world: &World, e: Entity) -> Option<HolsterInfo> {
 }
 
 /// port: HeldEntity.UpdateHeldItemVisibility — in the owner's hand, on its holster bone, or
-/// hidden; the owner is `GetOwnerPlayer` (alive).
+/// hidden; the owner is `GetOwnerPlayer` (a live player or NPC player).
 #[crate::probe::hit]
 pub fn update_held_item_visibility(world: &mut World, e: Entity) {
-    let owner = owner_player(world, e)
-        .filter(|&p| world.get::<Player>(p).is_some_and(|p| p.lifestate != life::DEAD));
-    let Some(p) = owner else {
+    let Some(p) = super::held_port::get_owner_player(world, e) else {
         update_visibility_invis(world, e);
         return;
     };

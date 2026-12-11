@@ -29,7 +29,7 @@ impl SplatMap {
     }
 
     pub(super) fn splat_axes(&self, x: SplatAxis, z: SplatAxis, mask: i32) -> f32 {
-        let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t.mono_clamp(0.0, 1.0);
+        let lerp = crate::math::mathf::lerp;
         let a = lerp(self.splat_at(x.i0, z.i0, mask), self.splat_at(x.i1, z.i0, mask), x.t);
         let b = lerp(self.splat_at(x.i0, z.i1, mask), self.splat_at(x.i1, z.i1, mask), x.t);
         lerp(a, b, z.t)

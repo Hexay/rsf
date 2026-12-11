@@ -63,8 +63,42 @@ pub(super) fn root_of(world: &World, e: Entity) -> Option<Trs> {
 /// `e`'s prefab colliders in the overlap mask at its pose (destruction stage applied), each with
 /// its shape centre in the entity's root space.
 fn entity_parts(world: &World, lib: &ColliderLibrary, e: Entity, prefab: u32) -> Vec<(Item, [f32; 3])> {
-    let Some(root) = root_of(world, e) else { return Vec::new() };
-    let id = Trs { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE };
+    root_of(world, e).map_or_else(Vec::new, |root| entity_parts_at(world, lib, e, prefab, &root))
+}
+
+const IDENTITY: Trs = Trs { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE };
+
+/// The largest distance from the root of any stage-0 part's AABB corner, posed at the identity.
+/// Under a uniform root scale `s`, every part's world AABB lies in the cube of half-side
+/// `s × reach` about the root's position (`T·R·S` maps the identity pose's corners).
+fn prefab_reach(lib: &ColliderLibrary, prefab: u32) -> f32 {
+    let parts = lib.prefab(prefab).unwrap_or_default().iter().cloned().chain(crate::deep_sea_terrain::runtime_parts(prefab));
+    parts
+        .filter_map(|p| statics::item(lib, &p, &IDENTITY))
+        .map(|i| (0..3).map(|k| i.aabb.0[k].abs().max(i.aabb.1[k].abs()).powi(2)).sum::<f32>().sqrt())
+        .fold(0.0, f32::max)
+}
+
+/// Whether none of `e`'s parts can overlap `aabb` (see [`prefab_reach`]); false where the bound
+/// doesn't hold: a later destruction stage's meshes, dungeon cells, a non-uniform scale.
+fn out_of_reach(world: &World, e: Entity, root: &Trs, reach: f32, aabb: &Aabb) -> bool {
+    let s = root.scale;
+    if world.get::<ColliderStage>(e).is_some_and(|s| s.0 != 0)
+        || world.get::<crate::spawn_group::dungeon_cells::DungeonCells>(e).is_some_and(|c| !c.0.is_empty())
+        || s.x != s.y
+        || s.x != s.z
+    {
+        return false;
+    }
+    // margin over the posing's rounding at world coordinates
+    let r = reach * s.x.abs() * 1.001 + 0.1;
+    let c = [root.position.x, root.position.y, root.position.z];
+    !statics::overlaps(&(c.map(|v| v - r), c.map(|v| v + r)), aabb)
+}
+
+fn entity_parts_at(world: &World, lib: &ColliderLibrary, e: Entity, prefab: u32, root: &Trs) -> Vec<(Item, [f32; 3])> {
+    let root = *root;
+    let id = IDENTITY;
     let stage = world.get::<ColliderStage>(e).map_or(0, |s| s.0);
     let keep = crate::vehicle::conditionals::keep(world, e, lib);
     let skipped_children = skipped_embedded(world, prefab);
@@ -106,10 +140,16 @@ fn entities(world: &mut World, inputs: &MapInputs, lib: &ColliderLibrary, aabb: 
     let prefabs = world.get_resource::<Prefabs>();
     ids.sort_unstable_by_key(|x| x.0);
     let (dn, mut hi) = (&inputs.doors, false);
+    let mut reach = std::collections::HashMap::new();
     for (_, e, prefab) in ids.into_iter().filter(|x| !skipped(prefabs, x.2)) {
+        let Some(root) = root_of(world, e) else { continue };
+        let r = *reach.entry(prefab).or_insert_with(|| prefab_reach(lib, prefab));
+        if out_of_reach(world, e, &root, r, aabb) {
+            continue;
+        }
         let before = out.len();
         let openable = npc_openable(world, e);
-        for (mut i, local) in entity_parts(world, lib, e, prefab) {
+        for (mut i, local) in entity_parts_at(world, lib, e, prefab, &root) {
             if !(statics::overlaps(&i.aabb, aabb) && super::overlap::touches(lib, &i, aabb)) {
                 continue;
             }

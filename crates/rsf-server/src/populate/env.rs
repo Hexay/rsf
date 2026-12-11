@@ -95,7 +95,7 @@ impl SpawnWorld for Env<'_> {
     #[crate::probe::hit]
     fn slope01(&self, x: f32, z: f32) -> f32 {
         let n = self.phys.world.terrain_normal(x, z);
-        n.y.clamp(-1.0, 1.0).acos().to_degrees() / 90.0
+        crate::math::unity::angle_v(rsf_physics::v3(0.0, 1.0, 0.0), n) * (1.0 / 90.0)
     }
 
     // SpawnDistribution.Sample passes no QueryTriggerInteraction (UseGlobal): triggers count.

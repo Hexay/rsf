@@ -1,5 +1,5 @@
 note = ""
-source = "out/det/scen/tod-temperature"
+source = "out/det/batch-20261210/a/tod-temperature"
 area = "tod"
 rng_canary = true
 
@@ -16,18 +16,19 @@ seed = 1
 dt = 0.03125
 
 [files]
-"det-end.sav" = "5dd8a847318e95b39e5b4807abc9edd72f9e5ef1ae46737e029bf822aaf0b9db"
-"det-ids.jsonl" = "e81119146ad33549879ff68d50b6434a54c5b9cc8878472a17e618fe3db013fc"
-"det-input.bin" = "abb40391c967e113159e051ada777ae17caaabeb5b4f1f088bd6da10905699d6"
-"det-invokes.txt" = "b8d668db22bfb11885e1cb72dd4f36f71255c70047a5af289c73506cb6a98919"
-"det-rand.jsonl" = "ade17495d34a768570de80b72b7582b3589b9b7bfe61abff27ac0b2abdc03079"
-"det-spawns.jsonl" = "4e98e3e6f4c08fc8691011d37811887caa9192c1b0ec0a6632ddf9e4088e7787"
-"det.jsonl" = "dbe8ed9d9fa7eeca1949d6c2d832ce470ee98678aca8e958c7220bc6eb683d77"
+"det-end.sav" = "ccd44cf24600d28796c1c57a8e18bef322e80be44f23d88149a4bc907a1da88d"
+"det-ids.jsonl" = "b2586409e83b9107837e3e0b0dde03c61e94a5712b16fd07e5dd487c05ce4289"
+"det-input.bin" = "acdb9913c3298f657d49338beef7a4426d5c943700e701b464e6312c13c80ced"
+"det-invokes.txt" = "42eeb5ad4c85d00766dfb450fbba6405351e82c5436903f39059dd3a6aad6a23"
+"det-rand.jsonl" = "987e936acfd12996b9a614b236ae3619d45854805084ea8f1f02e9e69384131f"
+"det-spawns.jsonl" = "4da8beab30ddac1d4e8718800db846f2e300f20f1aa5ea00b7b34c8977e80517"
+"det.jsonl" = "9ae90abe30c2a427cbe3f6f2ea1b777faccdee08e682625c753d55c3bc121a3c"
 "proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
-"rand.jsonl" = "64ea3576d53f2d01f7609ed13fe6ea1e6df5f059f5d134a6fab7f6cb032c8fe9"
+"rand.jsonl" = "55b7caabecbe4c5171cd16e4eded7dad5ee4c896f27688606728c1de867ea752"
 "scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
-"server.log" = "f97260b03a59dbfe492a2e39505dc54e04a32df059b56d81a4d0281e2cee1d1a"
-"tap.jsonl" = "dfe7c5a1e282d7c23c90d747a20aaa7d6c84f24c74754fac7912ac312229e53c"
+"server.log" = "b20d04cf1771edeab3e853137b6e845ab33ca0c25868cabedbca4aab7c16d75e"
+"tap.jsonl" = "e56aceac5f0d57efa19460df1cc847e74349dd3c8e189ff47e214b8606782838"
+"window.navmesh" = "7a828c57dc56fd95120ac0df6532fc46aa5b50c199e701c387bc06980dec349b"
 "world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
 
 [expect]
@@ -35,11 +36,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 2094
-min_det_prefix = 1
-absent = [
-    "det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)",
-    "det @ takes: extra in ours (or out of order): f-# id ##### cratemarker @###.#,##.#,####.# on ##### (crates/rsf-server/src/children/spawn.rs:###)",
-    "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/Bike.UpdateClients/#####",
-]
-causes = ["det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCShopKeeper.Greeting/#### / ours -"]
+max_state_diffs = 839
+min_det_prefix = 0
+absent = []
+causes = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -"]

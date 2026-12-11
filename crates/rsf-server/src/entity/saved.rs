@@ -72,9 +72,10 @@ fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
 /// prefabs dropped, the uid registered (`InitLoad` → `RegisterUID`) so later ids follow the
 /// highest; spawned in file order into the saved group (`Spawn` → `UpdateNetworkGroup`
 /// recomputes the same cell for an entity that has not moved; a child inherits its parent's).
-/// Must run before anything else takes a net id.
+/// Must run before anything else takes a net id. `live_save`: a running server's snapshot
+/// (`SpawnPins::live_save`), whose dangling parent refs are live state, not a disk boot's orphans.
 #[crate::probe::hit]
-pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
+pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool) -> LoadReport {
     let mut report = LoadReport::default();
     let time = world.resource::<crate::sim::SimTime>().seconds();
     let real = crate::sim::real_time(world, time);
@@ -110,6 +111,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     world.insert_resource(chassis);
     let base = if records.is_empty() { 1024 } else { last };
     world.insert_resource(super::map_entities::MapEntityBase(base));
+    let orphans = if live_save { Default::default() } else { crate::persist::load::unparented_orphans(records.iter().map(|(e, _)| *e)) };    let records: Vec<_> = records.into_iter().map(|(e, info)| (e.base_networkable.as_deref().and_then(|b| orphans.get(&b.uid.0)).unwrap_or(e), info)).collect();
     let kept = kept_uids(&records);
     let npcs: HashSet<u64> = records.iter().filter(|(_, info)| crate::npc::restorable(info)).map(|(e, _)| e.base_networkable.as_deref().map_or(0, |b| b.uid.0)).collect();
     let mut billboards = 0;
@@ -118,6 +120,9 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
         if kept.contains(&uid) {
             let npc_held = e.parent.as_deref().is_some_and(|p| npcs.contains(&p.uid.0));
             let ent = spawn_record(world, e, info, npc_held);
+            if !live_save {
+                load_rotation(world, ent);
+            }
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
                 billboards += 1;
@@ -183,6 +188,28 @@ pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_h
     ent
 }
 
+/// port: BaseEntity.Load — `transform.localRotation = Quaternion.Euler(rot)`: the Transform keeps
+/// it store-normalised, so its angles (Save's `localEulerAngles`) are that round trip. Disk loads
+/// only: a running vanilla's save (`live_save`, a vector's pre) carries its live angles already.
+#[crate::probe::hit]
+fn load_rotation(world: &mut World, e: Entity) {
+    let Some(raw) = world.get::<Transform>(e).map(|t| t.rotation) else { return };
+    let rotation = loaded_euler(raw);
+    if let Some(mut t) = world.get_mut::<Transform>(e) {
+        t.rotation = rotation;
+    }
+    if let Some(mut r) = world.get_mut::<super::bounds::RestoredEuler>(e).filter(|r| r.euler == raw) {
+        r.euler = rotation;
+    }
+}
+
+/// The angles a record's `rot` saves as after a disk load ([`load_rotation`]).
+pub fn loaded_euler(raw: Vec3) -> Vec3 {
+    use crate::math::unity;
+    let a = unity::euler_angles(unity::transform::store(unity::euler(rsf_physics::v3(raw.x, raw.y, raw.z))));
+    Vec3::new(a.x, a.y, a.z)
+}
+
 fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: bool) -> Entity {
     let bn = disk
         .base_networkable
@@ -240,7 +267,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
     world.resource_mut::<Groups>().join(bn.group, id);
     // A child's transform is parent-local; vehicle modules get theirs once linked (child_colliders).
     if disk.parent.as_deref().is_none_or(|p| p.uid.0 == 0) {
-        world.entity_mut(e).insert(super::bounds::RestoredEuler(rotation));
+        world.entity_mut(e).insert(super::bounds::RestoredEuler { raw: rotation, euler: rotation });
         super::colliders::add_colliders(world, e);
     }
     e

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a command under one of the shared locks (docs/net/FIX-AGENT-BRIEF.md § Locks and waiting).
-# usage: tools/locked.sh build|gate|vanilla <command…>
+# usage: tools/locked.sh build|gate|vanilla|detab <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
 # heavy (HEAVY_SLOTS, default 2; rsf_server checks/clippy take one too; a thin rustc first takes one of 2 `thin`
@@ -68,6 +68,8 @@ case ${1:-} in
   # .gate-small.lock: the small lane, only for small ab-bytes/det-twice holds (rule: header)
   gate) rels=(out/regress/.gate.lock) xrels=(out/regress/.gate-small.lock) ;;
   pending) rels=() ;;
+  # detab: one det A/B on the box at a time (tools/ab-bytes.sh, any det entry), taken before its gate hold
+  detab) rels=(out/regress/.detab.lock) ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;
 esac
@@ -203,6 +205,9 @@ case $name/" ${RSF_HELD_LOCKS:-} " in
   build/*" heavy "* | gate/*" heavy "* | thin/*" heavy "*)
     echo "locked.sh: refused: $name requested while this process holds heavy; order is build → heavy (tools/locked.sh header). Take $name outside the heavy hold." >&2
     exit 78 ;;
+  detab/*" gate "*)
+    echo "locked.sh: refused: detab requested while this process holds gate; order is detab → gate. Take detab first." >&2
+    exit 78 ;;
 esac
 export RSF_HELD_LOCKS="${RSF_HELD_LOCKS:+$RSF_HELD_LOCKS }$name"
 case $name in build | heavy | gate) "$root/tools/disk-guard.sh" 15 || exit ;; esac
@@ -238,7 +243,9 @@ case ${cls%% *} in small | med) prio=1 ;; esac
 unset LOCK_PUSH
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 lane2=
-[ $prio = 1 ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
+# LOCK_NO_LANE2: a det A/B (tools/ab-bytes.sh) at lane2's 3 replays held the gate 2x as long (rf-detclocks2, 2026-12-11)
+[ $prio = 1 ] && [ -z "${LOCK_NO_LANE2:-}" ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
+[ "$name" = gate ] && unset LOCK_NO_LANE2
 prefer=${RBUILD_PREFER:-local}
 if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")

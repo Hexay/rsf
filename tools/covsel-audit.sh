@@ -36,7 +36,7 @@ if [ "${1:-}" = --one ]; then
       grep -qxF "$e" <<<"$sel" && picked=$((picked + 1))
     elif [ ! -s "out/regress/$e/coverage.json" ] || [ ! -f "data/regress/$e.toml" ] || grep -q '^rng_canary *= *true' "data/regress/$e.toml"; then
       picked=$((picked + 1))
-    elif [ -n "$tags" ] && jq -r '.hits[]?' "out/regress/$e/coverage.json" | grep -qxF -f <(echo "$tags"); then
+    elif [ -n "$tags" ] && jq -r '.hits[]?' "out/regress/$e/coverage.json" | grep -xF -f <(echo "$tags") >/dev/null; then
       picked=$((picked + 1))
     fi
   done

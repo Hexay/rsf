@@ -38,6 +38,7 @@ pub mod deep_sea_spawners;
 pub mod deep_sea_terrain;
 pub mod deployable;
 pub mod determinism;
+pub mod dive_buoy;
 pub mod director;
 pub mod emit;
 pub mod entity;

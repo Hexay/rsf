@@ -1,6 +1,8 @@
 //! `DecorComponent` jitter (`DecorComponentEx.ApplyDecorComponents`), from components.json's
 //! serialized component objects. Seeds come from the position, so results are deterministic.
 
+use rsf_unity::seed::{range as seed_range, value as seed_value};
+use rsf_unity::wide::Wide;
 use serde_json::Value;
 
 use super::SpawnWorld;
@@ -110,23 +112,13 @@ impl DecorComponent {
     }
 }
 
-/// port: SeedEx.Seed(Vector3,uint) — a negative sum wraps as Mono's float→uint does.
-#[crate::probe::hit]
 fn pos_seed(pos: Vec3, world_seed: u32) -> u32 {
-    world_seed.wrapping_add(crate::math::cast::f32_u32(pos.x * 10.0 + pos.y * 100.0 + pos.z * 1000.0))
+    rsf_unity::seed::position(rsf_physics::v3(pos.x, pos.y, pos.z), world_seed)
 }
 
-/// port: SeedRandom.Xorshift01(uint)
-#[crate::probe::hit]
-fn xorshift01(seed: &mut u32) -> f32 {
-    *seed ^= *seed << 13;
-    *seed ^= *seed >> 17;
-    *seed ^= *seed << 5;
-    *seed as f32 * 2.328_306_4e-10
-}
-
-fn range(seed: &mut u32, min: f32, max: f32) -> f32 {
-    min + xorshift01(seed) * (max - min)
+/// DecorOffset's `p += s * r`, one Mono expression: widened, stored once.
+fn offset(p: f32, s: f32, r: f32) -> f32 {
+    (Wide::load(p) + Wide::load(s) * Wide::load(r)).store()
 }
 
 fn mul3(a: Vec3, b: Vec3) -> Vec3 {
@@ -148,8 +140,8 @@ pub fn apply(
         match c.decor {
             Decor::Scale { min, max } => {
                 let mut s = pos_seed(pos, world_seed).wrapping_add(3);
-                let t = xorshift01(&mut s);
-                let l = |a: f32, b: f32| a + (b - a) * t;
+                let t = seed_value(&mut s);
+                let l = |a: f32, b: f32| crate::math::mathf::lerp(a, b, t);
                 scl = mul3(
                     scl,
                     Vec3::new(l(min.x, max.x), l(min.y, max.y), l(min.z, max.z)),
@@ -157,20 +149,20 @@ pub fn apply(
             }
             Decor::Rotate { min, max } => {
                 let mut s = pos_seed(pos, world_seed).wrapping_add(2);
-                let x = range(&mut s, min.x, max.x);
-                let y = range(&mut s, min.y, max.y);
-                let z = range(&mut s, min.z, max.z);
+                let x = seed_range(&mut s, min.x, max.x);
+                let y = seed_range(&mut s, min.y, max.y);
+                let z = seed_range(&mut s, min.z, max.z);
                 rot = Quat::euler(Vec3::new(x, y, z)) * rot;
             }
             Decor::Offset { min, max } => {
                 let mut s = pos_seed(pos, world_seed).wrapping_add(1);
-                pos.x += scl.x * range(&mut s, min.x, max.x);
-                pos.y += scl.y * range(&mut s, min.y, max.y);
-                pos.z += scl.z * range(&mut s, min.z, max.z);
+                pos.x = offset(pos.x, scl.x, seed_range(&mut s, min.x, max.x));
+                pos.y = offset(pos.y, scl.y, seed_range(&mut s, min.y, max.y));
+                pos.z = offset(pos.z, scl.z, seed_range(&mut s, min.z, max.z));
             }
             Decor::Flip { axis_y } => {
                 let mut s = pos_seed(pos, world_seed).wrapping_add(4);
-                if xorshift01(&mut s) <= 0.5 {
+                if seed_value(&mut s) <= 0.5 {
                     let axis = rot * if axis_y { FORWARD } else { UP };
                     rot = Quat::angle_axis(180.0, axis) * rot;
                 }
