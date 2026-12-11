@@ -26,7 +26,7 @@ if [ "${1:-}" = --cargo ]; then
     fi
     echo "$name $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s"
     [ -z "${PREPUSH_LOG:-}" ] || echo "$(date -Is) $(basename "$PWD") $name $rc $(($(date +%s) - t))" >>"$PREPUSH_LOG"
-    [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks|UNJUSTIFIED|^  section|^porttags:|^floatcast:|^crates/' "$log/$name.txt" | head -n 12; exit 1; }
+    [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks|UNJUSTIFIED|^  section|^porttags:|^floatcast:|^crates/' "$log/$name.txt" | grep -v '^warning: casting `f' | head -n 12; exit 1; }
   }
   rcargo() { tools/rcargo.sh "$@"; }
   # the opt-in features (physx broke unnoticed once; steam), when rsf-server is in the set: prepush runs it too, so
@@ -38,9 +38,10 @@ if [ "${1:-}" = --cargo ]; then
   [ -z "${PREPUSH_LOG:-}" ] || [ -z "${PREPUSH_REQ:-}" ] || echo "$(date -Is) $(basename "$PWD") lock-wait 0 $(($(date +%s) - PREPUSH_REQ))" >>"$PREPUSH_LOG"
   # prepush (level 1): clippy first, check-only (~84 s in a wave): it failed fix-monooracle3 at minute 41 when last
   # shellcheck disable=SC2086
-  [ "$clippy" = 1 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
-  # shellcheck disable=SC2086
-  [ "$clippy" = 1 ] && run floatcast env FLOATCAST_OUT="$log/floatcast" FLOATCAST_CARGO=tools/rcargo.sh tools/floatcast.sh --list $pk
+  # it also force-warns floatcast's lint (stays a warning under -D warnings), so floatcast only reads its log:
+  # a second clippy pass for it cost 265-532 s per prepush (2026-12-11)
+  [ "$clippy" = 1 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings --force-warn clippy::cast_possible_truncation
+  [ "$clippy" = 1 ] && run floatcast python3 -I tools/floatcast.py . "$log/clippy.txt" --list
   [ "$clippy" = 1 ] && features
   run build rcargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
   [ "$clippy" = 2 ] && features
