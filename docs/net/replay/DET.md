@@ -87,6 +87,20 @@ Regress ratchets `min_det_prefix`: a lower prefix is worse, and `--update` raise
 That is a det entry's only gate (`outcome::judge_det`): a correct upstream fix can raise state
 diffs or bring a cause back as the next divergence surfaces, so those are reported, not worse.
 
+The **start list** is judged apart from the prefix. `replay det run` dumps ours' frame-0 invoke list
+(`+rsf.detinvokes`, det-invokes.txt's line format; `+rsf.detinvokes.all 1` dumps every frame for a
+line-by-line diff). `det/starts.rs` then compares it with vanilla's frame 0 as multisets of
+(handler, method, target type, repeat). Dues, ids and places are left out of the key.
+report.json's `det.starts` has the counts and the largest gaps. A mismatch keeps `exact` false.
+
+### Boot entries
+
+`det-boot-<world>` is a det run of `tools/det-boot.sh frames` (BOOT_FRAMES, 32) frames on a world's
+boot save (`tools/det-record.sh FRAMES=$(tools/det-boot.sh frames)`). It is judged by its start list
+and that frame's end save. `ship.sh --det` A/Bs only the det-boot entry of a world whose floor (the
+least `min_det_prefix` of its other entries) is under BOOT_FRAMES, and a DIFF there declares all of
+that world's entries (`det-boot.sh select`/`expand`). Raise BOOT_FRAMES only together with a re-record.
+
 ### Subject
 
 report.json's `det.subject` (`det/subject.rs`, ungated) judges only the entities the script touches:
