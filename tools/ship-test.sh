@@ -86,6 +86,12 @@ check "ship: an unknown flag is usage (2)" 0 grep -qx 2 "$s/rc"
 echo dirty >>"$s/w/g.txt"; (cd "$s/w" && tools/ship.sh >"$s/out" 2>&1)
 check "ship: uncommitted changes stop it" 0 grep -q 'SHIP-STOP .*uncommitted changes' "$s/out"
 sg checkout -q -- g.txt
+# master's newer ship.sh (it records NEWSHIP): the running one re-runs the merged script, once
+sg checkout -q master && { sed -n 1p "$s/w/tools/ship.sh"; echo 'echo NEWSHIP >>"$SHIP_REC"'; sed 1d "$s/w/tools/ship.sh"; } >"$s/new.sh" &&
+  cp "$s/new.sh" "$s/w/tools/ship.sh" && sg commit -q -am newship && sg push -q origin master && sg checkout -q fix-a
+ship X=1
+check "ship: a merge that changes ship.sh re-runs the merged ship.sh once, then ships" 0 \
+  bash -c "grep -q ' SHIP fix-a .* pushed$' '$s/last' && [ \"\$(grep -c NEWSHIP '$SHIP_REC')\" = 1 ] && grep -q 'running the merged one' '$s/out'"
 # a conflicting master: the merge is aborted, nothing left half-merged
 sg checkout -q master && echo master >"$s/w/g.txt" && sg add -A && sg commit -q -m m && sg push -q origin master && sg checkout -q fix-a
 ship X=1
