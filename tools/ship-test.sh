@@ -8,7 +8,7 @@ sg() { git -C "$s/w" "$@"; }
 sg config user.email t@t && sg config user.name t
 mkdir -p "$s/w/tools" "$s/w/data/regress" && cp "$wt/tools/ship.sh" "$s/w/tools/"
 touch "$s/w/data/regress/"{e1,e2,e3}.toml && printf '[replay.det]\nframes = 1\n' | tee "$s/w/data/regress/d1.toml" >"$s/w/data/regress/d2.toml"
-printf '#!/bin/sh\necho "$*" >>"$SHIP_REC"\n[ -z "$BUILD_FAIL" ]\n' >"$s/w/tools/locked.sh"
+printf '#!/bin/sh\necho "$*" >>"$SHIP_REC"\n[ "$1" = detab ] && { shift; exec "$@"; }\n[ -z "$BUILD_FAIL" ]\n' >"$s/w/tools/locked.sh"
 printf '#!/bin/sh\nexit 0\n' >"$s/w/tools/det-build.sh"
 cat >"$s/w/tools/ab-bytes.sh" <<'EOF'
 #!/bin/sh
@@ -42,6 +42,7 @@ check "ship: ... the line kept in out/ship.log" 0 grep -q ' SHIP fix-a .* pushed
 ship X=1 -- --det
 check "ship --det: ab-bytes --base over every det entry, B built under locked.sh first" 0 bash -c "grep -qx 'ab --base target/sim/replay d1 d2' '$SHIP_REC' && head -n 1 '$SHIP_REC' | grep -q '^build nice -n 10 cargo build'"
 check "ship --det: ... its trailer committed and pushed" 0 bash -c "$(declare -f sg pushed); s='$s'; pushed && sg log -1 --format=%B | grep -qx 'AB-Entries: 2 selected, 0 changed:' && grep -q ' SHIP fix-a .*pushed; AB-Entries: 2 selected, 0 changed:' '$s/last'"
+check "ship --det: the A/B runs under locked.sh detab (one det A/B on the box)" 0 grep -qx 'detab tools/ab-bytes.sh --base target/sim/replay d1 d2' "$SHIP_REC"
 ship AB_CH=1 AB_LIST=d1 -- --det
 check "ship --det: moved det entries are its proof, not a stop" 0 bash -c "$(declare -f sg); s='$s'; grep -q ' SHIP fix-a ' '$s/last' && sg log -1 --format=%B | grep -qx 'AB-Entries: 2 selected, 1 changed: d1'"
 ship AB_REPLAY="replayed for 2 of 2: this branch changes data/det/q.convars (every key hashes data/)" -- --det
