@@ -732,12 +732,19 @@ pub fn after(x: f32) -> i32 { x as i32 }
 fn one(v: [f64; 2]) -> u8 { v[0] as u8 }
 #[cfg(test)]
 mod tm;
+#[cfg(test)]
+#[path = "pt_tests.rs"]
+mod pt;
 EOF
 echo 'pub fn z(x: f32) -> i64 { x as i64 }' >"$fct/src/tm.rs"
+echo 'pub fn w(x: f32) -> i64 { x as i64 }' >"$fct/src/pt_tests.rs"
+# a sibling (not the parent module) declaring its tests by #[path], its warning first (sphere_quick.rs, 2026-12-11)
+printf 'pub fn q() {}\n#[cfg(test)]\n#[path = "sq_tests.rs"]\nmod tests;\n' >"$fct/src/sq.rs"
+echo 'pub fn v(x: f32) -> i64 { x as i64 }' >"$fct/src/sq_tests.rs"
 echo 'fn y(x: f32) -> i32 { x as i32 }' >"$fct/tests/it.rs"
 fcw() { for s in "$@"; do printf 'warning: casting `f32` to `i32` may truncate the value\n  --> crates/fct/%s\n' "$s"; done; }
-fcw src/lib.rs:2:34 src/lib.rs:7:27 src/lib.rs:9:31 src/lib.rs:11:29 src/tm.rs:1:27 tests/it.rs:1:23 >"$p/fc.out"
-check "floatcast.py: library casts kept; a #[cfg(test)] mod (nested block, braces in a string, char and comment), a #[cfg(test)] fn, its \`mod x;\` file and tests/ dropped" 0 \
+fcw src/sq_tests.rs:1:27 src/lib.rs:2:34 src/lib.rs:7:27 src/lib.rs:9:31 src/lib.rs:11:29 src/tm.rs:1:27 src/pt_tests.rs:1:27 tests/it.rs:1:23 >"$p/fc.out"
+check "floatcast.py: library casts kept; a #[cfg(test)] mod (nested block, braces in a string, char and comment), a #[cfg(test)] fn, its \`mod x;\` file (#[path] too) and tests/ dropped" 0 \
   test "$(cd "$p" && python3 -I tools/floatcast.py . fc.out --list | grep '^crates/' | cut -d: -f1,2 | paste -sd' ')" = 'crates/fct/src/lib.rs:2 crates/fct/src/lib.rs:9'
 rm -rf "$p/fc.rs.txt" "$p/fc.out" "$fct"
 # real clippy: the force-warned cast stays a warning under -D warnings; any other lint still fails the run
@@ -748,7 +755,19 @@ check "clippy --force-warn: a cast alone passes, as a warning" 0 bash -c "$(decl
 check "clippy --force-warn: another lint still fails under -D warnings" 101 bash -c "$(declare -f fwc); fw='$fw'; fwc 'pub fn f(x: f32) -> i32 { x as i32 }' 'pub fn g() -> usize { vec![1].iter().count() }'"
 rm -rf "$fw"
 fg '-p rsf-farm ' 2
-check "fixgate --cargo: clippy level 2 (wave) runs no floatcast" 1 grep -q cast_possible_truncation "$p.fg"
+check "fixgate --cargo: clippy level 2 (wave) force-warns floatcast's lint, as prepush does" 0 grep -q -- '-D warnings --force-warn clippy::cast_possible_truncation' "$p.fg"
+check "fixgate --cargo: ... and floatcast reads that clippy log" 0 grep -q '^floatcast: 0 unmarked' "$p/out/fg/floatcast.txt"
+(
+  eval "$(awk '/^blame_gate\(\) \{/,/^}$/' "$wt/tools/merge-wave.sh")"
+  git() { echo crates/a/src/x.rs; }
+  mkdir -p "$p.bg/g" && log=$p.bg merged=(bf) base=b
+  declare -A ref_of=([bf]=r)
+  printf 'clippy ok 0 1s\nfloatcast FAIL 1 1s\ngate x → %s\n' "$p.bg/g" >"$p.bg/build.txt"
+  printf 'crates/a/src/x.rs:3:9: f32 as i32: let a = x as i32;\nfloatcast: 1 unmarked float->int `as`\n' >"$p.bg/g/floatcast.txt"
+  blame_gate >"$p.bg/out"
+)
+check "wave: a floatcast FAIL blames the branch whose diff holds the cast's file" 0 grep -q '^WAVE FAIL bf floatcast: crates/a/src/x.rs' "$p.bg/out"
+rm -rf "$p.bg"
 check "fixgate --cargo: clippy level 2 (wave) keeps it after the tests" 0 bash -c "head -n 1 '$p.fg' | grep -q '^build ' && tail -n 1 '$p.fg' | grep -q '^clippy '"
 rm -f "$p.fgl"; (cd "$p" && PREPUSH_LOG=$p.fgl PREPUSH_REQ=$(($(date +%s) - 5)) FG_REC=$p.fg PKGS='-p rsf-farm ' CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg 1 >/dev/null 2>&1)
 check "fixgate --cargo: PREPUSH_LOG gets lock-wait, then each stage, clippy first" 0 \

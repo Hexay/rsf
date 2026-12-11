@@ -79,13 +79,14 @@ merge_all() {
   stamp "merged ${#merged[@]}: ${merged[*]:-none}; skipped ${#skipped[@]}: ${skipped[*]:-none}; $(wc -l <"$accepts") accept trailer(s)"
 }
 
-# blamed = merged branches whose diff holds a file the failed fixgate stage's log names (`-->`, `panicked at`)
+# blamed = merged branches whose diff holds a file the failed fixgate stage's log names (`-->`, `panicked at`,
+# floatcast's `crates/<file>.rs:<line>:`)
 blame_gate() {
   local st glog files b hit
   blamed=()
   st=$(awk '$2 == "FAIL" { print $1; exit }' "$log/build.txt")
   glog=$(sed -n 's/^gate .* → //p' "$log/build.txt" | head -n 1)
-  files=$(grep -ohE '(-->|panicked at) [^ :]+\.rs' "$glog/$st.txt" 2>/dev/null | awk '{ print $NF }' | sed "s#^$PWD/##" | sort -u)
+  files=$(grep -ohE '(-->|panicked at) [^ :]+\.rs|^crates/[^ :]+\.rs' "$glog/$st.txt" 2>/dev/null | awk '{ print $NF }' | sed "s#^$PWD/##" | sort -u)
   for b in "${merged[@]}"; do
     hit=$(git diff --name-only "$base...${ref_of[$b]}" | grep -xF -f <(printf '%s\n' $files) | head -n 3 | tr '\n' ' ')
     [ -n "$hit" ] && { echo "WAVE FAIL $b ${st:-build}: ${hit% } ($glog/$st.txt)"; blamed+=("$b"); }

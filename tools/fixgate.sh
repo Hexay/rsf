@@ -40,11 +40,14 @@ if [ "${1:-}" = --cargo ]; then
   }
   [ -z "${PREPUSH_LOG:-}" ] || [ -z "${PREPUSH_REQ:-}" ] || echo "$(date -Is) $(basename "$PWD") lock-wait 0 $(($(date +%s) - PREPUSH_REQ))" >>"$PREPUSH_LOG"
   # prepush (level 1): clippy first, check-only (~84 s in a wave): it failed fix-monooracle3 at minute 41 when last
-  # shellcheck disable=SC2086
-  # it also force-warns floatcast's lint (stays a warning under -D warnings), so floatcast only reads its log:
-  # a second clippy pass for it cost 265-532 s per prepush (2026-12-11)
-  [ "$clippy" = 1 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings --force-warn clippy::cast_possible_truncation
-  [ "$clippy" = 1 ] && run floatcast python3 -I tools/floatcast.py . "$log/clippy.txt" --list
+  # both levels lint alike: clippy force-warns floatcast's lint (stays a warning under -D warnings) and floatcast reads
+  # its log (a second clippy pass cost 265-532 s per prepush; the wave ran no floatcast at all, 2026-12-11)
+  lint() {
+    # shellcheck disable=SC2086
+    run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings --force-warn clippy::cast_possible_truncation
+    run floatcast python3 -I tools/floatcast.py . "$log/clippy.txt" --list
+  }
+  [ "$clippy" = 1 ] && lint
   [ "$clippy" = 1 ] && features
   run build rcargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
   [ "$clippy" = 2 ] && features
@@ -74,8 +77,7 @@ if [ "${1:-}" = --cargo ]; then
   fi
   # shellcheck disable=SC2086
   run test rcargo test -q -j 4 --profile sim --no-default-features $pk $px
-  # shellcheck disable=SC2086
-  [ "$clippy" = 2 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
+  [ "$clippy" = 2 ] && lint
   exit 0
 fi
 
