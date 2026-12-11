@@ -100,7 +100,13 @@ pub fn parse_map(map_path: &Path) -> Result<rsf_map::Map, Error> {
 /// `+rsf.colliders <path>` over `map`; a missing or foreign library fails startup (`task
 /// physics:bake` writes it).
 pub fn load(map: &rsf_map::Map, colliders: Option<&Path>) -> Result<Physics, Error> {
-    let library = match colliders {
+    load_with_prefabs(map, colliders, None)
+}
+
+/// `load`, the library's vine stumps removed first (`vine_colliders::remove_stumps`) when
+/// `prefabs` is given, so the map-placed trees' statics lack them too.
+pub fn load_with_prefabs(map: &rsf_map::Map, colliders: Option<&Path>, prefabs: Option<&crate::truth::Prefabs>) -> Result<Physics, Error> {
+    let mut library = match colliders {
         Some(p) => ColliderLibrary::load(p).map_err(|e| {
             format!(
                 "{}: {e} (run `task physics:bake`, or pass +rsf.colliders none)",
@@ -119,6 +125,10 @@ pub fn load(map: &rsf_map::Map, colliders: Option<&Path>) -> Result<Physics, Err
         }
         None => ColliderLibrary::default(),
     };
+    if let Some(prefabs) = prefabs {
+        let n = crate::gather::vine_colliders::remove_stumps(&mut library, prefabs);
+        tracing::info!("physics: {n} VineSwingingTree stump colliders removed");
+    }
     let mut physics = terrain_or_map(map, library)?;
     physics.world_models = Arc::new(world_models);
     Ok(physics)

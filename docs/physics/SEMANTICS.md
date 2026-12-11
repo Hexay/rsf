@@ -90,6 +90,15 @@ Part of docs/physics/PHYSICS.md (API, pipeline). Oracles and fits: ORACLE.md, NA
   `npc/navbuild` (`collect.rs`, `statics.rs`), rsf-game `physics.rs`, `rsf-physics probe|list`.
   Wire them through `ColliderLibrary::door_groups` (at rest: drop `busy`, keep `closed`).
   `task physics:bake physics:bv4 PHYS_OUT=out/physics-stage/<you>` stages a bake beside the live one.
+- **Part paths.** The `.ppth` sidecar (`library/part_paths.rs`, RSFPTH01) holds each part's
+  GameObject path from the root's child down (`/`-joined names, truth `fieldposes.json`'s `path`),
+  so a reader keys a part on the field that references it. Install: rebake (only `.ppth` is new).
+- **Vine tree stump.** `VineSwingingTree.InitShared` disables `StumpCollider` (enabled in the
+  prefab), so a standing vine tree has only its full-tree mesh; the bake keeps both. rsf-server's
+  `physics::load_with_prefabs` (`gather::vine_colliders::remove_stumps`) drops the part at the
+  field's path from the library before the map statics are built, so map-placed trees (statics
+  until a save's entity replaces them) lack it too; it blocked `SpawnDistribution.Sample`'s
+  placement ray, which vanilla's passes. Without `.ppth` it keeps both.
 - **Door poses.** The bake prefab holds the leaves at rest (closed); vanilla's server animator snaps
   them to the end pose (`AnimatedBuildingBlock.UpdateAnimationParameters(init: true)`), so an open
   door's colliders swing with it. truth `doorposes.json` (`DoorPoseDump.cs`) records each Door

@@ -20,4 +20,5 @@ pub mod standing;
 pub mod tree;
 pub mod tree_addition;
 mod tree_marker;
+pub mod vine_colliders;
 pub mod yield_bonus;
