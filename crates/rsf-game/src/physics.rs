@@ -5,7 +5,7 @@ use bevy::log::{info, warn};
 use bevy::prelude::Resource;
 use rsf_client::CachedEntity;
 use rsf_physics::library::ColliderLibrary;
-use rsf_physics::math::unity::euler;
+use rsf_unity::unity::builtins::euler3 as euler;
 use rsf_physics::{DynamicHandle, PhysicsWorld, v3};
 use std::collections::HashMap;
 use std::path::Path;

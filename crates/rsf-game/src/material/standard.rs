@@ -122,7 +122,7 @@ fn vertex_apply(p: &mut Props<'_, '_, '_>, mode: &str, strength: &str) -> Vertex
     if p.sh.and_then(|s| s.prop(mode)).is_none() {
         return VertexApply::Off;
     }
-    match p.float(mode) as i32 {
+    match p.float(mode) as i32 { // as-ok: render
         1 => VertexApply::Albedo(p.float(strength)),
         2 => VertexApply::Occlusion(p.float(strength)),
         _ => VertexApply::Off,
@@ -145,7 +145,7 @@ pub fn detail(p: &mut Props<'_, '_, '_>, specular: bool) -> Option<Detail> {
     let lerp = p.float("_DetailBlendType") > 0.5;
     // Uploaded as serialized in either mode (vanilla's GPU frames: -1 under MULX2); only LERP
     // reads it. -1 sets every bit.
-    let blend_flags = p.float("_DetailBlendFlags") as i32 as u32;
+    let blend_flags = p.float("_DetailBlendFlags") as i32 as u32; // as-ok: render
     let occlusion = p
         .texture("_DetailOcclusionMap", Role::Color)
         .map(|t| t.image);

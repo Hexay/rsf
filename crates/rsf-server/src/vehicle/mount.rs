@@ -45,7 +45,7 @@ pub struct Mounted {
 fn root_frame(world: &World, root: Entity) -> (rsf_physics::Vec3, rsf_physics::Quat) {
     let tf = world.get::<Transform>(root).copied().unwrap_or(Transform { position: Vec3::ZERO, rotation: Vec3::ZERO });
     let r = tf.rotation;
-    (tf.position.into(), rsf_physics::math::unity::euler(r.x, r.y, r.z))
+    (tf.position.into(), crate::math::unity::builtins::euler3(r.x, r.y, r.z))
 }
 
 impl Mounted {

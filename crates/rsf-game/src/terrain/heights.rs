@@ -21,7 +21,7 @@ impl Heights {
     /// A layer of little-endian shorts (`"terrain"` or `"height"`); None unless square.
     pub fn from_layer(size: u32, bytes: &[u8]) -> Option<Self> {
         let n = bytes.len() / 2;
-        let res = (n as f64).sqrt().round() as usize;
+        let res = (n as f64).sqrt().round() as usize; // as-ok: render
         if res < 2 || res * res != n {
             return None;
         }
@@ -67,8 +67,8 @@ impl Heights {
         let fx = ((ux + self.size * 0.5) / self.cell()).clamp(0.0, l);
         let fz = ((uz + self.size * 0.5) / self.cell()).clamp(0.0, l);
         let (x0, z0) = (
-            (fx as usize).min(self.last() - 1),
-            (fz as usize).min(self.last() - 1),
+            (fx as usize).min(self.last() - 1), // as-ok: render
+            (fz as usize).min(self.last() - 1), // as-ok: render
         );
         let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
         let h00 = self.at(x0, z0);
@@ -87,7 +87,7 @@ impl Heights {
         let l = self.last() as f32;
         let fx = ((ux + self.size * 0.5) / self.cell()).clamp(0.0, l);
         let fz = ((uz + self.size * 0.5) / self.cell()).clamp(0.0, l);
-        let (x0, z0) = (fx as usize, fz as usize);
+        let (x0, z0) = (rsf_unity::cast::f32_i32(fx) as usize, rsf_unity::cast::f32_i32(fz) as usize);
         let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
         let lo = self.at(x0, z0) + (self.at(x0 + 1, z0) - self.at(x0, z0)) * tx;
         let hi = self.at(x0, z0 + 1) + (self.at(x0 + 1, z0 + 1) - self.at(x0, z0 + 1)) * tx;

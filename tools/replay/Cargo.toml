@@ -16,7 +16,8 @@ rsf-client = { path = "../../crates/rsf-client", default-features = false }
 rsf-net = { path = "../../crates/rsf-net" }
 rsf-proto = { path = "../../crates/rsf-proto" }
 rsf-raknet = { path = "../../crates/rsf-raknet" }
-rsf-server = { path = "../../crates/rsf-server", default-features = false }
+# physx: one binary serves plain (flag off) and det runs (`+rsf.physx 1`); tools/det-build.sh
+rsf-server = { path = "../../crates/rsf-server", default-features = false, features = ["physx"] }
 rsf-vectors = { path = "../../crates/rsf-vectors" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

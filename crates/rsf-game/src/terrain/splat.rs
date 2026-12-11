@@ -47,7 +47,7 @@ fn rgba(res: usize, data: Vec<u8>) -> Image {
 /// Square side of a plane-major layer of `planes` bytes per texel.
 fn side(len: usize, planes: usize) -> Option<usize> {
     let px = len / planes.max(1);
-    let res = (px as f64).sqrt().round() as usize;
+    let res = (px as f64).sqrt().round() as usize; // as-ok: render
     (res > 0 && res * res * planes == len).then_some(res)
 }
 

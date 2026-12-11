@@ -28,6 +28,16 @@ check "det-build: ... leaves <bin>-physx.failed, no stale child" 0 test -s "$db/
 check "det-build: ... the plain binary isn't touched" 0 test ! -e "$db/target/sim/replay"
 check "det-build: a later success clears .failed" 0 dbr
 check "det-build: ... gone" 0 test ! -e "$db/bin/replay-physx.failed" -a -x "$db/bin/replay-physx"
+# a checkout whose replay carries physx (tools/replay/Cargo.toml): the child is a copy of its target/sim/replay
+mkdir -p "$db/tools/replay" "$db/target/sim"
+echo 'rsf-server = { path = "../../crates/rsf-server", default-features = false, features = ["physx"] }' >"$db/tools/replay/Cargo.toml"
+printf '#!/bin/sh\necho onebin\n' >"$db/target/sim/replay" && chmod +x "$db/target/sim/replay"
+check "det-build: replay with physx: copies" 0 dbr
+check "det-build: ... the child is target/sim/replay, no cargo call" 0 test "$("$db/bin/replay-physx")$(wc -c <"$DB_CALLS")" = onebin0
+rm "$db/target/sim/replay"
+check "det-build: ... no target/sim/replay fails" 1 dbr
+check "det-build: ... leaves .failed, no child" 0 test -s "$db/bin/replay-physx.failed" -a ! -e "$db/bin/replay-physx"
+rm -r "$db/tools/replay" "$db/target"
 # replay-at: a commit with det entries archives replay-physx; an archive without one isn't reused for it
 dg() { git -C "$db" "$@"; }
 dg init -q -b master && dg config user.email t@t && dg config user.name t
