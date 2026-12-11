@@ -37,7 +37,7 @@ impl Rng {
     }
 
     fn base(&mut self) -> Vec3 {
-        let k = [0.0, 100.0, 1000.0, 4000.0][(self.next() * 4.0) as usize % 4];
+        let k = [0.0, 100.0, 1000.0, 4000.0][(self.next() * 4.0) as usize % 4]; // as-ok: test rng index
         v3(self.range(-k, k), self.range(-50.0, 300.0), self.range(-k, k))
     }
 }
@@ -108,7 +108,7 @@ fn sphere_box_agrees_with_gjk() {
     mostly_decided(run(|rng, delta| {
         let obb = Obb { center: rng.base(), rotation: rng.quat(), half: v3(rng.range(0.01, 3.0), rng.range(0.01, 3.0), rng.range(0.01, 3.0)) };
         let rv = rng.range(0.0, 40.0);
-        let face = (rng.next() * 3.0) as usize % 3;
+        let face = (rng.next() * 3.0) as usize % 3; // as-ok: test rng index
         let mut local = v3(rng.range(-1.2, 1.2) * obb.half.x, rng.range(-1.2, 1.2) * obb.half.y, rng.range(-1.2, 1.2) * obb.half.z);
         let push = [obb.half.x, obb.half.y, obb.half.z][face] + (rv + delta).max(0.0);
         match face {
