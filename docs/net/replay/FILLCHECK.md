@@ -38,5 +38,9 @@ spawns so far: the same as vanilla's until the first real mismatch.
 | `count` | density count at the position |
 | `sub`, `samples` | a SubFill or sample count only one side made |
 
+A `~` kind (`~factor`, `~cast`) is a value that moved without changing the try's outcome. Those groups sort
+last: float drift draws nothing different. A cast row's detail names both sides' hit prefab, then (after `; ids`)
+the net ids. Its group is keyed by vanilla's collider path and both prefabs.
+
 A `cast` group on one collider path is a collider ours has (or lacks) that vanilla's doesn't, such as a runtime
 collider toggle (research/collider-toggles.md).

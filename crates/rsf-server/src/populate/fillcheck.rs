@@ -59,10 +59,11 @@ pub fn hook(cell: &RefCell<&mut World>, w: &dyn SpawnWorld, pop: &Population, ha
         let frame = world.resource::<crate::sim::SimTime>().frame.saturating_sub(start);
         (world.remove_resource::<FillCheck>().expect("checked"), frame)
     };
+    let who = |origin: Vec3| ours_hit(&cell.borrow(), origin, handler);
     match at {
         FillAt::Start => fc.start(frame, &pop.def.name),
-        FillAt::Sample => fc.next_sample(w, pop, handler),
-        FillAt::End => fc.end(w, pop, handler),
+        FillAt::Sample => fc.next_sample(w, &who, pop, handler),
+        FillAt::End => fc.end(w, &who, pop, handler),
     }
     cell.borrow_mut().insert_resource(fc);
 }
@@ -81,23 +82,23 @@ impl FillCheck {
         }
     }
 
-    fn next_sample(&mut self, w: &dyn SpawnWorld, pop: &Population, handler: &HandlerSettings) {
+    fn next_sample(&mut self, w: &dyn SpawnWorld, who: Who, pop: &Population, handler: &HandlerSettings) {
         let Some((sub, k)) = self.cur.take() else { return };
         if let Some(s) = sub.samples.get(k) {
-            self.check(w, pop, handler, &sub, k, s);
+            self.check(w, who, pop, handler, &sub, k, s);
         } else if k == sub.samples.len() {
             self.row(sub.f, &sub.pop, Some((k, None)), "samples", &k.to_string(), "more", String::new());
         }
         self.cur = Some((sub, k + 1));
     }
 
-    fn end(&mut self, w: &dyn SpawnWorld, pop: &Population, handler: &HandlerSettings) {
+    fn end(&mut self, w: &dyn SpawnWorld, who: Who, pop: &Population, handler: &HandlerSettings) {
         if let Some((sub, k)) = self.cur.take() {
             if k < sub.samples.len() {
                 self.row(sub.f, &sub.pop, Some((k, None)), "samples", &sub.samples.len().to_string(), &k.to_string(), "the rest checked at ours' SubFill end".into());
             }
             for (i, s) in sub.samples.iter().enumerate().skip(k) {
-                self.check(w, pop, handler, &sub, i, s);
+                self.check(w, who, pop, handler, &sub, i, s);
             }
         }
         if let Err(e) = self.flush() {
@@ -105,14 +106,18 @@ impl FillCheck {
         }
     }
 
-    fn check(&mut self, w: &dyn SpawnWorld, pop: &Population, handler: &HandlerSettings, sub: &Sub, k: usize, s: &Sample) {
+    #[allow(clippy::too_many_arguments)]
+    fn check(&mut self, w: &dyn SpawnWorld, who: Who, pop: &Population, handler: &HandlerSettings, sub: &Sub, k: usize, s: &Sample) {
         let def = &pop.def;
         let filter = Some((&def.filter, def.filter_cutoff));
         let node = Node { x: 0, y: 0, level: 0 };
         for (t, vt) in s.tries.iter().enumerate() {
             let ours = pop.distribution.try_once(w, handler, node, vt.x, vt.z, 0.0, filter);
-            if let Some((kind, v, o, detail)) = try_diff(w, pop, handler, vt, &ours) {
-                self.row(sub.f, &sub.pop, Some((k, Some(t))), kind, &v, &o, detail);
+            if let Some((kind, v, o, detail)) = try_diff(w, who, pop, handler, vt, &ours) {
+                // a value that moved without changing the try's outcome
+                let drift = vanilla_class(vt, def.filter_cutoff, handler) == class(&ours);
+                let kind = if drift { format!("~{kind}") } else { kind.to_string() };
+                self.row(sub.f, &sub.pop, Some((k, Some(t))), &kind, &v, &o, detail);
             }
         }
         let Some(last) = s.tries.last().filter(|_| s.ok) else { return };
@@ -120,7 +125,8 @@ impl FillCheck {
         let ours = pop.post_sample(w, pos);
         let v = s.verdict();
         if !v.split('|').any(|v| v == format!("{ours:?}")) {
-            let detail = format!("shore vanilla {:?} ours {:?}", s.shore, w.coarse_distance_to_shore(pos));
+            let brains = w.brains_in_sphere(pos, def.npc_radius_check_distance);
+            let detail = format!("shore vanilla {:?} ours {:?}; ours' brains in radius {brains:?}", s.shore, w.coarse_distance_to_shore(pos));
             self.row(sub.f, &sub.pop, Some((k, None)), "filter", v, &format!("{ours:?}"), detail);
         }
         if let (Some(n), PostSample::Ok) = (s.count, ours) {
@@ -135,8 +141,8 @@ impl FillCheck {
     fn row(&mut self, f: u64, pop: &str, at: Option<(usize, Option<usize>)>, kind: &str, v: &str, o: &str, detail: String) {
         let (k, t) = at.map_or(("-".into(), "-".into()), |(k, t)| (k.to_string(), t.map_or("-".into(), |t| t.to_string())));
         let row = format!("{f}\t{}\t{pop}\t{k}\t{t}\t{kind}\t{v}\t{o}\t{detail}", self.nsub);
-        let cause = match kind {
-            "cast" => format!("cast\t{detail}"),
+        let cause = match kind.trim_start_matches('~') {
+            "cast" => format!("{kind}\t{}", detail.split(CAUSE_END).next().unwrap_or("")),
             "height" | "factor" | "count" => kind.to_string(),
             _ => format!("{kind}\t{v} -> {o}"),
         };
@@ -156,12 +162,27 @@ impl FillCheck {
         let mut g = std::fs::File::create(self.out.with_extension("groups.tsv"))?;
         writeln!(g, "count\tcause\tfirst (f sub pop sample try kind vanilla ours detail)")?;
         let mut groups: Vec<_> = self.groups.iter().collect();
-        groups.sort_by_key(|(_, (n, _))| std::cmp::Reverse(*n));
+        groups.sort_by_key(|(cause, (n, _))| (cause.starts_with('~'), std::cmp::Reverse(*n)));
         for (cause, (n, first)) in groups {
             writeln!(g, "{n}\t{cause}\t{first}")?;
         }
         Ok(())
     }
+}
+
+/// Ours' placement hit's owner straight down from `origin`, as (prefab, net id) (`None`: a static or the terrain).
+type Who<'a> = &'a dyn Fn(Vec3) -> (Option<u32>, Option<u64>);
+
+/// A cast row's detail past this is per entity, not part of its cause.
+const CAUSE_END: &str = "; ids ";
+
+fn ours_hit(world: &World, origin: Vec3, handler: &HandlerSettings) -> (Option<u32>, Option<u64>) {
+    let filter = rsf_physics::QueryFilter::mask(handler.placement_check_mask as i32).with_triggers();
+    let phys = world.resource::<crate::physics::Physics>();
+    let hit = phys.world.raycast(origin.into(), rsf_physics::v3(0.0, -1.0, 0.0), handler.placement_check_height, &filter);
+    let owner = hit.map_or(0, |h| h.owner);
+    let prefab = crate::building::vis::entity_of(world, owner).and_then(|e| world.get::<crate::entity::Networkable>(e)).map(|n| n.prefab_id);
+    (prefab, (owner != 0).then_some(owner))
 }
 
 /// Vanilla's y for an ok try: the placement hit's, else the terrain's.
@@ -198,7 +219,7 @@ fn hit(y: f32, layer: u8) -> String {
 }
 
 /// The try's first difference (its later checks read off a different state): (kind, vanilla, ours, detail).
-fn try_diff(w: &dyn SpawnWorld, pop: &Population, handler: &HandlerSettings, t: &Try, ours: &TryOutcome) -> Option<(&'static str, String, String, String)> {
+fn try_diff(w: &dyn SpawnWorld, who: Who, pop: &Population, handler: &HandlerSettings, t: &Try, ours: &TryOutcome) -> Option<(&'static str, String, String, String)> {
     let h = w.height(t.x, t.z);
     if h.to_bits() != t.h.to_bits() {
         return Some(("height", t.h.to_string(), h.to_string(), format!("{} {}", t.x, t.z)));
@@ -221,7 +242,10 @@ fn try_diff(w: &dyn SpawnWorld, pop: &Population, handler: &HandlerSettings, t: 
         if !same {
             let v = vc.as_ref().map_or("miss".into(), |c| hit(c.y, c.layer));
             let o = oc.map_or("miss".into(), |(oy, ol)| hit(oy, ol));
-            let detail = vc.as_ref().map_or(String::new(), |c| format!("{} prefab {:?} ent {:?}", c.path, c.prefab, c.ent));
+            let vd = vc.as_ref().map_or("-".into(), |c| format!("{} prefab {:?}", c.path, c.prefab));
+            let ve = vc.as_ref().and_then(|c| c.ent);
+            let (op, oe) = who(Vec3::new(t.x, h + ch, t.z));
+            let detail = format!("vanilla {vd} | ours prefab {op:?}{CAUSE_END}vanilla {ve:?} ours {oe:?}");
             return Some(("cast", v, o, detail));
         }
         if let Some((oy, _)) = oc {

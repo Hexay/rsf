@@ -14,9 +14,9 @@ name=$(basename "$entry")
 out=out/fillcheck/$name.tsv
 tools/rm-out.sh "$out" "${out%.tsv}.groups.tsv" "out/fillcheck/$name.run" >/dev/null 2>&1
 mkdir -p out/fillcheck
-tools/locked.sh build cargo build -q -j 4 --profile sim -p replay 2>&1 | grep -E '^error' -A8 | head -20
+[ -x target/sim/replay ] || die "build first: tools/locked.sh build cargo build -q -j 4 --profile sim -p replay"
 tools/det-build.sh . target/sim/replay >/dev/null 2>&1
-map=$(ls "$entry"/*.map | head -n 1)
+map=$(basename "$(ls "$entry"/*.map | head -n 1)")
 owners=$(grep -o '^moderators = \[[0-9, ]*\]' "data/regress/$name.toml" 2>/dev/null | grep -o '[0-9]\{17\}' | sed 's/^/+ownerid /' | tr '\n' ' ')
 target/sim/replay-physx det run "$entry" --out "out/fillcheck/$name.run" --map "$map" --frames "$frames" --seed 1 --dt 0.03125 \
   --server "$owners+rsf.detfill $entry +rsf.fillcheck $fill,$out $*" >"out/fillcheck/$name.log" 2>&1 \
