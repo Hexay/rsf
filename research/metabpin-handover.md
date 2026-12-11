@@ -78,6 +78,15 @@ Worktree /srv/agents/work/rf-metabpin. Scripts: out/metabpin/scripts/ (`python3 
   life; ours' is the 67 s life (born 1796421308) whose revolver shot now also writes weaponStats. Pre-existing
   life-sequence divergence (`statediff <window.end.sav> <ours> --show 23852`), not persistence.
 
+## JunkPileWater work queue (fix-junkwater)
+- spawn_group/junk_water.rs: the list (net uids, Add order, never removed; a killed pile is skipped) and
+  each pile's fields live in a net_cached slot (`take_slot`/`put_slot`), run after lifeStoryQueue.
+- Boot: vanilla's Time.time is frozen through loading, so each loaded pile's ServerInit enqueue and one
+  due UpdateNearbyPlayers (its boot-pinned draw) run before the start frame. det-q-io-small: first in-run
+  checks at census frames 18,18,21,21,22,25,29,31 on both sides; the key parts at f40, a shadow of the
+  frame-4 stream parting.
+- TODO(exact): SimpleBuoyancyUpdate (UpdateMovementFixedTick is cadence only).
+
 ## Debug patches used (all reverted)
 - RSF_DBGQ (queue/switch/flush traces), RSF_DBGT (inventory tick temperature), RSF_TODFRAC (forced phase),
-  RSF_TODSHIFT, RSF_INVEARLY.
+  RSF_TODSHIFT, RSF_INVEARLY; a tracing subscriber in det::main (subfill debug).
