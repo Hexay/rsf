@@ -128,7 +128,16 @@ client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned
   but never on a wounded player. rsf-server does not handle `RPC_Assist`.
 - **sleep / loot_sleeper** ran on rsf-server only (`RPC_LootPlayer` reply); not yet seen on vanilla.
 - No colliders on the client: rocks and monument meshes are found by being corrected (logged as
-  `move:walk` with `corrections`; the bot teleports back).
+  `move:walk` with `corrections`; the bot teleports back). Vanilla logs the collider only at
+  `+antihack.debuglevel 4` (an admin's violation amount is 0): e.g. `NoClip … cliff_hills_mid_d_temperate`,
+  `forklift_a (4)` inside Harbor. `walk_to` steers around networked entities only, so a corridor must be
+  checked against the `.map` prefab records; monument props aren't separate records, so walks inside a
+  monument can't be checked.
+- **Late ForcePosition after `teleport`** (open, 2026-12-11): a teleport sends ForcePositionTo plus a
+  ServerFinalizePlayers ForcePositionToParentOffset in one frame. Teleports after the first also got 1–2
+  more at the teleport point over 2 s later, which stopped the next `walk` at tick 1 (det-q-presence rev 4,
+  out/det/presence4). Unknown which antihack check sends them; find it at debuglevel 4 before trusting a
+  walk that follows a teleport.
 
 ## Policy: loopback only
 

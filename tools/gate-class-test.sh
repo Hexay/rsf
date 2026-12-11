@@ -144,3 +144,6 @@ check "gate class: task regress -- 20 names is med" 0 test "$(gc task regress --
 check "gate class: a whole-set task regress is full" 0 test "$(gc task regress -- --update)" = full
 check "gate class: a declared small over 12 is refused (2)" 2 env LOCK_CLASS=small LOCK_ENTRIES=13 "$q/tools/locked.sh" gate true
 check "gate class: a declared small without a count is refused (2)" 2 env LOCK_CLASS=small "$q/tools/locked.sh" gate true
+# a prepush [push] build hold is prio 1 but has no lane2: it never calls lock-class.sh's small_lane (db174be8d printed `small_lane: command not found`)
+check "locked.sh: a [push] build hold runs clean (rc 0, no stderr)" 0 test "$(cd "$q" && LOCK_REPORT_S=600 LOCK_PUSH=1 tools/locked.sh build true 2>&1)" = ""
+check "locked.sh: ... and is logged as [push]" 0 grep -qE "^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] true$" "$q/out/.locks.log"

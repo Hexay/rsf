@@ -79,13 +79,14 @@ merge_all() {
   stamp "merged ${#merged[@]}: ${merged[*]:-none}; skipped ${#skipped[@]}: ${skipped[*]:-none}; $(wc -l <"$accepts") accept trailer(s)"
 }
 
-# blamed = merged branches whose diff holds a file the failed fixgate stage's log names (`-->`, `panicked at`)
+# blamed = merged branches whose diff holds a file the failed fixgate stage's log names (`-->`, `panicked at`,
+# floatcast's `crates/<file>.rs:<line>:`)
 blame_gate() {
   local st glog files b hit
   blamed=()
   st=$(awk '$2 == "FAIL" { print $1; exit }' "$log/build.txt")
   glog=$(sed -n 's/^gate .* → //p' "$log/build.txt" | head -n 1)
-  files=$(grep -ohE '(-->|panicked at) [^ :]+\.rs' "$glog/$st.txt" 2>/dev/null | awk '{ print $NF }' | sed "s#^$PWD/##" | sort -u)
+  files=$(grep -ohE '(-->|panicked at) [^ :]+\.rs|^crates/[^ :]+\.rs' "$glog/$st.txt" 2>/dev/null | awk '{ print $NF }' | sed "s#^$PWD/##" | sort -u)
   for b in "${merged[@]}"; do
     hit=$(git diff --name-only "$base...${ref_of[$b]}" | grep -xF -f <(printf '%s\n' $files) | head -n 3 | tr '\n' ' ')
     [ -n "$hit" ] && { echo "WAVE FAIL $b ${st:-build}: ${hit% } ($glog/$st.txt)"; blamed+=("$b"); }
@@ -118,16 +119,25 @@ undeclared() {
   mapfile -t und < <(awk '$1 == "undeclared" { print $2 }' "$log/declared.txt")
   [ ${#und[@]} -gt 0 ] || { stamp "declared-entries check failed to run ($log/declared.txt); not blamed"; return 0; }
   # det entries run lockstep (det-twice bit-identical): only the others get the nondeterminism rerun
-  local rer=()
+  local rer=() run=() rerun_all=${WAVE_RERUN_ALL:-40}
+  local -A flip=()
   for e in "${und[@]}"; do
     if grep -q '^\[replay\.det\]' "data/regress/$e.toml" 2>/dev/null; then moved+=("$e"); else rer+=("$e"); fi
   done
   if [ ${#rer[@]} -gt 0 ]; then
-    tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${rer[@]}" >"$log/declared-rerun.txt" 2>&1
+    run=("${rer[@]}")
+    # all 265 rerunning held the gate 11-16 min (4 of 12 waves, 2026-12-11): past the cap only a sample reruns
+    if [ ${#rer[@]} -gt "$rerun_all" ] && mapfile -t run < <(tools/wave-rerun-sample.sh "$log" "${rer[@]}") && [ ${#run[@]} -gt 0 ]; then
+      stamp "undeclared: ${#rer[@]} movers, over $rerun_all: the rerun samples ${#run[@]} (tools/wave-rerun-sample.sh), the rest count as repeating: ${run[*]}"
+    else
+      run=("${rer[@]}")
+    fi
+    tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${run[@]}" >"$log/declared-rerun.txt" 2>&1
     tools/rm-out.sh "$log/declared-hashes"; tools/wave-hashes.sh store "$log/declared-hashes" "$log/declared-rerun.txt"
-    for e in "${rer[@]}"; do
-      if cmp -s "$log/declared-hashes/$e.sums" "$log/hashes/$e.sums"; then moved+=("$e"); else stamp "undeclared $e: its rerun didn't repeat the bytes; not blamed"; fi
+    for e in "${run[@]}"; do
+      cmp -s "$log/declared-hashes/$e.sums" "$log/hashes/$e.sums" || { flip[$e]=1; stamp "undeclared $e: its rerun didn't repeat the bytes; not blamed"; }
     done
+    for e in "${rer[@]}"; do [ -n "${flip[$e]:-}" ] || moved+=("$e"); done
   fi
   [ ${#moved[@]} -gt 0 ] || return 0
   stamp "undeclared byte moves (rerun repeats them): ${moved[*]}"

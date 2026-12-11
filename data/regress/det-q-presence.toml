@@ -1,0 +1,43 @@
+note = ""
+source = "out/det/presence5/a/q-presence"
+area = "presence"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.1000.12345.289.map"
+moderators = [76561190000000000]
+console = false
+server = ["+bike.motorbikemonumentpopulation 0 +bike.pedalmonumentpopulation 0 +bike.pedalroadsidepopulation 0 +rhib.rhibpopulation 0 +motorrowboat.population 0 +ridablehorse.population 0 +minicopter.population 0 +modularcar.population 0 +scraptransporthelicopter.population 0 +traincar.population 0 +hotairballoon.population 0 +halloweendungeon.population 0 +xmasdungeon.xmaspopulation 0 +halloween.murdererpopulation 0 +halloween.scarecrowpopulation 0 +metaldetectorsource.population 0 +bear.population 0 +polarbear.population 0 +boar.population 0 +chicken.population 0 +cow.population 0 +crabs.population 0 +crocodile.population 0 +frog.population 0 +jellyfish.population 0 +panther.population 0 +rabbit.population 0 +seaturtle.population 0 +sheep.population 0 +snakehazard.population 0 +squirrel.population 0 +stag.population 0 +tiger.population 0 +wolf2.population 0 +zombie.population 0 +ai.npc_enable false +ai.move false"]
+
+[replay.det]
+frames = 8800
+seed = 1
+dt = 0.03125
+navmesh = "none"
+
+[files]
+"det-end.sav" = "88feef896dfe8edf4d057dd4f1a12e44846b227b0ede2057b3fcddb640d11517"
+"det-ids.jsonl" = "aa6e1034891f3a97abcb6905da4125e21441923765ee41edaa2674f5e4ab25a7"
+"det-input.bin" = "9f80e2c5826397dbae57e982dad0f4a2bf728a669374fd2d3c0efe3f3acd0142"
+"det-invokes.txt" = "a91385f0ea167ac591af7195776f24a7061be85fe9ffa2b35d3665358ca07b12"
+"det-rand.jsonl" = "79f01812344de07540a7c8df6b54702466c9b4c34fb3769e489aeea461bfedf5"
+"det-spawns.jsonl" = "66e78ff5fe544e2bafaa0b0b2a25000b0a898a4459d6eb07c03f3c5550f174bb"
+"det.jsonl" = "fc76d896ddd5de5fe6827a254f0b8077264a7a15e2ed11a0d5834912788b2770"
+"proceduralmap.1000.12345.289.map" = "eb2d767f8e1e581117fe5dfd80558b719d9fba7500e3738645d8f06ff905600f"
+"rand.jsonl" = "ac160efc0189c707e7dac190c1c646a4ad3c36673e9ee445a97a1bb870e4a7ce"
+"scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
+"server.log" = "f50759b12467cea58c12e4264694b71741911712cef58d9ac6c4a2dfe168434d"
+"tap.jsonl" = "ea831aa000624aa79702a5a031b7562a50a7eaecc47064500c0c80510f299495"
+"world.sav" = "e7736966500234c2716a82f4256815c80dc69c236dc6978537df5f890180e153"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 214
+min_det_prefix = 4
+absent = []
+causes = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####"]
