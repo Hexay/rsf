@@ -51,6 +51,7 @@ fn mind_of(m: &Map<String, Value>) -> Mind {
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.ServerInit — its clocks at `now` ([`Livestock::server_init_clocks`]),
 /// each overwritten by a recorded one (a fresh FSM on a loaded animal records none).
+#[crate::probe::hit]
 fn owner_of(m: &Map<String, Value>, p: &LsPrefab, needs: Vec<f32>, now: f32) -> Livestock {
     let o = |k: &str| format!("owner.{k}");
     let mut l = Livestock { params: p.owner_params(), needs, ..Livestock::default() };
