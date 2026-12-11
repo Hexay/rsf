@@ -97,9 +97,7 @@ fn terrain_anchors(anchors: &[TerrainAnchor], w: &Env, filter: &SpawnFilter, pos
 #[crate::probe::hit]
 /// port: TerrainAnchor.Apply — the heights it accepts (TODO: `Radius` > 0, none in the data).
 fn anchor_band(a: &TerrainAnchor, w: &Env, at: Vec3, scale: Vec3, rot: Quat) -> (f32, f32) {
-    let up = rot * UP;
-    let dot = (up.x * UP.x + up.y * UP.y + up.z * UP.z).clamp(-1.0, 1.0);
-    let tilt = (dot.acos() * 57.29578 / 90.0).clamp(0.0, 1.0);
+    let tilt = crate::math::mathf::inverse_lerp(0.0, 90.0, crate::math::unity::angle_v(UP.into(), (rot * UP).into()));
     let slope = (1.0 + f64::from(a.slope_scale) * f64::from(tilt)) as f32;
     let extents = (f64::from(a.extents) * f64::from(scale.y) * f64::from(slope)) as f32;
     let offset = (f64::from(a.offset) * f64::from(scale.y) * f64::from(slope)) as f32;

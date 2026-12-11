@@ -201,14 +201,7 @@ pub fn calculate_damage(def: &ProjectileDef, info: &mut HitInfo, m: Modifier, sc
     info.damage_types.add(&scaled);
 }
 
-/// `Mathf.InverseLerp`
-fn inverse_lerp(a: f32, b: f32, x: f32) -> f32 {
-    if a == b {
-        0.0
-    } else {
-        ((x - a) / (b - a)).mono_clamp(0.0, 1.0)
-    }
-}
+use crate::math::mathf::inverse_lerp;
 
 /// OnProjectileAttack's integrity rule: water costs `waterIntegrityLoss`; a world hit or a
 /// non-penetrating projectile stops; else `PenetrationResistance / penetrationPower` comes off.

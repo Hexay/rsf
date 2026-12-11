@@ -82,7 +82,7 @@ fn close_to_road_ok(cx: &Cx, c: &Construction, p: &Placement) -> bool {
     if dy > 9.0 {
         return true;
     }
-    let radius = 3.0 + (0.0 - 3.0) * (dy / 9.0).clamp(0.0, 1.0);
+    let radius = crate::math::mathf::lerp(3.0, 0.0, dy / 9.0);
     let one_over = 1.0 / layers.size;
     let topo = |q: Vec3| {
         layers.topology.topology_radius(

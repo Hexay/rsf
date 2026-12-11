@@ -11,7 +11,7 @@
 # tools/ab-needed.sh --draw N <head>: the tripwire draw alone, over the entries on stdin (tools/ship.sh's ALL fallback)
 set -uo pipefail
 # draw <n> <head sha>: n of stdin's entries, by sha256 of "<head> <entry>" (same head, same draw)
-draw() { while read -r e; do echo "$(printf '%s %s' "$2" "$e" | sha256sum | cut -c1-16) $e"; done | sort | head -n "$1" | cut -d' ' -f2 | sort; }
+draw() { while read -r e; do echo "$(printf '%s %s' "$2" "$e" | sha256sum | cut -c1-16) $e"; done | sort | awk -v n="$1" 'NR <= n' | cut -d' ' -f2 | sort; }
 if [ "${1:-}" = --draw ]; then
   [ $# = 3 ] || { sed -n '11p' "$0" >&2; exit 2; }
   draw "$2" "$(git rev-parse "$3")"

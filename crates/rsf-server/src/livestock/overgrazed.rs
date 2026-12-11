@@ -105,6 +105,5 @@ pub fn is_overgrazed_read(world: &World, position: Vec3) -> bool {
 }
 
 fn distance(a: Vec3, b: Vec3) -> f32 {
-    let (x, y, z) = (a.x - b.x, a.y - b.y, a.z - b.z);
-    (x * x + y * y + z * z).sqrt()
+    crate::math::unity::distance_v(a.into(), b.into())
 }

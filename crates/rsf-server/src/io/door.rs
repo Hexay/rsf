@@ -36,7 +36,7 @@ pub fn find_door(world: &World, e: Entity) -> Option<u64> {
         if s.io.nodes.get(&id).is_none_or(|n| n.ty != "Door") {
             continue;
         }
-        let dist = (position(world, d) - at).length();
+        let dist = crate::math::unity::distance_v(position(world, d), at);
         if dist < best.0 {
             best = (dist, Some(id));
         }

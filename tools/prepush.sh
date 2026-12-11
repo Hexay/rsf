@@ -26,7 +26,7 @@ retire='^Regress-Retire: ([^:[:space:]]+): replaced by ([^:[:space:]]+)( .*)?$'
 # trailer_ok <line> <range>: parses the way merge-wave.sh / porttags read it; a Trailer-Fix names a commit in range
 trailer_ok() {
   case $1 in
-    Trailer-Fix:*) [[ $1 =~ ^Trailer-Fix:\ ([0-9a-f]{7,40}):\ .+ ]] && git -C "$root" rev-list "$2" | grep -q "^${BASH_REMATCH[1]}" ;;
+    Trailer-Fix:*) [[ $1 =~ ^Trailer-Fix:\ ([0-9a-f]{7,40}):\ .+ ]] && git -C "$root" rev-list "$2" | grep "^${BASH_REMATCH[1]}" >/dev/null ;; # not -q: under pipefail its early exit SIGPIPEs rev-list (6/50 failed)
     Regress-Accept:*) [[ $1 =~ ^Regress-Accept:\ [^:[:space:]]+:\ .+ ]] ;;
     Regress-Retire:*) [[ $1 =~ $retire ]] ;;
     Vector-Skip:*) [[ $1 =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
@@ -90,8 +90,13 @@ check_trailers() {
     git -C "$root" cat-file -e "$tip:$t/$twin.toml" 2>/dev/null || { echo "trailers FAIL: Regress-Retire $old: twin $t/$twin.toml missing"; bad=1; }
   done <<<"$lines"
   # AB-Skip claims no server change, so it doesn't widen a proof's scope; AB-Entries covers the whole branch
-  grep -qE '^Oracle-Proof:' <<<"$lines" && ! grep -qE '^AB-Entries:' <<<"$lines" &&
-    { oracle_scope "$range" || bad=1; }
+  # a proof a Trailer-Fix withdraws proves nothing and asks for no scope check (fix-monooracle, 2026-12-11)
+  local proofs="" p
+  while IFS= read -r p; do
+    [ -n "$p" ] && ! withdrawn "$range" "$p" "$fixed" && proofs+="$p"$'\n'
+  done < <(grep -E '^Oracle-Proof:' <<<"$lines")
+  [ -n "$proofs" ] && ! grep -qE '^AB-Entries:' <<<"$lines" &&
+    { oracle_scope "$range" "$proofs" || bad=1; }
   [ $bad = 0 ] && echo "trailers ok"
   return $bad
 }
@@ -99,9 +104,10 @@ check_trailers() {
 # An Oracle-Proof stands in for AB-Entries only when the server diff is the named fns' bodies alone
 # (docs/net/replay/MERGING.md § Oracle proofs): `porttags select --strict` must not say ALL, and every port tag it
 # names must be a proven method.
+# usage: oracle_scope <range> <Oracle-Proof lines still standing>
 oracle_scope() {
   local base=${1%%..*} tip=${1##*..} proven pt out tags extra
-  proven=$(git -C "$root" log --format=%B "$1" | sed -nE "s#^Oracle-Proof: ($method): $oracle\$#\\1#p" | sort -u)
+  proven=$(sed -nE "s#^Oracle-Proof: ($method): $oracle\$#\\1#p" <<<"$2" | sort -u)
   pt=${PORTTAGS:-$(cd "$root" && tools/porttags-build.sh)} || { echo "trailers FAIL: Oracle-Proof: porttags build failed"; return 1; }
   out=$(cd "$root" && "$pt" select --strict -v --base "$base" --head "$tip" 2>&1)
   if grep -qx ALL <<<"$out"; then

@@ -98,18 +98,4 @@ pub(crate) fn distance(a: Vec3, b: Vec3) -> f32 {
     ((d.x as f64 * d.x as f64 + d.y as f64 * d.y as f64 + d.z as f64 * d.z as f64).sqrt()) as f32
 }
 
-/// port: Vector3.Angle — degrees; 0 when either vector is (near) zero.
-#[crate::probe::hit]
-pub fn angle(from: Vec3, to: Vec3) -> f32 {
-    let sq = |v: Vec3| {
-        (v.x as f64 * v.x as f64 + v.y as f64 * v.y as f64 + v.z as f64 * v.z as f64) as f32
-    };
-    let num = ((sq(from) as f64 * sq(to) as f64).sqrt()) as f32;
-    if num < 1e-15 {
-        return 0.0;
-    }
-    let dot =
-        from.x as f64 * to.x as f64 + from.y as f64 * to.y as f64 + from.z as f64 * to.z as f64;
-    let cos = ((dot / num as f64) as f32).clamp(-1.0, 1.0);
-    ((cos as f64).acos() as f32 as f64 * 57.29578f32 as f64) as f32
-}
+pub use crate::math::unity::angle_v as angle;
