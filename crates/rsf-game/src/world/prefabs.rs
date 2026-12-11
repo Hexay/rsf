@@ -32,7 +32,7 @@ pub struct WorldPrefabs {
 }
 
 fn cell_of(x: f32, z: f32) -> (i32, i32) {
-    ((x / CELL).floor() as i32, (z / CELL).floor() as i32)
+    ((x / CELL).floor() as i32, (z / CELL).floor() as i32) // as-ok: render
 }
 
 impl WorldPrefabs {

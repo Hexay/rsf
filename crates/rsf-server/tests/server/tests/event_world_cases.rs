@@ -13,6 +13,12 @@ fn live_npcs(c: &mut crate::config::ServerConfig) {
     c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
 }
 
+/// `RSF_TEST_PHYSX=1` (with the physx feature) runs the PhysX branches; a runtime opt-in because the
+/// gate's tests build with replay's physx feature (tools/replay/Cargo.toml).
+fn physx_on() -> bool {
+    cfg!(feature = "physx") && std::env::var_os("RSF_TEST_PHYSX").is_some_and(|v| v == "1")
+}
+
 fn check(var: &str, default: &str) {
     world_check(&std::env::var(var).unwrap_or_else(|_| format!("{OUT}/{default}")));
 }
@@ -51,10 +57,10 @@ fn airdrop_matches_vanilla() {
 #[test]
 #[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli run"]
 fn patrolheli_matches_vanilla() {
-    // with the physx feature the wreck's gibs are PhysX bodies (RSF_PX_WORLDMODELS: a staged bake)
+    // with physx_on() the wreck's gibs are PhysX bodies (RSF_PX_WORLDMODELS: a staged bake)
     let log = std::env::var("RSF_HELI_WORLD").unwrap_or_else(|_| format!("{OUT}/ev21/heli-main/server.log"));
     let physx = |c: &mut crate::config::ServerConfig| {
-        c.physx = cfg!(feature = "physx");
+        c.physx = physx_on();
         // worldmodels.bin sits beside the colliders; the test runs in the crate directory
         c.colliders = Some(format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS).into());
         c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
@@ -179,12 +185,12 @@ fn f15_matches_vanilla() {
 }
 
 #[test]
-#[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla deploy-turrets run; --features physx (fireball contacts)"]
+#[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla deploy-turrets run; RSF_TEST_PHYSX=1 (fireball contacts)"]
 fn deploy_turrets_matches_vanilla() {
     let log = std::env::var("RSF_TURRETS_WORLD").unwrap_or_else(|_| format!("{OUT}/bench-gt/deploy-turrets/server.log"));
     // the flame turret's fireballs roll onto each other (a nudged one isn't stationary): PhysX bodies
     let cfg = |c: &mut crate::config::ServerConfig| {
-        if cfg!(feature = "physx") {
+        if physx_on() {
             c.physx = true;
             c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
         }
@@ -201,8 +207,8 @@ fn bradley_crew_matches_vanilla() {
     let cfg = |c: &mut crate::config::ServerConfig| {
         live_npcs(c);
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
-        // with the physx feature the flamethrower's fireballs are PhysX bodies
-        if cfg!(feature = "physx") {
+        // with physx_on() the flamethrower's fireballs are PhysX bodies
+        if physx_on() {
             c.physx = true;
             c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
         }

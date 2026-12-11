@@ -245,7 +245,7 @@ pub fn rpc_rotate_vm(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     if let Some(mut t) = world.get_mut::<Transform>(vm) {
-        use rsf_physics::math::unity::euler;
+        use crate::math::unity::builtins::euler3 as euler;
         let q = euler(t.rotation.x, t.rotation.y, t.rotation.z);
         let f = q.rotate(rsf_physics::v3(0.0, 0.0, 1.0));
         let up = q.rotate(rsf_physics::Vec3::UP);

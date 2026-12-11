@@ -72,7 +72,7 @@ pub enum Step {
 }
 
 fn belt_slot(s: Option<&str>, line: usize, allow_zero: bool) -> Result<i32, String> {
-    let n = num(s, line)? as i32;
+    let n = num(s, line)? as i32; // as-ok: client tooling
     let lo = i32::from(!allow_zero);
     (lo..=6)
         .contains(&n)
@@ -160,15 +160,15 @@ pub fn parse_script(text: &str) -> Result<Vec<Step>, String> {
             },
             "aim" => Step::Aim(point::<3>(w.next(), line)?),
             "aimat" => Step::AimAt {
-                id: num(w.next(), line)? as u64,
+                id: num(w.next(), line)? as u64, // as-ok: client tooling
                 lift: num(w.next(), line)?,
             },
             "approach" => Step::Approach {
-                id: num(w.next(), line)? as u64,
+                id: num(w.next(), line)? as u64, // as-ok: client tooling
                 metres: num(w.next(), line)?,
             },
             "hold" => Step::Hold(belt_slot(w.next(), line, true)?),
-            "swing" => Step::Swing(num(w.next(), line)? as u32),
+            "swing" => Step::Swing(num(w.next(), line)? as u32), // as-ok: client tooling
             "use" => Step::Use,
             "drop" => Step::Drop(belt_slot(w.next(), line, false)?),
             "inventory" => Step::Inventory,

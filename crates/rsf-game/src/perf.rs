@@ -43,7 +43,7 @@ impl Perf {
         let mut f = self.frames.clone();
         f.sort_by(f32::total_cmp);
         let ms = |q: f32| {
-            f.get(((f.len() as f32 - 1.0) * q) as usize)
+            f.get(((f.len() as f32 - 1.0) * q) as usize) // as-ok: client tooling
                 .map_or(0.0, |s| s * 1e3)
         };
         let mean = f.iter().sum::<f32>() / f.len().max(1) as f32 * 1e3;
