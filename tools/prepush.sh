@@ -5,8 +5,10 @@
 # in-workspace dependents, in ONE build-lock hold.
 # A wave failure holds a retry for everyone: don't push past it.
 # --quick: `cargo check` + porttags lint/pins only, for iterating (the wave still runs everything).
+# --pre (tools/quickcheck.sh): the seconds-long stages, then fixgate's level-1 clippy + floatcast on the same packages,
+# with no build lock (rsf_server rustcs still take heavy: tools/rustc-wrap.sh); no build, no tests. ship.sh runs it first.
 # A full run's cargo stage is skipped when the same tree and package set already passed (tree_key; PREPUSH_FRESH=1 reruns).
-# usage: tools/prepush.sh [--quick] [--all|--dry]   --all = the full fixgate package set; --dry = print the set, stop
+# usage: tools/prepush.sh [--quick|--pre] [--all|--dry]   --all = the full fixgate package set; --dry = print the set, stop
 #        tools/prepush.sh --trailers BASE TIP   trailer check only (merge-batch preflight uses this)
 set -uo pipefail
 root=$(git rev-parse --show-toplevel) || exit 2
@@ -121,14 +123,15 @@ oracle_scope() {
 
 if [ "${1:-}" = --trailers ]; then check_trailers "$2..$3"; exit; fi
 
-all=0 dry=0 quick=0
+all=0 dry=0 quick=0 pre=0
 for a in "$@"; do
   case $a in
     --all) all=1 ;;
     --dry) dry=1 ;;
     --full) ;;
     --quick) quick=1 ;;
-    *) sed -n '9,10p' "$0" >&2; exit 2 ;;
+    --pre) pre=1 ;;
+    *) sed -n '11,12p' "$0" >&2; exit 2 ;;
   esac
 done
 cd "$root" || exit 2
@@ -205,6 +208,19 @@ stage pins "$pt" pins > "$log/pins.txt" 2>&1 || { tail -n 8 "$log/pins.txt"; ech
 stage porttags-test nice -n 10 cargo test -q -j 4 --profile sim -p porttags > "$log/porttags-test.txt" 2>&1 ||
   { grep -E 'panicked|FAILED|^error' -A 4 "$log/porttags-test.txt" | head -n 16; echo "porttags test FAIL"; exit 1; }
 echo "porttags lint + pins + tests ok in $(($(date +%s) - t)) s"
+if [ $pre = 1 ]; then
+  if [ -n "$pk" ]; then
+    # shellcheck disable=SC2086
+    stage pre-clippy nice -n 10 cargo clippy -q -j 4 --profile sim $flags --all-targets -- -D warnings --force-warn clippy::cast_possible_truncation \
+      > "$log/pre-clippy.txt" 2>&1 || { grep -E '^error' -A 5 "$log/pre-clippy.txt" | head -n 20; echo "clippy FAIL ($log/pre-clippy.txt)"; exit 1; }
+    stage pre-floatcast python3 -I tools/floatcast.py . "$log/pre-clippy.txt" --list > "$log/pre-floatcast.txt" 2>&1 ||
+      { tail -n 8 "$log/pre-floatcast.txt"; echo "floatcast FAIL ($log/pre-floatcast.txt)"; exit 1; }
+  fi
+  trap - EXIT
+  summary
+  echo "quickcheck PASS in $(($(date +%s) - t)) s"
+  exit 0
+fi
 # local slot first; buildbox only with 2+ local waiters ahead (2026-12-03: remote holds ~2440 s vs ~740 s local)
 export RBUILD_REMOTE_AHEAD=${RBUILD_REMOTE_AHEAD:-2}
 if [ -n "$pk" ] && [ $quick = 1 ]; then

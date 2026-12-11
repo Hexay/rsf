@@ -37,6 +37,7 @@ mod deployable_small_ports;
 mod determinism;
 mod determinism_census;
 mod determinism_census_chain;
+mod determinism_invoke_dump;
 mod determinism_start;
 mod emit_deep_sea;
 mod entity_core_ports;

@@ -18,6 +18,20 @@ const COUNT_CELL: f32 = 20.0;
 /// `SpawnDistribution.Sample`'s tries per call.
 const SAMPLE_TRIES: usize = 15;
 
+/// Which check decided one of `Sample`'s tries ([`SpawnDistribution::try_once`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TryOutcome {
+    /// The terrain height is at or below the distribution's origin.
+    BelowOrigin,
+    /// The filter's factor is at or below its cutoff.
+    Filter,
+    /// The placement cast hit a layer outside the placement mask.
+    Placement { layer: u8, y: f32 },
+    /// The radius check sphere hit something.
+    Radius,
+    Ok(Vec3),
+}
+
 /// `WorldSpaceGrid<int>`: counts in square cells centred on the world origin.
 #[derive(Debug, Clone)]
 struct CountGrid {
@@ -164,40 +178,7 @@ impl SpawnDistribution {
             z += rng.value() * self.cell.z;
             x += rng.range_f(-dithering, dithering);
             z += rng.range_f(-dithering, dithering);
-            let mut y = world.height(x, z);
-            if y <= self.origin.y {
-                continue;
-            }
-            if let Some((f, cutoff)) = filter
-                && f.factor_world(world.layers(), x, z) <= cutoff
-            {
-                continue;
-            }
-            if handler.placement_check_mask != 0 {
-                let h = handler.placement_check_height;
-                let from = Vec3::new(x, y + h, z);
-                if let Some((hit_y, layer)) =
-                    world.placement_cast(from, h, radius, handler.placement_check_mask)
-                {
-                    if (1u32 << layer) & handler.placement_mask == 0 {
-                        tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: placement layer {layer} at {hit_y}", node.x, node.y);
-                        continue;
-                    }
-                    y = hit_y;
-                }
-            }
-            let pos = Vec3::new(x, y, z);
-            if handler.radius_check_mask != 0
-                && world.check_sphere(
-                    pos,
-                    handler.radius_check_distance,
-                    handler.radius_check_mask,
-                )
-            {
-                tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: radius check", node.x, node.y);
-                continue;
-            }
-            tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: ok at {y} factor {:?}", node.x, node.y, filter.map(|(f, c)| (f.factor_world(world.layers(), x, z), c)));
+            let TryOutcome::Ok(pos) = self.try_once(world, handler, node, x, z, radius, filter) else { continue };
             let mut rot = Quat::euler(Vec3::new(0.0, rng.range_f(0.0, 360.0), 0.0));
             if align_to_normal {
                 rot = Quat::look_rotation_forced_up(rot * FORWARD, world.normal(x, z));
@@ -205,6 +186,48 @@ impl SpawnDistribution {
             return Some((pos, rot));
         }
         None
+    }
+
+    /// One try of `Sample`'s loop at its drawn `(x, z)`: the checks in vanilla's order, no draws
+    /// (so a fill checker can feed it vanilla's tries).
+    #[allow(clippy::too_many_arguments)]
+    pub fn try_once(
+        &self,
+        world: &dyn SpawnWorld,
+        handler: &HandlerSettings,
+        node: Node,
+        x: f32,
+        z: f32,
+        radius: f32,
+        filter: Option<(&SpawnFilter, f32)>,
+    ) -> TryOutcome {
+        let mut y = world.height(x, z);
+        if y <= self.origin.y {
+            return TryOutcome::BelowOrigin;
+        }
+        if let Some((f, cutoff)) = filter
+            && f.factor_world(world.layers(), x, z) <= cutoff
+        {
+            return TryOutcome::Filter;
+        }
+        if handler.placement_check_mask != 0 {
+            let h = handler.placement_check_height;
+            let from = Vec3::new(x, y + h, z);
+            if let Some((hit_y, layer)) = world.placement_cast(from, h, radius, handler.placement_check_mask) {
+                if (1u32 << layer) & handler.placement_mask == 0 {
+                    tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: placement layer {layer} at {hit_y}", node.x, node.y);
+                    return TryOutcome::Placement { layer, y: hit_y };
+                }
+                y = hit_y;
+            }
+        }
+        let pos = Vec3::new(x, y, z);
+        if handler.radius_check_mask != 0 && world.check_sphere(pos, handler.radius_check_distance, handler.radius_check_mask) {
+            tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: radius check", node.x, node.y);
+            return TryOutcome::Radius;
+        }
+        tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: ok at {y} factor {:?}", node.x, node.y, filter.map(|(f, c)| (f.factor_world(world.layers(), x, z), c)));
+        TryOutcome::Ok(pos)
     }
 
     /// port: SpawnDistribution.AddInstance — `pos` is the entity's spawn position.
