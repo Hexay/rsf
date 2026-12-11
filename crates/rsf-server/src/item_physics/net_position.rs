@@ -140,15 +140,21 @@ fn run_due<F: bevy_ecs::query::QueryFilter + 'static>(world: &mut World) {
     }
 }
 
+/// Lockstep's handler drives bodies' ticks. TODO: a free-clock world's handler too (vanilla's),
+/// judged on its own live A/B (research/invorder-handover.md § Open).
+fn handler_runs(world: &World) -> bool {
+    crate::determinism::lockstep_on(world) && world.contains_resource::<InvokeHandler>()
+}
+
 /// Lockstep's handler runs `e`'s `NetworkPositionTick` invoke ([`handler_tick`]), not this clock.
 fn on_handler(world: &World, e: Entity) -> bool {
-    world.get_resource::<InvokeHandler>().is_some_and(|h| h.is_invoking(e, crate::npc::poses::NPT))
+    handler_runs(world) && world.resource::<InvokeHandler>().is_invoking(e, crate::npc::poses::NPT)
 }
 
 /// The handler's `NetworkPositionTick` run for a body's [`PositionTick`] (not a [`LateTick`]
-/// animal's); false when `e` has none.
+/// animal's) under lockstep; false otherwise.
 pub fn handler_tick(world: &mut World, e: Entity) -> bool {
-    if world.get::<LateTick>(e).is_some() {
+    if !handler_runs(world) || world.get::<LateTick>(e).is_some() {
         return false;
     }
     let Some(mut t) = world.get_mut::<PositionTick>(e) else { return false };
@@ -181,7 +187,7 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool, group: bool
         return;
     }
     let now = world.resource::<SimTime>().seconds();
-    if group && world.contains_resource::<InvokeHandler>() {
+    if group && handler_runs(world) {
         crate::entity::position_net::try_schedule_update_network_group(world, e);
     } else if group {
         try_schedule_group_update(&mut world.entity_mut(e), now);

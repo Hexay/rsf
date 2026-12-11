@@ -76,6 +76,9 @@ start-list gap vs vanilla, in slices.
   mission_point_port.rs is unwired; no mission points in ours' world.
 - Gap: DynamicNavMesh.FinishBuildingNavmesh: not ported.
 - Dues: DroppedItemContainer.RemoveMe x2 (vanilla 30, ours 1200/2400), Buoyancy.CheckSleepState.
+- Free-clock worlds (`start::boot_world` installs the handler too): `net_position::handler_runs`
+  is lockstep-only. Driving their bodies' ticks from the handler as vanilla does moved 129 live
+  entries' sends (22f049d22's live A/B); judge it on its own live A/B.
 - Vanilla's mid-run adds aren't logged without det-invokereg.txt: infer them from which rows
   later run out of a removed one-shot's slot (the tail order).
 - Regenerate: run the entry with `RSF_REGRESS_SERVER="+rsf.detinvokes <file> +rsf.detinvokes.all 1"`

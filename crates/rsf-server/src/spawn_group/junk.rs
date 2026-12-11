@@ -57,8 +57,10 @@ pub fn install(world: &mut World, dues: &HashMap<(String, u64), f32>) {
         spawned.push(e);
     }
     world.get_resource_or_init::<Coroutines>().0.extend(out);
-    // SaveRestore: every record's Awake at CreateEntity, then each one's Spawn → ServerInit
-    for e in spawned {
+    // SaveRestore: every record's Awake at CreateEntity, then each one's Spawn → ServerInit; only
+    // lockstep's handler takes the invokes (elsewhere their draws would only shift sim streams)
+    let lockstep = crate::determinism::lockstep_on(world);
+    for e in spawned.into_iter().filter(|_| lockstep) {
         let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
         let due = |m: &str| dues.get(&(m.to_owned(), id)).copied();
         start_timeout(world, e, due(TIME_OUT));
