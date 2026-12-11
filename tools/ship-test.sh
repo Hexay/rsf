@@ -18,6 +18,7 @@ echo "ab $*" >>"$SHIP_REC"
 echo "ab-bytes: ${AB_CH:-0} DIFF, ${AB_ERR:-0} ERROR of 2 entries; kept in x"
 echo "ab-bytes: trailer (tools/wave-declared.sh): AB-Entries: 2 selected, ${AB_CH:-0} changed: ${AB_LIST:-} "
 EOF
+printf '#!/bin/sh\n[ -z "$QC_FAIL" ] || { echo "porttags lint FAIL"; exit 1; }\necho "quickcheck PASS"\n' >"$s/w/tools/quickcheck.sh"
 printf '#!/bin/sh\necho prepush >>"$SHIP_REC"\n[ -z "$PP_FAIL" ] || { echo "trailers FAIL: toy"; exit 1; }\necho "prepush PASS"\n' >"$s/w/tools/prepush.sh"
 chmod +x "$s/w/tools/"*.sh
 echo out/ >"$s/w/.gitignore" && echo base >"$s/w/f.txt"
@@ -50,6 +51,9 @@ ship AB_REFUSE="2 of 2 entries miss wave t's seed (e.g. d1): bakes changed after
 check "ship --det: a --base refusal's cause is the SHIP-STOP line" 0 grep -q "SHIP-STOP .*A/B gave no result: ab-bytes --base: 2 of 2 .*bakes changed after the seed (e.g. out/truth/x)" "$s/last"
 ship AB_ERR=1 -- --det
 check "ship --det: an A/B ERROR stops it, before prepush" 0 bash -c "grep -q 'SHIP-STOP .*A/B: 0 DIFF, 1 ERROR' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+ship QC_FAIL=1 -- --det
+check "ship --det: a quickcheck FAIL stops it before any lock, build or A/B, naming it" 0 \
+  bash -c "grep -q 'SHIP-STOP .*quickcheck: porttags lint FAIL' '$s/last' && [ ! -s '$SHIP_REC' ]"
 ship BUILD_FAIL=1 -- --det
 check "ship --det: a failed build stops it before the A/B" 0 bash -c "grep -q 'SHIP-STOP .*build failed' '$s/last' && ! grep -q '^ab ' '$SHIP_REC'"
 mkdir -p "$s/w/out/wave-daemon" && echo "fix-a 0123456789abcdef" >"$s/w/out/wave-daemon/queue.txt"
