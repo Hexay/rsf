@@ -23,13 +23,17 @@ pub fn sites(src: &str) -> Vec<(String, usize)> {
     port
 }
 
+/// Census method → (tag as spelled, file:line).
+type Sites<'a> = BTreeMap<&'a String, (String, String)>;
+
 pub fn covered() -> Result<u8, String> {
     let census = census_methods()?;
     if census.is_empty() {
         return Err("no out/census/<build>.json".into());
     }
     let sp = Spelled::new(&census);
-    let (mut port, mut inl): (BTreeMap<&String, (String, String)>, BTreeMap<&String, (String, String)>) = Default::default();
+    let mut port: Sites = BTreeMap::new();
+    let mut inl: Sites = BTreeMap::new();
     for p in tagline::files()? {
         let Ok(src) = std::fs::read_to_string(&p) else { continue };
         let is_port: Vec<bool> = src.lines().map(|l| tagline::port_line(l).is_some()).collect();
