@@ -48,7 +48,7 @@ pub fn frame_time(world: &World) -> f32 {
 }
 
 /// tools/tap DetClock.FrameBase: lockstep's `Time.frameCount` at the start frame.
-const FRAME_BASE: u64 = 1 << 24;
+pub(crate) const FRAME_BASE: u64 = 1 << 24;
 
 /// `Time.frameCount` where its value (not just its changes) is read: lockstep's is
 /// DetClock's `FrameBase` + frames since the start frame.
@@ -77,6 +77,9 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
     tracing::info!("lockstep: start frame {frame}, seed {seed}, {} census draws to fill from", draws.len());
     world.insert_resource(StartFrame { frame, dt });
+    if let Some(p) = &c.invokes {
+        super::invoke_dump::open(world, p, c.invokes_all).unwrap_or_else(|e| tracing::error!("{e}"));
+    }
     crate::animal::brain::hazards::boot_tick(world);
     // vanilla's in-frame run order of the invokes ours has (det-invokes.txt beside the census)
     let order = c.fill.as_deref().and_then(census::invoke_order);
