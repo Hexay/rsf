@@ -29,6 +29,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::npc::shopkeeper::GREETING => {
             crate::npc::shopkeeper::greeting(world, e);
         }
+        crate::dive_buoy::CHECK => crate::dive_buoy::check_for_nearby_players(world, e),
         crate::npc::poses::NPT => super::position_net::network_position_tick(world, e),
         // TODO(exact): the regroup itself (ours regroups per frame / puppet pins; research/navwire-handover.md)
         super::position_net::UPDATE_NETWORK_GROUP => super::network::group_update_ran(world, e),

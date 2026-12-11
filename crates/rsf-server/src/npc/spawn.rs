@@ -101,6 +101,23 @@ pub fn restored(world: &mut World, e: Entity) {
     // NPC has none (vanilla's ServerInit enables it).
 }
 
+/// port: BasePlayer.LifeStoryStart, from BasePlayer.Load (fromDisk) for a living player loaded
+/// without `currentLife`: born now (Epoch), this save's wipe id; the NPC's disk record carries it.
+/// From `persist::load::post_load`: the pins (`persist::live_load`) are in by then, not at the record's
+/// spawn. Skips a running vanilla's save (a window, a vector's pre), which vanilla never loaded.
+#[crate::probe::hit]
+pub fn start_life_story(world: &mut World, e: Entity) {
+    if crate::persist::live_load(world) || world.get::<Npc>(e).is_none() || world.get::<Combat>(e).is_none_or(|c| c.dead) {
+        return;
+    }
+    let born = crate::persist::epoch_at(world, crate::determinism::start::load_time(world));
+    let wipe_id = world.get_resource::<crate::persist::Persist>().and_then(|p| p.extra.wipe_id.clone());
+    let Some(mut d) = world.get_mut::<crate::persist::disk::DiskOnly>(e) else { return };
+    if let Some(bp) = d.0.base_player.as_mut().filter(|bp| bp.current_life.is_none()) {
+        bp.current_life = Some(Box::new(rsf_proto::generated::protobuf::PlayerLifeStory { time_born: born, wipe_id, ..Default::default() }));
+    }
+}
+
 /// port: BasePlayer.StartHealth — `Random.Range(50, 60)`; HumanNPC, ScarecrowNPC and BasePet
 /// override it with the prefab's `startHealth`.
 #[crate::probe::hit]

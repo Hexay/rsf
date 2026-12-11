@@ -40,30 +40,46 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
     eprintln!("statediff: our load + save of {}: {n} records → {}", vanilla.display(), path.display());
     let ours = rsf_server::world::sav::load(&path).map_err(|e| e.to_string())?;
     let alive: HashMap<u64, f32> = ours.entities.iter().filter_map(|e| Some((uid(e), e.io_entity.as_deref()?.generic_float2))).collect();
+    let groups: HashMap<u64, u32> = ours.entities.iter().filter_map(|e| Some((uid(e), e.base_networkable.as_deref()?.group))).collect();
     let reference = out.join("vanilla.loaded.sav");
-    std::fs::write(&reference, loaded(sim.world(), vanilla, &alive)?).map_err(|e| format!("{}: {e}", reference.display()))?;
+    std::fs::write(&reference, loaded(sim.world(), vanilla, (&alive, &groups))?).map_err(|e| format!("{}: {e}", reference.display()))?;
     Ok((reference, path))
 }
 
-/// What vanilla's `Load(fromDisk)` resets: `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
+/// What vanilla's `Load(fromDisk)` resets: a record whose parent is not in the save saves with
+/// none (`persist::load::unparented_orphans`) in its cell's group (ours', by uid), `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
-/// countdown re-roll; `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
+/// countdown re-roll; BaseEntity.Load's rotation round trip (`entity::saved::loaded_euler`); `CCTV_RC.Load`'s zoom clamp; ContainerIOEntity's Open off; ElevatorStatic's
 /// Reserved3 off and its empty floor list; an AnimatedBuildingBlock's Busy off; BoatAI's kills;
 /// HalloweenDungeon.PostServerLoad's `timeAlive += Random.Range(0, 60)`: ours' value (`alive`, by
 /// uid) when within that range of the saved one (the draw is unpinned outside det runs).
-fn loaded(world: &bevy_ecs::world::World, vanilla: &Path, alive: &HashMap<u64, f32>) -> Result<Vec<u8>, String> {
+fn loaded(world: &bevy_ecs::world::World, vanilla: &Path, (alive, groups): (&HashMap<u64, f32>, &HashMap<u64, u32>)) -> Result<Vec<u8>, String> {
     let sav = rsf_server::world::sav::load(vanilla).map_err(|e| e.to_string())?;
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
     let mut out = world.get_resource::<rsf_server::persist::Persist>().map_or_else(Vec::new, rsf_server::persist::write::header);
     let killed = post_load_kills(&sav.entities, prefabs);
-    for mut e in sav.entities {
+    let mut orphans = rsf_server::persist::load::unparented_orphans(sav.entities.iter());
+    for e in sav.entities {
+        let mut e = match orphans.remove(&uid(&e)) {
+            Some(mut o) => {
+                // Load's SetParent(null) regroups before parentEntity is set: the cell group, ours' computation
+                if let (Some(n), Some(&g)) = (o.base_networkable.as_mut(), groups.get(&uid(&e))) {
+                    n.group = g;
+                }
+                o
+            }
+            None => e,
+        };
         if killed.contains(&uid(&e)) {
             continue;
         }
         let prefab = e.base_networkable.as_deref().map_or(0, |n| n.prefab_id);
         if let Some(info) = prefabs.get(prefab) {
             vanilla_load(&mut e, info, defs.and_then(|d| d.get(prefab)).is_some_and(|c| c.can_be_demolished));
+            if let Some(b) = e.base_entity.as_deref_mut() {
+                b.rot = rsf_server::entity::saved::loaded_euler(rsf_server::math::Vec3::from_proto(&b.rot)).proto();
+            }
             if info.is("HalloweenDungeon")
                 && let Some(&ours) = alive.get(&uid(&e))
                 && let Some(io) = e.io_entity.as_mut()

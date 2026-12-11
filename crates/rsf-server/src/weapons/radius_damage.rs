@@ -51,7 +51,7 @@ pub fn radius_damage(world: &mut World, p: &RadiusDamage) {
         }
         let closest = closest_point(world, t, pos);
         let d = crate::entity::tick_history::magnitude(closest - pos);
-        let falloff = ((d - min_r) / (r - min_r)).clamp(0.0, 1.0);
+        let falloff = crate::math::mathf::clamp01(((f64::from(d) - f64::from(min_r)) / (f64::from(r) - f64::from(min_r))) as f32);
         if p.remove_wallpaper && world.get::<Block>(t).is_some() {
             remove_wallpaper(world, t);
         }

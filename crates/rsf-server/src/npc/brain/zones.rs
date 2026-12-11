@@ -2,7 +2,7 @@
 //! cache, `AIMovePointPath`s) and the zone pickers' engine (`rsf_npc::zone::ZoneHost`): point
 //! claims, players, `CanSeeTarget`, LOS.
 
-use rsf_ai::math::{V3, distance, sub};
+use rsf_ai::math::{V3, distance, sqr_magnitude, sub};
 use rsf_npc::zone::ZoneHost;
 
 use super::Live;
@@ -14,11 +14,6 @@ use crate::entity::{Networkable, Transform};
 /// `HumanNPC.CanSeeTarget`'s mask; an `AdditionalLosBlockingLayer` adds its layer.
 const SEE_MASK: i32 = 1_218_519_041;
 const HUMAN_NPCS: [&str; 1] = ["HumanNPC"];
-
-/// `Vector3.SqrMagnitude`.
-fn sqr_magnitude(v: V3) -> f32 {
-    v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
-}
 
 /// port: AIInformationZone.GetForPoint
 /// (fallBackToNearest: the nearest non-virtual zone by transform position, `zones[0]` first).

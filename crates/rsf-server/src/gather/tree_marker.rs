@@ -101,7 +101,7 @@ pub fn spawn_marker(world: &mut World, e: Entity, from: PVec3) {
         let (at, rotation) = pin.pose();
         let lp = local(at.into());
         s.last_hit_marker_index = (0..markers.len())
-            .min_by(|&a, &b| (markers[a].0 - lp).length_squared().total_cmp(&(markers[b].0 - lp).length_squared()))
+            .min_by(|&a, &b| crate::math::unity::sqr_magnitude(markers[a].0 - lp).total_cmp(&crate::math::unity::sqr_magnitude(markers[b].0 - lp)))
             .map_or(-1, |i| i as i32);
         return place_marker(world, e, s, at, rotation);
     }
@@ -117,9 +117,9 @@ pub fn spawn_marker(world: &mut World, e: Entity, from: PVec3) {
         let (lp, _) = markers[i as usize];
         if lp.y >= min_y {
             let mut p = lp;
-            p.y += (local_from.y - p.y) * 0.5;
+            p.y = crate::math::mathf::lerp(p.y, local_from.y, 0.5);
             let jitter = rand::range(world, NEARBY_POINT, 0.95, 1.05);
-            let d = (p - local_from).length_squared() * jitter;
+            let d = crate::math::unity::sqr_magnitude(p - local_from) * jitter;
             if d < best {
                 best = d;
                 best_i = i;

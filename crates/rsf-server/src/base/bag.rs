@@ -129,7 +129,7 @@ pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why:
     };
     let t = now(world);
     let until = t + seconds_between_reuses(&f);
-    if why == Reset::Respawned && (at - pos).length() <= RESPAWN_RESET_RANGE {
+    if why == Reset::Respawned && crate::math::unity::distance_v(at, pos) <= RESPAWN_RESET_RANGE {
         let user = world.get::<Player>(player).map_or(0, |p| p.userid);
         if let Some(mut b) = world.get_mut::<Bag>(bag) {
             if f.per_player_respawn_cooldown {
@@ -151,7 +151,7 @@ pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why:
     let mut start = t;
     if deployer != 0 {
         for other in find_for_player(world, deployer) {
-            let near = position(world, other).is_some_and(|p| (p - at).length() <= RESPAWN_RESET_RANGE);
+            let near = position(world, other).is_some_and(|p| crate::math::unity::distance_v(p, at) <= RESPAWN_RESET_RANGE);
             let u = world.get::<Bag>(other).map_or(0.0, |b| b.unlock_time);
             if u >= t && u > t && near {
                 start = own;

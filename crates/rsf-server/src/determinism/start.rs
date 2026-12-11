@@ -34,6 +34,12 @@ pub fn time(world: &World) -> f32 {
     frame_time(world)
 }
 
+/// Vanilla's `Time.time` while the save loads: 0 on a det run (DetClock holds it there until the
+/// start frame), else [`time`].
+pub fn load_time(world: &World) -> f32 {
+    if super::det(world) { 0.0 } else { time(world) }
+}
+
 /// [`time`] outside any fixed step: the frame's `Time.time`.
 pub fn frame_time(world: &World) -> f32 {
     let Some(s) = world.get_resource::<StartFrame>() else { return world.resource::<SimTime>().seconds() };

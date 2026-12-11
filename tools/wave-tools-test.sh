@@ -518,6 +518,14 @@ check "ab-bytes: an entry with no toml at queue time is refused (2)" 2 bash -c "
 check "ab-bytes: … every bad name listed, nothing pinned, even under --preflight" 0 test \
   "$(cd "$d" && tools/ab-bytes.sh --preflight --out "$d/ab13" "$d/repA" "$d/repB" e1 6 nosuch 2>&1 >/dev/null)|$(ls "$d/ab13" 2>/dev/null)" = "ab-bytes: no data/regress/<name>.toml for: 6 nosuch|"
 check "ab-bytes: started inside someone's gate hold, refused (2)" 2 bash -c "cd '$d' && RSF_GATE_HELD=1 tools/ab-bytes.sh --out '$d/ab14' '$d/repA' '$d/repB' e1"
+# one det A/B on the box: a det entry queues detab before the gate (hand runs too, not only ship --det)
+printf '#!/bin/sh\necho "$1" >>"$LK_REC"\nshift\nexec "$@"\n' >"$d/tools/locked.sh"
+printf '[replay.det]\nframes = 1\n' >"$d/data/regress/dx.toml"; echo 'from_mark = "a"' >"$d/data/regress/px.toml"
+for s in A B; do cp "$d/rep$s" "$d/q$s"; cp "$d/rep$s" "$d/q$s-physx"; done
+lk() { rm -f "$d/lk.rec"; (cd "$d" && LK_REC=$d/lk.rec AB_CACHE=0 tools/ab-bytes.sh --out "$d/$1" "$d/qA" "$d/qB" "${@:2}" >/dev/null 2>&1); paste -sd' ' "$d/lk.rec"; }
+check "ab-bytes: an A/B with a det entry holds detab, then queues for the gate" 0 test "$(lk ab21 dx px)" = "detab gate"
+check "ab-bytes: ... one with none queues for the gate alone" 0 test "$(lk ab22 px)" = "gate"
+rm -f "$d/data/regress/dx.toml" "$d/data/regress/px.toml" "$d"/q[AB] "$d"/q[AB]-physx "$d/lk.rec"
 mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
 check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-bytes: regress non-PASS 2: b FAIL f, b ERROR e (all: .*/ab7/{a,b}.regress.txt)' "$d/ab7/report.txt"
@@ -684,11 +692,12 @@ check "fixgate --cargo: (wave) clippy-features right after the build, before the
   bash -c "sed -n 1p '$p.fg' | grep -q '^build ' && sed -n 2p '$p.fg' | grep -q 'features physx,steam'"
 fg '-p rsf-farm -p rsf-server ' 1
 check "fixgate --cargo: clippy level 1 (prepush) lints the features too, before its build" 0 \
-  bash -c "grep -n '' '$p.fg' | grep -qE '^3:clippy .*-p rsf-server --features physx,steam' && sed -n 4p '$p.fg' | grep -q '^build '"
+  bash -c "grep -n '' '$p.fg' | grep -qE '^2:clippy .*-p rsf-server --features physx,steam' && sed -n 3p '$p.fg' | grep -q '^build '"
 check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0 grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
 check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, plain once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy .*-D warnings' && test \$(grep -v features '$p.fg' | grep -c -- '-D warnings') = 1"
-check "fixgate --cargo: clippy level 1 (prepush) runs floatcast next, through rcargo, on the set" 0 bash -c "sed -n 2p '$p.fg' | grep -q '^clippy .*-p rsf-farm -p rsf-server .*cast_possible_truncation'"
-check "fixgate --cargo: ... into the gate's log, not the shared out/floatcast" 0 test -e "$p/out/fg/floatcast/clippy.txt"
+check "fixgate --cargo: clippy level 1 force-warns floatcast's lint in that one run (no second clippy pass)" 0 \
+  bash -c "head -n 1 '$p.fg' | grep -q -- '-D warnings --force-warn clippy::cast_possible_truncation' && test \$(grep -c cast_possible_truncation '$p.fg') = 1"
+check "fixgate --cargo: ... floatcast reads that clippy log" 0 grep -q '^floatcast: 0 unmarked' "$p/out/fg/floatcast.txt"
 # floatcast.py reads cargo's rendered warnings (a buildbox clippy can't take --message-format=json)
 printf 'let a = x as i32;\n// as-ok: clamped\nlet b = y as i32;\n' >"$p/fc.rs.txt"
 mkdir -p "$p/crates/rsf-farm/src" && cp "$p/fc.rs.txt" "$p/crates/rsf-farm/src/fc.rs"
@@ -697,7 +706,39 @@ printf '%s\n' 'warning: casting `f32` to `i32` may truncate the value' '  --> cr
   'warning: casting `i64` to `i32` may truncate the value' '  --> crates/rsf-farm/src/fc.rs:1:9' >"$p/fc.out"
 check "floatcast.py: the unmarked f32 cast in rendered output, not the as-ok one or an int cast" 0 \
   test "$(cd "$p" && python3 -I tools/floatcast.py . fc.out --list | head -n 1)" = 'crates/rsf-farm/src/fc.rs:1:9: f32 as i32: let a = x as i32;'
-rm -f "$p/fc.rs.txt" "$p/fc.out" "$p/crates/rsf-farm/src/fc.rs"
+# lib targets only: the folded run is --all-targets, so test code's hits are dropped by where they sit
+rm -f "$p/crates/rsf-farm/src/fc.rs"
+fct=$p/crates/fct
+mkdir -p "$fct/tests" "$fct/src"
+cat >"$fct/src/lib.rs" <<'EOF'
+/// a doc line naming #[cfg(test)] marks nothing
+pub fn sig(v: [f32; 2]) -> i32 { v[0] as i32 }
+#[cfg(test)]
+mod tests {
+    fn h() { if true { let s = "}{"; let c = '}'; } }
+    // } a comment brace
+    fn t(x: f32) -> i32 { x as i32 }
+}
+pub fn after(x: f32) -> i32 { x as i32 }
+#[cfg(test)]
+fn one(v: [f64; 2]) -> u8 { v[0] as u8 }
+#[cfg(test)]
+mod tm;
+EOF
+echo 'pub fn z(x: f32) -> i64 { x as i64 }' >"$fct/src/tm.rs"
+echo 'fn y(x: f32) -> i32 { x as i32 }' >"$fct/tests/it.rs"
+fcw() { for s in "$@"; do printf 'warning: casting `f32` to `i32` may truncate the value\n  --> crates/fct/%s\n' "$s"; done; }
+fcw src/lib.rs:2:34 src/lib.rs:7:27 src/lib.rs:9:31 src/lib.rs:11:29 src/tm.rs:1:27 tests/it.rs:1:23 >"$p/fc.out"
+check "floatcast.py: library casts kept; a #[cfg(test)] mod (nested block, braces in a string, char and comment), a #[cfg(test)] fn, its \`mod x;\` file and tests/ dropped" 0 \
+  test "$(cd "$p" && python3 -I tools/floatcast.py . fc.out --list | grep '^crates/' | cut -d: -f1,2 | paste -sd' ')" = 'crates/fct/src/lib.rs:2 crates/fct/src/lib.rs:9'
+rm -rf "$p/fc.rs.txt" "$p/fc.out" "$fct"
+# real clippy: the force-warned cast stays a warning under -D warnings; any other lint still fails the run
+fw=$d-fw
+rm -rf "${fw:?}" && mkdir -p "$fw/src" && printf '[package]\nname = "fw"\nversion = "0.1.0"\nedition = "2021"\n[workspace]\n' >"$fw/Cargo.toml"
+fwc() { printf '%s\n' "$@" >"$fw/src/lib.rs"; (cd "$fw" && cargo clippy -q --offline --all-targets -- -D warnings --force-warn clippy::cast_possible_truncation >"$fw/out.txt" 2>&1); }
+check "clippy --force-warn: a cast alone passes, as a warning" 0 bash -c "$(declare -f fwc); fw='$fw'; fwc 'pub fn f(x: f32) -> i32 { x as i32 }' && grep -q '^warning: casting .f32. to .i32.' '$fw/out.txt'"
+check "clippy --force-warn: another lint still fails under -D warnings" 101 bash -c "$(declare -f fwc); fw='$fw'; fwc 'pub fn f(x: f32) -> i32 { x as i32 }' 'pub fn g() -> usize { vec![1].iter().count() }'"
+rm -rf "$fw"
 fg '-p rsf-farm ' 2
 check "fixgate --cargo: clippy level 2 (wave) runs no floatcast" 1 grep -q cast_possible_truncation "$p.fg"
 check "fixgate --cargo: clippy level 2 (wave) keeps it after the tests" 0 bash -c "head -n 1 '$p.fg' | grep -q '^build ' && tail -n 1 '$p.fg' | grep -q '^clippy '"
