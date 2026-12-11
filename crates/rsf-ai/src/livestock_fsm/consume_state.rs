@@ -71,7 +71,7 @@ impl ConsumeAtLocation {
             }
             self.consume(env, src);
             self.consuming = true;
-            let d = env.draw_range("LivestockAnimalFSM+State_ConsumeAtLocation.OnStateUpdate", self.duration_range[0], self.duration_range[1]);
+            let d = env.draw_range("State_ConsumeAtLocation.OnStateUpdate", self.duration_range[0], self.duration_range[1]);
             self.end_time.set(time(env), d);
             self.set_consuming(env, true);
             return Status::NONE;

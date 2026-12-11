@@ -123,7 +123,7 @@ impl Drift {
         if !env.hold_swimmer_here() {
             return Status::FAILURE;
         }
-        let v = env.draw_range("JellyfishFSM+State_Drift.OnStateEnter", self.duration[0], self.duration[1]);
+        let v = env.draw_range("State_Drift.OnStateEnter", self.duration[0], self.duration[1]);
         self.end.set(env.time(), v);
         Status::NONE
     }

@@ -57,7 +57,7 @@ impl Rest {
     pub fn enter(&mut self, env: &mut impl LivestockFsmEnv) -> Status {
         self.getting_up = false;
         self.standing_up_time = 0.0;
-        let mut d = env.draw_range("LivestockAnimalFSM+State_Rest.OnStateEnter", self.duration_range[0], self.duration_range[1]);
+        let mut d = env.draw_range("State_Rest.OnStateEnter", self.duration_range[0], self.duration_range[1]);
         d *= if env.is_night() { self.night_scale } else { env.age_rest_duration_scale() };
         env.set_resting(true);
         self.stay_down_until.set(time(env), d);

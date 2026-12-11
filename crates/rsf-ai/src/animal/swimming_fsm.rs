@@ -121,7 +121,7 @@ impl Default for RoamWater {
     }
 }
 
-const SITE: &str = "SwimmingNPCFSM+State_RoamWater.TryPickDestination";
+const SITE: &str = "State_RoamWater.TryPickDestination";
 
 use math::normalize_xz_2d as normalize_xz;
 
