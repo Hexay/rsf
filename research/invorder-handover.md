@@ -44,23 +44,28 @@ start-list gap vs vanilla, in slices.
   safe-zone part (bounds while loading, 4 × sleeperhostiledelay). Action cadence only.
 - det-q-mount: prefix stays 11 (rows 279 -> 289); the frame-11 parting is now the list tail.
 
-## Open (next slices), det-q-mount frame-0 rows still missing (vanilla / ours)
+## Slice 4 (fix-invorder4, merges fix-speed-invdump 66012f5bf)
 
-- Do these together: vanilla's tail (frame 0 rows 296-341) still lacks in ours
-  RelationshipManager.SendRelationships/UpdateReputations (ours runs them on
-  notify::contacts' own clock: move under lockstep's handler), BaseEntity.UpdateNetworkGroup
-  x4 on loaded NPCs (likely BaseNavigator.Init's warp → TransformChanged →
-  TryScheduleUpdateNetworkGroup), and BaseProjectile.DelayedModSetup x7 (removed at frame 4).
-  Adding DelayedModSetup alone (BaseProjectile.ServerInit's `Invoke(.., 0.1)`, in
-  lifecycle::server_init + entity/held.rs) dropped det-q-mount 11 -> 8: with the tail
-  incomplete, its removals swap the wrong rows forward.
-- NPC rows of loaded shopkeepers / mission providers (4 each): UpdateNetworkGroup (TransformChanged
-  → TryScheduleUpdateNetworkGroup), ScheduledDeath (StartSleeping in a safe zone), EquipTest
-  and ServerThink_Internal (NPCPlayer.ServerInit, not run on ours' load path).
-- BaseProjectile.DelayedModSetup x7, DroppedItemContainer (NPT x2, RemoveMe x2), Buoyancy x2,
-  Climate.CheckRainGracePeriod, DynamicNavMesh.FinishBuildingNavmesh, ElevatorStatic x7,
-  EventSchedule x6, EventScheduleWipeOffset x2, JunkPileWater KillIfOnSleepingBag/TimeOut x8
-  each, MissionPoint.DropToGround x6, PowergridManager.ServerTick, RelationshipManager x2,
-  VendingMachine.FullUpdate x3.
-- Regenerate: the det-q-mount run with `RUST_LOG=warn,lockstep=debug` logs `start invoke`
-  rows; diff (method, type) counts against det-invokes.txt frame 0.
+- guns/magazine.rs `invoke_delayed_mod_setup`: BaseProjectile.ServerInit's
+  `Invoke(DelayedModSetup, 0.1)`, from lifecycle::server_init and entity/held.rs (an NPC's
+  held weapon never reaches rehydrate::held). Action is cadence only (TODO(exact)).
+- notify/contacts.rs `server_init`: RelationshipManager.ServerInit's UpdateReputations /
+  SendRelationships InvokeRepeating under lockstep's handler (frame() keeps its own clock
+  only without an InvokeHandler); run via entity/invoke_actions.rs.
+- det-q-mount: rows 289 -> 298 of vanilla's 342; frames 1-7 match vanilla on every shared row.
+  Prefix 11 -> 8: the frame-8 parting is TrainSignal 1321 (vanilla's list tail) swap-removed
+  into a different hole because ours' frame-0 list is still 44 rows short. Closes with the rows below.
+
+## Open (next slices), det-q-mount frame-0 rows still missing, by (method, id)
+
+- JunkPile(Water).KillIfOnSleepingBag x8, JunkPile.TimeOut x8,
+  ElevatorStatic.UpdateFloorPositions x7, MissionPoint.DropToGround,
+  EventSchedule.RunSchedule, EventScheduleWipeOffset.RunSchedule, PowergridManager.ServerTick,
+  Climate.CheckRainGracePeriod, DynamicNavMesh.FinishBuildingNavmesh.
+- Gap: BaseEntity.UpdateNetworkGroup x4 on loaded NPCs. Vanilla's boot-frame
+  NetworkPositionTick → TransformChanged → TryScheduleUpdateNetworkGroup (Invoke 5 s); ours
+  doesn't model that path on the load path.
+- Regenerate: run det-q-mount (cwd out/det/repin-mount, RSF_REGRESS_SET=rf-detmount's set)
+  with `RSF_REGRESS_SERVER="+rsf.detinvokes <file> +rsf.detinvokes.all 1"`, then diff
+  frame 0 (method, id) against det-invokes.txt; the scratch diff takes (ours, vanilla, maxframe)
+  and prints the first order divergence on shared rows.

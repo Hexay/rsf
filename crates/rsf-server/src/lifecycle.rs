@@ -47,6 +47,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::deep_sea_load::server_init(world, e);
     crate::radiation_sphere::server_init(world, e);
     crate::monument_blocker::server_init(world, e);
+    crate::guns::magazine::invoke_delayed_mod_setup(world, e);
+    crate::notify::contacts::server_init(world, e);
     crate::metal_detector_source::server_init(world, e);
     crate::metabolism::env_sync::server_init(world, e);
     crate::spawn_group::dungeon_fresh::server_init(world, e);
