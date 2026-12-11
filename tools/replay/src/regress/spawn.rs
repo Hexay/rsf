@@ -22,16 +22,20 @@ pub fn last(name: &str, tag: &str) -> PathBuf {
     entry::store(name).join(rundir::name(tag))
 }
 
-/// The server's live animal AI for a map: build 26139947's prefab data, the entry's
-/// [`WINDOW_NAVMESH`] else `out/nav/<map>.navmesh` (tools/map-sav.sh), the install's
+/// A window's navmesh: the entry's [`WINDOW_NAVMESH`] else `out/nav/<map>.navmesh` (tools/map-sav.sh).
+fn window_navmesh(map: &str, dir: &Path) -> String {
+    let own = dir.join(WINDOW_NAVMESH);
+    if own.is_file() { own.display().to_string() } else { format!("out/nav/{}.navmesh", map.trim_end_matches(".map")) }
+}
+
+/// The server's live animal AI: build 26139947's prefab data, `nav` (none: no navmesh), the install's
 /// libRustNative (`RSF_RUSTNATIVE` overrides). The brains' trace goes to `<last>/aitrace.jsonl`
 /// (`replay aicmp`).
-pub(crate) fn ai_args(map: &str, dir: &Path, last: &Path) -> String {
-    let own = dir.join(WINDOW_NAVMESH);
-    let nav = if own.is_file() { own.display().to_string() } else { format!("out/nav/{}.navmesh", map.trim_end_matches(".map")) };
+pub(crate) fn ai_args(nav: Option<&str>, last: &Path) -> String {
+    let nav = nav.map_or(String::new(), |n| format!("+rsf.navmesh {n} "));
     let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
     let trace = last.join("aitrace.jsonl");
-    format!("+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh {nav} +rsf.rustnative {lib} +rsf.ai.live 1 +rsf.ai.trace {} ", trace.display())
+    format!("+rsf.ai data/ai/prefabs-26139947.jsonl {nav}+rsf.rustnative {lib} +rsf.ai.live 1 +rsf.ai.trace {} ", trace.display())
 }
 
 /// The child replaying `e`'s pinned window into [`last`]`(name, tag)`, `server` (`+k v …`) added, stdout and
@@ -46,7 +50,7 @@ pub fn command(name: &str, e: &Entry, tag: &str, server: &str, log: File) -> Res
     mods.push_str(&format!("+rsf.randlog {} {server} ", last.join("randlog.jsonl").display()));
     // RSF_REGRESS_LIVE_ANIMALS: a trial of the live AI on every entry
     if e.replay.live_animals || std::env::var_os("RSF_REGRESS_LIVE_ANIMALS").is_some() {
-        mods.push_str(&ai_args(&e.replay.map, &dir, &last));
+        mods.push_str(&ai_args(Some(&window_navmesh(&e.replay.map, &dir)), &last));
     }
     // RSF_REGRESS_FRAME_GRID: a trial of the frame grid on every entry
     if e.replay.frame_grid || std::env::var_os("RSF_REGRESS_FRAME_GRID").is_some() {
@@ -125,6 +129,9 @@ fn det_command(dir: &Path, e: &Entry, spec: &crate::det::Spec, last: &Path, serv
         .args(["--map", &e.replay.map, "--frames", &spec.frames.to_string(), "--seed", &spec.seed.to_string(), "--dt", &spec.dt.to_string()])
         .args(["--server", args.trim()])
         .env("RSF_COVERAGE", last.join(COVERAGE));
+    if spec.no_navmesh() {
+        cmd.args(["--navmesh", crate::det::NO_NAVMESH]);
+    }
     if let Some(c) = &e.replay.colliders {
         cmd.args(["--colliders", c]);
     }

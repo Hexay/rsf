@@ -107,7 +107,7 @@
   rotation: c is unit (|c|²-1 3e-8) and UnityPlayer's PxDiagonalize (0x1e735a0; updateMassAndInertia
   0x1e6e600) is stock (sqrtf + divss). Suspect Unity's transform→actor pose sync (tools/sse-lift).
   Boot-world cars/bikes shift A/B only on det-vehicle-subpool: scene-wide solver knock-on of the sub.
-- RSF_DIAG_BUOY_OFFSETS is a local diagnostic only.
+- fix-subdraws: Buoyancy.Awake's CheckSleepState (item_physics/buoyant.rs, cadence only) and BaseSubmarine.ServerInit's invokes; draws 0 → 26/28, 87/88; residual ±1–2 open. RSF_DIAG_BUOY_OFFSETS: local only.
 
 ## Earlier notes (fix-flare)
 - physx/boat.rs admits dry root BaseSubmarine; held boat/sub track pins are reference only (`boat::reference`).

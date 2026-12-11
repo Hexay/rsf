@@ -25,7 +25,7 @@ max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1521
-max_state_diffs = 983
+max_state_diffs = 982
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra spawn cow @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',

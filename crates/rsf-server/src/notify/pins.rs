@@ -27,6 +27,10 @@ pub struct NotifyPins {
     /// (`entity::admission`).
     #[serde(default)]
     enter_games_by_user: HashMap<String, Vec<f64>>,
+    /// Per userid connected in the window, vanilla's `UpdateRichPresenceState` sends as
+    /// `[t, category]` on the pins' clock (tools/replay `presence_sends`; `entity::life_story`).
+    #[serde(default)]
+    presence_sends_by_user: HashMap<String, Vec<[f64; 2]>>,
 }
 
 fn of(map: &HashMap<String, Vec<f64>>, userid: u64) -> &[f64] {
@@ -52,5 +56,10 @@ impl NotifyPins {
 
     pub fn sync_sends_of(&self, entity: u64) -> &[f64] {
         of(&self.sync_sends, entity)
+    }
+
+    /// `None` when the user was not connected in the capture (unpinned).
+    pub fn presence_sends_of(&self, userid: u64) -> Option<&[[f64; 2]]> {
+        self.presence_sends_by_user.get(&userid.to_string()).map(Vec::as_slice)
     }
 }

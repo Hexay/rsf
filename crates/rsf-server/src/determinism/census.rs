@@ -82,21 +82,33 @@ struct Rec {
 }
 
 /// The longest record span walked; a record whose `s1` is further (or not on its stream: it
-/// reseeded) has no draws of its own.
-const REACH: usize = 1 << 16;
+/// reseeded) has no draws of its own. A SubFill of 250 attempts per spawn spans ~250k draws.
+const REACH: usize = 1 << 22;
 
 /// The states a record's draws started from, `s0` up to `s1`.
 fn walk(r: &Rec) -> Vec<[u32; 4]> {
-    let mut g = UnityRandom::from_state(r.s0);
-    let mut out = Vec::new();
-    while g.s != r.s1 {
-        if out.len() == REACH {
+    walk_to(r.s0, r.s1, REACH)
+}
+
+/// Counts before collecting: an unreachable record (a reseed) then costs no allocation.
+fn walk_to(s0: [u32; 4], s1: [u32; 4], reach: usize) -> Vec<[u32; 4]> {
+    let mut g = UnityRandom::from_state(s0);
+    let mut n = 0;
+    while g.s != s1 {
+        if n == reach {
             return Vec::new();
         }
-        out.push(g.s);
+        n += 1;
         g.next_u32();
     }
-    out
+    let mut g = UnityRandom::from_state(s0);
+    (0..n)
+        .map(|_| {
+            let s = g.s;
+            g.next_u32();
+            s
+        })
+        .collect()
 }
 
 /// `dir`'s census (or the file itself), DoTick draws keyed when det-invokes.txt is beside it.

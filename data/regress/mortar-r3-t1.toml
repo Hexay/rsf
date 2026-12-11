@@ -30,7 +30,7 @@ max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 6166
-max_state_diffs = 41
+max_state_diffs = 39
 absent = ["rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed"]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",

@@ -207,6 +207,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }
+        if kind == Kind::Submarine {
+            update::sub_server_init(world, e);
+        }
         if kind == Kind::Horse {
             engine::horse::server_init(world, e);
         }
