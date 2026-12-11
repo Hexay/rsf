@@ -260,8 +260,6 @@ pub fn post_load(world: &mut World) {
         crate::vehicle::base_vehicle::owner::post_load(world, e);
         crate::io::disk_fields::post_server_load(world, e);
         crate::deployable::sam::heal::post_server_load(world, e);
-        crate::spawn_group::dungeon_fresh::portal_post_server_load(world, e);
-        crate::npc::spawn::start_life_story(world, e);
-    }
+        crate::spawn_group::dungeon_fresh::portal_post_server_load(world, e);    }
     super::sleeper::post_load(world, &sleepers);
 }

@@ -120,6 +120,9 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
         if kept.contains(&uid) {
             let npc_held = e.parent.as_deref().is_some_and(|p| npcs.contains(&p.uid.0));
             let ent = spawn_record(world, e, info, npc_held);
+            if !live_save && npcs.contains(&uid) {
+                crate::npc::spawn::start_life_story(world, ent);
+            }
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
                 billboards += 1;
