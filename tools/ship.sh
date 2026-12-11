@@ -40,11 +40,17 @@ if [ -z "$qs" ]; then
 fi
 [ -z "$qs" ] || end SHIP-STOP "queued at $qs; ship to a new branch name"
 git fetch -q origin || end SHIP-STOP "fetch failed"
+self=$(git hash-object tools/ship.sh)
 if ! git merge -q --no-edit origin/master >"$log/merge.txt" 2>&1; then
   git merge --abort 2>/dev/null
   end SHIP-STOP "merging origin/master conflicts ($log/merge.txt)"
 fi
 say "merged origin/master"
+# gotcha: bash keeps running the pre-merge script, so master's new steps would skip this ship (fix-invorder4: no quickcheck)
+if [ "$(git hash-object tools/ship.sh)" != "$self" ] && [ -z "${SHIP_REEXEC:-}" ]; then
+  say "the merge changed tools/ship.sh: running the merged one"
+  SHIP_REEXEC=1 exec tools/ship.sh "$@"
+fi
 # minutes-long checks fail before any lock, B build or A/B (a lint FAIL once came after a 57 min A/B, 2026-12-11)
 say "quickcheck"
 tools/quickcheck.sh >"$log/quickcheck.txt" 2>&1 ||
