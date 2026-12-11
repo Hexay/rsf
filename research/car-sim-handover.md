@@ -1,4 +1,4 @@
-# car-sim handover (fix-car-sim20)
+# car-sim handover (fix-car-sim26)
 
 Doc: research/vehicles/car-sim.md, research/vehicles/wheelcollider.md, docs/server/PHYSX.md (§ Not done).
 This file: state for the next agent.
@@ -45,11 +45,23 @@ This file: state for the next agent.
     not linked yet (populate.rs `enforce_limits` links them first), and the halloween entry portal →
     dungeon → exit portal chain (events/dungeon_destroy.rs). Boot kills 20 → 81 of 81; first kills at f128.
 
+- Det rows, fix-car-sim22–26 (26 carries all; 22, 24, 25 superseded):
+  - Orphan records (parent uid not in the save): a disk boot loads them as roots in their cell's group
+    (`persist::load::unparented_orphans`; vanilla Load's SetParent(null) runs before parentEntity is set). A live
+    snapshot (`SpawnPins::live_save`) keeps the dangling parent: the live server really held it.
+    det-loot-vend boot spawns 8003 of 8003. The roundtrip identity reference does the same (statediff/roundtrip.rs).
+  - Saved horses on a disk boot run ServerInit (Spawn before Load: SaveRestore.cs:261), then take their saved
+    breed/stamina (engine/horse.rs). det-ai-short MovementsUpdate 0 → 304 of 308. A live snapshot's horse stays
+    a record (its updates are pins; without that clans-roles-s18 differ 48 → 50).
+  - `DetermineIfStationary` without a pin: the physx actor's IsSleeping && !AnyMounted (engine/env.rs).
+    det-ai-short DoTerrainCheck 50 → 637 of 673; det runs ~1.2× slower (cars step until they sleep).
+  - BoatAI.SpawnAllScientists is not a row: vanilla also draws 4 per boat; the crew gap is earlier RNG.
+
 ## Next (approved order)
-- BoatAI.SpawnBoatGroup (det-loot-vend AIDriverUpdateLoop draws 1,104 vs 0 from f161; det-q-io-small's
-  rhib.deepsea cluster): two spawn paths, deep_sea_open.rs (DeepSeaManager) and spawn_group/boat.rs (oil
-  rig). Test against fix-emit's re-dumped spawngroups (out/truth-stage/26139947/) before porting.
-  Then VehicleTerrainHandler.DoTerrainCheck (vanilla 668 / ours 55), RidableHorse.MovementsUpdate (308 / 0).
+- det-loot-vend boot flake (1 run in 5): motorbike 11685 settles 0.3 mm elsewhere in frame 0 (det-spawns
+  reads pos at end of frame), then everything cascades. PhysX runs single-threaded (threads 0). Repro: loop
+  `det run out/regress/det-loot-vend --frames 1` on out/det-npc/binS-physx and compare 11685's pos.
+- Pedal bikes (3 of det-ai-short's 19 woken vehicles at f10): no actor, so they keep the saved `Reserved7`.
 - Post-wake creep: the first target for the det vehicle scenario. sja2-firespread pedalbike 11697 wakes at
   t≈91 and tracks vanilla within 0.2 mm / 0.001° while vanilla sends poses (to t=96; static would be 0.8°
   off), then ours keeps creeping and ends 0.1° off in yaw. Unknown whether sleep timing or settle; the
@@ -78,8 +90,6 @@ This file: state for the next agent.
 - Bikes (TODO(exact) in bike_px.rs): Motorbike_Sidecar (second Rigidbody + hinge) stays off the pipeline;
   the stab raycast ignores Unity's mask/trigger filter; the `None` constraint's inertia re-assign. Adding bike
   bodies moves nearby bodies' contact outcomes (ids3-spoil drops, life-seconds car 11785).
-- Every entry's coverage holds `CarFields.bike`/`Ride` fields, so ab-needed selects all 267: A/B the bike
-  entries + det entries (the set in out/car-sim/bike20-det) instead.
 - Backlog: sack-through-terrain PhysX repro (PHYSX.md § Open), itemact-throw-s31 uid shift.
 
 ## Runs
