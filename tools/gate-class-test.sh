@@ -60,6 +60,7 @@ check "gate lane2: a 13-entry (med) regress run beside a full hold, -j 3" 0 \
   test "$(lanecmd "$q/replay" regress run $(seq -f e%g 13))" = "regress run -j 3 $(seq -f e%g 13 | tr '\n' ' ' | sed 's/ $//')"
 check "gate lane2: a 101-entry regress run waits (124)" 124 lanecmd "$q/replay" regress run $(seq -f e%g 101)
 check "gate lane2: a med ab-bytes runs beside a full hold, -j capped at 3" 0 test "$(lane LOCK_ENTRIES=20)" = "jmax=3"
+check "gate lane2: a det A/B (LOCK_NO_LANE2) waits for the main slot (124)" 124 lane LOCK_ENTRIES=20 LOCK_NO_LANE2=1
 # a small-1 one-vanilla botfarm capture (fix-recapture) uses lane2; a stub botfarm records its args
 mkdir -p "$q/bf" && printf '#!/bin/sh\necho "$*" >>"%s/lane"\n' "$q" >"$q/bf/botfarm" && chmod +x "$q/bf/botfarm"
 bfcap() { LOCK_ENTRIES=1 lanecmd "$q/bf/botfarm" --run rc-x "$@"; }
