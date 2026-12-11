@@ -6,7 +6,7 @@ rm -rf "${s:?}" && mkdir -p "$s" || exit 2
 git init -q --bare "$s/origin.git" && git clone -q "$s/origin.git" "$s/w" 2>/dev/null
 sg() { git -C "$s/w" "$@"; }
 sg config user.email t@t && sg config user.name t
-mkdir -p "$s/w/tools" "$s/w/data/regress" && cp "$wt/tools/ship.sh" "$s/w/tools/"
+mkdir -p "$s/w/tools" "$s/w/data/regress" && cp "$wt/tools/ship.sh" "$wt/tools/det-boot.sh" "$s/w/tools/"
 touch "$s/w/data/regress/"{e1,e2,e3}.toml && printf '[replay.det]\nframes = 1\n' | tee "$s/w/data/regress/d1.toml" >"$s/w/data/regress/d2.toml"
 printf '#!/bin/sh\necho "$*" >>"$SHIP_REC"\n[ -z "$BUILD_FAIL" ]\n' >"$s/w/tools/locked.sh"
 printf '#!/bin/sh\nexit 0\n' >"$s/w/tools/det-build.sh"
@@ -18,6 +18,7 @@ echo "ab $*" >>"$SHIP_REC"
 echo "ab-bytes: ${AB_CH:-0} DIFF, ${AB_ERR:-0} ERROR of 2 entries; kept in x"
 echo "ab-bytes: trailer (tools/wave-declared.sh): AB-Entries: 2 selected, ${AB_CH:-0} changed: ${AB_LIST:-} "
 EOF
+printf '#!/bin/sh\n[ -z "$QC_FAIL" ] || { echo "porttags lint FAIL"; exit 1; }\necho "quickcheck PASS"\n' >"$s/w/tools/quickcheck.sh"
 printf '#!/bin/sh\necho prepush >>"$SHIP_REC"\n[ -z "$PP_FAIL" ] || { echo "trailers FAIL: toy"; exit 1; }\necho "prepush PASS"\n' >"$s/w/tools/prepush.sh"
 chmod +x "$s/w/tools/"*.sh
 echo out/ >"$s/w/.gitignore" && echo base >"$s/w/f.txt"
@@ -50,6 +51,9 @@ ship AB_REFUSE="2 of 2 entries miss wave t's seed (e.g. d1): bakes changed after
 check "ship --det: a --base refusal's cause is the SHIP-STOP line" 0 grep -q "SHIP-STOP .*A/B gave no result: ab-bytes --base: 2 of 2 .*bakes changed after the seed (e.g. out/truth/x)" "$s/last"
 ship AB_ERR=1 -- --det
 check "ship --det: an A/B ERROR stops it, before prepush" 0 bash -c "grep -q 'SHIP-STOP .*A/B: 0 DIFF, 1 ERROR' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+ship QC_FAIL=1 -- --det
+check "ship --det: a quickcheck FAIL stops it before any lock, build or A/B, naming it" 0 \
+  bash -c "grep -q 'SHIP-STOP .*quickcheck: porttags lint FAIL' '$s/last' && [ ! -s '$SHIP_REC' ]"
 ship BUILD_FAIL=1 -- --det
 check "ship --det: a failed build stops it before the A/B" 0 bash -c "grep -q 'SHIP-STOP .*build failed' '$s/last' && ! grep -q '^ab ' '$SHIP_REC'"
 mkdir -p "$s/w/out/wave-daemon" && echo "fix-a 0123456789abcdef" >"$s/w/out/wave-daemon/queue.txt"
@@ -71,6 +75,12 @@ ship X=1 -- --dry
 check "ship --dry: stops before prepush" 0 bash -c "grep -q 'SHIP-DRY .*would prepush and push' '$s/last' && [ ! -s '$SHIP_REC' ]"
 ship X=1 -- --det --dry
 check "ship --det --dry: stops before the commit" 0 bash -c "$(declare -f sg); s='$s'; grep -q 'SHIP-DRY .*would commit .AB-Entries: 2 selected, 0 changed:' '$s/last' && [ \$(sg rev-parse HEAD) = '$fixsha' ]"
+printf '[replay.det]\nframes = 32\n"world.sav" = "w1"\n' >"$s/w/data/regress/det-boot-w1.toml"
+printf '[replay.det]\nframes = 9\n"world.sav" = "w1"\nmin_det_prefix = 3\n' >"$s/w/data/regress/d3.toml"
+sg add -A && sg commit -q -m boot && fixsha=$(sg rev-parse HEAD)
+ship AB_CH=1 AB_LIST=det-boot-w1 -- --det
+check "ship --det: a world under BOOT_FRAMES A/Bs only its det-boot entry" 0 grep -qx 'ab --base target/sim/replay d1 d2 det-boot-w1' "$SHIP_REC"
+check "ship --det: ... and its DIFF declares the world's skipped entries" 0 bash -c "$(declare -f sg); s='$s'; sg log -1 --format=%B | grep -qx 'AB-Entries: 2 selected, 2 changed: d3,det-boot-w1'"
 ship X=1 -- --bogus
 check "ship: an unknown flag is usage (2)" 0 grep -qx 2 "$s/rc"
 echo dirty >>"$s/w/g.txt"; (cd "$s/w" && tools/ship.sh >"$s/out" 2>&1)

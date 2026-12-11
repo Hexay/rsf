@@ -1014,7 +1014,9 @@ for t in out-guard remote-build lock-order gate-class trailers slot-lane det-bui
 . "$wt/tools/ship-test.sh"
 . "$wt/tools/slot-lane-test.sh"
 . "$wt/tools/det-build-test.sh"
+. "$wt/tools/det-repin-test.sh"
 . "$wt/tools/merge-wave-test.sh"
 . "$wt/tools/cache-prune-test.sh"
+. "$wt/tools/det-boot-test.sh"
 check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
 exit $bad
