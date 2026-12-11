@@ -3,7 +3,8 @@
 //!   once a `Networkable` was added, replaced or removed since (`key_cached`: by its key alone);
 //! - `with_query`: a `QueryState` (a fresh `world.query` scans the archetypes), rebuilt once an
 //!   archetype was added since: a state kept across new archetypes would list them in another
-//!   order than a fresh one (`update_archetypes` walks a hash map), and callers iterate.
+//!   order than a fresh one (`update_archetypes` walks a hash map), and callers iterate;
+//! - `take_slot`/`put_slot`: mutable per-type state (a persistent work queue's list).
 //!
 //! Gotcha: the caches live in `NetIndex`, not in a resource of their own. A resource is an
 //! entity with its own archetype: one created mid-run shifts the ids of later entities and
@@ -30,6 +31,8 @@ pub struct Caches {
     generation: u64,
     values: FxHashMap<TypeId, Boxed>,
     queries: FxHashMap<TypeId, Boxed>,
+    /// [`take_slot`]'s per-type state.
+    slots: FxHashMap<TypeId, Boxed>,
     /// Entities inside `kill::destroy` (`kill::kill_mode`'s IsDestroyed guard); here, not a resource (gotcha above).
     pub(super) dying: Vec<Entity>,
 }
@@ -111,4 +114,18 @@ where
         index.1.queries.insert(id, state);
     }
     out
+}
+
+/// Mutable state of one type kept across frames where a resource would shift ids (gotcha above):
+/// taken out while its owner runs with the world, then [`put_slot`] back. Default when absent.
+pub fn take_slot<T: Default + Send + Sync + 'static>(world: &mut World) -> T {
+    let kept = world.get_resource_mut::<NetIndex>().and_then(|mut i| i.1.slots.remove(&TypeId::of::<T>()));
+    kept.and_then(|b| b.downcast::<T>().ok()).map_or_else(T::default, |b| *b)
+}
+
+/// [`take_slot`]'s state back (dropped without a `NetIndex`).
+pub fn put_slot<T: Send + Sync + 'static>(world: &mut World, value: T) {
+    if let Some(mut index) = world.get_resource_mut::<NetIndex>() {
+        index.1.slots.insert(TypeId::of::<T>(), Box::new(value));
+    }
 }

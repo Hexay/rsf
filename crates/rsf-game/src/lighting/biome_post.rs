@@ -39,7 +39,7 @@ pub fn biome_weights(map: &rsf_map::Map, x: f32, z: f32) -> [f32; 5] {
         return NO_MAP;
     };
     let size = map.world.size as f32;
-    let index = |c: f32| (((c + size * 0.5) / size * res as f32) as isize).clamp(0, res as isize - 1) as usize;
+    let index = |c: f32| rsf_unity::cast::f32_i32((c + size * 0.5) / size * res as f32).clamp(0, res as i32 - 1) as usize;
     let (ix, iz) = (index(x), index(z));
     let mut w = [0.0; 5];
     for (p, out) in w.iter_mut().enumerate().take(planes.min(4)) {

@@ -48,7 +48,7 @@ pub(super) fn load(db: &AssetDb, args: &BenchArgs) -> Result<(Bench, Arc<rsf_map
         terrain.size[0],
         points.len()
     );
-    let map = rsf_map::Map::from_layers(terrain.size[0] as u32, terrain.layers);
+    let map = rsf_map::Map::from_layers(terrain.size[0] as u32, terrain.layers); // as-ok: client tooling
     let only = args.only.as_deref().unwrap_or("");
     let items = db
         .catalog

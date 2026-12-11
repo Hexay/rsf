@@ -33,7 +33,7 @@ pub fn distribution(v: &mut [f32]) -> String {
         return "none".into();
     }
     v.sort_by(f32::total_cmp);
-    let q = |f: f32| v[((v.len() - 1) as f32 * f) as usize];
+    let q = |f: f32| v[((v.len() - 1) as f32 * f) as usize]; // as-ok: client tooling
     format!(
         "n {:4}  min {:+.3}  p5 {:+.3}  median {:+.3}  p95 {:+.3}  max {:+.3}",
         v.len(),

@@ -6,7 +6,8 @@
 //! (`task physics:bv4`). See docs/physics/PHYSICS.md § Sphere sweeps.
 
 use rsf_physics::library::PlacedPart;
-use rsf_physics::math::unity::{euler, normalized_managed};
+use rsf_physics::math::unity::normalized_managed;
+use rsf_unity::unity::builtins::euler3 as euler;
 use rsf_physics::mesh::sweep_sphere_scene;
 use rsf_physics::{Geom, Quat, Vec3, v3};
 use rsf_physx::query::QueryHit;
