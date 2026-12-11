@@ -835,6 +835,43 @@ git -C "$m" add tools && git -C "$m" commit -q -m base
 for w in p n; do git -C "$m" worktree add -q --detach "$m-w$w"; done
 check "worktree-add: adds the worktree with the shared out symlink" 0 \
   sh -c '"$1/tools/worktree-add.sh" "$1-ws" --detach >/dev/null 2>&1 && test "$(readlink "$1-ws/out")" = "$1/out"' _ "$m"
+# --slot: one reused worktree per agent next to the main checkout; a clean one switches, anything else is refused
+o=$d-slot
+rm -rf "${o:?}" && mkdir -p "$o/main/tools" "$o/main/out" || exit 2
+git init -q --bare -b master "$o/origin.git"
+git -C "$o/main" init -q -b master && git -C "$o/main" config user.email t@t && git -C "$o/main" config user.name t
+cp "$wt/tools/worktree-add.sh" "$o/main/tools/" && printf 'out\ntarget/\n' >"$o/main/.gitignore"
+git -C "$o/main" add -A && git -C "$o/main" commit -q -m base && git -C "$o/main" remote add origin "$o/origin.git" && git -C "$o/main" push -q origin master
+s=$o/rf-slot-a
+ws() { "$o/main/tools/worktree-add.sh" --slot a "$@"; }
+obd=${CARGO_BUILD_BUILD_DIR-}
+mkdir -p "$o/cache/h1" && head -c 4096 /dev/zero >"$o/cache/h1/f" && export CARGO_BUILD_BUILD_DIR="$o/cache/{workspace-path-hash}"
+check "worktree-add --slot: a new slot, on the branch, with the shared out" 0 \
+  bash -c "ws() { '$o/main/tools/worktree-add.sh' --slot a \"\$@\"; }; ws -b f1 | grep -qxF '$s: new slot, on f1 from origin/master (out -> $o/main/out)' && test \"\$(readlink '$s/out')\" = '$o/main/out'"
+mkdir -p "$s/target" && echo warm >"$s/target/x"
+ws -b f2 >"$o/f2.out" 2>&1
+check "worktree-add --slot: a clean slot switches and prints the branch it left" 0 test "$(head -n 1 "$o/f2.out")" = "$s: switched from f1 to f2 (origin/master) (out -> $o/main/out)"
+check "worktree-add --slot: ... then the cargo build-dir cache's size and its disk's use" 0 grep -qE "^cargo build-dir cache $o/cache: [0-9.]+[KMG]? \([0-9]+% of its disk used, [0-9.]+[KMGT]? free\)$" "$o/f2.out"
+check "worktree-add --slot: ... keeping target/ and the out symlink" 0 test "$(cat "$s/target/x")" = warm -a "$(readlink "$s/out")" = "$o/main/out"
+echo y >"$s/new.txt"
+check "worktree-add --slot: an untracked file is refused" 2 ws -b f3
+check "worktree-add --slot: ... in one line, naming it dirty, and nothing changed" 0 \
+  test "$(ws -b f3 2>&1 | grep -c 'uncommitted or untracked changes.*nothing changed')" = 1 -a "$(git -C "$s" branch --show-current)" = f2
+git -C "$s" add new.txt && git -C "$s" commit -q -m new
+check "worktree-add --slot: a commit on no origin branch is refused" 2 ws -b f3
+check "worktree-add --slot: ... naming the branch and count" 0 test "$(ws -b f3 2>&1 | grep -c 'on f2 with 1 commit(s) on no origin branch')" = 1
+git -C "$s" push -q origin f2
+check "worktree-add --slot: ... and switches once it is pushed" 0 test "$(ws -b f3 2>&1 | head -n 1)" = "$s: switched from f2 to f3 (origin/master) (out -> $o/main/out)"
+(cd "$s" && exec sleep 30) & sp=$!
+check "worktree-add --slot: a live process in the slot is refused, by pid" 0 test "$(ws -b f4 2>&1 | grep -c "has a live process in it (pid $sp)")" = 1
+kill "$sp"; wait "$sp" 2>/dev/null
+check "worktree-add --slot: the caller's own shell in the slot doesn't count" 0 bash -c "cd '$s' && '$o/main/tools/worktree-add.sh' --slot a -b f4 >/dev/null"
+touch "$(git -C "$s" rev-parse --absolute-git-dir)/MERGE_HEAD"
+check "worktree-add --slot: mid merge is refused" 0 test "$(ws -b f5 2>&1 | grep -c 'is mid merge or rebase')" = 1
+rm -f "$(git -C "$s" rev-parse --absolute-git-dir)/MERGE_HEAD"
+check "worktree-add --slot: -b is required" 2 ws f5
+rm -rf "${o:?}"
+if [ -n "$obd" ]; then export CARGO_BUILD_BUILD_DIR=$obd; else unset CARGO_BUILD_BUILD_DIR; fi
 mkdir "$m-wp/out"
 lk() { (cd "$1" && LOCK_REPORT_S=3600 tools/locked.sh vanilla true); }
 check "locked.sh: a private out/ is refused" 2 lk "$m-wp"

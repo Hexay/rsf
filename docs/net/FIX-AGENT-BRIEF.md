@@ -3,8 +3,10 @@
 The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 
 ## Setup
-- `/srv/agents/work/rustframework/tools/worktree-add.sh /srv/agents/work/rf-<area> -b fix-<area> origin/master`
-  (git worktree add + the shared `out` symlink; without it locked.sh/rustc-wrap.sh refuse or warn). Build there.
+- `/srv/agents/work/rustframework/tools/worktree-add.sh --slot <your name> -b fix-<area>`: your reused worktree
+  `/srv/agents/work/rf-slot-<your name>` (warm builds; the shared `out` symlink, without which locked.sh/rustc-wrap.sh
+  refuse or warn), switched to a new branch from origin/master. It refuses a dirty slot or unpushed commits. Build there.
+  After a branch lands, delete the branch and keep the slot.
 - Never write in main's checkout (logs included); your files go in `out/<area>/`. Push `fix-<area>`; never
   merge into master; stage only your files.
 - Read docs/net/REPLAY.md § Which tool and your area doc (docs/server/SERVER.md § Subsystem index).
