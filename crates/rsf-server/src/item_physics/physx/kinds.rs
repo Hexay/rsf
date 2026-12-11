@@ -93,8 +93,8 @@ fn gib_mass(geom: &rsf_physics::Geom, q: [f32; 4]) -> f32 {
     let rsf_physics::Geom::Mesh { mesh, .. } = geom else { return 10.0 };
     let r = rsf_physics::quat(q[0], q[1], q[2], q[3]);
     let b = rsf_physics::Aabb::of_points(mesh.vertices().iter().map(|&v| r.rotate(v)));
-    let size = (b.max - b.min).length();
-    (size * size * 20.0).clamp(10.0, 2000.0)
+    let size = f64::from(crate::math::unity::magnitude(b.max - b.min));
+    ((size * size * 20.0) as f32).clamp(10.0, 2000.0)
 }
 
 /// The body's shapes (in its frame) and its Rigidbody.

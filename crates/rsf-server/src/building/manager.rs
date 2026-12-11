@@ -114,7 +114,7 @@ pub fn nearby_building_block(world: &World, e: Entity) -> Option<Entity> {
             continue;
         }
         let p = crate::entity::bounds::closest_point(world, b, pivot);
-        let mut d = (p - pivot).length_squared();
+        let mut d = crate::math::unity::sqr_magnitude(p - pivot);
         if !world
             .get::<super::Placed>(b)
             .is_some_and(|p| p.construction.grounded)

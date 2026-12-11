@@ -69,7 +69,7 @@ const MAX_MOUNTED_SPEED: f32 = 5.0;
 /// velocity term is 0. `RotateDismountPositions` is not ported (the dismount points come from the pins).
 #[crate::probe::hit]
 fn vehicle_fixed_update(world: &mut World, e: Entity) {
-    let speed = world.get::<track::Track>(e).and_then(|t| t.velocity()).map_or(0.0, |v| v.length());
+    let speed = world.get::<track::Track>(e).and_then(|t| t.velocity()).map_or(0.0, crate::math::unity::magnitude);
     if speed > MAX_MOUNTED_SPEED || is_flipping(world, e) {
         crate::vehicle::boat_load::dismount_all_players(world, e);
     }

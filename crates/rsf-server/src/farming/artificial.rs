@@ -92,10 +92,11 @@ pub fn temperature(world: &World, at: Vec3) -> f32 {
         let (Some(n), Some(t)) = (r.get::<Networkable>(), r.get::<Transform>()) else { continue };
         let Some(h) = a.heat.get(&n.prefab_id) else { continue };
         let pos = Vec3::from(t.position);
-        if (pos - at).length() > range || !on(world, r.id()) {
+        if crate::math::unity::distance_v(pos, at) > range || !on(world, r.id()) {
             continue;
         }
         let src = pos + crate::entity::bounds::rotation_of(world, r.id()).rotate(h.offset);
+        // TODO(exact): GrowableHeatSource's falloff distance not found in the decomp; f32 here, Mono may be Vector3.Distance (wide).
         let d = (at - src).length();
         best = best.max(h.heat_amount * crate::math::curve::evaluate(&h.falloff, d / range));
     }

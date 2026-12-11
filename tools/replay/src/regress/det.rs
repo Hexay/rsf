@@ -29,6 +29,7 @@ pub fn pin(args: &[String]) -> Result<(), String> {
         return Err(format!("{}: the end save must be RSF_DET_ENDSAVE=boundary (tools/det-record.sh)", src.display()));
     }
     let spec: Spec = serde_json::from_value(meta.clone()).map_err(|e| format!("{META}: {e}"))?;
+    all_rand_sites(src, &meta)?;
     let map_name = map.file_name().and_then(|f| f.to_str()).ok_or(format!("bad map path {}", map.display()))?;
     let dir = entry::store(name);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -130,6 +131,18 @@ pub fn summary(args: &[String]) -> Result<u8, String> {
         return Ok(1);
     }
     Ok(0)
+}
+
+/// RandTap logged every UnityEngine.Random caller (`RSF_TAP_RAND_SITES='*'`): det-meta `rand_sites`,
+/// or, for a recording older than that key, its server.log's `[rsf-tap] rand *:` line. A curated-sites
+/// rand.jsonl (before 09e7b9c85) lacks most census draws: the boot pins and the census can't use it.
+fn all_rand_sites(src: &Path, meta: &Value) -> Result<(), String> {
+    let logged = || std::fs::read(src.join("server.log")).is_ok_and(|b| b.windows(16).any(|w| w == b"[rsf-tap] rand *"));
+    match meta["rand_sites"].as_str() {
+        Some("*") => Ok(()),
+        None if logged() => Ok(()),
+        s => Err(format!("{}: rand.jsonl logged {} sites, not every caller: re-record it (tools/det-record.sh)", src.display(), s.unwrap_or("curated"))),
+    }
 }
 
 /// The newest own run's first divergence and its context (report.json `det.first`), else "-".

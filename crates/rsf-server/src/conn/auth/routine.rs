@@ -1,6 +1,7 @@
 //! `ConnectionAuth.AuthorisationRoutine` from Auth_Steam on (research/17 §1): the wait for Steam's
 //! ticket response and its verdict, responses for connections past the wait, the session's end,
-//! and the global `server.authtimeout`. EAC, central bans, Nexus and premium are not run.
+//! and the global `server.authtimeout`. After Steam, the routine's other steps (EAC, central bans,
+//! Nexus, premium) each take a frame (see [`advance`]) and finish at once: none is configured here.
 
 use std::time::Duration;
 
@@ -72,7 +73,7 @@ pub fn auth_poll(world: &mut World) {
 }
 
 /// port: Auth_Steam.Run (outcome) — every reject ends the session; "ok" updates Steam's player
-/// list, then the rest of `AuthorisationRoutine` (`approve`).
+/// list, then the rest of `AuthorisationRoutine` ([`advance`]).
 #[crate::probe::hit]
 fn finish_steam(world: &mut World, conn: ConnId) {
     let Some(c) = connection(world, conn) else {
@@ -90,7 +91,15 @@ fn finish_steam(world: &mut World, conn: ConnId) {
                 .resource_mut::<AuthProvider>()
                 .provider
                 .update_user(userid, &name);
-            return approve(world, conn);
+            if window_replay(world) {
+                let mut step = Some(Step::Eac);
+                while let Some(s) = step {
+                    step = run_step(world, conn, s);
+                }
+            } else {
+                world.resource_mut::<AuthProvider>().routine.push((conn, Step::Eac));
+            }
+            return;
         }
         _ => reject_private(
             world,
@@ -100,6 +109,79 @@ fn finish_steam(world: &mut World, conn: ConnId) {
         ),
     }
     end_session(world, userid);
+}
+
+/// `AuthorisationRoutine`'s steps after Auth_Steam, in order; `Approve` is its tail.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    Eac,
+    CentralizedBans,
+    Nexus,
+    Premium,
+    Approve,
+}
+
+/// port: ConnectionAuth.AuthorisationRoutine — one step per connection per frame: each
+/// `yield return StartCoroutine(Auth_X.Run)` whose child ends without yielding resumes the routine
+/// the next frame (every det join: Approved 5 frames after GiveUserInformation). Runs before
+/// [`auth_poll`], so a routine Steam finished this frame starts next frame; never in a split step.
+// TODO(exact): a Steam answer after the start frame (a real ticket wait) resuming the routine the frame after is unverified
+#[crate::probe::hit]
+pub fn advance(world: &mut World) {
+    let due = std::mem::take(&mut world.resource_mut::<AuthProvider>().routine);
+    for (conn, step) in due {
+        if let Some(next) = run_step(world, conn, step) {
+            world.resource_mut::<AuthProvider>().routine.push((conn, next));
+        }
+    }
+}
+
+/// One step; the next, or `None` once approved.
+fn run_step(world: &mut World, conn: ConnId, step: Step) -> Option<Step> {
+    Some(match step {
+        Step::Eac => auth_eac(),
+        Step::CentralizedBans => auth_centralized_bans(),
+        Step::Nexus => auth_nexus(),
+        Step::Premium => auth_premium(),
+        Step::Approve => {
+            approve(world, conn);
+            return None;
+        }
+    })
+}
+
+/// A pinned window replay off lockstep: the replay connects a joiner so that its Ready lands at
+/// vanilla's recorded Ready (tools/replay multi_drive.rs `connect_at`, an instant handshake), whose
+/// time already holds the routine's frames, so the routine runs through at once there.
+fn window_replay(world: &World) -> bool {
+    !world.contains_resource::<crate::determinism::start::StartFrame>() && world.resource::<ServerConfig>().pins.is_some()
+}
+
+/// port: Auth_EAC.Run — `usePerPlayerRequiredSystemConfig` off (its default); the server is
+/// insecure (no EAC), so `EACServer.OnJoinGame` sets `authStatusEAC` at once.
+#[crate::probe::hit]
+fn auth_eac() -> Step {
+    Step::CentralizedBans
+}
+
+/// port: Auth_CentralizedBans.Run — `server.bansServerEndpoint` "" (its default): no request.
+// TODO(exact): an http bans endpoint (owner and user lookups, bansServerFailureMode)
+#[crate::probe::hit]
+fn auth_centralized_bans() -> Step {
+    Step::Nexus
+}
+
+/// port: Auth_Nexus.Run — `NexusServer.Started` false: no Nexus.
+#[crate::probe::hit]
+fn auth_nexus() -> Step {
+    Step::Premium
+}
+
+/// port: Auth_PremiumServer.Run — `server.premium` false (its default).
+// TODO(exact): a premium server's player check
+#[crate::probe::hit]
+fn auth_premium() -> Step {
+    Step::Approve
 }
 
 /// port: Auth_Steam.ValidateConnecting — the first waiting connection with this SteamID takes the
@@ -186,6 +268,11 @@ pub fn on_disconnect(world: &mut World, conn: ConnId) {
     world
         .resource_mut::<AuthProvider>()
         .waiting
+        .retain(|w| w.0 != conn);
+    // each step's `!connection.active || connection.rejected` exit
+    world
+        .resource_mut::<AuthProvider>()
+        .routine
         .retain(|w| w.0 != conn);
     if let Some(c) = connection(world, conn)
         && c.auth_status_steam == "ok"

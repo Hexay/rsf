@@ -25,6 +25,8 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     // InvokeDelay 5 on every RadiationSphere prefab (entities.json)
     ("RadiationSphere", "RadiationSphere.UpdateRadiation", 5.0, 5.0, 0.5),
     ("JunkPileWater", "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25),
+    ("DiveSiteBuoy", crate::dive_buoy::CHECK, 0.0, 10.0, 5.0),
+    ("SimpleShark", crate::animal::shark::CHECK_SLEEP_STATE, 0.0, 1.0, 0.5),
     ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),
     // InvokeRepeating, every gearbox prefab (destroyPassthroughItemEveryXSeconds 30)
     ("ItemRestrictedWheelSwitch", rsf_io::gearbox::DESTROY_ITEM, 1.0, 1.0, 0.0),
@@ -85,6 +87,12 @@ pub fn time(world: &World) -> f32 {
         return t;
     }
     frame_time(world)
+}
+
+/// Vanilla's `Time.time` while the save loads: 0 on a det run (DetClock holds it there until the
+/// start frame), else [`time`].
+pub fn load_time(world: &World) -> f32 {
+    if super::det(world) { 0.0 } else { time(world) }
 }
 
 /// [`time`] outside any fixed step: the frame's `Time.time`.

@@ -20,7 +20,7 @@ pub struct ActionPlayer(pub Entity);
 pub fn on_conversation_action(world: &mut World, npc: Entity, player: Entity, action: &str) {
     if action == "openvending"
         && let Some(vm) = crate::npc::shopkeeper::get_vending_machine(world, npc)
-        && (world_position(world, player) - world_position(world, npc)).length() < 5.0
+        && crate::math::unity::distance_v(world_position(world, player), world_position(world, npc)) < 5.0
     {
         super::force_end_conversation(world, npc, player);
         crate::deployable::display::vending::open_for_shopkeeper(world, vm, player);
