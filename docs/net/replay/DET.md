@@ -44,6 +44,9 @@ tier runs it).
 The entry's child is `replay det run` (`tools/replay/src/det/`):
 
 - ours boots `world.sav` with `+rsf.lockstep`, the seed, `+rsf.detinput` and `+rsf.scenario`;
+- each fed message's ids go through the window replay's id map (`det/ids.rs`; vanilla's view from
+  tap.jsonl, ours' from ours' sends), so a bot's input reaches its own entities once ids drift; sends
+  still compare unmapped. `det-idmap.json` in the run dir lists the pairs and unresolved ids;
 - it steps frames 0..=N and saves;
 - it runs with `+rsf.physx 1`, since no pins place bodies;
 - it runs every brain live (`regress::spawn::ai_args` + `+rsf.npc.live 1`), on `<store>/window.navmesh`:
