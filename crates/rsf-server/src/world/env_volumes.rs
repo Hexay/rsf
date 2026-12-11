@@ -10,6 +10,8 @@ use rsf_physics::{Geom, Obb, Vec3, Volume, v3};
 use crate::truth::env_volumes::{EnvVolume, EnvVolumes, VolumeCollider, env_volumes_file};
 
 pub const UNDERGROUND: u32 = 1;
+/// `EnvironmentManager.Check`'s mask (262144).
+const VOLUME_LAYER: u8 = 18;
 
 struct Placed {
     ty: u32,
@@ -17,36 +19,64 @@ struct Placed {
 }
 
 /// The parse per truth file. Not a resource: one added mid-run shifts archetype ids (`entity::net_cached`).
-static LOADED: Mutex<Option<(PathBuf, Arc<Vec<Placed>>)>> = Mutex::new(None);
+/// Keyed by the physics world's static trigger count too: mesh volumes take their hulls from it.
+static LOADED: Mutex<Option<Loaded>> = Mutex::new(None);
+
+/// (truth file, static trigger count, volumes)
+type Loaded = (PathBuf, usize, Arc<Vec<Placed>>);
 
 fn volumes(world: &World) -> Arc<Vec<Placed>> {
     let (Some(cfg), Some(w)) = (world.get_resource::<crate::config::ServerConfig>(), world.get_resource::<super::WorldInfo>()) else {
         return Arc::default();
     };
     let path = cfg.truth.join(env_volumes_file(w.size, w.seed));
+    let phys = world.get_resource::<crate::physics::Physics>().map(|p| p.world.clone());
+    let ntrig = phys.as_ref().map_or(0, |p| p.static_trigger_count());
     let mut loaded = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some((_, v)) = loaded.as_ref().filter(|(p, _)| *p == path) {
+    if let Some((.., v)) = loaded.as_ref().filter(|(p, n, _)| *p == path && *n == ntrig) {
         return v.clone();
     }
+    let meshes = phys.as_deref().map(mesh_triggers).unwrap_or_default();
     let parsed = std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| EnvVolumes::from_json(&t).map_err(|e| e.to_string()));
     let v = Arc::new(match parsed {
-        Ok(p) => p.volumes.iter().filter_map(place).collect(),
+        Ok(p) => p.volumes.iter().filter_map(|v| place(v, &meshes)).collect(),
         Err(e) => {
             tracing::warn!("env volumes: {}: {e} — none", path.display());
             Vec::new()
         }
     });
-    *loaded = Some((path, v.clone()));
+    *loaded = Some((path, ntrig, v.clone()));
     v
 }
 
+/// The map's convex MeshCollider triggers on the volumes' layer (the bake's `.trig`), as placed.
+fn mesh_triggers(p: &rsf_physics::PhysicsWorld) -> Vec<Geom> {
+    (0..p.static_trigger_count() as u32)
+        .filter_map(|i| p.trigger(rsf_physics::TriggerRef::Static(i)))
+        .filter(|c| c.layer == VOLUME_LAYER && matches!(c.geom, Geom::Mesh { convex: true, .. }))
+        .map(|c| c.geom)
+        .collect()
+}
+
+/// A mesh volume's hull: the trigger placed at its transform (same scene pose, so within float noise).
+fn mesh_at(meshes: &[Geom], at: Vec3) -> Option<Geom> {
+    meshes.iter().find(|g| matches!(g, Geom::Mesh { position, .. } if (*position - at).length() < 1e-3)).cloned()
+}
+
 /// A static scene volume's enabled collider in world space (`lossyScale` sizes it as PhysX does).
-/// TODO(exact): convex MeshColliders (underwater lab and oilrig tubes) need their meshes; entity
-/// volumes (`$entity`: cargo, subs) follow their entity (envvolumes.json).
-fn place(v: &EnvVolume) -> Option<Placed> {
-    let (VolumeCollider::Box { .. } | VolumeCollider::Sphere { .. } | VolumeCollider::Capsule { .. }, true) = v.collider.as_ref()? else { return None };
+/// Convex MeshColliders (underwater lab and oilrig tubes) are the physics world's trigger at their
+/// pose. TODO(exact): entity volumes (`$entity`: cargo, subs) follow their entity (envvolumes.json).
+fn place(v: &EnvVolume, meshes: &[Geom]) -> Option<Placed> {
+    let (collider, true) = v.collider.as_ref()? else { return None };
     if !v.active || v.entity.is_some() {
         return None;
+    }
+    if let VolumeCollider::Mesh { convex: true, .. } = collider {
+        let geom = mesh_at(meshes, v.position);
+        if geom.is_none() {
+            tracing::warn!("env volumes: {}: no convex trigger at its pose", v.path);
+        }
+        return geom.map(|geom| Placed { ty: v.env_type, geom });
     }
     let s = v3(v.scale.x.abs(), v.scale.y.abs(), v.scale.z.abs());
     let point = |c: Vec3| v.position + v.rotation.rotate(c.mul_elem(v.scale));
