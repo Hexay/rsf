@@ -233,7 +233,7 @@ stamp "not docs-only (${nondoc%%$'\n'*}): full gate"
 
 if [ -n "$test" ]; then
   # build + test + clippy in one build-lock hold; the gate is pending from the build on (wave-cargo.sh)
-  if ! tools/wave-cargo.sh "$log/build.txt" "out/regress/.merge-pending.$$" | while read -r l; do stamp "$l"; done; then
+  if ! tools/wave-cargo.sh "$log/build.txt" "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$" | while read -r l; do stamp "$l"; done; then
     stamp "BUILD/TEST/CLIPPY FAILED (see $log/build.txt)"; tail -n 30 "$log/build.txt"
     blame_gate; retry_or_fail; continue
   fi
@@ -283,28 +283,35 @@ else
   stamp "no coverage.json written (${#covs[@]} runs)"
 fi
 
-# Byte ratchet: every entry's output digests against the nearest earlier wave's on master (MERGING.md § Byte ratchet)
-mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
-tools/rm-out.sh "${log:?}/hashes"
-mapfile -t gone < <(tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}" | sed -n 's/^gone //p')
-if [ ${#gone[@]} -gt 0 ]; then
-  stamp "hashes: ${#gone[@]} run dirs gone before hashing (${gone[*]:0:6}); rerunning them"
-  tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${gone[@]}" >"$log/regress-gone.txt" 2>&1
-  vlogs+=("$log/regress-gone.txt")
-  mapfile -t gone < <(tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}" | sed -n 's/^gone //p')
-  [ ${#gone[@]} -gt 0 ] && { blamed=() why="hashes (run dirs gone: ${gone[*]:0:6})"; retry_or_fail; }
-fi
-tools/ab-bytes.sh --seed "$bin" "${vlogs[@]}" >"$log/ab-seed.txt" 2>&1 || true
-if prev=$(tools/wave-hashes.sh prev "$base"); then
-  tools/wave-hashes.sh diff "$prev" "$log/hashes" >"$log/bytes.txt"
-  p=${prev##*/}
-  stamp "$(tail -n 1 "$log/bytes.txt") vs ${p:0:9} (wave: ${merged[*]}; $log/bytes.txt)"
-  grep -v '^bytes:' "$log/bytes.txt" | head -n 8 | sed 's/^/  /'
-  n=$(grep -vc '^bytes:' "$log/bytes.txt")
-  [ "$n" -gt 8 ] && echo "  … $((n - 8)) more"
-  [ ${#fails[@]} -eq 0 ] && undeclared
+# Byte ratchet: every entry's output digests against the nearest earlier wave's on master (MERGING.md § Byte ratchet).
+# A failing try skips it and the seed: its tree never lands (282 s on wave 20261210-172001's try 2)
+if [ ${#fails[@]} -gt 0 ]; then
+  stamp "regress failed: hashes and A-cache seed skipped"
+  # not 'running' to ab-bytes' seeded_note, and seeds nothing (`--seed: 0`)
+  echo "ab-bytes --seed: 0 run dirs stored (regress failed; skipped)" >"$log/ab-seed.txt"
 else
-  stamp "bytes: no earlier wave hashes on master's first-parent line; $(ls "$log/hashes" | wc -l) entries stored"
+  mapfile -t vlogs < <(for f in regress regress-retry accept; do [ -f "$log/$f.txt" ] && echo "$log/$f.txt"; done)
+  tools/rm-out.sh "${log:?}/hashes"
+  mapfile -t gone < <(tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}" | sed -n 's/^gone //p')
+  if [ ${#gone[@]} -gt 0 ]; then
+    stamp "hashes: ${#gone[@]} run dirs gone before hashing (${gone[*]:0:6}); rerunning them"
+    tools/locked.sh gate "$bin" regress run --fresh -j "$jobs" "${gone[@]}" >"$log/regress-gone.txt" 2>&1
+    vlogs+=("$log/regress-gone.txt")
+    mapfile -t gone < <(tools/wave-hashes.sh store "$log/hashes" "${vlogs[@]}" | sed -n 's/^gone //p')
+    [ ${#gone[@]} -gt 0 ] && { blamed=() why="hashes (run dirs gone: ${gone[*]:0:6})"; retry_or_fail; continue; }
+  fi
+  tools/ab-bytes.sh --seed "$bin" "${vlogs[@]}" >"$log/ab-seed.txt" 2>&1 || true
+  if prev=$(tools/wave-hashes.sh prev "$base"); then
+    tools/wave-hashes.sh diff "$prev" "$log/hashes" >"$log/bytes.txt"
+    p=${prev##*/}
+    stamp "$(tail -n 1 "$log/bytes.txt") vs ${p:0:9} (wave: ${merged[*]}; $log/bytes.txt)"
+    grep -v '^bytes:' "$log/bytes.txt" | head -n 8 | sed 's/^/  /'
+    n=$(grep -vc '^bytes:' "$log/bytes.txt")
+    [ "$n" -gt 8 ] && echo "  … $((n - 8)) more"
+    undeclared
+  else
+    stamp "bytes: no earlier wave hashes on master's first-parent line; $(ls "$log/hashes" | wc -l) entries stored"
+  fi
 fi
 
 if [ ${#fails[@]} -eq 0 ]; then

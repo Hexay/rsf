@@ -65,7 +65,10 @@ pub struct Sim {
 }
 
 impl Sim {
-    pub fn new(cfg: ServerConfig, map: WorldInfo, auth: Box<dyn Auth>, mut content: Content) -> Self {
+    pub fn new(mut cfg: ServerConfig, map: WorldInfo, auth: Box<dyn Auth>, mut content: Content) -> Self {
+        if let Some(v) = content.truth.build_version.take() {
+            cfg.version = v;
+        }
         let mut world = World::new();
         let canary = cfg.determ.canary;
         crate::determinism::pad(&mut world, canary);
