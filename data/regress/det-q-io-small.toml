@@ -1,6 +1,6 @@
 note = ""
 source = "out/det/batch-20261210/a/q-io-small"
-area = "q"
+area = "io"
 rng_canary = true
 
 [replay]
