@@ -91,7 +91,14 @@ fn finish_steam(world: &mut World, conn: ConnId) {
                 .resource_mut::<AuthProvider>()
                 .provider
                 .update_user(userid, &name);
-            world.resource_mut::<AuthProvider>().routine.push((conn, Step::Eac));
+            if window_replay(world) {
+                let mut step = Some(Step::Eac);
+                while let Some(s) = step {
+                    step = run_step(world, conn, s);
+                }
+            } else {
+                world.resource_mut::<AuthProvider>().routine.push((conn, Step::Eac));
+            }
             return;
         }
         _ => reject_private(
@@ -123,18 +130,31 @@ pub enum Step {
 pub fn advance(world: &mut World) {
     let due = std::mem::take(&mut world.resource_mut::<AuthProvider>().routine);
     for (conn, step) in due {
-        let next = match step {
-            Step::Eac => auth_eac(),
-            Step::CentralizedBans => auth_centralized_bans(),
-            Step::Nexus => auth_nexus(),
-            Step::Premium => auth_premium(),
-            Step::Approve => {
-                approve(world, conn);
-                continue;
-            }
-        };
-        world.resource_mut::<AuthProvider>().routine.push((conn, next));
+        if let Some(next) = run_step(world, conn, step) {
+            world.resource_mut::<AuthProvider>().routine.push((conn, next));
+        }
     }
+}
+
+/// One step; the next, or `None` once approved.
+fn run_step(world: &mut World, conn: ConnId, step: Step) -> Option<Step> {
+    Some(match step {
+        Step::Eac => auth_eac(),
+        Step::CentralizedBans => auth_centralized_bans(),
+        Step::Nexus => auth_nexus(),
+        Step::Premium => auth_premium(),
+        Step::Approve => {
+            approve(world, conn);
+            return None;
+        }
+    })
+}
+
+/// A pinned window replay off lockstep: the replay connects a joiner so that its Ready lands at
+/// vanilla's recorded Ready (tools/replay multi_drive.rs `connect_at`, an instant handshake), whose
+/// time already holds the routine's frames, so the routine runs through at once there.
+fn window_replay(world: &World) -> bool {
+    !world.contains_resource::<crate::determinism::start::StartFrame>() && world.resource::<ServerConfig>().pins.is_some()
 }
 
 /// port: Auth_EAC.Run — `usePerPlayerRequiredSystemConfig` off (its default); the server is
