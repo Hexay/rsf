@@ -87,7 +87,7 @@ impl FriskyCanter {
             }
         }
         if self.wander_to.is_none() {
-            let site = "LivestockAnimalFSM+State_FriskyCanter.GetMoveDestination";
+            let site = "State_FriskyCanter.GetMoveDestination";
             let dir = yaw(env.draw_range(site, 0.0, 360.0), [0.0, 0.0, 1.0]);
             let dist = env.draw_range(site, self.wander_range[0], self.wander_range[1]);
             let to = add(env.position(), geo::scale(dir, dist));

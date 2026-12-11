@@ -80,7 +80,7 @@ fn pinned_calls(pins: &Path, outer: &[&draws::Rec]) -> Result<BTreeMap<String, V
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", pins.display()))?;
     let d: BTreeMap<String, Vec<[u32; 8]>> = serde_json::from_value(v["draws"].clone()).unwrap_or_default();
     Ok(d.into_iter()
-        .map(|(s, calls)| (s, calls.into_iter().map(|c| ([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]])).collect()))
+        .map(|(s, calls)| (rsf_server::rand::short_site(&s).to_owned(), calls.into_iter().map(|c| ([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]])).collect()))
         .collect())
 }
 

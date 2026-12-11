@@ -101,7 +101,9 @@ pub fn load(p: &Path) -> Result<Log, String> {
             let v: serde_json::Value = serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", path.display(), n + 1))?;
             header = v["t"].as_f64();
         } else if line.contains("\"site\"") {
-            recs.push(serde_json::from_str::<Rec>(line).map_err(|e| format!("{}:{}: {e}", path.display(), n + 1))?);
+            let mut r = serde_json::from_str::<Rec>(line).map_err(|e| format!("{}:{}: {e}", path.display(), n + 1))?;
+            r.site = rsf_server::rand::short_site(&r.site).to_owned();
+            recs.push(r);
         }
     }
     let ours = header.is_some() || recs.iter().any(|r| r.source.is_some());

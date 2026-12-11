@@ -119,8 +119,10 @@ Worktree /srv/agents/work/rf-metabpin. Scripts: out/metabpin/scripts/ (`python3 
 - TODO(exact): SimpleBuoyancyUpdate (UpdateMovementFixedTick is cadence only).
 
 ## Next
-- Det presence scenario (respawn + teleport across a displayed monument's bounds), stepdiff on
-  BasePlayer.UpdateTimeCategory.
+- Det presence: done. det-q-presence (fix-det root repin-presence6: stationary legs in and out of a
+  displayed monument, plus short walks) under `rsf.detfill` puts LifeStoryUpdate draws on vanilla's frames
+  (+1 frame offset) and gives 6 UpdateRichPresenceState sends that are byte-identical up to the player uid.
+  No stepdiff needed. Windows still keep the pins (the timer phase isn't recorded).
 
 ## Debug patches used (all reverted)
 - RSF_DBGQ (queue/switch/flush traces), RSF_DBGT (inventory tick temperature), RSF_TODFRAC (forced phase),

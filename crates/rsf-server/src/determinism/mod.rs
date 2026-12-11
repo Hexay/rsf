@@ -7,6 +7,7 @@
 pub mod boot_queue;
 pub mod census;
 mod census_chain;
+mod census_rand;
 pub mod census_pairs;
 pub mod det_ids;
 pub mod important;
@@ -14,6 +15,7 @@ pub mod input;
 mod place;
 pub mod spawnlog;
 pub mod start;
+pub mod start_list;
 
 use std::path::PathBuf;
 use std::time::Duration;

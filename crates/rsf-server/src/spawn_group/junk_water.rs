@@ -107,7 +107,7 @@ fn toggle_network_position_tick(world: &mut World, pile: Entity, slot: &mut Slot
         return;
     }
     slot.sync_position = on;
-    let (method, initial, repeat, random) = crate::determinism::start::position_tick(POSITION_TICK_RATE);
+    let (method, initial, repeat, random) = crate::determinism::start_list::position_tick(POSITION_TICK_RATE);
     if on {
         invoke_randomized(world, pile, method, initial, repeat, random);
     } else {

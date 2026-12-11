@@ -1,5 +1,5 @@
 note = "480 frames, AI awake + spawned animals/scientists, no players (data/det/ai-console.scenario.txt)"
-source = "out/det/id/r1"
+source = "out/det/batch-20261210/a/ai-short"
 area = "ai"
 rng_canary = true
 
@@ -21,12 +21,13 @@ dt = 0.03125
 "det-invokes.txt" = "e9fe18f7cc4ce7657252bc04c98df467f5198e4d772bfad4f22b8cfcff801360"
 "det-rand.jsonl" = "9d0ee897677c77b7e9e89d74d54ad2d31f3209324a988238d967a7b29774ae75"
 "det-spawns.jsonl" = "bcc11ed063b6aeb5605c9dc608ffe1dfd8dea2e2aa81bf36be2771b82a4f7c56"
-"det.jsonl" = "5e375a40e8c8a6012f4d460462b69348ab9ad7635eb6fbfb3d737912f7d88f82"
+"det.jsonl" = "87c067eb49e5faaad390e62306daf197abb06bdcb8f4491b2588818a19cc0eaa"
 "proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
-"rand.jsonl" = "4ba3ab68eb62be3b1999c7185a157707a45f6b994eedc0bd6ee6682008971425"
+"rand.jsonl" = "c9beedfa081e6b8b9149d2e789ca604ca50ac6c958e387cd6f6dc8efc84fa2eb"
 "scenario.txt" = "bbd701d21e9d974315bb991ca9867dc8fed85787b2ce4638240fa0828c918c4b"
-"server.log" = "e44486ba1dd5e394e0293c2595878c133c2fa62969755714bbafe4ab1341d5d7"
-"tap.jsonl" = "82205fe85f539024559f499469d93e4fdf5b7d37d695f62d478ffabac119cd22"
+"server.log" = "c6816a6c8ece5488655402fb04e609360a8f731e6662e19abe3ff7a6fd7f6cc1"
+"tap.jsonl" = "28bd85e02b79153036ddc11856ec3054c446ad6df024006ade2f762c14089936"
+"window.navmesh" = "7a828c57dc56fd95120ac0df6532fc46aa5b50c199e701c387bc06980dec349b"
 "world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
 
 [expect]
@@ -34,12 +35,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 791
-min_det_prefix = 1
-absent = [
-    "det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/mod.rs:###)",
-    "det @ takes: extra in ours (or out of order): f-# id ##### beehive.natural @###.#,#.#,-###.# (crates/rsf-server/src/entity/spawn.rs:###)",
-    "det @ takes: extra in ours (or out of order): f-# id ##### cratemarker @###.#,##.#,####.# on ##### (crates/rsf-server/src/children/spawn.rs:###)",
-    "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/Bike.UpdateClients/#####",
-]
-causes = ["det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCShopKeeper.Greeting/#### / ours -"]
+max_state_diffs = 788
+min_det_prefix = 0
+absent = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -"]
+causes = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -"]

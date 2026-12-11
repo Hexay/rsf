@@ -2,7 +2,7 @@ use rsf_server::rand::shared::*;
 use rsf_server::determinism::census::Draw;
 
 fn draw(key: &str, n: u32) -> Draw {
-    Draw { f: 0, site: key.into(), key: key.into(), s0: [n; 4], ent: 0 }
+    Draw { f: 0, site: key.into(), key: key.into(), s0: [n; 4], ent: 0, unspanned: false }
 }
 
 #[test]

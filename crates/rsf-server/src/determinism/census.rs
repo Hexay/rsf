@@ -23,6 +23,8 @@ pub struct Draw {
     pub s0: [u32; 4],
     /// The NPC a Gen1 brain part drew for (tools/tap RandCensus "ent"; 0 = none recorded).
     pub ent: u64,
+    /// No record's span holds it: rand.jsonl's call alone does (`census_rand`).
+    pub unspanned: bool,
 }
 
 /// A DoTick jitter draw's key: the invoke's `Type.Method` and its owner's net id.
@@ -72,13 +74,13 @@ const PLACE_KEYED: &[&str] = &["SpawnGroup.SpawnInitial", "NPCSpawner.SpawnIniti
 pub struct CensusId(pub u64);
 
 #[derive(Deserialize)]
-struct Rec {
-    f: i64,
-    site: String,
-    s0: [u32; 4],
-    s1: [u32; 4],
+pub(super) struct Rec {
+    pub f: i64,
+    pub site: String,
+    pub s0: [u32; 4],
+    pub s1: [u32; 4],
     #[serde(default)]
-    ent: u64,
+    pub ent: u64,
 }
 
 /// The longest record span walked; a record whose `s1` is further (or not on its stream: it
@@ -87,34 +89,14 @@ const REACH: usize = 1 << 22;
 
 /// The states a record's draws started from, `s0` up to `s1`.
 fn walk(r: &Rec) -> Vec<[u32; 4]> {
-    walk_to(r.s0, r.s1, REACH)
-}
-
-/// Counts before collecting: an unreachable record (a reseed) then costs no allocation.
-fn walk_to(s0: [u32; 4], s1: [u32; 4], reach: usize) -> Vec<[u32; 4]> {
-    let mut g = UnityRandom::from_state(s0);
-    let mut n = 0;
-    while g.s != s1 {
-        if n == reach {
-            return Vec::new();
-        }
-        n += 1;
-        g.next_u32();
-    }
-    let mut g = UnityRandom::from_state(s0);
-    (0..n)
-        .map(|_| {
-            let s = g.s;
-            g.next_u32();
-            s
-        })
-        .collect()
+    super::census_rand::walk_to(r.s0, r.s1, REACH)
 }
 
 /// `dir`'s census (or the file itself), DoTick draws keyed when det-invokes.txt is beside it.
 /// Each draw belongs to the first record (innermost) whose walk holds it; the draws are listed
 /// in the walks of the records no later record's walk holds (top-level calls, and calls on a
-/// reseeded stream a spawn saved and restored), then stably by frame.
+/// reseeded stream a spawn saved and restored), then stably by frame; refined by rand.jsonl
+/// when it is beside them (`census_rand::refine`).
 pub fn load(path: &Path) -> Result<Vec<Draw>, String> {
     let (file, dir) = if path.is_dir() { (path.join("det-rand.jsonl"), path.to_owned()) } else {
         (path.to_owned(), path.parent().map(Path::to_owned).unwrap_or_default())
@@ -138,14 +120,19 @@ pub fn load(path: &Path) -> Result<Vec<Draw>, String> {
         top[i] = w.first().is_some_and(|s| !later.contains(s));
         later.extend(w.iter().copied());
     }
-    let mut draws: Vec<Draw> = Vec::new();
+    let (mut draws, mut owners): (Vec<Draw>, Vec<Option<usize>>) = (Vec::new(), Vec::new());
     for (_, w) in recs.iter().zip(&top).filter(|(_, t)| **t).map(|(r, _)| r) {
         for s in w {
             let r = &recs[owner[s]].0;
-            draws.push(Draw { f: r.f, site: r.site.clone(), key: r.site.clone(), s0: *s, ent: r.ent });
+            let site = crate::rand::short_site(&r.site).to_owned();
+            draws.push(Draw { f: r.f, key: site.clone(), site, s0: *s, ent: r.ent, unspanned: false });
+            owners.push(Some(owner[s]));
         }
     }
-    draws.sort_by_key(|d| d.f);
+    match super::census_rand::refine(&dir, &recs, &mut draws, &mut owners)? {
+        Some(r) => tracing::debug!("census {}: rand.jsonl {r:?}", dir.display()),
+        None => draws.sort_by_key(|d| d.f),
+    }
     let invokes = dir.join("det-invokes.txt");
     if invokes.exists() {
         label_jitter(&mut draws, &std::fs::read_to_string(&invokes).map_err(|e| format!("{}: {e}", invokes.display()))?);
