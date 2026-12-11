@@ -102,7 +102,7 @@ fn world_messages_batch_like_vanilla() {
 fn world_request_streams_once_when_transfer_is_on() {
     let mut h = Harness::with(|c| c.level_transfer = true);
     h.connect(1);
-    h.send(1, user_info(5).encode().unwrap());
+    h.give_user_info(1, user_info(5));
     let out = h.send(1, WorldRequest(WorldRequest::REQUEST).encode().unwrap());
     let ps = packets(&out, 1);
     let [Packet::WorldData(d)] = ps.as_slice() else {

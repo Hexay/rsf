@@ -16,8 +16,7 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     let initiator = info.initiator.and_then(|a| world.get::<crate::entity::Networkable>(a)).map(|n| n.id.0);
     let Some(mut brain) = world.get_mut::<Brain>(e) else { return };
     let d = info.point_end - info.point_start;
-    let len = d.length();
-    let normal = if len > 1e-5 { d * (1.0 / len) } else { rsf_physics::Vec3::ZERO };
+    let normal = crate::math::unity::normalized_v(d);
     let b = &mut *brain;
     let critter = b.is_critter();
     if let Some(p) = b.parts.as_mut().map(|p| p.get_mut()) {
