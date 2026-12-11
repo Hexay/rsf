@@ -102,6 +102,10 @@ unless each current store still matches master's toml, then swaps the staged sto
 `out/regress-backup/`). `revert <stage root>` puts them back if the branch doesn't land. Never write a pinned
 entry's store in `out/regress` from a branch.
 
+The day's combined det re-pin is one command: `tools/det-repin.sh <list>` (list format and steps in its header;
+`--dry` first). It stages every det entry in `out/det/repin-<date>`, with a private `out/physics` for any listed
+physics file, and ships `fix-repin-<date>`. Its last lines are the `repin-wave.sh` command for main.
+
 ### Wave daemon (`tools/wave-daemon.sh`)
 
 Waves run back to back from main's queue (user-approved 2026-12-09, review § 4 T2). Main alone queues a pin
