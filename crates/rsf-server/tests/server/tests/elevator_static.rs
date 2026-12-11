@@ -43,7 +43,7 @@ fn shaft(w: &mut World) -> (Entity, Entity, Entity, Entity) {
     let top = at(w, TOP, 0.0, 30.0);
     let (upper, lower, aside) = (at(w, FLOOR, 0.0, 20.0), at(w, FLOOR, 0.0, 10.0), at(w, FLOOR, 4.0, 15.0));
     flags::set_local(w, top, RESERVED1, true);
-    w.entity_mut(top).insert(Elevator { floor: 0, lift: Some(NetId(77)) });
+    w.entity_mut(top).insert(Elevator { floor: 0, lift: Some(NetId(77)), ..Default::default() });
     (top, upper, lower, aside)
 }
 
