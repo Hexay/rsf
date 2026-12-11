@@ -9,7 +9,10 @@ use super::Kind;
 use crate::animal::bodies::{clips, dead, f, flag, flee, int, move_to, roam};
 use crate::animal::chase::{Flee, MoveToTarget};
 use crate::animal::dead::Dead;
+use crate::animal::sea_turtle::TurtleFlee;
 use crate::animal::states::Roam;
+use crate::animal::swimming_fsm::RoamWater;
+use crate::fsm::states::generic::Drift;
 use crate::fsm::states::anim::{PlayAnimLoop, PlayAnimation, PlayBase};
 use crate::fsm::states::attack::{Attack, AttackWithTracking, BITE};
 use crate::fsm::states::croc::{CrocCharge, CrocIntimidate, CrocTurn};
@@ -48,6 +51,11 @@ pub enum Body {
     Charge(CrocCharge),
     Intimidate(CrocIntimidate),
     Turn(CrocTurn),
+    Drift(Drift),
+    RoamWater(RoamWater),
+    /// `SwimmingNPCFSM.State_Deactivate` (no fields).
+    Deactivate,
+    TurtleFlee(TurtleFlee),
 }
 
 /// The bodies of one graph, by state name (a graph's names are unique: `Bodies::build` checks).
@@ -165,6 +173,41 @@ fn mover(r: &Rec) -> MoveToTarget {
     MoveToTarget { off_navmesh_radius: None, ..move_to(r) }
 }
 
+/// A `Vector2` field `k` (an array in the record).
+fn v2(r: &Rec, k: &str, d: [f32; 2]) -> [f32; 2] {
+    let a = r.pre.get(k).and_then(Value::as_array);
+    let at = |n: usize| a.and_then(|a| f32_hex(a.get(n)?)).unwrap_or(d[n]);
+    [at(0), at(1)]
+}
+
+fn roam_water(r: &Rec) -> RoamWater {
+    let d = RoamWater::default();
+    RoamWater {
+        distance_range: v2(r, "distanceRange", d.distance_range),
+        home_radius: f(r, "homeRadius", d.home_radius),
+        arrive_distance: f(r, "arriveDistance", d.arrive_distance),
+        min_water_depth: f(r, "minWaterDepth", d.min_water_depth),
+        target_depth_fraction: f(r, "targetDepthFraction", d.target_depth_fraction),
+        depth_jitter_fraction: f(r, "depthJitterFraction", d.depth_jitter_fraction),
+        max_attempts: int(r, "maxAttempts", i64::from(d.max_attempts)) as i32,
+        leg_timeout: f(r, "legTimeout", d.leg_timeout),
+        ..d
+    }
+}
+
+fn turtle_flee(r: &Rec) -> TurtleFlee {
+    let d = TurtleFlee::default();
+    TurtleFlee {
+        desired_distance: f(r, "desiredDistance", d.desired_distance),
+        distance: f(r, "distance", d.distance),
+        max_attempts: int(r, "maxAttempts", i64::from(d.max_attempts)) as i32,
+        flee_duration: f(r, "fleeDuration", d.flee_duration),
+        dive_bias: f(r, "diveBias", d.dive_bias),
+        flee_retreat_steps: int(r, "fleeRetreatSteps", i64::from(d.flee_retreat_steps)) as i32,
+        ..d
+    }
+}
+
 /// The body of a state of kind `k`; `r` its record (an empty one for a code-only state).
 pub fn body(k: &Kind, r: &Rec) -> Body {
     match *k {
@@ -204,6 +247,10 @@ pub fn body(k: &Kind, r: &Rec) -> Body {
         Kind::CrocCharge => Body::Charge(CrocCharge::default()),
         Kind::CrocIntimidate => Body::Intimidate(CrocIntimidate::default()),
         Kind::CrocTurn => Body::Turn(croc_turn(r)),
+        Kind::Drift => Body::Drift(Drift { duration: v2(r, "driftDurationRange", Drift::default().duration), ..Drift::default() }),
+        Kind::RoamWater => Body::RoamWater(roam_water(r)),
+        Kind::Deactivate => Body::Deactivate,
+        Kind::TurtleFlee => Body::TurtleFlee(turtle_flee(r)),
         _ => Body::None,
     }
 }

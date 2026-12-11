@@ -35,6 +35,7 @@ mod predator_guards;
 mod predator_hunt;
 mod predator_invoke;
 mod predator_kinds;
+mod predator_swim;
 mod predator_tick;
 pub mod queue;
 mod restore;
@@ -276,12 +277,11 @@ fn live_class(world: &World, p: &Prefab) -> bool {
     brained(world, p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
-/// Whether class `p` gets ours' brain: every non-predator; Wolf2 unless `rsf.wolf.live 0`, the
-/// crocodile under `rsf.croc.live`.
-/// TODO(exact): the sea predators' (Jellyfish, SeaTurtle) bodies on the host
+/// Whether class `p` gets ours' brain: every non-predator and sea predator; Wolf2 unless
+/// `rsf.wolf.live 0`, the crocodile under `rsf.croc.live`.
 fn brained(world: &World, p: &Prefab) -> bool {
     let ai = &world.resource::<crate::config::ServerConfig>().ai;
-    !predator::is_predator(p) || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
+    !predator::is_predator(p) || p.sea.is_some() || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
