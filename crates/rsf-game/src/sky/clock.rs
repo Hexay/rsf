@@ -5,7 +5,6 @@ use bevy::prelude::Resource;
 
 pub const TICKS_PER_HOUR: i64 = 36_000_000_000;
 const TICKS_PER_DAY: i64 = 24 * TICKS_PER_HOUR;
-const TICKS_MASK: i64 = 0x3FFF_FFFF_FFFF_FFFF;
 /// Days from 0001-01-01 to 1970-01-01.
 const EPOCH_DAYS: i64 = 719_162;
 
@@ -15,17 +14,10 @@ pub struct SkyClock {
 }
 
 impl SkyClock {
-    /// `DateTime.ToBinary`; the kind bits are dropped (EnvSync's are UTC).
-    pub fn from_binary(binary: i64) -> Self {
-        Self {
-            ticks: binary & TICKS_MASK,
-        }
-    }
-
     pub fn from_date(year: i32, month: u32, day: u32, hours: f32) -> Self {
         let days = days_from_civil(i64::from(year), month, day) + EPOCH_DAYS;
         Self {
-            ticks: days * TICKS_PER_DAY + (f64::from(hours) * TICKS_PER_HOUR as f64).round() as i64,
+            ticks: days * TICKS_PER_DAY + (f64::from(hours) * TICKS_PER_HOUR as f64).round() as i64, // as-ok: render
         }
     }
 
@@ -38,7 +30,7 @@ impl SkyClock {
     }
 
     pub fn advance_hours(&mut self, hours: f64) {
-        self.ticks += (hours * TICKS_PER_HOUR as f64).round() as i64;
+        self.ticks += (hours * TICKS_PER_HOUR as f64).round() as i64; // as-ok: render
     }
 }
 
@@ -81,6 +73,5 @@ mod tests {
         let mut c = SkyClock::from_date(1983, 12, 31, 23.0);
         c.advance_hours(2.0);
         assert_eq!(c.date(), (1984, 1, 1, 1.0));
-        assert_eq!(SkyClock::from_binary(c.ticks | 1 << 62), c);
     }
 }

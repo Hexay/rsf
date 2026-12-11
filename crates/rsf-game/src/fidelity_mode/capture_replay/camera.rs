@@ -78,7 +78,7 @@ impl CapturedCamera {
         let size = s
             .get("_ScreenParams")
             .filter(|v| v[0] >= 1.0 && v[1] >= 1.0)
-            .map(|v| [v[0] as u32, v[1] as u32]);
+            .map(|v| [v[0] as u32, v[1] as u32]); // as-ok: render
         Ok(Self {
             transform: transform_from_view(view),
             fov,

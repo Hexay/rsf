@@ -2,16 +2,13 @@
 //! over rsf-physics' vector types. Native ops are f32; managed ones go through the
 //! `*_managed` helpers where the width matters.
 
-use rsf_physics::math::unity::{euler as euler_xyz, normalized_managed};
+use rsf_physics::math::unity::normalized_managed;
 use rsf_physics::vanilla::{Bounds as PBounds, Obb};
 use rsf_physics::{Quat, Vec3, v3};
 
 use super::defs::Bounds;
 
-/// `Quaternion.Euler(v)`.
-pub fn euler(v: Vec3) -> Quat {
-    euler_xyz(v.x, v.y, v.z)
-}
+pub use crate::math::unity::euler;
 
 /// `Quaternion.eulerAngles`, with Unity's gimbal branch (x at ±90°: z = 0), which a socket
 /// rotated −90° about X sits on.

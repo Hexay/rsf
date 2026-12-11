@@ -13,6 +13,9 @@ if [ "${1:-}" = --cargo ]; then
   pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm -p rsf-io}
   # porttags' tests read other crates' sources as files: they run whatever PKGS names (wave 37)
   [[ " $pk " == *" -p porttags "* ]] || pk="-p porttags $pk"
+  # tests build rsf-server with replay's physx (tools/replay/Cargo.toml), so its lib stays the build stage's unit
+  px=
+  [[ " $pk " == *" -p rsf-server "* || " $pk " == *" -p fuzz "* ]] && px="--features rsf-server/physx"
   bdir=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
   run() {
     local name=$1 t=$(date +%s) rc gone; shift
@@ -51,7 +54,7 @@ if [ "${1:-}" = --cargo ]; then
   run pins "${CARGO_TARGET_DIR:-target}/sim/porttags" pins
   # Without default features rsf-server's lib is the build stage's unit (replay's), so no second lib compile.
   # shellcheck disable=SC2086
-  run test-build rcargo test -q -j 4 --profile sim --no-default-features $pk --no-run
+  run test-build rcargo test -q -j 4 --profile sim --no-default-features $pk $px --no-run
   # Gotcha: cargo puts a -sys crate's OUT_DIR on the test loader path only inside the target dir, and
   # CARGO_BUILD_BUILD_DIR moves it out, so test binaries linking libsteam_api.so exit 127.
   steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
@@ -70,7 +73,7 @@ if [ "${1:-}" = --cargo ]; then
     done
   fi
   # shellcheck disable=SC2086
-  run test rcargo test -q -j 4 --profile sim --no-default-features $pk
+  run test rcargo test -q -j 4 --profile sim --no-default-features $pk $px
   # shellcheck disable=SC2086
   [ "$clippy" = 2 ] && run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
   exit 0

@@ -50,6 +50,15 @@ pub fn invoke_repeating_fixed_time(world: &mut World, sender: Entity, method: &'
     }
 }
 
+#[crate::probe::hit]
+/// port: FacepunchBehaviour.CancelInvokeFixedTime
+pub fn cancel_invoke_fixed_time(world: &mut World, sender: Entity, method: &'static str) {
+    let Some(mut h) = world.get_resource_mut::<InvokeHandlerFixedTime>() else { return };
+    if let Some(a) = h.0.listed(Key::named(sender, method)) {
+        h.0.queue_remove(a);
+    }
+}
+
 /// BaseEntity.ServerInit's `ToggleNetworkPositionTick` for a fixed-time prefab spawned after the
 /// start list exists (the boot's own are [`install_start`]'s).
 pub fn server_init(world: &mut World, e: Entity) {

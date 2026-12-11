@@ -195,7 +195,7 @@ fn material_def(db: AssetDb, at: Located<'static>) -> Option<MaterialDef> {
             biome_splat: keyword("_BIOMELAYER_ON")
                 .then(|| fl("_BiomeLayer_TintSplatIndex", -1.0))
                 .filter(|&s| (0.0..8.0).contains(&s))
-                .map(|s| s as usize),
+                .map(|s| s as usize), // as-ok: render
             surface: [
                 0.0,
                 fl("_BumpScale", 1.0),

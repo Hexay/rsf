@@ -65,6 +65,7 @@ pub(super) fn placed_all(library: &ColliderLibrary, prefab: u32, pos: Vec3, q: Q
 }
 
 fn cell_of(x: f32, z: f32) -> Cell {
+    // as-ok: our own broadphase cells over finite world coords
     ((x / CELL).floor() as i32, (z / CELL).floor() as i32)
 }
 
