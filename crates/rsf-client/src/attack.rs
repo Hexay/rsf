@@ -1,7 +1,7 @@
 //! Melee hits → `PlayerAttack`, with the hit's local space the way vanilla's `HitInfo` carries it.
 
 use rsf_net::Vector3;
-use rsf_physics::math::unity::euler;
+use rsf_unity::unity::builtins::euler3 as euler;
 use rsf_physics::{Vec3, v3};
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{Attack, PlayerAttack};
