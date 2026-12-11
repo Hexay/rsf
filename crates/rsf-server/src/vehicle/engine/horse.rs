@@ -44,9 +44,13 @@ pub struct Pin {
 /// (SaveRestore spawns before it loads): its saved breed and stamina replace ServerInit's.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
+    let loaded = world.get::<SavedRecord>(e).is_some();
+    // a live snapshot's horse was mid-run (no ServerInit): its updates are the replay's pins
+    if loaded && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+        return;
+    }
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let breed = crate::rand::unpinned_range_int(world, SITE, 0, BREEDS as i32);
-    let loaded = world.get::<SavedRecord>(e).is_some();
     // SpawnWildSaddle → SetSeatCount(1); a loaded horse's saved flags win (its Load follows)
     if !loaded {
         flags::set_local(world, e, flags::RESERVED9, true);
