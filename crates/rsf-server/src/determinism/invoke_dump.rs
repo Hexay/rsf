@@ -58,10 +58,11 @@ pub fn frame(world: &mut World, handler: &str, time: f32, rows: &[(InvokeAction,
 
 fn line(world: &World, f: i64, handler: &str, i: usize, a: InvokeAction, due: f32) -> String {
     let net = world.get::<Networkable>(a.key.sender);
-    let ty = net.and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).map_or("-", |p| super::place::sender_type(&p.type_name, a.key.method));
-    // a component's invoke (Buoyancy) targets the component: InvokeLog's id is 0
-    let id = match net {
-        Some(n) if !a.key.method.starts_with("Buoyancy.") => n.id.0,
+    let info = net.and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
+    let ty = info.map_or("-", |p| super::place::sender_type(&p.type_name, a.key.method));
+    // a component's invoke targets the component, not a BaseNetworkable: InvokeLog's id is 0
+    let id = match (net, info) {
+        (Some(n), Some(p)) if ty == p.type_name => n.id.0,
         _ => 0,
     };
     let at = super::place::sender_where(world, a.key.sender).unwrap_or_else(|| "-".into());
@@ -80,8 +81,8 @@ fn cs_r(v: f32) -> String {
     if g7.parse::<f32>().is_ok_and(|p| p == v) { g7 } else { g_format(v, 9) }
 }
 
-/// .NET "G<p>": `p` significant digits, scientific (`1.5E+07`, `1E-05`) when the exponent is under
-/// -5 or at least `p`, trailing zeros dropped.
+/// .NET "G<p>": `p` significant digits, scientific (`1.5E+07`, `1E-05`) when the exponent is -5 or
+/// under, or at least `p`; trailing zeros dropped.
 fn g_format(v: f32, p: usize) -> String {
     if v == 0.0 {
         return "0".into();
@@ -90,7 +91,7 @@ fn g_format(v: f32, p: usize) -> String {
     let (mant, exp) = sci.split_once('e').unwrap_or((&sci, "0"));
     let exp: i32 = exp.parse().unwrap_or(0);
     let trim = |s: &str| if s.contains('.') { s.trim_end_matches('0').trim_end_matches('.').to_owned() } else { s.to_owned() };
-    if exp < -5 || exp >= p as i32 {
+    if exp <= -5 || exp >= p as i32 {
         return format!("{}E{}{:02}", trim(mant), if exp < 0 { '-' } else { '+' }, exp.abs());
     }
     let decimals = (p as i32 - 1 - exp).max(0) as usize;
@@ -103,7 +104,7 @@ mod tests {
 
     #[test]
     fn formats_as_mono_r() {
-        for (v, s) in [(0.1f32, "0.1"), (-1.0, "-1"), (0.0, "0"), (30.0, "30"), (1e-5, "1E-05"), (12_345_678.0, "12345678"), (0.03125, "0.03125"), (f32::NAN, "NaN")] {
+        for (v, s) in [(0.1f32, "0.1"), (-1.0, "-1"), (0.0, "0"), (30.0, "30"), (1e-5, "1E-05"), (1e-4, "0.0001"),(12_345_678.0, "12345678"), (0.03125, "0.03125"), (f32::NAN, "NaN")] {
             assert_eq!(cs_r(v), s, "{v}");
         }
     }
