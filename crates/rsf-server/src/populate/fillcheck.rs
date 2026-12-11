@@ -53,12 +53,13 @@ pub fn hook(cell: &RefCell<&mut World>, w: &dyn SpawnWorld, pop: &Population, ha
         return;
     }
     // out while it runs: the checks' own world reads (brains_in_sphere) borrow it mutably
-    let (mut fc, frame) = {
+    let (fc, frame) = {
         let mut world = cell.borrow_mut();
         let start = world.get_resource::<crate::determinism::start::StartFrame>().map_or(0, |s| s.frame);
         let frame = world.resource::<crate::sim::SimTime>().frame.saturating_sub(start);
-        (world.remove_resource::<FillCheck>().expect("checked"), frame)
+        (world.remove_resource::<FillCheck>(), frame)
     };
+    let Some(mut fc) = fc else { return };
     let who = |origin: Vec3| ours_hit(&cell.borrow(), origin, handler);
     match at {
         FillAt::Start => fc.start(frame, &pop.def.name),
@@ -71,8 +72,7 @@ pub fn hook(cell: &RefCell<&mut World>, w: &dyn SpawnWorld, pop: &Population, ha
 impl FillCheck {
     fn start(&mut self, frame: u64, pop: &str) {
         self.nsub += 1;
-        while self.subs.front().is_some_and(|s| s.f + FRAME_SLACK < frame) {
-            let s = self.subs.pop_front().expect("front");
+        while let Some(s) = self.subs.pop_front_if(|s| s.f + FRAME_SLACK < frame) {
             self.row(s.f, &s.pop, None, "sub", "SubFill", "-", format!("{} samples", s.samples.len()));
         }
         let i = self.subs.iter().position(|s| s.pop == pop && s.f.abs_diff(frame) <= FRAME_SLACK);
