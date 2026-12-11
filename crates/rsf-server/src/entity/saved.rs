@@ -193,16 +193,21 @@ pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_h
 /// only: a running vanilla's save (`live_save`, a vector's pre) carries its live angles already.
 #[crate::probe::hit]
 fn load_rotation(world: &mut World, e: Entity) {
-    use crate::math::unity;
     let Some(raw) = world.get::<Transform>(e).map(|t| t.rotation) else { return };
-    let a = unity::euler_angles(unity::transform::store(unity::euler(rsf_physics::v3(raw.x, raw.y, raw.z))));
-    let rotation = Vec3::new(a.x, a.y, a.z);
+    let rotation = loaded_euler(raw);
     if let Some(mut t) = world.get_mut::<Transform>(e) {
         t.rotation = rotation;
     }
     if let Some(mut r) = world.get_mut::<super::bounds::RestoredEuler>(e).filter(|r| r.euler == raw) {
         r.euler = rotation;
     }
+}
+
+/// The angles a record's `rot` saves as after a disk load ([`load_rotation`]).
+pub fn loaded_euler(raw: Vec3) -> Vec3 {
+    use crate::math::unity;
+    let a = unity::euler_angles(unity::transform::store(unity::euler(rsf_physics::v3(raw.x, raw.y, raw.z))));
+    Vec3::new(a.x, a.y, a.z)
 }
 
 fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: bool) -> Entity {

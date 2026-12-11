@@ -21,6 +21,8 @@ barrel, tree, cctv, switch `baseEntity.rot.*`, 2 ulps to ~3.7M ulps near zero).
   since a running vanilla's save already holds its live angles; vectors don't reach `load`. A
   second round trip isn't idempotent. Roots and children alike (vanilla does both).
 - Built on fix-car-sim23 (queued ahead) for its `live_save` argument: one signal (main).
+- `entity::saved::loaded_euler` is the one computation; tools/replay statediff/roundtrip.rs's
+  reference applies it too (the `--roundtrip` identity is a disk load, so vanilla round-trips).
 - crates/rsf-server/src/entity/bounds.rs `RestoredEuler { raw, euler }`: `held_rotation` /
   `instantiate_rotation` key on `euler == t.rotation` and still build from `raw`, so physics
   inputs are unchanged.
