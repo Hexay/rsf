@@ -17,7 +17,7 @@ pub struct Toggle {
 /// port: HealthThresholdToggle.NoteDamage — `local` = the hit in the balloon's space.
 #[crate::probe::hit]
 pub fn note_damage(t: &mut Toggle, local: rsf_physics::Vec3, total: f32) {
-    if local.length_squared() < 0.01 {
+    if crate::math::unity::sqr_magnitude(local) < 0.01 {
         return;
     }
     let side = if local.x.abs() > local.z.abs() {

@@ -112,7 +112,7 @@ fn validate(world: &World, s: &MetalDetectorSource, origin: Vec3, pos: Vec3) -> 
     let from = Vec3::new(pos.x, pos.y + 1.0, pos.z);
     let hit = phys.world.raycast(from.into(), rsf_physics::v3(0.0, -1.0, 0.0), 4.0, &filter)?;
     let p = Vec3::new(hit.point.x, hit.point.y, hit.point.z);
-    let sqr = |l: &Vec3| (p.x - l.x) * (p.x - l.x) + (p.y - l.y) * (p.y - l.y) + (p.z - l.z) * (p.z - l.z);
+    let sqr = |l: &Vec3| crate::math::unity::sqr_magnitude(rsf_physics::v3(p.x - l.x, p.y - l.y, p.z - l.z));
     if s.locations.iter().any(|l| sqr(l) < MIN_DISTANCE * MIN_DISTANCE) {
         return None;
     }

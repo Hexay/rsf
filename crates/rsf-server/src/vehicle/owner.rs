@@ -66,7 +66,7 @@ pub fn check_safe_area(world: &mut World, v: Entity) {
     // no entry: a live snapshot's Locked vehicle, whose real area ours never saw
     let Some(o) = world.get::<OwnerEntry>(v).copied() else { return };
     let pos = crate::entity::bounds::world_frame(world, v).0;
-    if only_owner_accessible(world, v) && o.safe_radius != -1.0 && (pos - o.safe_origin).length() > o.safe_radius {
+    if only_owner_accessible(world, v) && o.safe_radius != -1.0 && crate::math::unity::distance_v(pos, o.safe_origin) > o.safe_radius {
         clear_owner_entry(world, v);
     }
 }
@@ -102,7 +102,7 @@ fn has_driver(world: &World, v: Entity) -> bool {
 
 /// `rigidBody.linearVelocity.magnitude` (`GetLocalVelocityServer`'s, without its call).
 fn speed(world: &World, v: Entity) -> f32 {
-    world.get::<super::super::track::Track>(v).and_then(|t| t.velocity()).map_or(0.0, |x| x.length())
+    world.get::<super::super::track::Track>(v).and_then(|t| t.velocity()).map_or(0.0, crate::math::unity::magnitude)
 }
 
 fn is(world: &World, v: Entity, t: &str) -> bool {
