@@ -221,6 +221,7 @@ impl Brain {
     }
 
     /// port: FSMComponent.get_workQueue (overridden by CritterAnimalFSM and SwimmingNPCFSM).
+    #[crate::probe::hit]
     fn on_critter_queue(&self) -> bool {
         self.parts.as_ref().is_some_and(|p| p.0.prefab.critter.is_some() || p.0.prefab.sea.is_some())
     }
