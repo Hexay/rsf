@@ -48,6 +48,11 @@ check "trailers: a Trailer-Fix naming a commit outside the branch fails" 1 tr_
 ab "Pin-Add: Hurt: seeded" "Pin-Add: Hurt: seeded"
 gr commit -q --allow-empty -m z -m "Trailer-Fix: $(gr rev-parse --short=9 HEAD): only the second"
 check "trailers: ... and withdraws only the commits it names" 1 tr_
+# a Trailer-Fix naming the branch's newest commits (rev-list's first lines) must not lose a SIGPIPE race under
+# pipefail (`grep -q` failed 6/50): 20 runs, every one passes
+ab "Pin-Add: Hurt: seeded"
+gr commit -q --allow-empty -m z -m "Trailer-Fix: $(gr rev-parse --short=9 HEAD): Pin-Add named no Type"
+check "trailers: a Trailer-Fix of the newest commit passes 20 of 20" 0 bash -c "$(declare -f tr_); r='$r' base='$base'; for i in \$(seq 20); do tr_ >/dev/null || exit 1; done"
 
 # Oracle-Proof over a stub `porttags select --strict -v`: OSTUB=all is a diff outside port fn bodies, else the
 # changed tags
