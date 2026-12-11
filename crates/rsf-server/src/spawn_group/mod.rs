@@ -140,7 +140,8 @@ pub fn load_npc_defs(world: &mut World) {
     }
 }
 
-/// Reads spawngroups.json's groups when it is for this world; none otherwise.
+/// Reads spawngroups.json's groups when it is for this world (none otherwise), then the scene
+/// groups' Awake draws ([`npc::awake_scene`]).
 pub fn load(world: &mut World) {
     let Some(json) = read(world) else { return };
     let d = data::parse(&json, world.resource::<crate::truth::StringPool>());
@@ -150,8 +151,11 @@ pub fn load(world: &mut World) {
     }
     let individuals = tick::parse_individuals(&json, world.resource::<crate::truth::StringPool>());
     tracing::info!("spawn groups: {} scene groups, {} individual spawners, {} dwelling prefabs, {} puzzle resets", d.groups.len(), individuals.len(), d.dwellings.len(), d.tickers.len());
+    // dungeon cells' groups follow the scene's (`data::dungeons`)
+    let scene = d.dungeons.iter().flat_map(|x| &x.cells).flat_map(|c| c.1.iter().copied()).min().unwrap_or(d.groups.len());
     let live = d.groups.into_iter().map(Live::new).collect();
     world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats });
+    npc::awake_scene(world, scene);
     world.insert_resource(Tickers(d.tickers));
     dungeon_fresh::load(world, &json);
 }

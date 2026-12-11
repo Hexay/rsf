@@ -4,6 +4,7 @@
 //! it rests, then dropped from the sim. A world item's pose is networked by `net_position`.
 //! Deviation and tuning: docs/server/METABOLISM.md § Dropped items.
 
+pub mod buoyant;
 pub mod dropped_item;
 pub mod dropped_item_pose;
 pub mod effects;

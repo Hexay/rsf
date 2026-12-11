@@ -78,6 +78,37 @@ Worktree /srv/agents/work/rf-metabpin. Scripts: out/metabpin/scripts/ (`python3 
   life; ours' is the 67 s life (born 1796421308) whose revolver shot now also writes weaponStats. Pre-existing
   life-sequence divergence (`statediff <window.end.sav> <ours> --show 23852`), not persistence.
 
+## GetMaxSpeed heartrate effort (fix-maxspeed, pushed 1ae087c3d)
+- metabolism/update.rs: effort = estimatedSpeed2D / player_move::get_max_speed (was const 5.5).
+  Targeted A/B 39 + 2 entries, 0 changed. clocks-s5 conn 3's +0.098481 step is estimatedSpeed2D
+  on one tick (wall-clock input), not this.
+- Proof pending: RunMetabolism vectors can't run in the oracle (MetabolismAttribute nodes missing, then
+  GetUnmountedWaterFactor needs water). Prove on a det-loop board row with a heavy-armour player
+  (calldiff/stepdiff there) once out/det/queue.tsv exists.
+
+## Farm growseed jitter (fix-growseed, pushed d0883399b)
+- A post-recording corn RunUpdate lands on the farm's own ±6 s Random (unseeded vs vanilla's); master
+  matched hang-spread-s29 / clocks5-hunt-s4-tt by luck. Accepted; TODO(exact) at the draw in farming/invokes.rs.
+
+## Presence pin (fix-presencepin)
+- tools/replay presence_sends pins each user's owner-bound UpdateRichPresenceState sends
+  (`presence_sends_by_user`); life_story applies those with stamp <= clock in place of ours' 7-14 s phase
+  and category. Off under det. A life's first update stays ours.
+- Mechanism: LifeStoryStart resets only hasSentPresenceState (BasePlayer.cs:10282); the first
+  UpdateTimeCategory waits on the carried nextTimeCategoryUpdate, unrecorded. Ours' first update picks
+  another category.
+- fix-presencepin2: the pin replaces only the category decision; the 7-14 s timer, its draw and the queue
+  run as vanilla's (fix-presencepin froze the timer under pins, so a respawn's first sample landed at
+  another phase: build2-portal 22664 driving, gather8-gaps-s11 35380 monument). The four entries pass
+  at or under master's ceilings; the deaths-woundroll-s15 / clocks2-warp-s13 accepts were dropped.
+- Rejected: matching the first send within 1 s, since its stamp is after ours' update (future-steering).
+
+## Draw census reach (fix-censusreach)
+- census::walk dropped records spanning > 2^16 draws: a junkpile SubFill (250 attempts per spawn) spans
+  ~250k, so randdiff showed SubFill vanilla 3k vs ours 24k. Not an over-fill: both start these
+  populations empty (vanilla skips InitialSpawn after a load) and make the same attempts.
+- Junkpile placements 17/14 on det-q-io-small are a shadow: its draw streams part at frame 4.
+
 ## JunkPileWater work queue (fix-junkwater)
 - spawn_group/junk_water.rs: the list (net uids, Add order, never removed; a killed pile is skipped) and
   each pile's fields live in a net_cached slot (`take_slot`/`put_slot`), run after lifeStoryQueue.
@@ -86,6 +117,10 @@ Worktree /srv/agents/work/rf-metabpin. Scripts: out/metabpin/scripts/ (`python3 
   checks at census frames 18,18,21,21,22,25,29,31 on both sides; the key parts at f40, a shadow of the
   frame-4 stream parting.
 - TODO(exact): SimpleBuoyancyUpdate (UpdateMovementFixedTick is cadence only).
+
+## Next
+- Det presence scenario (respawn + teleport across a displayed monument's bounds), stepdiff on
+  BasePlayer.UpdateTimeCategory.
 
 ## Debug patches used (all reverted)
 - RSF_DBGQ (queue/switch/flush traces), RSF_DBGT (inventory tick temperature), RSF_TODFRAC (forced phase),

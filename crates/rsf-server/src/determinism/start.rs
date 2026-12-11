@@ -1,7 +1,8 @@
 //! Lockstep's start frame, as tools/tap's RSF_DETERMINISM normalizes vanilla's: the shared
 //! stream at `Random.InitState(seed)` and the invoke list in canonical order, each repeating
 //! invoke due at `Phase(type/method/where) × repeat` (tools/tap InvokeOrder.cs; vanilla's boot
-//! phases are load-order draws). Invokes ours registers here: [`TABLE`].
+//! phases are load-order draws). Invokes ours registers here: [`TABLE`], plus each Buoyancy's
+//! sleep check (`item_physics::buoyant`).
 
 use std::path::Path;
 
@@ -304,8 +305,10 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         };
         let rows = TABLE.iter().filter(|r| info.is(r.0) && !skip(r.1)).map(|r| (r.1, r.2, r.3, r.4));
         let signal = crate::vehicle::engine::train_signal::start_invoke(world, e);
-        for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(signal) {
-            let site = format!("{}/{method}/{place}", info.type_name);
+        let (i, r, v) = crate::item_physics::buoyant::CHECK_SLEEP_TIMING;
+        let sleep = crate::item_physics::buoyant::placed_buoyancy(world, e).then_some((crate::item_physics::buoyant::CHECK_SLEEP, i, r, v));
+        for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(signal).chain(sleep) {
+            let site = format!("{}/{method}/{place}", super::place::sender_type(&info.type_name, method));
             let key = format!("{site}/{:020}", net.id.0);
             let a = InvokeAction { key: Key::named(e, method), id: net.id.0, initial, repeat, random };
             out.push((key, site, a));
