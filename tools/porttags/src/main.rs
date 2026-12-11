@@ -33,6 +33,7 @@
 //! porttags unvectored [--rev REV] [--coverage …] wired (coverage-hit) covered census methods with no
 //!                                                vector file, by calls: passive capture's fn list
 //! porttags fnlocal [--base REV] [--status F]    fn-local diff? changed port tags, or STOPs (fnlocal.rs; ship --vector)
+//! porttags covered                               covered census methods: name, tag, site, calls, systems (covered.rs)
 //! ```
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
 //! files included). `--base` defaults to origin/master.
@@ -40,6 +41,7 @@
 mod census;
 mod comments;
 mod coverage;
+mod covered;
 mod deps;
 mod diff;
 mod dupes;
@@ -103,6 +105,7 @@ fn main() -> ExitCode {
             has("--md"),
         ),
         Some("fnlocal") => fnlocal::fnlocal(base, val("--status")),
+        Some("covered") => covered::covered(),
         Some("unvectored") => census::unvectored(val("--rev").unwrap_or("origin/master"), val("--coverage")),
         Some("progress") => progress::progress(&progress::Opts {
             rev: val("--rev").unwrap_or("origin/master"),
