@@ -55,8 +55,7 @@ if [ -n "$det" ]; then
     end SHIP-STOP "build failed ($log/build.txt)"
   tools/det-build.sh "$root" target/sim/replay >>"$log/build.txt" 2>&1 || end SHIP-STOP "det child build failed ($log/build.txt)"
   say "A/B: $(wc -w <<<"$entries") det entries"
-  # one det A/B at a time: two at once (main slot + lane2) hit the 50 GB cap and timed out B (2026-12-11 02:30)
-  tools/locked.sh detab tools/ab-bytes.sh --base target/sim/replay $entries >"$log/ab.txt" 2>&1
+  tools/ab-bytes.sh --base target/sim/replay $entries >"$log/ab.txt" 2>&1
   trailer=$(grep -o 'AB-Entries: .*' "$log/ab.txt" | tail -n 1 | sed 's/ *$//')
   sum=$(grep -E '^ab-bytes: [0-9]+ DIFF, [0-9]+ ERROR' "$log/ab.txt" | tail -n 1)
   [ -n "$trailer" ] && [ -n "$sum" ] || end SHIP-STOP "A/B gave no result: $(tail -n 1 "$log/ab.txt" | cut -c1-400) ($log/ab.txt)"

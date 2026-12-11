@@ -68,7 +68,7 @@ case ${1:-} in
   # .gate-small.lock: the small lane, only for small ab-bytes/det-twice holds (rule: header)
   gate) rels=(out/regress/.gate.lock) xrels=(out/regress/.gate-small.lock) ;;
   pending) rels=() ;;
-  # detab: one det A/B on the box at a time (tools/ship.sh --det), taken before its gate hold
+  # detab: one det A/B on the box at a time (tools/ab-bytes.sh, any det entry), taken before its gate hold
   detab) rels=(out/regress/.detab.lock) ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;

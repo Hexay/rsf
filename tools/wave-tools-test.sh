@@ -518,6 +518,14 @@ check "ab-bytes: an entry with no toml at queue time is refused (2)" 2 bash -c "
 check "ab-bytes: … every bad name listed, nothing pinned, even under --preflight" 0 test \
   "$(cd "$d" && tools/ab-bytes.sh --preflight --out "$d/ab13" "$d/repA" "$d/repB" e1 6 nosuch 2>&1 >/dev/null)|$(ls "$d/ab13" 2>/dev/null)" = "ab-bytes: no data/regress/<name>.toml for: 6 nosuch|"
 check "ab-bytes: started inside someone's gate hold, refused (2)" 2 bash -c "cd '$d' && RSF_GATE_HELD=1 tools/ab-bytes.sh --out '$d/ab14' '$d/repA' '$d/repB' e1"
+# one det A/B on the box: a det entry queues detab before the gate (hand runs too, not only ship --det)
+printf '#!/bin/sh\necho "$1" >>"$LK_REC"\nshift\nexec "$@"\n' >"$d/tools/locked.sh"
+printf '[replay.det]\nframes = 1\n' >"$d/data/regress/dx.toml"; echo 'from_mark = "a"' >"$d/data/regress/px.toml"
+for s in A B; do cp "$d/rep$s" "$d/q$s"; cp "$d/rep$s" "$d/q$s-physx"; done
+lk() { rm -f "$d/lk.rec"; (cd "$d" && LK_REC=$d/lk.rec AB_CACHE=0 tools/ab-bytes.sh --out "$d/$1" "$d/qA" "$d/qB" "${@:2}" >/dev/null 2>&1); paste -sd' ' "$d/lk.rec"; }
+check "ab-bytes: an A/B with a det entry holds detab, then queues for the gate" 0 test "$(lk ab21 dx px)" = "detab gate"
+check "ab-bytes: ... one with none queues for the gate alone" 0 test "$(lk ab22 px)" = "gate"
+rm -f "$d/data/regress/dx.toml" "$d/data/regress/px.toml" "$d"/q[AB] "$d"/q[AB]-physx "$d/lk.rec"
 mv "$d/locked.sh.ra" "$d/tools/locked.sh"
 abr --out "$d/ab7" "$d/repA" "$d/repB" s f e
 check "ab-bytes: names each side's non-PASS regress entries" 0 grep -qx 'ab-bytes: regress non-PASS 2: b FAIL f, b ERROR e (all: .*/ab7/{a,b}.regress.txt)' "$d/ab7/report.txt"

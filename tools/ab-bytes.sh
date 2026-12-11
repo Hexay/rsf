@@ -361,7 +361,10 @@ if [ -z "${AB_HELD:-}" ]; then
   mkdir -p "$AB_TREE" && cp -a --reflink=auto data "$AB_TREE/" && ln -sfn "$(realpath out)" "$AB_TREE/out" || exit 2
   # Split hold: the held run replays and stores, saves its state and exits, freeing the gate; this process (its pid
   # leases the run dirs) then judges. Post-replay work held the gate 164-475 s per full A/B (research/speed/gate-sinks.md).
-  AB_HELD=1 AB_SPLIT=$$ LOCK_ENTRIES=$# tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
+  # one det A/B on the box at a time: two at once (main slot + lane2) hit the 50 GB cap and timed out B (2026-12-11 02:30)
+  hold=()
+  [ -n "$det" ] && hold=(tools/locked.sh detab)
+  AB_HELD=1 AB_SPLIT=$$ LOCK_ENTRIES=$# "${hold[@]}" tools/locked.sh gate nice -n 10 "$self" "$pin/a" "$pin/b" "$@"
   rc=$?
   # judged here unless the run never split (remote, refused, failed early): then it has said everything itself
   split=
