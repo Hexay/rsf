@@ -18,8 +18,10 @@ mkdir -p "$out" || exit 2
 why=$(tools/remote-gate.sh --probe 2>&1) || case $why in *unreachable* | *bench*) exec env AB_SHARD=0 AB_OUT="$out" tools/ab-bytes.sh "$a" "$b" "$@" ;; esac
 loc=() rem=()
 for e in "$@"; do
-  if [ $(($(cksum <<<"$e" | cut -d' ' -f1) % 100)) -lt "${RGATE_SHARE:-30}" ]; then rem+=("$e"); else loc+=("$e"); fi
+  # det entries stay local: see tools/locked.sh's remote lane
+  if ! grep -qs '^\[replay\.det\]' "data/regress/$e.toml" && [ $(($(cksum <<<"$e" | cut -d' ' -f1) % 100)) -lt "${RGATE_SHARE:-30}" ]; then rem+=("$e"); else loc+=("$e"); fi
 done
+[ ${#rem[@]} -gt 0 ] || exec env AB_SHARD=0 AB_OUT="$out" tools/ab-bytes.sh "$a" "$b" "$@"
 lane() { [ "$1" = rem ] && echo "RBUILD_PREFER=remote-only" || echo "GATE_REMOTE=0"; }
 declare -A pid=() lanes=() t1=()
 # half <name> <lane> <entries…>: its own ab-bytes.sh run into $out/<name>, in its own session (killed as a group)

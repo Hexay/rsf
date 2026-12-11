@@ -124,6 +124,7 @@ A divergence no row matches is NEW.
 
 ## Gotchas
 
+- Det entries are host-bound: PhysX raycasts differ by CPU vendor (first divergence det-vehicle-wear f33 `drop_to_ground`, out/speed/detdisc), so they are never judged remote (tools/locked.sh, tools/ab-shard.sh), and re-recording on a new box means re-pinning.
 - `<bin>-physx` must be built at `<bin>`'s commit (`physx_exe`): commit or merge first, then build both
   in one job, and check both `--build-info` before judging; else every det entry ERRORs.
 - Ports: each install's det runs take their own block (game PORT, rcon +1, query +2) from `tools/det-port.sh`

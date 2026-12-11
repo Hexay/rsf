@@ -36,3 +36,12 @@ check "ab-shard: ... with no trailer and no verdict line" 1 grep -qE 'AB-Entries
 check "ab-shard: ... says FAILED" 0 grep -q 'ab-shard: FAILED' "$h/s3/report.txt"
 check "ab-shard: ... writes no full A/B record" 0 test ! -e "$h/out/ab-full/t@s3"
 check "ab-shard: ... and the failed lane takes over nothing" 0 test ! -e "$h/s3/loc.queued.out"
+# det entries never go to the remote half (buildbox's det bytes differ from the devbox seed's)
+printf '[replay.det]\n' >"$h/data/regress/e01.toml"
+for e in "${es[@]}"; do [ $(($(cksum <<<"$e" | cut -d' ' -f1) % 100)) -lt 30 ] && rd=$e; done
+printf '[replay.det]\n' >"$h/data/regress/$rd.toml"
+shard s4
+check "ab-shard: a det entry hashed remote runs in the local half" 0 bash -c "grep -qx 'same $rd' '$h/s4/loc/summary.merged.txt' && ! grep -q ' $rd\$' '$h/s4/rem/summary.merged.txt'"
+for e in "${es[@]}"; do printf '[replay.det]\n' >"$h/data/regress/$e.toml"; done
+shard s5
+check "ab-shard: all det: one local run, no remote half" 0 bash -c "$(declare -f merged); h='$h' es=(${es[*]}); merged s5 && test ! -e '$h/s5/rem' && grep -qx 'lane  class ' '$h/s5/report.txt'"

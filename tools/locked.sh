@@ -245,9 +245,11 @@ unset LOCK_PUSH
 lane2=
 # LOCK_NO_LANE2: a det A/B (tools/ab-bytes.sh) at lane2's 3 replays held the gate 2x as long (rf-detclocks2, 2026-12-11)
 [ $prio = 1 ] && [ -z "${LOCK_NO_LANE2:-}" ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
-[ "$name" = gate ] && unset LOCK_NO_LANE2
+det_ab=
+[ "$name" = gate ] && det_ab=${LOCK_NO_LANE2:-} && unset LOCK_NO_LANE2
 prefer=${RBUILD_PREFER:-local}
-if [ "$name" = gate ] && [ $prio = 2 ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
+# det entries never go remote: buildbox's det replays differ from the devbox seed's (35/35, out/speed/detremote-proof)
+if [ "$name" = gate ] && [ $prio = 2 ] && [ -z "$det_ab" ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
   rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
   # a full A/B tries buildbox first while its probe passes (room under the cap, load ok), local as fallback:
   # 2026-12-01..08 small A/Bs queued 170 h behind 24 h of local full holds while buildbox sat 62% idle

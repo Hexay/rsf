@@ -113,6 +113,8 @@ idle() {
 check "gate remote: a full ab-bytes prefers buildbox with the main slot free" 0 test "$(idle 0)" = "remote=1 "
 check "gate remote: probe down, a full takes the free main slot" 0 test "$(idle 74)" = "remote=no "
 check "gate remote: RBUILD_PREFER=local keeps a full on the free main slot" 0 test "$(idle 0 RBUILD_PREFER=local)" = "remote=no "
+check "gate remote: a full det A/B (LOCK_NO_LANE2) stays local" 0 test "$(idle 0 LOCK_NO_LANE2=1)" = "remote=no "
+check "gate remote: ... even under RBUILD_PREFER=remote-only (an ab-shard half)" 0 test "$(idle 0 LOCK_NO_LANE2=1 RBUILD_PREFER=remote-only)" = "remote=no "
 # a wrapped ab-bytes (not its own AB_HELD=1 call) is refused before queueing: it would pin A/B only after the wait
 check "gate: a wrapped ab-bytes is refused at once (2)" 2 timeout 1 bash -c "$(declare -f gk); q=$q; AB_HELD= gk $q/tools/ab-bytes.sh A B e1"
 check "gate remote: a --trial-truth A/B stays local" 1 bash -c ". '$q/tools/lock-class.sh' && remote_lane nice -n 10 x/ab-bytes.sh --trial-truth d A B e1"
