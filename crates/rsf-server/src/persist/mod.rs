@@ -63,6 +63,12 @@ pub fn live_snapshot(world: &World) -> bool {
     !lockstep && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.frame_origin.is_some())
 }
 
+/// The loaded save is a running vanilla's ([`live_snapshot`], or pinned `live_save`): vanilla never
+/// loaded it from disk, so fromDisk Load and PostServerLoad effects skip it.
+pub fn live_load(world: &World) -> bool {
+    live_snapshot(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
+}
+
 /// `Epoch.Current`: the startup wall clock plus sim time, so saved times stay comparable after a
 /// restart; sim seconds without [`Persist`]. Lockstep's is on vanilla's `Time.time`, which SimTime
 /// runs a step ahead of (DetClock's `UtcNow` is a function of the frame).
