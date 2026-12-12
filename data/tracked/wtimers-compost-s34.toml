@@ -1,0 +1,16 @@
+entry = "wtimers-compost-s34"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-12"
+
+[[seen]]
+when = "2026-12-12"
+kind = "internal"
+metric = "probes≠"
+before = 1137
+after = 1461
+commit = "a73c8da12"
+wave = "20261212-193741-gate-nightly"
+branches = ["gate-nightly"]
