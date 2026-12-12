@@ -146,9 +146,10 @@ fn apply_loot(world: &mut World, c: Entity, prefab: u32, site: &str, soul: bool)
 #[crate::probe::hit]
 fn strip(world: &mut World, e: Entity) {
     super::disk_state::strip(world, e);
-    let Some(mut r) = world.get_mut::<Restored>(e) else { return };
-    let Some(inv) = r.0.base_player.as_mut().and_then(|b| b.inventory.as_mut()) else { return };
-    for c in [inv.inv_main.as_mut(), inv.inv_belt.as_mut(), inv.inv_wear.as_mut()].into_iter().flatten() {
-        c.contents.clear();
+    if let Some(inv) = world.get_mut::<Restored>(e).map(|r| r.into_inner()).and_then(|r| r.0.base_player.as_mut()).and_then(|b| b.inventory.as_mut()) {
+        for c in [inv.inv_main.as_mut(), inv.inv_belt.as_mut(), inv.inv_wear.as_mut()].into_iter().flatten() {
+            c.contents.clear();
+        }
     }
+    crate::item::removes::do_removes(world);
 }

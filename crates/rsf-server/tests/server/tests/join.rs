@@ -166,20 +166,23 @@ fn view_angles_and_presence_rpc_args() {
             _ => None,
         })
         .collect();
-    let yaw = {
+    let (yaw, native) = {
         let w = h.sim.world();
         let e = w.resource::<crate::entity::groups::SubscriberIndex>().0[&crate::net::ConnId(1)];
-        w.get::<Player>(e).unwrap().transform_yaw.to_radians()
+        let p = w.get::<Player>(e).unwrap();
+        (p.transform_yaw.to_radians(), p.transform_forward())
     };
     let fwd = rpcs
         .iter()
         .find(|r| r.name_id == FORCE_VIEW_ANGLES_TO)
         .unwrap();
-    let want: Vec<u8> = [yaw.sin(), 0.0, yaw.cos()]
+    let want: Vec<u8> = [native.x, native.y, native.z]
         .iter()
         .flat_map(|f| f.to_le_bytes())
         .collect();
-    assert_eq!(fwd.args, want, "transform.forward of the spawn rotation");
+    assert_eq!(fwd.args, want, "transform.forward of the spawn rotation (Unity's native quaternion rotate)");
+    // the native rotate is ulps off the analytic yaw-only forward, never more
+    assert!((native.x - yaw.sin()).abs() < 1e-6 && native.y == 0.0 && (native.z - yaw.cos()).abs() < 1e-6);
     let presence = rpcs
         .iter()
         .filter(|r| r.name_id == UPDATE_RICH_PRESENCE_STATE)

@@ -161,6 +161,7 @@ fn strip(world: &mut World, e: Entity) {
     for item in &removed {
         crate::building::pay::remove_item(world, item);
     }
+    crate::item::removes::do_removes(world);
 }
 
 /// The "You died: …" line `ConsoleMessage` sends (`echo` + the text, unquoted by BuildCommand).

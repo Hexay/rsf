@@ -146,13 +146,13 @@ fn stamp_times(msg: &mut ProtoEntity, time: f32, engine_time: f32) {
     if let (Some(r), true) = (msg.ragdoll.as_mut(), msg.temporary_ragdoll.is_some()) {
         r.time = time;
     }
-    // MagnetCrane.Save: `crane.time = GetNetworkTime`.
+    // MagnetCrane.Save / TrainCar.Save (disk saves too): `GetNetworkTime`, BaseVehicle's `FixedTime`.
+    let fixed = crate::persist::clocks::fixed_time(time);
     if let Some(c) = msg.crane.as_mut() {
-        c.time = time;
+        c.time = fixed;
     }
-    // TrainCar.Save: `baseTrain.time = GetNetworkTime`, disk saves too.
     if let Some(t) = msg.base_train.as_mut() {
-        t.time = time;
+        t.time = fixed;
     }
 }
 

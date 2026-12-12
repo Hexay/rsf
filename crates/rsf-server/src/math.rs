@@ -42,13 +42,10 @@ impl Vec3 {
         )
     }
 
-    /// `Quaternion.Euler(angles) * Vector3.forward`, Unity's ZXY order; degrees in.
+    /// `Quaternion.Euler(angles) * Vector3.forward`; degrees in.
     pub fn forward_from_euler(angles: Self) -> Self {
-        let (pitch, yaw) = (angles.x.to_radians(), angles.y.to_radians());
-        Self::new(
-            yaw.sin() * pitch.cos(),
-            -pitch.sin(),
-            yaw.cos() * pitch.cos(),
-        )
+        let q = unity::euler(rsf_physics::v3(angles.x, angles.y, angles.z));
+        let f = unity::rotate(q, unity::FORWARD);
+        Self::new(f.x, f.y, f.z)
     }
 }

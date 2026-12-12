@@ -170,7 +170,6 @@ fn run(world: &mut World, f: u64, complete: bool) {
 /// (npcw7's stamps).
 pub fn end_of_frame(world: &mut World) {
     if let (true, Some(f)) = (world.contains_resource::<queue::TileBuilder>(), det_frame(world)) {
-        settle::transform_changed(world);
         run(world, f, false);
     }
 }
