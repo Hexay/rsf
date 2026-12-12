@@ -23,7 +23,7 @@ fn livestock(w: &World, e: Entity) -> bool {
 /// send is queued (a vector `pre` restores state, it doesn't network it).
 fn write_var(w: &mut World, e: Entity, i: usize, bytes: &[u8]) -> Result<(), String> {
     if !livestock(w, e) {
-        return Err("not a LivestockAnimal".into());
+        return Err(crate::vector::fields::UNMODELLED.into());
     }
     let b = crate::entity::sync_vars::bytes_mut(w, e).ok_or("no sync var bytes")?;
     let r = sync::ranges(b).ok_or("sync var bytes run short")?[i].clone();
