@@ -17,11 +17,10 @@ usage: tools/vector-queue.py [--md research/vector-queue.md] [--tsv out/vecfirst
                              [--ef-logs DIR] [--no-scan]
 Run at the checkout root.
 """
-import argparse, glob, hashlib, json, os, re, subprocess, sys, tomllib
+import argparse, glob, hashlib, importlib.util, json, os, subprocess, sys, tomllib
 from collections import Counter, defaultdict
 
 MIN_PASS = 2
-EF = ['io', 'farm', 'deploy', 'vehicle', 'npc']
 OUT = 'out/vecfirst'
 # site path prefix -> group; longest match wins
 GROUPS = {
@@ -89,25 +88,16 @@ def server_status(path):
     return path, json.load(open(path))
 
 
-LINE = re.compile(r'^(\S+): pass (\d+) fail (\d+)(?: fail-unmodelled (\d+))? skip (\d+)(?: \((.*)\))?$')
+def vector_status():
+    """tools/vector-status.py, the one parser of the harnesses' per-fn counts."""
+    spec = importlib.util.spec_from_file_location('vector_status', os.path.join(os.path.dirname(__file__), 'vector-status.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def ef_status(logdir):
-    """Engine-free crates' per-fn counts; a crate's `not ported` skips are another crate's fn and dropped."""
-    out = defaultdict(Counter)
-    for c in EF:
-        log = f'{logdir}/ef-{c}.log'
-        if not os.path.exists(log):
-            print(f'vector-queue: no {log}', file=sys.stderr)
-            continue
-        for l in open(log, errors='replace'):
-            m = LINE.match(l.rstrip('\n'))
-            if not m:
-                continue
-            f, p, fl, fu, sk, why = m.groups()
-            notp = sum(int(n) for r, n in re.findall(r'([^,]+?) ×(\d+)', why or '') if r.strip() == 'not ported')
-            out[f].update({'pass': int(p), 'fail': int(fl), 'fail_unmodelled': int(fu or 0), 'skip': int(sk) - notp})
-    return out
+VS = vector_status()
+EF = VS.EF
 
 
 def run_ef(logdir):
@@ -228,9 +218,7 @@ def main():
     if not a.ef_logs:
         run_ef(logdir)
     st = defaultdict(Counter)
-    for f, c in sst.items():
-        st[key(f)].update({k: v for k, v in c.items()})
-    for f, c in ef_status(logdir).items():
+    for f, c in VS.merged(sst, logdir).items():
         st[key(f)].update(c)
     vf, pr = vector_files(), probes()
     caps = {} if a.no_scan else {p: {key(f) for f in scan(p)} for p in captures()}
