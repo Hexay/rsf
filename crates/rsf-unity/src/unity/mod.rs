@@ -5,6 +5,7 @@
 
 mod generated;
 pub mod builtins;
+pub mod color;
 pub mod matrix;
 pub mod native;
 pub mod native_vec;
@@ -15,6 +16,7 @@ pub mod vec;
 pub mod vector2;
 pub mod wheel;
 
+pub use color::{Color, Vec4};
 pub use structs::{Bounds, Matrix4x4, Ray, Vec2};
 
 use rsf_physics::{Quat, Vec3, quat, v3};

@@ -98,6 +98,7 @@ internal sealed partial class Translator
     private static RExpr Convert(Conv cv, RExpr src)
     {
         if (cv.CheckForOverflow) throw new Unsupported("checked conversion");
+        if (src.Ty == Rt.F32 && cv.TargetType == PrimitiveType.R4) return src;
         var s = Coerce.Stack(src);
         var target = cv.TargetType switch
         {

@@ -48,6 +48,7 @@ impl T_AirfieldCallChinookTerminal for crate::emit::bind::EcsCx<'_> {
     fn set_AirfieldCallChinookTerminal__selectedChinookDropZone(&mut self, v: Self::R) { self.static_set("AirfieldCallChinookTerminal.selectedChinookDropZone", v) }
 }
 impl T_AntiHack for crate::emit::bind::EcsCx<'_> {
+    fn AntiHack__IsInsideMesh(&mut self, pos_: Vec3) -> bool { rsf_emit::Core::routed(self, "AntiHack.IsInsideMesh", None, |cx| crate::emit::emitted::emit_AntiHack__IsInsideMesh(cx, pos_)) }
     fn AntiHack__PlayerStates(&mut self) -> Self::R { self.static_get("AntiHack.PlayerStates") }
     fn AntiHack__isInsideMeshRaycastHits(&mut self) -> Self::R { self.static_get("AntiHack.isInsideMeshRaycastHits") }
     fn AntiHack__isInsideRayHit(&mut self) -> Self::R { self.static_get("AntiHack.isInsideRayHit") }
@@ -287,11 +288,13 @@ impl T_CCTV_RC for crate::emit::bind::EcsCx<'_> {
     fn CCTV_RC__fovScaleIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "CCTV_RC", "fovScaleIndex") }
     fn CCTV_RC__pitchAmount(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CCTV_RC", "pitchAmount") }
     fn CCTV_RC__pitchClamp(&mut self, this: Self::R) -> Vec2 { self.part_get_of(this, "CCTV_RC", "pitchClamp") }
+    fn CCTV_RC__yaw(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CCTV_RC", "yaw") }
     fn CCTV_RC__yawAmount(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CCTV_RC", "yawAmount") }
     fn CCTV_RC__yawClamp(&mut self, this: Self::R) -> Vec2 { self.part_get_of(this, "CCTV_RC", "yawClamp") }
     fn set_CCTV_RC__fovScaleIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "CCTV_RC", "fovScaleIndex", v) }
     fn set_CCTV_RC__pitchAmount(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CCTV_RC", "pitchAmount", v) }
     fn set_CCTV_RC__pitchClamp(&mut self, this: Self::R, v: Vec2) { self.part_set_of(this, "CCTV_RC", "pitchClamp", v) }
+    fn set_CCTV_RC__yaw(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CCTV_RC", "yaw", v) }
     fn set_CCTV_RC__yawAmount(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CCTV_RC", "yawAmount", v) }
     fn set_CCTV_RC__yawClamp(&mut self, this: Self::R, v: Vec2) { self.part_set_of(this, "CCTV_RC", "yawClamp", v) }
 }
@@ -421,6 +424,10 @@ impl T_ConVar_Craft for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Craft__instant(&mut self) -> bool { self.static_get_or("ConVar.Craft.instant", false) }
     fn set_ConVar_Craft__instant(&mut self, v: bool) { self.static_set("ConVar.Craft.instant", v) }
 }
+impl T_ConVar_Creative for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Creative__freeRepair(&mut self) -> bool { self.static_get_or("ConVar.Creative.freeRepair", false) }
+    fn set_ConVar_Creative__freeRepair(&mut self, v: bool) { self.static_set("ConVar.Creative.freeRepair", v) }
+}
 impl T_ConVar_Livestock for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Livestock__overgrazedAreaCooldownMinutes(&mut self) -> f32 { self.static_get_or("ConVar.Livestock.overgrazedAreaCooldownMinutes", f32::from_bits(0x41f00000)) }
     fn ConVar_Livestock__overgrazedAreaRadius(&mut self) -> f32 { self.static_get_or("ConVar.Livestock.overgrazedAreaRadius", f32::from_bits(0x40a00000)) }
@@ -447,6 +454,7 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Server__bulletarmor(&mut self) -> f32 { self.static_get_or("ConVar.Server.bulletarmor", f32::from_bits(0x3f800000)) }
     fn ConVar_Server__filerequestbytesburst(&mut self) -> i32 { self.static_get_or("ConVar.Server.filerequestbytesburst", 4194304i32) }
     fn ConVar_Server__filerequestdebug(&mut self) -> bool { self.static_get_or("ConVar.Server.filerequestdebug", false) }
+    fn ConVar_Server__incapacitatedrecoverchance(&mut self) -> f32 { self.static_get_or("ConVar.Server.incapacitatedrecoverchance", f32::from_bits(0x3dcccccd)) }
     fn ConVar_Server__itemdespawn(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn", f32::from_bits(0x43960000)) }
     fn ConVar_Server__itemdespawn_container_scale(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn_container_scale", f32::from_bits(0x40000000)) }
     fn ConVar_Server__itemdespawn_quick(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn_quick", f32::from_bits(0x41f00000)) }
@@ -460,6 +468,9 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Server__pvpBulletDamageMultiplier(&mut self) -> f32 { self.static_get_or("ConVar.Server.pvpBulletDamageMultiplier", f32::from_bits(0x3f800000)) }
     fn ConVar_Server__radiation(&mut self) -> bool { self.static_get_or("ConVar.Server.radiation", true) }
     fn ConVar_Server__rewounddelay(&mut self) -> f32 { self.static_get_or("ConVar.Server.rewounddelay", f32::from_bits(0x42700000)) }
+    fn ConVar_Server__woundedmaxfoodandwaterbonus(&mut self) -> f32 { self.static_get_or("ConVar.Server.woundedmaxfoodandwaterbonus", f32::from_bits(0x3e800000)) }
+    fn ConVar_Server__woundedmaxoverfedchance(&mut self) -> f32 { self.static_get_or("ConVar.Server.woundedmaxoverfedchance", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__woundedrecoverchance(&mut self) -> f32 { self.static_get_or("ConVar.Server.woundedrecoverchance", f32::from_bits(0x3e4ccccd)) }
     fn ConVar_Server__woundingenabled(&mut self) -> bool { self.static_get_or("ConVar.Server.woundingenabled", true) }
     fn set_ConVar_Server__UsePlayerUpdateJobs(&mut self, v: i32) { self.static_set("ConVar.Server.UsePlayerUpdateJobs", v) }
     fn set_ConVar_Server__arrowarmor(&mut self, v: f32) { self.static_set("ConVar.Server.arrowarmor", v) }
@@ -468,6 +479,7 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn set_ConVar_Server__bulletarmor(&mut self, v: f32) { self.static_set("ConVar.Server.bulletarmor", v) }
     fn set_ConVar_Server__filerequestbytesburst(&mut self, v: i32) { self.static_set("ConVar.Server.filerequestbytesburst", v) }
     fn set_ConVar_Server__filerequestdebug(&mut self, v: bool) { self.static_set("ConVar.Server.filerequestdebug", v) }
+    fn set_ConVar_Server__incapacitatedrecoverchance(&mut self, v: f32) { self.static_set("ConVar.Server.incapacitatedrecoverchance", v) }
     fn set_ConVar_Server__itemdespawn(&mut self, v: f32) { self.static_set("ConVar.Server.itemdespawn", v) }
     fn set_ConVar_Server__itemdespawn_container_scale(&mut self, v: f32) { self.static_set("ConVar.Server.itemdespawn_container_scale", v) }
     fn set_ConVar_Server__itemdespawn_quick(&mut self, v: f32) { self.static_set("ConVar.Server.itemdespawn_quick", v) }
@@ -481,6 +493,9 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn set_ConVar_Server__pvpBulletDamageMultiplier(&mut self, v: f32) { self.static_set("ConVar.Server.pvpBulletDamageMultiplier", v) }
     fn set_ConVar_Server__radiation(&mut self, v: bool) { self.static_set("ConVar.Server.radiation", v) }
     fn set_ConVar_Server__rewounddelay(&mut self, v: f32) { self.static_set("ConVar.Server.rewounddelay", v) }
+    fn set_ConVar_Server__woundedmaxfoodandwaterbonus(&mut self, v: f32) { self.static_set("ConVar.Server.woundedmaxfoodandwaterbonus", v) }
+    fn set_ConVar_Server__woundedmaxoverfedchance(&mut self, v: f32) { self.static_set("ConVar.Server.woundedmaxoverfedchance", v) }
+    fn set_ConVar_Server__woundedrecoverchance(&mut self, v: f32) { self.static_set("ConVar.Server.woundedrecoverchance", v) }
     fn set_ConVar_Server__woundingenabled(&mut self, v: bool) { self.static_set("ConVar.Server.woundingenabled", v) }
 }
 impl T_ConVar_Weather for crate::emit::bind::EcsCx<'_> {
@@ -680,11 +695,13 @@ impl T_HarborCraneContainerPickup for crate::emit::bind::EcsCx<'_> {
     fn HarborCraneContainerPickup__AllCranes(&mut self) -> Self::R { self.static_get("HarborCraneContainerPickup.AllCranes") }
     fn HarborCraneContainerPickup__AssignDestination(&mut self, this: Self::R, destinations_: Self::R, targetShip_: Self::R, delay_: f32) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.AssignDestination", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__AssignDestination(cx, this, destinations_, targetShip_, delay_)) }
     fn HarborCraneContainerPickup__CheckMoveQueue(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.CheckMoveQueue", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__CheckMoveQueue(cx, this)) }
+    fn HarborCraneContainerPickup__IsDestinationValidForCrane(&mut self, this: Self::R, destination_: Self::R) -> bool { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.IsDestinationValidForCrane", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__IsDestinationValidForCrane(cx, this, destination_)) }
     fn HarborCraneContainerPickup__LockTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "LockTime") }
     fn HarborCraneContainerPickup__MaxMoveDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "MaxMoveDistance") }
     fn HarborCraneContainerPickup__PickedUpObjectRotationSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "PickedUpObjectRotationSpeed") }
     fn HarborCraneContainerPickup__ServerTowerGrab(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HarborCraneContainerPickup", "ServerTowerGrab") }
     fn HarborCraneContainerPickup__Stacks(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HarborCraneContainerPickup", "Stacks") }
+    fn HarborCraneContainerPickup__UpdateArm(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.UpdateArm", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__UpdateArm(cx, this)) }
     fn HarborCraneContainerPickup__currentPickupState(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "HarborCraneContainerPickup", "currentPickupState") }
     fn HarborCraneContainerPickup__grabOffset(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "HarborCraneContainerPickup", "grabOffset") }
     fn HarborCraneContainerPickup__lockOnTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "lockOnTime") }
@@ -822,6 +839,12 @@ impl T_Item for crate::emit::bind::EcsCx<'_> {
     fn set_Item__isServer(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Item", "isServer", v) }
     fn set_Item__parent(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "parent", v) }
     fn set_Item__uid(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "uid", v) }
+}
+impl T_ItemAmount for crate::emit::bind::EcsCx<'_> {
+    fn ItemAmount__amount(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemAmount", "amount") }
+    fn ItemAmount__itemDef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemAmount", "itemDef") }
+    fn set_ItemAmount__amount(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemAmount", "amount", v) }
+    fn set_ItemAmount__itemDef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemAmount", "itemDef", v) }
 }
 impl T_ItemBasedFlowRestrictor for crate::emit::bind::EcsCx<'_> {
     fn ItemBasedFlowRestrictor__inventory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemBasedFlowRestrictor", "inventory") }
@@ -1742,9 +1765,6 @@ impl T_TriggerWorkbench for crate::emit::bind::EcsCx<'_> {
 impl T_TutorialIsland for crate::emit::bind::EcsCx<'_> {
     fn TutorialIsland__TutorialBoundsSize(&mut self) -> f32 { self.static_get("TutorialIsland.TutorialBoundsSize") }
     fn set_TutorialIsland__TutorialBoundsSize(&mut self, v: f32) { self.static_set("TutorialIsland.TutorialBoundsSize", v) }
-}
-impl T_UnityEngine_Vector4 for crate::emit::bind::EcsCx<'_> {
-    fn UnityEngine_Vector4__w(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Vector4", "w") }
 }
 impl T_VacuumBreather_QuaternionExtensions for crate::emit::bind::EcsCx<'_> {
     fn VacuumBreather_QuaternionExtensions__RequiredRotation(&mut self, from_: Quat, to_: Quat) -> Quat { rsf_emit::Core::routed(self, "VacuumBreather.QuaternionExtensions.RequiredRotation", None, |cx| crate::emit::emitted::emit_VacuumBreather_QuaternionExtensions__RequiredRotation(cx, from_, to_)) }

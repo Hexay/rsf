@@ -126,6 +126,7 @@ internal sealed partial class Translator
             throw new Unsupported("compound assignment to an indexer or read-only property");
         var ty = RustTy.Of(getter.ReturnType);
         if (ty is Rt.Unsupported) throw new Unsupported("property of type " + getter.ReturnType.FullName);
+        if (!getter.IsStatic && UnityMap.IsMathType(getter.DeclaringType)) return UnityPropertyPlace(get.Arguments[0], getter, setter, ty);
         var pre = "";
         var recv = new List<string>();
         if (!getter.IsStatic)
@@ -150,6 +151,7 @@ internal sealed partial class Translator
         CastClass cc => cc.Type,
         IsInst ii => ii.Type,
         StLoc st => st.Variable.Type,
+        IfInstruction ii when TypeOf(ii.TrueInst) is { } t && t.Equals(TypeOf(ii.FalseInst)) => t,
         _ => null,
     };
 

@@ -31,9 +31,11 @@ internal sealed partial class Translator
         var m = call.Method;
         if (call is NewObj) return UnityNew(m, call.Arguments);
         if (Builtins.Find(m) is { } b) return b(call.Arguments.Select(Expr).ToList());
+        if (m.DeclaringType.FullName == "UnityEngine.Mathf" && m.Name is "Min" or "Max" && m.Parameters is [{ Type: ArrayType at }]) return ParamsExtreme(m.Name, at, call.Arguments[0]);
+        if (_unity.Find(m, m.Parameters.Count + (m.IsStatic ? 0 : 1)) is null && IsHelper(m)) return HelperCall(m, call.Arguments);
         var f = Ported(m, m.Parameters.Count + (m.IsStatic ? 0 : 1));
         var args = new List<string>();
-        var copies = new List<(string Pre, string Post)>();
+        var copies = new List<Copy>();
         var i = 0;
         if (!m.IsStatic)
         {
@@ -64,14 +66,69 @@ internal sealed partial class Translator
         var ret = RustTy.Of(m.ReturnType);
         if (ret is Rt.Unsupported) throw new Unsupported("Unity return type " + m.ReturnType.FullName);
         // rsf-unity fns are pure: a by-ref field argument is copied in and out exactly
-        return WithCopies(new RExpr($"{f.Path}({string.Join(", ", args)})", ret), args, copies);
+        return copies.Count == 0 ? new RExpr($"{f.Path}({string.Join(", ", args)})", ret) : WithCopies(xs => $"{f.Path}({string.Join(", ", xs)})", args, copies, ret);
 
         void AddRef(ILInstruction a)
         {
-            var (code, pre, post) = RefArg(a, copy: true);
+            var (code, copy) = RefArg(a, copy: true, args.Count);
             args.Add(code);
-            if (pre.Length > 0) copies.Add((pre, post));
+            if (copy is not null) copies.Add(copy);
         }
+    }
+
+    /// <summary>
+    /// A static math helper Facepunch wrote in C# (Vector3Ex, Mathx) that no rsf-unity fn ports: managed IL like
+    /// any game method, so it is emitted too (<see cref="Helpers"/>) and called directly, never bound.
+    /// </summary>
+    private bool IsHelper(IMethod m) => _s.EmitsHelper is { } can && m.IsStatic && m.TypeArguments.Count == 0 && m.HasBody
+        && FieldAlias.IsGame(m.ParentModule?.AssemblyName) && can(m);
+
+    private RExpr HelperCall(IMethod m, IReadOnlyList<ILInstruction> argInsts)
+    {
+        var ret = RustTy.Of(m.ReturnType);
+        if (ret is Rt.Unsupported) throw new Unsupported("return type " + m.ReturnType.FullName);
+        var args = new List<string>();
+        var copies = new List<Copy>();
+        foreach (var (p, arg) in m.Parameters.Zip(argInsts))
+        {
+            if (p.Type is ByReferenceType pbr)
+            {
+                if (RustTy.Of(pbr.ElementType) is Rt.Unsupported) throw new Unsupported("by-ref argument of type " + pbr.ElementType.FullName);
+                var (code, copy) = RefArg(arg, Unaliased(m, arg, false), args.Count);
+                args.Add(code);
+                if (copy is not null) copies.Add(copy);
+                continue;
+            }
+            var pt = RustTy.Of(p.Type);
+            if (pt is Rt.Unsupported) throw new Unsupported("argument of type " + p.Type.FullName);
+            args.Add(Coerce.To(Expr(arg), pt));
+        }
+        _s.Helpers.Add((IMethod)m.MemberDefinition);
+        var fn = Names.EmittedFn(m);
+        return copies.Count == 0 ? new RExpr(FnCall(fn, args), ret) : WithCopies(xs => $"{fn}({string.Join(", ", xs.Prepend("cx"))})", args, copies, ret);
+    }
+
+    /// <summary><c>Mathf.Min/Max(params T[])</c>: Unity's managed loop over the array handle (0 when empty, the first extreme on ties).</summary>
+    private RExpr ParamsExtreme(string name, ArrayType at, ILInstruction arr)
+    {
+        var ety = RustTy.Of(at.ElementType);
+        if (ety is not (Rt.I32 or Rt.F32)) throw new Unsupported($"unported Unity built-in Mathf.{name}({at.ElementType.Name}[])");
+        var t = RustTy.TraitName(ety);
+        var get = _traits.Use(new TraitItem(Trait(at), Names.Type(at) + "__get", "a: Self::R, i: i32", t, at.ReflectionName + "[i]", "element"));
+        var (a, n, r, i, x) = (Temp(), Temp(), Temp(), Temp(), Temp());
+        var cmp = name == "Min" ? "<" : ">";
+        return new RExpr($"{{ let {a} = {Coerce.To(Expr(arr), Rt.Ref)}; let {n} = cx.len({a}); if {n} == 0 {{ {RustTy.Default(ety)} }} else {{ let mut {r} = cx.{get}({a}, 0i32); "
+            + $"for {i} in 1..{n} {{ let {x} = cx.{get}({a}, {i}); if {x} {cmp} {r} {{ {r} = {x}; }} }} {r} }} }}", ety);
+    }
+
+    /// <summary><c>v.P op= x</c> on a Unity value at <paramref name="addr"/>: tagged getter and setter, the setter on a copy stored back.</summary>
+    private Place UnityPropertyPlace(ILInstruction addr, IMethod getter, IMethod setter, Rt ty)
+    {
+        var (fg, fs) = (Ported(getter, 1), Ported(setter, 2));
+        if (fg.ByRef[0] || !fs.ByRef[0]) throw new Unsupported($"rsf-unity signature differs: {fs.Path} for {Desc(setter)}");
+        var p = Place(addr);
+        return new Place(p.Prelude, $"{fg.Path}({Lend(fg, 0, p.Get)})",
+            v => $"{{ let mut s = {p.Get}; {fs.Path}(&mut s, {Lend(fs, 1, v)}); {p.Set("s")} }}", ty);
     }
 
     /// <summary><c>new V(args)</c> for a Unity value type: a tagged rsf-unity constructor.</summary>
