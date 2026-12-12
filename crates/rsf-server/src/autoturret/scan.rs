@@ -13,7 +13,7 @@ use crate::clocks::sentry::scan::{SCAN_TIMER, alive, base_player, object_visible
 use crate::combat::hit::HitInfo;
 use crate::deployable::ctx;
 use crate::entity::bounds::position;
-use crate::entity::player::{Player, flags};
+use crate::entity::player::Player;
 use crate::io::{IoState, node_id, with_io};
 use crate::math::unity;
 
@@ -155,10 +155,9 @@ pub fn object_visible(world: &mut World, e: Entity, b: &mut Brain, obj: Entity) 
 
 /// port: AutoTurret.IsEntityHostile — no pets. A sentry: `NPCAutoTurret.IsEntityHostile`.
 #[crate::probe::hit]
-fn is_entity_hostile(world: &World, b: &Brain, t: Entity) -> bool {
+fn is_entity_hostile(world: &World, e: Entity, b: &Brain, t: Entity) -> bool {
     if !b.player {
-        let asleep = world.get::<Player>(t).filter(|p| p.has(flags::SLEEPING)).map(|_| crate::entity::sleep_time::seconds_sleeping(world, t));
-        return crate::clocks::sentry::scan::is_entity_hostile(world, t, asleep);
+        return crate::clocks::sentry::scan::is_entity_hostile(world, e, t);
     }
     crate::npc::is_scarecrow(world, t) || crate::combat::state::is_hostile(world, t)
 }
@@ -169,9 +168,10 @@ fn user_id(world: &World, t: Entity) -> Option<u64> {
     world.get::<Player>(t).map(|p| p.userid).or_else(|| crate::npc::is(world, t).then(npc).flatten())
 }
 
-/// `IsAuthed(BasePlayer)`
-fn authed(world: &World, e: Entity, t: Entity) -> bool {
-    user_id(world, t).is_some_and(|u| crate::io::turret::is_authed(world, e, u))
+/// port: AutoTurret.IsAuthed(BasePlayer) — `IsAuthed(player.userID)`.
+#[crate::probe::hit]
+fn authed(world: &World, e: Entity, player: Entity) -> bool {
+    crate::io::turret::is_authed(world, e, user_id(world, player).unwrap_or(0))
 }
 
 /// `TargetTrigger.OnEntityEnterTrigger` for each of `entered` (in contents order).
@@ -202,7 +202,7 @@ fn lost(world: &World, e: Entity, b: &Brain, t: Entity, now: f64) -> bool {
     !alive(world, t)
         || (now - b.last_seen > 3.0 && now - b.last_damage > 3.0)
         || unity::magnitude(position(world, e).unwrap_or_default() - position(world, t).unwrap_or_default()) > sight_range(world, e)
-        || (peacekeeper(world, e) && !is_entity_hostile(world, b, t))
+        || (peacekeeper(world, e) && !is_entity_hostile(world, e, b, t))
 }
 
 /// port: AutoTurret.TargetScan — `Sentry.targetall` off. `OnEntityEnterTrigger` runs here, over
@@ -243,7 +243,7 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
         if base_player(world, t) && (authed(world, e, t) || (!b.player && crate::clocks::sentry::scan::ignore(world, e, t))) {
             continue;
         }
-        if (!pk || is_entity_hostile(world, b, t)) && alive(world, t) && should_target(world, e, t) && in_firing_arc(world, e, b, t) && object_visible(world, e, b, t) {
+        if (!pk || is_entity_hostile(world, e, b, t)) && alive(world, t) && should_target(world, e, t) && in_firing_arc(world, e, b, t) && object_visible(world, e, b, t) {
             set_target(world, e, b, Some(t));
             break;
         }
@@ -260,7 +260,7 @@ pub fn on_attacked(world: &mut World, e: Entity, b: &mut Brain, info: &HitInfo) 
     let by = info.initiator.filter(|&i| world.get_entity(i).is_ok());
     let excluded = by.is_some_and(|i| ["AutoTurret", "SamSite", "GunTrap"].iter().any(|c| ctx::is(world, i, c)));
     let open = (is_online(world, e) && !has_target(world, b)) || !target_visible(world, e, b);
-    if !open || excluded || by.is_some_and(|i| authed(world, e, i)) {
+    if !open || excluded || by.is_some_and(|i| base_player(world, i) && authed(world, e, i)) {
         return;
     }
     let combat = by.filter(|&i| world.get::<Player>(i).is_some() || world.get::<crate::combat::hurt::Combat>(i).is_some());

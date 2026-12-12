@@ -25,7 +25,7 @@ pub trait AutoTurretEnv: Env {
     fn post_server_load_interference(&mut self, turret: u64);
 }
 
-/// port: AutoTurret.IsAuthed(BasePlayer) — `authorizedPlayers` holds the user id.
+/// port: AutoTurret.IsAuthed(UInt64) — `authorizedPlayers.Contains(id)`.
 pub fn is_authed(authorized: &[u64], user_id: u64) -> bool {
     authorized.contains(&user_id)
 }
