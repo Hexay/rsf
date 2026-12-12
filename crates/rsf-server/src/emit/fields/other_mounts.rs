@@ -35,8 +35,8 @@ macro_rules! horse_fields {
     )*};
 }
 
-/// field: RidableHorse.throttleInput
-/// field: RidableHorse.steerInput
+// throttleInput, steerInput, nextCollisionDamageTime stay unregistered: MagnetCrane's and
+// GroundVehicle's unported fields of those names would read null against vanilla
 /// field: RidableHorse.steerInputDownTime
 /// field: RidableHorse.forwardInputDown
 /// field: RidableHorse.backwardInputDown
@@ -54,12 +54,9 @@ macro_rules! horse_fields {
 /// field: RidableHorse.<isStanding>k__BackingField
 /// field: RidableHorse.nextStandTime
 /// field: RidableHorse.wasSleeping
-/// field: RidableHorse.nextCollisionDamageTime
 /// field: RidableHorse.lastRiddenTime
 horse_fields! {
     "lastRiddenTime": f32 => |h| h.last_ridden;
-    "throttleInput": f32 => |h| h.throttle;
-    "steerInput": f32 => |h| h.steer;
     "steerInputDownTime": f32 => |h| h.steer_down;
     "forwardInputDown": bool => |h| h.forward_down;
     "backwardInputDown": bool => |h| h.backward_down;
@@ -77,7 +74,6 @@ horse_fields! {
     "<isStanding>k__BackingField": bool => |h| h.standing;
     "nextStandTime": f32 => |h| h.next_stand;
     "wasSleeping": bool => |h| h.was_sleeping;
-    "nextCollisionDamageTime": f32 => |h| h.next_collision_damage;
 }
 
 // `HorseAvoidanceState`: Normal 0, AvoidingObstacle 1

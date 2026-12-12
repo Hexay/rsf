@@ -61,7 +61,7 @@ crate::part_fields!(Crew {
 /// field: CH47HelicopterAIController.altOverride
 /// field: CH47HelicopterAIController.altitudeProtection
 /// field: CH47HelicopterAIController.currentDesiredAltitude
-/// field: CH47HelicopterAIController.hoverHeight
+// hoverHeight stays unregistered: SkyLantern's unported hoverHeight would read null against vanilla
 crate::part_fields!(crate::events::ch47::Ch47 {
     "_aimDirection" => |h| h.aim_dir;
     "_moveTarget" => |h| h.move_target;
@@ -69,7 +69,6 @@ crate::part_fields!(crate::events::ch47::Ch47 {
     "altOverride" => |h| h.alt_override;
     "altitudeProtection" => |h| h.alt_protection;
     "currentDesiredAltitude" => |h| h.desired_alt;
-    "hoverHeight" => |h| h.hover_height;
 });
 
 // ours marks the launch-site spawn instead (`spawner::LaunchSpawned`)
