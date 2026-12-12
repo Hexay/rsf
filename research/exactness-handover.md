@@ -2,25 +2,27 @@
 
 Line: data/tracked/ items, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
 
-## exact-decayload-1 (this push)
-- privilege/decay_load.rs `install` (called in determinism/start.rs after `junk::install`, lockstep only):
-  DecayEntity.ServerInit's load-time `decayVariance` draws, pinned. Order: the kept map entities first (SaveRestore.Load
-  `SpawnAsMapEntity`s them before the records; ours: `SceneFields` without `DiskOnly`, by net id), then the restored
-  records in file order (`DiskOnly`, entity index).
-- det-q-mount: all 391 of vanilla's load draws now pinned (were 0). The 391 = 30 map sirens/alarms (vanilla's first
-  30 records, t 0–0.016 s, before the records'; vanilla det-spawns: 28 sirenlightorange + 2 alarmsound IOEntity at f -1)
-  + world.sav's 361 records with a `decayEntity` (out/exactness/savdecay.py). No missing entity: ours spawns the map
-  entities (entity/map_entities.rs). Prefix 32/3201 and state≠ unchanged; det-loot-keycard, det-vehicle-horse,
-  det-build-ballista PASS, unchanged.
-- The boot pins already stop at the start frame's InitState (tools/replay det/boot.rs `pins`): the load pass never
-  reads runtime records. The "3 misplaced draws" (334/349/357) were an analysis artefact: 7 runtime records repeat a
-  load-phase state, and a state→index map took the later one. Ours' pins are exactly vanilla's load records 0..390.
+## exact-traintime-1 (this push): save-time FixedTime (trains, cranes, vehicles)
+- Vanilla `GetNetworkTime(in cachedTime)` is BaseVehicle's `FixedTime` (BaseVehicle.cs:487); base is `Time`
+  (BaseNetworkable.cs:537). Used by BaseEntity.Save `baseEntity.time`, TrainCar/MagnetCrane/Bike/BatteringRam.
+- Wire fix: `baseEntity.time` of a BaseVehicle now saves FixedTime (was `Time.time`). entity/save.rs.
+- vecport3's floor was right outside FixedUpdate but wrong inside it: there `fixedTime` = `Time.time`, which can sit
+  on the grid's other half (autoprobe#21151474/#21159469: dt 1/16, time 66.90625). `persist::clocks::fixed_time` now
+  returns the running step (`FixedSteps.now`); the vector bench sets it for a vector recorded with
+  `deltaTime == fixedDeltaTime` (vector/scope.rs). TrainEngine.get_LightsAreOn: 2/2 pass.
+- Not fixable on the bench: vanilla's fixed grid phase. Both captures (r2 passive-gather, autoprobe) sit on
+  k/16 + 1/32; ours' clock is phase 0. Every Update-frame vehicle/train save vector is off by exactly 1/32
+  (passive-gather BaseVehicle.Save ×8, RidableHorse.SaveContainer ×2, autoprobe get_PositionTickRate ×2). Fix = the
+  tap records `Time.fixedTime` in `clk` (recapture); a guessed 1/32 would be a heuristic. TODO(exact) in
+  persist/clocks.rs. The 3 known.txt entries stay, reason updated.
+- Proof: emit vectors (passive-gather, auto-emit-ready, out/binds/iso2), vehicles-ramupdate 81 / vehicles2-ramleave 17
+  (at pins), det-vehicle-{drive,horse,wear,crash} and det-q-mount PASS (q-mount prefix 32/3201 unchanged), clippy,
+  vector-check (no fn lost).
 
-## exact-horselive-1 (landed separately): clans-roles-s18 unquarantined, differ 50 → 47
-Pinned horse skips the forced mount send; Reserved7 clears at the fixed step after the mount frame; send_rounds opens a
-new send on a stepped later delivery; horse containers are disk-only. Details: that commit's message.
-ForceViewAnglesTo evidence: clans-roles-s18 tap, 7 of 8 distinct non-identity payloads bit-exact with the native rotate
-(run 2300300), 1 of 8 with sin/cos (2051753); the 8th differs on both from its input angle.
+## Landed earlier
+- exact-decayload-1 (08a60b852): all 391 DecayEntity.ServerInit load draws pinned; the 30 "unmatched" were the kept
+  map entities (sirens/alarms) that SaveRestore.Load spawns before the records. No missing entity.
+- exact-horselive-1: clans-roles-s18 unquarantined, differ 50 → 47.
 
 ## Open
 - Wire: client_horseupdate's last byte (normalVariation) is 0 on ours, 2 on vanilla (clans #73). Ours takes it from
@@ -32,6 +34,7 @@ ForceViewAnglesTo evidence: clans-roles-s18 tap, 7 of 8 distinct non-identity pa
   NPCPlayer.ServerInit 4, load-time ticks (JunkPileWater 8, ServerFall 4).
 - Re-pin fix-repin-20261212b: redo with tools/det-repin.sh on out/coord/repin-next.txt under a new tag, gate queue quiet.
 - Ballista ClampPitch 1-ulp lift step (vecport2's AB-Evidence): not traced.
+- autoprobe#2858285 MagnetCrane crane.time saves raw `Time.time` (16.41474): that path skips `stamp_times`; not traced.
 
 ## Scripts (out/exactness/, untracked; usage in each docstring)
 - sheep.py, align.py: livestock SubFill draws vs vanilla.

@@ -46,6 +46,11 @@ pub fn fixed_time(world: &World) -> f32 {
     s.now.or_else(|| s.next.map(|n| (n - FIXED_DT) as f32)).unwrap_or(0.0)
 }
 
+/// Sets (or clears) the step running now: a vector bench's call recorded inside vanilla's `FixedUpdate`.
+pub fn set_step(world: &mut World, t: Option<f32>) {
+    world.get_resource_or_insert_with(FixedSteps::default).now = t;
+}
+
 /// How many fixed steps are due this frame.
 pub fn due_steps(world: &World) -> usize {
     world.get_resource::<FixedSteps>().map_or(0, |s| s.due.len())
