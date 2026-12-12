@@ -15,6 +15,7 @@ Under `out/coord/.wave.lock` (so never beside a merge wave), in the main checkou
 6. Wire-replay sample: `tools/ab-needed.sh --tripwire 10 <base> HEAD` (porttags select's picks plus 10 tripwire
    entries; the targeted set plus tripwire when select says ALL; 5 tripwire when nothing is covered). It runs as
    `regress run --update`, with one quiet rerun of timeouts, and the branch's `Regress-Accept` trailers are applied.
+   The picks are capped (§ Sample cap).
 7. `tools/wave-judge.sh` (WIRE-JUDGE.md): quarantined, internal and base-fails-too entries are tracked items. Anything
    wire-visible fails the push.
 8. Ratchet commit (data/regress, data/tracked), `tools/bin-archive.sh` (for bisects), push `HEAD:master` and
@@ -23,6 +24,15 @@ Under `out/coord/.wave.lock` (so never beside a merge wave), in the main checkou
 Gate priority: `.merge-building.<pid>` during 4-5 and `.merge-pending.<pid>` during 6-7 (LOCKS.md § Gate priority).
 Last line, also appended to `out/fastgate/log`: `FASTGATE PASS|FAIL|DRY <branch> <sha> [<s>s] <detail>`.
 A `FAIL … infra: …` is the gate's own trouble (fetch, dirty checkout, archive).
+
+## Sample cap
+A change to a fn every entry runs (children/spawn.rs, vehicle/engine/horse.rs) makes select pick all 306 entries,
+about 18 min at -j 7 (dry runs, 2026-12-12). User decision (2026-12-12): a ~10 min sample, with the nightly covering
+the rest. `ab-needed.sh --cap S <times>` hands its picks to `tools/sample-cap.py`, which ranks them by directness and
+keeps what fits `FG_SAMPLE_S` (600) s of wall alongside the tripwire. The ranking and the time estimate are in its
+docstring. The gate writes skipped picks to `<run>/capped.txt` and appends `<landed sha> <branch> <entries>` to
+`out/fastgate/capped.log`. The nightly names those merges as suspects for a failure in a skipped entry (NIGHTLY.md).
+Measured on fix-markerrot (2026-12-12): 118 of 306 picks kept, estimated 600 s.
 
 ## Queue (`tools/fastgate-queue.sh`)
 - `enable` / `disable`: main's switch (`out/fastgate/enabled`). While enabled, `tools/ship.sh` queues every push it

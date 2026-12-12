@@ -146,6 +146,11 @@ trip() { (cd "$d" && STUB=A.Old PORTTAGS=$d/pt tools/ab-needed.sh --tripwire 2 "
 t1=$(trip)
 check "ab-needed --tripwire: the picks, then 2 others" 0 bash -c "[[ '$t1' == 'e1 '* ]] && [ \$(wc -w <<<'$t1') = 3 ] && [[ '$t1' != *' e1 '*' e1'* ]]"
 check "ab-needed --tripwire: same head, same draw" 0 test "$(trip)" = "$t1"
+cp "$wt/tools/sample-cap.py" "$d/tools/"
+check "ab-needed --cap: a pick that fits is kept, the same tripwire after it" 0 test \
+  "$(cd "$d" && STUB=A.Old PORTTAGS=$d/pt tools/ab-needed.sh --tripwire 2 --cap 600 /dev/null "$cb" HEAD 2>/dev/null | tr '\n' ' ')" = "$t1"
+check "ab-needed --cap 0: the pick is capped, named" 0 bash -c \
+  "cd '$d' && STUB=A.Old PORTTAGS='$d/pt' tools/ab-needed.sh --cap 0 /dev/null $cb HEAD 2>&1 >/dev/null | grep -q '^ab-needed: capped: e1 '"
 check "ab-needed --draw: the tripwire's draw over the same entries" 0 test \
   "$(cd "$d" && ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##' | grep -vx e1 | tools/ab-needed.sh --draw 2 HEAD | tr '\n' ' ')" = "${t1#e1 }"
 rm -f "$d"/data/regress/t{1,2,3,4,5}.toml
