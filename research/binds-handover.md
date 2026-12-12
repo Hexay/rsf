@@ -3,6 +3,38 @@
 Mission: emitted code reaches every object and field vanilla touches (out/coord/v2-line-brief.md).
 Slot `rf-slot-binds`; branches `binds-<topic>-<n>`. Run dirs: `out/binds/`.
 
+## Shipped: binds-handles-3 (on binds-handles-2 862da4dcd)
+
+- Oracle fail-unmodelled rows (out/oracle/fails.md), by calls:
+  - BasePlayer.IsWounded/IsSleeping/IsSpectating (46.5M): the row names `CurrentTutorialAllowance`,
+    but the cause is `playerFlags`: a node's save holds the disk form (no Wounded, Connected, …), the live
+    flags are only the `playerFlags` field, which had no entry. Now settable (watch/player.rs).
+  - AutoTurret.ServerThink (405K): `nextAmmoCheckTime` (a double) registered on the turret Brain.
+  - GroundVehicle.GetSpeed (2.5M, `<Velocity>k__BackingField`): not done. Vanilla caches Velocity in
+    VehicleFixedUpdate; ours derives it live (vehicle/hurt_tick.rs speed); a setter means writing Track's
+    velocity. NPCVendingMachine.HourCheck (`IsInDeepSeaCached`): ours folds it into pricing at load.
+- ResourceDeposit: `World.<Seed>` settable (vector/statics.rs); scope restores size and seed.
+- Saved fields: `rsre xref save-map` (tools/rsre/SaveMap.cs: `info.msg.sub.f = this.field` copies, 254
+  rows) → tools/emit-saved.py → generated/saved_fields.rs (114 of 358 todo saved fields) →
+  emit/fields/saved.rs reads them from ours' save (probe muted). Read only: a pre value comes in with the
+  node's save. Gotcha: answering `set` from it unmasked HarborCraneContainerPickup.ReplenishContainers'
+  net-id gap (fail-unmodelled on `maxTargetHeight` → plain fail), so `set` doesn't consult it.
+- emit_vectors: `RSF_EMIT_HAND_FAILS=1` prints each hand-side fail.
+- Numbers (merged with origin/master 7dfb93bf8): vector-check 3064 pass / 84 skip / 0 fail, 0 fns below
+  baseline 09fc1707 (2775 pass / 404 skip). emit_vectors emitted 1091/50/1559: World.get_Seed +2 passes;
+  TrainEngine.get_LightsAreOn and BaseVehicle.OnServerSleep −2 each, from master's `baseTrain.time =
+  fixed_time` (entity/save.rs), not this branch (fail alone, no field of ours in their pre).
+- Not done: TimeCachedValue store, engineController (no vectors in vec-er/near skip on them).
+
+### Hand-side fails newly running since handles-2 (for the translator)
+
+out/binds/hand-fails.txt has all 104 hand fails. The 15 found by pre field (fn, vector, first diff):
+- CargoPlane.ServerInit ×14 (TerrainMeta now set): `baseEntity.pos.x` (ours 1800.3635 every time, vanilla
+  drawn). Vectors autoprobe#219115859, 219273095, 90799205, 91008661, 236248771, 242457773, 264609477,
+  264737614, 277842979, 345157656, 363442784, 364569776, 364742470, 379480675.
+- BaseNetworkable.OnChildAdded autoprobe#2894657 (BaseMelee.flags now set): `BasePlayer.transform.hasChanged`.
+- The other 3: BaseMelee subclasses under another node type; not traced.
+
 ## Shipped: binds-handles-2 (on binds-handles-1 5779052ab)
 
 - TerrainMeta statics settable: the vector's `World.Size` when it reproduces Position/Size/OneOverSize

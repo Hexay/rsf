@@ -112,7 +112,16 @@ inventory::submit! {
 }
 
 inventory::submit! {
-    Static { path: "World.<Seed>k__BackingField", read: |w| V::Int(w.resource::<crate::world::WorldInfo>().seed.into()), set: None }
+    // `vector::scope` restores the bench's
+    Static {
+        path: "World.<Seed>k__BackingField",
+        read: |w| V::Int(w.resource::<crate::world::WorldInfo>().seed.into()),
+        set: Some(|w, v| {
+            let seed = v.as_u64().and_then(|s| u32::try_from(s).ok()).ok_or_else(|| format!("not a u32: {v}"))?;
+            w.get_resource_mut::<crate::world::WorldInfo>().ok_or(super::fields::UNMODELLED)?.seed = seed;
+            Ok(())
+        }),
+    }
 }
 
 inventory::submit! {

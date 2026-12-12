@@ -73,6 +73,16 @@ tools/locked.sh build|gate|vanilla|detab <command…>
   past the cap hands it back (exit 75).
 - A slot held before a wave starts building is kept; only new grants stop.
 
+## Virtual slots
+An rsf_server rustc waiting for one of the 2 heavy slots keeps its build slot idle. Measured 2026-12-12 (24 h):
+71% of all build-slot waiting (23.2 of 32.9 h) happened while one sat parked that way. A holder can't hand its flock
+back (the fd belongs to its `flock -o` parent, not the rustc), so each live heavy waiter (a ticket in
+`out/.locks.queue/heavy`) lends one extra build slot instead: `.build5.lock`, `.build6.lock`, at most `BUILD_VIRTUAL`
+(2; 0 turns it off). This applies only when no wave caps the slots. Anything heavy-class in an extra slot
+(rsf_server build, check, clippy) still goes through rustc-wrap → heavy, so peak memory stays at 2 heavy: 40.3 GiB
+anon+shmem measured with 2 running, against a 52 GiB high. A third heavy (12–16.5 GiB each) doesn't fit, so
+HEAVY_SLOTS stays 2. `same_tree` counts the extra slots, so a rustc re-enters its own tree's extra slot.
+
 ## Admission (`tools/build-admit.sh`)
 New agent slots (`tools/worktree-add.sh --slot`) are refused while the build queue's waiters number at least the
 slots (local + remote): another agent there only adds wait (255 h build-lock wait in 5 days with 45-73 worktrees on

@@ -11,6 +11,7 @@ pub mod cycle;
 pub mod decay;
 pub mod decay_grade_port;
 pub mod decay_entity_port;
+pub mod decay_load;
 pub mod defs;
 pub mod lookup;
 pub mod outside;

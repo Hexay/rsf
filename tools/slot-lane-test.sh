@@ -77,6 +77,27 @@ check "wave caps: none once it is pending (gate priority)" 0 test "$(capped pend
 check "wave caps: WAVE_PENDING_SLOTS=3 restores the old 3" 0 test "$(capped pending WAVE_PENDING_SLOTS=3)" = 3
 check "wave caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
 check "wave caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
+# Virtual slots: <n> live heavy waiters lend n extra build slots (at most BUILD_VIRTUAL); how many of 7 jobs (10 s each) start in 8 s
+vslots() {
+  local m t i
+  sleep 60 & m=$!
+  mkdir -p "$k/out/.locks.queue/heavy"
+  for ((i = 0; i < $1; i++)); do : >"$k/out/.locks.queue/heavy/1.$i.$m"; done
+  : >"$k/out/got"; t=$(date +%s.%N)
+  (
+    unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS
+    for j in 1 2 3 4 5 6 7; do
+      (cd "$k" && env BUILD_SLOTS=4 REMOTE_SLOTS=0 LOCK_REPORT_S=3600 "${@:2}" timeout 20 tools/locked.sh build sh -c "echo v$j \$(date +%s.%N) >>out/got; sleep 10") &
+    done
+    wait
+  )
+  kill "$m"; rm -f "$k/out/.locks.queue/heavy/1."*".$m"
+  awk -v t="$t" '$2 - t < 8 { n++ } END { print n + 0 }' "$k/out/got"
+}
+check "virtual slots: no heavy waiter, 4 slots" 0 test "$(vslots 0)" = 4
+check "virtual slots: one heavy waiter lends a 5th" 0 test "$(vslots 1)" = 5
+check "virtual slots: three lend at most BUILD_VIRTUAL (2)" 0 test "$(vslots 3)" = 6
+check "virtual slots: BUILD_VIRTUAL=0 turns it off" 0 test "$(vslots 3 BUILD_VIRTUAL=0)" = 4
 
 # rustc-wrap gate: toy rsf-server trees w1-w3 and rsf-other o1-o2; peak concurrency from the slow rustc's own stamps.
 cat >"$k/slow-rustc" <<'EOF'
@@ -118,6 +139,9 @@ check "rustc-wrap: one rsf_server rustc at once, a slot holder's and two bare ca
 check "rustc-wrap: every gated rustc ran" 0 test "$(grep -c ^start "$k/gated.times")" = 3
 scenario held w1:L w2:L
 check "rustc-wrap: two slot holders still run one rsf_server rustc at once (2026-11-23)" 0 test "$(peak held)" = 1
+scenario virt w1:L w2:L w3:L
+check "rustc-wrap: a virtual slot's rsf_server rustc still queues for heavy" 0 \
+  bash -c "[ \"\$(sort -k2,2n -k1,1 '$k/virt.times' | awk '\$1 == \"start\" { n++; if (n > m) m = n } \$1 == \"end\" { n-- } END { print m + 0 }')\" = 1 ] && [ \$(grep -c ^start '$k/virt.times') = 3 ]"
 scenario other o1:L o2:L
 check "rustc-wrap: other crates aren't gated" 0 test "$(peak other)" = 2
 

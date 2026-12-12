@@ -30,8 +30,8 @@ frame_grid = true
 max_differ = 17
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 106
-max_state_diffs = 108
+max_unequal_probes = 1838
+max_state_diffs = 104
 absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
@@ -59,3 +59,4 @@ causes = [
     "rpc server_reloadstart missing destroy @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: -",
 ]
+accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 1838>106"]

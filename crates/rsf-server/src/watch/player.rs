@@ -38,6 +38,19 @@ inventory::submit! {
     }
 }
 
+// a node's save holds the disk form (no Wounded, Connected, …): the live flags come from here
+inventory::submit! {
+    super::Field {
+        path: "playerFlags",
+        read: |w, e| w.get::<Player>(e).map(|p| V::Int(p.flags.into())),
+        set: Some(|w, e, v| {
+            let want = v.as_i64().and_then(|x| i32::try_from(x).ok()).ok_or_else(|| format!("not an i32: {v}"))?;
+            w.get_mut::<Player>(e).ok_or(crate::vector::fields::UNMODELLED)?.flags = want;
+            Ok(())
+        }),
+    }
+}
+
 inventory::submit! {
     super::Field {
         path: "sleepStartTime",

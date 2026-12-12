@@ -1,0 +1,16 @@
+entry = "combat7-woundedhold-s7"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-12"
+
+[[seen]]
+when = "2026-12-12"
+kind = "internal"
+metric = "state≠"
+before = 162
+after = 163
+commit = "4e88a6d04"
+wave = "20261212-211332-binds-handles-3"
+branches = ["binds-handles-3"]
