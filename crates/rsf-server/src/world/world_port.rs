@@ -67,12 +67,6 @@ pub fn set_url(w: &mut WorldStatics, v: String) {
     w.url = v;
 }
 
-/// port: World.get_Procedural
-#[crate::probe::hit]
-pub fn procedural(w: &WorldStatics) -> bool {
-    w.procedural
-}
-
 /// port: World.get_Transfer
 #[crate::probe::hit]
 pub fn transfer(w: &WorldStatics) -> bool {
