@@ -44,6 +44,7 @@ watch) · MERGING.md (merge agents only: merging, bisect, wave attribution).
 | Which pin of a failed merge wave moved an entry, which of its commits, and what did each pin's run do? | `tools/wave-attrib.sh`; runs in `out/attrib/<stamp>/runs/<label>/<entry>/` (replay/MERGING.md § Wave attribution) |
 | Entries moved by 1–3 after a change: which draws changed? | `replay randdiff <A> <B>` (replay/STREAMS.md § Draw log) |
 | Which vanilla draw sites does ours miss or move? | `replay randdiff <vanilla> <ours>` (replay/STREAMS.md § Draw log) |
+| Which SubFill spawn tries (height, filter, placement cast, radius, post filters) differ from vanilla's, all at once? | `RSF_TAP_FILL=1` det recording, then `tools/fillcheck.sh <entry> <det-fill.jsonl>` (replay/FILLCHECK.md) |
 | Which entity was taken, spawned, parented, placed or killed differently? | `replay spawndiff` (replay/STREAMS.md § Spawn stream) |
 | What is entity X's / a static's value each frame on both sides, and where does it first differ? | `RSF_WATCH='ids=…;prefab=…;statics=…;fields=…'` on repro up/run (and on the replay), then `replay statediff --watch <vanilla dir> <replay out> [--skip …] [--around N --ent id --field path]` (replay/STATEDIFF.md § Watch) |
 | Who calls X, and what do X's callees see, on both sides? | probes.toml `stack = N` + `callees = 1` (botfarm/repro expand it; `within` scopes the children), and on ours `--server "+rsf.trace F"` for #[hit]-only fns: one repro run + one replay (PROBES.md § Call chains, § Trace) |
