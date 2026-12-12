@@ -21,7 +21,7 @@ fns log no `emit-unbound: field` skips.
 
 | kind | meaning | entry |
 |---|---|---|
-| saved | a `Save` reads it | TODO: not generated yet (needs the Save body's field → proto path map) |
+| saved | a `Save` reads it | generated where the Save copies it as is (`info.msg.sub.f = this.field`, `rsre xref save-map`): it reads from ours' save of the entity (`emit/fields/saved.rs`, tools/emit-saved.py). A copy through a local, call or conversion isn't |
 | constant | written only in ctor/cctor, and its value is in truth (entities.json) | generated (below) |
 | convar | a `[ServerVar]` (`ConVar.*`, or written by ConsoleGen) | Core: our convar registry |
 | cctor | a static initializer's value, not in truth | hand (the emitted `.cctor` holds the value) |
@@ -40,7 +40,8 @@ type's), the field is unmodelled on `e`, as an unregistered one: the vector runs
 
 ## Status
 
-- `gen`: covered by field_paths.rs (`constant`); `saved` rows aren't yet.
+- `gen`: covered by field_paths.rs (`constant`, `ctor`) or saved_fields.rs (`saved`; tools/emit-saved.py
+  writes the table but doesn't mark the sheet).
 - `core`: covered by the Core binding.
 - `bound`: an `emit/bind` fn answers it.
 - `hand`: a registry entry for it exists already: a Field path of that name or
