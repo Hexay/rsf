@@ -5,7 +5,10 @@ and lands on master by itself when it passes. No batching, no agent A/B. The nig
 
 ## Steps (`tools/fastgate.sh [--dry] <branch> [<sha>]`)
 Under `out/coord/.wave.lock` (so never beside a merge wave), in the main checkout on a detached HEAD:
-1. origin/master, merge the queued sha (`--no-ff`); a conflict fails it.
+1. origin/master, merge the queued sha (`--no-ff`); a conflict fails it. `emit/generated/` never conflicts
+   (`.gitattributes` `merge=emitgen`, driver `true`: master's side). `tools/emit-merge-regen.sh` then regenerates
+   it when the branch touched it or an input, and commits. A second regen must match, or the gate fails. To merge
+   master locally the same way, run `git config merge.emitgen.driver true`, then `tools/emit-gen.sh`.
 2. Trailer check (`prepush.sh --trailers`).
 3. Docs-only diff (`tools/docs-only.sh`): straight to step 8.
 4. `tools/prepush.sh`: clippy, build and unit/vector tests over the touched packages. This takes seconds when the

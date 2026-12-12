@@ -72,7 +72,7 @@ fix-emitwire covers:
   - TrainCar.completeTrain
   - TrainEngine/GroundVehicle.engineController
   - ItemDefinition.stackable
-- **21 emitted bodies with `todo!`.** None has a vector in these sets; see `out/emit/gen-report.json` rows `Todos`.
+- **21 emitted bodies with `todo!`.** None has a vector in these sets; see `out/emit/gen-<worktree>/gen-report.json` rows `Todos`.
 - **Emitted fails (17 vectors), all bench-side:**
   - corpse save shape: BaseCorpse/PlayerCorpse `corpse.parentID`
   - crane and train clock drift

@@ -51,9 +51,10 @@ pub fn pinned_speed(world: &World, e: Entity) -> Option<f32> {
 }
 
 /// A replayed vehicle's `Reserved7` as vanilla's snapshots showed it, `(time, on)`, and the
-/// rigidbody's pinned sleep (the last one applied), and its unobserved rest (`claim_stationary`).
+/// rigidbody's pinned sleep (the last one applied), its unobserved rest (`claim_stationary`), and
+/// its `AnyMounted` as vanilla's last fixed step and ours' last frame saw it ([`fixed_mounted`]).
 #[derive(Component, Debug, Clone, Default)]
-pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool, Option<f64>);
+pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool, Option<f64>, [bool; 2]);
 
 /// Vanilla's `rigidBody.IsSleeping()` at ours' now from the tap's `veh_sleep` rows
 /// (tools/tap VehicleSleepTap.cs: each VehicleFixedUpdate flip, mounted or not, and every vehicle
@@ -110,14 +111,16 @@ pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, b
     let Some((_, on)) = pins.pop_front() else { return };
     flags::set_local(world, e, RESERVED7, on);
     if !pins.is_empty() || rest.is_some() {
-        world.entity_mut(e).insert(StationaryPins(pins, on, rest));
+        let mounted = any_mounted(world, e);
+        world.entity_mut(e).insert(StationaryPins(pins, on, rest, [mounted; 2]));
     }
 }
 
 /// port: BaseVehicle.VehicleFixedUpdate's `Reserved7 = DetermineIfStationary()`
 /// (`rigidBody.IsSleeping() && !AnyMounted()`) for pinned bodies: ours has no rigidbody, so the
-/// sleep is vanilla's flips replayed; a mount clears it in ours' own frame, with the mount's
-/// update (vanilla's flip there rides the same snapshot).
+/// sleep is vanilla's flips replayed; a mount clears it at the first fixed step after the mount's
+/// frame ([`fixed_mounted`]), so a viewer drained in that frame still gets it set (clans-roles-s18
+/// #73's horse: the rider's later drain gets the clear, both sends in one update).
 #[crate::probe::hit]
 pub fn apply_stationary(world: &mut World) {
     let Some(t) = crate::populate::pinned::clock(world) else { return };
@@ -140,8 +143,9 @@ pub fn apply_stationary(world: &mut World) {
     });
     for (e, flip, mut sleeping, rest) in pinned {
         let mounted = any_mounted(world, e);
+        let stepped = fixed_mounted(world, e, mounted);
         if rest {
-            flags::set_local(world, e, RESERVED7, !mounted);
+            flags::set_local(world, e, RESERVED7, !stepped);
             continue;
         }
         let mut blip = false;
@@ -153,12 +157,25 @@ pub fn apply_stationary(world: &mut World) {
                 p.1 = on;
             }
         }
-        flags::set(world, e, RESERVED7, sleeping && !mounted);
+        flags::set(world, e, RESERVED7, sleeping && !stepped);
         // a repeated pin: the body flipped and back between two sends, each a SendNetworkUpdate
         if blip {
             world.entity_mut(e).insert(crate::entity::NetworkDirty);
         }
     }
+}
+
+/// `AnyMounted` as vanilla's last `VehicleFixedUpdate` read it, `live` being ours' now: vanilla's
+/// fixed steps precede the frame's messages and ours' follow them, so a step reads the mounts as
+/// the frame before left them.
+fn fixed_mounted(world: &mut World, e: Entity, live: bool) -> bool {
+    let stepped = crate::clocks::fixed::due_steps(world) > 0;
+    let Some(mut p) = world.get_mut::<StationaryPins>(e) else { return live };
+    if stepped {
+        p.3[0] = p.3[1];
+    }
+    p.3[1] = live;
+    p.3[0]
 }
 
 /// `BaseVehicle.AnyMounted`: its `InUse` (`mount::update_mount_flags`). ModularCar's
