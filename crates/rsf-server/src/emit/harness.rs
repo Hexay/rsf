@@ -205,6 +205,11 @@ macro_rules! emit_table {
                 _ => return None,
             })
         }
+
+        /// Every vanilla method the table has an emitted fn for.
+        pub fn tags() -> &'static [&'static str] {
+            &[$($name),*]
+        }
     };
 }
 
