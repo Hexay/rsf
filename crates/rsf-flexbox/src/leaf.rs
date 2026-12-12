@@ -27,6 +27,9 @@ pub struct FlexText {
 impl Tree {
     /// What the player loop does to a freshly loaded hierarchy: OnEnable, parents first.
     pub fn activate(&mut self) {
+        for node in &mut self.nodes {
+            node.live = true;
+        }
         let mut stack: Vec<NodeId> = (0..self.nodes.len()).rev().filter(|&n| self.nodes[n].parent.is_none()).collect();
         while let Some(id) = stack.pop() {
             if !self.active_in_hierarchy(id) {

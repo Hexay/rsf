@@ -5,11 +5,9 @@
     <Nullable>disable</Nullable>
     <AssemblyName>Unity.TextMeshPro</AssemblyName>
     <RootNamespace>TMPro</RootNamespace>
+    <NoWarn>$(NoWarn);MSB3277;CS1701;CS1702</NoWarn>
   </PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\UnityEngine.CoreModule\UnityEngine.CoreModule.csproj" />
-    <ProjectReference Include="..\UnityEngine.UI\UnityEngine.UI.csproj" />
-  </ItemGroup>
+  <Import Project="..\..\Install.props" />
 
 </Project>

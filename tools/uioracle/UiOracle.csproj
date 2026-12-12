@@ -9,16 +9,18 @@
     <RootNamespace>UiOracle</RootNamespace>
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);MSB3277;CS1701;CS1702</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="shim\**;transpile\**" />
+    <Compile Remove="shim\**;transpile\**;native\**" />
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
     <!-- One home for the install-layout rules: rsre's. -->
     <Compile Include="..\rsre\BuildInfo.cs" Link="BuildInfo.cs" />
-    <ProjectReference Include="shim\UnityEngine.CoreModule\UnityEngine.CoreModule.csproj" />
-    <ProjectReference Include="shim\UnityEngine.UI\UnityEngine.UI.csproj" />
+    <ProjectReference Include="native\UiNative.csproj" />
     <ProjectReference Include="shim\Unity.TextMeshPro\Unity.TextMeshPro.csproj" />
   </ItemGroup>
+
+  <Import Project="Install.props" />
 
 </Project>

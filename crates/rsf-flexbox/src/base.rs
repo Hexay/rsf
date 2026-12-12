@@ -66,10 +66,19 @@ impl Tree {
 
     /// The pivot/anchor reset all three SetupTransform bodies share (localRotation isn't modelled).
     pub(crate) fn setup_item_transform(&mut self, id: NodeId) {
-        let rt = &mut self.nodes[id].rt;
-        rt.pivot = Vec2::new(0.0, 1.0);
-        rt.anchor_min = Vec2::new(0.0, 1.0);
-        rt.anchor_max = Vec2::new(0.0, 1.0);
+        self.nodes[id].rt.pivot = Vec2::new(0.0, 1.0);
+        self.rect_changed(id);
+        self.nodes[id].rt.anchor_min = Vec2::new(0.0, 1.0);
+        self.rect_changed(id);
+        self.nodes[id].rt.anchor_max = Vec2::new(0.0, 1.0);
+        self.rect_changed(id);
+    }
+
+    /// port: FlexElementBase.OnRectTransformDimensionsChange
+    pub(crate) fn on_rect_transform_dimensions_change(&mut self, id: NodeId) {
+        if let Kind::Element(..) | Kind::Columns(..) = self.flex(id).kind {
+            self.element_set_layout_dirty(id, false);
+        }
     }
 
     /// port: FlexElementBase.Facepunch.Flexbox.IFlexNode.MeasureHorizontal

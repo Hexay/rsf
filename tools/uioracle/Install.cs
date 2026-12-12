@@ -13,7 +13,7 @@ internal static class Install
         return File.Exists(path) ? path : throw new FileNotFoundException("no " + path);
     }
 
-    static string Managed(Args args)
+    public static string Managed(Args args)
     {
         if (args.Value("--managed") is { } dir) return BuildInfo.ManagedDir(dir);
         if (Environment.GetEnvironmentVariable("RUST_SERVER_DIR") is { Length: > 0 } env) return BuildInfo.ManagedDir(env);

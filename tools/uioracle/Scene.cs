@@ -1,0 +1,113 @@
+using System.Reflection;
+using System.Text.Json;
+using TMPro;
+using UiNative;
+using UnityEngine;
+
+namespace UiOracle;
+
+/// <summary>A scenario's `pre.nodes` built on the overlay through Unity's own API; serialized fields set by their C# names.</summary>
+internal sealed class Scene
+{
+    const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+    public readonly List<GameObject> Objects = [];
+
+    /// Per node, the components the scenario declares, in order.
+    public readonly List<List<Component>> Components = [];
+
+    public RectTransform Rect(int node) => (RectTransform)Objects[node].transform;
+
+    /// A node carries one component inline (`t`, `f`, `enabled`, `text`) or a list of such under `c`.
+    public static Scene Build(JsonElement nodes, Func<string, Type> type)
+    {
+        World.Reset();
+        var scene = new Scene();
+        foreach (var n in nodes.EnumerateArray())
+        {
+            var go = new GameObject();
+            int parent = n.GetProperty("p").GetInt32();
+            if (parent >= 0) go.transform.SetParent(scene.Objects[parent].transform, false);
+            if (n.TryGetProperty("active", out var active)) go.SetActive(active.GetBoolean());
+            if (n.TryGetProperty("rt", out var rt)) SetRect((RectTransform)go.transform, rt);
+            var components = new List<Component>();
+            if (n.TryGetProperty("t", out _)) components.Add(Add(go, n, type));
+            if (n.TryGetProperty("c", out var list))
+            {
+                foreach (var c in list.EnumerateArray()) components.Add(Add(go, c, type));
+            }
+            scene.Objects.Add(go);
+            scene.Components.Add(components);
+        }
+        return scene;
+    }
+
+    public void Activate()
+    {
+        foreach (var go in Objects.Where(g => g.transform.parent is null)) World.Activate(go);
+    }
+
+    static Component Add(GameObject go, JsonElement e, Func<string, Type> type)
+    {
+        var c = go.AddComponent(type(e.GetProperty("t").GetString()!));
+        if (e.TryGetProperty("f", out var f)) SetFields(c, f);
+        if (e.TryGetProperty("enabled", out var enabled)) ((Behaviour)c).enabled = enabled.GetBoolean();
+        if (e.TryGetProperty("text", out var text))
+        {
+            ((TMP_Text)c).ShimTextWidth = Floats.Decode(text.GetProperty("w"));
+            ((TMP_Text)c).ShimLineHeight = Floats.Decode(text.GetProperty("h"));
+        }
+        return c;
+    }
+
+    public static void SetRect(RectTransform rt, JsonElement e)
+    {
+        foreach (var p in e.EnumerateObject())
+        {
+            var v = Vec(p.Value);
+            switch (p.Name)
+            {
+                case "anchorMin": rt.anchorMin = v; break;
+                case "anchorMax": rt.anchorMax = v; break;
+                case "pivot": rt.pivot = v; break;
+                case "sizeDelta": rt.sizeDelta = v; break;
+                case "anchoredPosition": rt.anchoredPosition = v; break;
+                case "localScale": rt.localScale = new Vector3(v.x, v.y, 1f); break;
+                default: throw new ArgumentException("rt." + p.Name);
+            }
+        }
+    }
+
+    public static Vector2 Vec(JsonElement e) => new(Floats.Decode(e[0]), Floats.Decode(e[1]));
+
+    public static FieldInfo? Field(Type? type, string name)
+    {
+        for (; type is not null; type = type.BaseType)
+        {
+            if (type.GetField(name, Any | BindingFlags.DeclaredOnly) is { } f) return f;
+        }
+        return null;
+    }
+
+    public static void SetFields(object target, JsonElement e)
+    {
+        foreach (var p in e.EnumerateObject())
+        {
+            var f = Field(target.GetType(), p.Name) ?? throw new ArgumentException($"{target.GetType().Name} has no field {p.Name}");
+            f.SetValue(target, Value(f.FieldType, p.Value));
+        }
+    }
+
+    static object Value(Type type, JsonElement e)
+    {
+        if (type == typeof(float)) return Floats.Decode(e);
+        if (type == typeof(int)) return e.GetInt32();
+        if (type == typeof(bool)) return e.GetBoolean();
+        if (type.IsEnum) return Enum.ToObject(type, e.GetInt32());
+        if (type == typeof(RectOffset)) return new RectOffset(e.GetProperty("left").GetInt32(), e.GetProperty("right").GetInt32(), e.GetProperty("top").GetInt32(), e.GetProperty("bottom").GetInt32());
+        if (!type.IsValueType) throw new ArgumentException("no JSON form for " + type);
+        object boxed = Activator.CreateInstance(type)!;
+        SetFields(boxed, e);
+        return boxed;
+    }
+}

@@ -1,6 +1,6 @@
 //! The hierarchy the layout runs on: what Unity's GameObject / RectTransform hold for it.
-//! `rect_size` and `set_size_with_current_anchors` model native Unity; they mirror
-//! tools/uioracle's shim and no vector judges them against the engine (research/client/exp-ui-transpile.md § Shim).
+//! The rect and its change notification model native Unity; they mirror tools/uioracle's stand-in
+//! and no vector judges them against the engine (docs/client/UI-PORT.md § Native model).
 
 use crate::columns::FlexColumnsElement;
 use crate::element::FlexElement;
@@ -81,6 +81,9 @@ pub struct Node {
     pub active_self: bool,
     pub rt: RectTransform,
     pub flex: Option<FlexNode>,
+    /// Native's cached `RectTransform.rect` (x, y, width, height); [`Tree::rect_changed`] keeps it.
+    pub(crate) rect: [f32; 4],
+    pub(crate) live: bool,
 }
 
 /// TMP's `GetPreferredValues(width, height)` for a FlexText node: the text engine is the caller's.
@@ -92,20 +95,62 @@ pub struct Tree {
     pub nodes: Vec<Node>,
     pub text: Box<dyn TextMeasure>,
     pub(crate) dirty_elements: Vec<NodeId>,
+    /// see docs/client/UI-PORT.md § Flexbox guard
+    pub(crate) main_axis_pass_cap: Option<u32>,
+    /// Layouts the cap cut short.
+    pub guard_trips: u32,
+    /// Most grow/shrink passes one `LayoutMainAxis` call has taken so far.
+    pub max_main_axis_passes: u32,
 }
 
 impl Tree {
+    /// Faithful: the grow/shrink loop runs until vanilla's own exit condition, hang included.
     pub fn new(text: Box<dyn TextMeasure>) -> Self {
-        Self { nodes: Vec::new(), text, dirty_elements: Vec::new() }
+        Self { nodes: Vec::new(), text, dirty_elements: Vec::new(), main_axis_pass_cap: None, guard_trips: 0, max_main_axis_passes: 0 }
+    }
+
+    /// The client's entry point: as [`Tree::new`], but a grow/shrink loop stops after `cap` passes.
+    pub fn with_main_axis_pass_cap(text: Box<dyn TextMeasure>, cap: u32) -> Self {
+        Self { main_axis_pass_cap: Some(cap), ..Self::new(text) }
     }
 
     pub fn add(&mut self, parent: Option<NodeId>, rt: RectTransform, flex: Option<FlexNode>) -> NodeId {
         let id = self.nodes.len();
-        self.nodes.push(Node { parent, children: Vec::new(), active_self: true, rt, flex });
+        self.nodes.push(Node { parent, children: Vec::new(), active_self: true, rt, flex, rect: [0.0; 4], live: false });
         if let Some(p) = parent {
             self.nodes[p].children.push(id);
         }
+        self.nodes[id].rect = self.compute_rect(id);
         id
+    }
+
+    fn compute_rect(&self, id: NodeId) -> [f32; 4] {
+        let ps = self.parent_size(id);
+        let rt = &self.nodes[id].rt;
+        let w = rt.size_delta.x + ps.x * (rt.anchor_max.x - rt.anchor_min.x);
+        let h = rt.size_delta.y + ps.y * (rt.anchor_max.y - rt.anchor_min.y);
+        [(0.0 - rt.pivot.x) * w, (0.0 - rt.pivot.y) * h, w, h]
+    }
+
+    /// Call after a write to sizeDelta, an anchor or the pivot. Native's part of those setters: recompute the
+    /// rect; if it moved (bit compare), tell the node's own component, then the children.
+    pub(crate) fn rect_changed(&mut self, id: NodeId) {
+        let rect = self.compute_rect(id);
+        if rect.map(f32::to_bits) == self.nodes[id].rect.map(f32::to_bits) {
+            return;
+        }
+        self.nodes[id].rect = rect;
+        if self.nodes[id].live && self.nodes[id].flex.is_some() && self.active_in_hierarchy(id) {
+            self.on_rect_transform_dimensions_change(id);
+        }
+        for child in self.nodes[id].children.clone() {
+            self.rect_changed(child);
+        }
+    }
+
+    pub fn set_size_delta(&mut self, id: NodeId, size_delta: Vec2) {
+        self.nodes[id].rt.size_delta = size_delta;
+        self.rect_changed(id);
     }
 
     pub fn active_in_hierarchy(&self, id: NodeId) -> bool {
@@ -131,11 +176,10 @@ impl Tree {
 
     /// `RectTransform.rect`'s width and height.
     pub fn rect_size(&self, id: NodeId) -> Vec2 {
-        let ps = self.parent_size(id);
-        let rt = &self.nodes[id].rt;
-        Vec2::new(rt.size_delta.x + ps.x * (rt.anchor_max.x - rt.anchor_min.x), rt.size_delta.y + ps.y * (rt.anchor_max.y - rt.anchor_min.y))
+        Vec2::new(self.nodes[id].rect[2], self.nodes[id].rect[3])
     }
 
+    /// port: RectTransform.SetSizeWithCurrentAnchors
     pub fn set_size_with_current_anchors(&mut self, id: NodeId, axis: Axis, size: f32) {
         let ps = self.parent_size(id);
         let rt = &mut self.nodes[id].rt;
@@ -143,6 +187,7 @@ impl Tree {
             Axis::Horizontal => rt.size_delta.x = size - ps.x * (rt.anchor_max.x - rt.anchor_min.x),
             Axis::Vertical => rt.size_delta.y = size - ps.y * (rt.anchor_max.y - rt.anchor_min.y),
         }
+        self.rect_changed(id);
     }
 
     fn parent_size(&self, id: NodeId) -> Vec2 {

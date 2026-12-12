@@ -160,8 +160,9 @@ impl Tree {
             let max = calculate_length_value(item.max_width, num, f32::INFINITY);
             let num9 = mathf::clamp(num3, min, max);
             self.layout_horizontal(child, num9, f32::INFINITY);
+            let size_delta = self.nodes[child].rt.size_delta;
+            self.set_size_delta(child, Vec2::new(num9, size_delta.y));
             let rect_transform = &mut self.nodes[child].rt;
-            rect_transform.size_delta = Vec2::new(num9, rect_transform.size_delta.y);
             let anchored_position = rect_transform.anchored_position;
             let x = if vertical_fill { padding.left + num8 as f32 * (num3 + horizontal_spacing) } else { padding.left + num6 };
             rect_transform.anchored_position = Vec2::new(x, anchored_position.y);
@@ -252,8 +253,9 @@ impl Tree {
             let (_, preferred_height) = self.get_preferred_size(child);
             let num4 = mathf::clamp(preferred_height, min, max);
             self.layout_vertical(child, f32::INFINITY, num4);
+            let size_delta = self.nodes[child].rt.size_delta;
+            self.set_size_delta(child, Vec2::new(size_delta.x, num4));
             let rect_transform = &mut self.nodes[child].rt;
-            rect_transform.size_delta = Vec2::new(rect_transform.size_delta.x, num4);
             rect_transform.anchored_position = Vec2::new(rect_transform.anchored_position.x, -(padding.top + reference.offset));
             reference.offset += num4 * scale_y + vertical_spacing;
             num += 1;

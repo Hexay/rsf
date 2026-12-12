@@ -86,9 +86,9 @@ impl Tree {
                 self.layout_horizontal(child, num5, num6);
             }
             let num7 = get_cross_axis(el.padding, inner_size, value_or_default, is_horizontal2, num5 * scale_x, num6 * scale_y);
+            let size_delta = self.nodes[child].rt.size_delta;
+            self.set_size_delta(child, if is_horizontal2 { Vec2::new(size_delta.x, num4) } else { Vec2::new(num4, size_delta.y) });
             let rect_transform = &mut self.nodes[child].rt;
-            let size_delta = rect_transform.size_delta;
-            rect_transform.size_delta = if is_horizontal2 { Vec2::new(size_delta.x, num4) } else { Vec2::new(num4, size_delta.y) };
             let anchored_position = rect_transform.anchored_position;
             rect_transform.anchored_position = if is_horizontal2 { Vec2::new(anchored_position.x, num7) } else { Vec2::new(num7, anchored_position.y) };
         }

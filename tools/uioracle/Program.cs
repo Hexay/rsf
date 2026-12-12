@@ -9,9 +9,12 @@ try
         case "refs": return Refs.Run(Install.Dll(rest, rest.Value("--dll") ?? "Facepunch.Flexbox"), rest);
         case "il": return Refs.Il(Install.Dll(rest, rest.Value("--dll") ?? "Facepunch.Flexbox"), rest.Positional(0));
         case "gen": return Gen.Run(rest);
-        case "run": return Runner.Run(Install.Dll(rest, "Facepunch.Flexbox"), rest);
-        case "cover": return Cover.Run(Install.Dll(rest, "Facepunch.Flexbox"), rest.Positional(0));
-        case "mathcheck": return MathCheck.Run(Install.Dll(rest, "UnityEngine.CoreModule"));
+        case "run":
+            // Before any Unity type is touched: the JIT resolves them through this.
+            Overlay.Install(Install.Managed(rest));
+            return Runner.Run(rest);
+        case "cover": return Cover.Run(Install.Managed(rest), rest.Positional(0));
+        case "overlay": return Overlay.List(Install.Managed(rest));
         default: return Usage();
     }
 }
@@ -24,13 +27,13 @@ catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundExcepti
 static int Usage()
 {
     Console.Error.WriteLine("""
-        uioracle <command> [--managed <dir> | --build <id>]     (research/client/exp-ui-transpile.md § Oracle)
+        uioracle <command> [--managed <dir> | --build <id>]     (docs/client/UI-PORT.md)
           refs [--dll <name>] [--methods] [--surface <Type,…>]  external members per method; pure / transform / glue
           il <Type::Method> [--dll <name>]                       a method's IL (the decompile hides neg, conv, ldloca order)
-          gen --seed <n> --count <n> [--out <file>]              seeded flex scenarios (JSONL)
-          run <scenarios.jsonl> [--out <vectors.jsonl>]          the install's Facepunch.Flexbox lays each out; rects as float bits
+          gen --kind flex|ugui|scaler --seed <n> --count <n> [--out <file>]   seeded scenarios (JSONL)
+          run <scenarios.jsonl> [--out <vectors.jsonl>]          the install's own DLLs run each scenario; results as float bits
           cover <vectors.jsonl>                                  serialized fields / enum values of the DLL no scenario sets
-          mathcheck                                              the shim's Mathf against the install's
+          overlay                                                (re)build the icall overlay, list the modelled icalls
         """);
     return 2;
 }
@@ -38,7 +41,7 @@ static int Usage()
 internal sealed class Args(IEnumerable<string> raw)
 {
     readonly List<string> _raw = raw.ToList();
-    static readonly HashSet<string> Flags = ["--methods"];
+    static readonly HashSet<string> Flags = ["--methods", "--trace"];
 
     public string? Value(string name)
     {

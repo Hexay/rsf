@@ -3,24 +3,46 @@ using Mono.Cecil;
 
 namespace UiOracle;
 
-/// <summary>Checks a vector file against the DLL: every serialized leaf of every flex component is set somewhere, every enum value used.</summary>
+/// <summary>Checks a vector file against the DLL: every serialized leaf of every component of its kind is set somewhere, every enum value used.</summary>
 internal static class Cover
 {
-    public static int Run(string dll, string vectors)
+    static readonly string[] Ugui = ["HorizontalLayoutGroup", "VerticalLayoutGroup", "GridLayoutGroup", "LayoutElement", "ContentSizeFitter", "AspectRatioFitter"];
+
+    public static int Run(string managed, string vectors)
     {
         var seen = new Dictionary<string, HashSet<string>>();
+        string fn = "";
         foreach (var line in File.ReadLines(vectors).Where(l => l.Length > 0))
         {
             using var doc = JsonDocument.Parse(line);
-            foreach (var n in doc.RootElement.GetProperty("pre").GetProperty("nodes").EnumerateArray())
+            fn = doc.RootElement.GetProperty("fn").GetString()!;
+            var pre = doc.RootElement.GetProperty("pre");
+            if (pre.TryGetProperty("f", out var own)) Walk("CanvasScaler", own, seen);
+            foreach (var step in doc.RootElement.GetProperty("steps").EnumerateArray())
             {
-                if (n.TryGetProperty("t", out var t) && n.TryGetProperty("f", out var f)) Walk(t.GetString()!, f, seen);
+                if (step.TryGetProperty("f", out var f)) Walk("CanvasScaler", f, seen);
+            }
+            if (!pre.TryGetProperty("nodes", out var nodes)) continue;
+            foreach (var n in nodes.EnumerateArray())
+            {
+                Component(n, seen);
+                if (!n.TryGetProperty("c", out var list)) continue;
+                foreach (var c in list.EnumerateArray()) Component(c, seen);
             }
         }
 
-        using var asm = AssemblyDefinition.ReadAssembly(dll);
+        var (dll, wanted) = fn switch
+        {
+            "FlexElementBase.PerformLayout" => ("Facepunch.Flexbox", (Func<TypeDefinition, bool>)(t => Chain(t).Any(c => c.Interfaces.Any(i => i.InterfaceType.Name == "IFlexNode")))),
+            "LayoutRebuilder.Rebuild" => ("UnityEngine.UI", t => Ugui.Contains(t.Name)),
+            "CanvasScaler.Handle" => ("UnityEngine.UI", t => t.Name == "CanvasScaler"),
+            _ => throw new ArgumentException("no cover rule for fn " + fn),
+        };
+        var resolver = new DefaultAssemblyResolver();
+        resolver.AddSearchDirectory(managed);
+        using var asm = AssemblyDefinition.ReadAssembly(Path.Combine(managed, dll + ".dll"), new ReaderParameters { AssemblyResolver = resolver });
         int leaves = 0, missing = 0;
-        foreach (var type in asm.MainModule.Types.Where(t => t.IsClass && !t.IsAbstract && Chain(t).Any(c => c.Interfaces.Any(i => i.InterfaceType.Name == "IFlexNode"))))
+        foreach (var type in asm.MainModule.Types.Where(t => t.IsClass && !t.IsAbstract && wanted(t)))
         {
             foreach (var (path, field) in Chain(type).Reverse().SelectMany(c => c.Fields).Where(Serialized).SelectMany(f => Leaves(f.Name, f)))
             {
@@ -37,6 +59,11 @@ internal static class Cover
         }
         Console.WriteLine($"cover: {leaves} serialized leaves, {missing} uncovered");
         return missing == 0 ? 0 : 1;
+    }
+
+    static void Component(JsonElement c, Dictionary<string, HashSet<string>> seen)
+    {
+        if (c.TryGetProperty("t", out var t) && c.TryGetProperty("f", out var f)) Walk(t.GetString()!, f, seen);
     }
 
     static void Walk(string prefix, JsonElement obj, Dictionary<string, HashSet<string>> seen)
@@ -59,15 +86,17 @@ internal static class Cover
         for (; t is not null; t = t.BaseType?.Scope == t.Module ? t.BaseType.Resolve() : null) yield return t;
     }
 
-    static bool Serialized(FieldDefinition f) => f.IsPublic && !f.IsStatic && !f.IsNotSerialized && !f.IsInitOnly;
+    static bool Serialized(FieldDefinition f) =>
+        !f.IsStatic && !f.IsNotSerialized && !f.IsInitOnly && (f.IsPublic || f.CustomAttributes.Any(a => a.AttributeType.Name == "SerializeField"));
 
-    /// A struct declared in the DLL (or a Unity vector) is covered leaf by leaf.
+    /// A struct declared in the DLL (or a Unity vector / RectOffset) is covered leaf by leaf.
     static IEnumerable<(string, FieldDefinition)> Leaves(string path, FieldDefinition f)
     {
         var type = f.FieldType.Scope == f.Module ? f.FieldType.Resolve() : null;
         if (type is not { IsValueType: true, IsEnum: false })
         {
             if (f.FieldType.FullName is "UnityEngine.Vector2") return new[] { "x", "y" }.Select(a => (path + "." + a, f));
+            if (f.FieldType.FullName is "UnityEngine.RectOffset") return new[] { "left", "right", "top", "bottom" }.Select(a => (path + "." + a, f));
             return [(path, f)];
         }
         return type.Fields.Where(x => !x.IsStatic).SelectMany(x => Leaves(path + "." + x.Name, x));

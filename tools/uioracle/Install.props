@@ -1,0 +1,17 @@
+<Project>
+
+  <!-- Compile-time references to the install's own DLLs: read in place, never copied (Private=false).
+       At run time uioracle loads its icall overlay of the same assemblies (docs/client/UI-PORT.md § Overlay). -->
+  <PropertyGroup>
+    <RustManaged Condition="'$(RustManaged)' == '' And '$(RUST_SERVER_DIR)' != ''">$(RUST_SERVER_DIR)\RustDedicated_Data\Managed</RustManaged>
+    <RustManaged Condition="'$(RustManaged)' == '' And Exists('/srv/agents/work/rust-builds/26139947')">/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Managed</RustManaged>
+    <RustManaged Condition="'$(RustManaged)' == ''">C:\rust-builds\289-26139947\RustDedicated_Data\Managed</RustManaged>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(RustManaged)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(RustManaged)\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(RustManaged)\UnityEngine.UI.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

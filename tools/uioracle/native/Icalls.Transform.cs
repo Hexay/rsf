@@ -1,0 +1,117 @@
+using UnityEngine;
+
+namespace UiNative;
+
+public static unsafe partial class Icalls
+{
+    static NTransform T(IntPtr self) => World.Get<NTransform>(self);
+
+    public static IntPtr UnityEngine_Transform__GetParent_Injected(IntPtr self) => World.HandleOf(T(self).Parent);
+
+    public static void UnityEngine_Transform__SetParent_Injected(IntPtr self, IntPtr parent, bool worldPositionStays)
+    {
+        var t = T(self);
+        if (t.Go.Live) throw Missing("Transform.SetParent on a live hierarchy");
+        t.Parent?.Children.Remove(t);
+        t.Parent = parent == IntPtr.Zero ? null : T(parent);
+        t.Parent?.Children.Add(t);
+        RectModel.Update(t);
+    }
+
+    public static int UnityEngine_Transform__get_childCount_Injected(IntPtr self) => T(self).Children.Count;
+
+    public static IntPtr UnityEngine_Transform__GetChild_Injected(IntPtr self, int index) => World.HandleOf(T(self).Children[index]);
+
+    public static void UnityEngine_Transform__get_localScale_Injected(IntPtr self, out Vector3 ret) => ret = T(self).LocalScale;
+
+    public static void UnityEngine_Transform__set_localScale_Injected(IntPtr self, ref Vector3 value) => T(self).LocalScale = value;
+
+    public static void UnityEngine_Transform__get_localPosition_Injected(IntPtr self, out Vector3 ret) => ret = T(self).LocalPosition;
+
+    public static void UnityEngine_Transform__set_localPosition_Injected(IntPtr self, ref Vector3 value) => T(self).LocalPosition = value;
+
+    public static void UnityEngine_Transform__get_localRotation_Injected(IntPtr self, out Quaternion ret) => ret = T(self).LocalRotation;
+
+    public static void UnityEngine_Transform__set_localRotation_Injected(IntPtr self, ref Quaternion value) => T(self).LocalRotation = value;
+
+    public static void UnityEngine_RectTransform__get_rect_Injected(IntPtr self, out Rect ret) => ret = T(self).Rect;
+
+    public static void UnityEngine_RectTransform__get_anchorMin_Injected(IntPtr self, out Vector2 ret) => ret = T(self).AnchorMin;
+
+    public static void UnityEngine_RectTransform__set_anchorMin_Injected(IntPtr self, ref Vector2 value)
+    {
+        T(self).AnchorMin = value;
+        RectModel.Update(T(self));
+    }
+
+    public static void UnityEngine_RectTransform__get_anchorMax_Injected(IntPtr self, out Vector2 ret) => ret = T(self).AnchorMax;
+
+    public static void UnityEngine_RectTransform__set_anchorMax_Injected(IntPtr self, ref Vector2 value)
+    {
+        T(self).AnchorMax = value;
+        RectModel.Update(T(self));
+    }
+
+    public static void UnityEngine_RectTransform__get_anchoredPosition_Injected(IntPtr self, out Vector2 ret) => ret = T(self).AnchoredPosition;
+
+    public static void UnityEngine_RectTransform__set_anchoredPosition_Injected(IntPtr self, ref Vector2 value) => T(self).AnchoredPosition = value;
+
+    public static void UnityEngine_RectTransform__get_sizeDelta_Injected(IntPtr self, out Vector2 ret) => ret = T(self).SizeDelta;
+
+    public static void UnityEngine_RectTransform__set_sizeDelta_Injected(IntPtr self, ref Vector2 value)
+    {
+        T(self).SizeDelta = value;
+        RectModel.Update(T(self));
+    }
+
+    public static void UnityEngine_RectTransform__get_pivot_Injected(IntPtr self, out Vector2 ret) => ret = T(self).Pivot;
+
+    public static void UnityEngine_RectTransform__set_pivot_Injected(IntPtr self, ref Vector2 value)
+    {
+        T(self).Pivot = value;
+        RectModel.Update(T(self));
+    }
+
+    public static bool UnityEngine_RectTransform__get_sendChildDimensionsChange_Injected(IntPtr self) => T(self).SendChildDimensionsChange;
+
+    public static void UnityEngine_RectTransform__set_sendChildDimensionsChange_Injected(IntPtr self, bool value) => T(self).SendChildDimensionsChange = value;
+
+    public static void UnityEngine_RectTransform__ForceUpdateRectTransforms_Injected(IntPtr self) { }
+}
+
+/// <summary>Native RectTransform: the rect from anchors, sizeDelta, pivot and the parent's rect, and who hears about a change.</summary>
+public static class RectModel
+{
+    public static Rect Compute(NTransform t)
+    {
+        float pw = t.Parent is null ? 0f : t.Parent.Rect.width;
+        float ph = t.Parent is null ? 0f : t.Parent.Rect.height;
+        float w = t.SizeDelta.x + pw * (t.AnchorMax.x - t.AnchorMin.x);
+        float h = t.SizeDelta.y + ph * (t.AnchorMax.y - t.AnchorMin.y);
+        return new Rect((0f - t.Pivot.x) * w, (0f - t.Pivot.y) * h, w, h);
+    }
+
+    static bool SameBits(Rect a, Rect b) => Bits(a.x) == Bits(b.x) && Bits(a.y) == Bits(b.y) && Bits(a.width) == Bits(b.width) && Bits(a.height) == Bits(b.height);
+
+    static uint Bits(float v) => BitConverter.SingleToUInt32Bits(v);
+
+    /// Synchronous, inside the setter: the object's own components, then its parent (if it asked), then the children.
+    public static void Update(NTransform t)
+    {
+        var old = t.Rect;
+        t.Rect = Compute(t);
+        // Bit comparison: with `!=` a NaN rect would count as changed forever and a fitter answering it would never return.
+        if (SameBits(old, t.Rect)) return;
+        if (t.Go.Live && t.Go.ActiveInHierarchy)
+        {
+            foreach (var c in t.Go.Components.ToArray())
+                if (c.Awake) World.Send(c, "OnRectTransformDimensionsChange");
+            if (t.Parent is { SendChildDimensionsChange: true } p)
+            {
+                foreach (var c in p.Go.Components.ToArray())
+                    if (c.Awake) World.Send(c, "OnChildRectTransformDimensionsChange");
+            }
+        }
+        foreach (var c in t.Children.ToArray()) Update(c);
+    }
+}

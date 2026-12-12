@@ -211,8 +211,15 @@ impl Tree {
         }
         let mut growth_allowance = mathf::max(inner_size - num4, 0.0);
         let mut shrink_allowance = mathf::max(num4 - inner_size, 0.0);
-        // Vanilla never leaves this loop when a scaled child's step is absorbed by rounding (research/client/exp-ui-transpile.md § Findings); kept as is.
+        // Vanilla never leaves this loop when a scaled child's step is absorbed by rounding; only the client's cap does (see docs/client/UI-PORT.md § Flexbox guard).
+        let mut passes = 0u32;
         while num5 > 0 {
+            if self.main_axis_pass_cap.is_some_and(|cap| passes >= cap) {
+                self.guard_trips += 1;
+                break;
+            }
+            passes += 1;
+            self.max_main_axis_passes = self.max_main_axis_passes.max(passes);
             let mut grow_sum = num2;
             let mut shrink_sum = num3;
             for j in 0..sizing_children.len() {
@@ -260,9 +267,9 @@ impl Tree {
             } else {
                 self.layout_vertical(flex_node2, f32::INFINITY, reference3.size);
             }
+            let size_delta = self.nodes[flex_node2].rt.size_delta;
+            self.set_size_delta(flex_node2, if is_horizontal2 { Vec2::new(reference3.size, size_delta.y) } else { Vec2::new(size_delta.x, reference3.size) });
             let rect_transform = &mut self.nodes[flex_node2].rt;
-            let size_delta = rect_transform.size_delta;
-            rect_transform.size_delta = if is_horizontal2 { Vec2::new(reference3.size, size_delta.y) } else { Vec2::new(size_delta.x, reference3.size) };
             let anchored_position = rect_transform.anchored_position;
             rect_transform.anchored_position = if is_horizontal2 { Vec2::new(num12, anchored_position.y) } else { Vec2::new(anchored_position.x, num12) };
             let num13 = reference3.size * reference3.scale;
