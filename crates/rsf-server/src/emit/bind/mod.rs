@@ -195,6 +195,13 @@ impl Core for EcsCx<'_> {
         H::Null
     }
 
+    // the callee's `+rsf.trace` record, as its hand port's `#[hit]` opens one (the vector check nests
+    // callees by it); loose: no ent filled. TODO(emit): its args and return, as `#[hit]` records them
+    fn routed<T>(&mut self, tag: &'static str, f: impl FnOnce(&mut Self) -> T) -> T {
+        let _call = crate::probe::open(tag, true, true, || None, |_| {});
+        f(self)
+    }
+
     fn isinst(&mut self, x: H, ty: &'static str) -> H {
         match x {
             H::Null => H::Null,
