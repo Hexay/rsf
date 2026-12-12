@@ -4,7 +4,6 @@
 #![allow(unused_doc_comments)]
 
 use bevy_ecs::prelude::{Entity, World};
-use rsf_physics::Vec3;
 use rsf_vehicle::engine::EngineState;
 use rsf_vehicle::{Kind, Vehicle};
 use serde_json::Value;
@@ -20,6 +19,8 @@ const BOAT: &[Kind] = &[Kind::Rowboat, Kind::Rhib];
 const CAR: &[Kind] = &[Kind::ModularCar];
 const BIKE: &[Kind] = &[Kind::Bike];
 const CRANE: &[Kind] = &[Kind::Crane];
+/// `PlayerHelicopter`: shares ModularCar's `lastEngineOnTime` path.
+const HELI: &[Kind] = &[Kind::Heli];
 const TRAIN: &[Kind] = &[Kind::Train];
 
 fn model<'w>(w: &'w World, e: Entity, kinds: &[Kind]) -> Option<&'w Vehicle> {
@@ -69,8 +70,11 @@ inventory::submit! {
 inventory::submit! {
     crate::watch::Field {
         path: "lastEngineOnTime",
-        read: |w, e| get(w, e, CAR, |v| v.car.last_engine_on_time),
-        set: Some(|w, e, j| set(w, e, j, CAR, |v, x| v.car.last_engine_on_time = x)),
+        read: |w, e| get(w, e, CAR, |v| v.car.last_engine_on_time).or_else(|| get(w, e, HELI, |v| v.heli.last_engine_on_time)),
+        set: Some(|w, e, j| match model(w, e, HELI) {
+            Some(_) => set(w, e, j, HELI, |v, x| v.heli.last_engine_on_time = x),
+            None => set(w, e, j, CAR, |v, x| v.car.last_engine_on_time = x),
+        }),
     }
 }
 
@@ -132,15 +136,6 @@ inventory::submit! {
         path: "lastDrivenTime",
         read: |w, e| get(w, e, CRANE, |v| v.crane.last_driven_time),
         set: Some(|w, e, j| set(w, e, j, CRANE, |v, x| v.crane.last_driven_time = x)),
-    }
-}
-
-/// field: MagnetCrane.spawnOrigin
-inventory::submit! {
-    crate::watch::Field {
-        path: "spawnOrigin",
-        read: |w, e| get(w, e, CRANE, |v| rsf_physics::v3(v.crane.spawn_origin[0], v.crane.spawn_origin[1], v.crane.spawn_origin[2])),
-        set: Some(|w, e, j| set(w, e, j, CRANE, |v, x: Vec3| v.crane.spawn_origin = [x.x, x.y, x.z])),
     }
 }
 
