@@ -53,12 +53,31 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     }
 }
 
-/// `LivestockAnimal.Load` (fromDisk) of a loaded record.
+/// `LivestockAnimal.Load` (fromDisk) of a loaded record. A disk boot's runs after its load-time
+/// ServerInit instead (`init::server_init`), as SaveRestore.Load spawns then loads each record.
 pub fn load(world: &mut World, e: Entity, disk: &rsf_proto::generated::protobuf::Entity) {
-    lifecycle::on_load(world, e);
+    if !disk_boot(world) {
+        load_record(world, e, disk, false);
+    }
+}
+
+/// Whether the save loads from disk, not a running vanilla's snapshot (`SpawnPins.live_save`),
+/// whose animals vanilla never ran the load-time ServerInit / Load(fromDisk) for.
+pub(crate) fn disk_boot(world: &World) -> bool {
+    !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
+}
+
+/// `LivestockAnimal.Load`'s steps on `e`. `disk_boot`: ServerInit already joined the population and
+/// started its timers, the saved dung timer replacing InitDung's (a live snapshot's dung runs on
+/// its pinned restarts, `persist::clocks`).
+pub(super) fn load_record(world: &mut World, e: Entity, disk: &rsf_proto::generated::protobuf::Entity, disk_boot: bool) {
+    lifecycle::on_load(world, e, !disk_boot);
     if disk.livestock_animal.is_some() {
         age::load(world, e, disk);
         milk::load(world, e, disk);
+        if disk_boot {
+            dung::load(world, e, disk);
+        }
         lead::load(world, e);
     }
 }

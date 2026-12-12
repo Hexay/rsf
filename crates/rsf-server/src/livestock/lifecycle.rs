@@ -71,15 +71,18 @@ pub(super) fn live(world: &mut World, e: Entity) -> Option<Livestock> {
     Some(l)
 }
 
-/// port: Rust.Ai.Gen2.LivestockAnimal.ServerInit — a loaded animal's `JoinPopulation`; its
+/// port: Rust.Ai.Gen2.LivestockAnimal.ServerInit — a live snapshot's animal's `JoinPopulation`
+/// (`join`; a disk boot's ran in `init::server_init`); its
 /// `AutoLoadSyncVars` → `OnSyncVar_AnimalName(null, name)` → `RememberSpecial(name, false)`.
 #[crate::probe::hit]
-pub fn on_load(world: &mut World, e: Entity) {
+pub fn on_load(world: &mut World, e: Entity, join: bool) {
     if !is_livestock(world, e) {
         return;
     }
     let joined = super::statics::with(world, |world, s| {
-        if let Some(l) = loaded(world, e, &mut s.specials) {
+        if let Some(l) = loaded(world, e, &mut s.specials)
+            && join
+        {
             l.join_population(&mut s.population);
         }
     });
