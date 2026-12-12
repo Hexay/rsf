@@ -2,6 +2,7 @@
 # Every vector test, one combined per-fn status (docs/net/VECTOR-LINE.md): rsf-server's bench (RSF_VECTORS_STATUS,
 # against the merge base's wave baseline, so a caller's lost pass fails it) and the engine-free crates' tests.
 # Seconds once built. Prints the combined status path (tools/vector-status.py) last; exit 1 when a test fails.
+# VECTOR_CHECK_EMIT=1 also runs the emitted bodies (status.emit.json). A clean HEAD's statuses go to out/vectors-status/.
 # usage: tools/vector-check.sh <out dir>   (from the checkout root)
 set -uo pipefail
 out=${1:?usage: tools/vector-check.sh <out dir>}
@@ -30,5 +31,22 @@ for c in io farm deploy vehicle npc; do
 done
 [ -f "$out/server.json" ] || { echo "vector-check: no rsf-server status ($out/server.log)" >&2; exit 1; }
 python3 -I tools/vector-status.py "$out/server.json" "$out" >"$out/status.json" || exit 1
+# the emitted bodies' status (tests/emit_vectors.rs RSF_EMIT_STATUS), for `porttags progress`: a slow emit build
+if [ -n "${VECTOR_CHECK_EMIT:-}" ]; then
+  for c in server io; do
+    RSF_EMIT_STATUS=$out/emit-$c.json tools/locked.sh build nice -n 10 \
+      cargo test -q -j 4 --profile sim --no-default-features --features emit -p "rsf-$c" --test emit_vectors -- --nocapture >"$out/emit-$c.log" 2>&1 ||
+      { echo "vector-check: rsf-$c emit_vectors FAIL ($out/emit-$c.log)" >&2; rc=1; }
+  done
+  python3 -I tools/vector-status.py --sum "$out"/emit-server.json "$out"/emit-io.json >"$out/status.emit.json" || exit 1
+fi
+# porttags progress reads a clean HEAD's statuses from here (tools/porttags/src/passing.rs)
+if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
+  h=$(git rev-parse HEAD) && mkdir -p out/vectors-status
+  for s in status status.emit; do
+    [ -f "$out/$s.json" ] && cp "$out/$s.json" "out/vectors-status/.$h.$s.$$" && mv "out/vectors-status/.$h.$s.$$" "out/vectors-status/$h${s#status}.json"
+  done
+  ls -t out/vectors-status/*.json 2>/dev/null | tail -n +401 | xargs -r tools/rm-out.sh
+fi
 echo "$out/status.json"
 exit $rc

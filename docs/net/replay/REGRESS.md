@@ -198,8 +198,15 @@ The porting metric: how many of the methods vanilla calls (`out/census/<build>.j
 `/// port:` tag on master, per `--step` hours (default 24) since `--since` (default 14 days), also
 weighted by call count, with the newly tagged count per step. `--merges` adds each first-parent
 merge's new tags and how many of them vanilla calls, then the share of merges that tagged none.
-Covered = tagged; verified = covered with a `data/vectors/**/<T.M>.jsonl` at that rev, plus (last
-row only, `*`) a hit in one regress run's coverage: `--coverage FILE|DIR|last-<wt>-<pid>`, by default
+Covered = tagged. Verified (at `--rev`, after the table) = every vector of the body that runs passes with at
+least one paired value (`proving`, rsf_vectors::paired; the hand port, else the emitted body when the hand
+one is unported), or oracle-proven (data/oracle/proven.tsv, docs/oracle/BATCH.md); skips-only or any fail
+don't count. Read from status files, never by rerunning (tools/porttags/src/passing.rs): `--status F`
+(default the nearest first-parent `out/vectors-status/<sha>.json`, which `tools/vector-check.sh` writes on a
+clean HEAD, else the wave's rsf-server-only `out/vectors-baseline/<sha>.json`) and `--emit-status F`
+(default the `.emit.json` beside it: `VECTOR_CHECK_EMIT=1 tools/vector-check.sh`). The table's column,
+printed beside it as "with vectors", is the old metric: covered with a `data/vectors/**/<T.M>.jsonl` at that
+rev, plus (last row only, `*`) a hit in one regress run's coverage: `--coverage FILE|DIR|last-<wt>-<pid>`, by default
 the newest `out/merge-wave/<stamp>/coverage.json` whose `head` is `--rev` (else every
 `out/regress/*/coverage.json`, which concurrent runs rewrite, with a warning; the run used is printed); both also
 call-weighted. `TODO(exact)` = such lines under `crates`/`tools` at the rev (Breadth pass,
