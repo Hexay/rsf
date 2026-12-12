@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """One per-fn vector status over every harness: rsf-server's RSF_VECTORS_STATUS json plus the engine-free crates'
-vector tests (`<fn>: pass N fail N [fail-unmodelled N] skip N (reasons)` lines of their --nocapture logs, `ef-<crate>.log`).
+vector tests (`<fn>: pass N fail N [fail-unmodelled N] skip N [proving N] (reasons)` lines of their --nocapture logs, `ef-<crate>.log`).
 A crate's `not ported` skips are another crate's fn: dropped. Output: the RSF_VECTORS_STATUS shape, what
 `porttags fnlocal --status` and `porttags select --vectors` read.
-usage: tools/vector-status.py <server status.json | -> <ef log dir>   (json on stdout)
+`--sum` adds status files per fn (missing ones skipped).
+usage: tools/vector-status.py <server status.json | -> <ef log dir> | --sum <status.json>…   (json on stdout)
 """
 import json, os, re, sys
 from collections import Counter, defaultdict
 
 EF = ['io', 'farm', 'deploy', 'vehicle', 'npc']
-LINE = re.compile(r'^(\S+): pass (\d+) fail (\d+)(?: fail-unmodelled (\d+))? skip (\d+)(?: \((.*)\))?$')
+LINE = re.compile(r'^(\S+): pass (\d+) fail (\d+)(?: fail-unmodelled (\d+))? skip (\d+)(?: proving (\d+))?(?: \((.*)\))?$')
 
 
 def ef_status(logdir):
@@ -23,9 +24,9 @@ def ef_status(logdir):
             m = LINE.match(l.rstrip('\n'))
             if not m:
                 continue
-            f, p, fl, fu, sk, why = m.groups()
+            f, p, fl, fu, sk, pr, why = m.groups()
             notp = sum(int(n) for r, n in re.findall(r'([^,]+?) ×(\d+)', why or '') if r.strip() == 'not ported')
-            out[f].update({'pass': int(p), 'fail': int(fl), 'fail_unmodelled': int(fu or 0), 'skip': int(sk) - notp})
+            out[f].update({'pass': int(p), 'fail': int(fl), 'fail_unmodelled': int(fu or 0), 'skip': int(sk) - notp, 'proving': int(pr or 0)})
     return out
 
 
@@ -35,10 +36,22 @@ def merged(server, logdir):
         st[f].update(c)
     for f, c in ef_status(logdir).items():
         st[f].update(c)
-    return {f: {k: c.get(k, 0) for k in ('pass', 'fail', 'skip', 'fail_unmodelled')} for f, c in st.items()}
+    return {f: {k: c.get(k, 0) for k in ('pass', 'fail', 'skip', 'fail_unmodelled', 'proving', 'unported')} for f, c in st.items()}
+
+
+def summed(paths):
+    st = defaultdict(Counter)
+    for p in paths:
+        if os.path.exists(p):
+            for f, c in json.load(open(p)).items():
+                st[f].update(c)
+    return {f: dict(c) for f, c in st.items()}
 
 
 def main():
+    if sys.argv[1:2] == ['--sum']:
+        json.dump(summed(sys.argv[2:]), sys.stdout, sort_keys=True)
+        return
     if len(sys.argv) != 3:
         sys.exit(__doc__.strip().splitlines()[-1])
     server = None if sys.argv[1] == '-' else json.load(open(sys.argv[1]))

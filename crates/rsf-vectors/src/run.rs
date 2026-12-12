@@ -6,6 +6,9 @@ use std::path::Path;
 use crate::check::{Outcome, Port, check_paired};
 use crate::format::{Vector, load};
 
+/// Skip reasons meaning the port has no body for the fn (check.rs, rsf-server's ServerPort::run).
+pub const UNPORTED: &[&str] = &["not ported", "no invoker"];
+
 #[derive(Debug, Default)]
 pub struct Counts {
     pub pass: usize,
@@ -13,6 +16,8 @@ pub struct Counts {
     pub skip: usize,
     /// [`Outcome::FailUnmodelled`]s: not in `fail`, but they keep the fn from counting as verified.
     pub fail_unmodelled: usize,
+    /// Passes that paired a value ([`crate::paired::count`] > 0): a stub can't pass those.
+    pub proving: usize,
     pub first_fail: Option<(String, String)>,
     pub first_fail_unmodelled: Option<(String, String)>,
     pub skip_reasons: BTreeMap<String, usize>,
@@ -38,7 +43,8 @@ impl Report {
         for (f, c) in &self.per_fn {
             let why: Vec<String> = c.skip_reasons.iter().map(|(r, n)| format!("{r} ×{n}")).collect();
             let fu = if c.fail_unmodelled > 0 { format!(" fail-unmodelled {}", c.fail_unmodelled) } else { String::new() };
-            s.push_str(&format!("{f}: pass {} fail {}{fu} skip {}{}\n", c.pass, c.fail, c.skip, if why.is_empty() { String::new() } else { format!(" ({})", why.join(", ")) }));
+            // tools/vector-status.py parses this line
+            s.push_str(&format!("{f}: pass {} fail {}{fu} skip {} proving {}{}\n", c.pass, c.fail, c.skip, c.proving, if why.is_empty() { String::new() } else { format!(" ({})", why.join(", ")) }));
         }
         for (f, c) in &self.per_fn {
             if let Some((src, e)) = &c.first_fail {
@@ -58,13 +64,28 @@ impl Report {
     /// (docs/net/replay/REGRESS.md § Selective gate).
     pub fn status_json(&self) -> serde_json::Value {
         let m = self.per_fn.iter().map(|(f, c)| {
-            let mut o = serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip });
+            let mut o = serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip, "proving": c.proving });
             if c.fail_unmodelled > 0 {
                 o["fail_unmodelled"] = c.fail_unmodelled.into();
+            }
+            // skips because this port has no body for the fn: another body runs it (porttags passing.rs)
+            let unported: usize = c.skip_reasons.iter().filter(|(r, _)| UNPORTED.iter().any(|u| r.starts_with(u))).map(|(_, n)| n).sum();
+            if unported > 0 {
+                o["unported"] = unported.into();
             }
             (f.clone(), o)
         });
         serde_json::Value::Object(m.collect())
+    }
+
+    /// Writes [`Self::status_json`] to the file `var` names, merged with `extra` (another run's status) by summing.
+    pub fn status_to_env(&self, var: &str, extra: Option<&serde_json::Value>) {
+        let Some(path) = std::env::var_os(var) else { return };
+        let mut s = self.status_json();
+        if let Some(e) = extra {
+            add_status(&mut s, e);
+        }
+        std::fs::write(&path, s.to_string()).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     }
 
     /// Appends [`Self::outcomes_jsonl`] to `RSF_VECTORS_OUTCOMES` when it is set (every crate's vector test calls this).
@@ -90,6 +111,17 @@ impl Report {
             s.push('\n');
         }
         s
+    }
+}
+
+/// `acc += s` for two [`Report::status_json`]s: per fn, per count.
+pub fn add_status(acc: &mut serde_json::Value, s: &serde_json::Value) {
+    let (Some(acc), Some(s)) = (acc.as_object_mut(), s.as_object()) else { return };
+    for (f, c) in s {
+        let a = acc.entry(f.clone()).or_insert_with(|| serde_json::json!({}));
+        for (k, n) in c.as_object().into_iter().flatten() {
+            a[k.as_str()] = (a.get(k).and_then(serde_json::Value::as_u64).unwrap_or(0) + n.as_u64().unwrap_or(0)).into();
+        }
     }
 }
 
@@ -142,6 +174,7 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
             rep.paired.insert(format!("{} {}", v.f, v.src), paired);
         }
         let c = rep.per_fn.entry(v.f.clone()).or_default();
+        c.proving += usize::from(paired > 0);
         match &out {
             Outcome::Pass => c.pass += 1,
             Outcome::Fail(e) => {
