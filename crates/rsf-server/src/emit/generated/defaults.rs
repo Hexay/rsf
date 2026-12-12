@@ -22,6 +22,7 @@ impl T_Arr_UnityEngine_Transform for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Arr_VehicleSpawner_SpawnPair for crate::emit::bind::EcsCx<'_> {}
 impl T_Assertions_Assert for crate::emit::bind::EcsCx<'_> {}
+impl T_Ballistics for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseCardGameEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntityEx for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseNetworkable_EntityRealm for crate::emit::bind::EcsCx<'_> {}
@@ -156,6 +157,7 @@ impl T_Generic_List_Enumerator_ClanChangeTracker_MembershipChangedEvent for crat
 impl T_Generic_List_Enumerator_HarborCraneContainerPickup_QueuedMove for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_HeldEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_Item for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_ItemAmount for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ItemContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_MonumentInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_Network_Connection for crate::emit::bind::EcsCx<'_> {}
@@ -177,6 +179,7 @@ impl T_Generic_List_HarborCraneContainerPickup_ContainerStack for crate::emit::b
 impl T_Generic_List_HarborCraneContainerPickup_QueuedMove for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_HeldEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Item for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ItemAmount for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemId for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemManager_ItemRemove for crate::emit::bind::EcsCx<'_> {}
@@ -313,6 +316,7 @@ impl T_System_Action_Item_System_Boolean_BasePlayer for crate::emit::bind::EcsCx
 impl T_System_Array for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Comparison_UnityEngine_Transform for crate::emit::bind::EcsCx<'_> {}
 impl T_System_DateTimeOffset for crate::emit::bind::EcsCx<'_> {}
+impl T_System_Func_ItemAmount_System_Single for crate::emit::bind::EcsCx<'_> {}
 impl T_System_IDisposable for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_System_ReadOnlySpan_BasePlayer for crate::emit::bind::EcsCx<'_> {}

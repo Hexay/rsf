@@ -10,7 +10,7 @@ namespace Rsre.Emit;
 /// </summary>
 internal enum Rt
 {
-    Unit, Bool, I8, U8, I16, U16, I32, U32, I64, U64, F32, F64, Wide, Ref, Vec3, Quat, Vec2, Ray, Bounds, Mat4, Never, Unsupported,
+    Unit, Bool, I8, U8, I16, U16, I32, U32, I64, U64, F32, F64, Wide, Ref, Vec3, Quat, Vec2, Ray, Bounds, Mat4, Vec4, Color, Never, Unsupported,
     Opt = 0x100,
 }
 
@@ -33,6 +33,8 @@ internal static class RustTy
         ["UnityEngine.Bounds"] = new(Rt.Bounds, "Bounds", "Bounds::ZERO", F("m_Center", "center", "m_Extents", "extents")),
         ["UnityEngine.Matrix4x4"] = new(Rt.Mat4, "Matrix4x4", "[[0.0f32; 4]; 4]",
             F([.. Enumerable.Range(0, 16).SelectMany(i => new[] { $"m{i / 4}{i % 4}", $"[{i / 4}][{i % 4}]" })])),
+        ["UnityEngine.Vector4"] = new(Rt.Vec4, "Vec4", "Vec4::ZERO", F("x", "x", "y", "y", "z", "z", "w", "w")),
+        ["UnityEngine.Color"] = new(Rt.Color, "Color", "Color::CLEAR", F("r", "r", "g", "g", "b", "b", "a", "a")),
     };
 
     public static UnityValue? Unity(Rt t) => UnityValues.Values.FirstOrDefault(u => u.Rt == t);

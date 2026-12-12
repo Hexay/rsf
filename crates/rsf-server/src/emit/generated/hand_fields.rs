@@ -197,6 +197,8 @@ macro_rules! T_BaseCombatEntity_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BaseCombatEntity__NotDamagedError(&mut self) -> Self::R { self.static_get("BaseCombatEntity.NotDamagedError") }
+    #[allow(non_snake_case)]
     fn BaseCombatEntity__OnHealthChanged(&mut self, this: Self::R, oldvalue_: f32, newvalue_: f32) {
         match self.dispatch(this, &["AttackHelicopter", "BaseCombatEntity", "BasePlayer", "BaseVehicleModule", "BatteringRam", "BatteringRamHead", "BoatBuildingBlock", "BradleyAPC", "BuildingBlock", "HotAirBalloon", "ScrapTransportHelicopter", "VehicleModuleEngine"]) {
             1 => rsf_emit::Core::routed(self, "BaseCombatEntity.OnHealthChanged", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__OnHealthChanged(cx, this, oldvalue_, newvalue_)),
@@ -207,6 +209,8 @@ macro_rules! T_BaseCombatEntity_generated { () => {
     }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__OnHealthChanged__nv(&mut self, this: Self::R, oldvalue_: f32, newvalue_: f32) { rsf_emit::Core::routed(self, "BaseCombatEntity.OnHealthChanged", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__OnHealthChanged(cx, this, oldvalue_, newvalue_)) }
+    #[allow(non_snake_case)]
+    fn BaseCombatEntity__RecentlyDamagedError(&mut self) -> Self::R { self.static_get("BaseCombatEntity.RecentlyDamagedError") }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__ResetLifeStateOnSpawn(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseCombatEntity", "ResetLifeStateOnSpawn") }
     #[allow(non_snake_case)]
@@ -248,6 +252,10 @@ macro_rules! T_BaseCombatEntity_generated { () => {
     fn BaseCombatEntity__startHealth(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseCombatEntity", "startHealth") }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__unHostileTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseCombatEntity", "unHostileTime") }
+    #[allow(non_snake_case)]
+    fn set_BaseCombatEntity__NotDamagedError(&mut self, v: Self::R) { self.static_set("BaseCombatEntity.NotDamagedError", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseCombatEntity__RecentlyDamagedError(&mut self, v: Self::R) { self.static_set("BaseCombatEntity.RecentlyDamagedError", v) }
     #[allow(non_snake_case)]
     fn set_BaseCombatEntity__ResetLifeStateOnSpawn(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseCombatEntity", "ResetLifeStateOnSpawn", v) }
     #[allow(non_snake_case)]
@@ -676,6 +684,8 @@ macro_rules! T_BaseNetworkable_SaveInfo_generated { () => {
 macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__ActivePlayerInd(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BasePlayer", "ActivePlayerInd") }
+    #[allow(non_snake_case)]
+    fn BasePlayer__CalculateRecoveryChance(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.CalculateRecoveryChance", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__CalculateRecoveryChance(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__EndLooting(&mut self, this: Self::R) {
         match self.dispatch(this, &["BasePlayer"]) {

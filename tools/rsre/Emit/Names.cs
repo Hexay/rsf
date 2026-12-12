@@ -34,7 +34,11 @@ internal static class Names
     public static string Ident(string s)
     {
         var sb = new StringBuilder(s.Length);
-        foreach (var c in s) sb.Append(char.IsLetterOrDigit(c) || c == '_' ? c : '_');
+        // non-ASCII letters (Ballistics' `θ`) trip the mixed-script lint: spelled by code point
+        foreach (var c in s)
+            if (char.IsAsciiLetterOrDigit(c) || c == '_') sb.Append(c);
+            else if (char.IsLetterOrDigit(c)) sb.Append($"u{(int)c:x}");
+            else sb.Append('_');
         var id = sb.ToString();
         if (id.Length == 0 || char.IsDigit(id[0])) id = "_" + id;
         if (id is "self" or "Self" or "crate" or "super" or "_") return id + "_";

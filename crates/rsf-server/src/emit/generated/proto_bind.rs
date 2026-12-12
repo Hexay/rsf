@@ -250,6 +250,10 @@ impl T_ProtoBuf_IOEntity_IOConnection for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_IOEntity_IOConnection__type(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::IOEntityIOConnection| &mut m.r#type, v) }
     fn set_ProtoBuf_IOEntity_IOConnection__worldSpaceRotation(&mut self, this: Self::R, v: Vec3) { self.slot_set(this, |m: &mut P::IOEntityIOConnection| &mut m.world_space_rotation, v) }
 }
+impl T_ProtoBuf_IOEntity_IOConnection_LineVec for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_IOEntity_IOConnection_LineVec__vec(&mut self, this: Self::R) -> Vec4 { self.slot_get(this, |m: &mut P::IOEntityIOConnectionLineVec| &mut m.vec) }
+    fn set_ProtoBuf_IOEntity_IOConnection_LineVec__vec(&mut self, this: Self::R, v: Vec4) { self.slot_set(this, |m: &mut P::IOEntityIOConnectionLineVec| &mut m.vec, v) }
+}
 impl T_ProtoBuf_LootContainer for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_LootContainer__countdownTimeRemaining(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::LootContainer| &mut m.countdown_time_remaining) }
     fn ProtoBuf_LootContainer__openedSinceFullSpawn(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::LootContainer| &mut m.opened_since_full_spawn) }

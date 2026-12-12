@@ -9,8 +9,9 @@ use std::rc::Rc;
 use bevy_ecs::prelude::Entity;
 use rsf_emit::unbound;
 use rsf_proto::generated::global::{ItemId, NetworkableId};
-use rsf_proto::generated::unityengine::Vector3;
+use rsf_proto::generated::unityengine::{Vector3, Vector4};
 use rsf_physics::Vec3;
+use rsf_unity::unity::{Vec4, color::vec4};
 
 use super::{EcsCx, H};
 use crate::entity::NetId;
@@ -113,6 +114,19 @@ impl Slot for Vector3 {
     }
     fn write<M: Any>(cx: &mut EcsCx, this: H, f: fn(&mut M) -> &mut Self, v: Vec3) {
         cx.with_msg(this, |m| *f(m) = Vector3 { x: v.x, y: v.y, z: v.z })
+    }
+}
+
+impl Slot for Vector4 {
+    type V = Vec4;
+    fn read<M: Any>(cx: &mut EcsCx, this: H, f: fn(&mut M) -> &mut Self) -> Vec4 {
+        cx.with_msg(this, |m| {
+            let v = f(m);
+            vec4(v.x, v.y, v.z, v.w)
+        })
+    }
+    fn write<M: Any>(cx: &mut EcsCx, this: H, f: fn(&mut M) -> &mut Self, v: Vec4) {
+        cx.with_msg(this, |m| *f(m) = Vector4 { x: v.x, y: v.y, z: v.z, w: v.w })
     }
 }
 

@@ -11,11 +11,16 @@ namespace Rsre.Emit;
 internal sealed partial class Translator
 {
     /// <summary>State one method's translators share (a lambda's body is a child translator).</summary>
-    private sealed class Shared(TraitSet traits, UnityMap unity, ICompilation comp)
+    private sealed class Shared(TraitSet traits, UnityMap unity, ICompilation comp, Func<IMethod, bool>? emitsHelper, FieldAlias? alias)
     {
         public readonly TraitSet Traits = traits;
         public readonly UnityMap Unity = unity;
         public readonly ICompilation Comp = comp;
+        /// <summary>Whether the run emits a math helper's body too (null: calls to unported helpers stay <c>todo!</c>).</summary>
+        public readonly Func<IMethod, bool>? EmitsHelper = emitsHelper;
+        public readonly HashSet<IMethod> Helpers = new();
+        /// <summary>Proves a by-ref field argument to a game method copyable (null: never).</summary>
+        public readonly FieldAlias? Alias = alias;
         public readonly List<string> Todos = new();
         public readonly HashSet<string> Used = new();
         /// <summary>Locals a lambda captures and someone may store: <c>Rc&lt;Cell&lt;T&gt;&gt;</c> (Lambdas.cs).</summary>
@@ -38,9 +43,12 @@ internal sealed partial class Translator
     /// <summary>Constructs that became <c>todo!</c>, in order.</summary>
     public List<string> Todos => _s.Todos;
 
-    public Translator(TraitSet traits, UnityMap unity, ICompilation comp)
+    /// <summary>Math helpers this body calls directly: the run must emit each (Unity.cs <c>IsHelper</c>).</summary>
+    public IReadOnlyCollection<IMethod> Helpers => _s.Helpers;
+
+    public Translator(TraitSet traits, UnityMap unity, ICompilation comp, Func<IMethod, bool>? emitsHelper = null, FieldAlias? alias = null)
     {
-        _s = new Shared(traits, unity, comp);
+        _s = new Shared(traits, unity, comp, emitsHelper, alias);
         _vars = new();
     }
 
@@ -86,62 +94,6 @@ internal sealed partial class Translator
         return header + sig + " {\n" + body + _sb + "}\n";
     }
 
-    private void DeclareLocals(ILFunction fn, StringBuilder body)
-    {
-        foreach (var v in fn.Variables.Where(v => v.Kind != VariableKind.Parameter && v.LoadCount + v.StoreCount + v.AddressCount > 0).OrderBy(v => v.Name))
-        {
-            var rt = RustTy.Of(StackSlotType(v) ?? v.Type);
-            if (rt == Rt.F32 && v.Kind == VariableKind.StackSlot) rt = Rt.Wide;
-            var name = Unique(v.Name ?? "v");
-            _vars[v] = (name, rt);
-            if (rt is Rt.Unsupported or Rt.Unit)
-                body.AppendLine($"    let mut {name}: () = (); // {v.Type.FullName}: no Rust type");
-            else if (_s.Cells.Contains(v))
-                body.AppendLine($"    let {name}: std::rc::Rc<std::cell::Cell<{RustTy.Name(rt)}>> = std::rc::Rc::new(std::cell::Cell::new({RustTy.Default(rt)}));");
-            else
-                body.AppendLine($"    let mut {name}: {RustTy.Name(rt)} = {RustTy.Default(rt)};");
-        }
-    }
-
-    /// <summary>
-    /// A stack slot the ILAst types <c>object</c> (any O-typed value, a struct included): the type its
-    /// stores agree on, or null to keep <c>object</c>.
-    /// </summary>
-    private static IType? StackSlotType(ILVariable v)
-    {
-        if (v.Kind != VariableKind.StackSlot || !v.Type.IsKnownType(KnownTypeCode.Object)) return null;
-        var types = v.StoreInstructions.OfType<StLoc>().Select(s => TypeOf(s.Value)).ToList();
-        return types.Count > 0 && types.All(t => t is not null && t.Equals(types[0])) ? types[0] : null;
-    }
-
-    private string SafeName(Rt rt, IType t)
-    {
-        if (rt == Rt.Unsupported) { Todo("return type " + t.FullName); return "()"; }
-        return RustTy.Name(rt);
-    }
-
-    private (string Decl, Rt Ty) ParamType(IType t)
-    {
-        if (t is ByReferenceType br)
-        {
-            var e = RustTy.Of(br.ElementType);
-            if (e is Rt.Unsupported or Rt.Unit) { Todo("by-ref parameter " + t.FullName); return ("()", Rt.Unsupported); }
-            return ("&mut " + RustTy.Name(e), e);
-        }
-        var rt = RustTy.Of(t);
-        if (rt is Rt.Unsupported) { Todo("parameter type " + t.FullName); return ("()", Rt.Unsupported); }
-        return (RustTy.Name(rt), rt);
-    }
-
-    private string Unique(string name)
-    {
-        var id = Names.Ident(name);
-        if (id.StartsWith("r#", StringComparison.Ordinal)) id = id[2..] + "_";
-        var n = id;
-        for (var i = 2; !_s.Used.Add(n); i++) n = id + i;
-        return n;
-    }
-
     private string Temp() => "t" + _s.Temps++;
 
     private void Line(string s) => _sb.Append(' ', _indent * 4).AppendLine(s);
@@ -151,27 +103,6 @@ internal sealed partial class Translator
         Todos.Add(construct);
         return RExpr.Todo(construct).Code;
     }
-
-    private (string Name, Rt Ty) Var(ILVariable v) =>
-        _vars.TryGetValue(v, out var x) ? x : throw new Unsupported("variable " + v.Name);
-
-    /// <summary>A variable's value (a captured cell reads through <c>get</c>).</summary>
-    private RExpr Read(ILVariable v)
-    {
-        var (name, ty) = Var(v);
-        if (ty is Rt.Unsupported or Rt.Unit) throw new Unsupported("local of type " + v.Type.FullName);
-        return new RExpr(_s.Cells.Contains(v) ? name + ".get()" : name, ty);
-    }
-
-    /// <summary>A store of <paramref name="code"/> (already of the variable's type).</summary>
-    private string Write(ILVariable v, string code)
-    {
-        var (name, ty) = Var(v);
-        if (ty is Rt.Unsupported or Rt.Unit) throw new Unsupported("local of type " + v.Type.FullName);
-        return _s.Cells.Contains(v) ? $"{name}.set({code})" : $"{name} = {code}";
-    }
-
-    private string Assign(StLoc st) => Write(st.Variable, Coerce.To(Expr(st.Value), Var(st.Variable).Ty));
 
     private void EmitContainer(BlockContainer c)
     {
@@ -235,6 +166,8 @@ internal sealed partial class Translator
         }
         catch (Unsupported u)
         {
+            if (Environment.GetEnvironmentVariable("RSRE_EMIT_WHY") is { } why && u.Construct.Contains(why, StringComparison.Ordinal))
+                Console.Error.WriteLine($"why {u.Construct}:\n{inst}\n{u.StackTrace}");
             Line(Todo(u.Construct) + ";");
         }
     }
@@ -298,7 +231,13 @@ internal sealed partial class Translator
                 Line($"let _ = {Expr(lk.OnExpression).Code};");
                 EmitStmt(lk.Body);
                 return;
-            case TryCatch or TryFault:
+            case TryCatch tc:
+                EmitTryCatch(tc);
+                return;
+            case Rethrow when _thrown.Count > 0:
+                Line($"std::panic::panic_any({_thrown[^1]}.clone());");
+                return;
+            case TryFault:
                 throw new Unsupported(inst.GetType().Name + " (exceptions)");
         }
         var e = Expr(inst);
