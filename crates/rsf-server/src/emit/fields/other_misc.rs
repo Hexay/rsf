@@ -2,6 +2,14 @@
 //! Owner: fields-small.
 #![allow(unused_doc_comments)]
 
+use bevy_ecs::prelude::{Entity, World};
+use rsf_deploy::vending::Npc;
+
+use crate::deployable::display::vending::Vending;
+use crate::probe::{V, inventory};
+use crate::vector::fields::UNMODELLED;
+use crate::vector::{FromValue, Json};
+
 /// `watch::Field`s of component `$comp`'s members, read through `V::from` and set as `$t`: the
 /// `part_fields!` shape for value types without a `vector::Leaf` (u64).
 #[macro_export]
@@ -51,3 +59,80 @@ crate::part_fields!(crate::vehicle::mlrs::Mlrs {
     "rocketSpeed" => |m| m.def.rocket_speed;
     "trueTargetHitPos" => |m| m.true_target;
 });
+
+fn npc_vending(w: &World, e: Entity) -> Option<(&Vending, &Npc)> {
+    let v = w.get::<Vending>(e)?;
+    Some((v, v.m.npc.as_ref()?))
+}
+
+fn set_npc<T: FromValue>(w: &mut World, e: Entity, v: &Json, put: fn(&mut Npc, T)) -> Result<(), String> {
+    let x = T::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+    put(w.get_mut::<Vending>(e).ok_or(UNMODELLED)?.into_inner().m.npc.as_mut().ok_or(UNMODELLED)?, x);
+    Ok(())
+}
+
+fn floats(v: &Json) -> Option<Option<Vec<f32>>> {
+    if v.is_null() {
+        return Some(None);
+    }
+    v.as_array()?.iter().map(f32::from_value).collect::<Option<Vec<_>>>().map(Some)
+}
+
+/// field: NPCVendingMachine.BypassDynamicPricing
+inventory::submit! {
+    crate::watch::Field {
+        path: "BypassDynamicPricing",
+        read: |w, e| npc_vending(w, e).map(|(_, n)| V::Bool(n.bypass_dynamic_pricing)),
+        set: Some(|w, e, v| set_npc(w, e, v, |n, x: bool| n.bypass_dynamic_pricing = x)),
+    }
+}
+
+/// field: NPCVendingMachine.preserveSalesData
+inventory::submit! {
+    crate::watch::Field {
+        path: "preserveSalesData",
+        read: |w, e| npc_vending(w, e).map(|(_, n)| V::Bool(n.preserve_sales_data)),
+        set: Some(|w, e, v| set_npc(w, e, v, |n, x: bool| n.preserve_sales_data = x)),
+    }
+}
+
+/// field: NPCVendingMachine.lastHourCheck
+inventory::submit! {
+    crate::watch::Field {
+        path: "lastHourCheck.time",
+        read: |w, e| npc_vending(w, e).map(|(m, _)| V::F32(m.last_hour_check)),
+        set: Some(|w, e, v| {
+            let x = f32::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            npc_vending(w, e).ok_or(UNMODELLED)?;
+            w.get_mut::<Vending>(e).ok_or(UNMODELLED)?.last_hour_check = x;
+            Ok(())
+        }),
+    }
+}
+
+/// field: NPCVendingMachine.refillTimes
+inventory::submit! {
+    crate::watch::Field {
+        path: "refillTimes",
+        read: |w, e| npc_vending(w, e).map(|(_, n)| n.refill_times.clone().map_or(V::Null, V::Floats)),
+        set: Some(|w, e, v| {
+            let x = floats(v).ok_or_else(|| format!("can't decode {v}"))?;
+            w.get_mut::<Vending>(e).ok_or(UNMODELLED)?.into_inner().m.npc.as_mut().ok_or(UNMODELLED)?.refill_times = x;
+            Ok(())
+        }),
+    }
+}
+
+// the prefab's (truth vending.json); ours has no `ChangeRefillTime`
+/// field: NPCVendingMachine.RefillTime
+inventory::submit! {
+    crate::watch::Field {
+        path: "RefillTime",
+        read: |w, e| {
+            npc_vending(w, e)?;
+            let prefab = w.get::<crate::entity::Networkable>(e)?.prefab_id;
+            crate::deployable::display::refill_time(w, prefab).map(V::F32)
+        },
+        set: None,
+    }
+}

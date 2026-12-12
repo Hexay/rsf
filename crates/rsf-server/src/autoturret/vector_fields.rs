@@ -8,7 +8,14 @@ use crate::clocks::sentry::geom;
 use crate::probe::{V, inventory};
 use crate::vector::{FromValue, Json};
 
+/// field: AutoTurret.lastSentAimDir
+/// field: AutoTurret.gunAimInitialPitchOrTotalRot
+/// field: AutoTurret.gunAimInitialYawRot
+/// field: AutoTurret.<ViewerCount>k__BackingField
 crate::part_fields!(Brain {
+    "lastSentAimDir" => |b| b.last_sent;
+    "gunAimInitialPitchOrTotalRot" => |b| b.gun_init_pitch;
+    "gunAimInitialYawRot" => |b| b.gun_init_yaw;
     "nextIdleAimTime" => |b| b.next_idle_aim;
     "targetAimDir" => |b| b.target_aim_dir;
     "lastTickTime" => |b| b.last_tick_time;

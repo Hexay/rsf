@@ -134,6 +134,44 @@ inventory::submit! {
     }
 }
 
+// an NPCAutoTurret has no rsf-io node and never boots (vanilla's stays false)
+/// field: AutoTurret.booting
+inventory::submit! {
+    crate::watch::Field {
+        path: "booting",
+        read: |w, e| {
+            let Some(id) = crate::io::node_id(w, e) else {
+                return w.get::<Brain>(e).filter(|b| !b.player).map(|_| V::Bool(false));
+            };
+            match &w.get_resource::<crate::io::IoState>()?.io.nodes.get(&id)?.kind {
+                rsf_io::kind::Kind::AutoTurret(t) => Some(V::Bool(t.booting)),
+                _ => None,
+            }
+        },
+        set: Some(|w, e, v| {
+            let x: bool = decode(v)?;
+            if crate::io::node_id(w, e).is_none() && !x && w.get::<Brain>(e).is_some_and(|b| !b.player) {
+                return Ok(());
+            }
+            turret_node(w, e, |t| t.booting = x).ok_or_else(|| UNMODELLED.to_owned())
+        }),
+    }
+}
+
+// ours keeps 0 for "never powered"; the first `OnTurretPowerChanged` reads it as vanilla's initial 1
+/// field: AutoTurret.GlobalPowerCounter
+inventory::submit! {
+    crate::watch::Static {
+        path: "AutoTurret.GlobalPowerCounter",
+        read: |w| w.get_resource::<crate::io::IoState>().map_or(V::Int(1), |s| V::Int(i64::from(s.io.world.turret_power_counter.max(1)))),
+        set: Some(|w, v| {
+            let x: i32 = decode(v)?;
+            w.get_resource_mut::<crate::io::IoState>().ok_or(UNMODELLED)?.io.world.turret_power_counter = x;
+            Ok(())
+        }),
+    }
+}
+
 // sentries only: a player turret's Merged rig keeps the local `gunAimPitchOrTotalRotLS` instead
 /// field: AutoTurret.gunAimTotalRotWS
 inventory::submit! {
