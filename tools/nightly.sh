@@ -41,7 +41,7 @@ export RSF_REGRESS_LEASE=$$
 tools/locked.sh gate "$bin" regress run -j 7 >"$log/regress.txt" 2>&1
 mapfile -t slow < <(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$log/regress.txt")
 [ ${#slow[@]} -gt 0 ] && tools/locked.sh gate "$bin" regress run -j 2 "${slow[@]}" >"$log/regress-retry.txt" 2>&1
-say "$(tail -n 1 "$log/regress.txt")"
+say "$(grep -m1 '^regress:' "$log/regress.txt")"
 python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt >"$log/verdicts.tsv"
 mapfile -t quar < <(python3 -I tools/wire-judge.py quarantined data/tracked 2>/dev/null)
 prev=$(ls -d "$base"/out/nightly/2*/ 2>/dev/null | grep -v "/$stamp/" | sort | tail -n 1)
