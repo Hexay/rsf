@@ -151,7 +151,9 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
             None
         };
         let frame = parent.map_or(base, |(p, _)| p);
-        let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: mul(frame.rot, d.rot) };
+        // VendingMachine.UpdateMapMarker's CreateEntity(…, Quaternion.identity): the marker never turns with its machine
+        let turn = if crate::deployable::display::vending_marker::is_marker(world, d.prefab) { Quat::IDENTITY } else { mul(frame.rot, d.rot) };
+        let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: turn };
         let m = spawn_one(world, d, at, parent, root, in_server_init);
         if let (Attach::Parent { index: 0, .. }, Some(m)) = (d.attach, m) {
             crate::vehicle::attached_modules::added(world, root, m.e);
