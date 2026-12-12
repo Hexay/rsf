@@ -15,6 +15,7 @@ struct Round {
     t0: f64,
     seen: HashSet<u64>,
     stepped: bool,
+    last: (f64, u64),
 }
 
 #[derive(Default)]
@@ -25,16 +26,22 @@ impl Rounds {
     pub fn copy(&mut self, uid: u64, t: f64, conn: u64) -> bool {
         if let Some(r) = self.0.get_mut(&uid).filter(|r| t - r.t0 <= LATE_DRAIN && !r.seen.contains(&conn)) {
             r.seen.insert(conn);
+            r.last = (t, conn);
             return r.stepped;
         }
-        self.0.insert(uid, Round { t0: t, seen: HashSet::from([conn]), stepped: false });
+        self.0.insert(uid, Round { t0: t, seen: HashSet::from([conn]), stepped: false, last: (t, conn) });
         false
     }
 
-    /// The send first delivered at `t` became a snapshot step.
+    /// The snapshot delivered at `t` became a snapshot step. A later delivery of an unstepped
+    /// send is a newer send's first (clans-roles-s18 #73's horse: the rider drained the mount's
+    /// send and the Reserved7 clear's in one update, a viewer then got the clear's alone).
     pub fn stepped(&mut self, uid: u64, t: f64) {
-        if let Some(r) = self.0.get_mut(&uid).filter(|r| r.t0 == t) {
+        let Some(r) = self.0.get_mut(&uid) else { return };
+        if r.t0 == t {
             r.stepped = true;
+        } else if r.last.0 == t && !r.stepped {
+            *r = Round { t0: t, seen: HashSet::from([r.last.1]), stepped: true, last: r.last };
         }
     }
 }
@@ -54,6 +61,16 @@ mod tests {
         assert!(!r.copy(1, 10.2, 183));
         // its first delivery was no step: its copies stay
         assert!(!r.copy(1, 10.25, 389));
+    }
+
+    #[test]
+    fn a_stepped_late_delivery_opens_its_own_send() {
+        let mut r = Rounds::default();
+        assert!(!r.copy(1, 43.044, 28364));
+        assert!(!r.copy(1, 43.105, 61753));
+        r.stepped(1, 43.105);
+        assert!(r.copy(1, 43.170, 28364));
+        assert!(!r.copy(1, 43.3, 61753));
     }
 
     #[test]
