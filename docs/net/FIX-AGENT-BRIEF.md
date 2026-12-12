@@ -62,6 +62,7 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
   message; a STOP needs your judgement. A truth install: tell main.
 - `tools/ship.sh --det` when your proof is det progress: it A/Bs every det entry (`ab-bytes --base`) and commits
   its `AB-Entries:` trailer, so those moves count as declared.
+- `tools/ship.sh --vector` when the change is fn-local and its fns pass their vectors: no A/B (docs/net/VECTOR-LINE.md).
 - The wave lands a branch whose regress passes (no det exact prefix shrinks, no state≠ past a ceiling). Your other
   byte movers come back as `MOVED <branch>: N entries (<report>)`: read the report, then follow up or revert
   (MERGING.md § Declared entries).

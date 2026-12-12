@@ -15,17 +15,33 @@ cat >"$s/w/tools/ab-bytes.sh" <<'EOF'
 echo "ab $*" >>"$SHIP_REC"
 [ -z "$AB_REFUSE" ] || { echo "ab-bytes --base: $AB_REFUSE" >&2; exit 2; }
 [ -z "$AB_REPLAY" ] || echo "ab-bytes --base: A = wave t's abc, $AB_REPLAY"
-echo "ab-bytes: ${AB_CH:-0} DIFF, ${AB_ERR:-0} ERROR of 2 entries; kept in x"
+echo "ab-bytes full=$AB_FULL_OK" >>"$SHIP_REC"
+mkdir -p "$SHIP_KEEP" && : >"$SHIP_KEEP/b.regress.txt"
+for e in $AB_FAILS; do echo "FAIL    $e   toy" >>"$SHIP_KEEP/b.regress.txt"; done
+echo "ab-bytes: ${AB_CH:-0} DIFF, ${AB_ERR:-0} ERROR of 2 entries; kept in $SHIP_KEEP"
 echo "ab-bytes: trailer (tools/wave-declared.sh): AB-Entries: 2 selected, ${AB_CH:-0} changed: ${AB_LIST:-} "
 EOF
+# ab-needed: AN_PICKS on stdout (none: skip, exit 3), AN_ALL adds its ALL line
+printf '#!/bin/sh\n[ -n "$AN_ALL" ] && echo "ab-needed: ALL: toy" >&2\n[ -n "$AN_PICKS$AN_ALL" ] || { echo skip; exit 3; }\nfor e in $AN_PICKS; do echo $e; done\n' >"$s/w/tools/ab-needed.sh"
 printf '#!/bin/sh\n[ -z "$QC_FAIL" ] || { echo "porttags lint FAIL"; exit 1; }\necho "quickcheck PASS"\n' >"$s/w/tools/quickcheck.sh"
 printf '#!/bin/sh\necho prepush >>"$SHIP_REC"\n[ -z "$PP_FAIL" ] || { echo "trailers FAIL: toy"; exit 1; }\necho "prepush PASS"\n' >"$s/w/tools/prepush.sh"
-chmod +x "$s/w/tools/"*.sh
+# --vector: porttags fnlocal (FL_RC, FL_STOP; with --status FL_BAD fails) and vector-check (VC_FAIL), both recorded
+printf '#!/bin/sh\necho "$PWD/tools/porttags"\n' >"$s/w/tools/porttags-build.sh"
+cat >"$s/w/tools/porttags" <<'EOF'
+#!/bin/sh
+echo "porttags $*" >>"$SHIP_REC"
+[ "$2" = --status ] && [ -n "$FL_BAD" ] && { echo "fnlocal: STOP $FL_BAD: doesn't pass its vectors"; exit 1; }
+[ "${FL_RC:-0}" = 1 ] && { echo "fnlocal: STOP $FL_STOP"; exit 1; }
+[ "${FL_RC:-0}" = 3 ] && { echo "fnlocal: no port fn changed"; exit 3; }
+echo A.B; echo C.D; echo "fnlocal: fn-local, 2 port fn(s)"
+EOF
+printf '#!/bin/sh\necho "vector-check $*" >>"$SHIP_REC"\n[ -z "$VC_FAIL" ] || { echo "vector-check: rsf-io vectors FAIL (x.log)" >&2; exit 1; }\necho "$1/status.json"\n' >"$s/w/tools/vector-check.sh"
+chmod +x "$s/w/tools/"*.sh "$s/w/tools/porttags"
 echo out/ >"$s/w/.gitignore" && echo base >"$s/w/f.txt"
 sg add -A && sg commit -q -m base && sg branch -M master && sg push -q origin master
 sg checkout -q -b fix-a && echo fix >"$s/w/g.txt" && sg add -A && sg commit -q -m fix
 fixsha=$(sg rev-parse HEAD)
-export SHIP_REC=$s/rec
+export SHIP_REC=$s/rec SHIP_KEEP=$s/keep
 # ship [env…] [-- args]: from the fix commit, a fresh run; its stdout's last line in $s/last, rc in $s/rc
 ship() {
   local env=()
@@ -51,11 +67,42 @@ ship AB_REFUSE="2 of 2 entries miss wave t's seed (e.g. d1): bakes changed after
 check "ship --det: a --base refusal's cause is the SHIP-STOP line" 0 grep -q "SHIP-STOP .*A/B gave no result: ab-bytes --base: 2 of 2 .*bakes changed after the seed (e.g. out/truth/x)" "$s/last"
 ship AB_ERR=1 -- --det
 check "ship --det: an A/B ERROR stops it, before prepush" 0 bash -c "grep -q 'SHIP-STOP .*A/B: 0 DIFF, 1 ERROR' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+ship AN_PICKS="e2 d1" -- --det
+check "ship --det: ab-needed's live picks join the det entries in one A/B (its det picks aren't doubled)" 0 \
+  bash -c "grep -qx 'ab --base target/sim/replay d1 d2 e2' '$SHIP_REC' && grep -qx 'ab-bytes full=' '$SHIP_REC' && grep -q ' SHIP fix-a ' '$s/last'"
+ship AN_PICKS="e2" AB_FAILS="e2 d2" -- --det
+check "ship --det: a live entry B fails stops it, named, before prepush (a det FAIL doesn't)" 0 \
+  bash -c "grep -q 'SHIP-STOP .*A/B: live WORSE: e2 (' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+ship AN_ALL=1 -- --det
+check "ship --det: ab-needed ALL A/Bs every live entry, past the full-A/B refusal" 0 \
+  bash -c "grep -qx 'ab --base target/sim/replay d1 d2 e1 e2 e3' '$SHIP_REC' && grep -qx 'ab-bytes full=1' '$SHIP_REC'"
 ship QC_FAIL=1 -- --det
 check "ship --det: a quickcheck FAIL stops it before any lock, build or A/B, naming it" 0 \
   bash -c "grep -q 'SHIP-STOP .*quickcheck: porttags lint FAIL' '$s/last' && [ ! -s '$SHIP_REC' ]"
 ship BUILD_FAIL=1 -- --det
 check "ship --det: a failed build stops it before the A/B" 0 bash -c "grep -q 'SHIP-STOP .*build failed' '$s/last' && ! grep -q '^ab ' '$SHIP_REC'"
+ship X=1 -- --vector
+check "ship --vector: fnlocal, every vector test, fnlocal --status on it, prepush; no B build or A/B" 0 \
+  bash -c "[ \"\$(grep -v '^porttags-build' '$SHIP_REC' | cut -d' ' -f1-3 | paste -sd'|' -)\" = 'porttags fnlocal|vector-check out/ship/fix-a/vectors|porttags fnlocal --status|prepush' ] && ! grep -q '^ab \|^build ' '$SHIP_REC'"
+check "ship --vector: ... pushed, the SHIP line naming the proven fns" 0 bash -c "$(declare -f sg pushed); s='$s'; pushed && grep -q ' SHIP fix-a .* pushed; vectors pass: A.B,C.D$' '$s/last'"
+ship FL_RC=1 FL_STOP="crates/rsf-ai/src/x.rs:9: outside any port fn (S)" -- --vector
+check "ship --vector: a non-fn-local diff stops it, naming the line, before any test" 0 \
+  bash -c "grep -q 'SHIP-STOP .*--vector: not fn-local: crates/rsf-ai/src/x.rs:9: outside any port fn (S)' '$s/last' && ! grep -q 'vector-check\|prepush' '$SHIP_REC'"
+ship FL_RC=3 -- --vector
+check "ship --vector: no port fn changed stops it (nothing to prove)" 0 grep -q 'SHIP-STOP .*--vector: no port fn changed' "$s/last"
+ship VC_FAIL=1 -- --vector
+check "ship --vector: a failing vector test stops it, unpushed" 0 \
+  bash -c "$(declare -f sg pushed); s='$s'; grep -q 'SHIP-STOP .*--vector: rsf-io vectors FAIL (x.log)' '$s/last' && ! grep -qx prepush '$SHIP_REC' && ! pushed"
+ship FL_BAD=C.D -- --vector
+check "ship --vector: a changed fn short of its vectors stops it, named" 0 \
+  bash -c "grep -q \"SHIP-STOP .*--vector: C.D: doesn't pass its vectors\" '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+ship QC_FAIL=1 -- --vector
+check "ship --vector: a quickcheck FAIL stops it before fnlocal" 0 bash -c "grep -q 'SHIP-STOP .*quickcheck' '$s/last' && [ ! -s '$SHIP_REC' ]"
+ship X=1 -- --vector --dry
+check "ship --vector --dry: proves, then stops before prepush" 0 \
+  bash -c "grep -q 'SHIP-DRY .*would prepush and push; vectors pass: A.B,C.D' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+ship X=1 -- --det --vector
+check "ship: --det with --vector is usage (2)" 0 grep -qx 2 "$s/rc"
 mkdir -p "$s/w/out/wave-daemon" && echo "fix-a 0123456789abcdef" >"$s/w/out/wave-daemon/queue.txt"
 ship X=1
 check "ship: a branch in the daemon's queue stops it, naming the queued sha, before any work" 0 \
