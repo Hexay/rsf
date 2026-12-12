@@ -71,6 +71,9 @@ pub struct Brain {
     /// `targetVisible`, `authDirty` of a turret with no rsf-io node (`NPCAutoTurret`).
     target_visible: bool,
     auth_dirty: bool,
+    /// `IOEntity.changedCount`, `lastChangeTime` of a turret with no rsf-io node.
+    pub(crate) io_changed_count: i32,
+    pub(crate) io_last_change_time: f32,
     /// `numConsecutiveMisses` (`FireGun`).
     misses: u32,
 }
@@ -106,6 +109,8 @@ impl Brain {
             controlling_viewer: None,
             target_visible: false,
             auth_dirty: false,
+            io_changed_count: 0,
+            io_last_change_time: 0.0,
             misses: 0,
         }
     }
