@@ -86,6 +86,29 @@ fn animals_pin_start_track_leaves_montages_and_bites() {
     assert_eq!(bites, vec![(3.0, 10, 0, 35.0), (4.0, 10, 11, 35.0)]);
 }
 
+#[test]
+fn a_snapshot_pins_its_alert_flag_and_a_position_none() {
+    let mut alert = ent(6.0, 10, BEAR, 0.5);
+    if let Some(Packet::Entities(e)) = &mut alert.packet
+        && let Some(b) = e.entity.base_entity.as_mut()
+    {
+        b.flags = rsf_server::base::flags::RESERVED6;
+    }
+    let moved = rsf_net::EntityPosition { id: 10, position: Vector3::default(), rotation: Vector3::default(), time: 0.0, parent: None };
+    let packets = vec![ent(1.0, 10, BEAR, 0.0), alert, pkt(7.0, Packet::EntityPosition(Box::new(moved))), ent(8.0, 10, BEAR, 1.0)];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned())]);
+    let bear = &animals(&plan, &life, &names).pins[0];
+    assert_eq!(bear.start.and_then(|s| s.alert), Some(false));
+    assert_eq!(bear.track.iter().map(|s| s.alert).collect::<Vec<_>>(), vec![Some(true), None, Some(false)]);
+}
+
 fn effect(t: f64, name_id: u32) -> Pkt {
     let fx = rsf_proto::generated::global::EffectData { pooledstringid: name_id, ..Default::default() };
     pkt(t, Packet::Effect(Box::new(rsf_net::Effect(fx))))

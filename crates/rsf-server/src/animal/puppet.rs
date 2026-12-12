@@ -238,9 +238,9 @@ fn tracked(world: &World, uid: u64) -> bool {
     })
 }
 
-/// A pinned pose: moved there; out of hiding into its group (vanilla's when the step came from
-/// a snapshot, else the grid's); a snapshot step is a `SendNetworkUpdate`, an `EntityPosition`
-/// one a `SendNetworkUpdate_Position`.
+/// A pinned pose: moved there, with a snapshot's alert flag; out of hiding into its group
+/// (vanilla's when the step came from a snapshot, else the grid's); a snapshot step is a
+/// `SendNetworkUpdate`, an `EntityPosition` one a `SendNetworkUpdate_Position`.
 fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
     let hidden = world.get::<LimitNetworking>(e).is_some();
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
@@ -248,6 +248,9 @@ fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
         tf.rotation = vec3(s.rot);
     }
     colliders::move_colliders(world, e);
+    if let Some(on) = s.alert {
+        super::alert::set_alert(world, e, on);
+    }
     let group = s.group.unwrap_or_else(|| grid_group(world, e));
     if hidden {
         world.entity_mut(e).remove::<LimitNetworking>();

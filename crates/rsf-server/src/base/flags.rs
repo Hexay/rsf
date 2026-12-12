@@ -110,6 +110,15 @@ pub fn set_local(world: &mut World, e: Entity, flag: i32, on: bool) -> bool {
     true
 }
 
+/// An entity with no flags store of its own (`Placed`, [`BaseFlags`]) gets a [`BaseFlags`] holding
+/// its current flags, so [`set_local`] has somewhere to write.
+pub fn ensure_store(world: &mut World, e: Entity) {
+    if world.get::<Placed>(e).is_none() && world.get::<BaseFlags>(e).is_none() {
+        let now = get(world, e);
+        world.entity_mut(e).insert(BaseFlags(now));
+    }
+}
+
 /// `SetFlag` with `FlagsUpdateMode.SendNetworkUpdate`: a change is sent with the next updates.
 pub fn set(world: &mut World, e: Entity, flag: i32, on: bool) {
     if set_local(world, e, flag, on) {

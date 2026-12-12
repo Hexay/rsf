@@ -15,7 +15,7 @@ use crate::regroups::{self, Regroup};
 
 #[path = "animals_classify.rs"]
 mod classify;
-use classify::{BITE_MONTAGE_WINDOW, is_explosion, is_trigger_impact};
+use classify::{BITE_MONTAGE_WINDOW, directional, is_explosion, is_trigger_impact};
 pub use classify::species_bite;
 
 #[cfg(test)]
@@ -29,6 +29,8 @@ pub struct Step {
     pub rot: [f32; 3],
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub alert: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -105,13 +107,6 @@ fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
 
-/// `DirectionalDamage(Vector3 PointStart, int damageType, int amount)`.
-fn directional(args: &[u8]) -> Option<([f32; 3], usize, i32)> {
-    let mut r = NetReader::new(args);
-    let p = [r.f32().ok()?, r.f32().ok()?, r.f32().ok()?];
-    Some((p, r.i32().ok()? as usize, r.i32().ok()?))
-}
-
 /// The entity a client `PlayerAttack` / `OnProjectileAttack` hit.
 fn hit_id(name: &str, args: &[u8]) -> Option<u64> {
     let r = NetReader::new(args);
@@ -169,7 +164,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             }
             continue;
         }
-        let mut observe = |uid: u64, pos: [f32; 3], rot: [f32; 3], group: Option<u32>, seen: &mut HashMap<u64, Seen>| {
+        let mut observe = |uid: u64, pos: [f32; 3], rot: [f32; 3], group: Option<u32>, alert: Option<bool>, seen: &mut HashMap<u64, Seen>| {
             let s = seen.entry(uid).or_default();
             s.pos = pos;
             s.observed = true;
@@ -177,7 +172,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                 s.group = g;
             }
             let a = out.entry(uid).or_insert_with(|| Animal { uid, ..Default::default() });
-            let step = Step { t: p.t - t0, pos, rot, group };
+            let step = Step { t: p.t - t0, pos, rot, group, alert };
             if p.t <= t0 {
                 a.start = Some(Step { group: Some(s.group), ..step });
             } else if in_life(p.t) {
@@ -191,11 +186,12 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     continue;
                 }
                 seen.entry(n.uid.0).or_default().prefab = n.prefab_id;
-                observe(n.uid.0, [b.pos.x, b.pos.y, b.pos.z], [b.rot.x, b.rot.y, b.rot.z], Some(n.group), &mut seen);
+                let (pos, rot, alert) = ([b.pos.x, b.pos.y, b.pos.z], [b.rot.x, b.rot.y, b.rot.z], b.flags & rsf_server::base::flags::RESERVED6 != 0);
+                observe(n.uid.0, pos, rot, Some(n.group), Some(alert), &mut seen);
             }
             Packet::EntityPosition(e) if seen.contains_key(&e.id) => {
                 let (q, r) = (&e.position, &e.rotation);
-                observe(e.id, [q.x, q.y, q.z], [r.x, r.y, r.z], None, &mut seen);
+                observe(e.id, [q.x, q.y, q.z], [r.x, r.y, r.z], None, None, &mut seen);
             }
             Packet::EntityDestroy(d) => {
                 let Some(s) = seen.get_mut(&d.id).filter(|s| !s.killed) else { continue };

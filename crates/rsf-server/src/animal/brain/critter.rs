@@ -176,11 +176,7 @@ impl Host {
 #[crate::probe::hit]
 pub(super) fn set_networked_flag(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, flag: i32, on: bool) {
     use crate::base::flags;
-    let stored = world.get::<crate::building::Placed>(e).is_some() || world.get::<flags::BaseFlags>(e).is_some();
-    if !stored {
-        let now = flags::get(world, e);
-        world.entity_mut(e).insert(flags::BaseFlags(now));
-    }
+    flags::ensure_store(world, e);
     flags::set(world, e, flag, on);
 }
 

@@ -114,6 +114,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         if is_critter { h.close_connections = super::critter::close_connections(world, &brain.fsm, h.pose.0, now as f32); }
         brain.fsm.tick(&mut h);
     }
+    let alert = (queued && !is_critter).then(|| h.find_target().is_some());
     h.agent_tick();
     h.montage_tick();
     if let Some(p) = h.asleep_pose([tf.position.x, tf.position.y, tf.position.z])
@@ -126,8 +127,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     give_back_detached(world, h.rand);
     let pose = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
     let moved = h.parts.agent.is_some();
-    let sends = std::mem::take(&mut h.sends);
-    let flags = std::mem::take(&mut h.flags);
+    let (sends, flags) = (std::mem::take(&mut h.sends), std::mem::take(&mut h.flags));
     let bite =h.bite_now.then(|| h.target.as_ref().map(|f| f.id)).flatten().map(|t| (t, super::bite::params(&h.parts.prefab)));
     let ragdoll = h.ragdoll_now;
     brain.parts = Some(Excl(h.parts));
@@ -138,6 +138,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     for (flag, on) in flags {
         super::critter::set_networked_flag(world, e, flag, on);
     }
+    if let Some(on) = alert { crate::animal::alert::tick(world, e, on); }
     for (name, args) in sends {
         let id = world.resource::<StringPool>().get(name);
         rpc_to_group(world, e, id, args);

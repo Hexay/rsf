@@ -13,6 +13,13 @@ pub fn species_bite(prefab: &str) -> Option<f32> {
     })
 }
 
+/// `DirectionalDamage(Vector3 PointStart, int damageType, int amount)`.
+pub fn directional(args: &[u8]) -> Option<([f32; 3], usize, i32)> {
+    let mut r = rsf_net::NetReader::new(args);
+    let p = [r.f32().ok()?, r.f32().ok()?, r.f32().ok()?];
+    Some((p, r.i32().ok()? as usize, r.i32().ok()?))
+}
+
 /// An explosion's effect: `Landmine.Explode` / `TimedExplosive.Explode` run it right before their
 /// `RadiusDamage`, so a hit in its frame is the blast's (io-devices-s10: a landmine).
 pub fn is_explosion(name: &str) -> bool {

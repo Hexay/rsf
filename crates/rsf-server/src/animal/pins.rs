@@ -34,6 +34,9 @@ pub struct Step {
     /// `EntityPosition`.
     #[serde(default)]
     pub group: Option<u32>,
+    /// An animal snapshot's `Reserved6` (`NPCNetworking.FLAG_IS_ALERT`, `animal::alert`).
+    #[serde(default)]
+    pub alert: Option<bool>,
 }
 
 /// A `GroupChange` vanilla sent, to no viewer too (tools/replay `Regroup`): a switch without a

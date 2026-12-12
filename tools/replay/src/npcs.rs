@@ -125,7 +125,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                     }
                     continue;
                 }
-                let step = Step { t: p.t - t0, pos: [b.pos.x, b.pos.y, b.pos.z], rot: [b.rot.x, b.rot.y, b.rot.z], group: Some(n.group) };
+                let step = Step { t: p.t - t0, pos: [b.pos.x, b.pos.y, b.pos.z], rot: [b.rot.x, b.rot.y, b.rot.z], group: Some(n.group), alert: None };
                 if p.t <= t0 {
                     a.start = Some(step);
                     a.snapshot = hex(&e.to_bytes().unwrap_or_default());
@@ -140,7 +140,7 @@ pub fn npcs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Ve
                 if let Some(a) = out.get_mut(&e.id).filter(|a| a.parent == 0 && in_life(p.t)) {
                     heard.entry(e.id).or_default().push(p.t);
                     let (q, r) = (&e.position, &e.rotation);
-                    a.track.push(Step { t: p.t - t0, pos: [q.x, q.y, q.z], rot: [r.x, r.y, r.z], group: None });
+                    a.track.push(Step { t: p.t - t0, pos: [q.x, q.y, q.z], rot: [r.x, r.y, r.z], group: None, alert: None });
                 }
             }
             Some(Packet::EntityDestroy(d)) if out.get(&d.id).is_some_and(|a| a.parent == 0) => {

@@ -21,6 +21,7 @@ pins for the classes it covers — docs/server/AI.md § Server.
 | Unseen animal-on-animal bites (no client, no `HitInfo.Init` probe; e.g. an unbrained panther on a rabbit): victim's `SenseComponent.Hurt` draw + the attacker's last `gen2_state` attack on it ≤ 3 s before, species bite | pinned: tools/replay `rand_bites.rs` |
 | Eating a corpse: `State_EatFood` → `baseCorpse.Hurt(2.5f)` (Generic, no attacker) | `animal::bite::eat` (when: pinned) |
 | Corpse rigidbody: `SetupRigidBody`'s launch draws, the `corpses.json` box, position ticks at 0.1 s | `item_physics::settle` (sphere of the box's middle half extent; PhysX box with `+rsf.physx 1`; a replay pins vanilla's poses, `item_tracks`) |
+| Alert flag: `NPCNetworking.Tick` (after the FSM tick in `TickFSMWorkQueue.RunJob`): `Reserved6` (`FLAG_IS_ALERT`, the client's `prowlWeight`) = `Senses.FindTarget`, set + `SendNetworkUpdate` only while its group has subscribers | `animal::alert` for BasicAnimalFsm brains (critters taken to lack the component: no prefab component list in the truth dump); puppets: pinned (`Step.alert`). Not ported: the look-direction / swim-depth trigger and `npcTargetState` in the snapshot |
 | Movement, animations, bite timing | pinned: `animal::puppet` |
 
 Not ported here (see AI.md for the brain): mounting; without a brain the death clip (FSM data not
@@ -42,7 +43,8 @@ across action windows).
 - `pins[]` per animal uid (`assets/rust.ai/agents/*`, corpses excluded):
   - `start`: its pose and group at FinishLoading if a viewer saw it then, else it hides;
   - `track`: every later pose — an `Entities` snapshot (with its group: the animal switches to
-    it, `SendNetworkUpdate`) or an `EntityPosition` (`SendNetworkUpdate_Position`);
+    it, `SendNetworkUpdate`; and its `alert` = the snapshot's `Reserved6`, set before the send) or
+    an `EntityPosition` (`SendNetworkUpdate_Position`);
   - `leaves`: vanilla `EntityDestroy`s of it (its group switch away from the viewer) → it hides;
   - `rpcs`: its `CL_*` animation RPCs, re-sent to its group.
   Hidden = `limitNetworking` in Limbo (no viewer); the next pose brings it back into a group.

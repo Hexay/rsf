@@ -110,6 +110,31 @@ fn an_animal_killed_drops_its_corpse_which_is_gathered_then_gibbed() {
     assert!(crate::building::pay::get_amount(w, a, wood) > 0, "the corpse gave its wood to {A_ID}");
 }
 
+fn alert_on_wire(ps: &[Packet], id: u64) -> Option<bool> {
+    ps.iter().rev().find_map(|p| match p {
+        Packet::Entities(e) if e.entity.base_networkable.as_ref().is_some_and(|n| n.uid.0 == id) => {
+            e.entity.base_entity.as_ref().map(|b| b.flags & crate::base::flags::RESERVED6 != 0)
+        }
+        _ => None,
+    })
+}
+
+#[test]
+fn npc_networking_sets_the_alert_flag_only_while_watched() {
+    use crate::base::flags::{RESERVED6, has};
+    let mut f = Fight::with(content());
+    let (e, id) = bear(&mut f);
+    f.wait(0.2);
+    crate::animal::alert::tick(f.h.sim.world_mut(), e, true);
+    assert!(has(f.h.sim.world(), e, RESERVED6));
+    assert_eq!(alert_on_wire(&packets(&f.wait(0.2), 1), id), Some(true), "the update carries Reserved6");
+    crate::animal::alert::tick(f.h.sim.world_mut(), e, false);
+    assert_eq!(alert_on_wire(&packets(&f.wait(0.2), 1), id), Some(false));
+    f.h.sim.world_mut().get_mut::<Networkable>(e).unwrap().group = None;
+    crate::animal::alert::tick(f.h.sim.world_mut(), e, true);
+    assert!(!has(f.h.sim.world(), e, RESERVED6), "no subscribers: unchanged");
+}
+
 fn with_brains(f: &mut Fight) {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl")).unwrap();
     let prefabs = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, std::sync::Arc::new(p))).collect();

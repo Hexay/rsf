@@ -5,6 +5,7 @@
 //! brain (`brain`, docs/server/AI.md § Server), else they stand where they were saved or placed.
 //! See docs/server/ANIMALS.md.
 
+pub mod alert;
 pub mod bite;
 pub mod brain;
 pub mod chicken;
