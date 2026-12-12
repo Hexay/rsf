@@ -76,6 +76,7 @@ impl Run {
             crate::npc::spawn::spawn(w, id.unwrap(), prefab, msg, None);
             let e = w.resource::<crate::entity::NetIndex>().0[&crate::entity::NetId(id.unwrap())];
             npc_defs(w);
+            crate::spawn_group::npc_init_shared(w, e);
             crate::spawn_group::npc_server_init(w, e);
             self.tags.insert(tag.to_owned(), e);
             return;

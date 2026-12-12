@@ -79,6 +79,7 @@ pub(crate) fn transform_changed(world: &mut World, e: Entity) {
         try_schedule_update_network_group(world, e);
     }
     crate::animal::brain::food::transform_changed(world, e);
+    crate::npc::navbuild::settle::transform_changed(world, e);
 }
 
 /// A loaded NPC's first `NetworkPositionTick`, in vanilla's boot frames before lockstep's start:

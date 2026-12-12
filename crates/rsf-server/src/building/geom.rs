@@ -8,42 +8,7 @@ use rsf_physics::{Quat, Vec3, v3};
 
 use super::defs::Bounds;
 
-pub use crate::math::unity::euler;
-
-/// `Quaternion.eulerAngles`, with Unity's gimbal branch (x at ±90°: z = 0), which a socket
-/// rotated −90° about X sits on.
-pub fn euler_angles(q: Quat) -> Vec3 {
-    let e = crate::spawn::quat::Quat {
-        x: q.x,
-        y: q.y,
-        z: q.z,
-        w: q.w,
-    }
-    .to_euler();
-    v3(e.x, e.y, e.z)
-}
-
-/// `Quaternion.LookRotation(forward, upwards)`.
-pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
-    crate::math::rot::look_rotation(forward, up)
-}
-
-/// `Quaternion.Inverse`.
-pub fn inverse(q: Quat) -> Quat {
-    q.conjugate()
-}
-
-/// `Quaternion * Quaternion` (managed: each component summed wide, narrowed once).
-pub fn mul(a: Quat, b: Quat) -> Quat {
-    let (ax, ay, az, aw) = (a.x as f64, a.y as f64, a.z as f64, a.w as f64);
-    let (bx, by, bz, bw) = (b.x as f64, b.y as f64, b.z as f64, b.w as f64);
-    rsf_physics::quat(
-        (aw * bx + ax * bw + ay * bz - az * by) as f32,
-        (aw * by + ay * bw + az * bx - ax * bz) as f32,
-        (aw * bz + az * bw + ax * by - ay * bx) as f32,
-        (aw * bw - ax * bx - ay * by - az * bz) as f32,
-    )
-}
+pub use crate::math::unity::{euler, euler_angles, inverse, look_rotation, mul};
 
 /// `Quaternion * Vector3` (managed).
 pub fn rot(q: Quat, v: Vec3) -> Vec3 {
