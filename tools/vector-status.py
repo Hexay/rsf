@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""One per-fn vector status over every harness: rsf-server's RSF_VECTORS_STATUS json plus the engine-free crates'
+vector tests (`<fn>: pass N fail N [fail-unmodelled N] skip N (reasons)` lines of their --nocapture logs, `ef-<crate>.log`).
+A crate's `not ported` skips are another crate's fn: dropped. Output: the RSF_VECTORS_STATUS shape, what
+`porttags fnlocal --status` and `porttags select --vectors` read.
+usage: tools/vector-status.py <server status.json | -> <ef log dir>   (json on stdout)
+"""
+import json, os, re, sys
+from collections import Counter, defaultdict
+
+EF = ['io', 'farm', 'deploy', 'vehicle', 'npc']
+LINE = re.compile(r'^(\S+): pass (\d+) fail (\d+)(?: fail-unmodelled (\d+))? skip (\d+)(?: \((.*)\))?$')
+
+
+def ef_status(logdir):
+    out = defaultdict(Counter)
+    for c in EF:
+        log = f'{logdir}/ef-{c}.log'
+        if not os.path.exists(log):
+            print(f'vector-status: no {log}', file=sys.stderr)
+            continue
+        for l in open(log, errors='replace'):
+            m = LINE.match(l.rstrip('\n'))
+            if not m:
+                continue
+            f, p, fl, fu, sk, why = m.groups()
+            notp = sum(int(n) for r, n in re.findall(r'([^,]+?) ×(\d+)', why or '') if r.strip() == 'not ported')
+            out[f].update({'pass': int(p), 'fail': int(fl), 'fail_unmodelled': int(fu or 0), 'skip': int(sk) - notp})
+    return out
+
+
+def merged(server, logdir):
+    st = defaultdict(Counter)
+    for f, c in (server or {}).items():
+        st[f].update(c)
+    for f, c in ef_status(logdir).items():
+        st[f].update(c)
+    return {f: {k: c.get(k, 0) for k in ('pass', 'fail', 'skip', 'fail_unmodelled')} for f, c in st.items()}
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit(__doc__.strip().splitlines()[-1])
+    server = None if sys.argv[1] == '-' else json.load(open(sys.argv[1]))
+    json.dump(merged(server, sys.argv[2]), sys.stdout, sort_keys=True)
+
+
+if __name__ == '__main__':
+    main()

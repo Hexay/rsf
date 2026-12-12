@@ -14,6 +14,15 @@ impl EcsCx<'_> {
         T::from_json(self, &v, name)
     }
 
+    /// A plain `this`'s field store, seen by the body's later reads. Its post isn't compared, so the
+    /// run counts apart (`via_registry`).
+    pub(super) fn obj_set<T: PartVal>(&mut self, name: &str, v: T) {
+        let json = v.to_json(self);
+        let o = self.obj.as_mut().unwrap_or_else(|| unbound(&format!("plain this field write {name}")));
+        o.insert(name.to_owned(), json);
+        self.via_registry = true;
+    }
+
     fn obj_spline(&self) -> crate::truth::trains::SplineData {
         let o = self.obj.as_ref().unwrap_or_else(|| unbound("WorldSplineData this"));
         crate::vector::trains::spline_of(&self.world, o).unwrap_or_else(|e| unbound(&format!("WorldSplineData this: {e}")))

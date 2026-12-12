@@ -51,7 +51,13 @@ output reads like this:
     emit-only vectors check the hand port independently.
 - A by-value `this` (a plain class: no net id, no `at`) is `H::Obj` (`bind/obj.rs`): its fields
   read the vector's recorded `pre`, not a member path, so these runs check the hand port
-  independently; a field write is unbound (the node's post isn't compared).
+  independently. A field write goes into the cx's copy for the body's later reads; the node's post
+  isn't compared, so such a run counts apart (`via registry`).
+- In a trait the hand binding doesn't implement, a call member whose static target has a clean
+  emitted body runs that body (`field_bind.rs`, through `Core::routed`, which EcsCx records as the
+  callee's `+rsf.trace` entry). A hand-implemented trait routes such a member itself, if at all.
+- A Gen2 brain part's field (`brain::vector::PARTS`) goes to its owner's `read`/`set`
+  (`part_get_of`), as the bench restores and observes it, not to the registry.
 - A ProtoBuf message is `H::Msg` over rsf-proto's structs (`proto_bind.rs`, `bind/msg.rs`); a
   `SaveInfo` arg is `H::Save`. A base `Save` call is ours' whole flat save, untraced, so a Save
   vector checks the override's own writes against vanilla's whole msg.

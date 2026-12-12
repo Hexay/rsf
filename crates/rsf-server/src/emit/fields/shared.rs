@@ -1,286 +1,53 @@
-//! Hand registry entries for fields two or more groups use, and every base type's (research/emit/FIELDS.md).
-//! Claimed below until written: move a field's marker onto its `inventory::submit!` when you write it.
+//! Hand registry entries for fields two or more groups use, and every base type's (research/emit/FIELDS.md);
+//! the unclaimed ones are listed in `shared_claims.rs` (generated).
 
-/// field: AIInformationZone.navMeshLinks
-/// field: BaseCombatEntity.<LastNoisePosition>k__BackingField
-/// field: BaseCombatEntity.<LastNoiseVolume>k__BackingField
-/// field: BaseCombatEntity.ResetLifeStateOnSpawn
-/// field: BaseCombatEntity.baseProtection
-/// field: BaseCombatEntity.clientLastAttackedTime
-/// field: BaseCombatEntity.lastNoiseTime
-/// field: BaseCombatEntity.pickup
-/// field: BaseCombatEntity.propDirection
-/// field: BaseCombatEntity.repair
-/// field: BaseCombatEntity.startHealth
-/// field: BaseEntity.<IsForceUpdatingTriggers>k__BackingField
-/// field: BaseEntity.<Weight>k__BackingField
-/// field: BaseEntity._autosaveBuffer
-/// field: BaseEntity._autosaveBufferPool
-/// field: BaseEntity._components
-/// field: BaseEntity._sendPackedSyncVarQueueAction
-/// field: BaseEntity._serverSyncVarQueue
-/// field: BaseEntity._transferProtectionRemaining
-/// field: BaseEntity._updateNetworkGroupCallback
-/// field: BaseEntity.linkedToNeighbours
-/// field: BaseEntity.links
-/// field: BaseEntity.model
-/// field: BaseEntity.saveList
-/// field: BaseEntity.syncPosition
-/// field: BaseEntity.triggers
-/// field: BaseEntity.Query.EntityTree.BrainGrid
-/// field: BaseEntity.Query.EntityTree.PlayerGrid
-/// field: BaseModularVehicle.immuneToDecay
-/// field: BaseModularVehicle.inEditableLocation
-/// field: BaseMountable.AllMountables
-/// field: BaseMountable.Mounted
-/// field: BaseMountable.customPlayerCollider
-/// field: BaseMountable.dismountPositions
-/// field: BaseMountable.eyeCenterOverride
-/// field: BaseMountable.eyePositionOverride
-/// field: BaseMountable.rigidBody
-/// field: BaseMountable.syncsMountedPlayers
-/// field: BaseNetworkable.<IsDestroyed>k__BackingField
-/// field: BaseNetworkable.EntityMemoryStreamPool
-/// field: BaseNetworkable._NetworkCache
-/// field: BaseNetworkable._SaveCache
-/// field: BaseNetworkable._limitedNetworking
-/// field: BaseNetworkable._prefabName
-/// field: BaseNetworkable.canTriggerParent
-/// field: BaseNetworkable.connectionsInSphereList
-/// field: BaseNetworkable.isSpawned
-/// field: BaseNetworkable.networkRange
-/// field: BaseNetworkable.serverEntities
-/// field: BaseNetworkable.LoadInfo.fromDisk
-/// field: BaseNetworkable.LoadInfo.msg
-/// field: BasePlayer.<desyncTimeClamped>k__BackingField
-/// field: BasePlayer.<requestingReputationUpdate>k__BackingField
-/// field: BasePlayer.ActivePlayerInd
-/// field: BasePlayer.Belt
-/// field: BasePlayer.DeathIconOverride
-/// field: BasePlayer.LifeStoryBoating
-/// field: BasePlayer.LifeStoryDriving
-/// field: BasePlayer.LifeStoryFlying
-/// field: BasePlayer.LifeStoryInBase
-/// field: BasePlayer.LifeStoryInMonument
-/// field: BasePlayer.LifeStoryInWilderness
-/// field: BasePlayer.LifeStorySwimming
-/// field: BasePlayer.OcclusionFrameCache
-/// field: BasePlayer.PlayerStates
-/// field: BasePlayer.SnapshotQueue
-/// field: BasePlayer.UserIDString
-/// field: BasePlayer._cachedWorkbench
-/// field: BasePlayer._displayName
-/// field: BasePlayer._lastSetName
-/// field: BasePlayer.acceptedMissions
-/// field: BasePlayer.activePlayerList
-/// field: BasePlayer.activePlayerLookup
-/// field: BasePlayer.activeTelephone
-/// field: BasePlayer.blockHeldInputTimer
-/// field: BasePlayer.blueprints
-/// field: BasePlayer.botColliderWorkQueue
-/// field: BasePlayer.botIdCounter
-/// field: BasePlayer.bots
-/// field: BasePlayer.cachedCraftLevel
-/// field: BasePlayer.cachedNonSuicideHit
-/// field: BasePlayer.cachedOverrideDeathInfo
-/// field: BasePlayer.cachedThreatLevel
-/// field: BasePlayer.clanSizeAchievementCheckDisabled
-/// field: BasePlayer.designingAIEntity
-/// field: BasePlayer.equippingBlocked
-/// field: BasePlayer.fallTickRate
-/// field: BasePlayer.fallVelocity
-/// field: BasePlayer.firedProjectiles
-/// field: BasePlayer.freeBotIds
-/// field: BasePlayer.gestureFinishedTime
-/// field: BasePlayer.hasSentFogOfWar
-/// field: BasePlayer.hasSentPresenceState
-/// field: BasePlayer.healingWhileCrawling
-/// field: BasePlayer.hostilePauseTime
-/// field: BasePlayer.inflictInventoryRadsAction
-/// field: BasePlayer.inflictRadsAction
-/// field: BasePlayer.inventoryRads
-/// field: BasePlayer.invisPlayers
-/// field: BasePlayer.isInvisible
-/// field: BasePlayer.lastAcquaintanceUpdate
-/// field: BasePlayer.lastFallTime
-/// field: BasePlayer.lastInputTime
-/// field: BasePlayer.lastModelState
-/// field: BasePlayer.lastSentActiveWorkbenchId
-/// field: BasePlayer.lastStallTime
-/// field: BasePlayer.lastSubscriptionTick
-/// field: BasePlayer.lastTick
-/// field: BasePlayer.nextCheckTime
-/// field: BasePlayer.nextColliderRefreshTime
-/// field: BasePlayer.nextRespawnTime
-/// field: BasePlayer.nextSuicideTime
-/// field: BasePlayer.onLadderCount
-/// field: BasePlayer.playerColliderCrawling
-/// field: BasePlayer.playerColliderDucked
-/// field: BasePlayer.playerColliderLyingDown
-/// field: BasePlayer.playerColliderStanding
-/// field: BasePlayer.playerInjureState
-/// field: BasePlayer.recentWaveTargets
-/// field: BasePlayer.restraintItemId
-/// field: BasePlayer.rpcHistory
-/// field: BasePlayer.serverClan
-/// field: BasePlayer.sleepingPlayerList
-/// field: BasePlayer.sleepingPlayerLookup
-/// field: BasePlayer.stallProtectionTime
-/// field: BasePlayer.startTutorialCooldown
-/// field: BasePlayer.stats
-/// field: BasePlayer.ticksPerSecond
-/// field: BasePlayer.timeSinceLastStung
-/// field: BasePlayer.timeSinceLastStungRPC
-/// field: BasePlayer.timeSinceServerMissionThink
-/// field: BasePlayer.tutorialKickTime
-/// field: BasePlayer.unoccludedSubscribers
-/// field: BasePlayer.viewAngles
-/// field: BasePlayer.waitingForLifeStoryUpdate
-/// field: BasePlayer.weaponDrawnDuration
-/// field: BasePlayer.woundedByFallDamage
-/// field: BasePlayer.woundedDuration
-/// field: BaseVehicle.AIDriverUpdateAction
-/// field: BaseVehicle.BeenAttacked
-/// field: BaseVehicle.Died
-/// field: BaseVehicle.OnDismountAll
-/// field: BaseVehicle.aiInputProvider
-/// field: BaseVehicle.clearRecentDriverAction
-/// field: BaseVehicle.explosionForceMultiplier
-/// field: BaseVehicle.lastNavmeshBuildBounds
-/// field: BaseVehicle.lastNavmeshMoveTime
-/// field: BaseVehicle.lastPosition
-/// field: BaseVehicle.navmeshRebuildPending
-/// field: BaseVehicle.pendingLoad
-/// field: BaseVehicle.prevSleeping
-/// field: BaseVehicle.savedCollisionDetectionMode
-/// field: BaseVehicle.timeSinceLastAIUpdate
-/// field: Door.navGateMovingColliders
-/// field: FileStorage._cache
-/// field: FileStorage.db
-/// field: GameManager.server
-/// field: Item.OnDirty
-/// field: Item.dirty
-/// field: Item.fuel
-/// field: Item.isServer
-/// field: Item.onCycle
-/// field: Item.parent
-/// field: Item.radioactivity
-/// field: ItemContainer.blockedItems
-/// field: ItemContainer.canAcceptItem
-/// field: ItemContainer.dirty
-/// field: ItemContainer.entityOwner
-/// field: ItemContainer.isServer
-/// field: ItemContainer.itemsWithOnCycle
-/// field: ItemContainer.onDirty
-/// field: ItemContainer.onItemAddedRemoved
-/// field: ItemContainer.onItemAddedToStack
-/// field: ItemContainer.onItemContentsChanged
-/// field: ItemContainer.onItemParentChanged
-/// field: ItemContainer.onItemPositionChanged
-/// field: ItemContainer.onItemRadiationChanged
-/// field: ItemContainer.onItemRemovedFromStack
-/// field: ItemContainer.onPreItemRemove
-/// field: ItemContainer.parent
-/// field: ItemContainer.slotIsReserved
-/// field: ItemDefinition.category
-/// field: ItemDefinition.stackable
-/// field: ItemManager.ItemLookup.Scrap
-/// field: NPCDoorTriggerBox.AllDoors
-/// field: NPCDoorTriggerBox.door
-/// field: NetworkableId.Value
-/// field: NpcFireManager.fireGrid
-/// field: PlayerInventory._updatedVisibleHolsteredItemsCallback
-/// field: PlayerInventory.containsRadioactiveItems
-/// field: PlayerInventory.hostileComparer
-/// field: PlayerInventory.inventoryRadioactivity
-/// field: PlayerInventory.loot
-/// field: PlayerInventory.nextCheckTime
-/// field: PlayerInventory.onRadioactivityChanged
-/// field: PlayerInventory.wasBirthday
-/// field: ProtoBuf.AutoTurret.aimDir
-/// field: ProtoBuf.BaseEntity.pos
-/// field: ProtoBuf.BaseEntity.protection
-/// field: ProtoBuf.BaseEntity.rot
-/// field: ProtoBuf.BaseEntity.scale
-/// field: ProtoBuf.BaseEntity.skinid
-/// field: ProtoBuf.BaseEntity.syncVars
-/// field: ProtoBuf.BaseMountable.mounted
-/// field: ProtoBuf.BaseNetworkable.group
-/// field: ProtoBuf.BaseNetworkable.prefabID
-/// field: ProtoBuf.BaseNetworkable.uid
-/// field: ProtoBuf.BasePlayer.bagCount
-/// field: ProtoBuf.BasePlayer.bbsCount
-/// field: ProtoBuf.BasePlayer.clanId
-/// field: ProtoBuf.BasePlayer.currentLife
-/// field: ProtoBuf.BasePlayer.currentTeam
-/// field: ProtoBuf.BasePlayer.heldEntity
-/// field: ProtoBuf.BasePlayer.inventory
-/// field: ProtoBuf.BasePlayer.itemCrafter
-/// field: ProtoBuf.BasePlayer.loadingTimeout
-/// field: ProtoBuf.BasePlayer.loopingGesture
-/// field: ProtoBuf.BasePlayer.metabolism
-/// field: ProtoBuf.BasePlayer.modelState
-/// field: ProtoBuf.BasePlayer.modifiers
-/// field: ProtoBuf.BasePlayer.mortarCooldown
-/// field: ProtoBuf.BasePlayer.mounted
-/// field: ProtoBuf.BasePlayer.name
-/// field: ProtoBuf.BasePlayer.paintballColor
-/// field: ProtoBuf.BasePlayer.persistantData
-/// field: ProtoBuf.BasePlayer.previousLife
-/// field: ProtoBuf.BasePlayer.reputation
-/// field: ProtoBuf.BasePlayer.respawnId
-/// field: ProtoBuf.BasePlayer.shelterCount
-/// field: ProtoBuf.BasePlayer.skinCol
-/// field: ProtoBuf.BasePlayer.skinMesh
-/// field: ProtoBuf.BasePlayer.skinTex
-/// field: ProtoBuf.BasePlayer.tutorialAllowance
-/// field: ProtoBuf.BasePlayer.underwear
-/// field: ProtoBuf.BasePlayer.userid
-/// field: ProtoBuf.Item.UID
-/// field: ProtoBuf.Item.ammoCount
-/// field: ProtoBuf.Item.amount
-/// field: ProtoBuf.Item.attachmentid
-/// field: ProtoBuf.Item.contents
-/// field: ProtoBuf.Item.cooktime
-/// field: ProtoBuf.Item.heldEntity
-/// field: ProtoBuf.Item.iconImageId
-/// field: ProtoBuf.Item.instanceData
-/// field: ProtoBuf.Item.itemid
-/// field: ProtoBuf.Item.locktime
-/// field: ProtoBuf.Item.name
-/// field: ProtoBuf.Item.removetime
-/// field: ProtoBuf.Item.skinid
-/// field: ProtoBuf.Item.slot
-/// field: ProtoBuf.Item.streamerName
-/// field: ProtoBuf.Item.text
-/// field: ProtoBuf.Item.worldEntity
-/// field: ProtoBuf.ItemContainer.UID
-/// field: ProtoBuf.ItemContainer.allowItemsToIncreaseToMaxStackSize
-/// field: ProtoBuf.ItemContainer.maxStackSize
-/// field: ProtoBuf.ItemContainer.slots
-/// field: ProtoBuf.ItemContainer.temperature
-/// field: ProtoBuf.ItemContainer.volume
-/// field: ProtoBuf.PlayerInventory.invBelt
-/// field: ProtoBuf.PlayerInventory.invMain
-/// field: ProtoBuf.PlayerInventory.invWear
-/// field: ProtoBuf.RCEntity.identifier
-/// field: ProtoBuf.SimpleUID.uid
-/// field: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.collectMainThreadWorkQueue
-/// field: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.tileCancellations
-/// field: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.TileCollectRequest.cancellation
-/// field: Rust.Ai.Gen2.Nav.NavMeshBuildParams.cellSize
-/// field: Rust.Ai.Gen2.Nav.NavMeshBuildParams.tileSize
-/// field: Rust.Ai.Gen2.Nav.RustNavDoorGates.allDoors
-/// field: Rust.Ai.Gen2.Nav.RustNavDoorGates.doorGrid
-/// field: Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled
-/// field: Rust.Ai.Gen2.Nav.RustNavDoorGates.DoorEntry.apertureRefsValid
-/// field: Rust.Ai.Gen2.Nav.RustNavmesh.BuildParams
-/// field: Rust.Ai.Gen2.Nav.RustNavmesh.BuildParamsHiRes
-/// field: Rust.Ai.Gen2.Nav.RustNavmesh.CurrentNavmeshBounds
-/// field: Rust.Ai.Gen2.Nav.RustNavmesh.tileNum
-/// field: Rust.Ai.Gen2.Nav.Tile.hasData
-/// field: Rust.Application.isLoadingSave
-/// field: TriggerBase.OnEntityEnterTrigger
-/// field: TriggerBase.entityContents
-#[allow(dead_code)]
-const TODO: () = ();
+use bevy_ecs::prelude::*;
+
+use crate::probe::V;
+use crate::truth::base_fields::PickupFields;
+
+/// `pickup.enabled = false` was set at runtime.
+// TODO(exact): nothing in ours sets it yet (BaseFirework.TryLightFuse, ApartmentRoom.MakeEntityStatic)
+#[derive(Component, Debug, Clone, Copy)]
+pub struct PickupDisabled;
+
+fn pickup(w: &World, e: Entity) -> Option<PickupFields> {
+    let n = w.get::<crate::entity::Networkable>(e)?;
+    let p = w.resource::<crate::truth::Prefabs>().get(n.prefab_id)?;
+    p.fields.base.pickup.clone().filter(|_| p.is("BaseCombatEntity"))
+}
+
+/// field: BaseCombatEntity.Pickup.enabled
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "pickup.enabled",
+        read: |w, e| pickup(w, e).map(|p| V::Bool(p.enabled && w.get::<PickupDisabled>(e).is_none())),
+        set: Some(|w, e, v| {
+            let on = <bool as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            match (on, pickup(w, e).map(|p| p.enabled)) {
+                (false, Some(_)) => _ = w.entity_mut(e).insert(PickupDisabled),
+                (true, Some(true)) => _ = w.entity_mut(e).remove::<PickupDisabled>(),
+                _ => return Err(format!("pickup.enabled {on}: the prefab's is off")),
+            }
+            Ok(())
+        }),
+    }
+}
+
+macro_rules! pickup_consts {
+    ($($path:literal => |$p:ident| $val:expr;)*) => {$(
+        crate::probe::inventory::submit! {
+            crate::watch::Field { path: $path, read: |w, e| pickup(w, e).map(|$p| $val), set: None }
+        }
+    )*};
+}
+
+// field: BaseCombatEntity.Pickup.{itemCount, requireBuildingPrivilege, requireEmptyInv, requireHammer, setConditionFromHealth, subtractCondition}
+pickup_consts! {
+    "pickup.itemCount" => |p| V::Int(i64::from(p.item_count));
+    "pickup.requireBuildingPrivilege" => |p| V::Bool(p.require_building_privilege);
+    "pickup.requireEmptyInv" => |p| V::Bool(p.require_empty_inv);
+    "pickup.requireHammer" => |p| V::Bool(p.require_hammer);
+    "pickup.setConditionFromHealth" => |p| V::Bool(p.set_condition_from_health);
+    "pickup.subtractCondition" => |p| V::F32(p.subtract_condition);
+}

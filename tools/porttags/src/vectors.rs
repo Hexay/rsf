@@ -81,6 +81,8 @@ pub struct Called {
     pub calls: u64,
     /// The census' systems (data/systems.toml); empty when none claims it.
     pub systems: BTreeSet<String>,
+    /// The census keys (`Type::Method(params)`): one per overload vanilla called.
+    pub keys: BTreeSet<String>,
 }
 
 /// Census name → calls and systems, over every `out/census/<build>.json`.
@@ -99,6 +101,7 @@ pub fn census_methods() -> Result<BTreeMap<String, Called>, String> {
                 let c = out.entry(n.to_owned()).or_default();
                 c.calls += m["Total"].as_u64().unwrap_or(0);
                 c.systems.extend(m["Systems"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned));
+                c.keys.extend(m["Key"].as_str().map(str::to_owned));
             }
         }
     }

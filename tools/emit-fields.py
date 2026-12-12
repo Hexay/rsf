@@ -3,8 +3,9 @@ how its watch::Field registry entry gets made, and for hand-written ones the van
 ports of them. Format and ownership rules: research/emit/FIELDS.md.
 
 usage: python3 -I tools/emit-fields.py --emit out/emit/<run> --systems <unverified.tsv> --xref <dir>
-           --truth out/truth/<build> --out out/emit/fields [--stubs crates/rsf-server/src/emit/fields/shared.rs]
-  <dir> holds all.reads / all.writes: `task rsre -- xref <build> reads|writes '*::*' | grep -e ' -> '`
+           --truth out/truth/<build> --out out/emit/fields [--stubs crates/rsf-server/src/emit/fields/shared_claims.rs]
+  <dir> holds all.reads / all.writes: `task rsre -- xref <build> reads|writes '*::*' | grep -e ' -> '`,
+        and components.txt: `task rsre -- xref <build> subclasses UnityEngine.Component`
   <unverified.tsv>: `porttags unverified --status out/vectors-baseline/<sha>.json` (system, method, calls)
 """
 import argparse, collections, json, os, re, subprocess
@@ -27,14 +28,14 @@ def git(repo, *a):
 
 
 def trait_fields(path):
-    """fn name -> (Type.field, access 'r'|'w', rust type) for the field accessors traits.rs declares."""
+    """fn name -> (Type.field, access 'r'|'w', rust type, static) for the field accessors traits.rs declares."""
     out, doc = {}, None
     for line in open(path):
         if m := re.match(r"\s*/// (static )?field( set)? `([^`]+)`", line):
-            doc = (norm(m.group(3)), "w" if m.group(2) else "r")
-        elif (m := re.match(r"\s*fn (\w+)\((.*)\)\s*(?:->\s*(.+?))?\s*\{", line)) and doc:
+            doc = (norm(m.group(3)), "w" if m.group(2) else "r", bool(m.group(1)))
+        elif (m := re.match(r"\s*fn (\w+)\((.*)\)\s*(?:->\s*(.+?))?\s*(?:where .*)?\{", line)) and doc:
             ty = m.group(3) if doc[1] == "r" else re.search(r"\bv:\s*(.+)$", m.group(2)).group(1)
-            out[m.group(1)] = (doc[0], doc[1], (ty or "()").strip())
+            out[m.group(1)] = (doc[0], doc[1], (ty or "()").strip(), doc[2])
             doc = None
         elif not line.strip().startswith("///"):
             doc = None
@@ -80,6 +81,7 @@ def xref_sites(path):
 
 
 def truth_fields(truth):
+    """(type short name, field) pairs truth holds values for."""
     have = set()
     ents = json.load(open(f"{truth}/entities.json"))
     chain = {e["path"]: e["typeChain"] for e in ents}
@@ -94,6 +96,81 @@ def truth_fields(truth):
         for c in p.get("components") or ():
             add([c.get("$type", "")], [k for k in c if not k.startswith("$")])
     return have
+
+
+def registry(repo):
+    """The `watch::Field` and `watch::Static` paths registered: `Field {`/`Static {` literals (a `concat!`
+    path's literals joined) and the `"path" => |…|` entries of vector/part.rs's field macros."""
+    fields, statics, kind, in_macro = set(), set(), None, False
+    for line in git(repo, "grep", "-h", "", "--", "crates/rsf-server/src").splitlines():
+        if m := re.search(r"\b(Field|Static) \{", line):
+            kind = m.group(1)
+        if re.search(r"\b\w+_(fields|consts)!\s*[({]", line) and "macro_rules" not in line:
+            in_macro = True
+        out = fields if kind == "Field" or in_macro else statics
+        if m := re.search(r'path:\s*"([^"]+)"', line):
+            out.add(m.group(1))
+        elif m := re.search(r"path:\s*concat!\(([^)]*)\)", line):
+            out.add("".join(re.findall(r'"([^"]*)"', m.group(1))))
+        elif in_macro and (m := re.match(r'\s*"([^"]+)"\s*=>\s*\|', line)):
+            fields.add(m.group(1))
+        if in_macro and line.strip() in ("});", "}"):
+            in_macro = False
+    return fields, statics
+
+
+def nested_path(ty, fname, comps):
+    """A struct field held by a component (`BaseCombatEntity.Pickup.enabled`): its part path off the
+    host (`pickup.enabled`, the holding field named as its type); None otherwise."""
+    outer, _, inner = ty.rpartition(".")
+    holder = inner[:1].lower() + inner[1:]
+    if outer in comps and ty not in comps and f"{outer}.{holder}" in KNOWN_FIELDS:
+        return f"{holder}.{fname}"
+    return None
+
+
+KNOWN_FIELDS = set()  # every `Type.field` the build reads or writes (main fills it from the xref)
+
+
+def hand(key, fname, static, fields, statics, comps):
+    if static:
+        return any(key == p or key.endswith("." + p) for p in statics)
+    if (p := nested_path(key.rsplit(".", 1)[0], fname, comps)) and p in fields:
+        return True
+    # a component's field registers per slot: `_components.<i>.<field>` (npc/networking.rs)
+    return fname in fields or any(p.startswith("_components.") and p.endswith("." + fname) for p in fields)
+
+
+def components(path):
+    """Every UnityEngine.Component subclass (`xref subclasses` tree) → its base: the types with a registry path."""
+    name = lambda s: norm(re.sub(r"`\d+", "", s))
+    return {name(m.group(1)): name(m.group(2)) for l in open(path) if (m := re.match(r"\s*(\S+)\s+:\s+(\S+)", l))}
+
+
+# animal/brain/vector.rs PARTS: vector parts the brain owners read and restore, component or not
+BRAIN_PARTS = {"Rust.Ai.Gen2.SenseComponent", "Rust.Ai.Gen2.RustNavMeshAgent", "NPCNetworking"}
+# Gen1 brain components: ours keeps their state in npc/brain behind `Excl` too
+GEN1_BRAIN = {"BaseAIBrain", "BaseNavigator"}
+
+
+def derives(ty, bases, comps):
+    seen = set()
+    # a generic's arity stripped can make a type its own base (EntityComponent`1 : EntityComponent)
+    while ty in comps and ty not in seen:
+        if ty in bases:
+            return True
+        seen.add(ty)
+        ty = comps[ty]
+    return False
+
+
+def entry(ty, static, comps):
+    """Where a hand entry for a field of `ty` goes (research/emit/FIELDS.md § Entry); None: a plain class."""
+    if static:
+        return "watch::Static"
+    if ty in BRAIN_PARTS or ty.startswith("Rust.Ai.Gen2.") and ty in comps or derives(ty, GEN1_BRAIN, comps):
+        return "brain::vector"
+    return "watch::Field" if ty in comps or nested_path(ty, "", comps) else None
 
 
 def port_sites(repo):
@@ -139,10 +216,12 @@ def main():
     tag_of = {r["Fn"]: norm(r["Tag"]) for r in json.load(open(f"{o.emit}/report.json"))["rows"] if r["Error"] is None}
     system = {norm(m): s for s, m, _ in (l.rstrip("\n").split("\t") for l in open(o.systems))}
     reads, writes = xref_sites(f"{o.xref}/all.reads"), xref_sites(f"{o.xref}/all.writes")
+    KNOWN_FIELDS.update(reads, writes)
     truth, ports = truth_fields(o.truth), port_sites(o.repo)
+    comps = components(f"{o.xref}/components.txt")
     bind = git(o.repo, "grep", "-h", "", "--", "crates/rsf-server/src/emit/bind")
     bound = set(re.findall(r"\bfn (\w+)\s*[<(]", bind))
-    registered = set(re.findall(r'path: "([^"]+)"', git(o.repo, "grep", "-h", 'path: "', "--", "crates/rsf-server/src")))
+    reg_fields, reg_statics = registry(o.repo)
 
     F = {}
     for fn, called in body.items():
@@ -152,10 +231,10 @@ def main():
         for name in called:
             if name not in fields:
                 continue
-            key, acc, rty = fields[name]
+            key, acc, rty, static = fields[name]
             if ENGINE.match(key) or "." not in key:
                 continue
-            f = F.setdefault(key, {"acc": set(), "rty": None, "fns": set(), "groups": set(), "names": set()})
+            f = F.setdefault(key, {"acc": set(), "rty": None, "fns": set(), "groups": set(), "names": set(), "static": static})
             f["acc"].add(acc)
             f["names"].add(name)
             f["rty"] = f["rty"] if acc == "w" and f["rty"] else rty
@@ -169,16 +248,20 @@ def main():
         kind, status = classify(key, reads, writes, truth, ty)
         if f["names"] & bound:
             status = "bound"
-        elif status == "todo" and fname in registered:
+        elif status == "todo" and hand(key, fname, f["static"], reg_fields, reg_statics, comps):
             status = "hand"
+        elif status == "todo" and entry(ty, f["static"], comps) is None:
+            # a plain class's `this` is H::Obj: reads come from the vector's pre (bind/obj.rs), no registry entry
+            status = "obj"
         rows.append((owner(ty, f["groups"]), ty, fname, f["rty"], kind, status, f, key))
     rows.sort(key=lambda r: r[:3])
 
     os.makedirs(o.out, exist_ok=True)
     with open(f"{o.out}/sheet.tsv", "w") as out:
-        out.write("group\tType\tfield\trust type\tkind\tstatus\tfns\taccess\n")
+        out.write("group\tType\tfield\trust type\tkind\tstatus\tfns\taccess\tentry\n")
         for g, ty, fname, rty, kind, status, f, _ in rows:
-            out.write(f"{g}\t{ty}\t{fname}\t{rty}\t{kind}\t{status}\t{len(f['fns'])}\t{''.join(sorted(f['acc']))}\n")
+            ent = entry(ty, f["static"], comps) if status == "todo" else "-"
+            out.write(f"{g}\t{ty}\t{fname}\t{rty}\t{kind}\t{status}\t{len(f['fns'])}\t{''.join(sorted(f['acc']))}\t{ent}\n")
 
     emitted_tags = set(tag_of.values())
     by_type = collections.defaultdict(list)
@@ -188,7 +271,7 @@ def main():
     for (g, ty), rs in by_type.items():
         os.makedirs(f"{o.out}/{g}", exist_ok=True)
         with open(f"{o.out}/{g}/{ty}.md", "w") as out:
-            out.write(sheet_md(g, ty, rs, writes, ports, emitted_tags))
+            out.write(sheet_md(g, ty, rs, writes, ports, emitted_tags, comps))
 
     if o.stubs:
         shared = [r for r in rows if r[0] == "shared" and r[5] == "todo"]
@@ -205,11 +288,11 @@ def main():
         print(f"{g:<22}{tot:>7}{n('gen'):>6}{n('bound'):>6}{n('hand'):>6}{n('todo'):>6}{rt:>14}")
 
 
-def sheet_md(g, ty, rs, writes, ports, emitted_tags):
+def sheet_md(g, ty, rs, writes, ports, emitted_tags, comps):
     lines = [f"# {ty} ({g})", "", "Fields emitted bodies use with no registry entry yet. Writers: vanilla `Type.Method`s",
              "storing the field, our `/// port:` site of each, `emitted` when its body is in the emitted set.", ""]
     for _, _, fname, rty, kind, _, f, key in rs:
-        lines += [f"## {fname}: `{rty}`", "", f"- kind: {kind}; access by emitted fns: {''.join(sorted(f['acc']))}"]
+        lines += [f"## {fname}: `{rty}`", "", f"- kind: {kind}; access by emitted fns: {''.join(sorted(f['acc']))}; entry: {entry(ty, f['static'], comps)}"]
         uses = sorted(f["fns"])
         lines.append(f"- used by {len(uses)}: " + ", ".join(f"`{u}`" for u in uses[:CAP]) + (f", +{len(uses) - CAP}" if len(uses) > CAP else ""))
         ws = sorted(writes.get(key, {}))
@@ -223,8 +306,8 @@ def sheet_md(g, ty, rs, writes, ports, emitted_tags):
 
 
 def stubs_rs(shared):
-    out = ["//! Hand registry entries for fields two or more groups use, and every base type's (research/emit/FIELDS.md).",
-           "//! Claimed below until written: move a field's marker onto its `inventory::submit!` when you write it.", ""]
+    out = ["//! @generated by tools/emit-fields.py --stubs: the shared fields with no entry yet, claimed for",
+           "//! shared.rs (research/emit/FIELDS.md). Never edit; a written entry drops out on the next run.", ""]
     out += [f"/// field: {ty}.{fname}" for _, ty, fname, *_ in shared]
     out += ["#[allow(dead_code)]", "const TODO: () = ();", ""]
     return "\n".join(out)
