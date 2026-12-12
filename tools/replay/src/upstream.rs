@@ -185,6 +185,7 @@ mod tests {
             extra: Vec::new(),
             allowed: Vec::new(),
             unmapped: None,
+            payload: None,
             log: Vec::new(),
             upstream: None,
             replies: Default::default(),

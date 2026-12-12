@@ -93,6 +93,10 @@ pub struct Expect {
     /// not checked (a pin without end saves).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_state_diffs: Option<u64>,
+    /// Actions whose first key-matched RPC differs in bytes (report `totals.payload`, `payload.rs`);
+    /// absent = not checked yet, seeded by the next `--update`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_payload_diffs: Option<u64>,
     /// A det entry's exact prefix floor (`crate::det`): fewer frames before the first divergence = regressed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_det_prefix: Option<u64>,
