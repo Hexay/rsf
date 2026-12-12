@@ -66,10 +66,12 @@ start-list gap vs vanilla, in slices.
   frame 1; without it the frame-2 sync-var holes took the wrong tail rows (frame-8 parting).
 - det-q-mount and det-q-presence: prefix 4 -> 32; frames 1-12 match vanilla on every shared row.
 - Live-only movers are gated on `determinism::lockstep_on`: contacts' handler invokes,
-  DelayedModSetup, elevator timers (`lift::schedule`/`cancel`), junk start invokes. Kept ungated
-  because vanilla does it on every server: slice 3's vending FullUpdate after Load
-  (ItemContainer.Load → Insert → MarkDirty → onDirty → VendingMachine.OnInventoryDirty). It moves
-  the vending_mapmarker snapshots in live entries (ai12-hunt ours.jsonl line 33).
+  DelayedModSetup, elevator timers (`lift::schedule`/`cancel`), junk start invokes.
+- Slice 3's load-time vending FullUpdate (ItemContainer.Load → Insert → MarkDirty → onDirty →
+  VendingMachine.OnInventoryDirty) is skipped on a running server's save (`live_save`): vanilla
+  loaded long before the window, so its marker caches are older (ai12-hunt's 9 marker snapshots
+  now match vanilla's tap after the uid). Without the skip the late FullUpdate rebuilt them with
+  ours' marker Transform rotation (y 146.24; vanilla's is identity): open, latent.
 
 ## Open, det-q-mount frame-0 rows still missing (by (method, id))
 
