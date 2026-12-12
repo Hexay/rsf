@@ -23,6 +23,12 @@ Line: port-class vector failures (docs/net/VECTOR-LINE.md § Triage). Branch fix
 - SamSite V/E/D, ConversationCondition.Passes (provider arg), IsDestinationValidForCrane (destination arg),
   OfflineMetabolism (timeSinceLastMetabolism unrecorded), ToggleableLightWeapon/Strip (ServerFall flag):
   capture/bench.
+- capture: RelationshipManager timeSinceSeen (load round-trip), UpdateNetworkGroup/ShouldInheritNetworkGroup
+  (save container UID).
+- bench: RidableHorse.CanOpenStorage (mounted), GetDriver V3 (bike bone), IsMoving (TrainCar time 1/32),
+  UpdateContainer (Connected), ReplenishContainers (pre maxTargetHeight not settable).
+- fused-ret: get_allMountPoints, Bike.GetFuelFraction, GetAimToTarget, UpdateContainer.
+- All handed to fix-vecfirst.
 
 ## Open (sized)
 - BaseEntity.NetworkPositionTick (115): invoker skips physics bodies and BaseVehicle; needs per-class
