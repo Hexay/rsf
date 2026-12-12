@@ -58,7 +58,7 @@ check "ship: a clean run pushes, its last line SHIP" 0 bash -c "grep -q ' SHIP f
 check "ship: ... prepush only: no A/B, no B build, no trailer commit" 0 bash -c "$(declare -f sg); s='$s'; [ \"\$(cat '$SHIP_REC')\" = prepush ] && [ \$(sg rev-list --count $fixsha..HEAD) = 0 ]"
 check "ship: ... the line kept in out/ship.log" 0 grep -q ' SHIP fix-a .* pushed$' "$s/w/out/ship.log"
 ship X=1 -- --det
-check "ship --det: ab-bytes --base over every det entry, B built under locked.sh first" 0 bash -c "grep -qx 'ab --base target/sim/replay d1 d2' '$SHIP_REC' && head -n 1 '$SHIP_REC' | grep -q '^build nice -n 10 cargo build'"
+check "ship --det: prepush first, then B built under locked.sh, then ab-bytes --base over every det entry" 0 bash -c "grep -qx 'ab --base target/sim/replay d1 d2' '$SHIP_REC' && head -n 1 '$SHIP_REC' | grep -qx prepush && sed -n 2p '$SHIP_REC' | grep -q '^build nice -n 10 cargo build'"
 check "ship --det: ... its trailer committed and pushed" 0 bash -c "$(declare -f sg pushed); s='$s'; pushed && sg log -1 --format=%B | grep -qx 'AB-Entries: 2 selected, 0 changed:' && grep -q ' SHIP fix-a .*pushed; AB-Entries: 2 selected, 0 changed:' '$s/last'"
 ship AB_CH=1 AB_LIST=d1 -- --det
 check "ship --det: moved det entries are its proof, not a stop" 0 bash -c "$(declare -f sg); s='$s'; grep -q ' SHIP fix-a ' '$s/last' && sg log -1 --format=%B | grep -qx 'AB-Entries: 2 selected, 1 changed: d1'"
@@ -67,13 +67,15 @@ check "ship --det: an A --base replays is named in the SHIP line" 0 grep -q ' SH
 ship AB_REFUSE="2 of 2 entries miss wave t's seed (e.g. d1): bakes changed after the seed (e.g. out/truth/x)" -- --det
 check "ship --det: a --base refusal's cause is the SHIP-STOP line" 0 grep -q "SHIP-STOP .*A/B gave no result: ab-bytes --base: 2 of 2 .*bakes changed after the seed (e.g. out/truth/x)" "$s/last"
 ship AB_ERR=1 -- --det
-check "ship --det: an A/B ERROR stops it, before prepush" 0 bash -c "grep -q 'SHIP-STOP .*A/B: 0 DIFF, 1 ERROR' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+check "ship --det: an A/B ERROR stops it, after one prepush" 0 bash -c "grep -q 'SHIP-STOP .*A/B: 0 DIFF, 1 ERROR' '$s/last' && [ \$(grep -cx prepush '$SHIP_REC') = 1 ]"
+ship PP_FAIL=1 -- --det
+check "ship --det: a prepush FAIL stops it before the B build or A/B" 0 bash -c "grep -q 'SHIP-STOP .*prepush: trailers FAIL' '$s/last' && ! grep -q '^ab \|^build ' '$SHIP_REC'"
 ship AN_PICKS="e2 d1" -- --det
 check "ship --det: ab-needed's live picks join the det entries in one A/B (its det picks aren't doubled)" 0 \
   bash -c "grep -qx 'ab --base target/sim/replay d1 d2 e2' '$SHIP_REC' && grep -qx 'ab-bytes full=' '$SHIP_REC' && grep -q ' SHIP fix-a ' '$s/last'"
 ship AN_PICKS="e2" AB_FAILS="e2 d2" -- --det
-check "ship --det: a live entry B fails stops it, named, before prepush (a det FAIL doesn't)" 0 \
-  bash -c "grep -q 'SHIP-STOP .*A/B: live WORSE: e2 (' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+check "ship --det: a live entry B fails stops it, named, before the trailer commit (a det FAIL doesn't)" 0 \
+  bash -c "grep -q 'SHIP-STOP .*A/B: live WORSE: e2 (' '$s/last' && [ \$(grep -cx prepush '$SHIP_REC') = 1 ]"
 ship AN_ALL=1 -- --det
 check "ship --det: ab-needed ALL A/Bs every live entry, past the full-A/B refusal" 0 \
   bash -c "grep -qx 'ab --base target/sim/replay d1 d2 e1 e2 e3' '$SHIP_REC' && grep -qx 'ab-bytes full=1' '$SHIP_REC'"
@@ -83,8 +85,8 @@ check "ship --det: a quickcheck FAIL stops it before any lock, build or A/B, nam
 ship BUILD_FAIL=1 -- --det
 check "ship --det: a failed build stops it before the A/B" 0 bash -c "grep -q 'SHIP-STOP .*build failed' '$s/last' && ! grep -q '^ab ' '$SHIP_REC'"
 ship X=1 -- --vector
-check "ship --vector: fnlocal, every vector test, fnlocal --status on it, prepush; no B build or A/B" 0 \
-  bash -c "[ \"\$(grep -v '^porttags-build' '$SHIP_REC' | cut -d' ' -f1-3 | paste -sd'|' -)\" = 'porttags fnlocal|vector-check out/ship/fix-a/vectors|porttags fnlocal --status|prepush' ] && ! grep -q '^ab \|^build ' '$SHIP_REC'"
+check "ship --vector: fnlocal, prepush, every vector test, fnlocal --status on it; no B build or A/B" 0 \
+  bash -c "[ \"\$(grep -v '^porttags-build' '$SHIP_REC' | cut -d' ' -f1-3 | paste -sd'|' -)\" = 'porttags fnlocal|prepush|vector-check out/ship/fix-a/vectors|porttags fnlocal --status' ] && ! grep -q '^ab \|^build ' '$SHIP_REC'"
 check "ship --vector: ... pushed, the SHIP line naming the proven fns" 0 bash -c "$(declare -f sg pushed); s='$s'; pushed && grep -q ' SHIP fix-a .* pushed; vectors pass: A.B,C.D$' '$s/last'"
 ship FL_RC=1 FL_STOP="crates/rsf-ai/src/x.rs:9: outside any port fn (S)" -- --vector
 check "ship --vector: a non-fn-local diff stops it, naming the line, before any test" 0 \
@@ -93,10 +95,10 @@ ship FL_RC=3 -- --vector
 check "ship --vector: no port fn changed stops it (nothing to prove)" 0 grep -q 'SHIP-STOP .*--vector: no port fn changed' "$s/last"
 ship VC_FAIL=1 -- --vector
 check "ship --vector: a failing vector test stops it, unpushed" 0 \
-  bash -c "$(declare -f sg pushed); s='$s'; grep -q 'SHIP-STOP .*--vector: rsf-io vectors FAIL (x.log)' '$s/last' && ! grep -qx prepush '$SHIP_REC' && ! pushed"
+  bash -c "$(declare -f sg pushed); s='$s'; grep -q 'SHIP-STOP .*--vector: rsf-io vectors FAIL (x.log)' '$s/last' && ! pushed"
 ship FL_BAD=C.D -- --vector
 check "ship --vector: a changed fn short of its vectors stops it, named" 0 \
-  bash -c "grep -q \"SHIP-STOP .*--vector: C.D: doesn't pass its vectors\" '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+  bash -c "grep -q \"SHIP-STOP .*--vector: C.D: doesn't pass its vectors\" '$s/last'"
 ship VC_BASE=1 FL_PROOF="A.B (improved 0->3)" -- --vector
 check "ship --vector: the wave baseline vector-check used reaches fnlocal --status; the SHIP line carries each proof" 0 \
   bash -c "grep -q '^porttags fnlocal --status out/ship/fix-a/vectors/status.json --baseline out/ship/fix-a/vectors/baseline.json$' '$SHIP_REC' && grep -q ' SHIP fix-a .* pushed; vectors pass: A.B (improved 0->3)$' '$s/last'"
@@ -106,28 +108,37 @@ ship QC_FAIL=1 -- --vector
 check "ship --vector: a quickcheck FAIL stops it before fnlocal" 0 bash -c "grep -q 'SHIP-STOP .*quickcheck' '$s/last' && [ ! -s '$SHIP_REC' ]"
 ship X=1 -- --vector --dry
 check "ship --vector --dry: proves, then stops before prepush" 0 \
-  bash -c "grep -q 'SHIP-DRY .*would prepush and push; vectors pass: A.B,C.D' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+  bash -c "grep -q 'SHIP-DRY .*would prepush, and push; vectors pass: A.B,C.D' '$s/last' && ! grep -qx prepush '$SHIP_REC'"
 ship X=1 -- --det --vector
 check "ship: --det with --vector is usage (2)" 0 grep -qx 2 "$s/rc"
 mkdir -p "$s/w/out/wave-daemon" && echo "fix-a 0123456789abcdef" >"$s/w/out/wave-daemon/queue.txt"
 ship X=1
-check "ship: a branch in the daemon's queue stops it, naming the queued sha, before any work" 0 \
-  bash -c "grep -q 'SHIP-STOP .*queued at 012345678; ship to a new branch name' '$s/last' && [ ! -s '$SHIP_REC' ]"
+check "ship: a branch in the daemon's queue re-ships under its name, the SHIP line asking for a re-queue" 0 \
+  bash -c "grep -q ' SHIP fix-a .* pushed; was queued at 012345678: re-queue (tools/wave-daemon.sh add fix-a)$' '$s/last'"
 rm "$s/w/out/wave-daemon/queue.txt"
 mkdir -p "$s/w/out/merge-wave/20990101-000000" "$s/w/out/regress" && : >"$s/w/out/merge-wave/20990101-000000/merge-fix-a.txt"
 : >"$s/w/out/regress/.merge-pending.$$"
 ship X=1
-check "ship: ... or in a running wave" 0 grep -q 'SHIP-STOP .*queued at .*; ship to a new branch name' "$s/last"
+check "ship: a branch in the running wave stops it, before any work" 0 \
+  bash -c "grep -q 'SHIP-STOP .*in the running wave .*; ship again (same name) after it ends' '$s/last' && [ ! -s '$SHIP_REC' ]"
 rm "$s/w/out/regress/.merge-pending.$$"
 ship X=1
 check "ship: ... not once that wave has ended" 0 grep -q ' SHIP fix-a .* pushed$' "$s/last"
 rm -rf "${s:?}/w/out/merge-wave"
+printf '#!/bin/sh\necho "fastgate $*" >>"$SHIP_REC"\n' >"$s/w/tools/fastgate-queue.sh" && chmod +x "$s/w/tools/fastgate-queue.sh"
+ship X=1
+check "ship: no fast gate queueing while it is disabled" 1 grep -q '^fastgate' "$SHIP_REC"
+mkdir -p "$s/w/out/fastgate" && echo on >"$s/w/out/fastgate/enabled"
+ship X=1
+check "ship: the fast gate enabled: the push queues itself, said in the SHIP line" 0 \
+  bash -c "grep -qx 'fastgate add fix-a' '$SHIP_REC' && grep -q ' SHIP fix-a .* pushed; fast gate queued$' '$s/last'"
+rm -rf "${s:?}/w/out/fastgate"
 ship PP_FAIL=1
 check "ship: a prepush FAIL stops it, unpushed, naming it" 0 bash -c "$(declare -f sg pushed); s='$s'; grep -q 'SHIP-STOP .*prepush: trailers FAIL: toy' '$s/last' && ! pushed"
 ship X=1 -- --dry
-check "ship --dry: stops before prepush" 0 bash -c "grep -q 'SHIP-DRY .*would prepush and push' '$s/last' && [ ! -s '$SHIP_REC' ]"
+check "ship --dry: stops before prepush" 0 bash -c "grep -q 'SHIP-DRY .*would prepush, and push' '$s/last' && [ ! -s '$SHIP_REC' ]"
 ship X=1 -- --det --dry
-check "ship --det --dry: stops before the commit" 0 bash -c "$(declare -f sg); s='$s'; grep -q 'SHIP-DRY .*would commit .AB-Entries: 2 selected, 0 changed:' '$s/last' && [ \$(sg rev-parse HEAD) = '$fixsha' ]"
+check "ship --det --dry: stops before the commit" 0 bash -c "$(declare -f sg); s='$s'; grep -q 'SHIP-DRY .*would prepush, commit .AB-Entries: 2 selected, 0 changed:' '$s/last' && [ \$(sg rev-parse HEAD) = '$fixsha' ]"
 printf '[replay.det]\nframes = 32\n"world.sav" = "w1"\n' >"$s/w/data/regress/det-boot-w1.toml"
 printf '[replay.det]\nframes = 9\n"world.sav" = "w1"\nmin_det_prefix = 3\n' >"$s/w/data/regress/d3.toml"
 sg add -A && sg commit -q -m boot && fixsha=$(sg rev-parse HEAD)

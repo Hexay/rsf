@@ -80,6 +80,7 @@ Every delete is guarded and logged, so a lost shared dir names its deleter:
 | `merge-batch.sh` | tracked source of the installed `out/coord/merge-batch.sh` |
 | `wave-daemon.sh`, `wave-checks.sh` | back-to-back waves from main's queue, pre-wave checks, bisect (docs/net/replay/MERGING.md § Wave daemon) |
 | `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push, archive `out/bin/<master>/replay` + `replay-physx` (MERGING.md) |
+| `fastgate.sh`, `fastgate-queue.sh` | v2: one push at a time to master, sample-replayed, wire-judged (docs/net/replay/FASTGATE.md) |
 | `docs-only.sh <base>` | the docs-only fast path's allowlist |
 | `wave-hashes.sh` | per-entry output digests, `out/wave-hashes/<master>/` |
 | `mq-scratch.sh <dir>` | scratch clone + local origin for merge-batch dry runs (`MB_ROOT=`) |
