@@ -27,8 +27,9 @@ Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/
   - Compound assignment to a Unity property (`b.min += d`); `Mathf.Min/Max(params T[])` loop.
   - Translator.cs split: Locals.cs.
 
-- emit-catch-3: emit-catch-2 merged onto master after binds-handles-1, with generated/ regenerated.
-- emit-mergegen-1: tools/emit-gen.sh runs in out/emit/gen-<worktree>/ (mktemp tmp, own log and report). The
+- emit-catch-3/4: emit-catch-2 merged onto master after binds-handles-1, then binds-handles-2, with generated/
+  regenerated each time (both collided on generated/; mergegen ends that).
+- emit-mergegen-2 (mergegen-1 never pushed): tools/emit-gen.sh runs in out/emit/gen-<worktree>/ (mktemp tmp, own log and report). The
   shared out/emit/gen-tmp had let two slots' regens clobber each other. The fast gate merges with
   `merge.emitgen.driver=true` (.gitattributes), then runs tools/emit-merge-regen.sh. I tested it by replaying the
   emit-catch-2 × binds-handles-1 conflict: the output was identical to emit-catch-3.
