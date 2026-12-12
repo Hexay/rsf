@@ -4,13 +4,16 @@
   wire-judge.py verdicts <regress log>...       final non-PASS verdict per entry (a later log wins), one per line:
                                                 <entry>\t<FAIL|ERROR|MISSING>\t<wire|internal|error>\t<reasons>
   wire-judge.py quarantined <dir>               entries whose tracked item is an open quarantine
+  wire-judge.py payload <store> <worktree>      per entry under <store> (out/regress), <worktree>'s newest run: each
+                                                payload≠ action <entry>\t<conn>#<n>\t<rpc>\t<offset>\t<vanilla>\t<ours>
   wire-judge.py track <entry> <kind> <reasons> [--wave W] [--commit C] [--branches a,b] [--cause X] [--owner O]
                 [--dir data/tracked] [--dry]    write or extend data/tracked/<entry>.toml (--dry: print it)
 
 A FAIL is `internal` when every WORSE reason is an internal metric (state≠, probes≠); anything else that is worse
-(differ, unmapped, kicked, cause back, sendcount, a det prefix shrinking, an unmeasured metric, an unknown reason)
+(differ, payload≠, unmapped, kicked, cause back, sendcount, a det prefix shrinking, an unmeasured metric, an unknown reason)
 is `wire`. ERROR and MISSING lines are `error`: no output to judge.
 """
+import json
 import re
 import sys
 from datetime import date
@@ -102,8 +105,34 @@ def quarantined(d):
             print(t.get("entry", p.stem))
 
 
+def newest_run(entry_dir, owner):
+    """The newest `last-<owner>-<pid>/` run (no tag) with a report.json (replay regress rundir.rs)."""
+    runs = [d / "report.json" for d in entry_dir.glob(f"last-{owner}-*") if re.fullmatch(rf"last-{re.escape(owner)}-\d+", d.name)]
+    return max((p for p in runs if p.is_file()), key=lambda p: p.stat().st_mtime, default=None)
+
+
+def byte(x):
+    return "end" if x is None else f"{x:#04x}"
+
+
+def payload(store, owner):
+    for d in sorted(Path(store).iterdir()):
+        rep = newest_run(d, owner) if d.is_dir() else None
+        try:
+            r = json.loads(rep.read_text()) if rep else {}
+        except (OSError, ValueError):
+            continue
+        for c in r.get("connections", []):
+            for a in c.get("report", {}).get("actions", []):
+                p = a.get("payload")
+                if p and not a.get("unmapped"):
+                    print(f"{d.name}\t{c.get('conn')}#{a['n']}\t{p['rpc']}\t{p['offset']}\t{byte(p['vanilla'])}\t{byte(p['ours'])}")
+
+
 def main():
-    if len(sys.argv) >= 3 and sys.argv[1] == "verdicts":
+    if len(sys.argv) == 4 and sys.argv[1] == "payload":
+        payload(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) >= 3 and sys.argv[1] == "verdicts":
         verdicts(sys.argv[2:])
     elif len(sys.argv) == 3 and sys.argv[1] == "quarantined":
         quarantined(sys.argv[2])

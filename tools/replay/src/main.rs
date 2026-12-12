@@ -82,6 +82,7 @@ mod multi_drive;
 mod multi_pins;
 mod npc_hits;
 mod fire_saved;
+mod payload;
 mod phases;
 mod npc_throws;
 mod npcs;
