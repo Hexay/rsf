@@ -72,6 +72,11 @@ fn take_shrink(value: &mut f32, min_value: f32, scale: f32, shrink: i32, shrink_
 }
 
 /// port: FlexElement.LayoutMainAxis.GetMainAxisStart
+/// Everything one grow/shrink pass reads and writes: a pass that leaves it unchanged repeats forever.
+fn pass_state(child_sizes: &[ChildSizingParameters], growth_allowance: f32, shrink_allowance: f32, still_sizing: i32) -> impl Iterator<Item = u32> + '_ {
+    [growth_allowance.to_bits(), shrink_allowance.to_bits(), still_sizing as u32].into_iter().chain(child_sizes.iter().map(|c| c.size.to_bits()))
+}
+
 fn get_main_axis_start(el: &FlexElement, is_horizontal: bool, is_reversed: bool, inner_size: f32, actual_main_size: f32, extra_offset: f32) -> f32 {
     let padding = el.padding;
     match el.justify_content {
@@ -213,10 +218,15 @@ impl Tree {
         let mut shrink_allowance = mathf::max(num4 - inner_size, 0.0);
         // Vanilla never leaves this loop when a scaled child's step is absorbed by rounding; only the client's cap does (see docs/client/UI-PORT.md § Flexbox guard).
         let mut passes = 0u32;
+        let mut before: Vec<u32> = Vec::new();
         while num5 > 0 {
-            if self.main_axis_pass_cap.is_some_and(|cap| passes >= cap) {
+            if self.main_axis_pass_cap.is_some_and(|cap| passes >= cap) || pass_state(&child_sizes, growth_allowance, shrink_allowance, num5).eq(before.iter().copied()) {
                 self.guard_trips += 1;
                 break;
+            }
+            if self.main_axis_pass_cap.is_some() {
+                before.clear();
+                before.extend(pass_state(&child_sizes, growth_allowance, shrink_allowance, num5));
             }
             passes += 1;
             self.max_main_axis_passes = self.max_main_axis_passes.max(passes);

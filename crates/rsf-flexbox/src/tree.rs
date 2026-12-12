@@ -97,7 +97,7 @@ pub struct Tree {
     pub(crate) dirty_elements: Vec<NodeId>,
     /// see docs/client/UI-PORT.md § Flexbox guard
     pub(crate) main_axis_pass_cap: Option<u32>,
-    /// Layouts the cap cut short.
+    /// Layouts the guard cut short (a pass that changed nothing, or the cap).
     pub guard_trips: u32,
     /// Most grow/shrink passes one `LayoutMainAxis` call has taken so far.
     pub max_main_axis_passes: u32,
@@ -109,7 +109,7 @@ impl Tree {
         Self { nodes: Vec::new(), text, dirty_elements: Vec::new(), main_axis_pass_cap: None, guard_trips: 0, max_main_axis_passes: 0 }
     }
 
-    /// The client's entry point: as [`Tree::new`], but a grow/shrink loop stops after `cap` passes.
+    /// The client's entry point: as [`Tree::new`], but a grow/shrink loop stops at a pass that changed nothing, or after `cap` passes.
     pub fn with_main_axis_pass_cap(text: Box<dyn TextMeasure>, cap: u32) -> Self {
         Self { main_axis_pass_cap: Some(cap), ..Self::new(text) }
     }

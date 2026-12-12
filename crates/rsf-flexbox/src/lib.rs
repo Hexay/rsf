@@ -1,7 +1,7 @@
 //! Facepunch.Flexbox's layout computation (the engine under Rust's UI), ported statement by
 //! statement and checked bit for bit against the install's own DLL: `tools/uioracle` runs the
 //! original code over seeded scenarios, `tests/vectors.rs` replays them here
-//! (research/client/exp-ui-transpile.md § Oracle). Float math is plain f32: the client is IL2CPP, which does not widen
+//! (docs/client/UI-PORT.md). Float math is plain f32: the client is IL2CPP, which does not widen
 //! like the server's Mono (rsf-unity's `wide`).
 
 mod base;

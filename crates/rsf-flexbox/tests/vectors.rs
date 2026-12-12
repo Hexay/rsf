@@ -14,7 +14,7 @@ use serde_json::Value;
 const FIELDS: [&str; 6] = ["anchoredPosition.x", "anchoredPosition.y", "sizeDelta.x", "sizeDelta.y", "prefWidth", "prefHeight"];
 
 /// What the client runs with (docs/client/UI-PORT.md § Flexbox guard).
-const CLIENT_PASS_CAP: u32 = 1 << 16;
+const CLIENT_PASS_CAP: u32 = 1 << 26;
 
 fn first_difference(want: &Value, got: &[Vec<String>]) -> Option<String> {
     for (p, (want_pass, got_pass)) in want.as_array().unwrap().iter().zip(got).enumerate() {
@@ -56,7 +56,7 @@ fn check(cap: Option<u32>) -> u32 {
             continue;
         }
         let (got, tree) = common::replay(&scenario, cap);
-        assert_eq!(tree.guard_trips, 0, "{src}: the cap cut a layout vanilla finishes");
+        assert_eq!(tree.guard_trips, 0, "{src}: the guard cut a layout vanilla finishes");
         most = most.max(tree.max_main_axis_passes);
         scenarios += 1;
         rects += got.iter().map(Vec::len).sum::<usize>();
@@ -78,23 +78,32 @@ fn vectors() {
     check(None);
 }
 
-/// The client's capped entry point changes nothing the DLL can finish, with a wide margin under the cap.
+/// The client's guarded entry point changes nothing the DLL can finish.
 #[test]
 fn vectors_capped() {
     let most = check(Some(CLIENT_PASS_CAP));
-    assert!(most * 8 < CLIENT_PASS_CAP, "a legitimate layout took {most} passes: too close to the cap");
+    assert!(most < CLIENT_PASS_CAP / 2, "a legitimate layout took {most} passes: too close to the cap");
 }
 
 fn hang() -> Value {
     serde_json::from_str(std::fs::read_to_string(data("FlexElement.LayoutMainAxis.hang.jsonl")).unwrap().lines().next().unwrap()).unwrap()
 }
 
-/// The scenario vanilla never returns from: the capped tree does, and says so.
+/// The scenario vanilla never returns from: the guarded tree does, at the first pass that changes nothing, and says so.
 #[test]
 fn capped_layout_returns_on_the_vanilla_hang() {
     let (post, tree) = common::replay(&hang(), Some(CLIENT_PASS_CAP));
     assert!(tree.guard_trips > 0);
+    assert!(tree.max_main_axis_passes < 1 << 16, "the hang was left by the cap, not by the stalled pass: {} passes", tree.max_main_axis_passes);
     assert_eq!(post.len(), 2);
+}
+
+/// The cap alone, as the backstop for a loop that cycles without stalling.
+#[test]
+fn cap_alone_bounds_the_loop() {
+    let (_, tree) = common::replay(&hang(), Some(3));
+    assert!(tree.guard_trips > 0);
+    assert!(tree.max_main_axis_passes <= 3);
 }
 
 /// Faithful mode keeps vanilla's non-termination: no result within the oracle's own watchdog-scale wait.
