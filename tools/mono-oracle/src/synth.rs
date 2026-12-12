@@ -191,7 +191,7 @@ pub fn run(m: &Mono, args: Vec<String>) -> Result<bool, String> {
         if std::fs::read_to_string(&started).is_ok_and(|t| t.trim() == k) {
             eprintln!("synth: {f} crashed the last run; recorded, skipped");
             write_atomic(&sum, &json!({ "key": k, "crashed": true, "seeds": seeds.len() }).to_string())?;
-            _ = std::fs::remove_file(&vdir.join(format!("{f}.jsonl")));
+            _ = std::fs::remove_file(vdir.join(format!("{f}.jsonl")));
             _ = std::fs::remove_file(&started);
             continue;
         }

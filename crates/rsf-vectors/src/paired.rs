@@ -84,12 +84,12 @@ mod tests {
             "pre": { "nodes": [{ "id": 1, "type": "A", "v": { "x": 1, "y": 2 } }] },
             "post": { "nodes": post },
         }))
-        .unwrap()
+        .unwrap_or_else(|e| panic!("{e}"))
     }
 
     fn ours(x: i64, ret: Value) -> Echo {
         let mut o = Observed { ret: Some(ret), ..Observed::default() };
-        o.nodes.insert(1, serde_json::from_value(serde_json::json!({ "x": x, "y": 2 })).unwrap());
+        o.nodes.insert(1, serde_json::from_value(serde_json::json!({ "x": x, "y": 2 })).unwrap_or_else(|e| panic!("{e}")));
         Echo(o)
     }
 
