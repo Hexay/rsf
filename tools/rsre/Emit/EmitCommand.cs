@@ -29,8 +29,10 @@ internal static class EmitCommand
         var table = new StringBuilder();
         var rows = new List<EmitRow>();
         var fns = new HashSet<string>();
+        var progress = Environment.GetEnvironmentVariable("RSRE_EMIT_PROGRESS") is { } p && int.TryParse(p, out var every) ? every : 0;
         foreach (var t in targets)
         {
+            if (progress > 0 && rows.Count % progress == 0) Console.Error.WriteLine($"emit: {rows.Count}/{targets.Count} {t.Key}");
             var tag = TagOf(t);
             // one Unity math per method: callers reach rsf-unity's port through the map
             if (unity.Ports(t.Key))
@@ -164,6 +166,13 @@ internal static class EmitCommand
         }
         var seen = new HashSet<string>();
         var list = new List<MethodEntry>();
+        if (opts.Value("--keys") is { } keysFile)
+        {
+            var byKey = index.Methods.Where(m => !m.Generated).GroupBy(m => m.Key).ToDictionary(g => g.Key, g => g.First());
+            foreach (var k in File.ReadLines(keysFile).Select(l => l.Trim()).Where(l => l.Length > 0))
+                if (!byKey.TryGetValue(k, out var m)) errors.Add($"{keysFile}: no such method key {k}");
+                else if (seen.Add(m.Key)) list.Add(m);
+        }
         foreach (var r in tags.Select(resolver.Resolve))
         {
             if (!r.Ok) { errors.Add($"{r.Tag.Where} {r.Tag.Tag}: {r.Error}"); continue; }
