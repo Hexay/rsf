@@ -91,6 +91,33 @@ crate::probe::inventory::submit! {
     crate::watch::Static { path: "Rust.Application.isLoading", read: |w| V::Bool(loading(w)), set: Some(|w, v| derived(v, loading(w))) }
 }
 
+fn prefab_id(w: &World, e: Entity) -> Option<u32> {
+    w.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id)
+}
+
+/// field: BaseNetworkable.isSpawned
+// TODO(exact): vanilla sets it after ServerInit; ours has `Networkable` through ServerInit too
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "isSpawned",
+        read: |w, e| prefab_id(w, e).map(|_| V::Bool(crate::entity::networkable_port::is_fully_spawned(w, e))),
+        set: Some(|w, e, v| derived(v, crate::entity::networkable_port::is_fully_spawned(w, e))),
+    }
+}
+
+fn sync_position(w: &World, e: Entity) -> Option<bool> {
+    Some(w.get_resource::<crate::truth::prefab_base::PrefabBaseFields>()?.sync_position(prefab_id(w, e)?))
+}
+
+/// field: BaseEntity.syncPosition
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "syncPosition",
+        read: |w, e| sync_position(w, e).map(V::Bool),
+        set: Some(|w, e, v| derived(v, sync_position(w, e).ok_or(crate::vector::fields::UNMODELLED)?)),
+    }
+}
+
 /// field: Rust.Application.isServerStarted
 crate::probe::inventory::submit! {
     crate::watch::Static { path: "Rust.Application.isServerStarted", read: |w| V::Bool(!loading(w)), set: Some(|w, v| derived(v, !loading(w))) }

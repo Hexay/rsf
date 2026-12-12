@@ -27,9 +27,13 @@ fn read_planter(w: &World, e: Entity, f: fn(&Planter) -> V) -> Option<V> {
 
 fn set_planter(w: &mut World, e: Entity, v: &Value, f: fn(&mut Planter, i32)) -> Result<(), String> {
     let x = v.as_i64().and_then(|i| i32::try_from(i).ok()).ok_or_else(|| format!("can't decode {v}"))?;
+    edit_planter(w, e, |p| f(p, x))
+}
+
+fn edit_planter(w: &mut World, e: Entity, f: impl FnOnce(&mut Planter)) -> Result<(), String> {
     let id = net_id(w, e).ok_or("no net id")?;
     let mut farm = w.get_resource_mut::<Farming>().ok_or("no Farming")?;
-    f(farm.0.planters.get_mut(&id).ok_or("not a farm planter")?, x);
+    f(farm.0.planters.get_mut(&id).ok_or("not a farm planter")?);
     Ok(())
 }
 
@@ -44,6 +48,11 @@ growable_field!("soilSaturation", |w, e| read_planter(w, e, |p| V::Int(p.soil_sa
 });
 growable_field!("soilSaturationMax", |w, e| read_planter(w, e, |p| V::Int(p.soil_saturation_max.into())), |w, e, v| {
     set_planter(w, e, v, |p, x| p.soil_saturation_max = x)
+});
+// field: PlanterBox.lastRainCheck (a TimeSince: the vector carries its stamp, as rsf-farm's `vector::fields`)
+growable_field!("lastRainCheck", |w, e| read_planter(w, e, |p| V::F32(p.last_rain_check)), |w, e, v| {
+    let x = rsf_vectors::format::f32_of(v).ok_or_else(|| format!("can't decode {v}"))?;
+    edit_planter(w, e, |p| p.last_rain_check = x)
 });
 growable_field!("stageAge", |w, e| read(w, e, |g| V::F32(g.stage_age)), |w, e, v| {
     set(w, e, v, rsf_vectors::format::f32_of, |g, x| g.stage_age = x)

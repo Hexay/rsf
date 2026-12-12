@@ -51,3 +51,18 @@ crate::part_fields!(crate::vehicle::mlrs::Mlrs {
     "rocketSpeed" => |m| m.def.rocket_speed;
     "trueTargetHitPos" => |m| m.true_target;
 });
+
+/// `BaseOven`'s slot layout from its prefab (PreInitShared): read-only.
+fn oven_slots(w: &bevy_ecs::prelude::World, e: bevy_ecs::prelude::Entity, f: fn(&crate::truth::base_fields::OvenFields) -> i32) -> Option<crate::probe::V> {
+    crate::base::oven::fields(w, e).map(|o| crate::probe::V::Int(f(&o).into()))
+}
+
+/// field: BaseOven._inputSlotIndex
+crate::probe::inventory::submit! {
+    crate::watch::Field { path: "_inputSlotIndex", read: |w, e| oven_slots(w, e, |o| o.fuel_slots), set: None }
+}
+
+/// field: BaseOven._outputSlotIndex
+crate::probe::inventory::submit! {
+    crate::watch::Field { path: "_outputSlotIndex", read: |w, e| oven_slots(w, e, |o| o.fuel_slots + o.input_slots), set: None }
+}
