@@ -51,6 +51,8 @@ pub struct SerializedFile {
     pub platform: i32,
     pub objects: Vec<Object>,
     pub types: Vec<TypeInfo>,
+    /// MonoScript PPtrs (fileID, pathID) that `TypeInfo::script_type_index` indexes.
+    pub script_refs: Vec<(i32, i64)>,
     pub ref_types: Vec<RefType>,
     /// Files a PPtr's fileID indexes, 1-based; 0 is this file.
     pub externals: Vec<String>,
@@ -125,10 +127,11 @@ pub fn read(data: &[u8]) -> io::Result<SerializedFile> {
     }
 
     let count = r.u32_le()? as usize;
+    let mut script_refs = Vec::with_capacity(count.min(1 << 16));
     for _ in 0..count {
-        r.i32_le()?;
+        let file_id = r.i32_le()?;
         r.align(4)?;
-        r.i64_le()?;
+        script_refs.push((file_id, r.i64_le()?));
     }
 
     let count = r.u32_le()? as usize;
@@ -164,6 +167,7 @@ pub fn read(data: &[u8]) -> io::Result<SerializedFile> {
         platform,
         objects,
         types,
+        script_refs,
         ref_types,
         externals,
     })

@@ -13,6 +13,7 @@ pub mod dxbc;
 pub mod image;
 pub mod install;
 pub mod items;
+pub mod layout;
 pub mod localization;
 pub mod lod;
 pub mod loose;

@@ -9,6 +9,7 @@ use crate::resolve::{Located, Resolver, SectionId};
 use crate::section::Section;
 use crate::serialized::{CLASS_MONOBEHAVIOUR, CLASS_MONOSCRIPT, Object};
 use crate::typed::GameObject;
+use crate::typetree::TypeInfo;
 use std::collections::HashMap;
 use std::io;
 
@@ -62,6 +63,32 @@ pub fn script_name<B: AsRef<[u8]>>(res: &Resolver<'_, B>, at: Located<'_>) -> io
         Some(ns) if !ns.is_empty() => format!("{ns}.{class}"),
         _ => class.to_string(),
     })
+}
+
+/// Every MonoBehaviour type of one section that carries a tree, with its script's name: the
+/// script's serialized layout without reading an object. Types whose script doesn't resolve
+/// are left out.
+pub fn script_types<'r, B: AsRef<[u8]>>(
+    res: &'r Resolver<'_, B>,
+    id: SectionId,
+) -> io::Result<Vec<(String, &'r TypeInfo)>> {
+    let sf = &res.section(id)?.sf;
+    let mut out = Vec::new();
+    for t in &sf.types {
+        if t.class_id != CLASS_MONOBEHAVIOUR || t.nodes.is_empty() {
+            continue;
+        }
+        let Some(&(file_id, path_id)) = usize::try_from(t.script_type_index)
+            .ok()
+            .and_then(|i| sf.script_refs.get(i))
+        else {
+            continue;
+        };
+        if let Some(at) = res.resolve(id, AssetRef { file_id, path_id })? {
+            out.push((script_name(res, at)?, t));
+        }
+    }
+    Ok(out)
 }
 
 /// A MonoBehaviour component: enabled flag, script name and the located object.

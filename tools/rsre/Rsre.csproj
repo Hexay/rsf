@@ -19,6 +19,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Rsre.Tests" />
     <None Include="assemblies.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="client-assemblies.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

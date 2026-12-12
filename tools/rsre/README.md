@@ -5,10 +5,11 @@ differ between builds. Output goes to `out/decomp/<build>/`
 (gitignored: it is Facepunch's code and must never be committed).
 
 ```
-rsre snapshot <server-or-archive-dir> [--build <id>] [--no-source] [--ilspycmd <path>]
+rsre snapshot <server-or-archive-dir> [--build <id>] [--no-source] [--client-only] [--ilspycmd <path>]
+rsre layouts <server-or-archive-dir> [--build <id>] [--to <dir>]
 rsre diff <old-build> <new-build> [--type <prefix>] [--generated] [--list]
-rsre show <build> <key-substring> [--il]
-rsre xref <build> <query> [arg] [--json]
+rsre show <build> <key-substring> [--il] [--client]
+rsre xref <build> <query> [arg] [--json] [--client]
 rsre ledger <build> [--since <old-build>] [--repo <path>] [--types] [--report <path>]
 rsre surface <build> [--check] [--repo <path>]
 rsre packet <build> <system|Type.Method|all> [--systems data/systems.toml] [--repo <path>]
@@ -18,7 +19,8 @@ rsre queue <build> [<system|Type.Method>] [--ready] [--top <n>] [--census <json>
 
 - `snapshot` writes `index.json` (Cecil, ~3 s for ~60k methods) and, unless `--no-source`, a full
   `ilspycmd -p` project per assembly under `src/<assembly>/` (minutes). The assembly list is
-  `assemblies.json`. Existing `src/<assembly>` dirs are skipped.
+  `assemblies.json`, plus `client-assemblies.json` into `client-index.json` (§ Client assemblies).
+  Existing `src/<assembly>` dirs are skipped.
 - `diff` groups added / removed / changed methods by type, most-affected first.
 - `show` decompiles matching methods from that build's own DLLs; `--il` prints the canonical text
   the hash is taken over instead.
@@ -27,11 +29,55 @@ Build id: read from `<library>/steamapps/appmanifest_258550.acf` first — a ste
 a stale manifest copy inside its own `steamapps/` — then the install's own manifest, then an
 archive's `BUILD.txt`.
 
+## Client assemblies
+
+The server install ships the client's library DLLs with real bodies: Rust.UI, Rust.UI.Toolkit,
+Facepunch.Flexbox, TextMeshPro, UnityEngine.UI + UIModule/TextCore, UIEffect, TrueShadow, UIParticle,
+softmask, Rust.RenderPipeline, SRP Core and the rest of `client-assemblies.json` (evidence:
+research/client/exp-managed-ui.md). Assembly-CSharp's client logic is not there; that stays `tools/il2cpp`.
+
+- `snapshot` indexes them into `out/decomp/<build>/client-index.json` and decompiles them into the same
+  `src/<assembly>/`. `--client-only` leaves `index.json` alone (adding them to an existing snapshot).
+- `xref` / `show` take `--client` to search both indexes; both must come from one Managed dir. Without
+  it, and for every other command, only `index.json` is read.
+- The ledger's coverage is over `index.json` only, so these never move its denominator. It does
+  resolve a `/// port:` tag against the client index when the server index has no match (server
+  first: a same-named client type can't make a server tag ambiguous); such a method counts nowhere.
+- The two lists must stay disjoint (`ClientIndexTests`). A library the server ports from goes in
+  `assemblies.json`; one only the client needs goes here.
+
+## layouts
+
+`layouts` writes `<repo>/out/layouts/<build>/layouts.json` (untracked): the Unity-serialized fields of
+every MonoBehaviour / ScriptableObject in every DLL of the install's Managed dir, Assembly-CSharp's
+method-less client shells included. Rules in `Layouts/LayoutRules.cs`; reader and cross-check against
+the bundles' type trees in `crates/rsf-assets/src/layout/`.
+
+- `scripts`: `Namespace.Class` → `assembly`, `kind`, `bases` (nearest first, up to MonoBehaviour /
+  ScriptableObject) and `fields` in serialization order: base-most class first, declaration order
+  within a class. A second script of the same full name is keyed `Name@Assembly`.
+- Field: `name`, `kind`, `type` (C# full name of the element), `tree` (the type-tree type name of the
+  element), `seq` (`array` / `list`), `attr` (`SerializeField` / `SerializeReference`; absent = public),
+  `decl` (declaring base class; absent = the script itself).
+- `kind`: `prim`, `enum` (`tree` = its underlying type; members in `enums`), `builtin` (Vector3, Color,
+  AnimationCurve…: the native serializer's own layout), `pptr` (any UnityEngine.Object), `struct` (an
+  inline `[Serializable]` class or struct; its fields are `types[type]`, generic arguments applied),
+  `ref` (`[SerializeReference]`).
+- Serialized = an instance field that is public or carries `[SerializeField]` / `[SerializeReference]`,
+  not `const` / `readonly` / `[NonSerialized]`, of a serializable type or a one-dimensional array / `List`
+  of one. Not serializable: nested arrays or lists, interfaces and abstract classes without
+  `[SerializeReference]`, delegates, classes not marked `[Serializable]`, anything from mscorlib / System.
+- Tree names are as script fields get them: `bool` is `UInt8`, every object reference is `PPtr<$Class>`,
+  a generic inline type keeps its arity (``UnityEvent`1``), `Vector2Int` is `int2_storage`.
+- The type tree in the bundle is what the bytes follow; this export is the server build's reading of
+  it. Use it for what a tree drops (enum types and member values, the declaring class, C# element
+  types, scripts with no instance in any bundle), not as the read layout.
+
 ## New build
 
 Codecs and bakes are build-pinned: capture on the build they target. Install first (docs/truth/LINUX-INSTALL.md), then:
 
-1. `rsre snapshot`; `task ledger -- <new> --since <old>` and re-check every port it lists.
+1. `rsre snapshot`; `task ledger -- <new> --since <old>` and re-check every port it lists. Client work: `rsre layouts` too.
 2. `task proto:schema proto:gen proto:sav proto:gate`.
 3. `task truth`, `task tap capcheck` (`task tap` and `proto:sav` are pwsh: Windows only, not runnable on the Linux devbox).
 4. `task physics:bake building:bake`.

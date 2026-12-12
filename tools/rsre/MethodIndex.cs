@@ -10,13 +10,32 @@ internal sealed record BuildIndex(string Build, string ManagedDir, DateTime Crea
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = false };
 
-    public static string PathFor(string buildDir) => Path.Combine(buildDir, "index.json");
+    /// <summary><c>index.json</c> (assemblies.json), or <c>client-index.json</c> (client-assemblies.json): README.md § Client assemblies.</summary>
+    public static string PathFor(string buildDir, bool client = false) => Path.Combine(buildDir, client ? "client-index.json" : "index.json");
 
-    public void Save(string buildDir) => File.WriteAllText(PathFor(buildDir), JsonSerializer.Serialize(this, Json));
+    public void Save(string buildDir, bool client = false) => File.WriteAllText(PathFor(buildDir, client), JsonSerializer.Serialize(this, Json));
 
-    public static BuildIndex Load(string buildDir) =>
-        JsonSerializer.Deserialize<BuildIndex>(File.ReadAllText(PathFor(buildDir)))
+    public static BuildIndex Load(string buildDir, bool client = false) =>
+        JsonSerializer.Deserialize<BuildIndex>(File.ReadAllText(PathFor(buildDir, client)))
         ?? throw new InvalidDataException("empty index in " + buildDir);
+
+    public static BuildIndex? LoadClient(string buildDir) => File.Exists(PathFor(buildDir, client: true)) ? Load(buildDir, client: true) : null;
+
+    /// <summary>This index plus the client one, for xref/show. Both must come from one Managed dir: LoadedBuild opens every assembly there.</summary>
+    public BuildIndex WithClient(BuildIndex client)
+    {
+        if (!SameDir(ManagedDir, client.ManagedDir))
+            throw new InvalidOperationException($"index.json is from {ManagedDir}, client-index.json from {client.ManagedDir}; re-snapshot both from one install");
+        var extra = client.Assemblies.Except(Assemblies).ToHashSet();
+        return this with
+        {
+            Assemblies = Assemblies.Concat(client.Assemblies.Where(extra.Contains)).ToArray(),
+            Methods = Methods.Concat(client.Methods.Where(m => extra.Contains(m.Assembly))).ToList(),
+        };
+    }
+
+    private static bool SameDir(string a, string b) =>
+        string.Equals(Path.GetFullPath(a).TrimEnd('/', '\\'), Path.GetFullPath(b).TrimEnd('/', '\\'), StringComparison.OrdinalIgnoreCase);
 }
 
 internal static class MethodIndexer

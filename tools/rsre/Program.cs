@@ -4,10 +4,11 @@ namespace Rsre;
 internal static class Program
 {
     private const string Usage = """
-        rsre snapshot <server-or-archive-dir> [--build <id>] [--no-source] [--out <dir>] [--ilspycmd <path>]
+        rsre snapshot <server-or-archive-dir> [--build <id>] [--no-source] [--client-only] [--out <dir>] [--ilspycmd <path>]
+        rsre layouts <server-or-archive-dir> [--build <id>] [--to <dir>]
         rsre diff <old-build> <new-build> [--type <prefix>] [--generated] [--list] [--out <dir>]
-        rsre show <build> <key-substring> [--il] [--out <dir>]
-        rsre xref <build> <query> [arg] [--json] [--out <dir>]
+        rsre show <build> <key-substring> [--il] [--client] [--out <dir>]
+        rsre xref <build> <query> [arg] [--json] [--client] [--out <dir>]
         rsre ledger <build> [--since <old-build>] [--repo <path>] [--types] [--report <path>] [--out <dir>]
         rsre surface <build> [--check] [--repo <path>] [--out <dir>]
         rsre packet <build> <system|Type.Method|all> [--systems <toml>] [--repo <path>] [--out <dir>]
@@ -28,14 +29,16 @@ internal static class Program
             return args[0] switch
             {
                 "snapshot" => Snapshot.Run(opts.Positional(0), opts.Value("--build"), outRoot, !opts.Flag("--no-source"),
-                    opts.Value("--ilspycmd") ?? "ilspycmd"),
+                    opts.Value("--ilspycmd") ?? "ilspycmd", opts.Flag("--client-only")),
+                "layouts" => Layouts.LayoutCommand.Run(opts.Positional(0), opts.Value("--build"), opts.Value("--to") ?? Path.Combine(repo, "out", "layouts")),
                 "diff" => IndexDiff.Print(
                     IndexDiff.Compute(Load(outRoot, opts.Positional(0)), Load(outRoot, opts.Positional(1)), opts.Value("--type"), opts.Flag("--generated")),
                     opts.Positional(0), opts.Positional(1), opts.Flag("--list")),
-                "show" => Show.Run(Load(outRoot, opts.Positional(0)), opts.Positional(1), opts.Flag("--il")),
-                "xref" => XrefCommand.Run(Load(outRoot, opts.Positional(0)), opts),
+                "show" => Show.Run(Load(outRoot, opts.Positional(0), opts.Flag("--client")), opts.Positional(1), opts.Flag("--il")),
+                "xref" => XrefCommand.Run(Load(outRoot, opts.Positional(0), opts.Flag("--client")), opts),
                 "ledger" => Ledger.Run(Load(outRoot, opts.Positional(0)),
-                    opts.Value("--since") is { } old ? Load(outRoot, old) : null, repo, opts.Flag("--types"), opts.Value("--report")),
+                    opts.Value("--since") is { } old ? Load(outRoot, old) : null, repo, opts.Flag("--types"), opts.Value("--report"),
+                    BuildIndex.LoadClient(Path.Combine(outRoot, opts.Positional(0)))),
                 "surface" => Surface.SurfaceCommand.Run(Load(outRoot, opts.Positional(0)), repo, opts.Flag("--check")),
                 "packet" => Packet.PacketCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
                 "census" => Packet.CensusCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
@@ -51,7 +54,14 @@ internal static class Program
         }
     }
 
-    private static BuildIndex Load(string outRoot, string build) => BuildIndex.Load(Path.Combine(outRoot, build));
+    private static BuildIndex Load(string outRoot, string build, bool withClient = false)
+    {
+        var dir = Path.Combine(outRoot, build);
+        var index = BuildIndex.Load(dir);
+        if (!withClient) return index;
+        return index.WithClient(BuildIndex.LoadClient(dir)
+            ?? throw new InvalidOperationException($"no client-index.json for {build}: rsre snapshot <install> --build {build} --client-only"));
+    }
 
     /// <summary>The repo root, found by walking up from the binary.</summary>
     private static string RepoRoot()

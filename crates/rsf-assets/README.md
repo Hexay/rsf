@@ -88,6 +88,11 @@ bulk bytes (index/vertex buffers, image data, packed vectors) borrow from the se
 
 - `behaviour::behaviour` gives a MonoBehaviour's script name (header read at fixed offsets after
   checking the tree, then its MonoScript); `behaviour::fields` reads its fields generically.
+- `behaviour::script_types` names a section's MonoBehaviour types by script without reading an
+  object; `layout::script_trees` does it for the whole library and `layout::own_fields` turns one
+  tree into the script's fields (names, types, arrays, nesting). `layout::Layouts` loads `rsre
+  layouts`' export for what a tree drops (enum members, declaring class); `layout::mismatch`
+  compares the two (tools/rsre/README.md § layouts).
 - `lod::read` / `lod::read_group` turn RendererLOD, TreeLOD, MeshLOD, MeshCull, GameObjectLOD,
   LODMasterMesh (HLOD) and Unity LODGroup into `Lod`; `lod::NESTED` lists the components that
   instantiate a nested prefab (`nested_guid`). Semantics in the module docs.

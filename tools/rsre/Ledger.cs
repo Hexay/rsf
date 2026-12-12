@@ -15,9 +15,9 @@ internal static class Ledger
     private static readonly System.Text.Json.JsonSerializerOptions Json = new() { WriteIndented = true };
 
     /// <summary>Prints the report, writes it to <paramref name="reportPath"/> (default <c>&lt;repo&gt;/out/ledger/&lt;build&gt;.json</c>); non-zero on any unresolved tag.</summary>
-    public static int Run(BuildIndex build, BuildIndex? since, string repo, bool listTypes, string? reportPath = null)
+    public static int Run(BuildIndex build, BuildIndex? since, string repo, bool listTypes, string? reportPath = null, BuildIndex? client = null)
     {
-        var report = Compute(build, PortTags.Scan(repo), since);
+        var report = Compute(build, PortTags.Scan(repo), since, client);
         Print(report, listTypes);
         var path = reportPath ?? Path.Combine(repo, "out", "ledger", build.Build + ".json");
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
@@ -26,14 +26,17 @@ internal static class Ledger
         return report.Unresolved > 0 ? 1 : 0;
     }
 
-    public static LedgerReport Compute(BuildIndex build, IReadOnlyList<PortTag> tags, BuildIndex? since)
+    /// <summary><paramref name="client"/> only resolves tags <paramref name="build"/> can't; its methods count toward no coverage (README.md § Client assemblies).</summary>
+    public static LedgerReport Compute(BuildIndex build, IReadOnlyList<PortTag> tags, BuildIndex? since, BuildIndex? client = null)
     {
         var resolver = new TagResolver(build);
-        var resolutions = tags.Select(resolver.Resolve).ToList();
+        var clientResolver = client is null ? null : new TagResolver(client);
+        var resolutions = tags.Select(t => resolver.Resolve(t) is var r && !r.Ok && clientResolver?.Resolve(t) is { Ok: true } c ? c : r).ToList();
+        var covered = build.Assemblies.ToHashSet();
 
         var ported = new Dictionary<string, (MethodEntry Entry, List<string> Tags)>();
         foreach (var r in resolutions.Where(r => r.Ok))
-        foreach (var m in r.Methods.Where(m => !m.Generated))
+        foreach (var m in r.Methods.Where(m => !m.Generated && covered.Contains(m.Assembly)))
         {
             var id = Id(m);
             if (!ported.TryGetValue(id, out var p)) ported[id] = p = (m, new List<string>());

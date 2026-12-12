@@ -192,6 +192,7 @@ fn file_with(nodes: Vec<Node>, size: u32) -> SerializedFile {
             nodes,
             hash,
         }],
+        script_refs: Vec::new(),
         ref_types: Vec::new(),
         externals: Vec::new(),
     }

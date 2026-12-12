@@ -7,7 +7,7 @@ namespace Rsre;
 /// <summary><c>rsre snapshot</c>: method index (Cecil) + full C# source (pinned ilspycmd) for one build.</summary>
 internal static class Snapshot
 {
-    public static int Run(string root, string? buildOverride, string outRoot, bool withSource, string ilspycmd)
+    public static int Run(string root, string? buildOverride, string outRoot, bool withSource, string ilspycmd, bool clientOnly = false)
     {
         var managed = BuildInfo.ManagedDir(root);
         var build = buildOverride ?? BuildInfo.ReadBuildId(root)
@@ -15,27 +15,32 @@ internal static class Snapshot
         var buildDir = Path.Combine(outRoot, build);
         Directory.CreateDirectory(buildDir);
 
-        var assemblies = LoadAssemblyList().Where(a => File.Exists(Path.Combine(managed, a + ".dll"))).ToArray();
         var resolver = new DefaultAssemblyResolver();
         resolver.AddSearchDirectory(managed);
 
-        var sw = Stopwatch.StartNew();
-        var methods = new List<MethodEntry>();
-        foreach (var asm in assemblies)
+        var all = new List<string>();
+        foreach (var client in clientOnly ? new[] { true } : new[] { false, true })
         {
-            var before = methods.Count;
-            methods.AddRange(Dedupe(MethodIndexer.Index(Path.Combine(managed, asm + ".dll"), asm, resolver)));
-            Console.WriteLine($"  indexed {asm}: {methods.Count - before} methods");
+            var assemblies = AssemblyList(client).Where(a => File.Exists(Path.Combine(managed, a + ".dll"))).ToArray();
+            var sw = Stopwatch.StartNew();
+            var methods = new List<MethodEntry>();
+            foreach (var asm in assemblies)
+            {
+                var before = methods.Count;
+                methods.AddRange(Dedupe(MethodIndexer.Index(Path.Combine(managed, asm + ".dll"), asm, resolver)));
+                Console.WriteLine($"  indexed {asm}: {methods.Count - before} methods");
+            }
+            new BuildIndex(build, managed, DateTime.UtcNow, assemblies, methods).Save(buildDir, client);
+            Console.WriteLine($"{(client ? "client index" : "index")}: {methods.Count} methods in {sw.Elapsed.TotalSeconds:0.0}s -> {BuildIndex.PathFor(buildDir, client)}");
+            all.AddRange(assemblies);
         }
-        new BuildIndex(build, managed, DateTime.UtcNow, assemblies, methods).Save(buildDir);
-        Console.WriteLine($"index: {methods.Count} methods in {sw.Elapsed.TotalSeconds:0.0}s -> {BuildIndex.PathFor(buildDir)}");
 
         if (!withSource) return 0;
-        foreach (var asm in assemblies)
+        foreach (var asm in all)
         {
             var src = Path.Combine(buildDir, "src", asm);
             if (Directory.Exists(src)) { Console.WriteLine($"  source {asm}: exists, skipped"); continue; }
-            sw.Restart();
+            var sw = Stopwatch.StartNew();
             var code = Decompile(ilspycmd, Path.Combine(managed, asm + ".dll"), src);
             if (code != 0) { Console.Error.WriteLine($"ilspycmd failed on {asm} (exit {code})"); return code; }
             Console.WriteLine($"  source {asm}: {sw.Elapsed.TotalSeconds:0.0}s");
@@ -67,9 +72,9 @@ internal static class Snapshot
         return p.ExitCode;
     }
 
-    private static string[] LoadAssemblyList()
+    public static string[] AssemblyList(bool client)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "assemblies.json");
+        var path = Path.Combine(AppContext.BaseDirectory, client ? "client-assemblies.json" : "assemblies.json");
         using var doc = JsonDocument.Parse(File.ReadAllText(path));
         return doc.RootElement.GetProperty("assemblies").EnumerateArray().Select(e => e.GetString()!).ToArray();
     }

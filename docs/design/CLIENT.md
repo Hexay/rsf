@@ -11,6 +11,7 @@ Asset audit and gap list: `research/12-client-assets.md`.
 | Engine | Bevy app (window, input, audio, assets, scheduling, ECS) with **our own render pipelines** on Bevy's wgpu layer. Stock `bevy_pbr` only for bring-up; replaced pass by pass (terrain → props → foliage/sky/water) and dropped once unused. |
 | Fidelity | Shaders hand-written in WGSL from the bundles' shader metadata (properties, keywords, pass state) and the decompiled render-pipeline C#; bundles carry D3D11 bytecode only. Each pass verified by screenshot diff and frame-time capture against vanilla. |
 | Reader | `crates/rsf-assets`, forked from `rustmap-assets`: memory-mapped, no temp extraction. |
+| Client C# | The server install's library DLLs (UI stack, TMP, SRP) are real code: `rsre snapshot` indexes them, `xref --client` searches them, `rsre layouts` exports every script's serialized fields — see `tools/rsre/README.md` § Client assemblies, § layouts. |
 | Crates | `rsf-client` stays a headless library (bots, tests, load) with no Bevy/wgpu dependency. The graphical client is a new Bevy app crate wrapping it as a plugin. Bevy pinned to the version matching the server's `bevy_ecs`. |
 
 ## Milestone G1 — walk a live server's world (done 2026-10-19)
