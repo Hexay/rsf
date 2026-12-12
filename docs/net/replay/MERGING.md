@@ -23,6 +23,9 @@ branch whose numbers moved is named without a rebuild.
 
 ### Retries
 
+Before any blame, `tools/wave-judge.sh` takes quarantined, internal-only (state≠/probes≠) and base-fails-too
+entries off the failures, as tracked items (docs/net/replay/WIRE-JUDGE.md). Attribution is `tools/wave-attribution.sh`.
+
 A failure pinned on some but not all merged branches drops those and re-runs the wave (merge, gate,
 regress) on the rest from the same base; the failed try's logs move to `<wave>/try<n>/`. Pinned:
 a fixgate stage failure on the branches whose diff holds a file its log names (`-->`, `panicked at`);
