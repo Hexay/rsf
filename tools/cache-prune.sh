@@ -28,7 +28,7 @@ tmp=$(mktemp -d) && trap 'rm -rf "$tmp"' EXIT
 find "$work" -maxdepth 6 \( -name target -o -name out -o -name .git -o -name node_modules \) -prune -o -name Cargo.toml -print 2>/dev/null |
   xargs -r grep -l '^\[workspace\]' 2>/dev/null |
   xargs -r -P 4 -I{} sh -c 'b=$(cargo metadata -q --offline --format-version 1 --no-deps --manifest-path "$1" 2>/dev/null |
-    grep -o "\"build_directory\":\"[^\"]*\"" | cut -d\" -f4); [ -n "$b" ] && echo "$b $1"' _ {} |
+    grep -o "\"build_directory\":\"[^\"]*\"" | cut -d\" -f4); [ -n "$b" ] && echo "$(realpath -m "$b") $1"' _ {} |
   awk -v w="$work/" '{ r = substr($2, length(w) + 1); sub(/\/.*/, "", r); print $1, w r }' | sort -u >"$tmp/owned"
 # `<worktree> slot|main|landed|gone|active`
 for wt in $(awk '{ print $2 }' "$tmp/owned" | sort -u); do
