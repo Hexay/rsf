@@ -29,6 +29,9 @@ BaseProjectile.Save r2#107153 # createdThisFrame: the bench builds the entity on
 BaseVehicle.Save r2#167411 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
 BaseVehicle.Save r2#177177 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
 BaseVehicle.Save r2#177190 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
+BaseVehicle.Save r2#297368 # baseEntity.time: the save's network time differs from the capture's (exactness line owns it; remove when fixed). Unmodelled on <Velocity> until binds-handles-4
+BaseVehicle.Save r2#51327 # baseEntity.time: the save's network time differs from the capture's (exactness line owns it; remove when fixed). Unmodelled on <Velocity> until binds-handles-4
+BaseVehicle.Save r2#53544 # baseEntity.time: the save's network time differs from the capture's (exactness line owns it; remove when fixed). Unmodelled on <Velocity> until binds-handles-4
 BaseVehicle.get_allMountPoints r2#51333 # passive capture 2026-11-25, untriaged: ret: vanilla [null] ours none
 BaseVehicle.get_allMountPoints r2#6645 # passive capture 2026-11-25, untriaged: ret: vanilla [null,null,null,null,null,null] ours none
 BaseVehicle.get_allMountPoints r2#6648 # passive capture 2026-11-25, untriaged: ret: vanilla [null,null,null,null,null,null] ours none

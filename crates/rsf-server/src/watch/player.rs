@@ -1,8 +1,10 @@
 //! BasePlayer / BaseCombatEntity fields by vanilla name (crate::vector): `unHostileTime` of a
-//! non-player, `sleepStartTime`, an NPC's `lastTickTime`, `lifeStory` counters (read only).
+//! non-player, `sleepStartTime`, an NPC's `lastTickTime`, `lifeStory` counters (read only), the last
+//! noise, `playerFlags`.
 
 use bevy_ecs::prelude::{Entity, World};
 
+use crate::combat::health_port::Noise;
 use crate::entity::player::Player;
 use crate::entity::sleep_time::SleepStart;
 use crate::probe::{V, inventory};
@@ -33,6 +35,62 @@ inventory::submit! {
                 return if t == 0.0 { Ok(()) } else { Err("not settable (a player's is State.unHostileTimestamp)".into()) };
             }
             crate::combat::state::state(w, e).un_hostile = t;
+            Ok(())
+        }),
+    }
+}
+
+fn combat(w: &World, e: Entity) -> bool {
+    crate::deployable::ctx::is(w, e, "BaseCombatEntity")
+}
+
+fn noise(w: &World, e: Entity) -> Noise {
+    w.get::<Noise>(e).copied().unwrap_or(Noise { position: rsf_physics::Vec3::ZERO, volume: Default::default(), time: 0.0 })
+}
+
+fn set_noise(w: &mut World, e: Entity, f: impl FnOnce(&mut Noise)) -> Result<(), String> {
+    if !combat(w, e) {
+        return Err(crate::vector::fields::UNMODELLED.into());
+    }
+    let mut n = noise(w, e);
+    f(&mut n);
+    w.entity_mut(e).insert(n);
+    Ok(())
+}
+
+inventory::submit! {
+    super::Field {
+        path: "<LastNoisePosition>k__BackingField",
+        read: |w, e| combat(w, e).then(|| V::from(noise(w, e).position)),
+        set: Some(|w, e, v| {
+            let p = <rsf_physics::Vec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("not a Vector3: {v}"))?;
+            set_noise(w, e, |n| n.position = p)
+        }),
+    }
+}
+
+inventory::submit! {
+    super::Field {
+        path: "lastNoiseTime",
+        read: |w, e| combat(w, e).then(|| V::F32(noise(w, e).time)),
+        set: Some(|w, e, v| {
+            let t = float(v)?;
+            set_noise(w, e, |n| n.time = t)
+        }),
+    }
+}
+
+// `float.NegativeInfinity` until first wounded: ours' None
+inventory::submit! {
+    super::Field {
+        path: "lastWoundedStartTime",
+        read: |w, e| w.get::<Player>(e).map(|_| V::F32(crate::combat::wounded::wounded_start(w, e).unwrap_or(f32::NEG_INFINITY))),
+        set: Some(|w, e, v| {
+            let t = float(v)?;
+            if w.get::<Player>(e).is_none() {
+                return Err(crate::vector::fields::UNMODELLED.into());
+            }
+            crate::combat::state::state(w, e).wounding.started = (t != f32::NEG_INFINITY).then_some(t);
             Ok(())
         }),
     }
