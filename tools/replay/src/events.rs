@@ -11,7 +11,7 @@ use rsf_proto::generated::protobuf::{PlayerInventory, UpdateItemContainer};
 use rsf_proto::{Limits, Message};
 
 /// Per-frame or ambient RPCs that say nothing about a client action.
-const NOISE: &[&str] = &[
+pub const NOISE: &[&str] = &[
     "onmodelstate",
     "updatemetabolism",
     "cl_playmontagedelayed",
