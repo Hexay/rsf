@@ -24,6 +24,16 @@ pub trait Core {
     /// C# `null`.
     fn null() -> Self::R;
 
+    /// A call member's default body: the callee's emitted body `f`, run as vanilla method `tag`
+    /// (a binding records it as the hand port's `#[hit]` would).
+    fn routed<T>(&mut self, tag: &'static str, f: impl FnOnce(&mut Self) -> T) -> T
+    where
+        Self: Sized,
+    {
+        let _ = tag;
+        f(self)
+    }
+
     /// `x as T` (`isinst`): `x`, or null when it isn't a `T`. `ty` is the reflection name.
     fn isinst(&mut self, x: Self::R, ty: &'static str) -> Self::R {
         unbound(&format!("isinst {ty} ({x:?})"))

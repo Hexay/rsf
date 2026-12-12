@@ -2,8 +2,9 @@ using System.Text;
 
 namespace Rsre.Emit;
 
-/// <summary>One accessor or dispatch member: what a binding implements (default body = unbound).</summary>
-internal sealed record TraitItem(string Trait, string Name, string Params, string Ret, string Vanilla, string Kind);
+/// <summary>One accessor or dispatch member: what a binding implements (default body = unbound).
+/// <paramref name="Callee"/>: the statically known target's mangle, which a binding may route to (<see cref="TraitSet.Route"/>).</summary>
+internal sealed record TraitItem(string Trait, string Name, string Params, string Ret, string Vanilla, string Kind, string? Callee = null);
 
 /// <summary>Per-vanilla-type traits every emitted body is written against (DESIGN.md § Bindings).</summary>
 internal sealed class TraitSet
@@ -47,5 +48,37 @@ internal sealed class TraitSet
         sb.AppendLine($"pub trait Cx: {all} {{}}");
         sb.AppendLine($"impl<X: {all}> Cx for X {{}}");
         return sb.ToString();
+    }
+
+    /// <summary>A binding's body for call member <paramref name="it"/> when its static target's emitted body is
+    /// <paramref name="clean"/> (no <c>todo!</c>): that body, run as the callee (<c>Core::routed</c>); else null.
+    /// On a concrete impl, not a trait default: a default's <c>where Self: Cx</c> stops impls normalizing <c>Self::R</c>.</summary>
+    public static string? Route(TraitItem it, ISet<string> clean)
+    {
+        if (it.Callee is not { } c || !clean.Contains("emit_" + c) || it.Params.Contains('&')) return null;
+        var ret = it.Ret == "()" ? "" : " -> " + it.Ret;
+        var ps = it.Params.Length == 0 ? "" : ", " + it.Params;
+        var args = string.Concat(ArgNames(it.Params).Select(a => ", " + a));
+        var tag = Names.Str(it.Vanilla[..it.Vanilla.IndexOf('(')].Replace('+', '.'));
+        return $"    fn {it.Name}(&mut self{ps}){ret} {{ rsf_emit::Core::routed(self, {tag}, |cx| crate::emit::emitted::emit_{c}(cx{args})) }}\n";
+    }
+
+    /// <summary>The names of a <c>name: Ty, …</c> param list, split at top-level commas only.</summary>
+    private static IEnumerable<string> ArgNames(string ps)
+    {
+        var depth = 0;
+        var start = 0;
+        for (var i = 0; i <= ps.Length; i++)
+        {
+            if (i < ps.Length && ps[i] is '<' or '(' or '[') depth++;
+            else if (i < ps.Length && ps[i] is '>' or ')' or ']') depth--;
+            else if (i == ps.Length || ps[i] == ',' && depth == 0)
+            {
+                var p = ps[start..i].Trim();
+                var name = p.Length > 0 ? p[..p.IndexOf(':')].Trim() : "";
+                if (name.Length > 0) yield return name.StartsWith("mut ", StringComparison.Ordinal) ? name[4..] : name;
+                start = i + 1;
+            }
+        }
     }
 }
