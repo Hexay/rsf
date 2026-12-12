@@ -136,3 +136,18 @@ inventory::submit! {
         set: None,
     }
 }
+
+/// `BaseOven`'s slot layout from its prefab (PreInitShared): read-only.
+fn oven_slots(w: &World, e: Entity, f: fn(&crate::truth::base_fields::OvenFields) -> i32) -> Option<V> {
+    crate::base::oven::fields(w, e).map(|o| V::Int(f(&o).into()))
+}
+
+/// field: BaseOven._inputSlotIndex
+inventory::submit! {
+    crate::watch::Field { path: "_inputSlotIndex", read: |w, e| oven_slots(w, e, |o| o.fuel_slots), set: None }
+}
+
+/// field: BaseOven._outputSlotIndex
+inventory::submit! {
+    crate::watch::Field { path: "_outputSlotIndex", read: |w, e| oven_slots(w, e, |o| o.fuel_slots + o.input_slots), set: None }
+}

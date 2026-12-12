@@ -134,6 +134,22 @@ inventory::submit! {
     }
 }
 
+/// field: OrnateFrame.__sync_FrameText
+inventory::submit! {
+    crate::watch::Field {
+        path: "__sync_FrameText",
+        read: |w, e| sign(w, e, &[Class::PhotoFrame]).filter(|s| matches!(s.frame, Frame::Ornate)).map(|s| s.frame_text.map_or(V::Null, V::Str)),
+        set: Some(|w, e, v| {
+            let x = match v {
+                Json::Null => None,
+                Json::String(t) => Some(t.clone()),
+                _ => return Err(format!("can't decode {v}")),
+            };
+            set_sign(w, e, |s| s.frame_text = x)
+        }),
+    }
+}
+
 // ours ports no partition (BringUp/RebuildVisibility): it stays torn down, as vanilla's at room.occlusion 0
 /// field: RoomOcclusionManager.partitionActive
 inventory::submit! {
