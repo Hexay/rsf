@@ -1,3 +1,1 @@
 # Explained fails of the emit-near queue-probe capture (docs/net/PASSIVE-CAPTURE.md § Queue probes), 2026-12-12.
-BaseGameMode.TryGetActiveGameMode autoprobe#70959067 # ret: vanilla false, ours none (the port reports no return)
-BaseGameMode.TryGetActiveGameMode autoprobe#70991814 # same

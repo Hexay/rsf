@@ -9,44 +9,47 @@ Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/
 - `rsre emit <build> --keys <file>` takes census keys (`T::M(sig)`); `RSRE_EMIT_PROGRESS=N` finds a hang,
   `RSRE_EMIT_WHY=<substr>` prints the ILAst + stack behind a todo, `RSRE_ALIAS_DEBUG=1` each by-ref verdict.
 - Fast dev loop: out/translator/rsre-dev/ (copy of tools/rsre + emit-check crate) — emit a key subset with
-  `--keys`, `cargo check` the subset in rsre-dev/check (its Cargo.toml points at dev copies). Port to the slot
-  by copying the files you changed.
+  `--keys`, `cargo check` the subset in rsre-dev/check (its Cargo.toml points at dev copies).
+- Swap candidates (mission step 3): out/translator/swap/cand.py over an emit_vectors log (per-fn rows: emit never
+  loses a hand pass, never fails, gains vectors), oracle_cand.py over out/oracle/table.tsv.
 
 ## Ships
-- emit-blockers-1 (9f5b71a33): census + ranking; IsBool deep-`||` hang. Census 7926/8472 clean.
-- emit-catch-2: census 8243/8500 clean (97.0%; 28 helper fns now in the census). Vectored clean
-  1256 → 1276 fns, 11383 → 11518 vectors. Committed set todo! 38 → 12. emit_vectors emitted-body
-  passes 1183 → 1187 (BasePlayer.UpdateEstimatedVelocity 0 → 4), no fn lost one (out/translator/ev-sum.py).
-  - f32 locals the decompiler inlines: `conv.r4` wrap before the transforms (IlAstLoader, FloatLocals).
-  - Facepunch math helpers (Vector3Ex, Mathx) emitted and called directly (Unity.cs IsHelper/HelperCall).
-  - try/catch → `rsf_emit::rt::try_` + type test on `vanilla throws: T` (Scopes.cs); `throw;` re-panics.
-  - Vector4/Color as rsf-unity values (unity/color.rs, `mul_v4` now takes Vec4); Bounds.set_min/max ports.
-  - By-ref args: ordered copies (WithCopies), temporaries always copyable; FieldAlias.cs proves a
-    main-assembly callee can't reach the field (forward IL walk; a delegate fails it).
-  - Named-argument temps typed by their stores; `if` typed when both arms agree (implicit Vec3→Ref).
-  - Compound assignment to a Unity property (`b.min += d`); `Mathf.Min/Max(params T[])` loop.
-  - Translator.cs split: Locals.cs.
+- emit-blockers-1: census + ranking. emit-catch-2..4: f32 locals, helpers, try/catch, Vec4/Color, by-ref
+  args (FieldAlias.cs), Unity property compound, params Min/Max; census 7926/8472 → 8243/8500 clean
+  (catch-3/4 only re-merged master and regenerated generated/).
+- emit-mergegen-2: emit-gen.sh per-worktree run dir; fast gate merges generated/ with
+  `merge.emitgen.driver=true` then tools/emit-merge-regen.sh (fails if a second regen differs).
+- emit-swap-1: BaseGameMode.TryGetActiveGameMode's hand port deleted, live wrapper (emit/live/getters.rs)
+  runs the emitted body: data/vectors hand status fail 2 → pass 2. Clippy: harness.rs needless borrow,
+  emit_fuzz.rs collapsible if.
 
-- emit-catch-3/4: emit-catch-2 merged onto master after binds-handles-1, then binds-handles-2, with generated/
-  regenerated each time (both collided on generated/; mergegen ends that).
-- emit-mergegen-2 (mergegen-1 never pushed): tools/emit-gen.sh runs in out/emit/gen-<worktree>/ (mktemp tmp, own log and report). The
-  shared out/emit/gen-tmp had let two slots' regens clobber each other. The fast gate merges with
-  `merge.emitgen.driver=true` (.gitattributes), then runs tools/emit-merge-regen.sh. I tested it by replaying the
-  emit-catch-2 × binds-handles-1 conflict: the output was identical to emit-catch-3.
+## Step 3 findings (emit_vectors over data/vectors, master 7dfb93bf8)
+- Emit passes no vector the hand port fails or skips except TryGetActiveGameMode (out/translator/swap/ev-base.log:
+  emit-only 0 +2 via registry, emit-covers 0).
+- Oracle (emit PASS, hand SKIP with a non-unported reason, not proven): BoatBuildingStation.ClearCooldown,
+  JunkPile.get_DespawnIfAnyLootTaken, Sail.ResetFlags, SpiderWeb.Fresh. Their hand ports are pure state fns
+  (`&mut StationState`, `JunkKind`, `&mut i32` flags) called by other pure ports with no world/entity; a swap
+  means rewiring the caller chain, per fn. Not done.
+- The binds line's 18 newly running hand fails: emit doesn't pass them either. CargoPlane.ServerInit ×14:
+  the emitted body is `base.ServerInit(); Initialize()`, unbound on the base call (binds), and Initialize is
+  the hand port, so the fail (`baseEntity.pos.x` from per-site RNG streams vs the vector's Random state) stays
+  either way: a hand/RNG fix. BaseNetworkable.OnChildAdded: emit fails the same vectors (transform.hasChanged).
+- vec-er/near (out/binds/after5-emitv.log): 151 fns where emit covers hand skips, all hand "signature"/"no this"/
+  "not ported" invoker gaps; rsf-ai/rsf-npc/rsf-vehicle ones can't call rsf-server's emitted bodies.
 
-## Top blockers now (dev census)
+## Top blockers (dev census; out/translator/blockers.md)
 1. by-ref argument LdFlda 35 fns (4 vectored / 28 vectors: BaseNavigator.SetDestination 13,
    ElectricBattery.GetDrain 10, TrainSignal.ServerInit 3). All fail FieldAlias on a delegate reached far
-   down the call graph. Tried and dropped: reverse closure from the field's namers — any delegate target in
-   it pulls every invoker in (136k methods). Next idea: generic-instantiation-aware walk, or per-signature
-   delegate targets.
+   down the call graph. Tried and dropped: reverse closure from the field's namers (136k methods). Next:
+   generic-instantiation-aware walk, or per-signature delegate targets.
 2. unported Unity built-ins 63 fns / 6 vectors: Vector3.ToString 13, Bounds.Contains 10 (native),
    Bounds.SqrDistance (native, Door.ReparentDisabledExplosives 6 vectors), Quaternion ctor 4,
    Mathf.NextPowerOfTwo 4, Matrix4x4 members. Native ones need an oracle-checked rsf-unity port.
-3. YieldReturn 27 (SaveRestore.Save 4 vectors); LdLoca: game-struct property compound
-   (HarborCraneContainerPickup.ReplenishContainers 4 vectors) — needs a struct-setter-returns-value member.
+3. YieldReturn 27 (SaveRestore.Save 4 vectors); LdLoca game-struct property compound
+   (HarborCraneContainerPickup.ReplenishContainers 4 vectors).
 
 ## Next
-- Mission step 3 (swap emitted bodies in where emit ≥ hand on the same vectors, delete the hand port):
-  run emit_vectors (research/emit/CORE.md), pick fns with emit passes ≥ hand passes and no EMIT-FAIL.
-- Binds gaps: most vector skips of clean emitted fns are unbound members (binds line), not the translator.
+- After oracle-verified-1 lands: merge master, `VECTOR_CHECK_EMIT=1 tools/vector-check.sh`, quote progress's
+  verified line.
+- Equal-case swaps (emit passes every vector the hand port does, rsf-server, not on the hand-port list) are
+  mission step 3 proper; ev-base.log rows with hand-only 0 and neither 0.

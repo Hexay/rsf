@@ -93,3 +93,15 @@ pub fn simple_mission_provider_position(world: &World, provider: Entity) -> Vec3
 pub fn player_radius(world: &World) -> f32 {
     e::emit_BasePlayer__GetRadius(&mut EcsCx::shared(world))
 }
+
+/// port: BaseGameMode.TryGetActiveGameMode — emitted; `game_mode` is vanilla's `out` param
+#[crate::probe::hit]
+pub fn try_get_active_game_mode(world: &World, serverside: bool, game_mode: &mut Option<Entity>) -> bool {
+    let mut out = H::Null;
+    let found = e::emit_BaseGameMode__TryGetActiveGameMode(&mut EcsCx::shared(world), serverside, &mut out);
+    *game_mode = match out {
+        H::Ent(g) => Some(g),
+        _ => None,
+    };
+    found
+}
