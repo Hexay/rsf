@@ -1,5 +1,7 @@
 //! A turret's non-saved fields by vanilla name (`watch::Field`, crate::vector): the `Brain`'s, the
 //! rsf-io node's `targetVisible`/`authDirty`, and the prefab constants ours reads.
+// the `/// field:` markers are the emit sheet's claim format, not rustdoc
+#![allow(unused_doc_comments)]
 
 use bevy_ecs::prelude::{Entity, World};
 
