@@ -12,13 +12,13 @@ pub trait T_AIBrainSenses: Core {
 
 pub trait T_AIHelicopterAnimation: Core {
     /// call `AIHelicopterAnimation.GetCurrentMoveDirection()`
-    fn AIHelicopterAnimation__GetCurrentMoveDirection(&mut self, this: Self::R) -> Vec3 where Self: Cx + Sized { self.routed("AIHelicopterAnimation.GetCurrentMoveDirection", |cx| super::emitted::emit_AIHelicopterAnimation__GetCurrentMoveDirection(cx, this)) }
+    fn AIHelicopterAnimation__GetCurrentMoveDirection(&mut self, this: Self::R) -> Vec3 { unbound("AIHelicopterAnimation.GetCurrentMoveDirection()") }
     /// call `AIHelicopterAnimation.ModifyHelicopterAngles()`
-    fn AIHelicopterAnimation__ModifyHelicopterAngles(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("AIHelicopterAnimation.ModifyHelicopterAngles", |cx| super::emitted::emit_AIHelicopterAnimation__ModifyHelicopterAngles(cx, this)) }
+    fn AIHelicopterAnimation__ModifyHelicopterAngles(&mut self, this: Self::R) { unbound("AIHelicopterAnimation.ModifyHelicopterAngles()") }
     /// call `AIHelicopterAnimation.UpdateForwardBackTilting()`
-    fn AIHelicopterAnimation__UpdateForwardBackTilting(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("AIHelicopterAnimation.UpdateForwardBackTilting", |cx| super::emitted::emit_AIHelicopterAnimation__UpdateForwardBackTilting(cx, this)) }
+    fn AIHelicopterAnimation__UpdateForwardBackTilting(&mut self, this: Self::R) { unbound("AIHelicopterAnimation.UpdateForwardBackTilting()") }
     /// call `AIHelicopterAnimation.UpdateStrafeTilting()`
-    fn AIHelicopterAnimation__UpdateStrafeTilting(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("AIHelicopterAnimation.UpdateStrafeTilting", |cx| super::emitted::emit_AIHelicopterAnimation__UpdateStrafeTilting(cx, this)) }
+    fn AIHelicopterAnimation__UpdateStrafeTilting(&mut self, this: Self::R) { unbound("AIHelicopterAnimation.UpdateStrafeTilting()") }
     /// field `AIHelicopterAnimation._ai`
     fn AIHelicopterAnimation___ai(&mut self, this: Self::R) -> Self::R { unbound("AIHelicopterAnimation._ai") }
     /// field `AIHelicopterAnimation.degreeMax`
@@ -328,11 +328,11 @@ pub trait T_AutoTurret: Core {
     /// call `AutoTurret.HasGenericFireable()`
     fn AutoTurret__HasGenericFireable(&mut self, this: Self::R) -> bool { unbound("AutoTurret.HasGenericFireable()") }
     /// call `AutoTurret.HasInterference()`
-    fn AutoTurret__HasInterference(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("AutoTurret.HasInterference", |cx| super::emitted::emit_AutoTurret__HasInterference(cx, this)) }
+    fn AutoTurret__HasInterference(&mut self, this: Self::R) -> bool { unbound("AutoTurret.HasInterference()") }
     /// call `AutoTurret.HasTarget()`
     fn AutoTurret__HasTarget(&mut self, this: Self::R) -> bool { unbound("AutoTurret.HasTarget()") }
     /// call `AutoTurret.IdleTick(Single)`
-    fn AutoTurret__IdleTick(&mut self, this: Self::R, dt_: f32) where Self: Cx + Sized { self.routed("AutoTurret.IdleTick", |cx| super::emitted::emit_AutoTurret__IdleTick(cx, this, dt_)) }
+    fn AutoTurret__IdleTick(&mut self, this: Self::R, dt_: f32) { unbound("AutoTurret.IdleTick(Single)") }
     /// virtual call `AutoTurret.Ignore(BasePlayer)`
     fn AutoTurret__Ignore(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("AutoTurret.Ignore(BasePlayer)") }
     /// virtual call `AutoTurret.InFiringArc(BaseCombatEntity)`
@@ -340,7 +340,7 @@ pub trait T_AutoTurret: Core {
     /// call `AutoTurret.IsAuthed(BasePlayer)`
     fn AutoTurret__IsAuthed__BasePlayer(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("AutoTurret.IsAuthed(BasePlayer)") }
     /// call `AutoTurret.IsAuthed(UInt64)`
-    fn AutoTurret__IsAuthed__System_UInt64(&mut self, this: Self::R, id_: u64) -> bool where Self: Cx + Sized { self.routed("AutoTurret.IsAuthed", |cx| super::emitted::emit_AutoTurret__IsAuthed__System_UInt64(cx, this, id_)) }
+    fn AutoTurret__IsAuthed__System_UInt64(&mut self, this: Self::R, id_: u64) -> bool { unbound("AutoTurret.IsAuthed(UInt64)") }
     /// call `AutoTurret.IsBursting(BaseProjectile)`
     fn AutoTurret__IsBursting(&mut self, this: Self::R, attached_: Self::R) -> bool { unbound("AutoTurret.IsBursting(BaseProjectile)") }
     /// virtual call `AutoTurret.IsEntityHostile(BaseCombatEntity)`
@@ -354,7 +354,7 @@ pub trait T_AutoTurret: Core {
     /// call `AutoTurret.IsUsingBurstFireWeapon(BaseProjectile)`
     fn AutoTurret__IsUsingBurstFireWeapon__BaseProjectile(&mut self, this: Self::R, attached_: Self::R) -> bool { unbound("AutoTurret.IsUsingBurstFireWeapon(BaseProjectile)") }
     /// call `AutoTurret.ObjectVisible(BaseCombatEntity)`
-    fn AutoTurret__ObjectVisible(&mut self, this: Self::R, obj_: Self::R) -> bool where Self: Cx + Sized { self.routed("AutoTurret.ObjectVisible", |cx| super::emitted::emit_AutoTurret__ObjectVisible(cx, this, obj_)) }
+    fn AutoTurret__ObjectVisible(&mut self, this: Self::R, obj_: Self::R) -> bool { unbound("AutoTurret.ObjectVisible(BaseCombatEntity)") }
     /// call `AutoTurret.OfflineTick()`
     fn AutoTurret__OfflineTick(&mut self, this: Self::R) { unbound("AutoTurret.OfflineTick()") }
     /// call `AutoTurret.OnTargetSeen(BaseCombatEntity, Double)`
@@ -364,19 +364,19 @@ pub trait T_AutoTurret: Core {
     /// call `AutoTurret.ResetBurstFireState()`
     fn AutoTurret__ResetBurstFireState(&mut self, this: Self::R) { unbound("AutoTurret.ResetBurstFireState()") }
     /// call `AutoTurret.RunScheduledTick()`
-    fn AutoTurret__RunScheduledTick(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("AutoTurret.RunScheduledTick", |cx| super::emitted::emit_AutoTurret__RunScheduledTick(cx, this)) }
+    fn AutoTurret__RunScheduledTick(&mut self, this: Self::R) { unbound("AutoTurret.RunScheduledTick()") }
     /// call `AutoTurret.Save_Interference(AutoTurret)`
     fn AutoTurret__Save_Interference(&mut self, this: Self::R, data_: Self::R) { unbound("AutoTurret.Save_Interference(AutoTurret)") }
     /// call `AutoTurret.SetTarget(BaseCombatEntity)`
-    fn AutoTurret__SetTarget(&mut self, this: Self::R, targ_: Self::R) where Self: Cx + Sized { self.routed("AutoTurret.SetTarget", |cx| super::emitted::emit_AutoTurret__SetTarget(cx, this, targ_)) }
+    fn AutoTurret__SetTarget(&mut self, this: Self::R, targ_: Self::R) { unbound("AutoTurret.SetTarget(BaseCombatEntity)") }
     /// virtual call `AutoTurret.ShouldApplyInterference()`
     fn AutoTurret__ShouldApplyInterference(&mut self, this: Self::R) -> bool { unbound("AutoTurret.ShouldApplyInterference()") }
     /// call `AutoTurret.ShouldTarget(BaseCombatEntity)`
     fn AutoTurret__ShouldTarget(&mut self, this: Self::R, targ_: Self::R) -> bool { unbound("AutoTurret.ShouldTarget(BaseCombatEntity)") }
     /// call `AutoTurret.TargetScan()`
-    fn AutoTurret__TargetScan(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("AutoTurret.TargetScan", |cx| super::emitted::emit_AutoTurret__TargetScan(cx, this)) }
+    fn AutoTurret__TargetScan(&mut self, this: Self::R) { unbound("AutoTurret.TargetScan()") }
     /// call `AutoTurret.TargetTick()`
-    fn AutoTurret__TargetTick(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("AutoTurret.TargetTick", |cx| super::emitted::emit_AutoTurret__TargetTick(cx, this)) }
+    fn AutoTurret__TargetTick(&mut self, this: Self::R) { unbound("AutoTurret.TargetTick()") }
     /// call `AutoTurret.TryGetAttachedWeapon(BaseProjectile&)`
     fn AutoTurret__TryGetAttachedWeapon(&mut self, this: Self::R, baseProjectile_: &mut Self::R) -> bool { unbound("AutoTurret.TryGetAttachedWeapon(BaseProjectile&)") }
     /// call `AutoTurret.UpdateTotalAmmo()`
@@ -398,7 +398,7 @@ pub trait T_AutoTurret: Core {
     /// call `AutoTurret.get_ControllingViewerId()`
     fn AutoTurret__get_ControllingViewerId(&mut self, this: Self::R) -> Option<Self::R> { unbound("AutoTurret.get_ControllingViewerId()") }
     /// call `AutoTurret.get_IsBeingControlled()`
-    fn AutoTurret__get_IsBeingControlled(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("AutoTurret.get_IsBeingControlled", |cx| super::emitted::emit_AutoTurret__get_IsBeingControlled(cx, this)) }
+    fn AutoTurret__get_IsBeingControlled(&mut self, this: Self::R) -> bool { unbound("AutoTurret.get_IsBeingControlled()") }
     /// call `AutoTurret.get_ViewerCount()`
     fn AutoTurret__get_ViewerCount(&mut self, this: Self::R) -> i32 { unbound("AutoTurret.get_ViewerCount()") }
     /// call `AutoTurret.get_nextShotTime()`
@@ -551,7 +551,7 @@ pub trait T_BaseBoat: Core {
     /// virtual call `BaseBoat.DriftDelayed()`
     fn BaseBoat__DriftDelayed(&mut self, this: Self::R) -> bool { unbound("BaseBoat.DriftDelayed()") }
     /// call `BaseBoat.WaterVehicleDecay(BaseCombatEntity, Single, Single, Single, Single, Single, Boolean)`
-    fn BaseBoat__WaterVehicleDecay(&mut self, entity_: Self::R, decayTickRate_: f32, timeSinceLastUsed_: f32, outsideDecayMinutes_: f32, deepWaterDecayMinutes_: f32, decayStartDelayMinutes_: f32, preventDecayIndoors_: bool) where Self: Cx + Sized { self.routed("BaseBoat.WaterVehicleDecay", |cx| super::emitted::emit_BaseBoat__WaterVehicleDecay(cx, entity_, decayTickRate_, timeSinceLastUsed_, outsideDecayMinutes_, deepWaterDecayMinutes_, decayStartDelayMinutes_, preventDecayIndoors_)) }
+    fn BaseBoat__WaterVehicleDecay(&mut self, entity_: Self::R, decayTickRate_: f32, timeSinceLastUsed_: f32, outsideDecayMinutes_: f32, deepWaterDecayMinutes_: f32, decayStartDelayMinutes_: f32, preventDecayIndoors_: bool) { unbound("BaseBoat.WaterVehicleDecay(BaseCombatEntity, Single, Single, Single, Single, Single, Boolean)") }
     /// static field `BaseBoat.do_shore_drift`
     fn BaseBoat__do_shore_drift(&mut self) -> bool { unbound("BaseBoat.do_shore_drift") }
     /// static field `BaseBoat.drift_speed`
@@ -590,7 +590,7 @@ pub trait T_BaseCombatEntity: Core {
     /// base call (non-virtual) `BaseCombatEntity.Die(HitInfo)`
     fn BaseCombatEntity__Die__nv(&mut self, this: Self::R, info_: Self::R) { unbound("BaseCombatEntity.Die(HitInfo)") }
     /// base call (non-virtual) `BaseCombatEntity.Heal(Single)`
-    fn BaseCombatEntity__Heal__nv(&mut self, this: Self::R, amount_: f32) where Self: Cx + Sized { self.routed("BaseCombatEntity.Heal", |cx| super::emitted::emit_BaseCombatEntity__Heal(cx, this, amount_)) }
+    fn BaseCombatEntity__Heal__nv(&mut self, this: Self::R, amount_: f32) { unbound("BaseCombatEntity.Heal(Single)") }
     /// call `BaseCombatEntity.Hurt(Single)`
     fn BaseCombatEntity__Hurt__System_Single(&mut self, this: Self::R, amount_: f32) { unbound("BaseCombatEntity.Hurt(Single)") }
     /// call `BaseCombatEntity.Hurt(Single, DamageType, BaseEntity, Boolean)`
@@ -608,13 +608,13 @@ pub trait T_BaseCombatEntity: Core {
     /// field `BaseCombatEntity.ResetLifeStateOnSpawn`
     fn BaseCombatEntity__ResetLifeStateOnSpawn(&mut self, this: Self::R) -> bool { unbound("BaseCombatEntity.ResetLifeStateOnSpawn") }
     /// base call (non-virtual) `BaseCombatEntity.ResetState()`
-    fn BaseCombatEntity__ResetState__nv(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("BaseCombatEntity.ResetState", |cx| super::emitted::emit_BaseCombatEntity__ResetState(cx, this)) }
+    fn BaseCombatEntity__ResetState__nv(&mut self, this: Self::R) { unbound("BaseCombatEntity.ResetState()") }
     /// base call (non-virtual) `BaseCombatEntity.Save(SaveInfo)`
     fn BaseCombatEntity__Save__nv(&mut self, this: Self::R, info_: Self::R) { unbound("BaseCombatEntity.Save(SaveInfo)") }
     /// base call (non-virtual) `BaseCombatEntity.ServerInit()`
     fn BaseCombatEntity__ServerInit__nv(&mut self, this: Self::R) { unbound("BaseCombatEntity.ServerInit()") }
     /// call `BaseCombatEntity.SetJustAttacked()`
-    fn BaseCombatEntity__SetJustAttacked(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("BaseCombatEntity.SetJustAttacked", |cx| super::emitted::emit_BaseCombatEntity__SetJustAttacked(cx, this)) }
+    fn BaseCombatEntity__SetJustAttacked(&mut self, this: Self::R) { unbound("BaseCombatEntity.SetJustAttacked()") }
     /// field `BaseCombatEntity.<LastAttackedDir>k__BackingField`
     fn BaseCombatEntity___LastAttackedDir_k__BackingField(&mut self, this: Self::R) -> Vec3 { unbound("BaseCombatEntity.<LastAttackedDir>k__BackingField") }
     /// field `BaseCombatEntity._health`
@@ -624,9 +624,9 @@ pub trait T_BaseCombatEntity: Core {
     /// field `BaseCombatEntity.baseProtection`
     fn BaseCombatEntity__baseProtection(&mut self, this: Self::R) -> Self::R { unbound("BaseCombatEntity.baseProtection") }
     /// call `BaseCombatEntity.get_health()`
-    fn BaseCombatEntity__get_health(&mut self, this: Self::R) -> f32 where Self: Cx + Sized { self.routed("BaseCombatEntity.get_health", |cx| super::emitted::emit_BaseCombatEntity__get_health(cx, this)) }
+    fn BaseCombatEntity__get_health(&mut self, this: Self::R) -> f32 { unbound("BaseCombatEntity.get_health()") }
     /// call `BaseCombatEntity.get_healthFraction()`
-    fn BaseCombatEntity__get_healthFraction(&mut self, this: Self::R) -> f32 where Self: Cx + Sized { self.routed("BaseCombatEntity.get_healthFraction", |cx| super::emitted::emit_BaseCombatEntity__get_healthFraction(cx, this)) }
+    fn BaseCombatEntity__get_healthFraction(&mut self, this: Self::R) -> f32 { unbound("BaseCombatEntity.get_healthFraction()") }
     /// field `BaseCombatEntity.lastAttackedTime`
     fn BaseCombatEntity__lastAttackedTime(&mut self, this: Self::R) -> f32 { unbound("BaseCombatEntity.lastAttackedTime") }
     /// field `BaseCombatEntity.lastAttacker`
@@ -648,9 +648,9 @@ pub trait T_BaseCombatEntity: Core {
     /// field `BaseCombatEntity.sendsMeleeHitNotification`
     fn BaseCombatEntity__sendsMeleeHitNotification(&mut self, this: Self::R) -> bool { unbound("BaseCombatEntity.sendsMeleeHitNotification") }
     /// call `BaseCombatEntity.set_LastAttackedDir(Vector3)`
-    fn BaseCombatEntity__set_LastAttackedDir(&mut self, this: Self::R, value_: Vec3) where Self: Cx + Sized { self.routed("BaseCombatEntity.set_LastAttackedDir", |cx| super::emitted::emit_BaseCombatEntity__set_LastAttackedDir(cx, this, value_)) }
+    fn BaseCombatEntity__set_LastAttackedDir(&mut self, this: Self::R, value_: Vec3) { unbound("BaseCombatEntity.set_LastAttackedDir(Vector3)") }
     /// call `BaseCombatEntity.set_health(Single)`
-    fn BaseCombatEntity__set_health(&mut self, this: Self::R, value_: f32) where Self: Cx + Sized { self.routed("BaseCombatEntity.set_health", |cx| super::emitted::emit_BaseCombatEntity__set_health(cx, this, value_)) }
+    fn BaseCombatEntity__set_health(&mut self, this: Self::R, value_: f32) { unbound("BaseCombatEntity.set_health(Single)") }
     /// field `BaseCombatEntity.startHealth`
     fn BaseCombatEntity__startHealth(&mut self, this: Self::R) -> f32 { unbound("BaseCombatEntity.startHealth") }
     /// field `BaseCombatEntity.unHostileTime`
@@ -725,7 +725,7 @@ pub trait T_BaseEntity: Core {
     /// virtual call `BaseEntity.BlocksWaterFor(BasePlayer)`
     fn BaseEntity__BlocksWaterFor(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseEntity.BlocksWaterFor(BasePlayer)") }
     /// call `BaseEntity.BroadcastEntityMessage(String, Single, Int32)`
-    fn BaseEntity__BroadcastEntityMessage(&mut self, this: Self::R, msg_: Self::R, radius_: f32, layerMask_: i32) where Self: Cx + Sized { self.routed("BaseEntity.BroadcastEntityMessage", |cx| super::emitted::emit_BaseEntity__BroadcastEntityMessage(cx, this, msg_, radius_, layerMask_)) }
+    fn BaseEntity__BroadcastEntityMessage(&mut self, this: Self::R, msg_: Self::R, radius_: f32, layerMask_: i32) { unbound("BaseEntity.BroadcastEntityMessage(String, Single, Int32)") }
     /// base call (non-virtual) `BaseEntity.CanBeLooted(BasePlayer)`
     fn BaseEntity__CanBeLooted__nv(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseEntity.CanBeLooted(BasePlayer)") }
     /// call `BaseEntity.CenterPoint()`
@@ -763,7 +763,7 @@ pub trait T_BaseEntity: Core {
     /// call `BaseEntity.Distance2D(Vector3)`
     fn BaseEntity__Distance2D__UnityEngine_Vector3(&mut self, this: Self::R, position_: Vec3) -> f32 { unbound("BaseEntity.Distance2D(Vector3)") }
     /// call `BaseEntity.EnableSaving(Boolean)`
-    fn BaseEntity__EnableSaving(&mut self, this: Self::R, wants_: bool) where Self: Cx + Sized { self.routed("BaseEntity.EnableSaving", |cx| super::emitted::emit_BaseEntity__EnableSaving(cx, this, wants_)) }
+    fn BaseEntity__EnableSaving(&mut self, this: Self::R, wants_: bool) { unbound("BaseEntity.EnableSaving(Boolean)") }
     /// virtual call `BaseEntity.FindBoneID(Transform)`
     fn BaseEntity__FindBoneID(&mut self, this: Self::R, boneTransform_: Self::R) -> u32 { unbound("BaseEntity.FindBoneID(Transform)") }
     /// virtual call `BaseEntity.GetInheritedDropVelocity()`
@@ -781,7 +781,7 @@ pub trait T_BaseEntity: Core {
     /// call `BaseEntity.HandleCache(Byte)`
     fn BaseEntity__HandleCache(&mut self, this: Self::R, nameID_: u8) { unbound("BaseEntity.HandleCache(Byte)") }
     /// call `BaseEntity.HasChild(BaseEntity)`
-    fn BaseEntity__HasChild(&mut self, this: Self::R, c_: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseEntity.HasChild", |cx| super::emitted::emit_BaseEntity__HasChild(cx, this, c_)) }
+    fn BaseEntity__HasChild(&mut self, this: Self::R, c_: Self::R) -> bool { unbound("BaseEntity.HasChild(BaseEntity)") }
     /// call `BaseEntity.HasFlag(Flags)`
     fn BaseEntity__HasFlag(&mut self, this: Self::R, f_: i32) -> bool { unbound("BaseEntity.HasFlag(Flags)") }
     /// virtual call `BaseEntity.Health()`
@@ -789,17 +789,17 @@ pub trait T_BaseEntity: Core {
     /// virtual call `BaseEntity.InSafeZone()`
     fn BaseEntity__InSafeZone(&mut self, this: Self::R) -> bool { unbound("BaseEntity.InSafeZone()") }
     /// base call (non-virtual) `BaseEntity.InSafeZone()`
-    fn BaseEntity__InSafeZone__nv(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseEntity.InSafeZone", |cx| super::emitted::emit_BaseEntity__InSafeZone(cx, this)) }
+    fn BaseEntity__InSafeZone__nv(&mut self, this: Self::R) -> bool { unbound("BaseEntity.InSafeZone()") }
     /// virtual call `BaseEntity.InheritedVelocityDirection()`
     fn BaseEntity__InheritedVelocityDirection(&mut self, this: Self::R) -> bool { unbound("BaseEntity.InheritedVelocityDirection()") }
     /// virtual call `BaseEntity.InheritedVelocityScale()`
     fn BaseEntity__InheritedVelocityScale(&mut self, this: Self::R) -> f32 { unbound("BaseEntity.InheritedVelocityScale()") }
     /// call `BaseEntity.IsBroken()`
-    fn BaseEntity__IsBroken(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseEntity.IsBroken", |cx| super::emitted::emit_BaseEntity__IsBroken(cx, this)) }
+    fn BaseEntity__IsBroken(&mut self, this: Self::R) -> bool { unbound("BaseEntity.IsBroken()") }
     /// call `BaseEntity.IsBusy()`
     fn BaseEntity__IsBusy(&mut self, this: Self::R) -> bool { unbound("BaseEntity.IsBusy()") }
     /// call `BaseEntity.IsDisabled()`
-    fn BaseEntity__IsDisabled(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseEntity.IsDisabled", |cx| super::emitted::emit_BaseEntity__IsDisabled(cx, this)) }
+    fn BaseEntity__IsDisabled(&mut self, this: Self::R) -> bool { unbound("BaseEntity.IsDisabled()") }
     /// call `BaseEntity.IsLocked()`
     fn BaseEntity__IsLocked(&mut self, this: Self::R) -> bool { unbound("BaseEntity.IsLocked()") }
     /// call `BaseEntity.IsOn()`
@@ -829,7 +829,7 @@ pub trait T_BaseEntity: Core {
     /// call `BaseEntity.ReceiveCollisionMessages(Boolean)`
     fn BaseEntity__ReceiveCollisionMessages(&mut self, this: Self::R, b_: bool) { unbound("BaseEntity.ReceiveCollisionMessages(Boolean)") }
     /// call `BaseEntity.RemoveFromTriggers()`
-    fn BaseEntity__RemoveFromTriggers(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("BaseEntity.RemoveFromTriggers", |cx| super::emitted::emit_BaseEntity__RemoveFromTriggers(cx, this)) }
+    fn BaseEntity__RemoveFromTriggers(&mut self, this: Self::R) { unbound("BaseEntity.RemoveFromTriggers()") }
     /// base call (non-virtual) `BaseEntity.ResetState()`
     fn BaseEntity__ResetState__nv(&mut self, this: Self::R) { unbound("BaseEntity.ResetState()") }
     /// call `BaseEntity.SV_PackedSyncVarNetStart()`
@@ -1005,9 +1005,9 @@ pub trait T_BaseGameMode: Core {
 
 pub trait T_BaseLiquidVessel: Core {
     /// call `BaseLiquidVessel.DoThrow(Vector3, Vector3)`
-    fn BaseLiquidVessel__DoThrow(&mut self, this: Self::R, pos_: Vec3, velocity_: Vec3) where Self: Cx + Sized { self.routed("BaseLiquidVessel.DoThrow", |cx| super::emitted::emit_BaseLiquidVessel__DoThrow(cx, this, pos_, velocity_)) }
+    fn BaseLiquidVessel__DoThrow(&mut self, this: Self::R, pos_: Vec3, velocity_: Vec3) { unbound("BaseLiquidVessel.DoThrow(Vector3, Vector3)") }
     /// call `BaseLiquidVessel.StopFilling()`
-    fn BaseLiquidVessel__StopFilling(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("BaseLiquidVessel.StopFilling", |cx| super::emitted::emit_BaseLiquidVessel__StopFilling(cx, this)) }
+    fn BaseLiquidVessel__StopFilling(&mut self, this: Self::R) { unbound("BaseLiquidVessel.StopFilling()") }
     /// field `BaseLiquidVessel.hasLid`
     fn BaseLiquidVessel__hasLid(&mut self, this: Self::R) -> bool { unbound("BaseLiquidVessel.hasLid") }
     /// field `BaseLiquidVessel.thrownWaterObject`
@@ -1101,7 +1101,7 @@ pub trait T_BaseModularVehicle: Core {
     /// base call (non-virtual) `BaseModularVehicle.ModuleHurt(BaseVehicleModule, HitInfo)`
     fn BaseModularVehicle__ModuleHurt__nv(&mut self, this: Self::R, hurtModule_: Self::R, info_: Self::R) { unbound("BaseModularVehicle.ModuleHurt(BaseVehicleModule, HitInfo)") }
     /// base call (non-virtual) `BaseModularVehicle.MountEligable(BasePlayer)`
-    fn BaseModularVehicle__MountEligable__nv(&mut self, this: Self::R, player_: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseModularVehicle.MountEligable", |cx| super::emitted::emit_BaseModularVehicle__MountEligable(cx, this, player_)) }
+    fn BaseModularVehicle__MountEligable__nv(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseModularVehicle.MountEligable(BasePlayer)") }
     /// virtual call `BaseModularVehicle.PlayerCanUseThis(BasePlayer, LockType)`
     fn BaseModularVehicle__PlayerCanUseThis(&mut self, this: Self::R, player_: Self::R, lockType_: i32) -> bool { unbound("BaseModularVehicle.PlayerCanUseThis(BasePlayer, LockType)") }
     /// call `BaseModularVehicle.get_AttachedModuleEntities()`
@@ -1192,11 +1192,11 @@ pub trait T_BaseNetworkable: Core {
     /// call `BaseNetworkable.GetParentEntity()`
     fn BaseNetworkable__GetParentEntity(&mut self, this: Self::R) -> Self::R { unbound("BaseNetworkable.GetParentEntity()") }
     /// call `BaseNetworkable.GetSubscribers()`
-    fn BaseNetworkable__GetSubscribers(&mut self, this: Self::R) -> Self::R where Self: Cx + Sized { self.routed("BaseNetworkable.GetSubscribers", |cx| super::emitted::emit_BaseNetworkable__GetSubscribers(cx, this)) }
+    fn BaseNetworkable__GetSubscribers(&mut self, this: Self::R) -> Self::R { unbound("BaseNetworkable.GetSubscribers()") }
     /// call `BaseNetworkable.HasConnections(Vector3)`
     fn BaseNetworkable__HasConnections__UnityEngine_Vector3(&mut self, position_: Vec3) -> bool { unbound("BaseNetworkable.HasConnections(Vector3)") }
     /// call `BaseNetworkable.HasParent()`
-    fn BaseNetworkable__HasParent(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseNetworkable.HasParent", |cx| super::emitted::emit_BaseNetworkable__HasParent(cx, this)) }
+    fn BaseNetworkable__HasParent(&mut self, this: Self::R) -> bool { unbound("BaseNetworkable.HasParent()") }
     /// call `BaseNetworkable.InvalidateNetworkCache()`
     fn BaseNetworkable__InvalidateNetworkCache(&mut self, this: Self::R) { unbound("BaseNetworkable.InvalidateNetworkCache()") }
     /// virtual call `BaseNetworkable.IsSyncVarEqual(Single, Single)`
@@ -1210,11 +1210,11 @@ pub trait T_BaseNetworkable: Core {
     /// call `BaseNetworkable.SendAsSnapshot(Connection, Boolean)`
     fn BaseNetworkable__SendAsSnapshot__Network_Connection_System_Boolean(&mut self, this: Self::R, connection_: Self::R, ordered_: bool) { unbound("BaseNetworkable.SendAsSnapshot(Connection, Boolean)") }
     /// call `BaseNetworkable.SendNetworkGroupChange()`
-    fn BaseNetworkable__SendNetworkGroupChange(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("BaseNetworkable.SendNetworkGroupChange", |cx| super::emitted::emit_BaseNetworkable__SendNetworkGroupChange(cx, this)) }
+    fn BaseNetworkable__SendNetworkGroupChange(&mut self, this: Self::R) { unbound("BaseNetworkable.SendNetworkGroupChange()") }
     /// call `BaseNetworkable.SendNetworkUpdate(NetworkQueue)`
     fn BaseNetworkable__SendNetworkUpdate(&mut self, this: Self::R, queue_: i32) { unbound("BaseNetworkable.SendNetworkUpdate(NetworkQueue)") }
     /// call `BaseNetworkable.SendNetworkUpdateImmediate()`
-    fn BaseNetworkable__SendNetworkUpdateImmediate(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("BaseNetworkable.SendNetworkUpdateImmediate", |cx| super::emitted::emit_BaseNetworkable__SendNetworkUpdateImmediate(cx, this)) }
+    fn BaseNetworkable__SendNetworkUpdateImmediate(&mut self, this: Self::R) { unbound("BaseNetworkable.SendNetworkUpdateImmediate()") }
     /// virtual call `BaseNetworkable.ShouldChildrenInheritNetworkGroup()`
     fn BaseNetworkable__ShouldChildrenInheritNetworkGroup(&mut self, this: Self::R) -> bool { unbound("BaseNetworkable.ShouldChildrenInheritNetworkGroup()") }
     /// virtual call `BaseNetworkable.ShouldNetworkTo(BasePlayer)`
@@ -1240,7 +1240,7 @@ pub trait T_BaseNetworkable: Core {
     /// call `BaseNetworkable.get_PrefabName()`
     fn BaseNetworkable__get_PrefabName(&mut self, this: Self::R) -> Self::R { unbound("BaseNetworkable.get_PrefabName()") }
     /// call `BaseNetworkable.get_ShortPrefabName()`
-    fn BaseNetworkable__get_ShortPrefabName(&mut self, this: Self::R) -> Self::R where Self: Cx + Sized { self.routed("BaseNetworkable.get_ShortPrefabName", |cx| super::emitted::emit_BaseNetworkable__get_ShortPrefabName(cx, this)) }
+    fn BaseNetworkable__get_ShortPrefabName(&mut self, this: Self::R) -> Self::R { unbound("BaseNetworkable.get_ShortPrefabName()") }
     /// call `BaseNetworkable.get_UseParallelSaves()`
     fn BaseNetworkable__get_UseParallelSaves(&mut self) -> bool { unbound("BaseNetworkable.get_UseParallelSaves()") }
     /// call `BaseNetworkable.get_gameManager()`
@@ -1295,7 +1295,7 @@ pub trait T_BaseNetworkableEx: Core {
     /// call `BaseNetworkableEx.IsRealNull(BaseNetworkable)`
     fn BaseNetworkableEx__IsRealNull(&mut self, ent_: Self::R) -> bool { unbound("BaseNetworkableEx.IsRealNull(BaseNetworkable)") }
     /// call `BaseNetworkableEx.IsValid(BaseNetworkable)`
-    fn BaseNetworkableEx__IsValid(&mut self, ent_: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseNetworkableEx.IsValid", |cx| super::emitted::emit_BaseNetworkableEx__IsValid(cx, ent_)) }
+    fn BaseNetworkableEx__IsValid(&mut self, ent_: Self::R) -> bool { unbound("BaseNetworkableEx.IsValid(BaseNetworkable)") }
     /// call `BaseNetworkableEx.Is(Object, BaseNPC2&)`
     fn BaseNetworkableEx__Is__Gen2_BaseNPC2(&mut self, unityObject_: Self::R, castedUnityObject_: &mut Self::R) -> bool { unbound("BaseNetworkableEx.Is(Object, BaseNPC2&)") }
     /// call `BaseNetworkableEx.Is(Object, ScientistNPC2&)`
@@ -1409,13 +1409,13 @@ pub trait T_BasePlayer: Core {
     /// call `BasePlayer.GetHeldEntity()`
     fn BasePlayer__GetHeldEntity(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer.GetHeldEntity()") }
     /// call `BasePlayer.GetInjureState()`
-    fn BasePlayer__GetInjureState(&mut self, this: Self::R) -> i32 where Self: Cx + Sized { self.routed("BasePlayer.GetInjureState", |cx| super::emitted::emit_BasePlayer__GetInjureState(cx, this)) }
+    fn BasePlayer__GetInjureState(&mut self, this: Self::R) -> i32 { unbound("BasePlayer.GetInjureState()") }
     /// call `BasePlayer.GetMounted()`
     fn BasePlayer__GetMounted(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer.GetMounted()") }
     /// call `BasePlayer.GetMountedVehicle()`
-    fn BasePlayer__GetMountedVehicle(&mut self, this: Self::R) -> Self::R where Self: Cx + Sized { self.routed("BasePlayer.GetMountedVehicle", |cx| super::emitted::emit_BasePlayer__GetMountedVehicle(cx, this)) }
+    fn BasePlayer__GetMountedVehicle(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer.GetMountedVehicle()") }
     /// call `BasePlayer.GetRecoveryChance()`
-    fn BasePlayer__GetRecoveryChance(&mut self, this: Self::R) -> f32 where Self: Cx + Sized { self.routed("BasePlayer.GetRecoveryChance", |cx| super::emitted::emit_BasePlayer__GetRecoveryChance(cx, this)) }
+    fn BasePlayer__GetRecoveryChance(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.GetRecoveryChance()") }
     /// call `BasePlayer.GetRespawnOptionsForPlayer(List, UInt64)`
     fn BasePlayer__GetRespawnOptionsForPlayer(&mut self, spawnOptions_: Self::R, userID_: u64) { unbound("BasePlayer.GetRespawnOptionsForPlayer(List, UInt64)") }
     /// call `BasePlayer.HasAttemptedMission(UInt32)`
@@ -1425,7 +1425,7 @@ pub trait T_BasePlayer: Core {
     /// call `BasePlayer.HasCompletedMission(UInt32)`
     fn BasePlayer__HasCompletedMission(&mut self, this: Self::R, missionID_: u32) -> bool { unbound("BasePlayer.HasCompletedMission(UInt32)") }
     /// call `BasePlayer.HasPlayerFlag(PlayerFlags)`
-    fn BasePlayer__HasPlayerFlag__BasePlayer_PlayerFlags(&mut self, this: Self::R, f_: i32) -> bool where Self: Cx + Sized { self.routed("BasePlayer.HasPlayerFlag", |cx| super::emitted::emit_BasePlayer__HasPlayerFlag__BasePlayer_PlayerFlags(cx, this, f_)) }
+    fn BasePlayer__HasPlayerFlag__BasePlayer_PlayerFlags(&mut self, this: Self::R, f_: i32) -> bool { unbound("BasePlayer.HasPlayerFlag(PlayerFlags)") }
     /// call `BasePlayer.HasPlayerFlag(PlayerFlags, PlayerFlags)`
     fn BasePlayer__HasPlayerFlag__BasePlayer_PlayerFlags_BasePlayer_PlayerFlags(&mut self, flags_: i32, f_: i32) -> bool { unbound("BasePlayer.HasPlayerFlag(PlayerFlags, PlayerFlags)") }
     /// call `BasePlayer.IsAnyMissionActive()`
@@ -1433,7 +1433,7 @@ pub trait T_BasePlayer: Core {
     /// call `BasePlayer.IsCrawling()`
     fn BasePlayer__IsCrawling__0(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsCrawling()") }
     /// call `BasePlayer.IsGod()`
-    fn BasePlayer__IsGod(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BasePlayer.IsGod", |cx| super::emitted::emit_BasePlayer__IsGod(cx, this)) }
+    fn BasePlayer__IsGod(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsGod()") }
     /// call `BasePlayer.IsIncapacitated()`
     fn BasePlayer__IsIncapacitated(&mut self, this: Self::R) -> bool { unbound("BasePlayer.IsIncapacitated()") }
     /// call `BasePlayer.IsSleeping()`
@@ -1483,7 +1483,7 @@ pub trait T_BasePlayer: Core {
     /// call `BasePlayer.UpdateActiveItem(ItemId)`
     fn BasePlayer__UpdateActiveItem(&mut self, this: Self::R, itemID_: Self::R) { unbound("BasePlayer.UpdateActiveItem(ItemId)") }
     /// call `BasePlayer.UpdateMoveSpeedFromClothing()`
-    fn BasePlayer__UpdateMoveSpeedFromClothing(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("BasePlayer.UpdateMoveSpeedFromClothing", |cx| super::emitted::emit_BasePlayer__UpdateMoveSpeedFromClothing(cx, this)) }
+    fn BasePlayer__UpdateMoveSpeedFromClothing(&mut self, this: Self::R) { unbound("BasePlayer.UpdateMoveSpeedFromClothing()") }
     /// virtual call `BasePlayer.UpdateProtectionFromClothing()`
     fn BasePlayer__UpdateProtectionFromClothing(&mut self, this: Self::R) { unbound("BasePlayer.UpdateProtectionFromClothing()") }
     /// call `BasePlayer.WaterFactor(WaterInfo&)`
@@ -1545,37 +1545,37 @@ pub trait T_BasePlayer: Core {
     /// call `BasePlayer.get_IsAdmin()`
     fn BasePlayer__get_IsAdmin(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_IsAdmin()") }
     /// call `BasePlayer.get_IsConnected()`
-    fn BasePlayer__get_IsConnected(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BasePlayer.get_IsConnected", |cx| super::emitted::emit_BasePlayer__get_IsConnected(cx, this)) }
+    fn BasePlayer__get_IsConnected(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_IsConnected()") }
     /// call `BasePlayer.get_IsDeveloper()`
-    fn BasePlayer__get_IsDeveloper(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BasePlayer.get_IsDeveloper", |cx| super::emitted::emit_BasePlayer__get_IsDeveloper(cx, this)) }
+    fn BasePlayer__get_IsDeveloper(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_IsDeveloper()") }
     /// call `BasePlayer.get_IsInTutorial()`
-    fn BasePlayer__get_IsInTutorial(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BasePlayer.get_IsInTutorial", |cx| super::emitted::emit_BasePlayer__get_IsInTutorial(cx, this)) }
+    fn BasePlayer__get_IsInTutorial(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_IsInTutorial()") }
     /// call `BasePlayer.get_IsReceivingSnapshot()`
-    fn BasePlayer__get_IsReceivingSnapshot(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BasePlayer.get_IsReceivingSnapshot", |cx| super::emitted::emit_BasePlayer__get_IsReceivingSnapshot(cx, this)) }
+    fn BasePlayer__get_IsReceivingSnapshot(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_IsReceivingSnapshot()") }
     /// call `BasePlayer.get_State()`
     fn BasePlayer__get_State(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer.get_State()") }
     /// call `BasePlayer.get_Team()`
     fn BasePlayer__get_Team(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer.get_Team()") }
     /// call `BasePlayer.get_currentCraftLevel()`
-    fn BasePlayer__get_currentCraftLevel(&mut self, this: Self::R) -> f32 where Self: Cx + Sized { self.routed("BasePlayer.get_currentCraftLevel", |cx| super::emitted::emit_BasePlayer__get_currentCraftLevel(cx, this)) }
+    fn BasePlayer__get_currentCraftLevel(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.get_currentCraftLevel()") }
     /// call `BasePlayer.get_desyncTimeRaw()`
     fn BasePlayer__get_desyncTimeRaw(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.get_desyncTimeRaw()") }
     /// virtual call `BasePlayer.get_displayName()`
     fn BasePlayer__get_displayName(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer.get_displayName()") }
     /// call `BasePlayer.get_estimatedSpeed()`
-    fn BasePlayer__get_estimatedSpeed(&mut self, this: Self::R) -> f32 where Self: Cx + Sized { self.routed("BasePlayer.get_estimatedSpeed", |cx| super::emitted::emit_BasePlayer__get_estimatedSpeed(cx, this)) }
+    fn BasePlayer__get_estimatedSpeed(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.get_estimatedSpeed()") }
     /// call `BasePlayer.get_estimatedSpeed2D()`
-    fn BasePlayer__get_estimatedSpeed2D(&mut self, this: Self::R) -> f32 where Self: Cx + Sized { self.routed("BasePlayer.get_estimatedSpeed2D", |cx| super::emitted::emit_BasePlayer__get_estimatedSpeed2D(cx, this)) }
+    fn BasePlayer__get_estimatedSpeed2D(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.get_estimatedSpeed2D()") }
     /// call `BasePlayer.get_estimatedVelocity()`
-    fn BasePlayer__get_estimatedVelocity(&mut self, this: Self::R) -> Vec3 where Self: Cx + Sized { self.routed("BasePlayer.get_estimatedVelocity", |cx| super::emitted::emit_BasePlayer__get_estimatedVelocity(cx, this)) }
+    fn BasePlayer__get_estimatedVelocity(&mut self, this: Self::R) -> Vec3 { unbound("BasePlayer.get_estimatedVelocity()") }
     /// call `BasePlayer.get_eyes()`
     fn BasePlayer__get_eyes(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer.get_eyes()") }
     /// call `BasePlayer.get_inventory()`
     fn BasePlayer__get_inventory(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer.get_inventory()") }
     /// call `BasePlayer.get_isMounted()`
-    fn BasePlayer__get_isMounted(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BasePlayer.get_isMounted", |cx| super::emitted::emit_BasePlayer__get_isMounted(cx, this)) }
+    fn BasePlayer__get_isMounted(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_isMounted()") }
     /// call `BasePlayer.get_isStalled()`
-    fn BasePlayer__get_isStalled(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BasePlayer.get_isStalled", |cx| super::emitted::emit_BasePlayer__get_isStalled(cx, this)) }
+    fn BasePlayer__get_isStalled(&mut self, this: Self::R) -> bool { unbound("BasePlayer.get_isStalled()") }
     /// call `BasePlayer.get_playerCollider()`
     fn BasePlayer__get_playerCollider(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer.get_playerCollider()") }
     /// call `BasePlayer.get_secondsSleeping()`
@@ -1583,9 +1583,9 @@ pub trait T_BasePlayer: Core {
     /// call `BasePlayer.get_tickViewAngles()`
     fn BasePlayer__get_tickViewAngles(&mut self, this: Self::R) -> Vec3 { unbound("BasePlayer.get_tickViewAngles()") }
     /// call `BasePlayer.get_timeSinceLastStall()`
-    fn BasePlayer__get_timeSinceLastStall(&mut self, this: Self::R) -> f32 where Self: Cx + Sized { self.routed("BasePlayer.get_timeSinceLastStall", |cx| super::emitted::emit_BasePlayer__get_timeSinceLastStall(cx, this)) }
+    fn BasePlayer__get_timeSinceLastStall(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.get_timeSinceLastStall()") }
     /// call `BasePlayer.get_timeSinceLastTick()`
-    fn BasePlayer__get_timeSinceLastTick(&mut self, this: Self::R) -> f32 where Self: Cx + Sized { self.routed("BasePlayer.get_timeSinceLastTick", |cx| super::emitted::emit_BasePlayer__get_timeSinceLastTick(cx, this)) }
+    fn BasePlayer__get_timeSinceLastTick(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.get_timeSinceLastTick()") }
     /// field `BasePlayer.hasUprightCollider`
     fn BasePlayer__hasUprightCollider(&mut self, this: Self::R) -> bool { unbound("BasePlayer.hasUprightCollider") }
     /// field `BasePlayer.healingWhileCrawling`
@@ -1629,13 +1629,13 @@ pub trait T_BasePlayer: Core {
     /// call `BasePlayer.set_desyncTimeClamped(Single)`
     fn BasePlayer__set_desyncTimeClamped(&mut self, this: Self::R, value_: f32) { unbound("BasePlayer.set_desyncTimeClamped(Single)") }
     /// call `BasePlayer.set_desyncTimeRaw(Single)`
-    fn BasePlayer__set_desyncTimeRaw(&mut self, this: Self::R, value_: f32) where Self: Cx + Sized { self.routed("BasePlayer.set_desyncTimeRaw", |cx| super::emitted::emit_BasePlayer__set_desyncTimeRaw(cx, this, value_)) }
+    fn BasePlayer__set_desyncTimeRaw(&mut self, this: Self::R, value_: f32) { unbound("BasePlayer.set_desyncTimeRaw(Single)") }
     /// call `BasePlayer.set_estimatedSpeed(Single)`
-    fn BasePlayer__set_estimatedSpeed(&mut self, this: Self::R, value_: f32) where Self: Cx + Sized { self.routed("BasePlayer.set_estimatedSpeed", |cx| super::emitted::emit_BasePlayer__set_estimatedSpeed(cx, this, value_)) }
+    fn BasePlayer__set_estimatedSpeed(&mut self, this: Self::R, value_: f32) { unbound("BasePlayer.set_estimatedSpeed(Single)") }
     /// call `BasePlayer.set_estimatedSpeed2D(Single)`
-    fn BasePlayer__set_estimatedSpeed2D(&mut self, this: Self::R, value_: f32) where Self: Cx + Sized { self.routed("BasePlayer.set_estimatedSpeed2D", |cx| super::emitted::emit_BasePlayer__set_estimatedSpeed2D(cx, this, value_)) }
+    fn BasePlayer__set_estimatedSpeed2D(&mut self, this: Self::R, value_: f32) { unbound("BasePlayer.set_estimatedSpeed2D(Single)") }
     /// call `BasePlayer.set_estimatedVelocity(Vector3)`
-    fn BasePlayer__set_estimatedVelocity(&mut self, this: Self::R, value_: Vec3) where Self: Cx + Sized { self.routed("BasePlayer.set_estimatedVelocity", |cx| super::emitted::emit_BasePlayer__set_estimatedVelocity(cx, this, value_)) }
+    fn BasePlayer__set_estimatedVelocity(&mut self, this: Self::R, value_: Vec3) { unbound("BasePlayer.set_estimatedVelocity(Vector3)") }
     /// field `BasePlayer.stallProtectionTime`
     fn BasePlayer__stallProtectionTime(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.stallProtectionTime") }
     /// field `BasePlayer.stats`
@@ -1829,11 +1829,11 @@ pub trait T_BaseProjectile: Core {
     /// call `BaseProjectile.ScaleRepeatDelay(Single)`
     fn BaseProjectile__ScaleRepeatDelay(&mut self, this: Self::R, delay_: f32) -> f32 { unbound("BaseProjectile.ScaleRepeatDelay(Single)") }
     /// call `BaseProjectile.ShouldLightsBeOn()`
-    fn BaseProjectile__ShouldLightsBeOn(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseProjectile.ShouldLightsBeOn", |cx| super::emitted::emit_BaseProjectile__ShouldLightsBeOn(cx, this)) }
+    fn BaseProjectile__ShouldLightsBeOn(&mut self, this: Self::R) -> bool { unbound("BaseProjectile.ShouldLightsBeOn()") }
     /// call `BaseProjectile.TimeBetweenBursts()`
     fn BaseProjectile__TimeBetweenBursts(&mut self, this: Self::R) -> f32 { unbound("BaseProjectile.TimeBetweenBursts()") }
     /// call `BaseProjectile.UpdateAttachmentsState()`
-    fn BaseProjectile__UpdateAttachmentsState(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("BaseProjectile.UpdateAttachmentsState", |cx| super::emitted::emit_BaseProjectile__UpdateAttachmentsState(cx, this)) }
+    fn BaseProjectile__UpdateAttachmentsState(&mut self, this: Self::R) { unbound("BaseProjectile.UpdateAttachmentsState()") }
     /// field `BaseProjectile.damageScale`
     fn BaseProjectile__damageScale(&mut self, this: Self::R) -> f32 { unbound("BaseProjectile.damageScale") }
     /// field `BaseProjectile.distanceScale`
@@ -1890,33 +1890,33 @@ pub trait T_BaseVehicle: Core {
     /// call `BaseVehicle.CheckAndSpawnMountPoints()`
     fn BaseVehicle__CheckAndSpawnMountPoints(&mut self, this: Self::R) { unbound("BaseVehicle.CheckAndSpawnMountPoints()") }
     /// call `BaseVehicle.ClearOwnerEntry()`
-    fn BaseVehicle__ClearOwnerEntry(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("BaseVehicle.ClearOwnerEntry", |cx| super::emitted::emit_BaseVehicle__ClearOwnerEntry(cx, this)) }
+    fn BaseVehicle__ClearOwnerEntry(&mut self, this: Self::R) { unbound("BaseVehicle.ClearOwnerEntry()") }
     /// call `BaseVehicle.GetDriver()`
-    fn BaseVehicle__GetDriver(&mut self, this: Self::R) -> Self::R where Self: Cx + Sized { self.routed("BaseVehicle.GetDriver", |cx| super::emitted::emit_BaseVehicle__GetDriver(cx, this)) }
+    fn BaseVehicle__GetDriver(&mut self, this: Self::R) -> Self::R { unbound("BaseVehicle.GetDriver()") }
     /// call `BaseVehicle.GetIdealMountPoint(Vector3, Vector3, BasePlayer)`
     fn BaseVehicle__GetIdealMountPoint(&mut self, this: Self::R, eyePos_: Vec3, pos_: Vec3, playerFor_: Self::R) -> Self::R { unbound("BaseVehicle.GetIdealMountPoint(Vector3, Vector3, BasePlayer)") }
     /// call `BaseVehicle.GetIdealMountPointFor(BasePlayer)`
-    fn BaseVehicle__GetIdealMountPointFor(&mut self, this: Self::R, player_: Self::R) -> Self::R where Self: Cx + Sized { self.routed("BaseVehicle.GetIdealMountPointFor", |cx| super::emitted::emit_BaseVehicle__GetIdealMountPointFor(cx, this, player_)) }
+    fn BaseVehicle__GetIdealMountPointFor(&mut self, this: Self::R, player_: Self::R) -> Self::R { unbound("BaseVehicle.GetIdealMountPointFor(BasePlayer)") }
     /// call `BaseVehicle.HasDriver()`
     fn BaseVehicle__HasDriver(&mut self, this: Self::R) -> bool { unbound("BaseVehicle.HasDriver()") }
     /// call `BaseVehicle.HasMountPoints()`
-    fn BaseVehicle__HasMountPoints(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseVehicle.HasMountPoints", |cx| super::emitted::emit_BaseVehicle__HasMountPoints(cx, this)) }
+    fn BaseVehicle__HasMountPoints(&mut self, this: Self::R) -> bool { unbound("BaseVehicle.HasMountPoints()") }
     /// base call (non-virtual) `BaseVehicle.Hurt(HitInfo)`
     fn BaseVehicle__Hurt__nv(&mut self, this: Self::R, info_: Self::R) { unbound("BaseVehicle.Hurt(HitInfo)") }
     /// call `BaseVehicle.IsStationary()`
-    fn BaseVehicle__IsStationary(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseVehicle.IsStationary", |cx| super::emitted::emit_BaseVehicle__IsStationary(cx, this)) }
+    fn BaseVehicle__IsStationary(&mut self, this: Self::R) -> bool { unbound("BaseVehicle.IsStationary()") }
     /// virtual call `BaseVehicle.IsVehicleRoot()`
     fn BaseVehicle__IsVehicleRoot(&mut self, this: Self::R) -> bool { unbound("BaseVehicle.IsVehicleRoot()") }
     /// virtual call `BaseVehicle.MountEligable(BasePlayer)`
     fn BaseVehicle__MountEligable(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseVehicle.MountEligable(BasePlayer)") }
     /// base call (non-virtual) `BaseVehicle.MountEligable(BasePlayer)`
-    fn BaseVehicle__MountEligable__nv(&mut self, this: Self::R, player_: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseVehicle.MountEligable", |cx| super::emitted::emit_BaseVehicle__MountEligable(cx, this, player_)) }
+    fn BaseVehicle__MountEligable__nv(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("BaseVehicle.MountEligable(BasePlayer)") }
     /// field `BaseVehicle.OnDismountAll`
     fn BaseVehicle__OnDismountAll(&mut self, this: Self::R) -> Self::R { unbound("BaseVehicle.OnDismountAll") }
     /// virtual call `BaseVehicle.OnMountedPlayerWeightChanged(BasePlayer)`
     fn BaseVehicle__OnMountedPlayerWeightChanged(&mut self, this: Self::R, player_: Self::R) { unbound("BaseVehicle.OnMountedPlayerWeightChanged(BasePlayer)") }
     /// call `BaseVehicle.OnlyOwnerAccessible()`
-    fn BaseVehicle__OnlyOwnerAccessible(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseVehicle.OnlyOwnerAccessible", |cx| super::emitted::emit_BaseVehicle__OnlyOwnerAccessible(cx, this)) }
+    fn BaseVehicle__OnlyOwnerAccessible(&mut self, this: Self::R) -> bool { unbound("BaseVehicle.OnlyOwnerAccessible()") }
     /// base call (non-virtual) `BaseVehicle.PlayerMounted(BasePlayer, BaseMountable)`
     fn BaseVehicle__PlayerMounted__nv(&mut self, this: Self::R, player_: Self::R, seat_: Self::R) { unbound("BaseVehicle.PlayerMounted(BasePlayer, BaseMountable)") }
     /// field `BaseVehicle.clearRecentDriverAction`
@@ -1924,7 +1924,7 @@ pub trait T_BaseVehicle: Core {
     /// field `BaseVehicle.dismountStyle`
     fn BaseVehicle__dismountStyle(&mut self, this: Self::R) -> i32 { unbound("BaseVehicle.dismountStyle") }
     /// call `BaseVehicle.get_allMountPoints()`
-    fn BaseVehicle__get_allMountPoints(&mut self, this: Self::R) -> Self::R where Self: Cx + Sized { self.routed("BaseVehicle.get_allMountPoints", |cx| super::emitted::emit_BaseVehicle__get_allMountPoints(cx, this)) }
+    fn BaseVehicle__get_allMountPoints(&mut self, this: Self::R) -> Self::R { unbound("BaseVehicle.get_allMountPoints()") }
     /// field `BaseVehicle.ignoreDamageFromOutside`
     fn BaseVehicle__ignoreDamageFromOutside(&mut self, this: Self::R) -> bool { unbound("BaseVehicle.ignoreDamageFromOutside") }
     /// field `BaseVehicle.mountPoints`
@@ -1963,19 +1963,19 @@ pub trait T_BaseVehicle: Core {
 
 pub trait T_BaseVehicleModule: Core {
     /// call `BaseVehicleModule.AcceptPropagatedDamage(Single, DamageType, BaseEntity, Boolean)`
-    fn BaseVehicleModule__AcceptPropagatedDamage(&mut self, this: Self::R, amount_: f32, type_: i32, attacker_: Self::R, useProtection_: bool) where Self: Cx + Sized { self.routed("BaseVehicleModule.AcceptPropagatedDamage", |cx| super::emitted::emit_BaseVehicleModule__AcceptPropagatedDamage(cx, this, amount_, type_, attacker_, useProtection_)) }
+    fn BaseVehicleModule__AcceptPropagatedDamage(&mut self, this: Self::R, amount_: f32, type_: i32, attacker_: Self::R, useProtection_: bool) { unbound("BaseVehicleModule.AcceptPropagatedDamage(Single, DamageType, BaseEntity, Boolean)") }
     /// base call (non-virtual) `BaseVehicleModule.Hurt(HitInfo)`
-    fn BaseVehicleModule__Hurt__nv(&mut self, this: Self::R, info_: Self::R) where Self: Cx + Sized { self.routed("BaseVehicleModule.Hurt", |cx| super::emitted::emit_BaseVehicleModule__Hurt(cx, this, info_)) }
+    fn BaseVehicleModule__Hurt__nv(&mut self, this: Self::R, info_: Self::R) { unbound("BaseVehicleModule.Hurt(HitInfo)") }
     /// field `BaseVehicleModule.<Vehicle>k__BackingField`
     fn BaseVehicleModule___Vehicle_k__BackingField(&mut self, this: Self::R) -> Self::R { unbound("BaseVehicleModule.<Vehicle>k__BackingField") }
     /// call `BaseVehicleModule.get_AssociatedItemDef()`
     fn BaseVehicleModule__get_AssociatedItemDef(&mut self, this: Self::R) -> Self::R { unbound("BaseVehicleModule.get_AssociatedItemDef()") }
     /// call `BaseVehicleModule.get_IsOnAVehicle()`
-    fn BaseVehicleModule__get_IsOnAVehicle(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("BaseVehicleModule.get_IsOnAVehicle", |cx| super::emitted::emit_BaseVehicleModule__get_IsOnAVehicle(cx, this)) }
+    fn BaseVehicleModule__get_IsOnAVehicle(&mut self, this: Self::R) -> bool { unbound("BaseVehicleModule.get_IsOnAVehicle()") }
     /// call `BaseVehicleModule.get_PropagateDamage()`
     fn BaseVehicleModule__get_PropagateDamage(&mut self, this: Self::R) -> bool { unbound("BaseVehicleModule.get_PropagateDamage()") }
     /// call `BaseVehicleModule.get_Vehicle()`
-    fn BaseVehicleModule__get_Vehicle(&mut self, this: Self::R) -> Self::R where Self: Cx + Sized { self.routed("BaseVehicleModule.get_Vehicle", |cx| super::emitted::emit_BaseVehicleModule__get_Vehicle(cx, this)) }
+    fn BaseVehicleModule__get_Vehicle(&mut self, this: Self::R) -> Self::R { unbound("BaseVehicleModule.get_Vehicle()") }
     /// call `BaseVehicleModule.set_PropagateDamage(Boolean)`
     fn BaseVehicleModule__set_PropagateDamage(&mut self, this: Self::R, value_: bool) { unbound("BaseVehicleModule.set_PropagateDamage(Boolean)") }
     /// field set `BaseVehicleModule.<Vehicle>k__BackingField`
@@ -2164,9 +2164,9 @@ pub trait T_CCTV_RC: Core {
 
 pub trait T_CH47AIBrain_DropCrate: Core {
     /// call `CH47AIBrain+DropCrate.ActiveAirfieldCall()`
-    fn CH47AIBrain_DropCrate__ActiveAirfieldCall(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("CH47AIBrain.DropCrate.ActiveAirfieldCall", |cx| super::emitted::emit_CH47AIBrain_DropCrate__ActiveAirfieldCall(cx, this)) }
+    fn CH47AIBrain_DropCrate__ActiveAirfieldCall(&mut self, this: Self::R) -> bool { unbound("CH47AIBrain+DropCrate.ActiveAirfieldCall()") }
     /// call `CH47AIBrain+DropCrate.CanDrop()`
-    fn CH47AIBrain_DropCrate__CanDrop(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("CH47AIBrain.DropCrate.CanDrop", |cx| super::emitted::emit_CH47AIBrain_DropCrate__CanDrop(cx, this)) }
+    fn CH47AIBrain_DropCrate__CanDrop(&mut self, this: Self::R) -> bool { unbound("CH47AIBrain+DropCrate.CanDrop()") }
     /// call `CH47AIBrain+DropCrate.IsRespondingToAirfieldCall(CH47HelicopterAIController)`
     fn CH47AIBrain_DropCrate__IsRespondingToAirfieldCall(&mut self, this: Self::R, heli_: Self::R) -> bool { unbound("CH47AIBrain+DropCrate.IsRespondingToAirfieldCall(CH47HelicopterAIController)") }
     /// field `CH47AIBrain+DropCrate.nextDropTime`
@@ -2188,9 +2188,9 @@ pub trait T_CH47AIBrain_LandState: Core {
 
 pub trait T_CH47AIBrain_PatrolState: Core {
     /// call `CH47AIBrain+PatrolState.ActiveAirfieldCall()`
-    fn CH47AIBrain_PatrolState__ActiveAirfieldCall(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("CH47AIBrain.PatrolState.ActiveAirfieldCall", |cx| super::emitted::emit_CH47AIBrain_PatrolState__ActiveAirfieldCall(cx, this)) }
+    fn CH47AIBrain_PatrolState__ActiveAirfieldCall(&mut self, this: Self::R) -> bool { unbound("CH47AIBrain+PatrolState.ActiveAirfieldCall()") }
     /// call `CH47AIBrain+PatrolState.AtPatrolDestination()`
-    fn CH47AIBrain_PatrolState__AtPatrolDestination(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("CH47AIBrain.PatrolState.AtPatrolDestination", |cx| super::emitted::emit_CH47AIBrain_PatrolState__AtPatrolDestination(cx, this)) }
+    fn CH47AIBrain_PatrolState__AtPatrolDestination(&mut self, this: Self::R) -> bool { unbound("CH47AIBrain+PatrolState.AtPatrolDestination()") }
     /// call `CH47AIBrain+PatrolState.GetDestination()`
     fn CH47AIBrain_PatrolState__GetDestination(&mut self, this: Self::R) -> Vec3 { unbound("CH47AIBrain+PatrolState.GetDestination()") }
     /// field `CH47AIBrain+PatrolState.patrolApproachDist`
@@ -2237,7 +2237,7 @@ pub trait T_CargoPlane: Core {
 
 pub trait T_CargoShip: Core {
     /// call `CargoShip.ClearAllHarborEntitiesOnShip()`
-    fn CargoShip__ClearAllHarborEntitiesOnShip(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("CargoShip.ClearAllHarborEntitiesOnShip", |cx| super::emitted::emit_CargoShip__ClearAllHarborEntitiesOnShip(cx, this)) }
+    fn CargoShip__ClearAllHarborEntitiesOnShip(&mut self, this: Self::R) { unbound("CargoShip.ClearAllHarborEntitiesOnShip()") }
     /// call `CargoShip.PlayHorn()`
     fn CargoShip__PlayHorn(&mut self, this: Self::R) { unbound("CargoShip.PlayHorn()") }
     /// call `CargoShip.RespawnLoot()`
@@ -2290,9 +2290,9 @@ pub trait T_CargoShip: Core {
 
 pub trait T_CargoShipContainer: Core {
     /// call `CargoShipContainer.SetTargeted(Boolean)`
-    fn CargoShipContainer__SetTargeted(&mut self, this: Self::R, state_: bool) where Self: Cx + Sized { self.routed("CargoShipContainer.SetTargeted", |cx| super::emitted::emit_CargoShipContainer__SetTargeted(cx, this, state_)) }
+    fn CargoShipContainer__SetTargeted(&mut self, this: Self::R, state_: bool) { unbound("CargoShipContainer.SetTargeted(Boolean)") }
     /// call `CargoShipContainer.ToggleHurtCollider(Boolean)`
-    fn CargoShipContainer__ToggleHurtCollider(&mut self, this: Self::R, state_: bool) where Self: Cx + Sized { self.routed("CargoShipContainer.ToggleHurtCollider", |cx| super::emitted::emit_CargoShipContainer__ToggleHurtCollider(cx, this, state_)) }
+    fn CargoShipContainer__ToggleHurtCollider(&mut self, this: Self::R, state_: bool) { unbound("CargoShipContainer.ToggleHurtCollider(Boolean)") }
 }
 
 pub trait T_Chainsaw: Core {
@@ -2686,7 +2686,7 @@ pub trait T_Construction_Target: Core {
 
 pub trait T_ContainerIOEntity: Core {
     /// base call (non-virtual) `ContainerIOEntity.DoServerDestroy()`
-    fn ContainerIOEntity__DoServerDestroy__nv(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("ContainerIOEntity.DoServerDestroy", |cx| super::emitted::emit_ContainerIOEntity__DoServerDestroy(cx, this)) }
+    fn ContainerIOEntity__DoServerDestroy__nv(&mut self, this: Self::R) { unbound("ContainerIOEntity.DoServerDestroy()") }
     /// base call (non-virtual) `ContainerIOEntity.Load(LoadInfo)`
     fn ContainerIOEntity__Load__nv(&mut self, this: Self::R, info_: Self::R) { unbound("ContainerIOEntity.Load(LoadInfo)") }
     /// virtual call `ContainerIOEntity.PlayerOpenLoot(BasePlayer, String, Boolean)`
@@ -2694,7 +2694,7 @@ pub trait T_ContainerIOEntity: Core {
     /// base call (non-virtual) `ContainerIOEntity.PostServerLoad()`
     fn ContainerIOEntity__PostServerLoad__nv(&mut self, this: Self::R) { unbound("ContainerIOEntity.PostServerLoad()") }
     /// base call (non-virtual) `ContainerIOEntity.Save(SaveInfo)`
-    fn ContainerIOEntity__Save__nv(&mut self, this: Self::R, info_: Self::R) where Self: Cx + Sized { self.routed("ContainerIOEntity.Save", |cx| super::emitted::emit_ContainerIOEntity__Save(cx, this, info_)) }
+    fn ContainerIOEntity__Save__nv(&mut self, this: Self::R, info_: Self::R) { unbound("ContainerIOEntity.Save(SaveInfo)") }
     /// base call (non-virtual) `ContainerIOEntity.ServerInit()`
     fn ContainerIOEntity__ServerInit__nv(&mut self, this: Self::R) { unbound("ContainerIOEntity.ServerInit()") }
     /// field `ContainerIOEntity._inventory`
@@ -2908,13 +2908,13 @@ pub trait T_DeepSeaManager: Core {
     /// call `DeepSeaManager.ActivateEntrancePortal(CardinalDirection)`
     fn DeepSeaManager__ActivateEntrancePortal(&mut self, this: Self::R, direction_: i32) { unbound("DeepSeaManager.ActivateEntrancePortal(CardinalDirection)") }
     /// call `DeepSeaManager.CreateRadVolumes()`
-    fn DeepSeaManager__CreateRadVolumes(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("DeepSeaManager.CreateRadVolumes", |cx| super::emitted::emit_DeepSeaManager__CreateRadVolumes(cx, this)) }
+    fn DeepSeaManager__CreateRadVolumes(&mut self, this: Self::R) { unbound("DeepSeaManager.CreateRadVolumes()") }
     /// call `DeepSeaManager.CreateRadiationVolume(String, Vector3, Vector3)`
     fn DeepSeaManager__CreateRadiationVolume(&mut self, this: Self::R, name_: Self::R, pos_: Vec3, size_: Vec3) -> Self::R { unbound("DeepSeaManager.CreateRadiationVolume(String, Vector3, Vector3)") }
     /// static field `DeepSeaManager.DeepSeaBounds`
     fn DeepSeaManager__DeepSeaBounds(&mut self) -> Bounds { unbound("DeepSeaManager.DeepSeaBounds") }
     /// call `DeepSeaManager.DestroyRadVolumes()`
-    fn DeepSeaManager__DestroyRadVolumes(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("DeepSeaManager.DestroyRadVolumes", |cx| super::emitted::emit_DeepSeaManager__DestroyRadVolumes(cx, this)) }
+    fn DeepSeaManager__DestroyRadVolumes(&mut self, this: Self::R) { unbound("DeepSeaManager.DestroyRadVolumes()") }
     /// field `DeepSeaManager.ExitPortalDirection`
     fn DeepSeaManager__ExitPortalDirection(&mut self, this: Self::R) -> i32 { unbound("DeepSeaManager.ExitPortalDirection") }
     /// call `DeepSeaManager.GenerateIslandNavMeshes()`
@@ -2930,7 +2930,7 @@ pub trait T_DeepSeaManager: Core {
     /// call `DeepSeaManager.Log(String)`
     fn DeepSeaManager__Log(&mut self, message_: Self::R) { unbound("DeepSeaManager.Log(String)") }
     /// call `DeepSeaManager.OnWipeStepReached(WipeStep)`
-    fn DeepSeaManager__OnWipeStepReached(&mut self, this: Self::R, step_: Self::R) where Self: Cx + Sized { self.routed("DeepSeaManager.OnWipeStepReached", |cx| super::emitted::emit_DeepSeaManager__OnWipeStepReached(cx, this, step_)) }
+    fn DeepSeaManager__OnWipeStepReached(&mut self, this: Self::R, step_: Self::R) { unbound("DeepSeaManager.OnWipeStepReached(WipeStep)") }
     /// static field `DeepSeaManager.PortalEntranceBounds`
     fn DeepSeaManager__PortalEntranceBounds(&mut self) -> Self::R { unbound("DeepSeaManager.PortalEntranceBounds") }
     /// static field `DeepSeaManager.PortalEntranceTransform`
@@ -2940,7 +2940,7 @@ pub trait T_DeepSeaManager: Core {
     /// static field `DeepSeaManager.PortalExitTransform`
     fn DeepSeaManager__PortalExitTransform(&mut self) -> Self::R { unbound("DeepSeaManager.PortalExitTransform") }
     /// call `DeepSeaManager.RestoreIslandNavMeshes()`
-    fn DeepSeaManager__RestoreIslandNavMeshes(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("DeepSeaManager.RestoreIslandNavMeshes", |cx| super::emitted::emit_DeepSeaManager__RestoreIslandNavMeshes(cx, this)) }
+    fn DeepSeaManager__RestoreIslandNavMeshes(&mut self, this: Self::R) { unbound("DeepSeaManager.RestoreIslandNavMeshes()") }
     /// static field `DeepSeaManager.ServerFloatingCities`
     fn DeepSeaManager__ServerFloatingCities(&mut self) -> Self::R { unbound("DeepSeaManager.ServerFloatingCities") }
     /// static field `DeepSeaManager.ServerIslands`
@@ -3097,7 +3097,7 @@ pub trait T_Elevator: Core {
     /// call `Elevator.get_Floor()`
     fn Elevator__get_Floor(&mut self, this: Self::R) -> i32 { unbound("Elevator.get_Floor()") }
     /// call `Elevator.get_IsTop()`
-    fn Elevator__get_IsTop(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("Elevator.get_IsTop", |cx| super::emitted::emit_Elevator__get_IsTop(cx, this)) }
+    fn Elevator__get_IsTop(&mut self, this: Self::R) -> bool { unbound("Elevator.get_IsTop()") }
     /// field `Elevator.liftEntity`
     fn Elevator__liftEntity(&mut self, this: Self::R) -> Self::R { unbound("Elevator.liftEntity") }
     /// call `Elevator.set_Floor(Int32)`
@@ -3549,7 +3549,7 @@ pub trait T_Gen2_SenseComponent: Core {
     /// call `Rust.Ai.Gen2.SenseComponent.FindTargetLKP(Vector3&, Boolean, Boolean, Boolean)`
     fn Gen2_SenseComponent__FindTargetLKP(&mut self, this: Self::R, lkp_: &mut Vec3, applyHeightOffset_: bool, predict_: bool, ignoreCrouch_: bool) -> bool { unbound("Rust.Ai.Gen2.SenseComponent.FindTargetLKP(Vector3&, Boolean, Boolean, Boolean)") }
     /// call `Rust.Ai.Gen2.SenseComponent.GetEyeTransform()`
-    fn Gen2_SenseComponent__GetEyeTransform(&mut self, this: Self::R) -> Matrix4x4 where Self: Cx + Sized { self.routed("Rust.Ai.Gen2.SenseComponent.GetEyeTransform", |cx| super::emitted::emit_Gen2_SenseComponent__GetEyeTransform(cx, this)) }
+    fn Gen2_SenseComponent__GetEyeTransform(&mut self, this: Self::R) -> Matrix4x4 { unbound("Rust.Ai.Gen2.SenseComponent.GetEyeTransform()") }
     /// field `Rust.Ai.Gen2.SenseComponent.Target`
     fn Gen2_SenseComponent__Target(&mut self, this: Self::R) -> Self::R { unbound("Rust.Ai.Gen2.SenseComponent.Target") }
     /// call `Rust.Ai.Gen2.SenseComponent.get_Agent()`
@@ -4370,7 +4370,7 @@ pub trait T_HarborCrane: Core {
     /// field `HarborCrane.CraneGrab`
     fn HarborCrane__CraneGrab(&mut self, this: Self::R) -> Self::R { unbound("HarborCrane.CraneGrab") }
     /// call `HarborCrane.UpdateArmSupports(Vector3)`
-    fn HarborCrane__UpdateArmSupports(&mut self, this: Self::R, fwd_: Vec3) where Self: Cx + Sized { self.routed("HarborCrane.UpdateArmSupports", |cx| super::emitted::emit_HarborCrane__UpdateArmSupports(cx, this, fwd_)) }
+    fn HarborCrane__UpdateArmSupports(&mut self, this: Self::R, fwd_: Vec3) { unbound("HarborCrane.UpdateArmSupports(Vector3)") }
     /// field set `HarborCrane.ArmRoot`
     fn set_HarborCrane__ArmRoot(&mut self, this: Self::R, v: Self::R) { unbound("HarborCrane.ArmRoot") }
     /// field set `HarborCrane.ArmSupportLower`
@@ -4385,9 +4385,9 @@ pub trait T_HarborCraneContainerPickup: Core {
     /// static field `HarborCraneContainerPickup.AllCranes`
     fn HarborCraneContainerPickup__AllCranes(&mut self) -> Self::R { unbound("HarborCraneContainerPickup.AllCranes") }
     /// call `HarborCraneContainerPickup.AssignDestination(List, CargoShip, Single)`
-    fn HarborCraneContainerPickup__AssignDestination(&mut self, this: Self::R, destinations_: Self::R, targetShip_: Self::R, delay_: f32) where Self: Cx + Sized { self.routed("HarborCraneContainerPickup.AssignDestination", |cx| super::emitted::emit_HarborCraneContainerPickup__AssignDestination(cx, this, destinations_, targetShip_, delay_)) }
+    fn HarborCraneContainerPickup__AssignDestination(&mut self, this: Self::R, destinations_: Self::R, targetShip_: Self::R, delay_: f32) { unbound("HarborCraneContainerPickup.AssignDestination(List, CargoShip, Single)") }
     /// call `HarborCraneContainerPickup.CheckMoveQueue()`
-    fn HarborCraneContainerPickup__CheckMoveQueue(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("HarborCraneContainerPickup.CheckMoveQueue", |cx| super::emitted::emit_HarborCraneContainerPickup__CheckMoveQueue(cx, this)) }
+    fn HarborCraneContainerPickup__CheckMoveQueue(&mut self, this: Self::R) { unbound("HarborCraneContainerPickup.CheckMoveQueue()") }
     /// call `HarborCraneContainerPickup.CreateMove(QueuedMove, QueuedMove)`
     fn HarborCraneContainerPickup__CreateMove__HarborCraneContainerPickup_QueuedMove_ProtoBuf_HarborCrane_QueuedMove(&mut self, this: Self::R, move_: Self::R, target_: Self::R) { unbound("HarborCraneContainerPickup.CreateMove(QueuedMove, QueuedMove)") }
     /// call `HarborCraneContainerPickup.IsDestinationValidForCrane(CargoShipContainerDestination)`
@@ -4504,13 +4504,13 @@ pub trait T_HeldEntity: Core {
     /// call `HeldEntity.GetOwnerItem()`
     fn HeldEntity__GetOwnerItem__0(&mut self, this: Self::R) -> Self::R { unbound("HeldEntity.GetOwnerItem()") }
     /// call `HeldEntity.GetOwnerPlayer()`
-    fn HeldEntity__GetOwnerPlayer(&mut self, this: Self::R) -> Self::R where Self: Cx + Sized { self.routed("HeldEntity.GetOwnerPlayer", |cx| super::emitted::emit_HeldEntity__GetOwnerPlayer(cx, this)) }
+    fn HeldEntity__GetOwnerPlayer(&mut self, this: Self::R) -> Self::R { unbound("HeldEntity.GetOwnerPlayer()") }
     /// call `HeldEntity.IsDeployed()`
-    fn HeldEntity__IsDeployed(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("HeldEntity.IsDeployed", |cx| super::emitted::emit_HeldEntity__IsDeployed(cx, this)) }
+    fn HeldEntity__IsDeployed(&mut self, this: Self::R) -> bool { unbound("HeldEntity.IsDeployed()") }
     /// call `HeldEntity.LightsOn()`
-    fn HeldEntity__LightsOn(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("HeldEntity.LightsOn", |cx| super::emitted::emit_HeldEntity__LightsOn(cx, this)) }
+    fn HeldEntity__LightsOn(&mut self, this: Self::R) -> bool { unbound("HeldEntity.LightsOn()") }
     /// base call (non-virtual) `HeldEntity.Save(SaveInfo)`
-    fn HeldEntity__Save__nv(&mut self, this: Self::R, info_: Self::R) where Self: Cx + Sized { self.routed("HeldEntity.Save", |cx| super::emitted::emit_HeldEntity__Save(cx, this, info_)) }
+    fn HeldEntity__Save__nv(&mut self, this: Self::R, info_: Self::R) { unbound("HeldEntity.Save(SaveInfo)") }
     /// call `HeldEntity.SendPunch(Vector3, Single)`
     fn HeldEntity__SendPunch(&mut self, this: Self::R, amount_: Vec3, duration_: f32) { unbound("HeldEntity.SendPunch(Vector3, Single)") }
     /// call `HeldEntity.ServerUse()`
@@ -4558,7 +4558,7 @@ pub trait T_HeldEntity_HolsterInfo: Core {
 
 pub trait T_HelicopterFlares: Core {
     /// call `HelicopterFlares.FindFlareAmmo()`
-    fn HelicopterFlares__FindFlareAmmo(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("HelicopterFlares.FindFlareAmmo", |cx| super::emitted::emit_HelicopterFlares__FindFlareAmmo(cx, this)) }
+    fn HelicopterFlares__FindFlareAmmo(&mut self, this: Self::R) -> bool { unbound("HelicopterFlares.FindFlareAmmo()") }
     /// field `HelicopterFlares.flareItemDef`
     fn HelicopterFlares__flareItemDef(&mut self, this: Self::R) -> Self::R { unbound("HelicopterFlares.flareItemDef") }
     /// field `HelicopterFlares.owner`
@@ -4577,7 +4577,7 @@ pub trait T_HelicopterTurret: Core {
     /// call `HelicopterTurret.FireGun()`
     fn HelicopterTurret__FireGun(&mut self, this: Self::R) { unbound("HelicopterTurret.FireGun()") }
     /// call `HelicopterTurret.HasTarget()`
-    fn HelicopterTurret__HasTarget(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("HelicopterTurret.HasTarget", |cx| super::emitted::emit_HelicopterTurret__HasTarget(cx, this)) }
+    fn HelicopterTurret__HasTarget(&mut self, this: Self::R) -> bool { unbound("HelicopterTurret.HasTarget()") }
     /// call `HelicopterTurret.InFiringArc(BaseCombatEntity)`
     fn HelicopterTurret__InFiringArc(&mut self, this: Self::R, potentialtarget_: Self::R) -> bool { unbound("HelicopterTurret.InFiringArc(BaseCombatEntity)") }
     /// call `HelicopterTurret.NeedsNewTarget()`
@@ -4587,7 +4587,7 @@ pub trait T_HelicopterTurret: Core {
     /// call `HelicopterTurret.TimeSinceTargetLastSeen()`
     fn HelicopterTurret__TimeSinceTargetLastSeen(&mut self, this: Self::R) -> f32 { unbound("HelicopterTurret.TimeSinceTargetLastSeen()") }
     /// call `HelicopterTurret.TurretThink()`
-    fn HelicopterTurret__TurretThink(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("HelicopterTurret.TurretThink", |cx| super::emitted::emit_HelicopterTurret__TurretThink(cx, this)) }
+    fn HelicopterTurret__TurretThink(&mut self, this: Self::R) { unbound("HelicopterTurret.TurretThink()") }
     /// call `HelicopterTurret.UpdateTargetFromList(List)`
     fn HelicopterTurret__UpdateTargetFromList(&mut self, this: Self::R, newTargetList_: Self::R) -> bool { unbound("HelicopterTurret.UpdateTargetFromList(List)") }
     /// field `HelicopterTurret._target`
@@ -4965,7 +4965,7 @@ pub trait T_ItemBlueprint: Core {
 
 pub trait T_ItemContainer: Core {
     /// call `ItemContainer.AddItem(ItemDefinition, Int32, UInt64, LimitStack)`
-    fn ItemContainer__AddItem(&mut self, this: Self::R, itemToCreate_: Self::R, amount_: i32, skin_: u64, limitStack_: i32) where Self: Cx + Sized { self.routed("ItemContainer.AddItem", |cx| super::emitted::emit_ItemContainer__AddItem(cx, this, itemToCreate_, amount_, skin_, limitStack_)) }
+    fn ItemContainer__AddItem(&mut self, this: Self::R, itemToCreate_: Self::R, amount_: i32, skin_: u64, limitStack_: i32) { unbound("ItemContainer.AddItem(ItemDefinition, Int32, UInt64, LimitStack)") }
     /// call `ItemContainer.Clear()`
     fn ItemContainer__Clear(&mut self, this: Self::R) { unbound("ItemContainer.Clear()") }
     /// call `ItemContainer.ContainerMaxStackSize()`
@@ -5085,7 +5085,7 @@ pub trait T_ItemManager: Core {
     /// call `ItemManager.Create(ItemDefinition, Int32, UInt64, Boolean, UInt64)`
     fn ItemManager__Create(&mut self, template_: Self::R, iAmount_: i32, skin_: u64, isServerSide_: bool, attachment_: u64) -> Self::R { unbound("ItemManager.Create(ItemDefinition, Int32, UInt64, Boolean, UInt64)") }
     /// call `ItemManager.DoRemoves(Boolean)`
-    fn ItemManager__DoRemoves(&mut self, force_: bool) where Self: Cx + Sized { self.routed("ItemManager.DoRemoves", |cx| super::emitted::emit_ItemManager__DoRemoves(cx, force_)) }
+    fn ItemManager__DoRemoves(&mut self, force_: bool) { unbound("ItemManager.DoRemoves(Boolean)") }
     /// static field `ItemManager.EnablePooling`
     fn ItemManager__EnablePooling(&mut self) -> bool { unbound("ItemManager.EnablePooling") }
     /// call `ItemManager.FindItemDefinition(String)`
@@ -5371,7 +5371,7 @@ pub trait T_MetalDetectorSource: Core {
     /// field `MetalDetectorSource.MinSources`
     fn MetalDetectorSource__MinSources(&mut self, this: Self::R) -> i32 { unbound("MetalDetectorSource.MinSources") }
     /// call `MetalDetectorSource.ResetTimeout()`
-    fn MetalDetectorSource__ResetTimeout(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("MetalDetectorSource.ResetTimeout", |cx| super::emitted::emit_MetalDetectorSource__ResetTimeout(cx, this)) }
+    fn MetalDetectorSource__ResetTimeout(&mut self, this: Self::R) { unbound("MetalDetectorSource.ResetTimeout()") }
     /// static field `MetalDetectorSource.ServerCount`
     fn MetalDetectorSource__ServerCount(&mut self) -> i32 { unbound("MetalDetectorSource.ServerCount") }
     /// field `MetalDetectorSource.SpawnRadiusMax`
@@ -5455,7 +5455,7 @@ pub trait T_ModularCar: Core {
     /// call `ModularCar.GetHandbrakeInput()`
     fn ModularCar__GetHandbrakeInput(&mut self, this: Self::R) -> bool { unbound("ModularCar.GetHandbrakeInput()") }
     /// call `ModularCar.PropagateDamageToModules(HitInfo, Single, Single, BaseVehicleModule)`
-    fn ModularCar__PropagateDamageToModules(&mut self, this: Self::R, info_: Self::R, minPropagationPercent_: f32, maxPropagationPercent_: f32, ignoreModule_: Self::R) where Self: Cx + Sized { self.routed("ModularCar.PropagateDamageToModules", |cx| super::emitted::emit_ModularCar__PropagateDamageToModules(cx, this, info_, minPropagationPercent_, maxPropagationPercent_, ignoreModule_)) }
+    fn ModularCar__PropagateDamageToModules(&mut self, this: Self::R, info_: Self::R, minPropagationPercent_: f32, maxPropagationPercent_: f32, ignoreModule_: Self::R) { unbound("ModularCar.PropagateDamageToModules(HitInfo, Single, Single, BaseVehicleModule)") }
     /// field `ModularCar.deathDamageCounter`
     fn ModularCar__deathDamageCounter(&mut self, this: Self::R) -> f32 { unbound("ModularCar.deathDamageCounter") }
     /// call `ModularCar.get_CarLock()`
@@ -5484,7 +5484,7 @@ pub trait T_ModularCarSeat: Core {
 
 pub trait T_Modular_EngineStorage: Core {
     /// call `Rust.Modular.EngineStorage.OnModuleDamaged(Single)`
-    fn Modular_EngineStorage__OnModuleDamaged(&mut self, this: Self::R, damageTaken_: f32) where Self: Cx + Sized { self.routed("Rust.Modular.EngineStorage.OnModuleDamaged", |cx| super::emitted::emit_Modular_EngineStorage__OnModuleDamaged(cx, this, damageTaken_)) }
+    fn Modular_EngineStorage__OnModuleDamaged(&mut self, this: Self::R, damageTaken_: f32) { unbound("Rust.Modular.EngineStorage.OnModuleDamaged(Single)") }
     /// call `Rust.Modular.EngineStorage.RefreshLoadoutData()`
     fn Modular_EngineStorage__RefreshLoadoutData(&mut self, this: Self::R) { unbound("Rust.Modular.EngineStorage.RefreshLoadoutData()") }
     /// field `Rust.Modular.EngineStorage.internalDamageMultiplier`
@@ -5597,7 +5597,7 @@ pub trait T_NPCNetworking: Core {
 
 pub trait T_NPCShopKeeper: Core {
     /// call `NPCShopKeeper.GetVendingMachine()`
-    fn NPCShopKeeper__GetVendingMachine(&mut self, this: Self::R) -> Self::R where Self: Cx + Sized { self.routed("NPCShopKeeper.GetVendingMachine", |cx| super::emitted::emit_NPCShopKeeper__GetVendingMachine(cx, this)) }
+    fn NPCShopKeeper__GetVendingMachine(&mut self, this: Self::R) -> Self::R { unbound("NPCShopKeeper.GetVendingMachine()") }
     /// field `NPCShopKeeper.invisibleVendingMachineRef`
     fn NPCShopKeeper__invisibleVendingMachineRef(&mut self, this: Self::R) -> Self::R { unbound("NPCShopKeeper.invisibleVendingMachineRef") }
     /// field set `NPCShopKeeper.invisibleVendingMachineRef`
@@ -5608,11 +5608,11 @@ pub trait T_NPCTalking: Core {
     /// virtual call `NPCTalking.CanTalkTo(BasePlayer)`
     fn NPCTalking__CanTalkTo(&mut self, this: Self::R, bp_: Self::R) -> bool { unbound("NPCTalking.CanTalkTo(BasePlayer)") }
     /// call `NPCTalking.CleanupConversingPlayers()`
-    fn NPCTalking__CleanupConversingPlayers(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("NPCTalking.CleanupConversingPlayers", |cx| super::emitted::emit_NPCTalking__CleanupConversingPlayers(cx, this)) }
+    fn NPCTalking__CleanupConversingPlayers(&mut self, this: Self::R) { unbound("NPCTalking.CleanupConversingPlayers()") }
     /// call `NPCTalking.ForceEndConversation(BasePlayer)`
-    fn NPCTalking__ForceEndConversation(&mut self, this: Self::R, player_: Self::R) where Self: Cx + Sized { self.routed("NPCTalking.ForceEndConversation", |cx| super::emitted::emit_NPCTalking__ForceEndConversation(cx, this, player_)) }
+    fn NPCTalking__ForceEndConversation(&mut self, this: Self::R, player_: Self::R) { unbound("NPCTalking.ForceEndConversation(BasePlayer)") }
     /// call `NPCTalking.ForceSpeechNode(BasePlayer, ConversationData, Int32)`
-    fn NPCTalking__ForceSpeechNode(&mut self, this: Self::R, player_: Self::R, data_: Self::R, speechNodeIndex_: i32) where Self: Cx + Sized { self.routed("NPCTalking.ForceSpeechNode", |cx| super::emitted::emit_NPCTalking__ForceSpeechNode(cx, this, player_, data_, speechNodeIndex_)) }
+    fn NPCTalking__ForceSpeechNode(&mut self, this: Self::R, player_: Self::R, data_: Self::R, speechNodeIndex_: i32) { unbound("NPCTalking.ForceSpeechNode(BasePlayer, ConversationData, Int32)") }
     /// call `NPCTalking.GetActionPlayer()`
     fn NPCTalking__GetActionPlayer(&mut self, this: Self::R) -> Self::R { unbound("NPCTalking.GetActionPlayer()") }
     /// virtual call `NPCTalking.GetConversationFor(BasePlayer)`
@@ -5892,9 +5892,9 @@ pub trait T_PatrolHelicopter: Core {
 
 pub trait T_PatrolHelicopterAI: Core {
     /// call `PatrolHelicopterAI.AtDestination()`
-    fn PatrolHelicopterAI__AtDestination(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("PatrolHelicopterAI.AtDestination", |cx| super::emitted::emit_PatrolHelicopterAI__AtDestination(cx, this)) }
+    fn PatrolHelicopterAI__AtDestination(&mut self, this: Self::R) -> bool { unbound("PatrolHelicopterAI.AtDestination()") }
     /// call `PatrolHelicopterAI.ClearAimTarget()`
-    fn PatrolHelicopterAI__ClearAimTarget(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.ClearAimTarget", |cx| super::emitted::emit_PatrolHelicopterAI__ClearAimTarget(cx, this)) }
+    fn PatrolHelicopterAI__ClearAimTarget(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.ClearAimTarget()") }
     /// call `PatrolHelicopterAI.ExitCurrentState()`
     fn PatrolHelicopterAI__ExitCurrentState(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.ExitCurrentState()") }
     /// call `PatrolHelicopterAI.FindDefaultTarget(Boolean)`
@@ -5902,15 +5902,15 @@ pub trait T_PatrolHelicopterAI: Core {
     /// call `PatrolHelicopterAI.FindTargetWithZones(Boolean)`
     fn PatrolHelicopterAI__FindTargetWithZones(&mut self, this: Self::R, withOffset_: bool) -> Option<Vec3> { unbound("PatrolHelicopterAI.FindTargetWithZones(Boolean)") }
     /// call `PatrolHelicopterAI.GetAppropriatePosition(Vector3, Single, Single)`
-    fn PatrolHelicopterAI__GetAppropriatePosition(&mut self, this: Self::R, origin_: Vec3, minHeight_: f32, maxHeight_: f32) -> Vec3 where Self: Cx + Sized { self.routed("PatrolHelicopterAI.GetAppropriatePosition", |cx| super::emitted::emit_PatrolHelicopterAI__GetAppropriatePosition(cx, this, origin_, minHeight_, maxHeight_)) }
+    fn PatrolHelicopterAI__GetAppropriatePosition(&mut self, this: Self::R, origin_: Vec3, minHeight_: f32, maxHeight_: f32) -> Vec3 { unbound("PatrolHelicopterAI.GetAppropriatePosition(Vector3, Single, Single)") }
     /// call `PatrolHelicopterAI.GetPlaneHeight()`
     fn PatrolHelicopterAI__GetPlaneHeight(&mut self, this: Self::R) -> f32 { unbound("PatrolHelicopterAI.GetPlaneHeight()") }
     /// call `PatrolHelicopterAI.GetRandomPatrolDestination()`
     fn PatrolHelicopterAI__GetRandomPatrolDestination(&mut self, this: Self::R) -> Vec3 { unbound("PatrolHelicopterAI.GetRandomPatrolDestination()") }
     /// call `PatrolHelicopterAI.GetThrottleForDistance(Single)`
-    fn PatrolHelicopterAI__GetThrottleForDistance(&mut self, this: Self::R, distToTarget_: f32) -> f32 where Self: Cx + Sized { self.routed("PatrolHelicopterAI.GetThrottleForDistance", |cx| super::emitted::emit_PatrolHelicopterAI__GetThrottleForDistance(cx, this, distToTarget_)) }
+    fn PatrolHelicopterAI__GetThrottleForDistance(&mut self, this: Self::R, distToTarget_: f32) -> f32 { unbound("PatrolHelicopterAI.GetThrottleForDistance(Single)") }
     /// call `PatrolHelicopterAI.GetYawRotationTo(Vector3)`
-    fn PatrolHelicopterAI__GetYawRotationTo(&mut self, this: Self::R, targetDest_: Vec3) -> Quat where Self: Cx + Sized { self.routed("PatrolHelicopterAI.GetYawRotationTo", |cx| super::emitted::emit_PatrolHelicopterAI__GetYawRotationTo(cx, this, targetDest_)) }
+    fn PatrolHelicopterAI__GetYawRotationTo(&mut self, this: Self::R, targetDest_: Vec3) -> Quat { unbound("PatrolHelicopterAI.GetYawRotationTo(Vector3)") }
     /// call `PatrolHelicopterAI.IsTargeting()`
     fn PatrolHelicopterAI__IsTargeting(&mut self, this: Self::R) -> bool { unbound("PatrolHelicopterAI.IsTargeting()") }
     /// call `PatrolHelicopterAI.OrbitInterestZone()`
@@ -5920,15 +5920,15 @@ pub trait T_PatrolHelicopterAI: Core {
     /// call `PatrolHelicopterAI.PhysicsDeathCheck()`
     fn PatrolHelicopterAI__PhysicsDeathCheck(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.PhysicsDeathCheck()") }
     /// call `PatrolHelicopterAI.SetIdealRotation(Quaternion, Single)`
-    fn PatrolHelicopterAI__SetIdealRotation(&mut self, this: Self::R, newTargetRot_: Quat, rotationSpeedOverride_: f32) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.SetIdealRotation", |cx| super::emitted::emit_PatrolHelicopterAI__SetIdealRotation(cx, this, newTargetRot_, rotationSpeedOverride_)) }
+    fn PatrolHelicopterAI__SetIdealRotation(&mut self, this: Self::R, newTargetRot_: Quat, rotationSpeedOverride_: f32) { unbound("PatrolHelicopterAI.SetIdealRotation(Quaternion, Single)") }
     /// call `PatrolHelicopterAI.SetTargetDestination(Vector3, Single, Single)`
-    fn PatrolHelicopterAI__SetTargetDestination(&mut self, this: Self::R, targetDest_: Vec3, minDist_: f32, minDistForFacingRotation_: f32) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.SetTargetDestination", |cx| super::emitted::emit_PatrolHelicopterAI__SetTargetDestination(cx, this, targetDest_, minDist_, minDistForFacingRotation_)) }
+    fn PatrolHelicopterAI__SetTargetDestination(&mut self, this: Self::R, targetDest_: Vec3, minDist_: f32, minDistForFacingRotation_: f32) { unbound("PatrolHelicopterAI.SetTargetDestination(Vector3, Single, Single)") }
     /// call `PatrolHelicopterAI.State_Flee_Leave()`
     fn PatrolHelicopterAI__State_Flee_Leave(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.State_Flee_Leave()") }
     /// call `PatrolHelicopterAI.State_Idle_Enter()`
-    fn PatrolHelicopterAI__State_Idle_Enter(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.State_Idle_Enter", |cx| super::emitted::emit_PatrolHelicopterAI__State_Idle_Enter(cx, this)) }
+    fn PatrolHelicopterAI__State_Idle_Enter(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.State_Idle_Enter()") }
     /// call `PatrolHelicopterAI.State_Idle_Leave()`
-    fn PatrolHelicopterAI__State_Idle_Leave(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.State_Idle_Leave", |cx| super::emitted::emit_PatrolHelicopterAI__State_Idle_Leave(cx, this)) }
+    fn PatrolHelicopterAI__State_Idle_Leave(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.State_Idle_Leave()") }
     /// call `PatrolHelicopterAI.State_Move_Enter(Vector3)`
     fn PatrolHelicopterAI__State_Move_Enter(&mut self, this: Self::R, newPos_: Vec3) { unbound("PatrolHelicopterAI.State_Move_Enter(Vector3)") }
     /// call `PatrolHelicopterAI.State_Move_Leave()`
@@ -5938,17 +5938,17 @@ pub trait T_PatrolHelicopterAI: Core {
     /// call `PatrolHelicopterAI.State_Orbit_Enter(Single)`
     fn PatrolHelicopterAI__State_Orbit_Enter(&mut self, this: Self::R, orbitDistance_: f32) { unbound("PatrolHelicopterAI.State_Orbit_Enter(Single)") }
     /// call `PatrolHelicopterAI.State_Orbit_Leave()`
-    fn PatrolHelicopterAI__State_Orbit_Leave(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.State_Orbit_Leave", |cx| super::emitted::emit_PatrolHelicopterAI__State_Orbit_Leave(cx, this)) }
+    fn PatrolHelicopterAI__State_Orbit_Leave(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.State_Orbit_Leave()") }
     /// call `PatrolHelicopterAI.State_Patrol_Enter()`
-    fn PatrolHelicopterAI__State_Patrol_Enter(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.State_Patrol_Enter", |cx| super::emitted::emit_PatrolHelicopterAI__State_Patrol_Enter(cx, this)) }
+    fn PatrolHelicopterAI__State_Patrol_Enter(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.State_Patrol_Enter()") }
     /// call `PatrolHelicopterAI.State_Patrol_Leave()`
-    fn PatrolHelicopterAI__State_Patrol_Leave(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.State_Patrol_Leave", |cx| super::emitted::emit_PatrolHelicopterAI__State_Patrol_Leave(cx, this)) }
+    fn PatrolHelicopterAI__State_Patrol_Leave(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.State_Patrol_Leave()") }
     /// call `PatrolHelicopterAI.State_Strafe_Leave()`
     fn PatrolHelicopterAI__State_Strafe_Leave(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.State_Strafe_Leave()") }
     /// call `PatrolHelicopterAI.TerrainPushback()`
-    fn PatrolHelicopterAI__TerrainPushback(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.TerrainPushback", |cx| super::emitted::emit_PatrolHelicopterAI__TerrainPushback(cx, this)) }
+    fn PatrolHelicopterAI__TerrainPushback(&mut self, this: Self::R) { unbound("PatrolHelicopterAI.TerrainPushback()") }
     /// call `PatrolHelicopterAI.UpdateMove(Single)`
-    fn PatrolHelicopterAI__UpdateMove(&mut self, this: Self::R, timePassed_: f32) where Self: Cx + Sized { self.routed("PatrolHelicopterAI.UpdateMove", |cx| super::emitted::emit_PatrolHelicopterAI__UpdateMove(cx, this, timePassed_)) }
+    fn PatrolHelicopterAI__UpdateMove(&mut self, this: Self::R, timePassed_: f32) { unbound("PatrolHelicopterAI.UpdateMove(Single)") }
     /// field `PatrolHelicopterAI._aimTarget`
     fn PatrolHelicopterAI___aimTarget(&mut self, this: Self::R) -> Vec3 { unbound("PatrolHelicopterAI._aimTarget") }
     /// field `PatrolHelicopterAI._currentState`
@@ -6168,7 +6168,7 @@ pub trait T_PlanterBoxStatic: Core {
     /// static field `PlanterBoxStatic.AllStaticPlanters`
     fn PlanterBoxStatic__AllStaticPlanters(&mut self) -> Self::R { unbound("PlanterBoxStatic.AllStaticPlanters") }
     /// call `PlanterBoxStatic.CreateStaticPlants()`
-    fn PlanterBoxStatic__CreateStaticPlants(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("PlanterBoxStatic.CreateStaticPlants", |cx| super::emitted::emit_PlanterBoxStatic__CreateStaticPlants(cx, this)) }
+    fn PlanterBoxStatic__CreateStaticPlants(&mut self, this: Self::R) { unbound("PlanterBoxStatic.CreateStaticPlants()") }
     /// static field `PlanterBoxStatic.DeepSeaRespawnCheckTimer`
     fn PlanterBoxStatic__DeepSeaRespawnCheckTimer(&mut self) -> f32 { unbound("PlanterBoxStatic.DeepSeaRespawnCheckTimer") }
     /// call `PlanterBoxStatic.GetRandomStaticPlant()`
@@ -6176,7 +6176,7 @@ pub trait T_PlanterBoxStatic: Core {
     /// call `PlanterBoxStatic.IsSpawnPointFreeSearch(Vector3)`
     fn PlanterBoxStatic__IsSpawnPointFreeSearch(&mut self, this: Self::R, localPos_: Vec3) -> bool { unbound("PlanterBoxStatic.IsSpawnPointFreeSearch(Vector3)") }
     /// call `PlanterBoxStatic.get_DeepSeaMode()`
-    fn PlanterBoxStatic__get_DeepSeaMode(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("PlanterBoxStatic.get_DeepSeaMode", |cx| super::emitted::emit_PlanterBoxStatic__get_DeepSeaMode(cx, this)) }
+    fn PlanterBoxStatic__get_DeepSeaMode(&mut self, this: Self::R) -> bool { unbound("PlanterBoxStatic.get_DeepSeaMode()") }
     /// field `PlanterBoxStatic.lastDeepSeaSpawn`
     fn PlanterBoxStatic__lastDeepSeaSpawn(&mut self, this: Self::R) -> Self::R { unbound("PlanterBoxStatic.lastDeepSeaSpawn") }
     /// field `PlanterBoxStatic.randomPerSlot`
@@ -6193,35 +6193,35 @@ pub trait T_PlanterBoxStatic: Core {
 
 pub trait T_PlayerEyes: Core {
     /// call `PlayerEyes.BodyForward()`
-    fn PlayerEyes__BodyForward(&mut self, this: Self::R) -> Vec3 where Self: Cx + Sized { self.routed("PlayerEyes.BodyForward", |cx| super::emitted::emit_PlayerEyes__BodyForward(cx, this)) }
+    fn PlayerEyes__BodyForward(&mut self, this: Self::R) -> Vec3 { unbound("PlayerEyes.BodyForward()") }
     /// static field `PlayerEyes.CrawlOffset`
     fn PlayerEyes__CrawlOffset(&mut self) -> Vec3 { unbound("PlayerEyes.CrawlOffset") }
     /// static field `PlayerEyes.EyeOffset`
     fn PlayerEyes__EyeOffset(&mut self) -> Vec3 { unbound("PlayerEyes.EyeOffset") }
     /// call `PlayerEyes.GetLookRotation()`
-    fn PlayerEyes__GetLookRotation(&mut self, this: Self::R) -> Quat where Self: Cx + Sized { self.routed("PlayerEyes.GetLookRotation", |cx| super::emitted::emit_PlayerEyes__GetLookRotation(cx, this)) }
+    fn PlayerEyes__GetLookRotation(&mut self, this: Self::R) -> Quat { unbound("PlayerEyes.GetLookRotation()") }
     /// call `PlayerEyes.GetMountedPos(Vector3, Quaternion)`
     fn PlayerEyes__GetMountedPos(&mut self, this: Self::R, pos_: Vec3, rot_: Quat) -> Vec3 { unbound("PlayerEyes.GetMountedPos(Vector3, Quaternion)") }
     /// call `PlayerEyes.GetUnmountedPos(Vector3, Quaternion)`
     fn PlayerEyes__GetUnmountedPos(&mut self, this: Self::R, pos_: Vec3, rot_: Quat) -> Vec3 { unbound("PlayerEyes.GetUnmountedPos(Vector3, Quaternion)") }
     /// call `PlayerEyes.HeadForward()`
-    fn PlayerEyes__HeadForward(&mut self, this: Self::R) -> Vec3 where Self: Cx + Sized { self.routed("PlayerEyes.HeadForward", |cx| super::emitted::emit_PlayerEyes__HeadForward(cx, this)) }
+    fn PlayerEyes__HeadForward(&mut self, this: Self::R) -> Vec3 { unbound("PlayerEyes.HeadForward()") }
     /// call `PlayerEyes.NetworkUpdate(Quaternion)`
     fn PlayerEyes__NetworkUpdate(&mut self, this: Self::R, rot_: Quat) { unbound("PlayerEyes.NetworkUpdate(Quaternion)") }
     /// field `PlayerEyes.<bodyRotation>k__BackingField`
     fn PlayerEyes___bodyRotation_k__BackingField(&mut self, this: Self::R) -> Quat { unbound("PlayerEyes.<bodyRotation>k__BackingField") }
     /// call `PlayerEyes.get_bodyRotation()`
-    fn PlayerEyes__get_bodyRotation(&mut self, this: Self::R) -> Quat where Self: Cx + Sized { self.routed("PlayerEyes.get_bodyRotation", |cx| super::emitted::emit_PlayerEyes__get_bodyRotation(cx, this)) }
+    fn PlayerEyes__get_bodyRotation(&mut self, this: Self::R) -> Quat { unbound("PlayerEyes.get_bodyRotation()") }
     /// call `PlayerEyes.get_parentRotation()`
-    fn PlayerEyes__get_parentRotation(&mut self, this: Self::R) -> Quat where Self: Cx + Sized { self.routed("PlayerEyes.get_parentRotation", |cx| super::emitted::emit_PlayerEyes__get_parentRotation(cx, this)) }
+    fn PlayerEyes__get_parentRotation(&mut self, this: Self::R) -> Quat { unbound("PlayerEyes.get_parentRotation()") }
     /// call `PlayerEyes.get_position()`
-    fn PlayerEyes__get_position(&mut self, this: Self::R) -> Vec3 where Self: Cx + Sized { self.routed("PlayerEyes.get_position", |cx| super::emitted::emit_PlayerEyes__get_position(cx, this)) }
+    fn PlayerEyes__get_position(&mut self, this: Self::R) -> Vec3 { unbound("PlayerEyes.get_position()") }
     /// call `PlayerEyes.get_rotation()`
-    fn PlayerEyes__get_rotation(&mut self, this: Self::R) -> Quat where Self: Cx + Sized { self.routed("PlayerEyes.get_rotation", |cx| super::emitted::emit_PlayerEyes__get_rotation(cx, this)) }
+    fn PlayerEyes__get_rotation(&mut self, this: Self::R) -> Quat { unbound("PlayerEyes.get_rotation()") }
     /// call `PlayerEyes.get_worldStandingPosition()`
-    fn PlayerEyes__get_worldStandingPosition(&mut self, this: Self::R) -> Vec3 where Self: Cx + Sized { self.routed("PlayerEyes.get_worldStandingPosition", |cx| super::emitted::emit_PlayerEyes__get_worldStandingPosition(cx, this)) }
+    fn PlayerEyes__get_worldStandingPosition(&mut self, this: Self::R) -> Vec3 { unbound("PlayerEyes.get_worldStandingPosition()") }
     /// call `PlayerEyes.set_bodyRotation(Quaternion)`
-    fn PlayerEyes__set_bodyRotation(&mut self, this: Self::R, value_: Quat) where Self: Cx + Sized { self.routed("PlayerEyes.set_bodyRotation", |cx| super::emitted::emit_PlayerEyes__set_bodyRotation(cx, this, value_)) }
+    fn PlayerEyes__set_bodyRotation(&mut self, this: Self::R, value_: Quat) { unbound("PlayerEyes.set_bodyRotation(Quaternion)") }
     /// static field set `PlayerEyes.CrawlOffset`
     fn set_PlayerEyes__CrawlOffset(&mut self, v: Vec3) { unbound("PlayerEyes.CrawlOffset") }
     /// static field set `PlayerEyes.EyeOffset`
@@ -6285,7 +6285,7 @@ pub trait T_PlayerLoot: Core {
     /// call `PlayerLoot.AddContainer(ItemContainer)`
     fn PlayerLoot__AddContainer(&mut self, this: Self::R, container_: Self::R) { unbound("PlayerLoot.AddContainer(ItemContainer)") }
     /// call `PlayerLoot.Clear()`
-    fn PlayerLoot__Clear(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("PlayerLoot.Clear", |cx| super::emitted::emit_PlayerLoot__Clear(cx, this)) }
+    fn PlayerLoot__Clear(&mut self, this: Self::R) { unbound("PlayerLoot.Clear()") }
     /// call `PlayerLoot.ClearContainers()`
     fn PlayerLoot__ClearContainers(&mut self, this: Self::R) { unbound("PlayerLoot.ClearContainers()") }
     /// call `PlayerLoot.IsLooting()`
@@ -6318,7 +6318,7 @@ pub trait T_PlayerMetabolism: Core {
     /// call `PlayerMetabolism.GetChangedMask()`
     fn PlayerMetabolism__GetChangedMask(&mut self, this: Self::R) -> u16 { unbound("PlayerMetabolism.GetChangedMask()") }
     /// call `PlayerMetabolism.Save()`
-    fn PlayerMetabolism__Save(&mut self, this: Self::R) -> Self::R where Self: Cx + Sized { self.routed("PlayerMetabolism.Save", |cx| super::emitted::emit_PlayerMetabolism__Save(cx, this)) }
+    fn PlayerMetabolism__Save(&mut self, this: Self::R) -> Self::R { unbound("PlayerMetabolism.Save()") }
     /// call `PlayerMetabolism.SaveDelta(UInt16)`
     fn PlayerMetabolism__SaveDelta(&mut self, this: Self::R, mask_: u16) -> Self::R { unbound("PlayerMetabolism.SaveDelta(UInt16)") }
     /// field `PlayerMetabolism._needsFullSnapshot`
@@ -7296,7 +7296,7 @@ pub trait T_ProtoBuf_WorldItem: Core {
 
 pub trait T_RHIB: Core {
     /// call `RHIB.AdminKillNoLoot(Boolean)`
-    fn RHIB__AdminKillNoLoot(&mut self, this: Self::R, killMountedNPCs_: bool) where Self: Cx + Sized { self.routed("RHIB.AdminKillNoLoot", |cx| super::emitted::emit_RHIB__AdminKillNoLoot(cx, this, killMountedNPCs_)) }
+    fn RHIB__AdminKillNoLoot(&mut self, this: Self::R, killMountedNPCs_: bool) { unbound("RHIB.AdminKillNoLoot(Boolean)") }
 }
 
 pub trait T_Radiation: Core {
@@ -7345,7 +7345,7 @@ pub trait T_ResourceDispenser: Core {
     /// call `ResourceDispenser.AssignFinishBonus(BasePlayer, Single, AttackEntity)`
     fn ResourceDispenser__AssignFinishBonus(&mut self, this: Self::R, player_: Self::R, fraction_: f32, weapon_: Self::R) { unbound("ResourceDispenser.AssignFinishBonus(BasePlayer, Single, AttackEntity)") }
     /// call `ResourceDispenser.DoGather(HitInfo, BaseCorpse)`
-    fn ResourceDispenser__DoGather(&mut self, this: Self::R, info_: Self::R, corpse_: Self::R) where Self: Cx + Sized { self.routed("ResourceDispenser.DoGather", |cx| super::emitted::emit_ResourceDispenser__DoGather(cx, this, info_, corpse_)) }
+    fn ResourceDispenser__DoGather(&mut self, this: Self::R, info_: Self::R, corpse_: Self::R) { unbound("ResourceDispenser.DoGather(HitInfo, BaseCorpse)") }
     /// call `ResourceDispenser.GiveResources(BasePlayer, Single, Single, AttackEntity)`
     fn ResourceDispenser__GiveResources(&mut self, this: Self::R, entity_: Self::R, gatherDamage_: f32, destroyFraction_: f32, attackWeapon_: Self::R) { unbound("ResourceDispenser.GiveResources(BasePlayer, Single, Single, AttackEntity)") }
     /// call `ResourceDispenser.UpdateFraction()`
@@ -7403,9 +7403,9 @@ pub trait T_ResourceRef_UnityEngine_GameObject: Core {
 
 pub trait T_RespawnableLootFridge: Core {
     /// call `RespawnableLootFridge.AdvanceRefreshCycle(Boolean)`
-    fn RespawnableLootFridge__AdvanceRefreshCycle(&mut self, this: Self::R, fullSpawn_: bool) where Self: Cx + Sized { self.routed("RespawnableLootFridge.AdvanceRefreshCycle", |cx| super::emitted::emit_RespawnableLootFridge__AdvanceRefreshCycle(cx, this, fullSpawn_)) }
+    fn RespawnableLootFridge__AdvanceRefreshCycle(&mut self, this: Self::R, fullSpawn_: bool) { unbound("RespawnableLootFridge.AdvanceRefreshCycle(Boolean)") }
     /// call `RespawnableLootFridge.CancelLootRefreshCountdown()`
-    fn RespawnableLootFridge__CancelLootRefreshCountdown(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("RespawnableLootFridge.CancelLootRefreshCountdown", |cx| super::emitted::emit_RespawnableLootFridge__CancelLootRefreshCountdown(cx, this)) }
+    fn RespawnableLootFridge__CancelLootRefreshCountdown(&mut self, this: Self::R) { unbound("RespawnableLootFridge.CancelLootRefreshCountdown()") }
     /// field `RespawnableLootFridge.FirstLooterId`
     fn RespawnableLootFridge__FirstLooterId(&mut self, this: Self::R) -> u64 { unbound("RespawnableLootFridge.FirstLooterId") }
     /// call `RespawnableLootFridge.PopulateLoot(Boolean)`
@@ -7415,7 +7415,7 @@ pub trait T_RespawnableLootFridge: Core {
     /// call `RespawnableLootFridge.SpawnReducedLoot()`
     fn RespawnableLootFridge__SpawnReducedLoot(&mut self, this: Self::R) { unbound("RespawnableLootFridge.SpawnReducedLoot()") }
     /// call `RespawnableLootFridge.StartLootRefreshCountdown(Nullable)`
-    fn RespawnableLootFridge__StartLootRefreshCountdown(&mut self, this: Self::R, countdownLength_: Option<f32>) where Self: Cx + Sized { self.routed("RespawnableLootFridge.StartLootRefreshCountdown", |cx| super::emitted::emit_RespawnableLootFridge__StartLootRefreshCountdown(cx, this, countdownLength_)) }
+    fn RespawnableLootFridge__StartLootRefreshCountdown(&mut self, this: Self::R, countdownLength_: Option<f32>) { unbound("RespawnableLootFridge.StartLootRefreshCountdown(Nullable)") }
     /// field `RespawnableLootFridge.blockPlayerItemInput`
     fn RespawnableLootFridge__blockPlayerItemInput(&mut self, this: Self::R) -> bool { unbound("RespawnableLootFridge.blockPlayerItemInput") }
     /// field `RespawnableLootFridge.currentLootCountdownLength`
@@ -7476,9 +7476,9 @@ pub trait T_RespawnableLootFridge: Core {
 
 pub trait T_RidableHorse: Core {
     /// call `RidableHorse.CanOpenStorage(BasePlayer)`
-    fn RidableHorse__CanOpenStorage(&mut self, this: Self::R, player_: Self::R) -> bool where Self: Cx + Sized { self.routed("RidableHorse.CanOpenStorage", |cx| super::emitted::emit_RidableHorse__CanOpenStorage(cx, this, player_)) }
+    fn RidableHorse__CanOpenStorage(&mut self, this: Self::R, player_: Self::R) -> bool { unbound("RidableHorse.CanOpenStorage(BasePlayer)") }
     /// call `RidableHorse.EquipmentUpdate()`
-    fn RidableHorse__EquipmentUpdate(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("RidableHorse.EquipmentUpdate", |cx| super::emitted::emit_RidableHorse__EquipmentUpdate(cx, this)) }
+    fn RidableHorse__EquipmentUpdate(&mut self, this: Self::R) { unbound("RidableHorse.EquipmentUpdate()") }
     /// field `RidableHorse.avoidanceSteeringInput`
     fn RidableHorse__avoidanceSteeringInput(&mut self, this: Self::R) -> i32 { unbound("RidableHorse.avoidanceSteeringInput") }
     /// field `RidableHorse.currentGait`
@@ -7494,9 +7494,9 @@ pub trait T_RidableHorse: Core {
     /// field `RidableHorse.equipmentSpeedMod`
     fn RidableHorse__equipmentSpeedMod(&mut self, this: Self::R) -> f32 { unbound("RidableHorse.equipmentSpeedMod") }
     /// call `RidableHorse.get_IsForSale()`
-    fn RidableHorse__get_IsForSale(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("RidableHorse.get_IsForSale", |cx| super::emitted::emit_RidableHorse__get_IsForSale(cx, this)) }
+    fn RidableHorse__get_IsForSale(&mut self, this: Self::R) -> bool { unbound("RidableHorse.get_IsForSale()") }
     /// call `RidableHorse.get_IsLeading()`
-    fn RidableHorse__get_IsLeading(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("RidableHorse.get_IsLeading", |cx| super::emitted::emit_RidableHorse__get_IsLeading(cx, this)) }
+    fn RidableHorse__get_IsLeading(&mut self, this: Self::R) -> bool { unbound("RidableHorse.get_IsLeading()") }
     /// field `RidableHorse.lootPanelName`
     fn RidableHorse__lootPanelName(&mut self, this: Self::R) -> Self::R { unbound("RidableHorse.lootPanelName") }
     /// field `RidableHorse.needsBuildingPrivilegeToUse`
@@ -7627,11 +7627,11 @@ pub trait T_SamSite: Core {
     /// call `SamSite.AddTargetSet(List, Single)`
     fn SamSite__AddTargetSet(&mut self, this: Self::R, allTargets_: Self::R, scanRadius_: f32) { unbound("SamSite.AddTargetSet(List, Single)") }
     /// call `SamSite.ClearTarget()`
-    fn SamSite__ClearTarget(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("SamSite.ClearTarget", |cx| super::emitted::emit_SamSite__ClearTarget(cx, this)) }
+    fn SamSite__ClearTarget(&mut self, this: Self::R) { unbound("SamSite.ClearTarget()") }
     /// call `SamSite.EnsureAmmoLoaded()`
     fn SamSite__EnsureAmmoLoaded(&mut self, this: Self::R) { unbound("SamSite.EnsureAmmoLoaded()") }
     /// call `SamSite.FireProjectile(Vector3, Vector3, Single)`
-    fn SamSite__FireProjectile(&mut self, this: Self::R, origin_: Vec3, direction_: Vec3, speedMultiplier_: f32) where Self: Cx + Sized { self.routed("SamSite.FireProjectile", |cx| super::emitted::emit_SamSite__FireProjectile(cx, this, origin_, direction_, speedMultiplier_)) }
+    fn SamSite__FireProjectile(&mut self, this: Self::R, origin_: Vec3, direction_: Vec3, speedMultiplier_: f32) { unbound("SamSite.FireProjectile(Vector3, Vector3, Single)") }
     /// call `SamSite.GetAimDir()`
     fn SamSite__GetAimDir(&mut self, this: Self::R) -> Vec3 { unbound("SamSite.GetAimDir()") }
     /// virtual call `SamSite.HasAmmo()`
@@ -7643,9 +7643,9 @@ pub trait T_SamSite: Core {
     /// call `SamSite.MarkIODirty()`
     fn SamSite__MarkIODirty(&mut self, this: Self::R) { unbound("SamSite.MarkIODirty()") }
     /// call `SamSite.ReloadVolley()`
-    fn SamSite__ReloadVolley(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("SamSite.ReloadVolley", |cx| super::emitted::emit_SamSite__ReloadVolley(cx, this)) }
+    fn SamSite__ReloadVolley(&mut self, this: Self::R) { unbound("SamSite.ReloadVolley()") }
     /// call `SamSite.SetTarget(ISamSiteTarget)`
-    fn SamSite__SetTarget(&mut self, this: Self::R, target_: Self::R) where Self: Cx + Sized { self.routed("SamSite.SetTarget", |cx| super::emitted::emit_SamSite__SetTarget(cx, this, target_)) }
+    fn SamSite__SetTarget(&mut self, this: Self::R, target_: Self::R) { unbound("SamSite.SetTarget(ISamSiteTarget)") }
     /// field `SamSite.WeaponTickCB`
     fn SamSite__WeaponTickCB(&mut self, this: Self::R) -> Self::R { unbound("SamSite.WeaponTickCB") }
     /// field `SamSite.ammoItem`
@@ -7888,7 +7888,7 @@ pub trait T_SleepingBag: Core {
 
 pub trait T_SmokeGrenade: Core {
     /// call `SmokeGrenade.FinishUp()`
-    fn SmokeGrenade__FinishUp(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("SmokeGrenade.FinishUp", |cx| super::emitted::emit_SmokeGrenade__FinishUp(cx, this)) }
+    fn SmokeGrenade__FinishUp(&mut self, this: Self::R) { unbound("SmokeGrenade.FinishUp()") }
     /// static field `SmokeGrenade.activeGrenades`
     fn SmokeGrenade__activeGrenades(&mut self) -> Self::R { unbound("SmokeGrenade.activeGrenades") }
     /// field `SmokeGrenade.killing`
@@ -7928,7 +7928,7 @@ pub trait T_Sprinkler: Core {
 
 pub trait T_StabilityEntity: Core {
     /// base call (non-virtual) `StabilityEntity.Save(SaveInfo)`
-    fn StabilityEntity__Save__nv(&mut self, this: Self::R, info_: Self::R) where Self: Cx + Sized { self.routed("StabilityEntity.Save", |cx| super::emitted::emit_StabilityEntity__Save(cx, this, info_)) }
+    fn StabilityEntity__Save__nv(&mut self, this: Self::R, info_: Self::R) { unbound("StabilityEntity.Save(SaveInfo)") }
     /// field `StabilityEntity.cachedDistanceFromGround`
     fn StabilityEntity__cachedDistanceFromGround(&mut self, this: Self::R) -> i32 { unbound("StabilityEntity.cachedDistanceFromGround") }
     /// field `StabilityEntity.cachedStability`
@@ -7987,7 +7987,7 @@ pub trait T_StringPool: Core {
 
 pub trait T_SwimmingNPC: Core {
     /// call `SwimmingNPC.WaterClamp(Vector3)`
-    fn SwimmingNPC__WaterClamp(&mut self, this: Self::R, point_: Vec3) -> Vec3 where Self: Cx + Sized { self.routed("SwimmingNPC.WaterClamp", |cx| super::emitted::emit_SwimmingNPC__WaterClamp(cx, this, point_)) }
+    fn SwimmingNPC__WaterClamp(&mut self, this: Self::R, point_: Vec3) -> Vec3 { unbound("SwimmingNPC.WaterClamp(Vector3)") }
     /// field `SwimmingNPC.destination`
     fn SwimmingNPC__destination(&mut self, this: Self::R) -> Vec3 { unbound("SwimmingNPC.destination") }
     /// virtual call `SwimmingNPC.get_ForceSurfaceAmount()`
@@ -8228,7 +8228,7 @@ pub trait T_TimeWarning: Core {
 
 pub trait T_TimedExplosive: Core {
     /// call `TimedExplosive.DoStick(Vector3, Vector3, BaseEntity, Collider)`
-    fn TimedExplosive__DoStick(&mut self, this: Self::R, position_: Vec3, normal_: Vec3, ent_: Self::R, collider_: Self::R) where Self: Cx + Sized { self.routed("TimedExplosive.DoStick", |cx| super::emitted::emit_TimedExplosive__DoStick(cx, this, position_, normal_, ent_, collider_)) }
+    fn TimedExplosive__DoStick(&mut self, this: Self::R, position_: Vec3, normal_: Vec3, ent_: Self::R, collider_: Self::R) { unbound("TimedExplosive.DoStick(Vector3, Vector3, BaseEntity, Collider)") }
     /// virtual call `TimedExplosive.Explode()`
     fn TimedExplosive__Explode__0(&mut self, this: Self::R) { unbound("TimedExplosive.Explode()") }
     /// base call (non-virtual) `TimedExplosive.ServerInit()`
@@ -8257,13 +8257,13 @@ pub trait T_TrainCar: Core {
 
 pub trait T_TrainSignal: Core {
     /// call `TrainSignal.HasOccupant()`
-    fn TrainSignal__HasOccupant(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("TrainSignal.HasOccupant", |cx| super::emitted::emit_TrainSignal__HasOccupant(cx, this)) }
+    fn TrainSignal__HasOccupant(&mut self, this: Self::R) -> bool { unbound("TrainSignal.HasOccupant()") }
     /// call `TrainSignal.IsForward()`
-    fn TrainSignal__IsForward(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("TrainSignal.IsForward", |cx| super::emitted::emit_TrainSignal__IsForward(cx, this)) }
+    fn TrainSignal__IsForward(&mut self, this: Self::R) -> bool { unbound("TrainSignal.IsForward()") }
     /// call `TrainSignal.RefreshLightState()`
-    fn TrainSignal__RefreshLightState(&mut self, this: Self::R) where Self: Cx + Sized { self.routed("TrainSignal.RefreshLightState", |cx| super::emitted::emit_TrainSignal__RefreshLightState(cx, this)) }
+    fn TrainSignal__RefreshLightState(&mut self, this: Self::R) { unbound("TrainSignal.RefreshLightState()") }
     /// call `TrainSignal.SetLightState(LightState)`
-    fn TrainSignal__SetLightState(&mut self, this: Self::R, newState_: i32) where Self: Cx + Sized { self.routed("TrainSignal.SetLightState", |cx| super::emitted::emit_TrainSignal__SetLightState(cx, this, newState_)) }
+    fn TrainSignal__SetLightState(&mut self, this: Self::R, newState_: i32) { unbound("TrainSignal.SetLightState(LightState)") }
     /// call `TrainSignal.get_HasNextSignal()`
     fn TrainSignal__get_HasNextSignal(&mut self, this: Self::R) -> bool { unbound("TrainSignal.get_HasNextSignal()") }
     /// call `TrainSignal.get_SplineDist()`
@@ -8727,9 +8727,9 @@ pub trait T_VehicleModuleStorage: Core {
     /// call `VehicleModuleStorage.GetContainer()`
     fn VehicleModuleStorage__GetContainer(&mut self, this: Self::R) -> Self::R { unbound("VehicleModuleStorage.GetContainer()") }
     /// base call (non-virtual) `VehicleModuleStorage.Hurt(HitInfo)`
-    fn VehicleModuleStorage__Hurt__nv(&mut self, this: Self::R, info_: Self::R) where Self: Cx + Sized { self.routed("VehicleModuleStorage.Hurt", |cx| super::emitted::emit_VehicleModuleStorage__Hurt(cx, this, info_)) }
+    fn VehicleModuleStorage__Hurt__nv(&mut self, this: Self::R, info_: Self::R) { unbound("VehicleModuleStorage.Hurt(HitInfo)") }
     /// call `VehicleModuleStorage.TrySpawnExplosion(HitInfo)`
-    fn VehicleModuleStorage__TrySpawnExplosion(&mut self, this: Self::R, info_: Self::R) where Self: Cx + Sized { self.routed("VehicleModuleStorage.TrySpawnExplosion", |cx| super::emitted::emit_VehicleModuleStorage__TrySpawnExplosion(cx, this, info_)) }
+    fn VehicleModuleStorage__TrySpawnExplosion(&mut self, this: Self::R, info_: Self::R) { unbound("VehicleModuleStorage.TrySpawnExplosion(HitInfo)") }
     /// field `VehicleModuleStorage.crudeExplosionEffect`
     fn VehicleModuleStorage__crudeExplosionEffect(&mut self, this: Self::R) -> Self::R { unbound("VehicleModuleStorage.crudeExplosionEffect") }
     /// field `VehicleModuleStorage.crudeExplosionEntity`
@@ -8773,11 +8773,11 @@ pub trait T_VehicleSpawner: Core {
     /// call `VehicleSpawner.GetVehicleOccupying()`
     fn VehicleSpawner__GetVehicleOccupying(&mut self, this: Self::R) -> Self::R { unbound("VehicleSpawner.GetVehicleOccupying()") }
     /// call `VehicleSpawner.IsPadOccupied()`
-    fn VehicleSpawner__IsPadOccupied(&mut self, this: Self::R) -> bool where Self: Cx + Sized { self.routed("VehicleSpawner.IsPadOccupied", |cx| super::emitted::emit_VehicleSpawner__IsPadOccupied(cx, this)) }
+    fn VehicleSpawner__IsPadOccupied(&mut self, this: Self::R) -> bool { unbound("VehicleSpawner.IsPadOccupied()") }
     /// call `VehicleSpawner.NudgePlayersInRadius(Single)`
     fn VehicleSpawner__NudgePlayersInRadius(&mut self, this: Self::R, radius_: f32) { unbound("VehicleSpawner.NudgePlayersInRadius(Single)") }
     /// call `VehicleSpawner.SpawnVehicle(String, BasePlayer)`
-    fn VehicleSpawner__SpawnVehicle(&mut self, this: Self::R, prefabToSpawn_: Self::R, newOwner_: Self::R) -> Self::R where Self: Cx + Sized { self.routed("VehicleSpawner.SpawnVehicle", |cx| super::emitted::emit_VehicleSpawner__SpawnVehicle(cx, this, prefabToSpawn_, newOwner_)) }
+    fn VehicleSpawner__SpawnVehicle(&mut self, this: Self::R, prefabToSpawn_: Self::R, newOwner_: Self::R) -> Self::R { unbound("VehicleSpawner.SpawnVehicle(String, BasePlayer)") }
     /// field `VehicleSpawner.cleanupRadius`
     fn VehicleSpawner__cleanupRadius(&mut self, this: Self::R) -> f32 { unbound("VehicleSpawner.cleanupRadius") }
     /// field `VehicleSpawner.objectsToSpawn`
@@ -8943,7 +8943,7 @@ pub trait T_WaterLevel: Core {
     /// call `WaterLevel.GetWaterSurface(Vector3, Boolean, Boolean, BaseEntity)`
     fn WaterLevel__GetWaterSurface(&mut self, pos_: Vec3, waves_: bool, volumes_: bool, forEntity_: Self::R) -> f32 { unbound("WaterLevel.GetWaterSurface(Vector3, Boolean, Boolean, BaseEntity)") }
     /// call `WaterLevel.Test(Vector3, Boolean, Boolean, BaseEntity)`
-    fn WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity(&mut self, pos_: Vec3, waves_: bool, volumes_: bool, forEntity_: Self::R) -> bool where Self: Cx + Sized { self.routed("WaterLevel.Test", |cx| super::emitted::emit_WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity(cx, pos_, waves_, volumes_, forEntity_)) }
+    fn WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity(&mut self, pos_: Vec3, waves_: bool, volumes_: bool, forEntity_: Self::R) -> bool { unbound("WaterLevel.Test(Vector3, Boolean, Boolean, BaseEntity)") }
 }
 
 pub trait T_WaterLevel_WaterInfo: Core {
@@ -8970,7 +8970,7 @@ pub trait T_WaterTreatmentWaterTank: Core {
     /// field `WaterTreatmentWaterTank.broadcaster`
     fn WaterTreatmentWaterTank__broadcaster(&mut self, this: Self::R) -> Self::R { unbound("WaterTreatmentWaterTank.broadcaster") }
     /// call `WaterTreatmentWaterTank.set_Pressure(Single)`
-    fn WaterTreatmentWaterTank__set_Pressure(&mut self, this: Self::R, value_: f32) where Self: Cx + Sized { self.routed("WaterTreatmentWaterTank.set_Pressure", |cx| super::emitted::emit_WaterTreatmentWaterTank__set_Pressure(cx, this, value_)) }
+    fn WaterTreatmentWaterTank__set_Pressure(&mut self, this: Self::R, value_: f32) { unbound("WaterTreatmentWaterTank.set_Pressure(Single)") }
     /// field set `WaterTreatmentWaterTank.FlowRatePerMinute`
     fn set_WaterTreatmentWaterTank__FlowRatePerMinute(&mut self, this: Self::R, v: f32) { unbound("WaterTreatmentWaterTank.FlowRatePerMinute") }
     /// field set `WaterTreatmentWaterTank.__sync_Pressure`
