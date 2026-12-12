@@ -180,7 +180,8 @@ fn emit_vs_hand() {
     }
     let mut ranked: Vec<_> = skips.into_iter().map(|(why, fns)| (fns.values().sum::<usize>(), why, fns)).collect();
     ranked.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-    for (c, why, fns) in ranked.iter().take(40) {
+    let shown = std::env::var("RSF_EMIT_SKIPS").ok().and_then(|n| n.parse().ok()).unwrap_or(40);
+    for (c, why, fns) in ranked.iter().take(shown) {
         let mut top: Vec<_> = fns.iter().collect();
         top.sort_by(|a, b| b.1.cmp(a.1));
         let top: Vec<String> = top.iter().take(4).map(|(f, n)| format!("{f} {n}")).collect();

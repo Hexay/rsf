@@ -61,6 +61,8 @@ internal static class FieldBind
     private static string? Member(TraitItem it, ISet<string> clean, ConvarDefaults? convars = null)
     {
         if (TraitSet.Route(it, clean) is { } route) return route;
+        if (AutoAccessor(it) is { } auto) return auto;
+        if (Virtual(it, clean) is { } dispatch) return dispatch;
         // a static through the harness's static paths (`watch::Static`), keyed by its full vanilla name
         if (it.Kind == "static field" && convars?.Literal(it.Vanilla, it.Ret) is { } def)
             return $"    fn {it.Name}(&mut self) -> {it.Ret} {{ self.static_get_or({Names.Str(it.Vanilla)}, {def}) }}\n";
@@ -77,5 +79,48 @@ internal static class FieldBind
             "field set" when it.Ret == "()" => $"    fn {it.Name}(&mut self, {it.Params}) {{ self.part_set_of(this, {ty}, {name}, v) }}\n",
             _ => null,
         };
+    }
+
+    /// <summary>A virtual call on an entity: the body its class chain picks (<c>EcsCx::dispatch</c>, most derived
+    /// first), run as that override; an override with no clean emitted body stays unbound. Null when none has one.</summary>
+    private static string? Virtual(TraitItem it, ISet<string> clean)
+    {
+        if (it.Overrides is not { Count: > 0 } ovs || it.Params.Contains('&') || !it.Params.StartsWith("this: Self::R", StringComparison.Ordinal)) return null;
+        if (!ovs.Any(o => clean.Contains("emit_" + o.Mangle))) return null;
+        var ret = it.Ret == "()" ? "" : " -> " + it.Ret;
+        var args = string.Concat(it.Params.Split(',', StringSplitOptions.TrimEntries).Select(p => ", " + p[..p.IndexOf(':')].Trim()));
+        var types = string.Join(", ", ovs.Select(o => Names.Str(o.Type)));
+        var sb = new StringBuilder($"    fn {it.Name}(&mut self, {it.Params}){ret} {{\n        match self.dispatch(this, &[{types}]) {{\n");
+        for (var i = 0; i < ovs.Count; i++)
+            if (clean.Contains("emit_" + ovs[i].Mangle))
+                sb.Append($"            {i} => rsf_emit::Core::routed(self, {Names.Str(ovs[i].Tag)}, Some(this), |cx| crate::emit::emitted::emit_{ovs[i].Mangle}(cx{args})),\n");
+        sb.Append($"            _ => rsf_emit::unbound({Names.Str(it.Vanilla + ": an override with no emitted body")}),\n        }}\n    }}\n");
+        return sb.ToString();
+    }
+
+    /// <summary>An auto-property accessor with no emitted body routed: its backing field, as a field member binds.</summary>
+    private static string? AutoAccessor(TraitItem it)
+    {
+        if (it.AutoField is not { } f) return null;
+        var names = it.Params.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Select(p => p[..p.IndexOf(':')].Trim()).ToList();
+        var inst = names.FirstOrDefault() == "this";
+        var value = names.Skip(inst ? 1 : 0).ToList();
+        var dot = f.LastIndexOf('.');
+        var ty = Names.Str(f[..dot][(f[..dot].LastIndexOf('.') + 1)..]);
+        var field = Names.Str(f[(dot + 1)..]);
+        var ps = it.Params.Length == 0 ? "" : ", " + it.Params;
+        var body = (inst, value.Count, it.Ret == "()") switch
+        {
+            (false, 0, false) => $"cx.static_get({Names.Str(f)})",
+            (false, 1, true) => $"cx.static_set({Names.Str(f)}, {value[0]})",
+            (true, 0, false) => $"cx.part_get_of(this, {ty}, {field})",
+            (true, 1, true) => $"cx.part_set_of(this, {ty}, {field}, {value[0]})",
+            _ => null,
+        };
+        if (body is null) return null;
+        // the accessor's own probe record, as a routed call opens one (CORE.md § Handles: calls compare by record)
+        var tag = Names.Str(it.Vanilla[..it.Vanilla.IndexOf('(')].Replace('+', '.'));
+        var ret = it.Ret == "()" ? "" : " -> " + it.Ret;
+        return $"    fn {it.Name}(&mut self{ps}){ret} {{ rsf_emit::Core::routed(self, {tag}, {(inst ? "Some(this)" : "None")}, |cx| {body}) }}\n";
     }
 }

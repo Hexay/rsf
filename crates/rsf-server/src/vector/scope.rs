@@ -317,7 +317,9 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
         .filter(|k| !excludes.field_excluded(k))
         .filter_map(|k| {
             let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
-            Some((k.clone(), fields::read(world, e, &path)?))
+            // a registered field with no state left on `e` (a destroyed container's items) is the null vanilla wrote
+            let gone = || (post.and_then(|p| p.v.get(k)) == Some(&Value::Null) && fields::registered(&path)).then_some(Value::Null);
+            Some((k.clone(), fields::read(world, e, &path).or_else(gone)?))
         })
         .collect()
 }

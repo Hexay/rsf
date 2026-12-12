@@ -145,7 +145,41 @@ internal sealed partial class Translator
         var vanilla = $"{m.DeclaringType.ReflectionName}.{m.Name}({string.Join(", ", m.Parameters.Select(p => p.Type.Name))})";
         // a static target (not virtual dispatch, not an allocation) can default to its emitted body
         var callee = kind is "call" or "base call (non-virtual)" ? Names.Method(m) : null;
-        return _traits.Use(new TraitItem(Trait(m.DeclaringType), name, string.Join(", ", ps), ret, vanilla, kind, callee));
+        return _traits.Use(new TraitItem(Trait(m.DeclaringType), name, string.Join(", ", ps), ret, vanilla, kind, callee, kind == "call" ? AutoField(m) : null,
+            kind == "virtual call" ? Overrides(m) : null));
+    }
+
+    private static readonly Dictionary<IMember, IReadOnlyList<(string, string, string)>?> OverrideCache = new();
+
+    /// <summary>Every class body of virtual <paramref name="m"/> in its module (the declaring type's, unless
+    /// abstract, and each override of it), as (class short name, vanilla tag, mangle); null for an interface's.</summary>
+    private IReadOnlyList<(string, string, string)>? Overrides(IMethod m)
+    {
+        if (OverrideCache.TryGetValue(m.MemberDefinition, out var hit)) return hit;
+        IReadOnlyList<(string, string, string)>? found = null;
+        if (m.DeclaringTypeDefinition is { Kind: not TypeKind.Interface } decl)
+        {
+            var same = (IMethod x) => x.Name == m.Name && !x.IsStatic && !x.IsAbstract && x.Parameters.Count == m.Parameters.Count
+                && x.Parameters.Zip(m.Parameters).All(z => z.First.Type.Equals(z.Second.Type));
+            found = _s.Comp.MainModule.TypeDefinitions
+                .Where(t => t.Equals(decl) || t.IsDerivedFrom(decl))
+                .SelectMany(t => t.Methods.Where(x => same(x) && (t.Equals(decl) || x.IsOverride)))
+                .Select(x => (x.DeclaringTypeDefinition!.Name, x.DeclaringType.ReflectionName.Replace('+', '.') + "." + x.Name, Names.Method(x)))
+                .OrderBy(o => o.Item2, StringComparer.Ordinal)
+                .ToList();
+        }
+        return OverrideCache[m.MemberDefinition] = found;
+    }
+
+    /// <summary>The backing field (<c>T.&lt;P&gt;k__BackingField</c>) of a compiler-generated property accessor; else null.</summary>
+    private static string? AutoField(IMethod m)
+    {
+        if (m.AccessorOwner is not IProperty p || m.AccessorKind is not (System.Reflection.MethodSemanticsAttributes.Getter or System.Reflection.MethodSemanticsAttributes.Setter)) return null;
+        if (!m.GetAttributes().Any(a => a.AttributeType.FullName == "System.Runtime.CompilerServices.CompilerGeneratedAttribute")) return null;
+        var backing = $"<{p.Name}>k__BackingField";
+        return m.DeclaringTypeDefinition?.Fields.Any(f => f.Name == backing && f.IsStatic == m.IsStatic) == true
+            ? m.DeclaringType.ReflectionName + "." + backing
+            : null;
     }
 
     /// <summary>A delegate over a method: a binding handle naming the target (InvokeHandler keys by method name).</summary>

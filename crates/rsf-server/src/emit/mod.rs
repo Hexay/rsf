@@ -34,7 +34,7 @@ mod defaults {
 }
 
 pub mod bind;
-mod fields;
+pub(crate) mod fields;
 #[cfg(feature = "emit")]
 pub mod harness;
 pub mod live;

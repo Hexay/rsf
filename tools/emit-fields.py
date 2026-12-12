@@ -4,8 +4,10 @@ ports of them. Format and ownership rules: research/emit/FIELDS.md.
 
 usage: python3 -I tools/emit-fields.py --emit out/emit/<run> --systems <unverified.tsv> --xref <dir>
            --truth out/truth/<build> --out out/emit/fields [--stubs crates/rsf-server/src/emit/fields/shared_claims.rs]
+           [--paths crates/rsf-server/src/emit/generated/field_paths.rs]
   <dir> holds all.reads / all.writes: `task rsre -- xref <build> reads|writes '*::*' | grep -e ' -> '`,
-        and components.txt: `task rsre -- xref <build> subclasses UnityEngine.Component`
+        and components.txt: `task rsre -- xref <build> subclasses UnityEngine.Component`;
+        --paths also reads ctor-values.tsv there: `task rsre -- xref <build> ctor-values`
   <unverified.tsv>: `porttags unverified --status out/vectors-baseline/<sha>.json` (system, method, calls)
 """
 import argparse, collections, json, os, re, subprocess
@@ -98,30 +100,80 @@ def truth_fields(truth):
     return have
 
 
+def registering_macros(text):
+    """`macro_rules!` name -> "Field" | "Static": a macro whose body builds a `Field {` / `Static {`,
+    itself or through another such macro. A name defined in several files takes Field if any does."""
+    bodies = collections.defaultdict(list)
+    for m in re.finditer(r"macro_rules!\s*(\w+)\s*\{", text):
+        depth, i = 1, m.end()
+        while depth and i < len(text):
+            depth += {"{": 1, "}": -1}.get(text[i], 0)
+            i += 1
+        bodies[m.group(1)].append(text[m.end():i])
+    kinds = {}
+    while True:
+        new = {}
+        for name, bs in bodies.items():
+            found = {k for b in bs for k in re.findall(r"\b(Field|Static) \{", b)}
+            found |= {kinds[c] for b in bs for c in re.findall(r"\b(\w+)!", b) if c in kinds and c != name}
+            if found:
+                new[name] = "Field" if "Field" in found else "Static"
+        if new == kinds:
+            # the brain accessors' by-name lists (no Field of their own)
+            return {**kinds, "rows": "Field"}
+        kinds = new
+
+
+def balance(line):
+    """Brackets opened minus closed on a line, string literals and comments aside."""
+    code = re.sub(r'"(?:\\.|[^"\\])*"', '""', line).split("//", 1)[0]
+    return sum(code.count(c) for c in "({[") - sum(code.count(c) for c in ")}]")
+
+
 def registry(repo):
     """The `watch::Field` and `watch::Static` paths registered: `Field {`/`Static {` literals (a `concat!`
-    path's literals joined), the `"path" => |…|` entries of vector/part.rs's field macros and of the brain
-    accessors' `rows!` and `*_REFS` name lists, and a `*_field!("path", …)` / `*_cache!("path", …)` call's
-    leading path."""
-    fields, statics, kind, in_macro = set(), set(), None, False
-    for line in git(repo, "grep", "-h", "", "--", "crates/rsf-server/src").splitlines():
+    path's literals joined), `*_REFS` name lists, and the paths handed to a registering macro
+    ([`registering_macros`]): each `"path" =>` / `"path":` entry of its block, else its leading literal
+    (`class_fields!("BuildingBlock", Block { "lastGrade" => … })`: the class, not a path)."""
+    files = git(repo, "ls-files", "--", "crates/rsf-server/src/*.rs").split()
+    text = "\n".join(open(os.path.join(repo, f)).read() for f in files)
+    macros = registering_macros(text)
+    entry = re.compile(r'"([^"]+)"(?:\s+as\s+\w+)?\s*(?:=>|:)')
+    fields, statics, kind, block = set(), set(), None, None
+    for line in text.splitlines():
         if m := re.search(r"\b(Field|Static) \{", line):
             kind = m.group(1)
-        if re.search(r"\b(\w+_(fields|consts)|rows)!\s*[({]", line) and "macro_rules" not in line:
-            in_macro = True
-        out = fields if kind == "Field" or in_macro else statics
+        out = fields if kind == "Field" else statics
+        call = re.search(r"\b(\w+)!\s*[({\[]", line)
+        if call and call.group(1) in macros and "macro_rules" not in line:
+            dest = fields if macros[call.group(1)] == "Field" else statics
+            rest = line[call.end():]
+            lead = m.group(1) if (m := re.match(r'\s*"([^"]+)"', rest)) else None
+            entries = set(entry.findall(rest[m.end():] if lead else rest))
+            dest.update(entries)
+            depth = 1 + balance(rest)
+            if depth > 0:
+                block = (dest, entries, lead)
+            elif lead and not entries:
+                dest.add(lead)
+            continue
+        if block is not None:
+            dest, entries, lead = block
+            if m := entry.match(line.lstrip()):
+                dest.add(m.group(1))
+                entries.add(m.group(1))
+            depth += balance(line)
+            if depth <= 0:
+                if lead and not entries:
+                    dest.add(lead)
+                block = None
+            continue
         if m := re.search(r"\bconst \w+_REFS: \[&str; \d+\] = \[(.*)\];", line):
             fields.update(re.findall(r'"([^"]+)"', m.group(1)))
-        elif m := re.search(r'\b\w+_(?:field|cache)!\(\s*"([^"]+)"', line):
-            fields.add(m.group(1))
         elif m := re.search(r'path:\s*"([^"]+)"', line):
             out.add(m.group(1))
         elif m := re.search(r"path:\s*concat!\(([^)]*)\)", line):
             out.add("".join(re.findall(r'"([^"]*)"', m.group(1))))
-        elif in_macro and (m := re.match(r'\s*"([^"]+)"\s*=>\s*\|', line)):
-            fields.add(m.group(1))
-        if in_macro and line.strip() in ("});", "}"):
-            in_macro = False
     return fields, statics
 
 
@@ -207,8 +259,9 @@ def classify(key, reads, writes, truth, ty):
     # ConsoleGen's setter lambdas write a [ServerVar] declared outside ConVar.* (IOEntity.backtracking)
     if ty.startswith("ConVar.") or any(w.startswith("ConsoleGen.") for w in writes.get(key, {})):
         return "convar", "core"
+    # TODO: a generated `saved` entry needs the Save body's field -> proto path map; hand until then
     if any(mn == "Save" for mn in reads.get(key, {}).values()):
-        return "saved", "gen"
+        return "saved", "todo"
     ws = set(writes.get(key, {}).values())
     if ws <= {".ctor", ".cctor"}:
         if (ty.rsplit(".", 1)[-1], key.rsplit(".", 1)[1]) in truth:
@@ -230,6 +283,7 @@ def main():
         ap.add_argument(f"--{a}", required=True)
     ap.add_argument("--repo", default=".")
     ap.add_argument("--stubs")
+    ap.add_argument("--paths")
     o = ap.parse_args()
 
     fields = trait_fields(f"{o.emit}/traits.rs")
@@ -238,6 +292,8 @@ def main():
     system = {norm(m): s for s, m, _ in (l.rstrip("\n").split("\t") for l in open(o.systems))}
     reads, writes = xref_sites(f"{o.xref}/all.reads"), xref_sites(f"{o.xref}/all.writes")
     KNOWN_FIELDS.update(reads, writes)
+    cv = f"{o.xref}/ctor-values.tsv"
+    ctors = ctor_values(cv) if os.path.exists(cv) else {}
     truth, ports = truth_fields(o.truth), port_sites(o.repo)
     comps = components(f"{o.xref}/components.txt")
     bind = git(o.repo, "grep", "-h", "", "--", "crates/rsf-server/src/emit/bind")
@@ -269,6 +325,8 @@ def main():
     for key, f in F.items():
         ty, fname = key.rsplit(".", 1)
         kind, status = classify(key, reads, writes, truth, ty)
+        if kind == "ctor" and key in ctors:
+            status = "gen"
         if f["names"] & bound:
             status = "bound"
         elif status == "todo" and hand(key, fname, f["static"], reg_fields, reg_statics, comps, marked, names[fname] > 1):
@@ -300,6 +358,9 @@ def main():
         shared = [r for r in rows if r[0] == "shared" and r[5] == "todo"]
         with open(o.stubs, "w") as out:
             out.write(stubs_rs(shared))
+    if o.paths:
+        with open(o.paths, "w") as out:
+            out.write(paths_rs(rows, ctors))
 
     tally = collections.Counter((r[0], r[4], r[5]) for r in rows)
     groups = sorted({r[0] for r in rows})
@@ -333,6 +394,38 @@ def stubs_rs(shared):
            "//! shared.rs (research/emit/FIELDS.md). Never edit; a written entry drops out on the next run.", ""]
     out += [f"/// field: {ty}.{fname}" for _, ty, fname, *_ in shared]
     out += ["#[allow(dead_code)]", "const TODO: () = ();", ""]
+    return "\n".join(out)
+
+
+def ctor_values(path):
+    """`rsre xref <build> ctor-values` rows: {Type.field: [(ctor type, json literal)]}."""
+    out = collections.defaultdict(list)
+    for line in open(path):
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) == 3:
+            ctor, field, value = parts
+            out[norm(field.replace("::", "."))].append((norm(ctor), value))
+    return out
+
+
+def rust_str(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def paths_rs(rows, ctors):
+    """The `constant` fields (declaring type's short name, as truth's typeChain names it) and the `ctor`
+    fields' initializer literals per ctor type, for crates/rsf-server/src/emit/fields/constants.rs."""
+    short = lambda t: t.rsplit(".", 1)[-1]
+    keys = sorted({(short(ty), fname) for _, ty, fname, _, kind, *_ in rows if kind == "constant"})
+    lits = sorted({(short(c), fname, v) for _, ty, fname, _, kind, _, _, key in rows if kind == "ctor" for c, v in ctors.get(key, ())})
+    out = ["// @generated by tools/emit-fields.py --paths (emit/fields/constants.rs). Never edit.",
+           "/// Entity fields an emitted body uses that vanilla never writes past a ctor, with a truth value.",
+           "pub const CONSTANTS: &[(&str, &str)] = &["]
+    out += [f'    ("{t}", "{f}"),' for t, f in keys]
+    out += ["];", "", "/// The rest of those fields (not serialized): (ctor's type, field, the literal it stores, as JSON).",
+            "pub const CTOR: &[(&str, &str, &str)] = &["]
+    out += [f'    ("{t}", "{f}", {rust_str(v)}),' for t, f, v in lits]
+    out += ["];", ""]
     return "\n".join(out)
 
 
