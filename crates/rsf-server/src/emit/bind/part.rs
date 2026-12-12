@@ -27,7 +27,7 @@ fn fields(p: &str) -> impl Iterator<Item = &'static Field> + '_ {
 }
 
 fn read(world: &World, e: Entity, p: &str) -> Option<V> {
-    fields(p).find_map(|f| (f.read)(world, e)).map(|v| v.resolved(world))
+    crate::vector::fields::read_v(world, e, p).map(|v| v.resolved(world))
 }
 
 /// A field's value as emitted code types it.

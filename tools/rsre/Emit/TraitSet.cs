@@ -3,8 +3,13 @@ using System.Text;
 namespace Rsre.Emit;
 
 /// <summary>One accessor or dispatch member: what a binding implements (default body = unbound).
-/// <paramref name="Callee"/>: the statically known target's mangle, which a binding may route to (<see cref="TraitSet.Route"/>).</summary>
-internal sealed record TraitItem(string Trait, string Name, string Params, string Ret, string Vanilla, string Kind, string? Callee = null);
+/// <paramref name="Callee"/>: the statically known target's mangle, which a binding may route to (<see cref="TraitSet.Route"/>).
+/// <paramref name="AutoField"/>: a non-virtual auto-property accessor's backing field (<c>T.&lt;P&gt;k__BackingField</c>),
+/// which a binding may read or write in its place (<see cref="FieldBind"/>).
+/// <paramref name="Overrides"/>: a virtual call's bodies, (class short name, vanilla tag, mangle), the declaring
+/// one first if it has a body (<see cref="FieldBind"/> dispatches on the receiver's class chain).</summary>
+internal sealed record TraitItem(string Trait, string Name, string Params, string Ret, string Vanilla, string Kind, string? Callee = null, string? AutoField = null,
+    IReadOnlyList<(string Type, string Tag, string Mangle)>? Overrides = null);
 
 /// <summary>Per-vanilla-type traits every emitted body is written against (DESIGN.md § Bindings).</summary>
 internal sealed class TraitSet

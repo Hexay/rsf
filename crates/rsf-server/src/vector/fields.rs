@@ -1,7 +1,8 @@
 //! A vector's non-saved `state` paths and statics on ours: the `watch::Field`/`watch::Static`
 //! registry (vanilla names), plus convars by name. A path with a setter is written; one with only a
-//! reader must already hold vanilla's value (prefab constants); anything else skips the vector with
-//! the path, which tells the porter the setter to add.
+//! reader, or a prefab constant (`emit::fields::constants`), must already hold vanilla's value, else
+//! the vector skips; anything ours doesn't model on that entity is `UNMODELLED`: the run goes on and
+//! a fail names it.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -40,19 +41,21 @@ inventory::submit! {
 /// Node keys the build itself answers (spawn from prefab and pose).
 pub const SPAWN_KEYS: &[&str] = &["prefabID", "transform.position", "transform.rotation", "IsDestroyed", "children"];
 
-/// The registration of `path` that reads `e` (several types may name a field alike), else the first.
-fn field(world: &World, e: Entity, path: &str) -> Option<&'static Field> {
+fn registrations(path: &str) -> &'static [&'static Field] {
     static MAP: OnceLock<HashMap<&'static str, Vec<&'static Field>>> = OnceLock::new();
     let map = MAP.get_or_init(|| {
         let mut m: HashMap<&'static str, Vec<&'static Field>> = HashMap::new();
         inventory::iter::<Field>().for_each(|f| m.entry(f.path).or_default().push(f));
         m
     });
-    let all = map.get(path);
+    map.get(path).map_or(&[], Vec::as_slice)
+}
+
+/// The registration of `path` that reads `e`; several types may name a field alike, and one that
+/// reads none of them models it for another type only: `e`'s is unmodelled, as an unregistered one.
+fn field(world: &World, e: Entity, path: &str) -> Option<&'static Field> {
     let reads = |f: &Field| (f.read)(world, e).is_some();
-    all.and_then(|all| all.iter().copied().find(|f| reads(f)))
-        .or_else(|| POSE.iter().find(|f| f.path == path && reads(f)))
-        .or_else(|| all?.first().copied())
+    registrations(path).iter().copied().find(|f| reads(f)).or_else(|| POSE.iter().find(|f| f.path == path && reads(f)))
 }
 
 /// Any root's pose, below the type-specific registrations (a car's). Position is set because a
@@ -89,14 +92,13 @@ pub fn settable(world: &World, e: Entity, path: &str) -> bool {
     field(world, e, path).is_some_and(|f| f.set.is_some() && (f.read)(world, e).is_some())
 }
 
+/// A registration's value, else the prefab constant (`emit::fields::constants`).
+pub fn read_v(world: &World, e: Entity, path: &str) -> Option<V> {
+    field(world, e, path).and_then(|f| (f.read)(world, e)).or_else(|| crate::emit::fields::constants::read(world, e, path))
+}
+
 pub fn read(world: &World, e: Entity, path: &str) -> Option<Value> {
-    let f = field(world, e, path)?;
-    match (f.read)(world, e) {
-        Some(v) => Some(v.json()),
-        // a pose key only some types model (the crane's `transform.rotation`) is never null
-        None if SPAWN_KEYS.contains(&path) => None,
-        None => Some(Value::Null),
-    }
+    read_v(world, e, path).map(|v| v.json())
 }
 
 pub fn read_static(world: &World, path: &str) -> Option<Value> {
@@ -126,8 +128,15 @@ fn held(got: Value, want: &Value) -> Result<(), String> {
 /// modelled), as opposed to a modelled one holding another value.
 pub const UNMODELLED: &str = "not settable";
 
+/// A field no registration reads on `e`: its prefab constant must hold vanilla's value; else it
+/// may be one whose setter makes its state (the first setter that takes it), else unmodelled.
 pub fn set(world: &mut World, e: Entity, path: &str, val: &Value) -> Result<(), String> {
-    let f = field(world, e, path).ok_or(UNMODELLED)?;
+    let Some(f) = field(world, e, path) else {
+        if let Some(c) = crate::emit::fields::constants::read(world, e, path) {
+            return held(c.json(), val);
+        }
+        return registrations(path).iter().filter_map(|f| f.set).find_map(|set| set(world, e, val).ok()).ok_or_else(|| UNMODELLED.into());
+    };
     match f.set {
         Some(set) => set(world, e, val),
         None => held((f.read)(world, e).unwrap_or(V::Null).json(), val),

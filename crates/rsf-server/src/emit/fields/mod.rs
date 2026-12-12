@@ -3,6 +3,7 @@
 #![allow(unused_doc_comments)]
 
 mod ai;
+pub(crate) mod constants;
 mod doors_vending_signs;
 mod electricity;
 mod other_ai;
