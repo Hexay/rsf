@@ -9,7 +9,7 @@ use crate::base::flags::{BUSY, RESERVED1, RESERVED2, RESERVED6};
 use crate::deployable::Timer as DTimer;
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::Transform;
-use crate::entity::invoke::{Invoke, schedule};
+use crate::entity::invoke::Invoke;
 use crate::entity::rpc_server::RpcError;
 
 /// `GamePhysics.LineOfSight` mask of `RequestMoveLiftTo` (Construction).
@@ -30,6 +30,19 @@ pub enum Timer {
     UpdateFloorPositions,
 }
 
+impl Timer {
+    pub const ALL: [Self; 4] = [Self::ClearBusy, Self::ClearDirection, Self::ClearPowerOutput, Self::UpdateFloorPositions];
+
+    pub fn method(self) -> &'static str {
+        match self {
+            Self::ClearBusy => "Elevator.ClearBusy",
+            Self::ClearDirection => "ElevatorLift.ClearDirection",
+            Self::ClearPowerOutput => "ElevatorStatic.ClearPowerOutput",
+            Self::UpdateFloorPositions => "ElevatorStatic.UpdateFloorPositions",
+        }
+    }
+}
+
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::ClearBusy => clear_busy(world, e),
@@ -41,11 +54,25 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 
 /// `Invoke(UpdateFloorPositions, 1f)`.
 pub fn schedule_update_floor_positions(world: &mut World, e: Entity) {
-    crate::entity::invoke::schedule(world, e, invoke(Timer::UpdateFloorPositions), 1.0);
+    schedule(world, e, Timer::UpdateFloorPositions, 1.0);
 }
 
-fn invoke(t: Timer) -> Invoke {
-    Invoke::Deployable(DTimer::Elevator(t))
+/// `Invoke(t, delay)`: on lockstep's handler, else the sim clock (free-clock worlds have a handler too).
+pub(super) fn schedule(world: &mut World, e: Entity, t: Timer, delay: f32) {
+    if crate::determinism::lockstep_on(world) {
+        ctx::invoke(world, e, DTimer::Elevator(t), delay);
+    } else {
+        crate::entity::invoke::schedule(world, e, Invoke::Deployable(DTimer::Elevator(t)), delay);
+    }
+}
+
+/// `CancelInvoke(t)` on the clock [`schedule`] used.
+pub(super) fn cancel(world: &mut World, e: Entity, t: Timer) {
+    if crate::determinism::lockstep_on(world) {
+        ctx::cancel(world, e, DTimer::Elevator(t));
+    } else {
+        crate::entity::invoke::cancel(world, e, Invoke::Deployable(DTimer::Elevator(t)));
+    }
 }
 
 /// LeanTween `moveY` (linear, `Time.deltaTime`): `from` is read on the first step after `delay`.
@@ -150,7 +177,7 @@ fn move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
         super::triggers::toggle_hurt_trigger(world, l, true);
     }
     ctx::set(world, l, BUSY, true);
-    schedule(world, e, invoke(Timer::ClearBusy), time + end_delay);
+    schedule(world, e, Timer::ClearBusy, time + end_delay);
     for x in super::broadcast(world, e) {
         ctx::set(world, x, BUSY, true);
     }
@@ -212,7 +239,7 @@ pub fn rpc_raise_lower_floor(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
     if new != old {
         ctx::update(world, l);
     }
-    schedule(world, l, invoke(Timer::ClearDirection), CLEAR_DIRECTION_DELAY);
+    schedule(world, l, Timer::ClearDirection, CLEAR_DIRECTION_DELAY);
     let p = pos(world, l);
     crate::combat::effects::run_at(world, BUTTON_PRESSED, p, rsf_physics::v3(0.0, 1.0, 0.0), 0);
     Ok(())

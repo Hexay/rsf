@@ -111,6 +111,11 @@ pub fn unbudgeted(world: &World) -> bool {
     world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
 }
 
+/// `rsf.lockstep` is set (det, scenario and soak runs), not a free-clock world that also has a handler.
+pub fn lockstep_on(world: &World) -> bool {
+    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
+}
+
 /// The one det-run marker: `rsf.detseed`, set only by `replay det run` (lockstep alone is also scenario
 /// and soak runs). A det run boots like vanilla's det run, so its boot draws are pinned from vanilla's.
 pub fn det(world: &World) -> bool {

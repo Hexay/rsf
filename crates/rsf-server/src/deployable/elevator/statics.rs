@@ -8,9 +8,7 @@ use rsf_physics::{Vec3, v3};
 use super::{floor, lift_of, position};
 use crate::base::flags::RESERVED3;
 use crate::emit::live::getters::elevator_is_top;
-use crate::deployable::Timer as DTimer;
 use crate::deployable::ctx;
-use crate::entity::invoke::{Invoke, cancel, schedule};
 
 /// `Invoke(ClearPowerOutput, 10f)`.
 const POWER_PULSE: f32 = 10.0;
@@ -107,7 +105,7 @@ pub fn on_move_begin(world: &mut World, top: Entity) {
     let f = super::lift::lift_position_to_floor(world, top);
     if let Some(x) = at_floor(world, top, f) {
         clear_power_output(world, x);
-        cancel(world, x, pulse());
+        super::lift::cancel(world, x, PULSE);
     }
     notify_lift_doors_open(world, top, false);
 }
@@ -123,15 +121,13 @@ pub fn clear_busy(world: &mut World, top: Entity) {
     notify_lift_doors_open(world, top, true);
 }
 
-fn pulse() -> Invoke {
-    Invoke::Deployable(DTimer::Elevator(super::lift::Timer::ClearPowerOutput))
-}
+const PULSE: super::lift::Timer = super::lift::Timer::ClearPowerOutput;
 
 /// port: ElevatorStatic.OnLiftArrivedAtFloor
 #[crate::probe::hit]
 pub fn on_lift_arrived_at_floor(world: &mut World, e: Entity) {
     set_power_output(world, e, true);
-    schedule(world, e, pulse(), POWER_PULSE);
+    super::lift::schedule(world, e, PULSE, POWER_PULSE);
 }
 
 /// port: ElevatorStatic.ClearPowerOutput

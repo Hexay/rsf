@@ -230,6 +230,33 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     crate::plugins::hooks::player_respawned(world, e);
 }
 
+pub const SCHEDULED_DEATH: &str = "BasePlayer.ScheduledDeath";
+
+/// port: BasePlayer.StartSleeping's safe-zone part for a record `Load(fromDisk)` puts to sleep:
+/// no trigger holds it while the save loads, so its bounds decide, at 4 × `sleeperhostiledelay`.
+/// TODO(exact): ScheduledDeath's action (safezone suicide) is cadence only.
+#[crate::probe::hit]
+pub fn loaded_sleeper_scheduled_death(world: &mut World, e: Entity) {
+    let asleep = world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING));
+    let is_player = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+        .is_some_and(|i| i.is("BasePlayer"));
+    if !is_player || !asleep || world.get::<super::saved::Restored>(e).is_none() {
+        return;
+    }
+    let n = if crate::world::safe_zone_trigger::in_safe_zone(world, e) {
+        1.0
+    } else if super::bounds::world_bounds(world, e).is_some_and(|b| crate::world::safe_zones::is_bounds_inside(world, &b)) {
+        4.0
+    } else {
+        return;
+    };
+    if !super::invoke_handler::is_invoking(world, e, SCHEDULED_DEATH) {
+        super::invoke_handler::invoke_randomized(world, e, SCHEDULED_DEATH, crate::clocks::sentry::scan::SLEEPER_HOSTILE_DELAY * n, -1.0, 0.0);
+    }
+}
+
 /// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;
 /// `CancelInvoke(InventoryUpdate)`, `inventory.loot.Clear`).
 #[crate::probe::hit]
