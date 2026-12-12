@@ -45,11 +45,15 @@ pub struct Pin {
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let loaded = world.get::<SavedRecord>(e).is_some();
-    // a live snapshot's horse was mid-run (no ServerInit): its updates are the replay's pins
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
+    // a live snapshot's horse was mid-run (no ServerInit draws or invokes): a replay pins its
+    // updates; elsewhere (the vector bench) it keeps its saved model
     if loaded && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+        if !crate::vehicle::pins::replaying(world) {
+            insert_engine(world, e, id, 0);
+        }
         return;
     }
-    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let breed = crate::rand::unpinned_range_int(world, SITE, 0, BREEDS as i32);
     // SpawnWildSaddle → SetSeatCount(1); a loaded horse's saved flags win (its Load follows)
     if !loaded {
@@ -61,12 +65,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if crate::vehicle::pins::replaying(world) {
         return;
     }
-    let mut horse = Horse::new(breed);
-    if let Some(saved) = world.get::<SavedRecord>(e).and_then(|r| r.0.horse.as_deref()) {
-        // the movement's part of RidableHorse.Load (rsf_vehicle::horse_save::horse_load)
-        (horse.breed, horse.stamina, horse.max_stamina) = (saved.breed_index, saved.stamina, saved.max_stamina);
-    }
-    world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse, ..Default::default() }));
+    insert_engine(world, e, id, breed);
     if !world.contains_resource::<InvokeHandler>() {
         return;
     }
@@ -75,6 +74,16 @@ pub fn server_init(world: &mut World, e: Entity) {
     if let Some(mut v) = world.get_mut::<crate::vehicle::Vehicle>(e) {
         v.lockstep = true;
     }
+}
+
+/// The horse model as ServerInit leaves it (`breed`), a loaded horse's saved breed and stamina
+/// over it (the movement's part of RidableHorse.Load, rsf_vehicle::horse_save::horse_load).
+fn insert_engine(world: &mut World, e: Entity, id: u64, breed: i32) {
+    let mut horse = Horse::new(breed);
+    if let Some(saved) = world.get::<SavedRecord>(e).and_then(|r| r.0.horse.as_deref()) {
+        (horse.breed, horse.stamina, horse.max_stamina) = (saved.breed_index, saved.stamina, saved.max_stamina);
+    }
+    world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse, ..Default::default() }));
 }
 
 /// port: RidableHorse.AttemptMount — a single saddle's seat is `mountPoints[0]`, a double's the
