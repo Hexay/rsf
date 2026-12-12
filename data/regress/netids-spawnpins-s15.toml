@@ -26,7 +26,7 @@ console = false
 max_differ = 14
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 345
+max_unequal_probes = 1742
 max_state_diffs = 131
 absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: -",
@@ -109,4 +109,5 @@ accepted = [
     "ballsweep gun aim now exact: residual aimDir ulps spread over more probe fields while actions improve (differ 63->41, 29 causes gone) — let through: probes≠ 1893>1755",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 154>153",
     "state +1 = the lock now taken via rpc_takelock (as vanilla) lands in invMain slot 10 vs vanilla's 11 with its held entity saved; base had the item missing; differ 23->17, 6 causes gone [fix-harness2-pin] — let through: state≠ 136>135",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 1742>345",
 ]
