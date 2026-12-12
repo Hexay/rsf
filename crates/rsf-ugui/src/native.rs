@@ -154,7 +154,8 @@ impl Ui {
         if value { self.enable(c) } else { self.disable(c) }
     }
 
-    /// One player-loop frame: Start, the coroutines waiting on `yield return null`, the canvas update.
+    /// One player-loop frame: Start, the coroutines waiting on `yield return null`, LateUpdate (pre-order
+    /// over the roots, components in order), the canvas update.
     pub fn frame(&mut self) {
         for c in std::mem::take(&mut self.pending_start) {
             if self.comp(c).started || !self.comp(c).on_enable_called {
@@ -165,6 +166,17 @@ impl Ui {
         }
         for (_, rect_transform) in std::mem::take(&mut self.coroutines) {
             self.mark_layout_for_rebuild(rect_transform);
+        }
+        let mut late = Vec::new();
+        let mut stack: Vec<NodeId> = (0..self.nodes.len()).rev().filter(|&id| self.nodes[id].parent.is_none()).collect();
+        while let Some(id) = stack.pop() {
+            late.extend((0..self.nodes[id].components.len()).map(|index| CompId { node: id, index }));
+            stack.extend(self.nodes[id].children.iter().rev());
+        }
+        for c in late {
+            if self.comp(c).on_enable_called && self.comp(c).started {
+                self.late_update(c);
+            }
         }
         self.perform_update();
     }

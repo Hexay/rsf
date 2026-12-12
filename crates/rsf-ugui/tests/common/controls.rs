@@ -10,12 +10,12 @@ fn direction(v: &Value) -> Direction {
 }
 
 /// A RectTransform reference: a node index, -1 = none.
-fn rect(v: &Value) -> Option<NodeId> {
+pub fn rect(v: &Value) -> Option<NodeId> {
     usize::try_from(v.as_i64().unwrap()).ok()
 }
 
 /// A component reference: [node, index], -1 = none.
-fn comp(v: &Value) -> Option<CompId> {
+pub fn comp(v: &Value) -> Option<CompId> {
     v.as_array().map(|a| CompId { node: node(&a[0]), index: node(&a[1]) })
 }
 
@@ -83,7 +83,7 @@ pub fn kind(c: &Value, t: &str) -> Kind {
 }
 
 /// `ControlKind.Op`
-fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
+pub fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
     match (&ui.nodes[c.node].components[c.index].kind, member) {
         (Kind::Slider(_), "value") => ui.slider_set_value(c, float(arg)),
         (Kind::Slider(_), "normalizedValue") => ui.slider_set_normalized_value(c, float(arg)),
@@ -112,7 +112,7 @@ fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
     }
 }
 
-fn hex(v: f32) -> String {
+pub fn hex(v: f32) -> String {
     format!("{:08x}", v.to_bits())
 }
 
@@ -127,20 +127,26 @@ fn state(ui: &Ui, c: CompId) -> Option<String> {
     })
 }
 
+/// The value-changed events since the last call, as the kinds' `Listen` writes them.
+pub fn events(ui: &mut Ui) -> String {
+    let events: Vec<String> = std::mem::take(&mut ui.events)
+        .into_iter()
+        .map(|e| match e {
+            ValueChanged::Float(node, v) => format!("{node}={}", hex(v)),
+            ValueChanged::Bool(node, v) => format!("{node}={}", u8::from(v)),
+            ValueChanged::Vec2(node, v) => format!("{node}={}{}", hex(v[0]), hex(v[1])),
+        })
+        .collect();
+    events.join(",")
+}
+
 /// `ControlKind.Pass`: the node records, one state per control, the events since the last pass.
 fn control_pass(ui: &mut Ui) -> Vec<String> {
     let mut record = pass(ui);
     for node in 0..ui.nodes.len() {
         record.extend((0..ui.nodes[node].components.len()).filter_map(|index| state(ui, CompId { node, index })));
     }
-    let events: Vec<String> = std::mem::take(&mut ui.events)
-        .into_iter()
-        .map(|e| match e {
-            ValueChanged::Float(node, v) => format!("{node}={}", hex(v)),
-            ValueChanged::Bool(node, v) => format!("{node}={}", u8::from(v)),
-        })
-        .collect();
-    record.push(events.join(","));
+    record.push(events(ui));
     record
 }
 

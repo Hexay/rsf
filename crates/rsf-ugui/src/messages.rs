@@ -2,6 +2,8 @@
 
 use crate::tree::{CompId, Kind, Ui};
 
+// Unity's message names.
+#[allow(clippy::enum_variant_names)]
 #[derive(Clone, Copy)]
 pub(crate) enum HierarchyMessage {
     BeforeTransformParentChanged,
@@ -29,6 +31,7 @@ impl Ui {
             Kind::Scrollbar(_) => self.scrollbar_on_enable(c),
             Kind::Toggle(_) => self.toggle_on_enable(c),
             Kind::ToggleGroup(_) => self.ensure_valid_state(c),
+            Kind::ScrollRect(_) => self.scroll_on_enable(c),
         }
     }
 
@@ -40,6 +43,7 @@ impl Ui {
             Kind::Group(_) => self.group_on_disable(c),
             Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) => self.mark_layout_for_rebuild(c.node),
             Kind::Toggle(_) => self.toggle_on_disable(c),
+            Kind::ScrollRect(_) => self.scroll_on_disable(c),
             Kind::RustLayout(_) | Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::ToggleGroup(_) => {}
         }
     }
@@ -54,6 +58,7 @@ impl Ui {
 
     /// port: ContentSizeFitter.OnRectTransformDimensionsChange
     /// port: AspectRatioFitter.OnRectTransformDimensionsChange
+    /// port: ScrollRect.OnRectTransformDimensionsChange
     pub(crate) fn on_rect_transform_dimensions_change(&mut self, c: CompId) {
         match self.comp(c).kind {
             Kind::Group(_) => self.group_on_rect_transform_dimensions_change(c),
@@ -62,7 +67,14 @@ impl Ui {
             Kind::AspectRatioFitter(_) => self.aspect_update_rect(c),
             Kind::Slider(_) => self.slider_on_rect_transform_dimensions_change(c),
             Kind::Scrollbar(_) => self.scrollbar_on_rect_transform_dimensions_change(c),
+            Kind::ScrollRect(_) => self.scroll_set_dirty(c),
             Kind::LayoutElement(_) | Kind::RustLayoutOrder(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) => {}
+        }
+    }
+
+    pub(crate) fn late_update(&mut self, c: CompId) {
+        if let Kind::ScrollRect(_) = self.comp(c).kind {
+            self.scroll_late_update(c);
         }
     }
 

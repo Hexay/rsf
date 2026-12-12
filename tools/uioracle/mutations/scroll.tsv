@@ -1,0 +1,66 @@
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	self.view_bounds.size()[axis] + 0.01	self.view_bounds.size()[axis]
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	!(num * num + num2 * num2 < 9.999_999_4e-11)	(num != 0.0 || num2 != 0.0)
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	num * num + num2 * num2 + num3 * num3 < 9.999_999_4e-11	num == 0.0 && num2 == 0.0 && num3 == 0.0
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	!(eq(lhs.center, rhs.center) && eq(lhs.extents, rhs.extents))	!eq(lhs.center, rhs.center)
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	s.view_rect.or(s.viewport).unwrap_or(c.node)	s.viewport.unwrap_or(c.node)
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	self.is_active_and_enabled(c) && self.scroll_rect(c).content.is_some()	self.is_active_and_enabled(c)
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	self.scroll_rect_mut(c).view_rect = None;	self.scroll_rect_mut(c).view_rect = self.scroll_rect(c).view_rect;
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	scrollbars[axis].filter(|_| enabled)	scrollbars[axis]
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	s.has_rebuilt_layout = false;	s.has_rebuilt_layout = true;
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	s.velocity = [0.0; 2];	s.scrolling = false;
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	if !self.scroll_rect(c).has_rebuilt_layout && !self.performing_layout_update {	if !self.performing_layout_update {
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	scroll_delta[1] *= -1.0;	scroll_delta[1] *= 1.0;
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	if mathf::abs(scroll_delta[0]) > mathf::abs(scroll_delta[1]) {	if mathf::abs(scroll_delta[0]) >= mathf::abs(scroll_delta[1]) {
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	if mathf::abs(scroll_delta[1]) > mathf::abs(scroll_delta[0]) {	if mathf::abs(scroll_delta[1]) >= mathf::abs(scroll_delta[0]) {
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	if tuning.scroll_max_velocity > 0.0 {	if tuning.scroll_max_velocity >= 0.0 {
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	s.scroll_wheel_velocity = true;	s.scroll_wheel_velocity = false;
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	s.scrolling = true;	s.scrolling = false;
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	s.velocity[0] + scroll_delta[0] * d	s.velocity[0] + scroll_delta[0] * tuning.global_sensitivity * tuning.scroll_speed
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	if !s.scrolling_needed(0) && !s.scrolling_needed(1) {	if !s.scrolling_needed(0) || !s.scrolling_needed(1) {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if vec2_ne(position, anchored_position) {	if position != anchored_position {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if unscaled_delta_time > 0.0 && (	if unscaled_delta_time >= 0.0 && (
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	vec2_ne(vector, [0.0; 2]) || vec2_ne(s.velocity, [0.0; 2])	vec2_ne(s.velocity, [0.0; 2])
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	s.movement_type == MovementType::Elastic && vector[i] != 0.0	s.movement_type == MovementType::Elastic
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	num *= 3.0;	num *= 1.0;
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if s.scroll_wheel_velocity { self.scroll_tuning.scroll_decay } else { s.deceleration_rate }	s.deceleration_rate
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if mathf::abs(velocity[i]) < 1.0 {	if mathf::abs(velocity[i]) <= 1.0 {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	} else if s.inertia {	} else if true {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if vector[i] != 0.0 {	if vector[i] > 0.0 {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if s.movement_type == MovementType::Clamped {	if false {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	 || vec2_ne(self.nodes[content].rt.anchored_position, s.prev_position)	 || false
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	bounds_ne(&s.view_bounds, &s.prev_view_bounds) || 	false || 
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	bounds_ne(&s.content_bounds, &s.prev_content_bounds) || 	false || 
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if content <= view || mathf::approximately(content, view) {	if content <= view {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	s.view_bounds.min()[axis] > s.content_bounds.min()[axis] { 1.0 }	s.view_bounds.min()[axis] >= s.content_bounds.min()[axis] { 1.0 }
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if self.scroll_normalized_position(c, axis) != value {	if self.scroll_normalized_position(c, axis) != value || true {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if mathf::abs(local_position[axis] - num3) > 0.01 {	if mathf::abs(local_position[axis] - num3) > 0.0 {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	self.scroll_rect_mut(c).velocity[axis] = 0.0;	self.scroll_rect_mut(c).velocity[axis] *= 1.0;
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	let num3 = local_position[axis] + num2 - s.content_bounds.min()[axis];	let num3 = local_position[axis] + (num2 - s.content_bounds.min()[axis]);
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	s.content_bounds.center = content_pos;	s.content_bounds.center[2] = content_pos[2];
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	s.content_bounds.extents = content_size.map(|v| v * 0.5);	s.content_bounds.extents[2] = content_size[2] * 0.5;
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	if executing == 0 {	if executing == 1 {
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	self.scroll_rect_mut(c).has_rebuilt_layout = true;	self.scroll_rect_mut(c).has_rebuilt_layout = false;
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	self.scroll_update_scrollbars(c, [0.0; 2]);	self.scroll_update_scrollbars(c, [f32::INFINITY; 2]);
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	let num = self.nodes[view_rect].parent == transform;	let num = true;
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	let flag = rects[0].is_none_or(|rect| self.nodes[rect].parent == transform);	let flag = true;
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	let flag2 = rects[1].is_none_or(|rect| self.nodes[rect].parent == transform);	let flag2 = true;
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	visibility[axis] == ScrollbarVisibility::AutoHideAndExpandViewport	visibility[axis] != ScrollbarVisibility::Permanent
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	if h_slider_expand || v_slider_expand {	if h_slider_expand && v_slider_expand {
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	self.set_anchored_position(view_rect, [0.0; 2]);	self.set_anchored_position(view_rect, self.nodes[view_rect].rt.anchored_position);
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	if v_slider_expand && self.scroll_rect(c).scrolling_needed(1) {	if v_slider_expand {
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	if h_slider_expand && self.scroll_rect(c).scrolling_needed(0) {	if h_slider_expand {
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	for axis in [1, 0] {	for axis in [0, 1] {
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	let wanted = if scrollbar_visibility == ScrollbarVisibility::Permanent { x_axis_enabled } else { x_scrolling_needed };	let wanted = x_scrolling_needed;
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	with(self.nodes[rect].rt.anchored_position, 0.0)	self.nodes[rect].rt.anchored_position
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	with(self.nodes[rect].rt.anchor_max, 1.0)	with(self.nodes[rect].rt.anchor_max, 0.0)
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	if s.scrolling_needed(1 - axis) { -(s.slider_extent[1 - axis] + s.scrollbar_spacing[1 - axis]) } else { 0.0 }	-(s.slider_extent[1 - axis] + s.scrollbar_spacing[1 - axis])
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	if content > 0.0 {	if content >= 0.0 {
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	 - mathf::abs(offset))	)
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	if let Some(scrollbar) = value.filter(|_| enabled) {	if let Some(scrollbar) = value {
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	self.scrollbar_mut(old).listeners.retain(|&listener| listener != (c, axis));	let _ = old;
+rsf-ugui	crates/rsf-ugui/src/rebuild.rs	 && !matches!(kind, Kind::ScrollRect(s) if s.content == Some(rect))	 && true
+# Equivalent, not listed: scrolling_needed's `content <= view` -> `<` (Approximately covers equality); ScrollRect out of is_layout_element (every property is -1, its CalculateLayoutInput empty).
+# Equivalent, not listed: SetLayoutHorizontal's last shrink without either sizeDelta test (the view only grew or kept its size since the first shrink, so it rewrites the value already there).
+# Not observable with one ScrollRect per scenario, not listed: the rebuild queue's swap_remove -> remove (the elements left are layout roots the depth sort orders, or independent ones), a scrollbar's listeners reversed (one ScrollRect's two axes commute).
+# Not reachable by generation, not listed: the elastic `abs(velocity) < 1` -> `<=` (needs SmoothDamp to return exactly +-1).
+rsf-ugui	crates/rsf-ugui/src/tree.rs	Kind::Group(_) | Kind::RustLayout(_) | Kind::ScrollRect(_))	Kind::Group(_) | Kind::RustLayout(_))

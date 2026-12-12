@@ -20,6 +20,10 @@ public static unsafe partial class Icalls
 
     public static void UnityEngine_DebugLogHandler__Internal_LogException_Injected(Exception ex, IntPtr obj) => World.Log.Add($"exception: {ex.GetType().Name}: {ex.Message}");
 
+    public static bool UnityEngine_Application__get_isPlaying() => true;
+
+    public static float UnityEngine_Time__get_unscaledDeltaTime() => World.UnscaledDeltaTime;
+
     public static void UnityEngine_Coroutine__ReleaseCoroutine(IntPtr ptr) { }
 
     public static void UnityEngine_Object__MarkDirty_Injected(IntPtr self) { }
@@ -30,6 +34,7 @@ public static unsafe partial class Icalls
         var t = World.Register(new NTransform { Go = g }, (RectTransform)RuntimeHelpers.GetUninitializedObject(typeof(RectTransform)));
         g.Transform = t;
         g.Components.Add(t);
+        World.Created.Add(g);
         t.Rect = RectModel.Compute(t);
     }
 

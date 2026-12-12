@@ -15,11 +15,13 @@ pub struct Scrollbar {
     pub size: f32,
     pub number_of_steps: i32,
     pub(crate) container_rect: Option<NodeId>,
+    /// `onValueChanged`'s ScrollRect listeners in the order added: (ScrollRect, its axis).
+    pub(crate) listeners: Vec<(CompId, usize)>,
 }
 
 impl Default for Scrollbar {
     fn default() -> Self {
-        Self { handle_rect: None, direction: Direction::LeftToRight, raw_value: 0.0, size: 0.2, number_of_steps: 0, container_rect: None }
+        Self { handle_rect: None, direction: Direction::LeftToRight, raw_value: 0.0, size: 0.2, number_of_steps: 0, container_rect: None, listeners: Vec::new() }
     }
 }
 
@@ -42,7 +44,7 @@ impl Ui {
         }
     }
 
-    fn scrollbar_mut(&mut self, c: CompId) -> &mut Scrollbar {
+    pub(crate) fn scrollbar_mut(&mut self, c: CompId) -> &mut Scrollbar {
         match &mut self.comp_mut(c).kind {
             Kind::Scrollbar(scrollbar) => scrollbar,
             _ => panic!("component {c:?} is not a Scrollbar"),
@@ -77,7 +79,11 @@ impl Ui {
         if num != self.scrollbar(c).value() {
             self.scrollbar_update_visuals(c);
             if send_callback {
-                self.events.push(ValueChanged::Float(c.node, self.scrollbar(c).value()));
+                let value = self.scrollbar(c).value();
+                self.events.push(ValueChanged::Float(c.node, value));
+                for (scroll_rect, axis) in self.scrollbar(c).listeners.clone() {
+                    self.scroll_on_scrollbar_value(scroll_rect, axis, value);
+                }
             }
         }
     }

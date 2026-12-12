@@ -76,6 +76,7 @@ internal static class Runner
         "CanvasScaler.Handle" => new ScalerKind(),
         "Slider.Set" => new ControlKind(),
         "ScrollRect.InternalCalculateOffset" => new CallKind(),
+        "ScrollRect.LateUpdate" => new ScrollKind(),
         _ => throw new ArgumentException("no scenario kind for fn " + fn),
     };
 }

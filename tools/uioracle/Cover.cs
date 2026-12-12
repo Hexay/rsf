@@ -42,6 +42,7 @@ internal static class Cover
             "RustLayout.DoLayout" => ("Rust.UI", t => t.Name == "RustLayout"),
             "RustLayoutOrder.ApplyOrder" => ("Rust.UI", t => t.Name is "RustLayout" or "RustLayoutOrder"),
             "Slider.Set" => ("UnityEngine.UI", t => t.Name is "Slider" or "Scrollbar" or "Toggle" or "ToggleGroup"),
+            "ScrollRect.LateUpdate" => ("UnityEngine.UI", t => t.Name == "ScrollRect"),
             _ => throw new ArgumentException("no cover rule for fn " + fn),
         };
         var resolver = new DefaultAssemblyResolver();

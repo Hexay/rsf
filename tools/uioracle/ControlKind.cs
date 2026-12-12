@@ -18,7 +18,7 @@ internal sealed class ControlKind : IKind
 
     readonly List<string> _events = [];
 
-    static Type Type(string name) => typeof(Slider).Assembly.GetType("UnityEngine.UI." + name, throwOnError: true)!;
+    internal static Type Type(string name) => typeof(Slider).Assembly.GetType("UnityEngine.UI." + name, throwOnError: true)!;
 
     public JsonArray Run(JsonElement scenario)
     {
@@ -53,7 +53,7 @@ internal sealed class ControlKind : IKind
     }
 
     /// A member of the control by its C# name: a settable property takes the argument, a method is called with it (null = no argument).
-    static void Op(Scene scene, Component c, string member, JsonElement arg)
+    internal static void Op(Scene scene, Component c, string member, JsonElement arg)
     {
         if (c.GetType().GetProperty(member, Any) is { CanWrite: true } p)
         {

@@ -100,7 +100,7 @@ internal static partial class UguiGen
         _ => new JsonObject { ["left"] = r.Int(-10, 40), ["right"] = r.Int(-10, 40), ["top"] = r.Int(-10, 40), ["bottom"] = r.Int(-10, 40) },
     };
 
-    static JsonObject Group(Rng r, string type)
+    internal static JsonObject Group(Rng r, string type)
     {
         var f = new JsonObject { ["m_Padding"] = Padding(r), ["m_ChildAlignment"] = r.Int(0, 8) };
         f["m_Spacing"] = Floats.Encode(r.Pick(0f, 0f, 4f, Px(r, 30), -Px(r, 10)));
@@ -109,7 +109,7 @@ internal static partial class UguiGen
         return new JsonObject { ["t"] = type, ["f"] = f };
     }
 
-    static JsonObject Grid(Rng r)
+    internal static JsonObject Grid(Rng r)
     {
         var f = new JsonObject { ["m_Padding"] = Padding(r), ["m_ChildAlignment"] = r.Int(0, 8), ["m_StartCorner"] = r.Int(0, 3), ["m_StartAxis"] = r.Int(0, 1) };
         var cell = new float[2];
@@ -127,7 +127,7 @@ internal static partial class UguiGen
         return new JsonObject { ["t"] = "GridLayoutGroup", ["f"] = f };
     }
 
-    static JsonObject Element(Rng r)
+    internal static JsonObject Element(Rng r)
     {
         var f = new JsonObject();
         if (r.Chance(0.1)) f["m_IgnoreLayout"] = r.Chance(0.8);
@@ -143,7 +143,7 @@ internal static partial class UguiGen
         return new JsonObject { ["t"] = "LayoutElement", ["f"] = f };
     }
 
-    static JsonObject Fitter(Rng r) => new()
+    internal static JsonObject Fitter(Rng r) => new()
     {
         ["t"] = "ContentSizeFitter", ["f"] = new JsonObject { ["m_HorizontalFit"] = r.Int(0, 2), ["m_VerticalFit"] = r.Int(0, 2) },
     };

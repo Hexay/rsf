@@ -4,12 +4,13 @@
 use rsf_unity::dotnet_sort;
 
 use crate::group::GroupKind;
-use crate::tree::{CompId, Kind, NodeId, Ui};
+use crate::tree::{CanvasElement, CompId, Kind, NodeId, Ui};
 
 /// What a layout pass can throw; `CanvasUpdateRegistry.PerformUpdate` logs it and goes on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LayoutException {
     DivideByZero,
+    NullReference,
 }
 
 #[derive(Clone, Copy)]
@@ -45,10 +46,11 @@ impl Ui {
         if list.is_empty() {
             return Ok(());
         }
-        // ScrollRect, which this pass runs between the two groups, is not ported.
         for self_controllers in [true, false] {
             for &c in &list {
-                if self.comp(c).kind.is_self_controller() == self_controllers {
+                let kind = &self.comp(c).kind;
+                // A ScrollRect does not lay out the rect that is its own content.
+                if kind.is_self_controller() == self_controllers && !matches!(kind, Kind::ScrollRect(s) if s.content == Some(rect)) {
                     self.act(c, action)?;
                 }
             }
@@ -99,6 +101,16 @@ impl Ui {
             // LayoutElement's inputs and AspectRatioFitter's SetLayout* are empty.
             Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) => return Ok(()),
             Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) => panic!("component {c:?} takes no part in layout"),
+            Kind::ScrollRect(_) => {
+                return match action {
+                    Action::SetLayoutHorizontal => self.scroll_set_layout_horizontal(c),
+                    Action::SetLayoutVertical => {
+                        self.scroll_set_layout_vertical(c);
+                        Ok(())
+                    }
+                    _ => Ok(()),
+                };
+            }
             Kind::RustLayout(_) => {
                 return match action {
                     Action::SetLayoutHorizontal | Action::SetLayoutVertical => self.rust_layout_do_layout(c),
@@ -165,10 +177,26 @@ impl Ui {
     }
 
     /// port: LayoutRebuilder.MarkLayoutRootForRebuild
-    /// port: CanvasUpdateRegistry.InternalRegisterCanvasElementForLayoutRebuild
     fn mark_layout_root_for_rebuild(&mut self, controller: NodeId) {
-        if !self.layout_rebuild_queue.contains(&controller) {
-            self.layout_rebuild_queue.push(controller);
+        self.register_canvas_element_for_layout_rebuild(CanvasElement::Rebuilder(controller));
+    }
+
+    /// port: CanvasUpdateRegistry.InternalRegisterCanvasElementForLayoutRebuild
+    pub(crate) fn register_canvas_element_for_layout_rebuild(&mut self, element: CanvasElement) {
+        if !self.layout_rebuild_queue.contains(&element) {
+            self.layout_rebuild_queue.push(element);
+        }
+    }
+
+    /// port: CanvasUpdateRegistry.InternalUnRegisterCanvasElementForLayoutRebuild
+    /// port: IndexedSet`1.RemoveAt — every item is enabled here: the last one takes the removed one's place.
+    pub(crate) fn unregister_canvas_element_for_rebuild(&mut self, element: CanvasElement) {
+        if self.performing_layout_update {
+            self.logged_exceptions += 1;
+            return;
+        }
+        if let Some(index) = self.layout_rebuild_queue.iter().position(|&e| e == element) {
+            self.layout_rebuild_queue.swap_remove(index);
         }
     }
 
@@ -177,14 +205,18 @@ impl Ui {
         self.performing_layout_update = true;
         let mut queue = std::mem::take(&mut self.layout_rebuild_queue);
         // port: CanvasUpdateRegistry.SortLayoutList
-        dotnet_sort::sort_by(&mut queue, |&x, &y| self.parent_count(x).cmp(&self.parent_count(y)));
+        dotnet_sort::sort_by(&mut queue, |&x, &y| self.parent_count(x.transform()).cmp(&self.parent_count(y.transform())));
         self.layout_rebuild_queue = queue;
         for i in 0..=2 {
             let mut j = 0;
             while j < self.layout_rebuild_queue.len() {
-                let canvas_element = self.layout_rebuild_queue[j];
-                if i == 1 && self.rebuild(canvas_element).is_err() {
-                    self.logged_exceptions += 1;
+                match self.layout_rebuild_queue[j] {
+                    CanvasElement::Rebuilder(to_rebuild) => {
+                        if i == 1 && self.rebuild(to_rebuild).is_err() {
+                            self.logged_exceptions += 1;
+                        }
+                    }
+                    CanvasElement::ScrollRect(c) => self.scroll_rebuild(c, i),
                 }
                 j += 1;
             }

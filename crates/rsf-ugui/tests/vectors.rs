@@ -80,6 +80,11 @@ fn control_vectors() {
     check("ugui control", "RSF_UI_CONTROL_VECTORS", "ugui/Slider.Set.jsonl", common::controls::replay);
 }
 
+#[test]
+fn scroll_vectors() {
+    check("ugui scroll", "RSF_UI_SCROLL_VECTORS", "ugui/ScrollRect.LateUpdate.jsonl", common::scroll::replay);
+}
+
 fn layout(what: &str, var: &str, name: &str) {
     check(what, var, name, common::replay);
 }
@@ -121,7 +126,7 @@ fn scaler_vectors() {
     let all = scenarios("RSF_UI_SCALER_VECTORS", "ugui/CanvasScaler.Handle.jsonl");
     let (mut records, mut fails) = (0, Vec::new());
     for scenario in &all {
-        let got = common::replay_scaler(scenario);
+        let got = common::scaler::replay(scenario);
         records += got.len();
         let want = scenario["post"].as_array().unwrap();
         assert_eq!(want.len(), got.len());

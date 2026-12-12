@@ -4,6 +4,7 @@ use crate::fitters::{AspectRatioFitter, ContentSizeFitter, LayoutElement};
 use crate::group::LayoutGroup;
 use crate::rust_layout::RustLayout;
 use crate::rust_layout_order::RustLayoutOrder;
+use crate::scroll_rect::{ScrollRect, ScrollTuning};
 use crate::scrollbar::Scrollbar;
 use crate::slider::Slider;
 use crate::toggle::{Toggle, ToggleGroup};
@@ -67,6 +68,7 @@ pub enum Kind {
     Scrollbar(Scrollbar),
     Toggle(Toggle),
     ToggleGroup(ToggleGroup),
+    ScrollRect(ScrollRect),
 }
 
 /// A control's `onValueChanged` invocation: the node it sits on and the argument.
@@ -74,22 +76,40 @@ pub enum Kind {
 pub enum ValueChanged {
     Float(NodeId, f32),
     Bool(NodeId, bool),
+    Vec2(NodeId, Vec2),
+}
+
+/// `ICanvasElement` in the layout rebuild queue. A LayoutRebuilder is its layout root (rebuild.rs).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CanvasElement {
+    Rebuilder(NodeId),
+    ScrollRect(CompId),
+}
+
+impl CanvasElement {
+    /// `ICanvasElement.transform`
+    pub(crate) fn transform(self) -> NodeId {
+        match self {
+            CanvasElement::Rebuilder(node) => node,
+            CanvasElement::ScrollRect(c) => c.node,
+        }
+    }
 }
 
 impl Kind {
     /// `ILayoutElement`
     pub(crate) fn is_layout_element(&self) -> bool {
-        matches!(self, Kind::LayoutElement(_) | Kind::Group(_))
+        matches!(self, Kind::LayoutElement(_) | Kind::Group(_) | Kind::ScrollRect(_))
     }
 
     /// `ILayoutController`
     pub(crate) fn is_layout_controller(&self) -> bool {
-        matches!(self, Kind::Group(_) | Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) | Kind::RustLayout(_))
+        matches!(self, Kind::Group(_) | Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) | Kind::RustLayout(_) | Kind::ScrollRect(_))
     }
 
     /// `ILayoutGroup`
     pub(crate) fn is_layout_group(&self) -> bool {
-        matches!(self, Kind::Group(_) | Kind::RustLayout(_))
+        matches!(self, Kind::Group(_) | Kind::RustLayout(_) | Kind::ScrollRect(_))
     }
 
     /// `ILayoutSelfController`
@@ -133,8 +153,8 @@ pub struct Node {
 #[derive(Default)]
 pub struct Ui {
     pub nodes: Vec<Node>,
-    /// CanvasUpdateRegistry.m_LayoutRebuildQueue: one LayoutRebuilder per layout root.
-    pub(crate) layout_rebuild_queue: Vec<NodeId>,
+    /// CanvasUpdateRegistry.m_LayoutRebuildQueue
+    pub(crate) layout_rebuild_queue: Vec<CanvasElement>,
     pub(crate) performing_layout_update: bool,
     pub(crate) pending_start: Vec<CompId>,
     /// LayoutGroup.DelayedSetDirty coroutines waiting on their `yield return null`: (owner, rectTransform).
@@ -143,6 +163,9 @@ pub struct Ui {
     pub logged_exceptions: u32,
     /// Value-changed callbacks in the order raised; the caller drains it.
     pub events: Vec<ValueChanged>,
+    /// `Time.unscaledDeltaTime` of the frame [`Ui::frame`] runs next.
+    pub unscaled_delta_time: f32,
+    pub scroll_tuning: ScrollTuning,
 }
 
 impl Ui {

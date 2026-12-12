@@ -2,6 +2,8 @@
 
 pub mod calls;
 pub mod controls;
+pub mod scaler;
+pub mod scroll;
 
 use rsf_ugui::*;
 use serde_json::Value;
@@ -13,11 +15,11 @@ pub fn float(v: &Value) -> f32 {
     }
 }
 
-fn vec2(v: &Value) -> Vec2 {
+pub fn vec2(v: &Value) -> Vec2 {
     [float(&v[0]), float(&v[1])]
 }
 
-fn xy(v: &Value) -> Vec2 {
+pub fn xy(v: &Value) -> Vec2 {
     [float(&v["x"]), float(&v["y"])]
 }
 
@@ -136,6 +138,7 @@ fn component(c: &Value) -> Component {
             }
             Kind::RustLayoutOrder(o)
         }
+        "ScrollRect" => scroll::kind(c),
         _ => controls::kind(c, t),
     };
     let mut component = Component::new(kind);
@@ -145,6 +148,11 @@ fn component(c: &Value) -> Component {
 
 pub fn build(scenario: &Value) -> Ui {
     let mut ui = Ui::new();
+    build_into(&mut ui, scenario);
+    ui
+}
+
+pub fn build_into(ui: &mut Ui, scenario: &Value) {
     let mut roots = Vec::new();
     for n in scenario["pre"]["nodes"].as_array().unwrap() {
         let mut rt = RectTransform::default();
@@ -170,7 +178,6 @@ pub fn build(scenario: &Value) -> Ui {
     for root in roots {
         ui.activate(root);
     }
-    ui
 }
 
 /// `UguiKind.Pass`: one frame, then one record per node.
@@ -215,6 +222,7 @@ pub fn apply(ui: &mut Ui, step: &Value) {
         match name.as_str() {
             "sizeDelta" => ui.set_size_delta(id, vec2(v)),
             "pivot" => ui.set_pivot(id, vec2(v)),
+            "anchoredPosition" => ui.set_anchored_position(id, vec2(v)),
             other => panic!("step rt.{other}"),
         }
     }
@@ -237,64 +245,4 @@ pub fn apply(ui: &mut Ui, step: &Value) {
 
 pub fn node(v: &Value) -> usize {
     v.as_u64().unwrap() as usize
-}
-
-fn scaler_fields(scaler: &mut CanvasScaler, f: &Value) {
-    for (name, v) in f.as_object().unwrap() {
-        match name.as_str() {
-            "m_UiScaleMode" => scaler.ui_scale_mode = [ScaleMode::ConstantPixelSize, ScaleMode::ScaleWithScreenSize, ScaleMode::ConstantPhysicalSize][int(v) as usize],
-            "m_ReferencePixelsPerUnit" => scaler.reference_pixels_per_unit = float(v),
-            "m_ScaleFactor" => scaler.scale_factor = float(v),
-            "m_ReferenceResolution" => scaler.reference_resolution = xy(v),
-            "m_ScreenMatchMode" => scaler.screen_match_mode = [ScreenMatchMode::MatchWidthOrHeight, ScreenMatchMode::Expand, ScreenMatchMode::Shrink][int(v) as usize],
-            "m_MatchWidthOrHeight" => scaler.match_width_or_height = float(v),
-            "m_PhysicalUnit" => scaler.physical_unit = [Unit::Centimeters, Unit::Millimeters, Unit::Inches, Unit::Points, Unit::Picas][int(v) as usize],
-            "m_FallbackScreenDPI" => scaler.fallback_screen_dpi = float(v),
-            "m_DefaultSpriteDPI" => scaler.default_sprite_dpi = float(v),
-            "m_DynamicPixelsPerUnit" => scaler.dynamic_pixels_per_unit = float(v),
-            // Editor-only state.
-            "m_PresetInfoIsWorld" => {}
-            _ => panic!("CanvasScaler has no field {name}"),
-        }
-    }
-}
-
-/// `ScalerKind.Run`: enable, a frame, then per step its changes and a frame.
-pub fn replay_scaler(scenario: &Value) -> Vec<String> {
-    let pre = &scenario["pre"];
-    let mut canvas = Canvas { is_root_canvas: !pre.get("nested").is_some_and(flag), world_space: pre.get("world").is_some_and(flag), ..Canvas::default() };
-    let screen = |canvas: &mut Canvas, e: &Value| {
-        if let Some(s) = e.get("screen") {
-            canvas.rendering_display_size = vec2(s);
-        }
-        if let Some(dpi) = e.get("dpi") {
-            canvas.dpi = float(dpi);
-        }
-    };
-    let snapshot = |canvas: &Canvas| format!("{:08x}{:08x}", canvas.scale_factor.to_bits(), canvas.reference_pixels_per_unit.to_bits());
-    screen(&mut canvas, pre);
-    let mut scaler = CanvasScaler::default();
-    scaler_fields(&mut scaler, &pre["f"]);
-    let mut enabled = true;
-    scaler.on_enable(&mut canvas);
-    let mut post = vec![snapshot(&canvas)];
-    scaler.handle(&mut canvas);
-    post.push(snapshot(&canvas));
-    for step in scenario["steps"].as_array().unwrap() {
-        screen(&mut canvas, step);
-        if let Some(f) = step.get("f") {
-            scaler_fields(&mut scaler, f);
-        }
-        if let Some(value) = step.get("enabled").map(flag)
-            && value != enabled
-        {
-            enabled = value;
-            if value { scaler.on_enable(&mut canvas) } else { scaler.on_disable(&mut canvas) }
-        }
-        if enabled {
-            scaler.handle(&mut canvas);
-        }
-        post.push(snapshot(&canvas));
-    }
-    post
 }

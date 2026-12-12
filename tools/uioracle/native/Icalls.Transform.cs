@@ -30,9 +30,13 @@ public static unsafe partial class Icalls
 
     public static void UnityEngine_Transform__set_localScale_Injected(IntPtr self, ref Vector3 value) => T(self).LocalScale = value;
 
-    public static void UnityEngine_Transform__get_localPosition_Injected(IntPtr self, out Vector3 ret) => ret = T(self).LocalPosition;
+    public static void UnityEngine_Transform__get_localPosition_Injected(IntPtr self, out Vector3 ret) => ret = Space.LocalPosition(T(self));
 
-    public static void UnityEngine_Transform__set_localPosition_Injected(IntPtr self, ref Vector3 value) => T(self).LocalPosition = value;
+    public static void UnityEngine_Transform__set_localPosition_Injected(IntPtr self, ref Vector3 value) => Space.SetLocalPosition(T(self), value);
+
+    public static void UnityEngine_Transform__get_localToWorldMatrix_Injected(IntPtr self, out Matrix4x4 ret) => ret = Space.LocalToWorld(T(self));
+
+    public static void UnityEngine_Transform__get_worldToLocalMatrix_Injected(IntPtr self, out Matrix4x4 ret) => ret = Space.WorldToLocal(T(self));
 
     public static void UnityEngine_Transform__get_localRotation_Injected(IntPtr self, out Quaternion ret) => ret = T(self).LocalRotation;
 

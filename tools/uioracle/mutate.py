@@ -45,6 +45,8 @@ def main() -> int:
         total += 1
         try:
             path.write_bytes(source.replace(old.encode(), new.encode()))
+            if show:
+                print(f"# line {n}: `{old}` -> `{new}`", flush=True)
             if not killed(crate, test, env, show):
                 survivors.append(f"  {file}: `{old}` -> `{new}`")
         finally:

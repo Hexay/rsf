@@ -84,6 +84,12 @@ public static class World
     public static Vector2 ScreenSize = new(1920f, 1080f);
     public static float Dpi = 96f;
 
+    /// `Time.unscaledDeltaTime` of the frame being run: a scenario input.
+    public static float UnscaledDeltaTime;
+
+    /// Every GameObject since the last Reset, in creation order.
+    internal static readonly List<NGameObject> Created = new();
+
     internal static T Register<T>(T n, UnityEngine.Object managed) where T : NObj
     {
         n.Ptr = Marshal.AllocHGlobal(16);
@@ -115,6 +121,8 @@ public static class World
             Marshal.FreeHGlobal(n.Ptr);
         }
         Objects.Clear();
+        Created.Clear();
+        UnscaledDeltaTime = 0f;
         PendingStart.Clear();
         Coroutines.Clear();
         Canvas.ForceUpdateCanvases();
@@ -210,7 +218,7 @@ public static class World
         return true;
     }
 
-    /// One player-loop frame, as far as layout sees it: Start, coroutines waiting on `yield return null`, the canvas update.
+    /// One player-loop frame, as far as the UI sees it: Start, coroutines waiting on `yield return null`, LateUpdate, the canvas update.
     public static void Frame()
     {
         var starts = PendingStart.ToArray();
@@ -234,7 +242,18 @@ public static class World
                 Log.Add("coroutine: " + e.GetType().Name);
             }
         }
+        var late = new List<NComponent>();
+        foreach (var g in Created.Where(g => g.Transform.Parent is null)) Collect(g, late);
+        foreach (var c in late)
+            if (c.OnEnableCalled && c.Started) Send(c, "LateUpdate");
         Canvas.ForceUpdateCanvases();
+    }
+
+    /// Pre-order, components in order: the order LateUpdate goes out in.
+    static void Collect(NGameObject g, List<NComponent> into)
+    {
+        into.AddRange(g.Components);
+        foreach (var c in g.Transform.Children) Collect(c.Go, into);
     }
 
     /// Unity logs and swallows an exception thrown by a message; so does this, into Log.

@@ -10,7 +10,7 @@ impl Ui {
     pub fn set_sibling_index(&mut self, id: NodeId, index: i32) {
         let Some(parent) = self.nodes[id].parent else { return };
         let children = &mut self.nodes[parent].children;
-        let old = children.iter().position(|&c| c == id).expect("a child is in its parent's list");
+        let Some(old) = children.iter().position(|&c| c == id) else { return };
         let index = index.clamp(0, children.len() as i32 - 1) as usize;
         if index == old {
             return;

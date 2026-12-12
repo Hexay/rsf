@@ -22,6 +22,7 @@ internal static class Gen
             "order" => UguiGen.OrderScenario,
             "control" => ControlGen.Scenario,
             "call" => CallGen.Scenario,
+            "scroll" => ScrollGen.Scenario,
             var k => throw new ArgumentException("no generator for kind " + k),
         };
         // The first four kinds predate the prefix: their tracked `src` values stay as they are.
