@@ -1,0 +1,10 @@
+[Unit]
+Description=rsf nightly: full regress on origin/master's tip, wire-judged, new failures bisected (docs/net/replay/NIGHTLY.md)
+
+[Service]
+Type=oneshot
+Nice=10
+TimeoutStartSec=6h
+Environment=PATH=/home/agent/.cargo/bin:/home/agent/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=/srv/agents/work/rustframework
+ExecStart=/srv/agents/work/rustframework/tools/nightly.sh

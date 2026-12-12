@@ -1,5 +1,6 @@
 //! `porttags progress`'s proof split (docs/net/replay/REGRESS.md § Port progress): a covered
-//! called method is verified when `data/vectors/**/<T.M>.jsonl` exists at the rev, or (current
+//! called method is verified when `data/vectors/**/<T.M>.jsonl` exists at the rev, the oracle batch
+//! proved it ([`ORACLE_PROVEN`] at the rev), or (current
 //! tree only) its tag is in the chosen run's coverage hits (coverage.rs) and no shared fn records
 //! it (shared.rs: an entry hit there is no proof the method ran). Plus the `TODO(exact)`
 //! count and the per-system table.
@@ -15,6 +16,18 @@ use crate::{diff, tagline};
 const VECTORS: &str = "data/vectors";
 /// Split so this file's own source doesn't count.
 pub const TODO_EXACT: &str = concat!("TODO", "(exact)");
+
+/// The oracle batch's proven fns (docs/oracle/BATCH.md § Proven): `<T.M>\t…` lines.
+pub const ORACLE_PROVEN: &str = "data/oracle/proven.tsv";
+
+/// Methods [`ORACLE_PROVEN`] lists at `rev` (none before the file exists).
+pub fn oracle_at(rev: &str) -> BTreeSet<String> {
+    diff::git(&["show", &format!("{rev}:{ORACLE_PROVEN}")]).map(|t| proven_names(&t)).unwrap_or_default()
+}
+
+pub fn proven_names(text: &str) -> BTreeSet<String> {
+    text.lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split('\t').next()).filter(|f| !f.is_empty()).map(str::to_owned).collect()
+}
 
 /// Methods with a `<T.M>.jsonl` under data/vectors at `rev`.
 pub fn vectors_at(rev: &str) -> Result<BTreeSet<String>, String> {
@@ -106,6 +119,12 @@ mod tests {
     fn stems_over_every_layout() {
         let ls = "data/vectors/A.B.jsonl\ndata/vectors/server/heli/C+D.E.jsonl\ndata/vectors/io-logic/F.G.jsonl\ndata/vectors/server/README.md\n";
         assert_eq!(vector_stems(ls), BTreeSet::from(["A.B".to_owned(), "C+D.E".to_owned(), "F.G".to_owned()]));
+    }
+
+    #[test]
+    fn proven_lines() {
+        let t = "# fn\tpass\n# x\nA.B\t12\t40\nC+D.E\t1\t1\n\n";
+        assert_eq!(proven_names(t), BTreeSet::from(["A.B".to_owned(), "C+D.E".to_owned()]));
     }
 
     #[test]

@@ -3,7 +3,8 @@
 # No agent A/B: the wave judges bytes and reports movers to their branch (MERGING.md § Declared entries).
 # One wake: its last line, also appended to out/ship.log, is the one message for main.
 # usage: tools/ship.sh [--det|--vector] [--dry]   (in the branch's worktree, backgrounded; --dry stops before any commit or prepush)
-# Order: every check that takes minutes (quickcheck, then prepush's build, clippy and unit/vector tests) runs before
+# Order: every check that takes minutes (quickcheck's seconds-long checks without its clippy, then prepush's clippy,
+# build and unit/vector tests in one hold; 2026-12-12: the unheld clippy averaged 516 s of slot waits) runs before
 # the A/B or vector run, so a test failure stops the ship before anything long (11 stops burnt 521 min, 2026-12-10..12).
 # --det: for a branch whose proof is det progress, `ab-bytes --base` over the det entries `tools/det-boot.sh select`
 # picks first, with the live entries `tools/ab-needed.sh` picks for the diff (all live ones when it says ALL) in the
@@ -60,7 +61,7 @@ if [ "$(git hash-object tools/ship.sh)" != "$self" ] && [ -z "${SHIP_REEXEC:-}" 
   SHIP_REEXEC=1 exec tools/ship.sh "$@"
 fi
 say "quickcheck"
-tools/quickcheck.sh >"$log/quickcheck.txt" 2>&1 ||
+QUICKCHECK_CLIPPY=0 tools/quickcheck.sh >"$log/quickcheck.txt" 2>&1 ||
   end SHIP-STOP "quickcheck: $(grep -m1 -E 'FAIL' "$log/quickcheck.txt" | cut -c1-200) ($log/quickcheck.txt)"
 
 if [ -n "$vec" ]; then

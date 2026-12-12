@@ -29,6 +29,10 @@ pub struct Vector {
     /// Some callee was over its probe cap: `calls` is incomplete, don't compare it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub partial: bool,
+    /// Made by the Mono oracle (docs/oracle/BATCH.md): `post` holds only fields it read back, so node saves
+    /// are build inputs, never compared.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub oracle: bool,
     /// `<run>#<seq>`.
     #[serde(default)]
     pub src: String,

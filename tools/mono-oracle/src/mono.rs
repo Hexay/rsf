@@ -91,6 +91,9 @@ impl Mono {
         if domain.is_null() {
             return Err("mono_jit_init_version failed".into());
         }
+        // MONO_UNHANDLED_POLICY_LEGACY: a ctor-less object's finalizer that throws (CompleteTrain.Cleanup) doesn't abort the run
+        // SAFETY: the runtime is initialised; the policy is a plain enum.
+        unsafe { (api.mono_runtime_unhandled_exception_policy_set)(0) };
         Ok(Mono { api, domain, managed })
     }
 

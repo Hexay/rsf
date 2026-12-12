@@ -125,11 +125,11 @@ pub struct Opts<'a> {
     pub targeted: bool,
 }
 
-pub fn select(o: &Opts) -> Result<u8, String> {
-    let (head, verbose, vectors) = (o.head, o.verbose, o.vectors.filter(|_| !o.strict));
-    let mb = diff::git(&["merge-base", o.base, head.unwrap_or("HEAD")])?.trim().to_owned();
+/// Every change of merge-base(base, head)..head (the worktree when `head` is None) classified.
+fn changed_sel(base: &str, head: Option<&str>, strict: bool) -> Result<Sel, String> {
+    let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
     let closure = crate::deps::replay_closure()?;
-    let mut sel = Sel { base: Some(mb.clone()), strict: o.strict, ..Sel::default() };
+    let mut sel = Sel { base: Some(mb.clone()), strict, ..Sel::default() };
     for c in diff::changes(&mb, head)? {
         if let Some(p) = comments_only(&c, &mb, head) {
             sel.why.push(format!("{p}: comments only"));
@@ -145,6 +145,24 @@ pub fn select(o: &Opts) -> Result<u8, String> {
             classify(&mut sel, &closure, path, rev, ranges, whole)?;
         }
     }
+    Ok(sel)
+}
+
+/// `porttags changed [--base REV] [--head REV]`: the port tags the diff can change, one per line, or one
+/// `ALL <reason>` line (select's rules without the regress entries; the oracle batch's rerun set,
+/// docs/oracle/BATCH.md § Incremental).
+pub fn changed(base: &str, head: Option<&str>) -> Result<u8, String> {
+    let sel = changed_sel(base, head, false)?;
+    match sel.all.first() {
+        Some(r) => println!("ALL {r}"),
+        None => sel.tags.iter().for_each(|t| println!("{t}")),
+    }
+    Ok(0)
+}
+
+pub fn select(o: &Opts) -> Result<u8, String> {
+    let (head, verbose, vectors) = (o.head, o.verbose, o.vectors.filter(|_| !o.strict));
+    let sel = changed_sel(o.base, head, o.strict)?;
     let names = entries::names()?;
     if let Some(r) = sel.all.first() {
         eprintln!("porttags select: ALL {} entries ({r})", names.len());
