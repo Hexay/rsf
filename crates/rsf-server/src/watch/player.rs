@@ -21,13 +21,18 @@ inventory::submit! {
         path: "unHostileTime",
         read: |w, e| {
             let s = w.get::<crate::combat::state::CombatState>(e).map_or(0.0, |s| s.un_hostile);
-            (w.get::<Player>(e).is_none() && crate::deployable::ctx::is(w, e, "BaseCombatEntity")).then_some(V::F32(s))
+            match w.get::<Player>(e) {
+                Some(_) => Some(V::F32(0.0)),
+                None => crate::deployable::ctx::is(w, e, "BaseCombatEntity").then_some(V::F32(s)),
+            }
         },
         set: Some(|w, e, v| {
+            let t = float(v)?;
+            // a player's field stays 0: BasePlayer's hostility is State.unHostileTimestamp
             if w.get::<Player>(e).is_some() {
-                return Err("not settable (a player's is State.unHostileTimestamp)".into());
+                return if t == 0.0 { Ok(()) } else { Err("not settable (a player's is State.unHostileTimestamp)".into()) };
             }
-            crate::combat::state::state(w, e).un_hostile = float(v)?;
+            crate::combat::state::state(w, e).un_hostile = t;
             Ok(())
         }),
     }
@@ -81,6 +86,43 @@ crate::default_fields!(crate::entity::player_clothing::ClothingState, Player {
     "eggVision" => |h| h.egg_vision;
     "<Weight>k__BackingField" => |h| h.weight;
 });
+
+// a player's `_health` is the raw field (no Combat component; `combat::state::health`)
+inventory::submit! {
+    super::Field {
+        path: "_health",
+        read: |w, e| w.get::<Player>(e).map(|p| V::F32(p.health)),
+        set: Some(|w, e, v| {
+            let h = float(v)?;
+            w.get_mut::<Player>(e).ok_or("no Player")?.health = h;
+            Ok(())
+        }),
+    }
+}
+
+inventory::submit! {
+    super::Field {
+        path: "lifestate",
+        read: |w, e| w.get::<Player>(e).map(|p| V::Int(p.lifestate.into())),
+        set: Some(|w, e, v| {
+            let s = v.as_i64().and_then(|s| i32::try_from(s).ok()).ok_or_else(|| format!("not an int: {v}"))?;
+            w.get_mut::<Player>(e).ok_or("no Player")?.lifestate = s;
+            Ok(())
+        }),
+    }
+}
+
+// BaseEntity.Weight: only BasePlayer.UpdateMoveSpeedFromClothing writes it, so any other entity's stays 0
+inventory::submit! {
+    super::Field {
+        path: "<Weight>k__BackingField",
+        read: |w, e| (w.get::<Player>(e).is_none() && w.get::<crate::entity::Networkable>(e).is_some()).then_some(V::F32(0.0)),
+        set: Some(|_, _, v| {
+            let x = float(v)?;
+            if x == 0.0 { Ok(()) } else { Err(format!("{x} on a non-player (ours keeps 0)")) }
+        }),
+    }
+}
 
 crate::default_fields!(crate::entity::player_move::MoveScales, Player {
     "clothingMoveSpeedReduction" => |h| h.clothing_move_speed_reduction;
