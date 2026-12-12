@@ -17,10 +17,10 @@ internal static class Overlay
     static string _outDir = "";
 
     /// Every assembly the DLL under test asks for comes from the install, through the overlay when it has icalls.
-    public static void Install(string managed)
+    public static void Install(string managed, string dir = "overlay")
     {
         _managed = managed;
-        _outDir = Path.Combine(RepoRoot(), "out", "uioracle", "overlay", Path.GetFileName(Path.GetFullPath(Path.Combine(managed, "..", ".."))));
+        _outDir = Path.Combine(RepoRoot(), "out", "uioracle", dir,Path.GetFileName(Path.GetFullPath(Path.Combine(managed, "..", ".."))));
         AssemblyLoadContext.Default.Resolving += (ctx, name) =>
         {
             var source = Path.Combine(_managed, name.Name + ".dll");
@@ -77,7 +77,10 @@ internal static class Overlay
         {
             total++;
             string name = StandInName(method);
-            var kept = Kept(method);
+            // A `…__raw` stand-in also gets each by-ref parameter of a non-public type, as its address.
+            bool raw = standIns.ContainsKey(name + "__raw");
+            if (raw) name += "__raw";
+            var kept = Kept(method, raw ? module.TypeSystem.IntPtr : null);
             bool has = standIns.TryGetValue(name, out int arity) && arity == kept.Count && !method.DeclaringType.HasGenericParameters && !method.HasGenericParameters;
             method.ImplAttributes = Mono.Cecil.MethodImplAttributes.IL | Mono.Cecil.MethodImplAttributes.Managed;
             // Cecil's PInvokeInfo setter raises the flag again: clear the flag last.
@@ -92,6 +95,7 @@ internal static class Overlay
                 {
                     call.Parameters.Add(new ParameterDefinition(type));
                     il.Emit(OpCodes.Ldarg, arg);
+                    if (raw && type == module.TypeSystem.IntPtr) il.Emit(OpCodes.Conv_U);
                 }
                 il.Emit(OpCodes.Call, call);
                 il.Emit(OpCodes.Ret);
@@ -114,11 +118,15 @@ internal static class Overlay
     static string StandInName(MethodDefinition method) => method.DeclaringType.FullName.Replace('.', '_').Replace('/', '_') + "__" + method.Name;
 
     /// The arguments a stand-in receives: `this`, then every parameter of a public type.
-    static List<(int Arg, TypeReference Type)> Kept(MethodDefinition method)
+    static List<(int Arg, TypeReference Type)> Kept(MethodDefinition method, TypeReference? address = null)
     {
         var kept = new List<(int Arg, TypeReference Type)>();
         if (method.HasThis) kept.Add((0, method.DeclaringType.IsValueType ? new ByReferenceType(method.DeclaringType) : method.DeclaringType));
-        foreach (var p in method.Parameters.Where(p => Public(p.ParameterType))) kept.Add((p.Index + (method.HasThis ? 1 : 0), p.ParameterType));
+        foreach (var p in method.Parameters)
+        {
+            if (Public(p.ParameterType)) kept.Add((p.Index + (method.HasThis ? 1 : 0), p.ParameterType));
+            else if (address is not null && p.ParameterType.IsByReference) kept.Add((p.Index + (method.HasThis ? 1 : 0), address));
+        }
         return kept;
     }
 

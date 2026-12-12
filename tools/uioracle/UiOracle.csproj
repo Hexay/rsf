@@ -13,7 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="shim\**;transpile\**;native\**" />
+    <Compile Remove="shim\**;transpile\**;native\**;tmp\**" />
     <PackageReference Include="Mono.Cecil" Version="0.11.6" />
     <!-- One home for the install-layout rules: rsre's. -->
     <Compile Include="..\rsre\BuildInfo.cs" Link="BuildInfo.cs" />
