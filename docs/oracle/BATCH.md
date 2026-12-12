@@ -1,0 +1,74 @@
+# Oracle batch: per-fn proof by differential
+
+Every seeded fn runs the same inputs through vanilla (its own managed method under the install's Mono:
+`tools/mono-oracle`) and through ours: side `hand` is rsf-server's vector bench plus the engine-free
+crates' vector tests (batch.py `ENGINE_FREE`; per vector a fail outranks a pass outranks a skip), side
+`emit` is rsf-server's bench running the emitted bodies. The result is one pass/fail/skip row per fn and side.
+
+```sh
+python3 -I tools/oracle/batch.py                    # background it: builds, vanilla, both ours sides
+python3 -I tools/oracle/batch.py --only BaseOven    # a type or fn prefix; doesn't advance the incremental state
+python3 -I tools/oracle/batch.py --install          # also copy proven.tsv to data/oracle/proven.tsv (ship it)
+  [--mut 16] [--max-seeds 24] [--sides hand,emit] [--all] [--skip-vanilla] [--seeds DIR …]
+```
+
+Code: `tools/oracle/{batch,table}.py`, `tools/mono-oracle/src/{synth,ranges}.rs`, `rsf_vectors::paired`,
+`RSF_VECTORS_OUTCOMES`/`RSF_VECTORS_EMIT` in `crates/rsf-server/tests/vectors.rs`, `porttags changed`.
+Tests: `python3 -I -m unittest discover -s tools/oracle`, `cargo test -p rsf-vectors --lib paired`.
+
+## Inputs
+
+Seeds are recorded pre-states: `data/vectors`, `out/autoprobe/vec-er`, `vec-near` and `vec-all` when
+captured (`--seeds` replaces the list), at most `--max-seeds` per fn. A seed counts only when the oracle
+replays it faithfully: its self-check (vanilla re-run on `pre` against the recorded `post`/`ret`) passes.
+Else the fn's row says why (`vanilla: self-check: <field>` or `vanilla: seed: <skip>`), which is oracle
+or capture work, not a port bug.
+
+Each trusted seed yields itself plus `--mut` mutations. A mutation redraws ~30% of node fields and half
+the args from the ranges every seed observed for that `Type.path` / `arg:Fn.name` (ranges.rs): an
+observed value, or an int / f32 between the observed min and max; an array (Vector3, Quaternion, list)
+only as a whole observed value. Kept as recorded: wiring (vfuzz.rs `wiring`), poses and collection
+members (ranges.rs `pinned`), values holding a node's net id (references), nulls, doubles, paths the
+oracle can't build. A saved node without a recorded position gets its save's `baseEntity.pos` (pose.rs).
+Vanilla runs each input; what it changed (fields read back before vs after, statics, Random state, a
+recorded `ret`) becomes a synthetic vector in `out/oracle/inputs/vectors/<fn>.jsonl` (`partial`:
+callees aren't observed). An input vanilla threw on, a duplicate, or a no-op (nothing changed, default
+or no return) is counted in `inputs/vanilla/<fn>.json` and not written.
+
+## Proof
+
+Per input: PASS only when both sides ran (vanilla didn't throw, ours didn't skip), ours matched every
+value vanilla changed, and at least one value was paired (`paired::count`: a changed field ours
+reported, a non-default `ret`, a changed static or Random state, a kill, a save). Zero paired is SKIP,
+never PASS. Per fn and side: FAIL when any input fails (fail-unmodelled included: ours lacks a `pre`
+field), PASS when at least one input passes paired, else SKIP with the top reason.
+
+## Outputs (out/oracle/, never tracked)
+
+- `table.tsv`: fn, side (hand|emit), status, input counts, paired values, seeds/trusted, census calls,
+  first differing field and input, reason, sha ours ran at.
+- `fails.md`: FAIL rows ranked by census calls, each with its `task stepdiff` line; then skip reasons by
+  fn count. Hand fails go to whoever owns the port, emit fails to the translator, fail-unmodelled and
+  unbound-member skips to binds.
+- `proven.tsv`: § Proven.
+- `inputs/` (synthetic vectors hold Facepunch-derived values: local only), `results/<side>/<fn>.json`,
+  `runs/`, `logs/`, `state.json`.
+
+## Proven
+
+A fn is oracle-proven when its hand side is PASS, or its emitted body is PASS and no hand port runs it.
+`--install` copies `proven.tsv` to `data/oracle/proven.tsv`; `porttags progress` counts every listed
+fn that a port tag covers as verified (verified.rs `ORACLE_PROVEN`) and prints the proven count.
+
+## Incremental
+
+Vanilla: a fn reruns when its key changes (its seeds, the ranges they draw from, `--mut`, and the
+sources in batch.py `ORACLE_SRCS`). A fn whose run crashed Mono is recorded `crashed` and skipped; the
+driver restarts synth (up to 50 times). Ours: a fn reruns when its inputs' key changed, it has no
+result, or `porttags changed --base <last run's sha>` names its tag; `ALL`, a dirty tree at the last run
+or `--all` reruns every fn, and any change under the emit sources reruns the emit side.
+
+## Limits
+
+- Callees are not compared (the oracle echoes the seed's calls); nor are invokes.
+- A fn's stale outputs stay when its seeds disappear.

@@ -5,7 +5,9 @@
 //! `RSF_VECTORS_ALL=1` prints every vector's outcome and each shared tag's picked port (`SHARED`). `RSF_VECTORS_RANDLOG=<dir>` writes ours'
 //! draw log per vector (`<dir>/<run>_<seq>.jsonl`, rand/log.rs shape). `RSF_VECTORS_STATUS=<file>` writes the
 //! per-fn counts there (fixgate → `porttags select --vectors`). `RSF_VECTORS_DIR=<abs dir>` reads that dir
-//! instead of `data/vectors/server`. Fails listed in
+//! instead of `data/vectors/server`. `RSF_VECTORS_OUTCOMES=<file>` writes every vector's outcome and paired count
+//! (`Report::outcomes_jsonl`); `RSF_VECTORS_EMIT=1` (feature `emit`) runs the emitted bodies (`with_emitted`):
+//! both for the oracle batch (docs/oracle/BATCH.md). Fails listed in
 //! `data/vectors/server/<dir>/known.txt` (or the shared `server/known.txt`) are reported, not failed. No bench (truth, map or colliders
 //! missing) fails the test unless `RSF_VECTORS_ALLOW_NO_TRUTH=1`.
 //! `RSF_VECTORS_BASELINE=<abs status.json>` (a master wave's `RSF_VECTORS_STATUS`, out/vectors-baseline/<sha>.json; fixgate
@@ -120,6 +122,10 @@ fn server_vectors() {
     let mut all = vectors(&root);
     let started = std::time::Instant::now();
     let port = ServerPort::new(&root);
+    #[cfg(feature = "emit")]
+    let port = if std::env::var_os("RSF_VECTORS_EMIT").is_some() { port.with_emitted() } else { port };
+    #[cfg(not(feature = "emit"))]
+    assert!(std::env::var_os("RSF_VECTORS_EMIT").is_none(), "RSF_VECTORS_EMIT needs --features emit");
     let boot = started.elapsed();
     if let Some(why) = port.bench_error() {
         let allowed = std::env::var_os("RSF_VECTORS_ALLOW_NO_TRUTH").is_some();
@@ -142,6 +148,7 @@ fn server_vectors() {
     if let Ok(path) = std::env::var("RSF_VECTORS_STATUS") {
         std::fs::write(&path, rep.status_json().to_string()).unwrap();
     }
+    rep.outcomes_to_env();
     if let Some(s) = seed {
         shuffle(&mut all, s.wrapping_mul(0x9e37_79b9_7f4a_7c15).max(1));
         let again = run_all(&all, &port);

@@ -1,0 +1,215 @@
+//! `synth OUT [--mut N] [--max-seeds N] [--only F,…] SEED_DIR…`: the oracle batch's vanilla side
+//! (docs/oracle/BATCH.md). Per fn, each seed vector the oracle replays faithfully (its self-check
+//! passes) plus `--mut` mutations within the observed ranges (ranges.rs) runs through vanilla; what
+//! it changed becomes a synthetic vector (vfuzz::synth) in `OUT/vectors/<fn>.jsonl`, and a summary in
+//! `OUT/vanilla/<fn>.json`. A fn whose key (its seeds, the ranges they touch, the options,
+//! `RSF_ORACLE_BIN`) is unchanged is skipped; one whose `.started` marker outlives a crash is recorded as
+//! `crashed` and skipped on the rerun (tools/oracle/batch.py restarts this command).
+
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
+
+use rsf_vectors::check::{Outcome, check, load_dir};
+use rsf_vectors::Vector;
+use serde_json::{Value, json};
+
+use crate::inputs::Rng;
+use crate::mono::Mono;
+use crate::ranges::Ranges;
+use crate::vfuzz::{quiet_float_args, synth};
+use crate::vport::MonoPort;
+
+struct Opts {
+    out: PathBuf,
+    muts: u64,
+    max_seeds: usize,
+    only: Vec<String>,
+    roots: Vec<PathBuf>,
+}
+
+fn parse(args: Vec<String>) -> Result<Opts, String> {
+    let mut it = args.into_iter();
+    let out = it.next().ok_or("synth OUT [--mut N] [--max-seeds N] [--only F,…] SEED_DIR…")?.into();
+    let mut o = Opts { out, muts: 16, max_seeds: 24, only: Vec::new(), roots: Vec::new() };
+    while let Some(a) = it.next() {
+        let mut val = || it.next().ok_or(format!("{a} wants a value"));
+        match a.as_str() {
+            "--mut" => o.muts = val()?.parse().map_err(|e| format!("--mut: {e}"))?,
+            "--max-seeds" => o.max_seeds = val()?.parse().map_err(|e| format!("--max-seeds: {e}"))?,
+            "--only" => o.only = val()?.split(',').filter(|s| !s.is_empty()).map(str::to_owned).collect(),
+            _ => o.roots.push(a.into()),
+        }
+    }
+    if o.roots.is_empty() {
+        return Err("synth: no seed dir".into());
+    }
+    Ok(o)
+}
+
+/// `vectors:server:core-player` for root `data/vectors`, dir `data/vectors/server/core-player`.
+fn tag(root: &Path, dir: &Path) -> String {
+    let base = root.file_name().map_or("seed".into(), |n| n.to_string_lossy().into_owned());
+    let rel = dir.strip_prefix(root).unwrap_or(Path::new(""));
+    std::iter::once(base).chain(rel.iter().map(|c| c.to_string_lossy().into_owned())).collect::<Vec<_>>().join(":")
+}
+
+/// Seeds by fn, each with its `src` made unique across roots (`<tag>:<src>`), at most `max` per fn.
+fn seeds(o: &Opts) -> Result<BTreeMap<String, Vec<Vector>>, String> {
+    let mut by: BTreeMap<String, Vec<Vector>> = BTreeMap::new();
+    for root in &o.roots {
+        for mut v in load_dir(root)? {
+            v.src = format!("{}:{}", tag(root, &v.dir), v.src);
+            by.entry(v.f.clone()).or_default().push(v);
+        }
+    }
+    by.values_mut().for_each(|v| v.truncate(o.max_seeds));
+    Ok(by)
+}
+
+fn key(o: &Opts, seeds: &[Vector], ranges: &Ranges) -> String {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (o.muts, std::env::var("RSF_ORACLE_BIN").unwrap_or_default()).hash(&mut h);
+    for v in seeds {
+        serde_json::to_string(v).unwrap_or_default().hash(&mut h);
+    }
+    ranges.fingerprint(seeds).hash(&mut h);
+    format!("{:016x}", h.finish())
+}
+
+fn write_atomic(p: &Path, text: &str) -> Result<(), String> {
+    let tmp = p.with_extension("tmp");
+    std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, p)).map_err(|e| format!("{}: {e}", p.display()))
+}
+
+/// Nothing vanilla changed and a default (or no) return: no port check can prove anything on it.
+fn noop(s: &Vector) -> bool {
+    s.post.nodes.is_empty() && s.post.s.is_empty() && s.post.rng == s.pre.rng && s.ret.as_ref().is_none_or(rsf_vectors::paired::default)
+}
+
+#[derive(Default)]
+struct Sum {
+    trusted: usize,
+    inputs: usize,
+    noop: usize,
+    threw: usize,
+    untrusted: usize,
+    dup: usize,
+    reasons: BTreeMap<String, usize>,
+    unmodelled: BTreeSet<String>,
+}
+
+impl Sum {
+    fn why(&mut self, r: &str) {
+        *self.reasons.entry(r.chars().take(100).collect()).or_default() += 1;
+    }
+}
+
+/// One fn: its synthetic vectors (jsonl) and summary.
+fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut Rng) -> (String, Sum) {
+    let mut s = Sum::default();
+    let mut out = String::new();
+    let mut seen = HashSet::new();
+    for seed in seeds {
+        // the oracle builds and reads fields only (STEPDIFF.md § Input): its self-check can't pair a save or msg
+        let mut fields_only = seed.clone();
+        fields_only.pre.nodes.iter_mut().chain(fields_only.post.nodes.iter_mut()).for_each(|n| n.save = None);
+        fields_only.msg = None;
+        let probed: HashSet<String> = std::iter::once(seed.f.clone()).chain(seed.calls.iter().map(|c| c.f.clone())).collect();
+        match check(oracle, &fields_only, &probed) {
+            Outcome::Pass => {}
+            Outcome::Skip(why) => {
+                s.untrusted += 1;
+                s.why(&format!("seed: {why}"));
+                continue;
+            }
+            Outcome::Fail(why) | Outcome::FailUnmodelled(why) => {
+                s.untrusted += 1;
+                s.why(&format!("self-check: {}", why.split(": vanilla").next().unwrap_or(&why)));
+                continue;
+            }
+        }
+        let frozen: BTreeSet<String> = match oracle.observe(seed) {
+            Ok(o) => o.unmodelled.iter().filter_map(|u| u.split_once(": ").map(|(p, _)| p.to_owned())).collect(),
+            Err(_) => continue,
+        };
+        s.unmodelled.extend(frozen.iter().take(8).cloned());
+        s.trusted += 1;
+        for k in 0..=muts {
+            let mut mv = if k == 0 { seed.clone() } else { ranges.mutate(seed, 30, &frozen, r) };
+            quiet_float_args(&mut mv.args);
+            mv.src = format!("{}~{k}", seed.src);
+            if !seen.insert(serde_json::to_string(&(&mv.pre, &mv.args)).unwrap_or_default()) {
+                s.dup += 1;
+                continue;
+            }
+            match oracle.replay(&mv) {
+                Err(e) => {
+                    s.threw += 1;
+                    s.why(&e);
+                }
+                Ok((before, after)) => {
+                    let v = synth(&mv, &before, &after);
+                    if noop(&v) {
+                        s.noop += 1;
+                        continue;
+                    }
+                    s.inputs += 1;
+                    out.push_str(&serde_json::to_string(&v).unwrap_or_default());
+                    out.push('\n');
+                }
+            }
+        }
+    }
+    (out, s)
+}
+
+pub fn run(m: &Mono, args: Vec<String>) -> Result<bool, String> {
+    let o = parse(args)?;
+    let (vdir, sdir) = (o.out.join("vectors"), o.out.join("vanilla"));
+    for d in [&vdir, &sdir] {
+        std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
+    }
+    let by = seeds(&o)?;
+    let all: Vec<Vector> = by.values().flatten().cloned().collect();
+    let ranges = Ranges::of(&all);
+    let oracle = MonoPort { m, only: o.only.clone() };
+    let fns: Vec<&String> = by.keys().filter(|f| oracle.wants(f)).collect();
+    write_atomic(&o.out.join("fns.txt"), &fns.iter().map(|f| format!("{f}\n")).collect::<String>())?;
+    let (mut ran, mut fresh) = (0, 0);
+    for (f, seeds) in &by {
+        if !oracle.wants(f) {
+            continue;
+        }
+        let k = key(&o, seeds, &ranges);
+        let (sum, started) = (sdir.join(format!("{f}.json")), sdir.join(format!("{f}.started")));
+        let old: Option<Value> = std::fs::read_to_string(&sum).ok().and_then(|t| serde_json::from_str(&t).ok());
+        if old.as_ref().is_some_and(|j| j["key"] == k.as_str()) {
+            fresh += 1;
+            continue;
+        }
+        if std::fs::read_to_string(&started).is_ok_and(|t| t.trim() == k) {
+            eprintln!("synth: {f} crashed the last run; recorded, skipped");
+            write_atomic(&sum, &json!({ "key": k, "crashed": true, "seeds": seeds.len() }).to_string())?;
+            _ = std::fs::remove_file(&vdir.join(format!("{f}.jsonl")));
+            _ = std::fs::remove_file(&started);
+            continue;
+        }
+        write_atomic(&started, &k)?;
+        let t = std::time::Instant::now();
+        let mut r = Rng::new(u64::from_str_radix(&k, 16).unwrap_or(1));
+        let (text, s) = one(&oracle, seeds, &ranges, o.muts, &mut r);
+        write_atomic(&vdir.join(format!("{f}.jsonl")), &text)?;
+        let j = json!({
+            "key": k, "seeds": seeds.len(), "trusted": s.trusted, "untrusted": s.untrusted, "inputs": s.inputs,
+            "noop": s.noop, "threw": s.threw, "dup": s.dup, "reasons": s.reasons, "unmodelled": s.unmodelled,
+            "secs": t.elapsed().as_secs_f64(),
+        });
+        write_atomic(&sum, &j.to_string())?;
+        _ = std::fs::remove_file(&started);
+        ran += 1;
+        eprintln!("synth: {f}: {} of {} seeds trusted, {} inputs ({:.1} s)", s.trusted, seeds.len(), s.inputs, t.elapsed().as_secs_f64());
+    }
+    println!("synth: {ran} fns run, {fresh} up to date");
+    Ok(true)
+}

@@ -15,12 +15,14 @@ fn vectors() {
         }
     }));
     let dir = std::env::var("RSF_NPC_VECTORS")
+        .or_else(|_| std::env::var("RSF_VECTORS_DIR"))
         .map_or_else(|_| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors"), PathBuf::from);
     let rep = match rsf_vectors::check::run_dir(&dir, &NpcPort) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
     };
     println!("{}", rep.render());
+    rep.outcomes_to_env();
     if std::env::var_os("RSF_NPC_ALL").is_some() {
         print_all_fails(&dir);
     }
