@@ -280,7 +280,8 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
 /// `spawnable` and `ownerInfo` are disk-only (no owner info is networked to non-owners), as are
 /// `resource` (ResourceEntity.Save), `decayEntity` timers (DecayEntity.Save), `storageBox`
 /// (StorageContainer.Save), `lootContainer` (LootContainer.Save), `hackableLockedCrate`
-/// (HackableLockedCrate.Save) and `miningQuarry` (MiningQuarry.Save). A staged resource (ores)
+/// (HackableLockedCrate.Save), `miningQuarry` (MiningQuarry.Save) and a horse's containers
+/// (RidableHorse.SaveContainer). A staged resource (ores)
 /// networks `{health, stage}` and restarts at full health, stage 0 (StagedResourceEntity.Load,
 /// fromDisk). `electricGenerator`/`puzzleReset` (ElectricGenerator.Save) and
 /// `vendingDynamicPricing` (NPCVendingMachine.Save) are disk-only;
@@ -305,6 +306,9 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     }
     e.hackable_locked_crate = None;
     e.mining_quarry = None;
+    if let Some(h) = e.horse.as_mut() {
+        (h.equipment_container, h.storage_container) = (None, None);
+    }
     if info.is("NPCVendingMachine") {
         e.vending_dynamic_pricing = None;
     }

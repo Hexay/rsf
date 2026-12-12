@@ -1,1 +1,2 @@
 data/regress/*.toml merge=regress
+crates/rsf-server/src/emit/generated/*.rs merge=emitgen
