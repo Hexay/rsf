@@ -507,12 +507,14 @@ tasks:
 
   bench:monument:
     desc: 'Facepunch Monument benchmark scene in rsf-game, report under out/bench/ (docs/client/BENCH.md); e.g. task bench:monument -- --bench-secs 2 --bench-only harbor (background it)'
-    cmds: ['cargo run -q --profile iter -p rsf-game -- --bench monument --gpu-timings {{.CLI_ARGS}}']
+    cmds:
+      - cargo fid -q
+      - 'target/iter/rsf-game.exe --bench monument --gpu-timings {{.CLI_ARGS}}'
 
   bench:tracy:
     desc: 'Tracy capture of a Monument bench run + top zones (out/bench/tracy.{tracy,csv}); e.g. task bench:tracy -- --bench-only lighthouse --bench-secs 4 (background it)'
     cmds:
-      - cargo build -q --profile iter -p rsf-game --features tracy
+      - cargo fid -q --features rsf-game/tracy
       - 'bash tools/bench/tracy.sh target/iter/rsf-game.exe tracy {{.CLI_ARGS}}'
 
   bench:compare:

@@ -41,6 +41,10 @@ Direction: `research/00-SYNTHESIS.md`; tooling plan: `research/11-parity-tooling
 
 `task rsre -- <args>` · `task rsre:test` · `task truth` / `task tap` (background) · `task capcheck` · `task test` · `task lint`
 
+Builds: rsf-game only via `cargo fid` (any other flags/package set rebuilds Bevy, ~9 min cold; a
+`cargo fid` edit rebuild is ~10 s). Agent/worktree target dirs: `sh tools/seed-target.sh iter|sim
+<dir>` first, never a cold build.
+
 ## Rules
 
 - Agent brief: docs/net/FIX-AGENT-BRIEF.md (every agent reads it first).
