@@ -1,8 +1,8 @@
 //! `BaseEntity.NetworkPositionTick` run by lockstep's handlers for a non-player sender (players:
 //! `super::position_tick`, physics bodies: `item_physics::net_position`): `transform.hasChanged`,
 //! `ticksSinceStopped`, and `TransformChanged`'s `TryScheduleUpdateNetworkGroup` as a handler
-//! invoke. The position send itself stays ours' (`PositionDirty`); TODO `ValidBounds.Test` →
-//! `OnInvalidPosition`, `Query.Server.Move`, `NpcFireManager.Move`.
+//! invoke, and `ValidBounds.Test` → `OnInvalidPosition`. The position send itself stays ours'
+//! (`PositionDirty`); TODO `Query.Server.Move`.
 
 use bevy_ecs::prelude::*;
 
@@ -64,12 +64,18 @@ pub fn install_ticks_since_stopped(world: &mut World, e: Entity, n: u8) {
 }
 
 /// port: BaseEntity.TransformChanged — `InvalidateNetworkCache`, then the group update
-/// (`ShouldUpdateNetworkGroup` = `syncPosition`, true for every position ticker).
+/// (`ShouldUpdateNetworkGroup` = `syncPosition`, true for every position ticker); outside
+/// `ValidBounds` (not global), `OnInvalidPosition` instead.
 #[crate::probe::hit(vector = skip("lockstep handler state"))]
 pub(crate) fn transform_changed(world: &mut World, e: Entity) {
     crate::animal::brain::fire::move_entity(world, e);
     if world.get::<Networkable>(e).is_some() {
         super::net_cache::invalidate(world, e);
+        // NPC players die in `valid_bounds::kill_invalid_positions` (BasePlayer's override)
+        if world.get::<super::groups::GlobalBroadcast>(e).is_none() && world.get::<crate::npc::Npc>(e).is_none() && !super::valid_bounds::test(world, e) {
+            on_invalid_position(world, e);
+            return;
+        }
         try_schedule_update_network_group(world, e);
     }
     crate::animal::brain::food::transform_changed(world, e);
@@ -82,6 +88,14 @@ pub fn loaded_npc_first_tick(world: &mut World, e: Entity) {
     if npc && crate::determinism::boot_queue::is_open(world) {
         try_schedule_update_network_group(world, e);
     }
+}
+
+/// port: BaseEntity.OnInvalidPosition — logged and killed (BasePlayer's override: `valid_bounds`).
+#[crate::probe::hit(vector = skip("lockstep handler state"))]
+fn on_invalid_position(world: &mut World, e: Entity) {
+    let p = world.get::<Transform>(e).map(|t| t.position);
+    tracing::debug!("valid_bounds: {:?} at {p:?} is outside the world; killed", world.get::<Networkable>(e).map(|n| n.id));
+    super::kill::kill(world, e);
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup — the invoke is `InvokeHandler`'s; the flag is

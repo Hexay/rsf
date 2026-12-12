@@ -2,17 +2,20 @@
 # One background chain from a finished fix to a pushed branch: merge origin/master, tools/prepush.sh, merge-tree, push.
 # No agent A/B: the wave judges bytes and reports movers to their branch (MERGING.md § Declared entries).
 # One wake: its last line, also appended to out/ship.log, is the one message for main.
-# usage: tools/ship.sh [--det] [--dry]   (in the branch's worktree, backgrounded; --dry stops before any commit or prepush)
+# usage: tools/ship.sh [--det|--vector] [--dry]   (in the branch's worktree, backgrounded; --dry stops before any commit or prepush)
 # --det: for a branch whose proof is det progress, `ab-bytes --base` over the det entries `tools/det-boot.sh select`
 # picks first, with the live entries `tools/ab-needed.sh` picks for the diff (all live ones when it says ALL) in the
 # same run; a live entry B fails stops it (live WORSE); its AB-Entries trailer committed, so the wave counts those
 # moves as declared.
+# --vector: a fn-local change proven by vectors, no A/B (docs/net/VECTOR-LINE.md): `porttags fnlocal` must accept the
+# diff, then tools/vector-check.sh runs every vector test and each changed port fn must pass its vectors.
 # SHIP-STOP where judgement is needed: a merge conflict, a --det A/B with no result or an ERROR, a failed build or prepush.
 set -uo pipefail
-dry= det=
+dry= det= vec=
 for a in "$@"; do
-  case $a in --dry) dry=1 ;; --det) det=1 ;; *) sed -n '5p' "$0" >&2; exit 2 ;; esac
+  case $a in --dry) dry=1 ;; --det) det=1 ;; --vector) vec=1 ;; *) sed -n '5p' "$0" >&2; exit 2 ;; esac
 done
+[ -z "$det" ] || [ -z "$vec" ] || { echo "ship: --det or --vector, not both" >&2; exit 2; }
 root=$(git rev-parse --show-toplevel) || exit 2
 cd "$root" || exit 2
 br=$(git symbolic-ref --short -q HEAD) || { echo "ship: detached HEAD" >&2; exit 2; }
@@ -95,7 +98,22 @@ if [ -n "$det" ]; then
   note=$(sed -n 's/^ab-bytes --base: A = [^,]*, \(replayed for .*\)/ (A \1)/p' "$log/ab.txt")
 fi
 
-[ -z "$dry" ] || end SHIP-DRY "would ${trailer:+commit '$trailer'$note, }prepush and push"
+if [ -n "$vec" ]; then
+  stop1() { grep -m1 '^fnlocal: STOP ' "$log/fnlocal.txt" | sed 's/^fnlocal: STOP //' | cut -c1-240; }
+  pt=$(tools/porttags-build.sh 2>"$log/porttags-build.txt") || end SHIP-STOP "--vector: porttags didn't build ($log/porttags-build.txt)"
+  "$pt" fnlocal >"$log/fnlocal.txt" 2>&1; rc=$?
+  [ $rc = 3 ] && end SHIP-STOP "--vector: no port fn changed: nothing for vectors to prove; ship without --vector"
+  [ $rc = 0 ] || end SHIP-STOP "--vector: not fn-local: $(stop1) ($log/fnlocal.txt)"
+  say "vectors"
+  st=$(tools/vector-check.sh "$log/vectors" 2>"$log/vector-check.txt") ||
+    end SHIP-STOP "--vector: $(head -n 1 "$log/vector-check.txt" | sed 's/^vector-check: //')"
+  bl=$(dirname "$st")/baseline.json && [ -f "$bl" ] || bl=
+  "$pt" fnlocal --status "$st" ${bl:+--baseline "$bl"} >"$log/fnlocal.txt" 2>&1 ||
+    end SHIP-STOP "--vector: $(stop1) ($log/fnlocal.txt)"
+  note="; vectors pass: $(grep -v '^fnlocal:' "$log/fnlocal.txt" | paste -sd, -)"
+fi
+
+[ -z "$dry" ] || end SHIP-DRY "would ${trailer:+commit '$trailer'$note, }prepush and push${vec:+$note}"
 if [ -n "$trailer" ]; then
   git commit -q --allow-empty -m "${trailer%%:*} for $br" -m "$trailer" || end SHIP-STOP "trailer commit failed"
 fi
@@ -105,4 +123,4 @@ tools/prepush.sh >"$log/prepush.txt" 2>&1 || end SHIP-STOP "prepush: $(grep -m1 
 git fetch -q origin
 git merge-tree --write-tree origin/master HEAD >/dev/null 2>&1 || end SHIP-STOP "conflicts with the new origin/master: ship again"
 git push -q origin "$br" 2>"$log/push.txt" || end SHIP-STOP "push failed ($log/push.txt)"
-end SHIP "pushed${trailer:+; $trailer$note}"
+end SHIP "pushed${trailer:+; $trailer$note}${vec:+$note}"
