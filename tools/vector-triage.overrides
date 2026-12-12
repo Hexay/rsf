@@ -6,3 +6,4 @@ OvergrazedArea.MarkOvergrazed * bench bench-spawn-net-ids # ret is the new area'
 Bike.GetFuelFraction * port fused-port-ret # ours fuses it into its caller: no ret to record
 BaseVehicle.get_allMountPoints * port fused-port-ret # ours fuses it into its caller: no ret to record
 Ballistics.GetAimToTarget * port fused-port-ret # ours returns an Option/tuple the invoker can't record
+CargoPlane.Initialize * bench serverinit-ran-initialize # the bench's ServerInit already ran Initialize (its dropPosition is set)

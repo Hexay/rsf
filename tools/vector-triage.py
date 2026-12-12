@@ -38,6 +38,8 @@ SHAPES = [
     (r'before its Spawn|no net id', 'bench', 'entity before its Spawn (no net id)'),
     (r'engine raycast', 'design', 'engine raycast'),
     (r'node cap', 'capture', "graph at the probe's node cap"),
+    # rsf-server's invoker binds args by vanilla's param name: a miss is ours' signature (`total` for `totalContainers`)
+    (r'^arg (\w+) not recorded$', 'port', r'invoker arg name: \1'),
     (r'not recorded|^arg', 'capture', None),
     (r'^pre \w+\.(\S+?):', 'bench', r'pre \1'),
     (r'^no this', 'bench', 'no this'),
