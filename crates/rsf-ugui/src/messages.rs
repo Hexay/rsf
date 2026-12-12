@@ -1,5 +1,6 @@
 //! The Unity messages `native` and `hierarchy` send, dispatched to each component's handler.
 
+use crate::rust_control::{Control, RustControl};
 use crate::tree::{CompId, Kind, Ui};
 
 // Unity's message names.
@@ -35,7 +36,8 @@ impl Ui {
             Kind::ToggleGroup(_) => self.ensure_valid_state(c),
             Kind::ScrollRect(_) => self.scroll_on_enable(c),
             Kind::Selectable(_) => self.selectable_on_enable(c),
-            Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) => {}
+            Kind::RustControl(_) => self.rust_control_apply_styles(c),
+            Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) | Kind::Text(_) | Kind::UiGradient(_) | Kind::RustStyler(_) => {}
         }
     }
 
@@ -49,7 +51,8 @@ impl Ui {
             Kind::Toggle(_) => self.toggle_on_disable(c),
             Kind::ScrollRect(_) => self.scroll_on_disable(c),
             Kind::Selectable(_) => self.selectable_on_disable(c),
-            Kind::RustLayout(_) | Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::ToggleGroup(_) | Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) => {}
+            Kind::RustControl(RustControl { control: Control::Button(_), .. }) => self.rust_button_on_disable(c),
+            _ => {}
         }
     }
 
@@ -73,7 +76,7 @@ impl Ui {
             Kind::Slider(_) => self.slider_on_rect_transform_dimensions_change(c),
             Kind::Scrollbar(_) => self.scrollbar_on_rect_transform_dimensions_change(c),
             Kind::ScrollRect(_) => self.scroll_set_dirty(c),
-            Kind::LayoutElement(_) | Kind::RustLayoutOrder(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) | Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) | Kind::Selectable(_) => {}
+            _ => {}
         }
     }
 

@@ -78,6 +78,7 @@ internal static class Runner
         "ScrollRect.InternalCalculateOffset" => new CallKind(),
         "ScrollRect.LateUpdate" => new ScrollKind(),
         "Selectable.DoStateTransition" => new SelectKind(),
+        "RustControl.ApplyStyles" => new WritesKind(),
         _ => throw new ArgumentException("no scenario kind for fn " + fn),
     };
 }

@@ -30,7 +30,7 @@ impl Default for ColorBlock {
 }
 
 /// port: Color.op_Equality
-fn color_eq(lhs: Color, rhs: Color) -> bool {
+pub(crate) fn color_eq(lhs: Color, rhs: Color) -> bool {
     let [num, num2, num3, num4] = [0, 1, 2, 3].map(|i| lhs[i] - rhs[i]);
     num * num + num2 * num2 + num3 * num3 + num4 * num4 < 9.999_999_4e-11
 }

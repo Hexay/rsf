@@ -16,14 +16,18 @@ internal sealed class Scene
     /// Per node, the components the scenario declares, in order.
     public readonly List<List<Component>> Components = [];
 
+    /// ScriptableObjects a field names by index (`pre.styles`), filled by `assets` before any field is set.
+    public readonly List<ScriptableObject> Assets = [];
+
     public RectTransform Rect(int node) => (RectTransform)Objects[node].transform;
 
     /// A node carries one component inline (`t`, `f`, `set`, `enabled`, `text`) or a list of such under `c`. `set` writes
     /// properties, for a component whose state is native (CanvasGroup).
-    public static Scene Build(JsonElement nodes, Func<string, Type> type)
+    public static Scene Build(JsonElement nodes, Func<string, Type> type, Action<Scene>? assets = null)
     {
         World.Reset();
         var scene = new Scene();
+        assets?.Invoke(scene);
         var fields = new List<(Component, JsonElement)>();
         Component Add(GameObject go, JsonElement e)
         {
@@ -113,7 +117,14 @@ internal sealed class Scene
     public static object Value(Type type, JsonElement e, Scene? scene)
     {
         if (type == typeof(RectTransform[])) return e.EnumerateArray().Select(i => i.GetInt32() is var node && node >= 0 ? scene!.Rect(node) : null).ToArray();
-        if (type == typeof(RectTransform)) return e.GetInt32() is var at && at >= 0 ? scene!.Rect(at) : null!;
+        if (type == typeof(RectTransform) || type == typeof(Transform)) return e.GetInt32() is var at && at >= 0 ? scene!.Rect(at) : null!;
+        if (typeof(ScriptableObject).IsAssignableFrom(type)) return e.GetInt32() is var asset && asset >= 0 ? scene!.Assets[asset] : null!;
+        if (type.IsArray && typeof(Component).IsAssignableFrom(type.GetElementType()))
+        {
+            var items = Array.CreateInstance(type.GetElementType()!, e.GetArrayLength());
+            for (int i = 0; i < items.Length; i++) items.SetValue(Value(type.GetElementType()!, e[i], scene), i);
+            return items;
+        }
         // A reference to a component: [node, index in the node's declared components], or -1.
         if (typeof(Component).IsAssignableFrom(type)) return e.ValueKind == JsonValueKind.Array ? scene!.Components[e[0].GetInt32()][e[1].GetInt32()] : null!;
         if (type == typeof(float)) return Floats.Decode(e);
@@ -121,7 +132,7 @@ internal sealed class Scene
         if (type == typeof(bool)) return e.GetBoolean();
         if (type.IsEnum) return Enum.ToObject(type, e.GetInt32());
         if (type == typeof(RectOffset)) return new RectOffset(e.GetProperty("left").GetInt32(), e.GetProperty("right").GetInt32(), e.GetProperty("top").GetInt32(), e.GetProperty("bottom").GetInt32());
-        if (!type.IsValueType) throw new ArgumentException("no JSON form for " + type);
+        if (!type.IsValueType && !type.IsSerializable) throw new ArgumentException("no JSON form for " + type);
         object boxed = Activator.CreateInstance(type)!;
         SetFields(boxed, e, scene);
         return boxed;

@@ -13,6 +13,7 @@ internal static class Routines
     {
         Parked.Clear();
         Stopped.Clear();
+        Handles.Clear();
     }
 
     internal static void DropOwnedBy(NGameObject g) => Parked.RemoveAll(r => r.Owner.Go == g);
@@ -23,7 +24,19 @@ internal static class Routines
         if (Step(routine)) Parked.Add((owner, routine));
         var handle = (Coroutine)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Coroutine));
         GC.SuppressFinalize(handle);
+        Handles[++_handles] = routine;
+        HandlePtr.SetValue(handle, (IntPtr)_handles);
         return handle;
+    }
+
+    static readonly System.Reflection.FieldInfo HandlePtr = typeof(Coroutine).GetField("m_Ptr", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+    static readonly Dictionary<long, IEnumerator> Handles = new();
+    static long _handles;
+
+    /// `StopCoroutine(Coroutine)`: the handle's m_Ptr names the routine.
+    internal static void Stop(IntPtr handle)
+    {
+        if (Handles.TryGetValue((long)handle, out var routine)) Stop(routine);
     }
 
     /// Also reaches a routine the running frame has not stepped yet.

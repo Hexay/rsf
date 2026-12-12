@@ -136,6 +136,7 @@ impl Ui {
                     Property::PreferredHeight => g.total_preferred_size[1],
                     Property::FlexibleHeight => g.total_flexible_size[1],
                 },
+                Kind::RustControl(_) => self.rust_button_layout_property(layout_element, property),
                 _ => continue,
             };
             if !(num3 < 0.0) {

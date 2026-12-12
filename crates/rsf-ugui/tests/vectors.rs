@@ -90,6 +90,11 @@ fn select_vectors() {
     check("ugui select", "RSF_UI_SELECT_VECTORS", "ugui/Selectable.DoStateTransition.jsonl", common::select::replay);
 }
 
+#[test]
+fn writes_vectors() {
+    check("Rust.UI writes", "RSF_UI_WRITES_VECTORS", "rustui/RustControl.ApplyStyles.jsonl", common::writes::replay);
+}
+
 fn layout(what: &str, var: &str, name: &str) {
     check(what, var, name, common::replay);
 }

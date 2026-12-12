@@ -6,6 +6,12 @@ use crate::graphic::{ColorTween, Graphic};
 use crate::group::LayoutGroup;
 use crate::rust_layout::RustLayout;
 use crate::rust_layout_order::RustLayoutOrder;
+use crate::rust_control::{Control, RustControl, RustStyler};
+use crate::rust_style::StyleAsset;
+use crate::rust_text::Text;
+use crate::rust_toggle::ToggleAnimation;
+use crate::ui_gradient::UiGradient;
+use crate::writes::Write;
 use crate::scroll_rect::{ScrollRect, ScrollTuning};
 use crate::scrollbar::Scrollbar;
 use crate::selectable::Selectable;
@@ -78,6 +84,13 @@ pub enum Kind {
     Graphic(Graphic),
     /// Selectable itself or a Button.
     Selectable(Selectable),
+    /// A TextMeshProUGUI as Rust.UI's RustText / RustIcon write to it.
+    Text(Text),
+    /// Coffee.UIEffects.UIGradient: the values RustButton stores on it.
+    UiGradient(UiGradient),
+    /// Rust.UI's RustControl family.
+    RustControl(RustControl),
+    RustStyler(RustStyler),
 }
 
 /// A coroutine parked on `yield return null`.
@@ -89,6 +102,8 @@ pub(crate) enum Routine {
     ColorTween(ColorTween),
     /// Button.OnFinishSubmit
     FinishSubmit { fade_time: f32, elapsed_time: f32 },
+    /// RustToggle.AnimateTo
+    ToggleAnimate(ToggleAnimation),
 }
 
 /// A control's `onValueChanged` invocation: the node it sits on and the argument.
@@ -121,7 +136,7 @@ impl CanvasElement {
 impl Kind {
     /// `ILayoutElement`
     pub(crate) fn is_layout_element(&self) -> bool {
-        matches!(self, Kind::LayoutElement(_) | Kind::Group(_) | Kind::ScrollRect(_))
+        matches!(self, Kind::LayoutElement(_) | Kind::Group(_) | Kind::ScrollRect(_) | Kind::RustControl(RustControl { control: Control::Button(_), .. }))
     }
 
     /// `ILayoutController`
@@ -169,6 +184,8 @@ pub struct Node {
     pub active_self: bool,
     pub rt: RectTransform,
     pub components: Vec<Component>,
+    /// `Object.name`, read by `Transform.Find`.
+    pub name: String,
     pub(crate) live: bool,
 }
 
@@ -191,6 +208,12 @@ pub struct Ui {
     /// `Time.unscaledDeltaTime` of the frame [`Ui::frame`] runs next.
     pub unscaled_delta_time: f32,
     pub scroll_tuning: ScrollTuning,
+    /// Rust.UI StyleAssets, named by index.
+    pub styles: Vec<StyleAsset>,
+    /// `RustControl.IsDragging` (a static).
+    pub rust_is_dragging: bool,
+    /// When set, what the controls write, in order (writes.rs).
+    pub writes: Option<Vec<Write>>,
 }
 
 impl Ui {
@@ -201,7 +224,7 @@ impl Ui {
     /// A node as a loaded prefab holds it: nothing runs until [`Ui::activate`].
     pub fn add(&mut self, parent: Option<NodeId>, rt: RectTransform, components: Vec<Component>) -> NodeId {
         let id = self.nodes.len();
-        self.nodes.push(Node { parent, children: Vec::new(), active_self: true, rt, components, live: false });
+        self.nodes.push(Node { parent, children: Vec::new(), active_self: true, rt, components, name: String::new(), live: false });
         if let Some(p) = parent {
             self.nodes[p].children.push(id);
         }

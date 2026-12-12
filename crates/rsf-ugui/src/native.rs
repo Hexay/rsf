@@ -2,7 +2,8 @@
 //! activation messages and one frame of the player loop. A MODEL, mirrored from tools/uioracle/native
 //! (`RectModel`, `World`); no DLL judges it. Rules and open questions: docs/client/UI-PORT.md § Native model.
 
-use crate::tree::{CompId, Kind, NodeId, Rect, Routine, Ui, Vec2};
+use crate::tree::{CompId, Component, Kind, NodeId, Rect, Routine, Ui, Vec2};
+use crate::writes::Write;
 
 impl Ui {
     pub(crate) fn compute_rect(&self, id: NodeId) -> Rect {
@@ -42,11 +43,13 @@ impl Ui {
     }
 
     pub fn set_anchor_min(&mut self, id: NodeId, value: Vec2) {
+        self.write(|| Write::AnchorMin(id, value));
         self.nodes[id].rt.anchor_min = value;
         self.update_rect(id);
     }
 
     pub fn set_anchor_max(&mut self, id: NodeId, value: Vec2) {
+        self.write(|| Write::AnchorMax(id, value));
         self.nodes[id].rt.anchor_max = value;
         self.update_rect(id);
     }
@@ -57,6 +60,7 @@ impl Ui {
     }
 
     pub fn set_size_delta(&mut self, id: NodeId, value: Vec2) {
+        self.write(|| Write::SizeDelta(id, value));
         self.nodes[id].rt.size_delta = value;
         self.update_rect(id);
     }
@@ -85,6 +89,16 @@ impl Ui {
         for child in self.nodes[id].children.clone() {
             self.activate_object(child);
         }
+    }
+
+    /// `GameObject.AddComponent` at run time: on a live, active object the component wakes at once.
+    pub(crate) fn add_component(&mut self, node: NodeId, component: Component) -> CompId {
+        self.nodes[node].components.push(component);
+        let c = CompId { node, index: self.nodes[node].components.len() - 1 };
+        if self.nodes[node].live && self.active_in_hierarchy(node) {
+            self.enable(c);
+        }
+        c
     }
 
     fn enable(&mut self, c: CompId) {
@@ -125,6 +139,7 @@ impl Ui {
 
     /// `GameObject.SetActive`
     pub fn set_active(&mut self, id: NodeId, value: bool) {
+        self.write(|| Write::Active(id, value));
         if self.nodes[id].active_self == value {
             return;
         }
@@ -179,6 +194,7 @@ impl Ui {
                 }
                 Routine::ColorTween(tween) => self.color_tween_step(owner, tween),
                 Routine::FinishSubmit { fade_time, elapsed_time } => self.button_finish_submit_step(owner, fade_time, elapsed_time),
+                Routine::ToggleAnimate(animation) => self.rust_toggle_animate_step(owner, animation),
             };
             if parked {
                 self.coroutines.push((owner, id, routine));

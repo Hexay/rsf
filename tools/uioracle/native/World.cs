@@ -86,6 +86,9 @@ public static class World
     /// `Time.unscaledDeltaTime` of the frame being run: a scenario input.
     public static float UnscaledDeltaTime;
 
+    /// A `writes` scenario's sink: (GameObject, member, value) per SetActive / anchorMin / anchorMax / sizeDelta call, changed or not.
+    public static Action<UnityEngine.Object, string, object> Trace;
+
     /// Every GameObject since the last Reset, in creation order.
     internal static readonly List<NGameObject> Created = new();
 
@@ -107,6 +110,8 @@ public static class World
 
     public static NTransform Model(Transform t) => Get<NTransform>((IntPtr)CachedPtr.GetValue(t));
 
+    internal static NObj Model(ScriptableObject o) => Get<NObj>((IntPtr)CachedPtr.GetValue(o));
+
     public static NCanvas Model(Canvas c) => Get<NCanvas>((IntPtr)CachedPtr.GetValue(c));
 
     /// Destroys every object; a rebuilder still queued for one sees a dead reference and is purged.
@@ -121,6 +126,7 @@ public static class World
         }
         Objects.Clear();
         Created.Clear();
+        Trace = null;
         UnscaledDeltaTime = 0f;
         PendingStart.Clear();
         Routines.Clear();

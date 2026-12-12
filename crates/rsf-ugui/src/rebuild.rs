@@ -99,8 +99,11 @@ impl Ui {
                 GroupKind::Grid(_) => None,
             },
             // LayoutElement's inputs and AspectRatioFitter's SetLayout* are empty.
-            Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) => return Ok(()),
-            Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) | Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) | Kind::Selectable(_) => panic!("component {c:?} takes no part in layout"),
+            // RustButton's inputs forward to its text's, which the stand-in leaves empty.
+            Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) | Kind::RustControl(_) => return Ok(()),
+            Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) | Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) | Kind::Selectable(_) | Kind::Text(_) | Kind::UiGradient(_) | Kind::RustStyler(_) => {
+                panic!("component {c:?} takes no part in layout")
+            }
             Kind::ScrollRect(_) => {
                 return match action {
                     Action::SetLayoutHorizontal => self.scroll_set_layout_horizontal(c),

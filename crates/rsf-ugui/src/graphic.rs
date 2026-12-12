@@ -32,16 +32,20 @@ pub struct Graphic {
     pub renderer_color: Color,
     /// `m_ColorTweenRunner.m_Tween`; it outlives the coroutine it names.
     pub(crate) tween: Option<u64>,
+    /// `Graphic.m_Color`
+    pub color: Color,
+    /// `Image.m_FillAmount`
+    pub fill_amount: f32,
 }
 
 impl Default for Graphic {
     fn default() -> Self {
-        Self { renderer_color: [1.0; 4], tween: None }
+        Self { renderer_color: [1.0; 4], tween: None, color: [1.0; 4], fill_amount: 1.0 }
     }
 }
 
 /// port: Color.Lerp
-fn color_lerp(a: Color, b: Color, t: f32) -> Color {
+pub(crate) fn color_lerp(a: Color, b: Color, t: f32) -> Color {
     let t = mathf::clamp01(t);
     [0, 1, 2, 3].map(|i| a[i] + (b[i] - a[i]) * t)
 }
@@ -64,6 +68,33 @@ impl Ui {
             Kind::Graphic(g) => g,
             _ => panic!("not a Graphic"),
         }
+    }
+
+    /// `Graphic.color` of an Image or of a text.
+    pub fn graphic_color(&self, c: CompId) -> Color {
+        match &self.comp(c).kind {
+            Kind::Text(t) => t.color,
+            _ => self.graphic(c).color,
+        }
+    }
+
+    /// port: Graphic.set_color
+    /// port: SetPropertyUtility.SetColor
+    /// TODO: SetVerticesDirty (the graphic rebuild queue) — nothing here observes it yet.
+    pub fn graphic_set_color(&mut self, c: CompId, value: Color) {
+        if let Kind::Text(_) = self.comp(c).kind {
+            return self.text_set_color(c, value);
+        }
+        let current_value = &mut self.graphic_mut(c).color;
+        if (0..4).all(|i| current_value[i] == value[i]) {
+            return;
+        }
+        *current_value = value;
+    }
+
+    /// port: Image.set_fillAmount
+    pub fn image_set_fill_amount(&mut self, c: CompId, value: f32) {
+        crate::utility::set_struct(&mut self.graphic_mut(c).fill_amount, mathf::clamp01(value));
     }
 
     /// port: ColorTween.TweenValue

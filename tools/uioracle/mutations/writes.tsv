@@ -1,0 +1,112 @@
+# Rust.UI style controls (`writes` kind): py -3 tools/uioracle/mutate.py tools/uioracle/mutations/writes.tsv --test writes_vectors
+rsf-ugui	crates/rsf-ugui/src/rust_style.rs	if override_colors.override_bg {	if true {
+rsf-ugui	crates/rsf-ugui/src/rust_style.rs	if override_colors.override_fg {	if true {
+rsf-ugui	crates/rsf-ugui/src/rust_style.rs	if override_colors.override_icon {	if true {
+rsf-ugui	crates/rsf-ugui/src/rust_style.rs	self.use_gradient = override_colors.group.use_gradient;
+rsf-ugui	crates/rsf-ugui/src/rust_style.rs	self.gradient_direction = override_colors.group.gradient_direction;
+rsf-ugui	crates/rsf-ugui/src/rust_style.rs	self.bg_start = override_colors.group.bg_start;
+rsf-ugui	crates/rsf-ugui/src/rust_style.rs	self.bg_end = override_colors.group.bg_end;
+rsf-ugui	crates/rsf-ugui/src/rust_style.rs	self.bg_offset = override_colors.group.bg_offset;
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	if control.is_hovered() && !self.rust_is_dragging {	if control.is_hovered() {
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	result.apply(&styles.pressed);	result.apply(&styles.hovered);
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	result.apply(&styles.disabled);	result.apply(&styles.pressed);
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	&& !toggle.value	&& toggle.value
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	if !control.use_custom_style {	if true {
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	self.current_state & DISABLED != 0	self.current_state & PRESSED != 0
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	if self.rust_control(c).is_disabled() != value {	if true {
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	if self.rust_control(c).is_pressed() != value {	if true {
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	self.text_set_color(text, style.fg);	self.text_set_color(text, style.bg);
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	self.graphic_set_color(component, style.bg);	self.graphic_set_color(component, style.fg);
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	1 => styles.hovered.group,	1 => styles.pressed.group,
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	3 => styles.disabled.group,	3 => styles.normal,
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	(styler.foreground, style_group.fg), (styler.background, style_group.bg)	(styler.foreground, style_group.bg), (styler.background, style_group.fg)
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	self.rust_control_set_flag(c, HOVERED, inside);	self.rust_control_set_flag(c, HOVERED, true);
+rsf-ugui	crates/rsf-ugui/src/rust_control.rs	self.rust_control_mut(c).styles = value;\n        self.rust_control_apply_styles(c);	self.rust_control_mut(c).styles = value;
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if !self.rust_button(c).prevent_toggle_off || !value {	if true {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if self.rust_button(c).prevent_toggle_off && value {	if false {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_button_toggle(c, true, true, true);	self.rust_button_toggle(c, true, false, true);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_button_toggle(c, false, true, true);	self.rust_button_toggle(c, false, false, true);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if !self.rust_button(c).is_toggle {\n            self.rust_button_press(c);	if true {\n            self.rust_button_press(c);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if left {\n            if self.rust_button(c).is_toggle {	if true {\n            if self.rust_button(c).is_toggle {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	return self.raise(c, "OnHovered", EventArg::None);	return;
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.raise(c, "OnHoverEnd", EventArg::None);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_control_mut(c).current_state &= PRESSED;	self.rust_control_mut(c).current_state |= PRESSED;
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if self.rust_button(c).unpress_siblings {	if false {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if self.rust_control(c).is_pressed() && !forced {	if self.rust_control(c).is_pressed() {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if !self.rust_control(c).is_pressed() && !forced {	if !self.rust_control(c).is_pressed() {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.raise(c, "OnToggleChanged", EventArg::Bool(true));	self.raise(c, "OnToggleChanged", EventArg::Bool(false));
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_button_toggle_tab_panel(c, true);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_button_toggle_tab_panel(c, false);	self.rust_button_toggle_tab_panel(c, true);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if item == c.node {	if false {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_button_toggle(component, false, false, true);	self.rust_button_toggle(component, false, true, true);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if !is_toggle && self.rust_control(c).is_pressed() {	if self.rust_control(c).is_pressed() {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if !is_toggle && self.rust_control(c).is_hovered() {	if self.rust_control(c).is_hovered() {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.set_enabled(gradient, true);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.ui_gradient_set_direction(gradient, style.gradient_direction);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.ui_gradient_set_color1(gradient, style.bg_start);	self.ui_gradient_set_color1(gradient, style.bg_end);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.graphic_set_color(background, [1.0; 4]);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.set_enabled(gradient, false);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.graphic_set_color(background, style.bg);	self.graphic_set_color(background, style.fg);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	color_lerp(style.bg, style.fg, 0.5)	color_lerp(style.bg, style.fg, 0.25)
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.text_set_color(icon, style.icon);	self.text_set_color(icon, style.fg);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.graphic_set_color(icon_image, style.icon);	self.graphic_set_color(icon_image, style.fg);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	== Some(0)) && button.icon_image.is_none();	== Some(0)) || button.icon_image.is_none();
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if no_icon { button.text_margin_no_icon } else { button.text_margin }	if no_icon { button.text_margin } else { button.text_margin_no_icon }
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if !vector4_eq(self.text(text).margin, vector) {	if self.text(text).margin != vector {
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_text_do_auto_size(text);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_text_do_auto_size(sub_text);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	Property::PreferredHeight => self.text(text).line_height,	Property::PreferredHeight => 0.0,
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	Property::FlexibleHeight => -1.0,	Property::FlexibleHeight => 1.0,
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	=> self.rect(text.node).width,	=> self.rect(text.node).height,
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	self.raise(c, "OnChanged", EventArg::Bool(value));	self.raise(c, "OnChanged", EventArg::Bool(!value));
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	if value { "OnToggledOn" } else { "OnToggledOff" }	if value { "OnToggledOff" } else { "OnToggledOn" }
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	self.stop_coroutine(anim);
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	handle_min: [rt.anchor_min[0], if !value	handle_min: [rt.anchor_min[0], if value
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	handle_max: [rt.anchor_max[0], if !value	handle_max: [rt.anchor_max[0], if value
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	animation.time += self.unscaled_delta_time;	animation.time += 1.0 / 60.0;
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	if !(animation.time < ANIM_TIME) {	if animation.time >= ANIM_TIME {
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	self.rust_toggle_mut(c).anim = None;\n            self.rust_toggle_apply_styles(c);	self.rust_toggle_mut(c).anim = None;
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	let num = animation.time / ANIM_TIME;	let num = animation.time / 0.2;
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	with_alpha(fg, if toggle.value { 1.0 } else { alpha }), num));	with_alpha(fg, if toggle.value { alpha } else { 1.0 }), num));
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	with_alpha(fg, 1.0 - alpha), num));	with_alpha(fg, alpha), num));
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	current_style_collection.bg, num));	current_style_collection.fg, num));
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	num * (2.0 - num));\n        self.set_anchor_max	num);\n        self.set_anchor_max
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	num * (2.0 - num));\n        self.set_anchor_min	num);\n        self.set_anchor_min
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	if toggle.anim.is_some() {	if false {
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	anchor_min[0] = if !toggle.value { 0.0 } else { 1.0 - toggle.slider_width };	anchor_min[0] = if !toggle.value { 0.0 } else { toggle.slider_width };
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	anchor_max[0] = if !toggle.value { toggle.slider_width } else { 1.0 };	anchor_max[0] = if !toggle.value { 1.0 - toggle.slider_width } else { 1.0 };
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	self.graphic_set_color(image, current_style_collection.bg);	self.graphic_set_color(image, current_style_collection.fg);
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	self.set_anchor_max(text_on.node, [1.0 - toggle.slider_width, on_max[1]]);	self.set_anchor_max(text_on.node, [toggle.slider_width, on_max[1]]);
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	let on_min = self.nodes[text_on.node].rt.anchor_min;	let on_min = self.nodes[text_off.node].rt.anchor_min;
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	self.text_set_color(text_off, with_alpha(fg, if !toggle.value { 1.0 } else { alpha }));	self.text_set_color(text_off, with_alpha(fg, if toggle.value { 1.0 } else { alpha }));
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	self.graphic_set_color(handle, with_alpha(fg, 1.0 - alpha));	self.graphic_set_color(handle, with_alpha(fg, alpha));
+rsf-ugui	crates/rsf-ugui/src/rust_toggle.rs	if value != self.rust_toggle(c).value {	if true {
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	value = mathf::clamp(value, slider.min_value, slider.max_value);
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	value = round(value);	value = value.round();
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	if slider.last_callback_value != value {	if true {
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	self.raise(c, "OnChanged", EventArg::Float(value));
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	slider.min_value + (slider.max_value - slider.min_value) * value	slider.max_value * value
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	self.rust_slider_mut(c).max_value = max;\n        self.rust_slider_show(c);	self.rust_slider_mut(c).max_value = max;
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	self.graphic_set_color(slider_canvas, style.fg);	self.graphic_set_color(slider_canvas, style.bg);
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	self.rust_is_dragging = false;
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	self.rust_control_set_flag(c, PRESSED, false);\n            self.rust_is_dragging	self.rust_is_dragging
+rsf-ugui	crates/rsf-ugui/src/rust_slider.rs	inverse_lerp(slider.min_value, slider.max_value, slider.value_internal)	inverse_lerp(slider.max_value, slider.min_value, slider.value_internal)
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	if !color_eq(self.text(c).color, value) {	if self.text(c).color != value {
+# equivalent: RustButton, the only caller, has compared with the same test already
+# rsf-ugui	crates/rsf-ugui/src/rust_text.rs	if !vector4_eq(self.text(c).margin, value) {	if self.text(c).margin != value {
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	self.text_mut(c).icon = Some(value);
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	let w = if text.natural_width < width { text.natural_width } else { width };	let w = width;
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	mathf::ceil(text.natural_width / w)	(text.natural_width / w)
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	preferred_values[0] = mathf::clamp(preferred_values[0], text.min_width, text.max_width);
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	self.set_width(c.node, preferred_values[0] + text.normal_spacing_offset);	self.set_width(c.node, preferred_values[0]);
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	self.set_width(trans2, preferred_values[0]);	self.set_width(trans2, preferred_values[0] + text.normal_spacing_offset);
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	rect.width - (margin[0] + margin[2])	rect.width - (margin[0] + margin[1])
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	preferred_values2[1] = mathf::clamp(preferred_values2[1], text.min_height, text.max_height);
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	self.set_height(trans3, preferred_values2[1]);
+rsf-ugui	crates/rsf-ugui/src/rust_text.rs	if text.auto_set_height {	if false {
+rsf-ugui	crates/rsf-ugui/src/ui_gradient.rs	if !color_eq(self.ui_gradient(c).color1, value) {	if self.ui_gradient(c).color1 != value {
+rsf-ugui	crates/rsf-ugui/src/ui_gradient.rs	if !color_eq(self.ui_gradient(c).color2, value) {	if self.ui_gradient(c).color2 != value {
+rsf-ugui	crates/rsf-ugui/src/ui_gradient.rs	if !approximately(self.ui_gradient(c).offset, value) {	if self.ui_gradient(c).offset != value {
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	if (0..4).all(|i| current_value[i] == value[i]) {	if (0..4).all(|i| (current_value[i] - value[i]).abs() < 1e-5) {
+# equivalent: RustSlider, the only caller, passes an InverseLerp, clamped already
+# rsf-ugui	crates/rsf-ugui/src/graphic.rs	set_struct(&mut self.graphic_mut(c).fill_amount, mathf::clamp01(value));	set_struct(&mut self.graphic_mut(c).fill_amount, value);

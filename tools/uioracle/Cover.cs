@@ -44,6 +44,7 @@ internal static class Cover
             "Slider.Set" => ("UnityEngine.UI", t => t.Name is "Slider" or "Scrollbar" or "Toggle" or "ToggleGroup"),
             "ScrollRect.LateUpdate" => ("UnityEngine.UI", t => t.Name == "ScrollRect"),
             "Selectable.DoStateTransition" => ("UnityEngine.UI", t => t.Name is "Selectable" or "Button"),
+            "RustControl.ApplyStyles" => ("Rust.UI", t => t.Name is "RustButton" or "RustToggle" or "RustSlider" or "RustWrapper" or "RustStyler"),
             _ => throw new ArgumentException("no cover rule for fn " + fn),
         };
         var resolver = new DefaultAssemblyResolver();
@@ -77,6 +78,8 @@ internal static class Cover
             if (t.Name == "UnityEventBase") return true;
         // Navigation, sprite swap and animation triggers: not this family's.
         if (fn == "Selectable.DoStateTransition") return f.Name is "m_Navigation" or "m_SpriteState" or "m_AnimationTriggers";
+        // RustSlider's number input (TMP_InputField) and RustWrapper.Add's parent: not ported.
+        if (fn == "RustControl.ApplyStyles") return f.Name is "NumberInput" or "DecimalFormat" or "Canvas";
         if (fn != "Slider.Set") return false;
         return (f.DeclaringType.Name == "Selectable" && f.Name != "m_Interactable") || f.Name == "graphic";
     }
@@ -109,13 +112,15 @@ internal static class Cover
     static bool Serialized(FieldDefinition f) =>
         !f.IsStatic && !f.IsNotSerialized && !f.IsInitOnly && (f.IsPublic || f.CustomAttributes.Any(a => a.AttributeType.Name == "SerializeField"));
 
-    /// A struct declared in the DLL (or a Unity vector / RectOffset) is covered leaf by leaf.
+    /// A struct or [Serializable] class declared in the DLL (or a Unity vector / RectOffset) is covered leaf by leaf.
     static IEnumerable<(string, FieldDefinition)> Leaves(string path, FieldDefinition f)
     {
         var type = f.FieldType.Scope == f.Module ? f.FieldType.Resolve() : null;
+        if (type is { IsValueType: false, IsSerializable: true, IsEnum: false }) return Chain(type).Reverse().SelectMany(c => c.Fields).Where(x => !x.IsStatic).SelectMany(x => Leaves(path + "." + x.Name, x));
         if (type is not { IsValueType: true, IsEnum: false })
         {
             if (f.FieldType.FullName is "UnityEngine.Vector2") return new[] { "x", "y" }.Select(a => (path + "." + a, f));
+            if (f.FieldType.FullName is "UnityEngine.Vector4") return new[] { "x", "y", "z", "w" }.Select(a => (path + "." + a, f));
             if (f.FieldType.FullName is "UnityEngine.Color") return new[] { "r", "g", "b", "a" }.Select(a => (path + "." + a, f));
             if (f.FieldType.FullName is "UnityEngine.RectOffset") return new[] { "left", "right", "top", "bottom" }.Select(a => (path + "." + a, f));
             return [(path, f)];

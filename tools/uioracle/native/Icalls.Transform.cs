@@ -26,6 +26,14 @@ public static unsafe partial class Icalls
 
     public static IntPtr UnityEngine_Transform__GetChild_Injected(IntPtr self, int index) => World.HandleOf(T(self).Children[index]);
 
+    /// A direct child by name; a path (`a/b`) is not modelled.
+    public static IntPtr UnityEngine_Transform__FindRelativeTransformWithPath_Injected__raw(IntPtr transform, IntPtr path, bool isActiveOnly)
+    {
+        string name = TmpWorld.In(path);
+        if (name.Contains('/')) throw Missing("Transform.Find(path)");
+        return World.HandleOf(T(transform).Children.FirstOrDefault(c => TmpWorld.Name(c.Go.Ptr) == name));
+    }
+
     public static void UnityEngine_Transform__get_localScale_Injected(IntPtr self, out Vector3 ret) => ret = T(self).LocalScale;
 
     public static void UnityEngine_Transform__set_localScale_Injected(IntPtr self, ref Vector3 value) => T(self).LocalScale = value;
@@ -48,6 +56,7 @@ public static unsafe partial class Icalls
 
     public static void UnityEngine_RectTransform__set_anchorMin_Injected(IntPtr self, ref Vector2 value)
     {
+        World.Trace?.Invoke(T(self).Go.Managed, "anchorMin", value);
         T(self).AnchorMin = value;
         RectModel.Update(T(self));
     }
@@ -56,6 +65,7 @@ public static unsafe partial class Icalls
 
     public static void UnityEngine_RectTransform__set_anchorMax_Injected(IntPtr self, ref Vector2 value)
     {
+        World.Trace?.Invoke(T(self).Go.Managed, "anchorMax", value);
         T(self).AnchorMax = value;
         RectModel.Update(T(self));
     }
@@ -68,6 +78,7 @@ public static unsafe partial class Icalls
 
     public static void UnityEngine_RectTransform__set_sizeDelta_Injected(IntPtr self, ref Vector2 value)
     {
+        World.Trace?.Invoke(T(self).Go.Managed, "sizeDelta", value);
         T(self).SizeDelta = value;
         RectModel.Update(T(self));
     }

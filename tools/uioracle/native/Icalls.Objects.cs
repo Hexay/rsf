@@ -28,6 +28,10 @@ public static unsafe partial class Icalls
 
     public static void UnityEngine_Object__MarkDirty_Injected(IntPtr self) { }
 
+    /// The instance's constructor registers it (ScriptableObject.CreateScriptableObject).
+    public static IntPtr UnityEngine_ScriptableObject__CreateScriptableObjectInstanceFromType_Injected(Type type, bool applyDefaultsAndReset) =>
+        World.HandleOf(World.Model((ScriptableObject)Activator.CreateInstance(type, nonPublic: true)));
+
     public static void UnityEngine_GameObject__Internal_CreateGameObject_Injected(GameObject self)
     {
         var g = World.Register(new NGameObject(), self);
@@ -44,7 +48,11 @@ public static unsafe partial class Icalls
 
     public static bool UnityEngine_GameObject__get_activeInHierarchy_Injected(IntPtr self) => World.Get<NGameObject>(self).ActiveInHierarchy;
 
-    public static void UnityEngine_GameObject__SetActive_Injected(IntPtr self, bool value) => World.SetActive(World.Get<NGameObject>(self), value);
+    public static void UnityEngine_GameObject__SetActive_Injected(IntPtr self, bool value)
+    {
+        World.Trace?.Invoke(World.Get<NGameObject>(self).Managed, "active", value);
+        World.SetActive(World.Get<NGameObject>(self), value);
+    }
 
     public static IntPtr UnityEngine_GameObject__Internal_AddComponentWithType_Injected(IntPtr self, Type componentType)
     {
@@ -121,6 +129,8 @@ public static unsafe partial class Icalls
     }
 
     public static bool UnityEngine_MonoBehaviour__IsObjectMonoBehaviour_Injected(IntPtr obj) => World.Get<NObj>(obj).Managed is MonoBehaviour;
+
+    public static void UnityEngine_MonoBehaviour__StopCoroutineManaged_Injected(IntPtr self, IntPtr routine) => Routines.Stop(routine);
 
     public static Coroutine UnityEngine_MonoBehaviour__StartCoroutineManaged2_Injected(IntPtr self, IEnumerator enumerator) =>
         Routines.Start(World.Get<NComponent>(self), enumerator);

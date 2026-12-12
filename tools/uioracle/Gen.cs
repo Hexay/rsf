@@ -24,6 +24,7 @@ internal static class Gen
             "call" => CallGen.Scenario,
             "scroll" => ScrollGen.Scenario,
             "select" => SelectGen.Scenario,
+            "writes" => WritesGen.Scenario,
             var k => throw new ArgumentException("no generator for kind " + k),
         };
         // The first four kinds predate the prefix: their tracked `src` values stay as they are.
