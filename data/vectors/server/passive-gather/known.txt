@@ -76,8 +76,6 @@ RidableHorse.SaveContainer r2#167444 # baseEntity.time: network time on the benc
 RidableHorse.SaveContainer r2#36615 # passive capture 2026-11-25, untriaged: RidableHorse info.msg horse.breedIndex: vanilla <missing> ours 9; horse.maxStamina: vanill
 RidableHorse.SaveContainer r2#36632 # passive capture 2026-11-25, untriaged: RidableHorse info.msg horse.breedIndex: vanilla <missing> ours 3; horse.maxStamina: vanill
 RidableHorse.SaveContainer r2#51276 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
-RidableHorse.UpdateClients r2#43082 # ours never calls UpdateClients; fix-car-sim
-RidableHorse.UpdateClients r2#6580 # ours never calls UpdateClients; fix-car-sim
 StabilityEntity.Save r2#6794 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 Telephone.Save r2#54312 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 Telephone.Save r2#6883 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)

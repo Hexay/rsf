@@ -182,7 +182,13 @@ fn car_update_clients(world: &mut World, e: Entity) {
 /// port: RidableHorse.UpdateClients()
 #[crate::probe::hit]
 fn horse_update_clients(world: &mut World, e: Entity) {
-    update_clients_forced(world, e, false);
+    horse_update_clients_force(world, e, false);
+}
+
+/// port: RidableHorse.UpdateClients(Boolean)
+#[crate::probe::hit]
+fn horse_update_clients_force(world: &mut World, e: Entity, force: bool) {
+    update_clients_forced(world, e, force);
 }
 
 /// port: RidableHorse.PlayerDismounted's `UpdateClients(force: true)` for a replay's pinned horse
@@ -191,7 +197,7 @@ fn horse_update_clients(world: &mut World, e: Entity) {
 pub fn horse_dismounted(world: &mut World, seat: Entity) {
     let Some(h) = super::vehicle_of(world, seat) else { return };
     if world.get::<super::engine::Engine>(h).is_none() && world.get::<Vehicle>(h).is_some_and(|v| v.kind == Kind::Horse) {
-        update_clients_forced(world, h, true);
+        horse_update_clients_force(world, h, true);
     }
 }
 
