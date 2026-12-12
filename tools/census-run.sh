@@ -4,6 +4,7 @@
 # (events, all deployables) for MINUTES, then census.json -> out/census/<build>.raw.json.
 # Prints the server's CPU seconds per window: CENSUS=0 runs the same windows without the counter.
 # PROBES=<toml>: vector probes armed in the first window (docs/net/PASSIVE-CAPTURE.md § Queue probes).
+# MAX_MB: stop before a window once out/botfarm/$CENSUS_RUN holds more.
 # usage (env, all optional): SERVER_DIR=<install clone> PORT=29240 MINUTES=60 BOTS=2 CENSUS=1 PROBES=
 #   BIN=target/sim (botfarm, replay, rsf-client) CENSUS_RUN=census
 # Run from the checkout root, in the background, under `tools/locked.sh vanilla`.
@@ -38,6 +39,10 @@ while [ "$(date +%s)" -lt "$end" ]; do
   s=${list[$((i % ${#list[@]}))]}
   # Events every fourth window after the first pass, so the long ones recur.
   [ $i -ge ${#list[@]} ] && [ $((i % 4)) = 0 ] && s=data/census/events.txt
+  if [ -n "${MAX_MB:-}" ] && [ "$(du -sm "$run_dir" | cut -f1)" -gt "$MAX_MB" ]; then
+    echo "census: $run_dir over MAX_MB=$MAX_MB, stopping before run $i"
+    break
+  fi
   echo "census: run $i $s"
   c0=$(cpu) t0=$(date +%s)
   # PROBES: armed after load (never at boot: docs/net/PASSIVE-CAPTURE.md § Gotchas), kept by later runs
