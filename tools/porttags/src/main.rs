@@ -16,7 +16,10 @@
 //! porttags pins [--base REV]                     pinned vanilla methods: no unjustified additions since merge-base
 //! porttags fix-multi                             one method per `/// port:` line (tagline.rs)
 //! porttags progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems]
-//!                   [--coverage FILE|DIR|RUN]    census covered/verified over time, per-merge yield;
+//!                   [--coverage FILE|DIR|RUN] [--status F] [--emit-status F]
+//!                                                census covered/verified over time, per-merge yield;
+//!                                                verified = all-pass proving vectors or oracle-proven,
+//!                                                from status files, not reruns (passing.rs);
 //!                                                --systems: per-system table at REV (progress.rs);
 //!                                                coverage hits of `shared` tags don't verify;
 //!                                                --coverage: the regress run whose hits verify (a
@@ -64,6 +67,7 @@ mod judged;
 mod judged_tests;
 mod ledger;
 mod lint;
+mod passing;
 #[cfg(test)]
 mod pin_tests;
 mod pin_sections;
@@ -128,8 +132,10 @@ fn main() -> ExitCode {
             top: val("--top").and_then(|s| s.parse().ok()).unwrap_or(12),
             systems: has("--systems"),
             coverage: val("--coverage"),
+            status: val("--status"),
+            emit_status: val("--emit-status"),
         }),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR] [--targeted] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN] | unverified --status FILE [--rev REV] [--emit-args]".into()),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR] [--targeted] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] [--status F] [--emit-status F] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN] | unverified --status FILE [--rev REV] [--emit-args]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),

@@ -11,6 +11,20 @@ pub fn f_i64(d: f64) -> i64 {
     if (-9_223_372_036_854_775_808.0..9_223_372_036_854_775_808.0).contains(&d) { d as i64 } else { i64::MIN } // as-ok: range-checked
 }
 
+/// A `try` body (research/emit/DESIGN.md § Control flow): `Err(message)` when it panicked with what vanilla
+/// throws. A binding gap or an emitter `todo!` propagates: vanilla has no such exception to catch.
+pub fn try_(body: impl FnOnce()) -> Result<(), String> {
+    let p = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)) {
+        Ok(()) => return Ok(()),
+        Err(p) => p,
+    };
+    let msg = p.downcast_ref::<String>().map(String::as_str).or_else(|| p.downcast_ref::<&str>().copied()).unwrap_or("");
+    if msg.starts_with(crate::UNBOUND) || msg.starts_with("not yet implemented") {
+        std::panic::resume_unwind(p)
+    }
+    Err(msg.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -23,5 +37,13 @@ mod tests {
         assert_eq!(f_i32(2_147_483_647.5), i32::MAX);
         assert_eq!(f_i64(f64::INFINITY), i64::MIN);
         assert_eq!(f_i64(-1.5), -1);
+    }
+
+    #[test]
+    fn try_catches_vanilla_throws_only() {
+        assert_eq!(try_(|| {}), Ok(()));
+        assert_eq!(try_(|| panic!("vanilla throws: System.Exception")), Err("vanilla throws: System.Exception".to_owned()));
+        assert!(std::panic::catch_unwind(|| try_(|| crate::unbound("T.m"))).is_err());
+        assert!(std::panic::catch_unwind(|| try_(|| todo!("emit: x"))).is_err());
     }
 }

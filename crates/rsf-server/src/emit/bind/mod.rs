@@ -37,6 +37,8 @@ mod proto {
     use rsf_proto::generated::protobuf as P;
     #[allow(unused_imports)]
     use rsf_physics::{Quat, Vec3};
+    #[allow(unused_imports)]
+    use rsf_unity::unity::Vec4;
     include!("../generated/proto_bind.rs");
 }
 
@@ -48,7 +50,7 @@ mod fields {
     #[allow(unused_imports)]
     use rsf_physics::{Quat, Vec3};
     #[allow(unused_imports)]
-    use rsf_unity::unity::{Bounds, Matrix4x4, Ray, Vec2};
+    use rsf_unity::unity::{Bounds, Color, Matrix4x4, Ray, Vec2, Vec4};
     include!("../generated/field_bind.rs");
 }
 

@@ -90,7 +90,7 @@ pub fn eval(op: &str, a: &[f32]) -> Option<Vec<f32>> {
         }
         "m_eq" => vec![if matrix::eq(&m(a), &m(&a[16..])) { 1.0 } else { 0.0 }],
         "m_multiply_point" => vs(matrix::multiply_point(&m(a), v(&a[16..]))),
-        "m_mul_v4" => matrix::mul_v4(&m(a), [a[16], a[17], a[18], a[19]]).to_vec(),
+        "m_mul_v4" => matrix::mul_v4(&m(a), rsf_unity::unity::color::vec4(a[16], a[17], a[18], a[19])).to_array().to_vec(),
         "bounds_transform" => {
             let b = matrix::bounds_transform(Bounds { center: v(a), extents: v(&a[3..]) }, &m(&a[6..]));
             [vs(b.center), vs(b.extents)].concat()

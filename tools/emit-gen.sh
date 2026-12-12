@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regenerate crates/rsf-server/src/emit/generated/ (committed, never hand-edited; research/emit/DESIGN.md § Committed):
 # every fn the data/vectors/server suites name, plus every `/// port:` tag in src/emit/live/ (the emitted fns ported
-# code calls), bound by crates/rsf-server/src/emit/bind. Report: out/emit/gen-report.json; log: out/emit/gen-run.log.
+# code calls), bound by crates/rsf-server/src/emit/bind. Report and log: out/emit/gen-<worktree>/gen-{report.json,run.log}.
 # Then: cargo check -p rsf-server; vectors: cargo test --profile sim -p rsf-server --features emit --test emit_vectors
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,12 +34,15 @@ for f in $( (ls data/vectors/server/*/*.jsonl | xargs -n1 basename | sed 's/\.js
 done
 mapfile -t live < <(grep -rhoP '^\s*/// port: \K[A-Za-z0-9_.`<>]+(\([^)]*\))?' crates/rsf-server/src/emit/live | sort -u)
 fns+=("${live[@]}")
-tmp=out/emit/gen-tmp
-tools/rm-out.sh "$tmp"
-task rsre -- emit 26139947 "${fns[@]}" --bind crates/rsf-server/src/emit/bind --bind-type "crate::emit::bind::EcsCx<'_>" --to "$tmp" > out/emit/gen-run.log 2>&1 || { tail -n 20 out/emit/gen-run.log; exit 1; }
-grep -E '^emit:|FAILED|ambiguous|no such' out/emit/gen-run.log | awk -v n="${TAIL:-20}" 'NR <= n'
+# out/ is shared by every worktree: each run gets its own dir, so two slots regenerating at once don't clobber
+run=out/emit/gen-$(basename "$root")
+mkdir -p "$run"
+tmp=$(mktemp -d "$run/tmp.XXXXXX")
+trap 'tools/rm-out.sh "$tmp"' EXIT
+log=$run/gen-run.log
+task rsre -- emit 26139947 "${fns[@]}" --bind crates/rsf-server/src/emit/bind --bind-type "crate::emit::bind::EcsCx<'_>" --to "$tmp" > "$log" 2>&1 || { tail -n 20 "$log"; exit 1; }
+grep -E '^emit:|FAILED|ambiguous|no such' "$log" | awk -v n="${TAIL:-20}" 'NR <= n'
 mkdir -p "$gen"
 for f in traits emitted defaults field_bind hand_fields proto_bind table; do cp "$tmp/$f.rs" "$gen/$f.rs"; done
-cp "$tmp/report.json" out/emit/gen-report.json
-tools/rm-out.sh "$tmp"
+cp "$tmp/report.json" "$run/gen-report.json"
 echo "live: ${#live[@]} fns; $(git status --short -- "$gen" | wc -l) generated files changed"

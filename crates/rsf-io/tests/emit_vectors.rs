@@ -1,6 +1,7 @@
 //! Emit pilot (research/emit/PILOT.md): every io vector whose fn `rsre emit` generated, run once
 //! through the hand port and once through the emitted body; prints the A/B per fn.
-//! `cargo test -p rsf-io --features emit --test emit_vectors -- --nocapture`.
+//! `cargo test -p rsf-io --features emit --test emit_vectors -- --nocapture`. `RSF_EMIT_STATUS=<file>`
+//! writes the emitted bodies' per-fn status there (all fns, emitted or not: porttags passing.rs keys by fn).
 #![cfg(feature = "emit")]
 
 use std::collections::{BTreeMap, HashSet};
@@ -46,7 +47,7 @@ struct Row {
 fn kind(o: &Outcome) -> Option<bool> {
     match o {
         Outcome::Pass => Some(true),
-        Outcome::Fail(_) => Some(false),
+        Outcome::Fail(_) | Outcome::FailUnmodelled(_) => Some(false),
         Outcome::Skip(_) => None,
     }
 }
@@ -65,6 +66,7 @@ fn emit_vs_hand() {
     dirs.push(root.clone());
     dirs.sort();
     let mut rows: BTreeMap<String, Row> = BTreeMap::new();
+    let mut emit_status = serde_json::json!({});
     for dir in dirs {
         let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(Result::ok).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "jsonl")).collect();
         files.sort();
@@ -79,6 +81,7 @@ fn emit_vs_hand() {
         }
         let hand = rsf_vectors::run::run_all(&vectors, &IoPort);
         let emit = rsf_vectors::run::run_all(&vectors, &EmitPort);
+        rsf_vectors::run::add_status(&mut emit_status, &emit.status_json());
         for (key, h) in &hand.outcomes {
             let e = &emit.outcomes[key];
             let f = key.split(' ').next().unwrap().to_string();
@@ -120,6 +123,7 @@ fn emit_vs_hand() {
             println!("HAND-FAIL {f}: {}", e.chars().take(300).collect::<String>());
         }
     }
+    rsf_vectors::run::Report::default().status_to_env("RSF_EMIT_STATUS", Some(&emit_status));
     let fns_both = rows.values().filter(|r| r.both > 0 && r.hand_only == 0).count();
     println!("== emit A/B: fns {} (all-pass-both {fns_both}); vectors both {b} hand-only {ho} emit-only {eo} neither {n}", rows.len());
 }

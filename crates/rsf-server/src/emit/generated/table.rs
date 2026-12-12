@@ -1119,4 +1119,7 @@ emit_table! {
     "PatrolHelicopterAI.State_Patrol_Leave" => emit_PatrolHelicopterAI__State_Patrol_Leave, this, ();
     "PlayerMetabolism.UpdateWorkbenchFlags" => emit_PlayerMetabolism__UpdateWorkbenchFlags, this, ();
     "RidableHorse.get_IsForSale" => emit_RidableHorse__get_IsForSale, this, ();
+    "UnityEngine.Vector3Ex.Magnitude2D" => emit_UnityEngine_Vector3Ex__Magnitude2D, static, (a0 "v": Vec3);
+    "UnityEngine.Vector3Ex.Direction" => emit_UnityEngine_Vector3Ex__Direction, static, (a0 "aimAt": Vec3, a1 "aimFrom": Vec3);
+    "UnityEngine.Vector3Ex.WithY" => emit_UnityEngine_Vector3Ex__WithY, static, (a0 "v": Vec3, a1 "y": F32);
 }

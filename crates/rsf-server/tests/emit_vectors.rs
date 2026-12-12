@@ -6,7 +6,7 @@
 //! `EMIT-FAIL` where only the hand port passes (a binding or emitter bug), and the skip causes
 //! ranked. A pass whose emitted run bound a field through the harness's own member paths counts
 //! apart (`via registry`): it isn't independent of the harness. `RSF_EMIT_DIRS` (space-separated
-//! suite dirs) narrows the run.
+//! suite dirs) narrows the run. `RSF_EMIT_STATUS=<file>` writes the emitted bodies' per-fn status there.
 //! `cargo test --profile sim -p rsf-server --features emit --test emit_vectors -- --nocapture`.
 #![cfg(feature = "emit")]
 #![allow(clippy::unwrap_used)]
@@ -91,6 +91,7 @@ fn emit_vs_hand() {
     };
     rsf_server::emit::harness::via_registry();
     let emit = run_all(&vectors, &ServerPort::new(&root).with_emitted());
+    emit.status_to_env("RSF_EMIT_STATUS", None);
     let via = rsf_server::emit::harness::via_registry();
     let mut rows: BTreeMap<String, Row> = BTreeMap::new();
     let mut skips: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
