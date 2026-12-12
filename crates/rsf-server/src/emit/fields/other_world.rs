@@ -77,7 +77,7 @@ fn set_world_size(w: &mut World, size: f32, holds: impl Fn(&TerrainMeta) -> bool
         return Err(UNMODELLED.into());
     }
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let n = n as u32;
+    let n = n as u32; // as-ok: rounded and range-checked above
     w.get_resource_mut::<crate::world::WorldInfo>().ok_or(UNMODELLED)?.size = n;
     Ok(())
 }
