@@ -11,6 +11,7 @@
 //! ```
 //! `--max N`: each probe's `max` (records per arm; passive capture, docs/net/PROBES.md § Passive capture).
 //! `--when`: every probe's `when` (PROBES.md § When), verbatim: a hot fn records only the scenario's entities.
+//! `--wide`: a probe whose closure rsre cut records a superset (probes_vectors_wide.rs).
 //! Without `--fns`: the ported methods of `<packets>/<system>.json`. Each fn needs its own packet
 //! (`task rsre -- packet 26139947 A.B,C.D`): its closure is the fn's, not the system's.
 
@@ -27,6 +28,9 @@ use parts::{held, part_types};
 
 #[path = "probes_vectors_include.rs"]
 mod include;
+
+#[path = "probes_vectors_wide.rs"]
+mod wide;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -55,6 +59,9 @@ struct Method {
     /// Callees outside Assembly-CSharp (`FacepunchBehaviour.Invoke`), as `Type.Method`.
     #[serde(default)]
     externals: Vec<String>,
+    /// Where rsre's walk stopped (`frontier`, `shared`); null = followed.
+    #[serde(default)]
+    stop: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -255,8 +262,11 @@ fn probe(fn_name: &str, k: &Keys, cap: u32, max: Option<u32>, when: Option<&str>
 }
 
 /// The header's `# args:` line: what reproduces this file (tools/probes-regen.sh reads it back).
-fn regen_args(fns: &[String], cap: u32, max: Option<u32>, when: Option<&str>) -> String {
+fn regen_args(fns: &[String], cap: u32, max: Option<u32>, when: Option<&str>, wide: bool) -> String {
     let mut s = format!("--fns {}", fns.join(","));
+    if wide {
+        s.push_str(" --wide");
+    }
     if cap != 200 {
         _ = write!(s, " --cap {cap}");
     }
@@ -281,6 +291,7 @@ pub fn main(system: &str, args: &[(String, String)]) -> Result<(), String> {
     let cap: u32 = get("cap", "200").parse().map_err(|_| "--cap: a count")?;
     let max: Option<u32> = args.iter().rev().find(|a| a.0 == "max").map(|a| a.1.parse().map_err(|_| "--max: a count")).transpose()?;
     let when = args.iter().rev().find(|a| a.0 == "when").map(|a| a.1.clone());
+    let wide = args.iter().any(|a| a.0 == "wide");
     let fns: Vec<String> = match args.iter().rev().find(|a| a.0 == "fns") {
         Some((_, v)) => v.split(',').map(str::trim).filter(|f| !f.is_empty()).map(str::to_owned).collect(),
         None => {
@@ -300,6 +311,10 @@ pub fn main(system: &str, args: &[(String, String)]) -> Result<(), String> {
         let this_ty = f.rsplit_once('.').map_or("", |(t, _)| t);
         let mut k = keys(&p, &excl, &type_name(this_ty));
         include::apply(&incl, f, &mut k);
+        if wide {
+            let entity_this = p.fields.iter().any(|f| f.entity && !f.is_static && type_name(owner(&f.key)) == type_name(this_ty));
+            wide::widen(&mut k, &p.methods, this_ty, entity_this);
+        }
         println!("{f}: state {} graph {} statics {} rng {} invokes {}", k.state.len(), k.graph.len(), k.statics.len(), k.rng, k.invokes);
         body.push_str(&probe(f, &k, cap, max, when.as_deref()));
         build = p.build;
@@ -310,7 +325,7 @@ pub fn main(system: &str, args: &[(String, String)]) -> Result<(), String> {
          # fix data/vector-probes/server/exclude.txt, include.txt or the packet. docs/net/PROBES.md § Vectors.\n\
          # args: {}\n\n",
         fns.len(),
-        regen_args(&fns, cap, max, when.as_deref())
+        regen_args(&fns, cap, max, when.as_deref(), wide)
     );
     if let Some(parent) = std::path::Path::new(&out).parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("{out}: {e}"))?;

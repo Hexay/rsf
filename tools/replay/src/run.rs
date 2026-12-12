@@ -10,7 +10,7 @@ use crate::server::{LogSink, ServerOpts};
 use crate::{MAP, SAVE, allow, decay_ticks, draws, frames, inject, inputs, life, loot_ticks, multi, plan, probe_report, probes_gen, report, server, warp, write};
 
 /// Flags that take no value.
-const SWITCHES: [&str; 2] = ["fast", "console"];
+const SWITCHES: [&str; 3] = ["fast", "console", "wide"];
 
 struct Args {
     capture: String,
