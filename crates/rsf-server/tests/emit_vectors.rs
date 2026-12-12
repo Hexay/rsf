@@ -112,7 +112,7 @@ fn emit_vs_hand() {
             None => 2,
         }] += 1;
         if kind(h) == Some(false) && std::env::var_os("RSF_EMIT_HAND_FAILS").is_some() {
-            println!("HAND-FAIL {key}: {}", cut(&fail_why(h).unwrap_or_default(), 300));
+            println!("HAND-FAIL {key}: {}", cut(fail_why(h).unwrap_or_default(), 300));
         }
         if kind(h) != Some(true) && kind(e) == Some(false) {
             r.first_emit_fail.get_or_insert_with(|| format!("{key}: {}", fail_why(e).unwrap_or_default()));

@@ -20,6 +20,10 @@ Slot `rf-slot-binds`; branches `binds-<topic>-<n>`. Run dirs: `out/binds/`.
   node's save. Gotcha: answering `set` from it unmasked HarborCraneContainerPickup.ReplenishContainers'
   net-id gap (fail-unmodelled on `maxTargetHeight` → plain fail), so `set` doesn't consult it.
 - emit_vectors: `RSF_EMIT_HAND_FAILS=1` prints each hand-side fail.
+- Numbers (merged with origin/master 7dfb93bf8): vector-check 3064 pass / 84 skip / 0 fail, 0 fns below
+  baseline 09fc1707 (2775 pass / 404 skip). emit_vectors emitted 1091/50/1559: World.get_Seed +2 passes;
+  TrainEngine.get_LightsAreOn and BaseVehicle.OnServerSleep −2 each, from master's `baseTrain.time =
+  fixed_time` (entity/save.rs), not this branch (fail alone, no field of ours in their pre).
 - Not done: TimeCachedValue store, engineController (no vectors in vec-er/near skip on them).
 
 ### Hand-side fails newly running since handles-2 (for the translator)

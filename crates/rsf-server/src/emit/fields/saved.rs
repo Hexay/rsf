@@ -11,9 +11,10 @@ use rsf_proto::generated::protobuf as P;
 use crate::entity::save::SaveInfo;
 use crate::probe::V;
 
-include!("../generated/saved_fields.rs");
+type Get = fn(&P::Entity) -> Option<V>;
+type Row = (&'static str, Get);
 
-type Row = (&'static str, fn(&P::Entity) -> Option<V>);
+include!("../generated/saved_fields.rs");
 
 fn rows(field: &str) -> &'static [Row] {
     static MAP: OnceLock<HashMap<&'static str, Vec<Row>>> = OnceLock::new();
