@@ -32,11 +32,14 @@ internal static class FieldBind
         if (it.Kind == "static field") return $"    fn {it.Name}(&mut self) -> {it.Ret} {{ self.static_get({Names.Str(it.Vanilla)}) }}\n";
         if (it.Kind == "static field set" && it.Ret == "()") return $"    fn {it.Name}(&mut self, {it.Params}) {{ self.static_set({Names.Str(it.Vanilla)}, v) }}\n";
         if (!it.Params.StartsWith("this: Self::R", StringComparison.Ordinal)) return null;
-        var name = Names.Str(it.Vanilla[(it.Vanilla.LastIndexOf('.') + 1)..]);
+        var dot = it.Vanilla.LastIndexOf('.');
+        var name = Names.Str(it.Vanilla[(dot + 1)..]);
+        // the declaring type's short name: a brain part's fields go to its owner (bind/part.rs part_get_of)
+        var ty = Names.Str(it.Vanilla[..dot][(it.Vanilla[..dot].LastIndexOf('.') + 1)..]);
         return it.Kind switch
         {
-            "field" => $"    fn {it.Name}(&mut self, {it.Params}) -> {it.Ret} {{ self.part_get(this, {name}) }}\n",
-            "field set" when it.Ret == "()" => $"    fn {it.Name}(&mut self, {it.Params}) {{ self.part_set(this, {name}, v) }}\n",
+            "field" => $"    fn {it.Name}(&mut self, {it.Params}) -> {it.Ret} {{ self.part_get_of(this, {ty}, {name}) }}\n",
+            "field set" when it.Ret == "()" => $"    fn {it.Name}(&mut self, {it.Params}) {{ self.part_set_of(this, {ty}, {name}, v) }}\n",
             _ => null,
         };
     }
