@@ -143,7 +143,9 @@ internal sealed partial class Translator
         var kind = ctor ? "new" : nonVirtual ? "base call (non-virtual)" : virt ? "virtual call" : "call";
         var name = Names.Method(m) + (nonVirtual ? "__nv" : "");
         var vanilla = $"{m.DeclaringType.ReflectionName}.{m.Name}({string.Join(", ", m.Parameters.Select(p => p.Type.Name))})";
-        return _traits.Use(new TraitItem(Trait(m.DeclaringType), name, string.Join(", ", ps), ret, vanilla, kind));
+        // a static target (not virtual dispatch, not an allocation) can default to its emitted body
+        var callee = kind is "call" or "base call (non-virtual)" ? Names.Method(m) : null;
+        return _traits.Use(new TraitItem(Trait(m.DeclaringType), name, string.Join(", ", ps), ret, vanilla, kind, callee));
     }
 
     /// <summary>A delegate over a method: a binding handle naming the target (InvokeHandler keys by method name).</summary>

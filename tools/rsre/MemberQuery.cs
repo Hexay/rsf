@@ -32,7 +32,8 @@ internal sealed partial record MemberQuery(string Type, string Member, string[]?
 
     public bool Matches(FieldReference f) => NameMatches(f.Name) && TypeMatches(f.DeclaringType, Type);
 
-    public static bool TypeMatches(TypeReference t, string query) => NameMatches(IlHasher.Normalize(t.GetElementType().FullName), query);
+    /// <summary>Type <c>*</c> matches every type (<c>xref writes '*::*'</c>: the build's field stores).</summary>
+    public static bool TypeMatches(TypeReference t, string query) => query == "*" || NameMatches(IlHasher.Normalize(t.GetElementType().FullName), query);
 
     /// <summary><paramref name="fullName"/> in Cecil form (<c>Ns.Outer/Inner</c>).</summary>
     public static bool NameMatches(string fullName, string query)
