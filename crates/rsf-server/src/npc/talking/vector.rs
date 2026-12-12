@@ -33,6 +33,24 @@ pub fn force_speech_node(world: &mut World, v: &Vector) -> Result<Option<Json>, 
     Ok(None)
 }
 
+/// `conditions::passes`: `this` from its id-less node; `provider` isn't recorded, so the one NPCTalking node.
+pub fn passes(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let player = Entity::from_probe(&mut Cx::new(world, v), "player")?;
+    let n = v.pre.nodes.iter().find(|n| n.ty == "ConversationCondition").ok_or("no ConversationCondition node")?;
+    let int = |k: &str| n.v.get(k).and_then(Json::as_i64).ok_or_else(|| format!("{k} not recorded"));
+    let c = crate::truth::conversations::Condition {
+        kind: i32::try_from(int("conditionType")?).map_err(|e| e.to_string())?,
+        amount: u32::try_from(int("conditionAmount")?).map_err(|e| e.to_string())?,
+        string: n.v.get("conditionString").and_then(Json::as_str).unwrap_or_default().to_owned(),
+        inverse: n.v.get("inverse").and_then(Json::as_bool).ok_or("inverse not recorded")?,
+        ..Default::default()
+    };
+    let npcs: Vec<Entity> = v.pre.nodes.iter().filter_map(|n| n.id).filter_map(|id| net_entity(world, &Json::from(id)).ok().flatten()).filter(|&e| provider::is_talking(world, e)).collect();
+    let [npc] = npcs[..] else { return Err(format!("{} NPCTalking nodes: provider ambiguous", npcs.len())) };
+    let r = super::conditions::passes(world, player, npc, &c);
+    Ok(crate::vector::ret_json(world, Some(V::Bool(r))))
+}
+
 fn set_one<C: Component>(w: &mut World, e: Entity, v: &Json, make: fn(Entity) -> C) -> Result<(), String> {
     match net_entity(w, v)? {
         Some(x) => w.entity_mut(e).insert(make(x)),

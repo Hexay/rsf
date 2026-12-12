@@ -28,7 +28,7 @@ const NPC_CONVARS: [&str; 8] = [
 ];
 
 /// port: ConversationData.ConversationCondition.Passes — the type's test, then `inverse`.
-#[crate::probe::port(ent = None, player = player, vector = skip("the provider arg isn't recorded"))]
+#[crate::probe::port(ent = None, player = player, vector = super::vector::passes)]
 pub fn passes(world: &mut World, player: Entity, npc: Entity, c: &Condition) -> bool {
     let flag = match c.kind {
         HAS_SCRAP => i64::from(scrap(world, player)) >= i64::from(c.amount),

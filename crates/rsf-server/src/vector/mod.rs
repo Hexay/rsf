@@ -66,12 +66,18 @@ fn tag_invokers<'a>(all: impl IntoIterator<Item = &'a Invoker>) -> HashMap<&'sta
     out
 }
 
-/// The ranked first unless it can't decode one of the vector's args; then the overload that
-/// can with the fewest params (`ResetRemovalTime()` vs `ResetRemovalTime(dur)` share one tag).
+/// The ranked first unless it can't decode one of the vector's args, or another overload that can
+/// leaves fewer of its params unrecorded (`ReplenishContainers()`'s `{}` is covered by
+/// `ReplenishContainers(int)` too, which then misses its int); else the overload that can with
+/// the fewest params (`ResetRemovalTime()` vs `ResetRemovalTime(dur)` share one tag).
 fn fit<'a>(invokers: &[&'a Invoker], v: &Vector) -> &'a Invoker {
     let covers = |i: &Invoker| i.params.is_none_or(|p| v.args.keys().all(|k| p.contains(&k.as_str())));
+    let unrecorded = |i: &Invoker| i.params.map(|p| p.iter().filter(|n| !v.args.contains_key(**n)).count());
     if covers(invokers[0]) {
-        return invokers[0];
+        let fewer = unrecorded(invokers[0]).and_then(|first| {
+            invokers.iter().copied().filter(|i| covers(i)).filter_map(|i| Some((unrecorded(i)?, i))).filter(|(n, _)| *n < first).min_by_key(|(n, _)| *n)
+        });
+        return fewer.map_or(invokers[0], |(_, i)| i);
     }
     invokers.iter().copied().filter(|i| covers(i)).min_by_key(|i| i.params.map_or(usize::MAX, <[_]>::len)).unwrap_or(invokers[0])
 }

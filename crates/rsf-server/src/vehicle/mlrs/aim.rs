@@ -39,7 +39,7 @@ fn dist_to_gravity(x: f32, y: f32, theta: f32, v: f32) -> f32 {
 
 /// port: Ballistics.GetAimToTarget(Vector3,Vector3,float,float,float,float,out float) — (origin,
 /// target, speed, maxAngle, idealGravity, minRange) → (aim direction, `requiredGravity`).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = aim_to_target_vector)]
 pub fn aim_to_target(origin: Vec3, target: Vec3, speed: f32, max_angle: f32, ideal_gravity: f32, min_range: f32) -> (Vec3, f32) {
     let mut gravity = ideal_gravity;
     let d = target - origin;
@@ -61,6 +61,16 @@ pub fn aim_to_target(origin: Vec3, target: Vec3, speed: f32, max_angle: f32, ide
     flat.y = 0.0;
     let axis = cross(flat, UP);
     (u::rotate(u::angle_axis(theta, axis), flat), gravity)
+}
+
+/// Vanilla's ret is the direction; `requiredGravity` is an out arg.
+fn aim_to_target_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    use crate::vector::FromProbe;
+    let mut cx = crate::vector::Cx::new(world, v);
+    let (origin, target) = (Vec3::from_probe(&mut cx, "origin")?, Vec3::from_probe(&mut cx, "target")?);
+    let [speed, max_angle, ideal, min_range] = ["speed", "maxAngle", "idealGravity", "minRange"].map(|k| f32::from_probe(&mut cx, k));
+    let (aim, _) = aim_to_target(origin, target, speed?, max_angle?, ideal?, min_range?);
+    Ok(crate::vector::ret_json(world, Some(crate::probe::V::from(aim))))
 }
 
 /// port: Vector3.Cross

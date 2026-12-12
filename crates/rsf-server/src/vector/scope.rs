@@ -226,14 +226,22 @@ fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
         return;
     };
     let Some(e) = entity(world, id) else { return };
-    // the recorded rotation is the world one; a car hierarchy's restored child keeps the load's
-    // `localRotation = Quaternion.Euler(rot)` (unwinding the world one is ulps off)
-    if crate::vehicle::car_pose_vector::local_child(world, e) {
+    // the recorded rotation is the world one; a car hierarchy's restored child, and a seat on its
+    // vehicle's root, keep the load's parent-local `localRotation = Quaternion.Euler(rot)`
+    // (unwinding the world one is ulps off). TODO: other restored children (a crane's container,
+    // a saddle on a bone) still hold the world one, which their own readers rely on.
+    let root_seat = crate::children::parent_bone_of(world, e).is_some_and(|(_, bone)| bone == 0) && is_mountable(world, e);
+    if crate::vehicle::car_pose_vector::local_child(world, e) || root_seat {
         return;
     }
     if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
         world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
     }
+}
+
+fn is_mountable(world: &World, e: Entity) -> bool {
+    let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id);
+    prefab.is_some_and(|p| world.resource::<crate::truth::Prefabs>().get(p).is_some_and(|i| i.is("BaseMountable")))
 }
 
 /// A save without a group was taken mid-spawn (inside ServerInit, before UpdateNetworkGroup); the
@@ -255,12 +263,15 @@ fn hold_active_item(world: &mut World, r: &ProtoEntity) {
     }
 }
 
-/// Bench shim: a live sleeper's `ServerFall` (StartSleeping's) reaches the save, but the disk
-/// load clears it (`persist::sleeper`); re-arm it as the live player had it.
+/// Bench shim, never server code: pre is a live player's state, and the sleeper load drops the
+/// `ServerFall` it still had. The flag only: arming `Player.fall` would start its invoke.
 fn hold_server_fall(world: &mut World, r: &ProtoEntity) {
+    use crate::entity::player::flags::SERVER_FALL;
     let (Some(bn), Some(bp)) = (r.base_networkable.as_ref(), r.base_player.as_ref()) else { return };
-    let Some(e) = entity(world, bn.uid.0).filter(|_| bp.player_flags & crate::entity::player_flags::pf::SERVER_FALL != 0) else { return };
-    crate::entity::server_fall::set_server_fall(world, e, true);
+    let Some(e) = entity(world, bn.uid.0).filter(|_| bp.player_flags & SERVER_FALL != 0) else { return };
+    if let Some(mut p) = world.get_mut::<crate::entity::player::Player>(e) {
+        p.set(SERVER_FALL, true);
+    }
 }
 
 /// `brains`: the brain components' fields (`gen2::observe`), by (host, `at`).

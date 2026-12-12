@@ -90,13 +90,19 @@ pub fn pre_player_dismount() {}
 
 /// port: BaseVehicle.get_allMountPoints — its own seats, then each child vehicle's (the
 /// `Enumerable`'s walk), with their `isDriver`.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = all_mount_points_vector)]
 pub fn all_mount_points(world: &mut World, v: Entity) -> Vec<(Entity, bool)> {
     let mut out: Vec<(Entity, bool)> = super::seats_of(world, v).into_iter().map(|s| (s, super::is_driver_seat(world, v, s))).collect();
     for c in child_vehicles(world, v) {
         out.extend(all_mount_points(world, c));
     }
     out
+}
+
+/// Vanilla records each `MountPointInfo` as null: only the count compares.
+fn all_mount_points_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
+    let e = crate::vector::host(world, v)?;
+    Ok(Some(crate::vector::Json::Array(vec![crate::vector::Json::Null; all_mount_points(world, e).len()])))
 }
 
 /// port: BaseVehicle.GetDriver — the first driver mount point's rider; without mount points, its
