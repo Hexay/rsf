@@ -101,6 +101,11 @@ pub fn read(world: &World, e: Entity, path: &str) -> Option<Value> {
     read_v(world, e, path).map(|v| v.json())
 }
 
+/// Some type registers `path` (it may not read on a given entity: `read` is None there).
+pub fn registered(path: &str) -> bool {
+    !registrations(path).is_empty()
+}
+
 pub fn read_static(world: &World, path: &str) -> Option<Value> {
     static_(path).map(|s| (s.read)(world).json())
 }
