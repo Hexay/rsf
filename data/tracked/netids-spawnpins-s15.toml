@@ -1,0 +1,16 @@
+entry = "netids-spawnpins-s15"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-12"
+
+[[seen]]
+when = "2026-12-12"
+kind = "internal"
+metric = "probes≠"
+before = 345
+after = 1742
+commit = "bc50d9acc"
+wave = "20261212-191230-binds-handles-2"
+branches = ["binds-handles-2"]

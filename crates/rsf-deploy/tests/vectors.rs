@@ -20,6 +20,7 @@ fn vectors() {
         Err(e) => panic!("{e}"),
     };
     println!("{}", rep.render());
+    rep.outcomes_to_env();
     let (_, fail, _) = rep.totals();
     assert_eq!(fail, 0, "vector failures (table above)");
 }

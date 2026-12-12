@@ -18,11 +18,13 @@ host=${RBUILD_HOST:-buildbox}
 data=${RBUILD_DATA:-truth/26139947 physics/26139947 building/26139947 combat/26139947 climate/26139947 occlusion/26139947 plugins/26139947 physx/src ledger/26139947.json}
 inst=${RSF_INSTALL:-/srv/agents/work/rust-builds/26139947}
 here=$(cd "$(dirname "$0")" && pwd)
-cm=${XDG_RUNTIME_DIR:-/tmp}/rbuild-%C
-r() { ssh -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPath="$cm" -o ControlPersist=120 "$host" "$@"; }
+# one control socket per checkout, its master started from / so it never pins the slot (tools/rbuild-close.sh)
+cm=${XDG_RUNTIME_DIR:-/tmp}/rbuild-$(basename "$(dirname "$here")")-%C
+r() { (cd / && exec ssh -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPath="$cm" -o ControlPersist=120 "$host" "$@"); }
 # zstd -1: a 250 MB binary in 1.1 s vs 3.3 s raw; downloads are whole-file (-W): rsync's delta pass
 # over a relinked binary took 162 s
-rs() { rsync -z --compress-choice=zstd --compress-level=1 -e "ssh -o ConnectTimeout=5 -o BatchMode=yes -o ControlPath=$cm" "$@"; }
+# --timeout: a full buildbox disk (2026-12-12) hung a sync 2 h holding the remote slot; a timeout fails it to local
+rs() { rsync --timeout=120 -z --compress-choice=zstd --compress-level=1 -e "ssh -o ConnectTimeout=5 -o BatchMode=yes -o ControlPath=$cm" "$@"; }
 log() { echo "remote-build: $*" >&2; }
 orig=("$@")
 unavailable() {

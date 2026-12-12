@@ -209,7 +209,8 @@ stage porttags-test nice -n 10 cargo test -q -j 4 --profile sim -p porttags > "$
   { grep -E 'panicked|FAILED|^error' -A 4 "$log/porttags-test.txt" | head -n 16; echo "porttags test FAIL"; exit 1; }
 echo "porttags lint + pins + tests ok in $(($(date +%s) - t)) s"
 if [ $pre = 1 ]; then
-  if [ -n "$pk" ]; then
+  # QUICKCHECK_CLIPPY=0 (ship.sh): its prepush runs clippy first in the hold; an unheld clippy queued each rsf_server rustc alone (~516 s)
+  if [ -n "$pk" ] && [ "${QUICKCHECK_CLIPPY:-1}" != 0 ]; then
     # shellcheck disable=SC2086
     stage pre-clippy nice -n 10 cargo clippy -q -j 4 --profile sim $flags --all-targets -- -D warnings --force-warn clippy::cast_possible_truncation \
       > "$log/pre-clippy.txt" 2>&1 || { grep -E '^error' -A 5 "$log/pre-clippy.txt" | head -n 20; echo "clippy FAIL ($log/pre-clippy.txt)"; exit 1; }

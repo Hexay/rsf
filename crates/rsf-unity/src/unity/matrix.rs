@@ -6,7 +6,7 @@
 
 use rsf_physics::{Quat, Vec3, v3};
 
-use super::{Rows3x4, multiply_point_3x4, multiply_vector};
+use super::{Rows3x4, Vec4, multiply_point_3x4, multiply_vector};
 
 pub type Matrix4x4 = [[f32; 4]; 4];
 
@@ -69,8 +69,10 @@ pub fn mul(a: &Matrix4x4, b: &Matrix4x4) -> Matrix4x4 {
 
 /// port: Matrix4x4.op_Multiply(Matrix4x4,Vector4)
 #[cover]
-pub fn mul_v4(m: &Matrix4x4, v: [f32; 4]) -> [f32; 4] {
-    std::array::from_fn(|r| (0..4).fold(0.0, |s, k| s + wide(m[r][k]) * wide(v[k])) as f32)
+pub fn mul_v4(m: &Matrix4x4, v: Vec4) -> Vec4 {
+    let a = v.to_array();
+    let [x, y, z, w] = std::array::from_fn(|r| (0..4).fold(0.0, |s, k| s + wide(m[r][k]) * wide(a[k])) as f32);
+    Vec4 { x, y, z, w }
 }
 
 /// port: Matrix4x4.MultiplyPoint — projective: x, y, z times `1 / w`.

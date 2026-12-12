@@ -15,7 +15,7 @@ use crate::vcmd::{IoPorts, io_dirs, load_dir};
 use crate::vport::MonoPort;
 
 /// Member names whose values are identities or wiring, kept as recorded.
-fn wiring(path: &str) -> bool {
+pub fn wiring(path: &str) -> bool {
     path.contains("uid") || path.contains("connectedTo") || path.contains("Slot") || path.contains("IsDestroyed") || path.contains("ioType") || path.ends_with(".type") || path.contains("PowergridStage")
 }
 
@@ -50,7 +50,7 @@ fn mutate_scalar(v: &Value, r: &mut Rng) -> Value {
 }
 
 /// No IL caller can pass a scalar sNaN (`ldarg` quiets it: rsf_cast::f32_load), so float args don't carry one.
-fn quiet_float_args(args: &mut Map<String, Value>) {
+pub fn quiet_float_args(args: &mut Map<String, Value>) {
     for v in args.values_mut() {
         if let Value::String(s) = v
             && let Some(bits) = s.strip_prefix("0x").filter(|h| h.len() == 8).and_then(|h| u32::from_str_radix(h, 16).ok())
@@ -77,9 +77,12 @@ fn changed(before: Option<&Map<String, Value>>, after: Option<&Map<String, Value
 /// The vector vanilla's run on `pre` describes: fields it changed (read back before vs after, so
 /// encoding asymmetries cancel) as `post`, its return as `ret`. Invokes and statics the oracle
 /// can't read are dropped from `pre`, so the port isn't held to them.
-fn synth(v: &Vector, before: &Observed, after: &Observed) -> Vector {
+pub fn synth(v: &Vector, before: &Observed, after: &Observed) -> Vector {
     let mut s = v.clone();
     s.partial = true;
+    s.oracle = true;
+    // the seed's Save msg, which the oracle doesn't observe
+    s.msg = None;
     s.ret = v.ret.as_ref().and(after.ret.clone());
     s.post.nodes.clear();
     for n in &mut s.pre.nodes {

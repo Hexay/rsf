@@ -42,6 +42,9 @@ code:
 - Rounding (`as f32`) happens only where the IL narrows: `stloc` to an f32 local, `stfld`,
   element stores, f32 arguments, returns, `conv.r4`.
 - `conv.r8` of a wide value is a no-op (no rounding).
+- An f32 IL local the decompiler inlines would lose its store's rounding. `IlAstLoader` wraps each
+  store to such a local in `conv.r4` before the transforms, so the rounding survives inlining.
+  FloatLocals.cs refuses the body only if a wrap is still lost.
 - Unordered compares (`clt.un`/`cgt.un`) become `!(a >= b)`.
 - `conv.i4` from a float is `rsf_emit::rt::f_i32` (x64 `cvttsd2si`: NaN or out of range gives
   `int.MinValue`; Rust's `as` saturates).
@@ -71,8 +74,12 @@ vanilla throws.
 - Unity values (`UnityValues` in RustTy.cs) are Rust values: `Vector3`/`Quaternion` from
   rsf-physics, and `Vector2`/`Ray`/`Bounds` from `rsf_unity::unity::structs`. `Matrix4x4` is
   `[[f32;4];4]`. The emitter maps their private fields (`m_Origin` → `origin`). Their members go to
-  tagged rsf-unity ports only (UnityMap); an untagged member gets `todo!`. Other Unity structs
-  (RaycastHit, LayerMask) are handles; `Vector4`/`Color` are unsupported.
+  tagged rsf-unity ports only (UnityMap); an untagged member gets `todo!`. `Vector4`/`Color` are
+  `Vec4`/`Color` (`rsf_unity::unity::color`). Other Unity structs (RaycastHit, LayerMask) are handles.
+  `v.P op= x` on a Unity value calls the tagged getter, then the setter on a copy, and stores the
+  copy back. `Mathf.Min/Max(params T[])` is Unity's managed loop over the array handle.
+- Managed math helpers Facepunch wrote (Vector3Ex, Mathx) with no rsf-unity port are emitted like
+  any game fn and called directly (`emit_X(cx, …)`). The run adds each one to its targets.
 - `Nullable<T>` is `Option<T>`. `HasValue` is `.is_some()`, `.Value` panics as vanilla throws,
   and `GetValueOrDefault` is a match. Lifted operators match `(Some, Some)`. Lifted `==` is true on
   `(None, None)`; any other lifted compare is false when either side is null. Lifted arithmetic
@@ -86,9 +93,15 @@ vanilla throws.
   override takes the value. Otherwise the value is boxed and called virtually, as the IL
   specifies. A primitive receiver is a value (`this: i32` on `T_System_Int32`).
 - By-ref arguments: a local is `&mut local`. Any other place (field, array element) is copied in
-  and out around the call, and only when the callee is outside Assembly-CSharp. A game method
-  could otherwise see the field mid-call. The other arguments must have no effects. Anything else
-  gets `todo!`.
+  and out around the call. The arguments evaluate in order, every copy loads after all of them,
+  and the stores follow the call. A temporary's address is always copied. A place is copied only
+  when the callee can't see it mid-call:
+  - the callee lies outside the main assembly (it can't name the field; its callbacks into game
+    code are trusted), or
+  - FieldAlias.cs proves no method the callee can reach names the field. It walks calls, static
+    constructors, virtual overrides, and BCL callbacks. A delegate fails the proof.
+  Anything else gets `todo!`. A callee that throws after writing the place skips the store back.
+  That only shows under a `catch`.
 
 Each vanilla declaring type gets `trait T_<Type>: Core`:
 
@@ -123,7 +136,13 @@ That keeps C# left-to-right evaluation and satisfies the borrow checker.
   replays the exit through any outer scope.
 - A BCL collection enumerator's `using` has no `Dispose` call (it is a no-op).
 - `lock` runs its body (one server thread).
-- `try/catch` and exception filters get `todo!`. A vanilla `throw` panics.
+- A vanilla `throw` panics with `vanilla throws: <T>`, and so do the emitter's own throws
+  (`Nullable.Value`, `Math.Abs`). `try/catch` runs the body in `rsf_emit::rt::try_`, which turns
+  a panic into its message. `emit-unbound` and `todo!` panics pass through, so they still count as
+  skips. Each `catch (T)` compares the message to `vanilla throws: T`. `Exception` and `object`
+  catch everything. An unmatched message re-panics, and `throw;` re-panics the caught one. A Rust
+  panic such as a division by zero has no vanilla type, so only `catch (Exception)` takes it.
+  Exception filters and `fault` get `todo!`.
 
 ## Lambdas
 
@@ -138,10 +157,11 @@ closure inside a generic fn compiles. Closures with by-ref or unsupported parame
 ## Unsupported means `todo!`
 
 Anything the emitter cannot translate exactly raises `Unsupported(construct)` at the statement
-where it occurs, and the statement becomes `todo!("emit: <construct>")`. This covers `catch`,
-`yield`, `await`, deconstruction, multi-dimensional arrays, checked arithmetic, `Vector4`/`Color`,
-and any Unity member without a tagged rsf-unity port. The fn still compiles. The report counts
-methods with at least one `todo!` and ranks the constructs.
+where it occurs, and the statement becomes `todo!("emit: <construct>")`. This covers exception
+filters, `yield`, `await`, deconstruction, multi-dimensional arrays, checked arithmetic, and any
+Unity member without a tagged rsf-unity port. The fn still compiles. The report counts methods
+with at least one `todo!` and ranks the constructs. `RSRE_EMIT_WHY=<substring>` prints the ILAst
+statement and the stack for each matching construct.
 
 ## Committed
 

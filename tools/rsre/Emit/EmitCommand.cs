@@ -25,13 +25,18 @@ internal static class EmitCommand
         var unity = new UnityMap(index, repo);
         var traits = new TraitSet();
         var floats = new FloatLocals(index.ManagedDir);
+        var alias = new FieldAlias(index.ManagedDir);
         var code = new StringBuilder();
         var table = new StringBuilder();
         var rows = new List<EmitRow>();
         var fns = new HashSet<string>();
         var progress = Environment.GetEnvironmentVariable("RSRE_EMIT_PROGRESS") is { } p && int.TryParse(p, out var every) ? every : 0;
-        foreach (var t in targets)
+        var byKey = index.Methods.Where(e => !e.Generated).GroupBy(e => e.Key).ToDictionary(g => g.Key, g => g.First());
+        var queued = targets.Select(t => t.Key).ToHashSet();
+        bool EmitsHelper(IMethod h) => UnityMap.Key(h) is var k && byKey.ContainsKey(k) && !unity.Ports(k);
+        for (var ti = 0; ti < targets.Count; ti++)
         {
+            var t = targets[ti];
             if (progress > 0 && rows.Count % progress == 0) Console.Error.WriteLine($"emit: {rows.Count}/{targets.Count} {t.Key}");
             var tag = TagOf(t);
             // one Unity math per method: callers reach rsf-unity's port through the map
@@ -45,14 +50,21 @@ internal static class EmitCommand
                 var fn = loader.Load(t.Assembly, t.Token);
                 var m = loader.Method(t.Assembly, t.Token);
                 if (!fns.Add(Names.EmittedFn(m))) continue;
-                var tr = new Translator(traits, unity, loader.TypeSystem(t.Assembly));
+                var tr = new Translator(traits, unity, loader.TypeSystem(t.Assembly), EmitsHelper, alias);
                 var lost = floats.Inlined(t.Assembly, t.Token, fn);
+                if (lost.Count > 0)
+                {
+                    fn = loader.Load(t.Assembly, t.Token, lost.ToHashSet(), out var dropped);
+                    lost = dropped;
+                }
                 var header = $"/// emit: {tag} — `{t.Key}` (IL hash {t.Hash})\n";
-                var refuse = lost.Count > 0 ? "f32 local inlined by the decompiler (its store rounds): " + string.Join(", ", lost) : null;
+                var refuse = lost.Count > 0 ? "f32 local inlined by the decompiler (its store rounds): " + string.Join(", ", lost.Select(i => "V_" + i)) : null;
                 var body = tr.Translate(fn, m, header, refuse);
                 code.AppendLine(body);
                 rows.Add(new EmitRow(t.Key, tag, Names.EmittedFn(m), body.Count(c => c == '\n'), tr.Todos, null));
                 table.AppendLine(TableRow(tag, m));
+                foreach (var h in tr.Helpers)
+                    if (queued.Add(UnityMap.Key(h))) targets.Add(byKey[UnityMap.Key(h)]);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -98,7 +110,7 @@ internal static class EmitCommand
         : RustTy.Of(t) is var rt && Decodable(rt) ? rt.ToString() : "Unsupported";
 
     /// <summary>The value types emitted code names (DESIGN.md § Values).</summary>
-    public const string ValueImports = "#[allow(unused_imports)] use rsf_physics::{Vec3, Quat};\n#[allow(unused_imports)] use rsf_unity::unity::{Vec2, Ray, Bounds, Matrix4x4};\n";
+    public const string ValueImports = "#[allow(unused_imports)] use rsf_physics::{Vec3, Quat};\n#[allow(unused_imports)] use rsf_unity::unity::{Vec2, Ray, Bounds, Matrix4x4, Vec4, Color};\n";
 
     private static void Write(string outDir, StringBuilder code, StringBuilder table, TraitSet traits, List<EmitRow> rows, UnityMap unity, Binding? bind)
     {

@@ -33,6 +33,10 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
     }
     let total: u64 = census.values().map(|c| c.calls).sum();
     println!("census: {} called methods, {} calls", census.len(), total);
+    let raw = verified::oracle_at(o.rev);
+    let proven = canonical(census_names(raw.clone()), &census);
+    let called_proven = census.keys().filter(|n| proven.contains(*n)).count();
+    println!("oracle-proven at {}: {} fns, {called_proven} called ({})", o.rev, raw.len(), verified::ORACLE_PROVEN);
     let unobs = census::unobservable()?;
     if o.systems {
         let tags = tags_at(o.rev)?;
@@ -80,7 +84,7 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
             (last_covered, last_ver) = (now, ver);
         }
     }
-    println!("* verified: vectors at the rev; the last row also counts the coverage run named above, except shared fns' tags");
+    println!("* verified: vectors or oracle-proven at the rev; the last row also counts the coverage run named above, except shared fns' tags");
     if o.merges {
         merge_yield(&commits, &census)?;
     }
@@ -97,7 +101,9 @@ pub fn proof<'a>(
     rev: &str,
     coverage: Option<Option<&str>>,
 ) -> Result<(BTreeSet<&'a String>, BTreeSet<&'a String>), String> {
-    let vectors = canonical(census_names(verified::vectors_at(rev)?), census);
+    let mut evidence = verified::vectors_at(rev)?;
+    evidence.extend(verified::oracle_at(rev));
+    let vectors = canonical(census_names(evidence), census);
     let covered = called(tags, census);
     let Some(arg) = coverage else {
         return Ok((covered.clone(), verified::verified(&covered, &vectors)));
