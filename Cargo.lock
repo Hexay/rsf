@@ -4371,6 +4371,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-flexbox"
+version = "0.1.0"
+dependencies = [
+ "rsf-unity",
+ "serde_json",
+]
+
+[[package]]
 name = "rsf-game"
 version = "0.1.0"
 dependencies = [
