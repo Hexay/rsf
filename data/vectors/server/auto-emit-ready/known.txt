@@ -1,0 +1,17 @@
+# Explained fails of the emit-ready queue-probe capture (docs/net/PASSIVE-CAPTURE.md § Queue probes), 2026-12-12.
+ArrowWeapon.ForceSendMagazine autoprobe#3004860 # the port reports no msg for a network save (as passive-gather)
+ArrowWeapon.ForceSendMagazine autoprobe#4619130 # same
+BaseCorpse.ShouldInheritNetworkGroup autoprobe#24636511 # corpse.parentID: the dying animal is no node (vecfirst triage, capture class)
+BaseCorpse.ShouldInheritNetworkGroup autoprobe#24636519 # same
+BaseCorpse.ShouldInheritNetworkGroup autoprobe#57011391 # same
+BaseCorpse.ShouldInheritNetworkGroup autoprobe#57011399 # same
+BaseEntity.HasFlag autoprobe#2858285 # MagnetCrane crane.time: a save leaf moving with the clock between snapshots, not HasFlag's
+BaseEntity.HasFlag autoprobe#2894823 # not yet triaged (the bench prints a fn's first fail only)
+BaseEntity.HasFlag autoprobe#2894824 # not yet triaged
+BaseMountable.get_PositionTickRate autoprobe#21151336 # TrainEngine baseTrain.time: clock-driven save leaf
+BaseMountable.get_PositionTickRate autoprobe#21151395 # not yet triaged
+BasePlayer.get_estimatedVelocity autoprobe#2894605 # basePlayer.playerFlags: the bench's player flags (connected/receiving) differ from a live client's
+NPCVendingMachine.get_CurrentEraRestriction autoprobe#2806177 # ret: the port returns none (an unported getter path)
+NPCVendingMachine.get_CurrentEraRestriction autoprobe#2806178 # same
+NPCVendingMachine.get_CurrentEraRestriction autoprobe#4619170 # same
+NPCVendingMachine.get_CurrentEraRestriction autoprobe#4619171 # same

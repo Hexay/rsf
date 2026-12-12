@@ -1,0 +1,2 @@
+{"fn":"MonumentInfo.TierToMask","ent":null,"args":{"tier":-1},"ret":469762048,"pre":{"nodes":[],"s":{},"clk":["0x427ffea1","0x43401f81",55194],"rrt":"0x43401f81","dt":"0x3c9f067d"},"post":{"nodes":[],"s":{}},"calls":[],"src":"autoprobe#20707961"}
+{"fn":"MonumentInfo.TierToMask","ent":null,"args":{"tier":-1},"ret":469762048,"pre":{"nodes":[],"s":{},"clk":["0x427ffea1","0x43401f84",55194],"rrt":"0x43401f84","dt":"0x3c9f067d"},"post":{"nodes":[],"s":{}},"calls":[],"src":"autoprobe#20707962"}
