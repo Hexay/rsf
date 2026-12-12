@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# One background chain from a finished fix to a pushed branch: merge origin/master, tools/prepush.sh, merge-tree, push.
+# One background chain from a finished fix to a pushed branch: merge origin/master, quickcheck, prepush, merge-tree, push.
 # No agent A/B: the wave judges bytes and reports movers to their branch (MERGING.md § Declared entries).
 # One wake: its last line, also appended to out/ship.log, is the one message for main.
 # usage: tools/ship.sh [--det|--vector] [--dry]   (in the branch's worktree, backgrounded; --dry stops before any commit or prepush)
+# Order: every check that takes minutes (quickcheck, then prepush's build, clippy and unit/vector tests) runs before
+# the A/B or vector run, so a test failure stops the ship before anything long (11 stops burnt 521 min, 2026-12-10..12).
 # --det: for a branch whose proof is det progress, `ab-bytes --base` over the det entries `tools/det-boot.sh select`
 # picks first, with the live entries `tools/ab-needed.sh` picks for the diff (all live ones when it says ALL) in the
 # same run; a live entry B fails stops it (live WORSE); its AB-Entries trailer committed, so the wave counts those
 # moves as declared.
 # --vector: a fn-local change proven by vectors, no A/B (docs/net/VECTOR-LINE.md): `porttags fnlocal` must accept the
 # diff, then tools/vector-check.sh runs every vector test and each changed port fn must pass its vectors.
+# A branch queued at an older sha may be re-shipped under its name; only a branch inside the running wave waits.
 # SHIP-STOP where judgement is needed: a merge conflict, a --det A/B with no result or an ERROR, a failed build or prepush.
 set -uo pipefail
 dry= det= vec=
@@ -34,16 +37,15 @@ end() {
   exit 0
 }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || end SHIP-STOP "uncommitted changes"
-# new commits stale a queued sha: the daemon's queue, or the newest wave while merge-wave runs (its pid-named markers)
+# a push mid-wave would race the wave's own fetch of origin/<br> (merge-batch's sha vs merge-wave's): wait for it to end
+w=$(ls -d out/merge-wave/2*/ 2>/dev/null | sort | tail -n 1)
+for f in out/regress/.merge-pending.* out/regress/.merge-building.*; do
+  [ -e "$f" ] && kill -0 "${f##*.}" 2>/dev/null && [ -n "$w" ] && [ -e "$w/merge-$br.txt" ] &&
+    end SHIP-STOP "in the running wave ${w%/}; ship again (same name) after it ends"
+done
+# queued at an older sha: the re-push goes ahead; the old queue entry goes STALE until it is re-added
 qs=$(awk -v b="$br" '$1 == b { s = $2 } END { print substr(s, 1, 9) }' out/wave-daemon/queue.txt 2>/dev/null)
-if [ -z "$qs" ]; then
-  w=$(ls -d out/merge-wave/2*/ 2>/dev/null | sort | tail -n 1)
-  for f in out/regress/.merge-pending.* out/regress/.merge-building.*; do
-    [ -e "$f" ] && kill -0 "${f##*.}" 2>/dev/null && [ -n "$w" ] && [ -e "$w/merge-$br.txt" ] &&
-      { qs=$(git rev-parse -q --short=9 "origin/$br" 2>/dev/null || echo "?"); break; }
-  done
-fi
-[ -z "$qs" ] || end SHIP-STOP "queued at $qs; ship to a new branch name"
+requeue=${qs:+; was queued at $qs: re-queue (tools/wave-daemon.sh add $br)}
 git fetch -q origin || end SHIP-STOP "fetch failed"
 self=$(git hash-object tools/ship.sh)
 if ! git merge -q --no-edit origin/master >"$log/merge.txt" 2>&1; then
@@ -56,10 +58,23 @@ if [ "$(git hash-object tools/ship.sh)" != "$self" ] && [ -z "${SHIP_REEXEC:-}" 
   say "the merge changed tools/ship.sh: running the merged one"
   SHIP_REEXEC=1 exec tools/ship.sh "$@"
 fi
-# minutes-long checks fail before any lock, B build or A/B (a lint FAIL once came after a 57 min A/B, 2026-12-11)
 say "quickcheck"
 tools/quickcheck.sh >"$log/quickcheck.txt" 2>&1 ||
   end SHIP-STOP "quickcheck: $(grep -m1 -E 'FAIL' "$log/quickcheck.txt" | cut -c1-200) ($log/quickcheck.txt)"
+
+if [ -n "$vec" ]; then
+  stop1() { grep -m1 '^fnlocal: STOP ' "$log/fnlocal.txt" | sed 's/^fnlocal: STOP //' | cut -c1-240; }
+  pt=$(tools/porttags-build.sh 2>"$log/porttags-build.txt") || end SHIP-STOP "--vector: porttags didn't build ($log/porttags-build.txt)"
+  "$pt" fnlocal >"$log/fnlocal.txt" 2>&1; rc=$?
+  [ $rc = 3 ] && end SHIP-STOP "--vector: no port fn changed: nothing for vectors to prove; ship without --vector"
+  [ $rc = 0 ] || end SHIP-STOP "--vector: not fn-local: $(stop1) ($log/fnlocal.txt)"
+fi
+
+prepush() {
+  say "prepush${1:+ ($1)}"
+  tools/prepush.sh >"$log/prepush.txt" 2>&1 || end SHIP-STOP "prepush: $(grep -m1 -E 'FAIL' "$log/prepush.txt" | cut -c1-200) ($log/prepush.txt)"
+}
+[ -n "$dry" ] || prepush
 
 # The live (non-det) entries ab-needed picks for the diff, as the wave's select does; every live one when it says ALL
 live_entries() {
@@ -99,11 +114,6 @@ if [ -n "$det" ]; then
 fi
 
 if [ -n "$vec" ]; then
-  stop1() { grep -m1 '^fnlocal: STOP ' "$log/fnlocal.txt" | sed 's/^fnlocal: STOP //' | cut -c1-240; }
-  pt=$(tools/porttags-build.sh 2>"$log/porttags-build.txt") || end SHIP-STOP "--vector: porttags didn't build ($log/porttags-build.txt)"
-  "$pt" fnlocal >"$log/fnlocal.txt" 2>&1; rc=$?
-  [ $rc = 3 ] && end SHIP-STOP "--vector: no port fn changed: nothing for vectors to prove; ship without --vector"
-  [ $rc = 0 ] || end SHIP-STOP "--vector: not fn-local: $(stop1) ($log/fnlocal.txt)"
   say "vectors"
   st=$(tools/vector-check.sh "$log/vectors" 2>"$log/vector-check.txt") ||
     end SHIP-STOP "--vector: $(head -n 1 "$log/vector-check.txt" | sed 's/^vector-check: //')"
@@ -113,14 +123,13 @@ if [ -n "$vec" ]; then
   note="; vectors pass: $(grep -v '^fnlocal:' "$log/fnlocal.txt" | paste -sd, -)"
 fi
 
-[ -z "$dry" ] || end SHIP-DRY "would ${trailer:+commit '$trailer'$note, }prepush and push${vec:+$note}"
+[ -z "$dry" ] || end SHIP-DRY "would prepush, ${trailer:+commit '$trailer'$note, }and push${vec:+$note}"
 if [ -n "$trailer" ]; then
   git commit -q --allow-empty -m "${trailer%%:*} for $br" -m "$trailer" || end SHIP-STOP "trailer commit failed"
+  # the cargo stage is keyed on the tree, so this re-run is the trailer check and seconds of lint
+  prepush "trailer commit"
 fi
-
-say "prepush"
-tools/prepush.sh >"$log/prepush.txt" 2>&1 || end SHIP-STOP "prepush: $(grep -m1 -E 'FAIL' "$log/prepush.txt" | cut -c1-200) ($log/prepush.txt)"
 git fetch -q origin
 git merge-tree --write-tree origin/master HEAD >/dev/null 2>&1 || end SHIP-STOP "conflicts with the new origin/master: ship again"
 git push -q origin "$br" 2>"$log/push.txt" || end SHIP-STOP "push failed ($log/push.txt)"
-end SHIP "pushed${trailer:+; $trailer$note}${vec:+$note}"
+end SHIP "pushed${trailer:+; $trailer$note}${vec:+$note}$requeue"
