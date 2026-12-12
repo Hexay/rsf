@@ -4,6 +4,7 @@
 #![allow(unused_doc_comments)]
 
 use bevy_ecs::prelude::{Entity, World};
+use rsf_vehicle::car::SeatInputs;
 use rsf_vehicle::engine::EngineState;
 use rsf_vehicle::{Kind, Vehicle};
 use serde_json::Value;
@@ -45,6 +46,47 @@ fn engine_state(i: i32) -> EngineState {
         2 => EngineState::On,
         _ => EngineState::Off,
     }
+}
+
+/// `driverSeatInputs` as the vector's parallel arrays, in insertion order.
+fn seats_read(w: &World, e: Entity, f: fn(&(u64, SeatInputs)) -> V) -> Option<V> {
+    model(w, e, CAR).map(|v| V::Json(Value::Array(v.car.seats.iter().map(|s| f(s).json()).collect())))
+}
+
+/// One array of the dictionary: each setter sizes it to its array, as the vector's arrays share a length.
+fn seats_set<T>(w: &mut World, e: Entity, j: &Value, dec: fn(&Value, &World) -> Result<T, String>, f: fn(&mut (u64, SeatInputs), T)) -> Result<(), String> {
+    let xs = j.as_array().ok_or_else(|| format!("can't decode {j}"))?.iter().map(|x| dec(x, w)).collect::<Result<Vec<T>, _>>()?;
+    let mut en = w.get_mut::<Engine>(e).filter(|en| CAR.contains(&en.0.kind)).ok_or(UNMODELLED)?;
+    let seats = &mut en.0.car.seats;
+    seats.resize(xs.len(), (0, SeatInputs::default()));
+    seats.iter_mut().zip(xs).for_each(|(s, x)| f(s, x));
+    Ok(())
+}
+
+fn net_id(j: &Value, _: &World) -> Result<u64, String> {
+    j.as_u64().ok_or_else(|| format!("not a net id: {j}"))
+}
+
+macro_rules! seat_fields {
+    ($($path:literal => $dec:expr, |$s:ident| $get:expr, |$m:ident, $x:ident| $put:expr;)*) => {$(
+        inventory::submit! {
+            crate::watch::Field {
+                path: $path,
+                read: |w, e| seats_read(w, e, |$s| $get),
+                set: Some(|w, e, j| seats_set(w, e, j, $dec, |$m, $x| $put)),
+            }
+        }
+    )*};
+}
+
+// field: ModularCar.driverSeatInputs; ModularCar.DriverSeatInputs.{steerInput, throttleInput, brakeInput, steerMod, handbrakeInput}
+seat_fields! {
+    "driverSeatInputs.Keys.*" => net_id, |s| V::Id(s.0), |m, x| m.0 = x;
+    "driverSeatInputs.Values.*.steerInput" => f32::from_json, |s| V::F32(s.1.steer), |m, x| m.1.steer = x;
+    "driverSeatInputs.Values.*.throttleInput" => f32::from_json, |s| V::F32(s.1.throttle), |m, x| m.1.throttle = x;
+    "driverSeatInputs.Values.*.brakeInput" => f32::from_json, |s| V::F32(s.1.brake), |m, x| m.1.brake = x;
+    "driverSeatInputs.Values.*.steerMod" => bool::from_json, |s| V::Bool(s.1.steer_mod), |m, x| m.1.steer_mod = x;
+    "driverSeatInputs.Values.*.handbrakeInput" => bool::from_json, |s| V::Bool(s.1.handbrake), |m, x| m.1.handbrake = x;
 }
 
 /// field: BaseBoat.gasPedal

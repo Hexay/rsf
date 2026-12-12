@@ -51,3 +51,47 @@ pickup_consts! {
     "pickup.setConditionFromHealth" => |p| V::Bool(p.set_condition_from_health);
     "pickup.subtractCondition" => |p| V::F32(p.subtract_condition);
 }
+
+fn loading_save(w: &World) -> bool {
+    w.contains_resource::<crate::stability::LoadingSave>()
+}
+
+/// `Rust.Application.isLoading`: a save's restore, or a fresh boot's population fill while its invokes are held.
+// TODO(exact): a non-lockstep fresh boot's fill holds no BootQueue, so it reads as started there
+fn loading(w: &World) -> bool {
+    loading_save(w) || crate::determinism::boot_queue::is_open(w)
+}
+
+/// A derived static restores only to the value ours already derives.
+fn derived(v: &serde_json::Value, ours: bool) -> Result<(), String> {
+    match v.as_bool() {
+        Some(b) if b == ours => Ok(()),
+        Some(_) => Err(crate::vector::fields::UNMODELLED.into()),
+        None => Err(format!("can't decode {v}")),
+    }
+}
+
+/// field: Rust.Application.isLoadingSave
+crate::probe::inventory::submit! {
+    crate::watch::Static {
+        path: "Rust.Application.isLoadingSave",
+        read: |w| V::Bool(loading_save(w)),
+        set: Some(|w, v| {
+            match v.as_bool().ok_or_else(|| format!("can't decode {v}"))? {
+                true => w.insert_resource(crate::stability::LoadingSave),
+                false => _ = w.remove_resource::<crate::stability::LoadingSave>(),
+            }
+            Ok(())
+        }),
+    }
+}
+
+/// field: Rust.Application.isLoading
+crate::probe::inventory::submit! {
+    crate::watch::Static { path: "Rust.Application.isLoading", read: |w| V::Bool(loading(w)), set: Some(|w, v| derived(v, loading(w))) }
+}
+
+/// field: Rust.Application.isServerStarted
+crate::probe::inventory::submit! {
+    crate::watch::Static { path: "Rust.Application.isServerStarted", read: |w| V::Bool(!loading(w)), set: Some(|w, v| derived(v, !loading(w))) }
+}
