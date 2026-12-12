@@ -99,6 +99,15 @@ inventory::submit! {
     crate::watch::Field { path: "steering", read: |w, e| get(w, e, BOAT, |v| v.boat.steering), set: Some(|w, e, j| set(w, e, j, BOAT, |v, x| v.boat.steering = x)) }
 }
 
+/// field: RHIB.targetGasPedal
+inventory::submit! {
+    crate::watch::Field {
+        path: "targetGasPedal",
+        read: |w, e| get(w, e, &[Kind::Rhib], |v| v.boat.target_gas),
+        set: Some(|w, e, j| set(w, e, j, &[Kind::Rhib], |v, x| v.boat.target_gas = x)),
+    }
+}
+
 /// field: MotorRowboat.lastHadDriverTime
 inventory::submit! {
     crate::watch::Field {
