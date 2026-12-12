@@ -39,6 +39,7 @@ crate::part_fields!(Brain {
     "currentBurstShotsFired" => |b| b.weapon.burst_fired;
     "shouldUpdateOnOutOfAmmo" => |b| b.weapon.out_of_ammo_update;
     "totalAmmoDirty" => |b| b.weapon.total_ammo_dirty;
+    "nextAmmoCheckTime" => |b| b.weapon.next_ammo_check;
 });
 
 fn brain(w: &World, e: Entity) -> Option<&Brain> {

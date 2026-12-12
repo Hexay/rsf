@@ -92,9 +92,12 @@ pub fn settable(world: &World, e: Entity, path: &str) -> bool {
     field(world, e, path).is_some_and(|f| f.set.is_some() && (f.read)(world, e).is_some())
 }
 
-/// A registration's value, else the prefab constant (`emit::fields::constants`).
+/// A registration's value, else the prefab constant, else the saved value (`emit::fields`).
 pub fn read_v(world: &World, e: Entity, path: &str) -> Option<V> {
-    field(world, e, path).and_then(|f| (f.read)(world, e)).or_else(|| crate::emit::fields::constants::read(world, e, path))
+    field(world, e, path)
+        .and_then(|f| (f.read)(world, e))
+        .or_else(|| crate::emit::fields::constants::read(world, e, path))
+        .or_else(|| crate::emit::fields::saved::read(world, e, path))
 }
 
 pub fn read(world: &World, e: Entity, path: &str) -> Option<Value> {
@@ -134,7 +137,8 @@ fn held(got: Value, want: &Value) -> Result<(), String> {
 pub const UNMODELLED: &str = "not settable";
 
 /// A field no registration reads on `e`: its prefab constant must hold vanilla's value; else it
-/// may be one whose setter makes its state (the first setter that takes it), else unmodelled.
+/// may be one whose setter makes its state (the first setter that takes it), else unmodelled (a
+/// saved one came in with the node's save).
 pub fn set(world: &mut World, e: Entity, path: &str, val: &Value) -> Result<(), String> {
     let Some(f) = field(world, e, path) else {
         if let Some(c) = crate::emit::fields::constants::read(world, e, path) {
