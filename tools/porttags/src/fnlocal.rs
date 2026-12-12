@@ -1,15 +1,18 @@
-//! `porttags fnlocal [--base REV] [--status F]`: is merge-base(REV, HEAD)..HEAD a fn-local change, the kind
-//! `tools/ship.sh --vector` ships on vectors alone (docs/net/VECTOR-LINE.md § Fn-local)? Prints the changed port
-//! fns' tags on stdout; each reason it isn't on stderr as `fnlocal: STOP <why>`, exit 1. Exit 3: nothing a
-//! vector judges changed. `--status` (a combined RSF_VECTORS_STATUS, tools/vector-status.py) also stops on a
-//! changed tag that doesn't pass its vectors (vectors.rs `all_pass`).
+//! `porttags fnlocal [--base REV] [--status F [--baseline B]]`: is merge-base(REV, HEAD)..HEAD a fn-local change,
+//! the kind `tools/ship.sh --vector` ships on vectors alone (docs/net/VECTOR-LINE.md § What counts as fn-local)?
+//! Prints the changed port fns' tags on stdout (with `--status`, each with its proof); each reason it isn't on
+//! stderr as `fnlocal: STOP <why>`, exit 1. Exit 3: nothing a vector judges changed. `--status` (a combined
+//! RSF_VECTORS_STATUS, tools/vector-status.py) and `--baseline` (the wave's) add the vector proof (fnproof.rs).
 //!
 //! Conservative by design: anything the replay set must judge (scheduling and invoke order, load and lifecycle,
 //! spawn, physics, net send order, shared math, the harness itself) stops it, by path, by tag or by a changed line.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{comments, diff, fns, select, tagline};
+use crate::{comments, diff, fnproof, fns, select, tagline};
+
+/// Tag → (fn ident, changed code lines), over both sides of the diff.
+type Touched = BTreeMap<String, (String, Vec<String>)>;
 
 /// Non-Rust paths no server binary reads.
 const INERT: &[&str] = &["docs/", "research/", "data/vectors/", "data/vector-probes/"];
@@ -93,10 +96,10 @@ fn deny_line(text: &str) -> Option<&str> {
     ident.or_else(|| DENY_TEXT.iter().copied().find(|t| text.contains(t)))
 }
 
-pub fn fnlocal(base: &str, status: Option<&str>) -> Result<u8, String> {
+pub fn fnlocal(base: &str, status: Option<&str>, baseline: Option<&str>) -> Result<u8, String> {
     let mb = diff::git(&["merge-base", base, "HEAD"])?.trim().to_owned();
     let mut stops = Vec::new();
-    let mut tags = BTreeSet::new();
+    let mut touched = Touched::new();
     for c in diff::changes(&mb, Some("HEAD"))? {
         let path = c.new.as_deref().or(c.old.as_deref()).unwrap_or_default().to_owned();
         if let Some(why) = path_stop(&path) {
@@ -116,29 +119,40 @@ pub fn fnlocal(base: &str, status: Option<&str>) -> Result<u8, String> {
             stops.push(format!("{path}: added, deleted or renamed whole"));
             continue;
         }
-        for (src, ranges) in [(&a, &c.old_ranges), (&b, &c.new_ranges)] {
+        let pairs = |s: &Option<String>| s.as_deref().map(fn_tags).transpose().map(Option::unwrap_or_default);
+        let (pa, pb) = (pairs(&a).map_err(|e| format!("{path}: {e}"))?, pairs(&b).map_err(|e| format!("{path}: {e}"))?);
+        for (src, other, ranges) in [(&a, &pb, &c.old_ranges), (&b, &pa, &c.new_ranges)] {
             let Some(src) = src else { continue };
-            check_side(&path, src, ranges, &mut tags, &mut stops)?;
+            check_side(&path, src, other, ranges, &mut touched, &mut stops)?;
         }
     }
+    let mut lines: Vec<String> = touched.keys().cloned().collect();
     if let Some(st) = status {
-        for t in &tags {
-            if !crate::vectors::all_pass(st, &BTreeSet::from([t.clone()]))? {
-                stops.push(format!("{t}: doesn't pass its vectors (≥ {} pass, no fail/skip/fail-unmodelled) in {st}", crate::vectors::MIN_PASS));
+        let base = baseline.map(fnproof::load).transpose()?.unwrap_or_default();
+        lines.clear();
+        for (t, p) in fnproof::prove(&touched, &fnproof::load(st)?, &base) {
+            match p {
+                fnproof::Proof::No(why) => stops.push(format!("{t}: {why} (in {st})")),
+                p => lines.push(format!("{t} ({p})")),
             }
         }
     }
-    tags.iter().for_each(|t| println!("{t}"));
+    lines.iter().for_each(|t| println!("{t}"));
     stops.iter().for_each(|s| eprintln!("fnlocal: STOP {s}"));
     if !stops.is_empty() {
         return Ok(1);
     }
-    if tags.is_empty() {
+    if touched.is_empty() {
         eprintln!("fnlocal: no port fn changed: nothing for the vectors to judge");
         return Ok(3);
     }
-    eprintln!("fnlocal: fn-local, {} port fn(s)", tags.len());
+    eprintln!("fnlocal: fn-local, {} port fn(s)", touched.len());
     Ok(0)
+}
+
+/// (fn ident, tag) of every port fn in `src`.
+fn fn_tags(src: &str) -> Result<BTreeSet<(String, String)>, String> {
+    Ok(fns::parse(src)?.fns.into_iter().filter_map(|f| Some((f.ident, tagline::name(&f.tag?).to_owned()))).collect())
 }
 
 /// Why `path` alone stops it: a denied tree, or a non-Rust file a binary may read.
@@ -155,12 +169,14 @@ pub fn path_stop(path: &str) -> Option<String> {
     None
 }
 
-/// Each changed line of one side inside a non-denied port fn; its tag joins `tags`.
+/// Each changed line of one side inside a non-denied port fn joins `touched` under its tag. A changed
+/// `/// port:` line is fine when the other side's fn of the same name has the same tag (a note edit).
 fn check_side(
     path: &str,
     src: &str,
+    other: &BTreeSet<(String, String)>,
     ranges: &diff::Ranges,
-    tags: &mut BTreeSet<String>,
+    touched: &mut Touched,
     stops: &mut Vec<String>,
 ) -> Result<(), String> {
     let ff = fns::parse(src).map_err(|e| format!("{path}: {e}"))?;
@@ -185,14 +201,17 @@ fn check_side(
                 return Ok(());
             }
             if n < f.sig_line {
-                stops.push(format!("{path}:{n}: {tag}'s attributes or doc tag changed"));
+                if tagline::port_line(text).is_some() && other.contains(&(f.ident.clone(), tag.clone())) {
+                    continue;
+                }
+                stops.push(format!("{path}:{n}: {tag}'s attributes or port tag changed"));
                 return Ok(());
             }
             if let Some(m) = deny_line(text) {
                 stops.push(format!("{path}:{n}: in {tag}, `{m}` (scheduling, spawn, send, ECS structure, physics or hash order)"));
                 return Ok(());
             }
-            tags.insert(tag);
+            touched.entry(tag).or_insert_with(|| (f.ident.clone(), Vec::new())).1.push(text.to_owned());
         }
     }
     Ok(())
@@ -202,12 +221,26 @@ fn check_side(
 mod tests {
     use super::*;
 
-    fn run(src: &str, ranges: &[(usize, usize)]) -> (BTreeSet<String>, Vec<String>) {
-        let (mut t, mut s) = (BTreeSet::new(), Vec::new());
-        if let Err(e) = check_side("crates/rsf-ai/src/x.rs", src, &ranges.to_vec(), &mut t, &mut s) {
+    /// The other side holds the same fns and tags as `src` unless `other` says otherwise.
+    fn run_with(src: &str, other: Option<&str>, ranges: &[(usize, usize)]) -> (BTreeSet<String>, Vec<String>) {
+        let (mut t, mut s) = (Touched::new(), Vec::new());
+        let pairs = fn_tags(other.unwrap_or(src)).unwrap_or_default();
+        if let Err(e) = check_side("crates/rsf-ai/src/x.rs", src, &pairs, &ranges.to_vec(), &mut t, &mut s) {
             s.push(e);
         }
-        (t, s)
+        (t.into_keys().collect(), s)
+    }
+
+    fn run(src: &str, ranges: &[(usize, usize)]) -> (BTreeSet<String>, Vec<String>) {
+        run_with(src, Some(""), ranges)
+    }
+
+    #[test]
+    fn a_port_line_note_edit_is_local_a_tag_change_is_not() {
+        let (t, s) = run_with(SRC, None, &[(3, 3)]);
+        assert!(s.is_empty() && t.is_empty(), "same tag on both sides: {s:?} {t:?}");
+        let retagged = SRC.replace("/// port: Foo.Bar", "/// port: Foo.Baz");
+        assert!(run_with(SRC, Some(&retagged), &[(3, 3)]).1[0].contains("port tag changed"));
     }
 
     const SRC: &str = "struct S { a: u32 }\n\n/// port: Foo.Bar\nfn bar(x: f32) -> f32 {\n    let y = x * 2.0;\n    y\n}\n\n/// port: Foo.ServerInit\nfn init() {\n    let a = 1;\n}\n\nfn helper() -> u32 {\n    3\n}\n\n/// port: Foo.Tick\nfn tick(w: &mut W) {\n    w.invoke(\"x\", 1.0);\n}\n";
@@ -225,7 +258,7 @@ mod tests {
         assert!(run(SRC, &[(15, 15)]).1[0].contains("outside any port fn"));
         assert!(run(SRC, &[(11, 11)]).1[0].contains("lifecycle"));
         assert!(run(SRC, &[(20, 20)]).1[0].contains("`invoke`"));
-        assert!(run(SRC, &[(3, 3)]).1[0].contains("doc tag"));
+        assert!(run(SRC, &[(3, 3)]).1[0].contains("port tag changed"), "no such fn on the other side");
     }
 
     #[test]

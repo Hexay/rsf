@@ -23,6 +23,24 @@ Take the top unowned `a` row of your group. Its `status` column names the kind o
 run rsf-vectors' `vectors` on the named capture into a private dir, check it with `RSF_VECTORS_DIR`, then
 install it (PASSIVE-CAPTURE.md steps 3-5).
 
+## Triage
+
+`tools/vector-triage.py <server log> out/vecfirst/ef` classes every non-passing vector, and through it
+every known.txt line. The server log comes from the rsf-server bench run with `RSF_VECTORS_ALL=1`; the
+ef logs are vector-queue's. It writes `out/vecfirst/triage.tsv` and must run before vector-queue,
+which reads it for its `class` column. Its stdout ranks the bench and capture causes by the fns each
+one is the last blocker of.
+
+| class | means | who |
+|---|---|---|
+| port | ours wrong or missing: values, callees, save shape, fused fns, math-chain ulps | the vector line |
+| bench | the harness can't stage the pre state or read the result | a plain ship to the bench |
+| capture | vanilla's record lacks what the check needs | fix-autoprobe (probe encoder, recapture) |
+| design | a kept gap | listed, not worked |
+
+Rules run in this order: `tools/vector-triage.overrides` (hand triage), the known.txt reason's words
+(legend codes resolved), then the fail message's shape. When the rules misclass a line, add an override.
+
 ## Per-fn loop
 
 1. **Run its vectors.** rsf-server: `RSF_VECTORS=<T.M> RSF_VECTORS_ALL=1 cargo test --profile sim
@@ -57,8 +75,21 @@ doubt it stops. A diff is fn-local when all of the following hold:
   on the `DENY` list, rsf-server's spawn, populate, schedule, sim, clocks, persist, conn, emit, net,
   physics, probe, rand and vector modules, `tools/`, and any data or build file.
 
-Then each changed port fn must pass its vectors in the combined status (tools/vector-status.py). A
-fn with no vectors at all stops the ship: a change only vectors can prove needs vectors.
+Editing the note after an unchanged `/// port:` tag is fine; changing the tag or an attribute is not.
+
+Then each changed port fn needs a proof in the combined status (tools/vector-status.py), checked by
+tools/porttags/src/fnproof.rs:
+
+- it passes: at least 2 pass, no fail, skip or fail-unmodelled; or
+- it improved: it passes strictly more than in the wave baseline, with no new skip or fail-unmodelled.
+  Its remaining fails must be known.txt lines, and no fn anywhere may lose a pass (the bench fails on
+  that); or
+- it's a caller: every changed line only calls a changed port fn that has a proof, or is a bare brace.
+  Use this when splitting a fused port to vanilla's shape changes the call site too.
+
+A fn with no vectors and no proven callee stops the ship: a change only vectors can prove needs vectors.
+On a base branch that hasn't landed yet, fnlocal against origin/master also sees that branch's diff, so
+ship --vector from master or a landed base.
 
 ## Fall back to replay
 
