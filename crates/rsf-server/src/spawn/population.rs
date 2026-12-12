@@ -276,7 +276,7 @@ impl Population {
             0.0,
             filter,
         )?;
-        // TODO: FilterOutTutorialIslands, MaxDistanceFromWater, FilterOutMonuments (bounds, shore).
+        // TODO: FilterOutTutorialIslands, FilterOutMonuments (bounds, shore).
         if def.filter_radius > 0.0 {
             let layers = ctx.world.layers();
             let r = def.filter_radius;
@@ -288,6 +288,10 @@ impl Population {
             }
         }
         if def.npc_radius_check_distance > 0.0 && def.any_blocking_npc_in_radius(ctx.world, pos) {
+            return None;
+        }
+        // Gotcha: vanilla always has TerrainTexturing; without a shore map ours skips the filter (boot warns: shore_drift::load).
+        if def.max_distance_from_water > 0.0 && ctx.world.coarse_distance_to_shore(pos).is_some_and(|d| d <= -def.max_distance_from_water) {
             return None;
         }
         Some((pos, rot))
