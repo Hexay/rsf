@@ -32,10 +32,6 @@ BaseVehicle.Save r2#177190 # baseEntity.time: network time on the bench differs 
 BaseVehicle.get_allMountPoints r2#51333 # passive capture 2026-11-25, untriaged: ret: vanilla [null] ours none
 BaseVehicle.get_allMountPoints r2#6645 # passive capture 2026-11-25, untriaged: ret: vanilla [null,null,null,null,null,null] ours none
 BaseVehicle.get_allMountPoints r2#6648 # passive capture 2026-11-25, untriaged: ret: vanilla [null,null,null,null,null,null] ours none
-Bike.GetFuelFraction r2#177230 # passive capture 2026-11-25, untriaged: ret: vanilla \"0x00000000\" ours none
-Bike.GetFuelFraction r2#36422 # passive capture 2026-11-25, untriaged: ret: vanilla \"0x00000000\" ours none
-Bike.GetFuelFraction r2#36433 # passive capture 2026-11-25, untriaged: ret: vanilla \"0x00000000\" ours none
-Bike.GetFuelFraction r2#51332 # passive capture 2026-11-25, untriaged: ret: vanilla \"0x00000000\" ours none
 CCTV_RC.Save r2#6865 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 CCTV_RC.Save r2#6897 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 ContainerIOEntity.Save r2#190699 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
@@ -79,7 +75,6 @@ RidableHorse.SaveContainer r2#51276 # baseEntity.time: network time on the bench
 StabilityEntity.Save r2#6794 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 Telephone.Save r2#54312 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 Telephone.Save r2#6883 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
-ToggleableLightWeapon.OnHeldChanged r2#48635 # passive capture 2026-11-25, untriaged: BasePlayer#28996 basePlayer.playerFlags: vanilla 262428 ours 28
 VendingMachine.Save r2#1449691 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 19
 VendingMachine.Save r2#1450777 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 17
 VendingMachine.Save r2#177296 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 17

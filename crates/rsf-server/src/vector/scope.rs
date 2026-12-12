@@ -200,6 +200,7 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
     })?;
     records.iter().for_each(|r| hold_no_group(world, r));
     records.iter().for_each(|r| hold_active_item(world, r));
+    records.iter().for_each(|r| hold_server_fall(world, r));
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {
@@ -225,14 +226,22 @@ fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
         return;
     };
     let Some(e) = entity(world, id) else { return };
-    // the recorded rotation is the world one; a car hierarchy's restored child keeps the load's
-    // `localRotation = Quaternion.Euler(rot)` (unwinding the world one is ulps off)
-    if crate::vehicle::car_pose_vector::local_child(world, e) {
+    // the recorded rotation is the world one; a car hierarchy's restored child, and a seat on its
+    // vehicle's root, keep the load's parent-local `localRotation = Quaternion.Euler(rot)`
+    // (unwinding the world one is ulps off). TODO: other restored children (a crane's container,
+    // a saddle on a bone) still hold the world one, which their own readers rely on.
+    let root_seat = crate::children::parent_bone_of(world, e).is_some_and(|(_, bone)| bone == 0) && is_mountable(world, e);
+    if crate::vehicle::car_pose_vector::local_child(world, e) || root_seat {
         return;
     }
     if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
         world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
     }
+}
+
+fn is_mountable(world: &World, e: Entity) -> bool {
+    let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id);
+    prefab.is_some_and(|p| world.resource::<crate::truth::Prefabs>().get(p).is_some_and(|i| i.is("BaseMountable")))
 }
 
 /// A save without a group was taken mid-spawn (inside ServerInit, before UpdateNetworkGroup); the
@@ -251,6 +260,17 @@ fn hold_active_item(world: &mut World, r: &ProtoEntity) {
     let Some(e) = entity(world, bn.uid.0).filter(|_| bp.held_entity.0 != 0) else { return };
     if let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(e) {
         inv.active_item = bp.held_entity.0;
+    }
+}
+
+/// Bench shim, never server code: pre is a live player's state, and the sleeper load drops the
+/// `ServerFall` it still had. The flag only: arming `Player.fall` would start its invoke.
+fn hold_server_fall(world: &mut World, r: &ProtoEntity) {
+    use crate::entity::player::flags::SERVER_FALL;
+    let (Some(bn), Some(bp)) = (r.base_networkable.as_ref(), r.base_player.as_ref()) else { return };
+    let Some(e) = entity(world, bn.uid.0).filter(|_| bp.player_flags & SERVER_FALL != 0) else { return };
+    if let Some(mut p) = world.get_mut::<crate::entity::player::Player>(e) {
+        p.set(SERVER_FALL, true);
     }
 }
 
