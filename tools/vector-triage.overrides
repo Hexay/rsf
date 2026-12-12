@@ -1,0 +1,8 @@
+# Hand triage for tools/vector-triage.py: <fn> <src>|* <class> <cause> # why. Wins over every rule.
+BasePlayer.RadiationProtection * design radiation-not-connected # listed design gap: the bench player isn't Connected (PlayerFlags 256)
+AttackEntity.HasAttackCooldown * capture EncryptedValue-null # the probe records nextAttackTime (EncryptedValue<float>) as null
+OvergrazedArea.IsOvergrazed * capture static-list-root # the static OvergrazedArea list is no probe root: the bench has no areas
+OvergrazedArea.MarkOvergrazed * bench bench-spawn-net-ids # ret is the new area's net id; the bench's spawn ids aren't vanilla's
+Bike.GetFuelFraction * port fused-port-ret # ours fuses it into its caller: no ret to record
+BaseVehicle.get_allMountPoints * port fused-port-ret # ours fuses it into its caller: no ret to record
+Ballistics.GetAimToTarget * port fused-port-ret # ours returns an Option/tuple the invoker can't record

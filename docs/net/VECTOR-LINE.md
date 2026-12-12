@@ -23,6 +23,24 @@ Take the top unowned `a` row of your group. Its `status` column names the kind o
 run rsf-vectors' `vectors` on the named capture into a private dir, check it with `RSF_VECTORS_DIR`, then
 install it (PASSIVE-CAPTURE.md steps 3-5).
 
+## Triage
+
+`tools/vector-triage.py <server log> out/vecfirst/ef` classes every non-passing vector, and through it
+every known.txt line. The server log comes from the rsf-server bench run with `RSF_VECTORS_ALL=1`; the
+ef logs are vector-queue's. It writes `out/vecfirst/triage.tsv` and must run before vector-queue,
+which reads it for its `class` column. Its stdout ranks the bench and capture causes by the fns each
+one is the last blocker of.
+
+| class | means | who |
+|---|---|---|
+| port | ours wrong or missing: values, callees, save shape, fused fns, math-chain ulps | the vector line |
+| bench | the harness can't stage the pre state or read the result | a plain ship to the bench |
+| capture | vanilla's record lacks what the check needs | fix-autoprobe (probe encoder, recapture) |
+| design | a kept gap | listed, not worked |
+
+Rules run in this order: `tools/vector-triage.overrides` (hand triage), the known.txt reason's words
+(legend codes resolved), then the fail message's shape. When the rules misclass a line, add an override.
+
 ## Per-fn loop
 
 1. **Run its vectors.** rsf-server: `RSF_VECTORS=<T.M> RSF_VECTORS_ALL=1 cargo test --profile sim
