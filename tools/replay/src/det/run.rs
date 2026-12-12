@@ -7,7 +7,7 @@ use rsf_server::ServerConfig;
 use rsf_server::determinism::{input, lockstep_defaults, start};
 use rsf_server::sim::SimTime;
 
-use super::{OURS_END, Spec, WORLD, boot, judge, sends};
+use super::{OURS_END, Spec, WORLD, boot, ids, judge, sends};
 use crate::regress::{flag, parse_flags};
 
 pub fn run(args: &[String]) -> Result<(), String> {
@@ -31,7 +31,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let pins = boot::pins(store, &out)?;
     let server = format!("+rsf.pins {} {}", pins.display(), flag(&flags, "server").unwrap_or(""));
     let cfg = config(store, &out, &spec, need("map")?, flag(&flags, "colliders"), &server)?;
-    drive(cfg, &spec, &out)?;
+    drive(cfg, &spec, &out, ids::Feed::load(store)?)?;
     judge::write(store, &out, &spec)
 }
 
@@ -84,7 +84,7 @@ fn config(store: &Path, out: &Path, spec: &Spec, map: &str, colliders: Option<&s
 
 /// runtime.rs's lockstep boot and sim loop, unpaced: boot is ours' frame 0, step k is vanilla's
 /// frame k-1, so N+1 steps end where DetMode's boundary end save is taken (RSF_DET_ENDSAVE=boundary).
-fn drive(mut cfg: ServerConfig, spec: &Spec, out: &Path) -> Result<(), String> {
+fn drive(mut cfg: ServerConfig, spec: &Spec, out: &Path, mut ids: ids::Feed) -> Result<(), String> {
     let lockstep = lockstep_defaults(&mut cfg).ok_or("lockstep off")?;
     let determ = cfg.determ.clone();
     rsf_server::determinism::spawnlog::log_callers(true);
@@ -100,11 +100,13 @@ fn drive(mut cfg: ServerConfig, spec: &Spec, out: &Path) -> Result<(), String> {
     for f in 0..=i64::from(spec.frames) {
         let w = ls.sim.world_mut();
         let now = w.resource::<SimTime>().now + lockstep.0;
-        let events = input::due(w);
+        let events = ids.map(input::due(w));
         let cmds = ls.sim.step(now, events);
+        ids.observe(&cmds);
         sends.step(f, &cmds)?;
     }
     sends.finish()?;
+    ids.write(out)?;
     let w = ls.sim.world_mut();
     // DetMode's boundary save runs before frame N+1's update, on that frame's clocks (`cachedTime`):
     // `now` already is (a step ahead of `Time.time`), the frame-derived clocks need its frame

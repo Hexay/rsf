@@ -13,6 +13,7 @@
 //! such a run of tools/det-boot.sh's BOOT_FRAMES frames: its end save is that frame's.
 
 mod boot;
+mod ids;
 mod judge;
 pub mod known;
 mod run;
