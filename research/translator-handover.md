@@ -27,6 +27,9 @@ Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/
   - Compound assignment to a Unity property (`b.min += d`); `Mathf.Min/Max(params T[])` loop.
   - Translator.cs split: Locals.cs.
 
+- emit-gen-3: tools/emit-gen.sh runs in out/emit/gen-<worktree>/ (mktemp tmp, own log and report); the
+  shared out/emit/gen-tmp let two slots' regens clobber each other.
+
 ## Top blockers now (dev census)
 1. by-ref argument LdFlda 35 fns (4 vectored / 28 vectors: BaseNavigator.SetDestination 13,
    ElectricBattery.GetDrain 10, TrainSignal.ServerInit 3). All fail FieldAlias on a delegate reached far
