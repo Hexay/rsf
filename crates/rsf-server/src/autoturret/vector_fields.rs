@@ -1,5 +1,7 @@
 //! A turret's non-saved fields by vanilla name (`watch::Field`, crate::vector): the `Brain`'s, the
 //! rsf-io node's `targetVisible`/`authDirty`, and the prefab constants ours reads.
+// the `/// field:` markers are the emit sheet's claim format, not rustdoc
+#![allow(unused_doc_comments)]
 
 use bevy_ecs::prelude::{Entity, World};
 
@@ -8,7 +10,14 @@ use crate::clocks::sentry::geom;
 use crate::probe::{V, inventory};
 use crate::vector::{FromValue, Json};
 
+/// field: AutoTurret.lastSentAimDir
+/// field: AutoTurret.gunAimInitialPitchOrTotalRot
+/// field: AutoTurret.gunAimInitialYawRot
+/// field: AutoTurret.<ViewerCount>k__BackingField
 crate::part_fields!(Brain {
+    "lastSentAimDir" => |b| b.last_sent;
+    "gunAimInitialPitchOrTotalRot" => |b| b.gun_init_pitch;
+    "gunAimInitialYawRot" => |b| b.gun_init_yaw;
     "nextIdleAimTime" => |b| b.next_idle_aim;
     "targetAimDir" => |b| b.target_aim_dir;
     "lastTickTime" => |b| b.last_tick_time;

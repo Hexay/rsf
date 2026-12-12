@@ -9,7 +9,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use rsf_vectors::check::{Observed, Port};
-use rsf_vectors::format::f32_of;
+use rsf_vectors::format::{Node, Snap, f32_of};
 use rsf_vectors::{Trace, Vector};
 use serde_json::{Map, Value};
 
@@ -23,14 +23,29 @@ pub struct FarmPort {
 
 const QUEUE: &str = "GrowableEntity.growableEntityUpdateQueue.queue";
 
+/// The id the bench gives an id-less `this` (a farm entity before its Spawn); [`observe`] hands
+/// its fields back as `this_node`, which rsf-vectors compares with the id-less node.
+pub const PRE_SPAWN: u64 = u64::MAX;
+
+/// `snap`'s node of `ent`, [`PRE_SPAWN`] naming the id-less one.
+pub fn node(snap: &Snap, ent: u64) -> Option<&Node> {
+    if ent == PRE_SPAWN { snap.nodes.iter().find(|n| n.id.is_none()) } else { snap.node(ent) }
+}
+
+fn is_farm(n: &Node) -> bool {
+    matches!(n.ty.as_str(), "GrowableEntity" | "PlanterBox" | "PlanterBoxStatic")
+}
+
 impl Port for FarmPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
         let call = calls::get(&v.f)?;
         Some(self.build(v).and_then(|mut fm| {
             fm.trace = Some(Trace::new(probed));
             let planters: Vec<u64> = fm.planters.keys().copied().collect();
+            let pre_spawn = fm.growables.contains_key(&PRE_SPAWN) || fm.planters.contains_key(&PRE_SPAWN);
+            let this = v.ent.or(pre_spawn.then_some(PRE_SPAWN));
             let mut env = oracle::Oracle::new(v, planters);
-            let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(&mut fm, &mut env, v.ent, &v.args)))
+            let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(&mut fm, &mut env, this, &v.args)))
                 .unwrap_or_else(|p| match p.downcast_ref::<String>() {
                     Some(s) if s.starts_with(oracle::UNRECORDED) => Err(s.clone()),
                     _ => std::panic::resume_unwind(p),
@@ -58,13 +73,18 @@ impl FarmPort {
         for q in s.get(QUEUE).and_then(Value::as_array).ok_or("queue")? {
             fm.queue.push_back(q.as_u64().ok_or("queue member")?);
         }
+        let mut pre_spawn = false;
         for n in &pre.nodes {
             // a static fn's or a queue's `this` (no net id) carries nothing the port reads
-            let Some(id) = n.id else {
-                if matches!(n.ty.as_str(), "GrowableEntity" | "PlanterBox" | "PlanterBoxStatic") {
-                    return Err("farm entity before its Spawn (no net id)".into());
+            let id = match n.id {
+                Some(id) => id,
+                None if !is_farm(n) => continue,
+                // only `this` can stand in: an id-less arg or second entity has nothing to name it by
+                None if v.ent.is_some() || pre_spawn => return Err("farm entity before its Spawn (no net id)".into()),
+                None => {
+                    pre_spawn = true;
+                    PRE_SPAWN
                 }
-                continue;
             };
             match n.ty.as_str() {
                 "GrowableEntity" => {
@@ -79,6 +99,10 @@ impl FarmPort {
                 }
                 _ => {}
             }
+        }
+        // the probe walks no edge out of an id-less root: its planter cache names a node it never recorded
+        if fm.growables.get(&PRE_SPAWN).and_then(|g| g.planter).is_some_and(|p| !fm.planters.contains_key(&p)) {
+            return Err("pre-Spawn growable's planter not recorded".into());
         }
         Ok(fm)
     }
@@ -108,5 +132,10 @@ fn observe(fm: Farm, ret: Option<Value>) -> Observed {
     }
     o.statics.insert(QUEUE.into(), Value::from(fm.queue.iter().copied().collect::<Vec<_>>()));
     o.calls = fm.trace.map(|t| t.calls).unwrap_or_default();
+    o.this_node = o.nodes.remove(&PRE_SPAWN);
+    for c in &mut o.calls {
+        c.ent = c.ent.filter(|&e| e != PRE_SPAWN);
+        c.args.values_mut().filter(|a| a.as_u64() == Some(PRE_SPAWN)).for_each(|a| *a = Value::Null);
+    }
     o
 }

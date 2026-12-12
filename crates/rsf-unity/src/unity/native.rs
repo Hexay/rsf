@@ -42,15 +42,18 @@ pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
     Quat::IDENTITY
 }
 
-/// port: Quaternion.AngleAxis (`AxisAngleToQuaternionSafe(axis, Deg2Rad(angle))`): identity for
-/// an axis at or below 1e-6. Checked against vanilla's recorded turret targets (clocks::turret).
+/// port: Quaternion.AngleAxis (`AxisAngleToQuaternionSafe(axis, Deg2Rad(angle))`, UnityPlayer.so
+/// 0x7f8080): identity for an axis at or below 1e-6. Bit-exact against the native call on 10⁶
+/// random angles and axes.
 #[cover]
 pub fn angle_axis(degrees: f32, axis: Vec3) -> Quat {
     let mag = magnitude(axis);
     if mag <= 1e-6 {
         return Quat::IDENTITY;
     }
-    let half = degrees * (std::f32::consts::PI / 180.0) * 0.5;
+    // gotcha: native Deg2Rad is `(a / 360 + a / 360) * PI`, not `a * (PI / 180)` (ulps apart)
+    let turns = degrees / 360.0;
+    let half = (turns + turns) * std::f32::consts::PI * 0.5;
     let s = half.sin() / mag;
     quat(s * axis.x, s * axis.y, s * axis.z, half.cos())
 }
@@ -248,4 +251,23 @@ pub fn slerp_unclamped(a: Quat, b: Quat, t: f32) -> Quat {
         (a.z * so + b.z * st) * div,
         (a.w * so + b.w * st) * div,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // UnityPlayer.so 0x7f8080 on (deg, Vector3.up): rows `a * (PI / 180)` missed by an ulp
+    #[test]
+    fn angle_axis_native_rows() {
+        let rows: [(u32, [u32; 4]); 3] = [
+            (0xc1cd68af, [0x80000000, 0xbe638766, 0x80000000, 0x3f7999bb]),
+            (0xc2305186, [0x80000000, 0xbec020dc, 0x80000000, 0x3f6d4ad9]),
+            (0x42328a98, [0x00000000, 0x3ec26d7c, 0x00000000, 0x3f6cd2df]),
+        ];
+        for (deg, want) in rows {
+            let q = angle_axis(f32::from_bits(deg), v3(0.0, 1.0, 0.0));
+            assert_eq!([q.x.to_bits(), q.y.to_bits(), q.z.to_bits(), q.w.to_bits()], want, "deg {deg:08x}");
+        }
+    }
 }

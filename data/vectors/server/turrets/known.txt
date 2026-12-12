@@ -1,1 +1,0 @@
-AutoTurret.IdleTick server-turrets#1 # targetAimDir 2 ulps off with the recorded transform.rotation held (w < 0); forward/LookRotation/AngleAxis chain (math/unity/native.rs) not traced

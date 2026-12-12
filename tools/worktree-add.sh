@@ -39,12 +39,20 @@ cache_use() {
   [ -n "$c" ] && [ -d "$c" ] || return 0
   echo "cargo build-dir cache $c: $(du -sh "$c" 2>/dev/null | cut -f1) ($(df -h --output=pcent,avail "$c" | awk 'NR == 2 { print $1 " of its disk used, " $2 " free" }'))"
 }
+# a new slot is a new builder: refused while the build queue is full (docs/net/LOCKS.md § Admission)
+admit() {
+  [ -x "$root/tools/build-admit.sh" ] || return 0
+  "$root/tools/build-admit.sh" >/dev/null && return 0
+  echo "worktree-add.sh: $("$root/tools/build-admit.sh"): no new worktree now; retry later (ADMIT_FORCE=1 overrides)" >&2
+  exit 3
+}
 if [ "$1" = --slot ]; then
   [ $# -ge 4 ] && [ $# -le 5 ] && [ "$3" = -b ] || usage
   agent=$2 new=$4 start=${5:-origin/master}
   wt=$(dirname "$base")/rf-slot-$agent
   git -C "$root" fetch -q origin
   if [ ! -e "$wt" ]; then
+    admit
     git -C "$root" worktree add -q "$wt" -b "$new" "$start"
     link_out "$wt"
     echo "$wt: new slot, on $new from $start (out -> $base/out)"

@@ -104,10 +104,14 @@ fn bone_nodes(world: &World, parent: Entity, bone: u32) -> Vec<(&str, Option<Loc
     out
 }
 
-/// InvokeOrder's sender type: a component invoke's (`Buoyancy.CheckSleepState`) is the
-/// component's, not its entity's `type_name`.
+/// Components whose invokes ours files under their entity; their GameObject is the entity's.
+const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory"];
+
+/// InvokeOrder's sender type: a component invoke's (`Buoyancy.CheckSleepState`,
+/// `PlayerInventory.UpdatedVisibleHolsteredItems`) is the component's, not its entity's `type_name`.
 pub(crate) fn sender_type<'a>(type_name: &'a str, method: &str) -> &'a str {
-    if method.starts_with("Buoyancy.") { "Buoyancy" } else { type_name }
+    let declaring = method.split_once('.').map_or("", |(t, _)| t);
+    COMPONENTS.iter().find(|&&c| c == declaring).copied().unwrap_or(type_name)
 }
 
 /// The place of a root entity: its GameObject (the prefab path) and position bits.

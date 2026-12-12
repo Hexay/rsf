@@ -13,19 +13,6 @@ use crate::math::mathf::round_to_int;
 use crate::math::rot::direction_2d;
 use crate::math::unity::dot_v;
 
-/// `EraRestriction.Vending` (the NPC machines' `CurrentEraRestriction`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EraRestriction {
-    Default,
-    Vending,
-}
-
-/// port: NPCVendingMachine.get_CurrentEraRestriction
-#[crate::probe::hit]
-pub fn current_era_restriction() -> EraRestriction {
-    EraRestriction::Vending
-}
-
 /// port: NPCVendingMachine.get_ShouldRecordStats
 #[crate::probe::hit]
 pub fn should_record_stats() -> bool {

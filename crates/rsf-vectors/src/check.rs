@@ -146,8 +146,11 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     if let Some(m) = &obs.this_node
         && let Some(n) = v.pre.nodes.iter().find(|n| n.id.is_none())
     {
-        let changed = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed);
-        compare_fields(port, &n.ty, "this", &n.v, changed.map(|c| &c.v), Some(m))?;
+        // an id-less post node is recorded whole, not as a diff: keep only what the call changed
+        let changed = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed).map(|c| {
+            c.v.iter().filter(|(k, x)| n.v.get(*k) != Some(*x)).map(|(k, x)| (k.clone(), x.clone())).collect::<Map<_, _>>()
+        });
+        compare_fields(port, &n.ty, "this", &n.v, changed.as_ref(), Some(m))?;
     }
     for n in &v.pre.nodes {
         let Some((host, at)) = n.part() else { continue };

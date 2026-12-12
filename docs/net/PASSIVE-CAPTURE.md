@@ -65,3 +65,16 @@ probes patched 1,533 methods.
 - Saved `RealTimeUntil`/`RealTimeSince` fields read `realtimeSinceStartup` at save time. A capture
   holds no exact value for them, so they miss by ulps (`basePlayer.loadingTimeout`). Exclude them,
   or list them in `known.txt`, before installing.
+
+## Queue probes
+
+Committed probes for fns no hand toml names: `tools/autoprobe.sh` (`ONLY=emit-ready` etc.) writes
+`data/vector-probes/server/auto-<group>-<n>.toml` from fix-emit's near.tsv (emit-ready, emit-near) and the
+vector queue's bucket c, each `probes-gen --vectors --wide` (cap 4, max 24; `-hot` files cap 1, max 8).
+`--wide`: a closure rsre cut adds `@BaseEntity` (+ `@<this>` for a part), `rng`, `invokes`
+(probes_vectors_wide.rs); iterator/async fns are left out (index.json `<Name>d__#`).
+- Check against hand probes: `tools/autoprobe-check.py <toml>` (fields vanilla wrote in their vectors that
+  the generated probe records). 2026-12-12, 16 hand fns: 29/51 by name, +12 in the save, +4 `@BaseEntity`;
+  the rest were held classes, now include.txt lines.
+- Capture: `tools/census-run.sh` with `PROBES=<auto file>` (armed in its first window), `CENSUS=0`, on an own
+  clone; then § Loop steps 3–5 per window `r<n>/probe.jsonl`. Order: emit-ready, emit-near, the rest.

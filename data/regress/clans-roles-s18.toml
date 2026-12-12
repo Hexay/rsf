@@ -118,6 +118,7 @@ absent = [
     "rpc server_getclanmetadata missing rpc client_horseupdate @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setplayernotes missing rpc client_horseupdate @ clan_manager: MoveItem: no container #",
     "rpc requestanimalstats extra update @ calf: -",
+    "rpc rpc_wantsmount extra update @ ridablehorse: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -146,7 +147,9 @@ causes = [
     "rpc onplayerlanded missing spawn chair.deployed @ -: player hurt: # type # health # [player #]",
     "rpc pickupeat missing destroy player @ halloween-sulfur-collectible: -",
     "rpc playerrequestedtutorialstart missing spawn chair.deployed @ -: MoveItem: no item #",
-    "rpc rpc_wantsmount extra update @ ridablehorse: -",
+    "rpc rpc_wantsmount extra rpc client_horseupdate @ horsesaddle: -",
+    "rpc rpc_wantsmount extra rpc client_horseupdate @ ridablehorse: -",
+    "rpc rpc_wantsmount extra rpc client_horseupdate @ ridablehorse: MoveItem: no item #",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

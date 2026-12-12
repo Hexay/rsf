@@ -45,20 +45,20 @@ pub fn estimated_speed_2d(world: &World, player: Entity) -> f32 {
 
 /// port: BasePlayer.set_estimatedVelocity — emitted
 #[crate::probe::hit]
-pub fn set_estimated_velocity(world: &mut World, player: Entity, v: Vec3) {
-    e::emit_BasePlayer__set_estimatedVelocity(&mut EcsCx::new(world), H::Ent(player), v)
+pub fn set_estimated_velocity(world: &mut World, player: Entity, value: Vec3) {
+    e::emit_BasePlayer__set_estimatedVelocity(&mut EcsCx::new(world), H::Ent(player), value)
 }
 
 /// port: BasePlayer.set_estimatedSpeed — emitted
 #[crate::probe::hit]
-pub fn set_estimated_speed(world: &mut World, player: Entity, v: f32) {
-    e::emit_BasePlayer__set_estimatedSpeed(&mut EcsCx::new(world), H::Ent(player), v)
+pub fn set_estimated_speed(world: &mut World, player: Entity, value: f32) {
+    e::emit_BasePlayer__set_estimatedSpeed(&mut EcsCx::new(world), H::Ent(player), value)
 }
 
 /// port: BasePlayer.set_estimatedSpeed2D — emitted
 #[crate::probe::hit]
-pub fn set_estimated_speed_2d(world: &mut World, player: Entity, v: f32) {
-    e::emit_BasePlayer__set_estimatedSpeed2D(&mut EcsCx::new(world), H::Ent(player), v)
+pub fn set_estimated_speed_2d(world: &mut World, player: Entity, value: f32) {
+    e::emit_BasePlayer__set_estimatedSpeed2D(&mut EcsCx::new(world), H::Ent(player), value)
 }
 
 crate::probe::inventory::submit! {
@@ -77,8 +77,8 @@ pub fn current_time_category(world: &World, player: Entity) -> i32 {
 
 /// port: BasePlayer.set_currentTimeCategory — emitted
 #[crate::probe::hit]
-pub fn set_current_time_category(world: &mut World, player: Entity, v: i32) {
-    e::emit_BasePlayer__set_currentTimeCategory(&mut EcsCx::new(world), H::Ent(player), v)
+pub fn set_current_time_category(world: &mut World, player: Entity, value: i32) {
+    e::emit_BasePlayer__set_currentTimeCategory(&mut EcsCx::new(world), H::Ent(player), value)
 }
 
 /// port: BasePlayer.get_hasPreviousLife — emitted

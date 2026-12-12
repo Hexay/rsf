@@ -15,6 +15,15 @@ const RESET_MASK: i32 = 1_235_288_065;
 #[derive(Resource, Debug, Default)]
 struct LastReset(HashMap<u64, u64>);
 
+/// `lastResetIndex` of the IOEntity with net id `id`: 0 until a reset reaches it.
+pub(crate) fn last_reset(world: &World, id: u64) -> u64 {
+    world.get_resource::<LastReset>().and_then(|l| l.0.get(&id).copied()).unwrap_or(0)
+}
+
+pub(crate) fn set_last_reset(world: &mut World, id: u64, index: u64) {
+    world.get_resource_or_init::<LastReset>().0.insert(id, index);
+}
+
 /// port: PuzzleReset.ResetIOEntRecursive
 #[crate::probe::hit]
 fn reset_recursive(io: &mut rsf_io::graph::Io, last: &mut HashMap<u64, u64>, id: u64, index: u64) {

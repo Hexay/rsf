@@ -15,6 +15,7 @@ pub mod rotation;
 mod sample;
 pub mod space;
 pub mod tick;
+pub mod view;
 
 pub use path::DestParams;
 pub use sample::GROUND_LAYER_MASK;

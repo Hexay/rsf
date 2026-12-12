@@ -45,6 +45,16 @@ pub trait SpawnRng {
     fn label(&mut self, _name: &str) {}
 }
 
+/// Where in a `SubFill` a [`SpawnWorld::fill_check`] runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FillAt {
+    Start,
+    Sample,
+    /// The sample's spawn attempt (density check and `TrySpawn`) ended; true when it placed one.
+    Spawned(bool),
+    End,
+}
+
 /// `TerrainMeta` and `UnityEngine.Physics` as spawning sees them.
 pub trait SpawnWorld {
     fn layers(&self) -> &TerrainLayers;
@@ -64,6 +74,12 @@ pub trait SpawnWorld {
     fn brains_in_sphere(&self, _pos: Vec3, _radius: f32) -> Vec<Option<u32>> {
         Vec::new()
     }
+    /// `TerrainTexturing.Instance.GetCoarseDistanceToShore` (`None`: no shore map loaded).
+    fn coarse_distance_to_shore(&self, _pos: Vec3) -> Option<f32> {
+        None
+    }
+    /// `+rsf.fillcheck`: checks vanilla's recorded samples against `pop` (`populate::fillcheck`).
+    fn fill_check(&self, _pop: &population::Population, _handler: &HandlerSettings, _at: FillAt) {}
     /// `BaseSpawnPoint.IsAvailableTo(prefab)` on the live world (`false` without one).
     fn spawn_point_available(&self, _point: &crate::truth::spawn_points::SpawnPoint, _prefab: u32, _handler_mask: u32) -> bool {
         false

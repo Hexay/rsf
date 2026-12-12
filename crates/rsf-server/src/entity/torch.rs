@@ -53,8 +53,8 @@ fn torch_set_is_on(world: &mut World, e: Entity, on: bool) {
 
 /// port: ToggleableLightWeapon.SetIsOn — On only. `SendNetworkUpdate`.
 #[crate::probe::hit]
-fn light_set_is_on(world: &mut World, e: Entity, on: bool) {
-    set_flags(world, e, entity_flags::ON, on);
+fn light_set_is_on(world: &mut World, e: Entity, is_on: bool) {
+    set_flags(world, e, entity_flags::ON, is_on);
 }
 
 /// False when `e` has no [`Held`].

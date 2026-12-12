@@ -3,7 +3,7 @@
 # T3 open: vanilla's save writes an empty PlayerNameID.username for an authed NPC; ours omits it
 # T4 probe limit: Reload's HasReserveAmmo reads totalAmmo, which the probe does not record (ours' bench node: 0)
 # T5 open: TargetScan/SetTarget timers (nextShotTime +0.1/+1, lastScanTime) differ, not traced
-# T7 as AutoTurret.IdleTick server-turrets#1: forward/LookRotation chain ulps
+# T7 fixed (fix-vecport): native Quaternion.AngleAxis's Deg2Rad form (rsf-unity native::angle_axis)
 # T8 fixed (fix-sentryignore): ours' Ignore read `this` as the target; now `(turret, player)` by class
 # T9 open: the map ElevatorLiftStatic's live save has no elevatorLift; ours writes one
 # T11 open: kill-tick SetTarget(null): vanilla's nextVisCheck stays 0, ours sets it (dead target), not traced
@@ -24,7 +24,5 @@ AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#71459 # T5
 AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#85258 # T5
 AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#85874 # T5
 AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#85878 # T3
-AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#41717 # T7
-AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#71302 # T7
 AutoTurret.UpdateAutoTurretTick.RunJob cap-turret-target#84526 # T4
 BaseNetworkableEx.IsValid cap-turret-target#41462 # T9

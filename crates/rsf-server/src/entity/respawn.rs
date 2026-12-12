@@ -25,7 +25,8 @@ use crate::world::spawn::find_spawn_point;
 
 /// port: BasePlayer.StartHealth — `Random.Range(50, 60)`, or the recording's (`combat::pins`).
 #[crate::probe::hit]
-fn start_health(world: &mut World, userid: u64) -> f32 {
+fn start_health(world: &mut World, player: Entity) -> f32 {
+    let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     crate::combat::pins::take_start_health(world, userid)
         .unwrap_or_else(|| crate::rand::range(world, "BasePlayer.StartHealth", 50.0, 60.0))
 }
@@ -219,7 +220,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
         p.lifestate = life::ALIVE;
     }
     crate::combat::respawn::on_respawn_at(world, e);
-    let health = start_health(world, userid);
+    let health = start_health(world, e);
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.health = health;
     }
@@ -227,6 +228,33 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     send_network_update_immediate(world, e);
     loading::start_loading(world, e);
     crate::plugins::hooks::player_respawned(world, e);
+}
+
+pub const SCHEDULED_DEATH: &str = "BasePlayer.ScheduledDeath";
+
+/// port: BasePlayer.StartSleeping's safe-zone part for a record `Load(fromDisk)` puts to sleep:
+/// no trigger holds it while the save loads, so its bounds decide, at 4 × `sleeperhostiledelay`.
+/// TODO(exact): ScheduledDeath's action (safezone suicide) is cadence only.
+#[crate::probe::hit]
+pub fn loaded_sleeper_scheduled_death(world: &mut World, e: Entity) {
+    let asleep = world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING));
+    let is_player = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+        .is_some_and(|i| i.is("BasePlayer"));
+    if !is_player || !asleep || world.get::<super::saved::Restored>(e).is_none() {
+        return;
+    }
+    let n = if crate::world::safe_zone_trigger::in_safe_zone(world, e) {
+        1.0
+    } else if super::bounds::world_bounds(world, e).is_some_and(|b| crate::world::safe_zones::is_bounds_inside(world, &b)) {
+        4.0
+    } else {
+        return;
+    };
+    if !super::invoke_handler::is_invoking(world, e, SCHEDULED_DEATH) {
+        super::invoke_handler::invoke_randomized(world, e, SCHEDULED_DEATH, crate::clocks::sentry::scan::SLEEPER_HOSTILE_DELAY * n, -1.0, 0.0);
+    }
 }
 
 /// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;

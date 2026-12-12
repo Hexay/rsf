@@ -77,6 +77,9 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
     tracing::info!("lockstep: start frame {frame}, seed {seed}, {} census draws to fill from", draws.len());
     world.insert_resource(StartFrame { frame, dt });
+    if let Some(fc) = load_or_off("rsf.fillcheck", c.fillcheck.as_deref(), crate::populate::fillcheck::load) {
+        world.insert_resource(fc);
+    }
     if let Some(p) = &c.invokes {
         super::invoke_dump::open(world, p, c.invokes_all).unwrap_or_else(|e| tracing::error!("{e}"));
     }

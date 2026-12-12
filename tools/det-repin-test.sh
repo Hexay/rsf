@@ -6,7 +6,7 @@ git init -q --bare "$r/origin.git" && git clone -q "$r/origin.git" "$r/root" 2>/
 rg_() { git -C "$r/root" "$@"; }
 rg_ config user.email t@t && rg_ config user.name t
 mkdir -p "$r/root/tools" "$r/root/data/regress" && cp "$wt/tools/det-repin.sh" "$r/root/tools/"
-printf 'out\ntarget\nrepin-build.txt\n' >"$r/root/.gitignore"
+printf 'out\ntarget\nrepin-build.txt\nrepin-fillcheck.txt\n' >"$r/root/.gitignore"
 cat >"$r/root/tools/worktree-add.sh" <<'EOF'
 #!/bin/sh
 p=$1; shift; git worktree add -q "$p" "$@" && ln -s "$(pwd)/out" "$p/out"
@@ -26,11 +26,16 @@ mkdir -p target/sim && cat >target/sim/replay <<'R'
 case "$1 $2" in
   "regress pin-det") [ "$4" = "$PIN_FAIL" ] && exit 1
     printf '[replay.det]\nframes = 1\nmap = "w.map"\narea = "%s"\n# from %s\n' "${10}" "$3" >data/regress/$4.toml; echo "pinned $4" ;;
-  "regress run") shift 2; n=$#; f=${REG_FAIL:-0}; echo "regress: $((n - f)) pass, $f fail, 0 missing/changed, 0 error of $n in 1s" ;;
+  "regress run") shift 2; n=$#; f=${REG_FAIL:-0} e=0
+    # REG_ERR=<entry>: errors on the first run (REG_ERR_ALWAYS: every run); REG_FAIL=<n>: n FAIL lines
+    for x in "$@"; do [ "$x" = "${REG_ERR:-}" ] && { [ -e err.once ] && [ -z "${REG_ERR_ALWAYS:-}" ] || { echo "ERROR   $x timed out"; e=1; touch err.once; }; }; done
+    for ((i = 0; i < f; i++)); do echo "FAIL    x"; done
+    echo "regress: $((n - f - e)) pass, $f fail, 0 missing/changed, $e error of $n in 1s" ;;
 esac
 R
 chmod +x target/sim/replay
 EOF
+printf '#!/bin/sh\n[ -n "$FILL_FAIL" ] && { echo "c: 2 outcome-changing, 0 drift"; exit 1; }\necho "c: 0 outcome-changing, 0 drift"\n' >"$r/root/tools/fillcheck-all.sh"
 chmod +x "$r/root/tools/"*.sh "$r/stub/cargo"
 for e in det-a det-q-b; do printf '[replay.det]\nframes = 1\nmap = "w.map"\narea = "x"\n' >"$r/root/data/regress/$e.toml"; done
 echo 'from_mark = "m"' >"$r/root/data/regress/win.toml"
@@ -79,6 +84,14 @@ printf 'fix-one %s\nrecord det-a %s\n' "$s1" "$O/det/b2/a/a" >"$r/list"
 check "det-repin: a failed pin-det stops before regress" 0 grep -q '^REPIN-STOP t5 .*pin-det failed: det-q-b' <<<"$(dr t5 PIN_FAIL=det-q-b 2>&1)"
 check "det-repin: a failing local regress stops before ship, no entries.txt" 0 grep -q '^REPIN-STOP t6 .*local regress: regress: 1 pass, 1 fail' <<<"$(dr t6 REG_FAIL=1 2>&1)"
 check "det-repin: ... no entries.txt" 0 test ! -e "$O/det/repin-t6/entries.txt"
+out=$(dr t11 REG_ERR=det-a 2>&1)
+check "det-repin: an errored entry is retried once, alone, and passing it ships" 0 grep -q '^REPIN t11 ' <<<"$out"
+check "det-repin: ... the retry ran only that entry" 0 grep -q 'retrying 1 errored: det-a$' <<<"$out"
+check "det-repin: an entry erroring again stops" 0 grep -q '^REPIN-STOP t12 .*local regress retry' <<<"$(dr t12 REG_ERR=det-a REG_ERR_ALWAYS=1 2>&1)"
+check "det-repin: ... the build log is in the stage, not the worktree" 0 test -e "$O/det/repin-t12/build.txt" -a ! -e "$r/rf-repin-t12/repin-build.txt"
 check "det-repin: a ship stop is the repin's stop" 0 grep -q '^REPIN-STOP t7 .*ship: t SHIP-STOP' <<<"$(dr t7 SHIP_FAIL=1 2>&1)"
 check "det-repin: --dry ships dry under <tag>-dry" 0 grep -q '^REPIN-DRY t8-dry ' <<<"$(DRY=--dry dr t8 2>&1)"
 check "det-repin: ... its stage is repin-<tag>-dry" 0 test -s "$O/det/repin-t8-dry/entries.txt"
+check "det-repin: a fill regression stops before the pins" 0 grep -q '^REPIN-STOP t11 .*fillcheck: c: 2 outcome-changing' <<<"$(dr t11 FILL_FAIL=1 2>&1)"
+check "det-repin: ... no stage, no entries.txt" 0 test ! -e "$O/det/repin-t11"
+check "det-repin: clean fills go on" 0 grep -q 'fillcheck: 1 captures clean' <<<"$(dr t12 2>&1)"

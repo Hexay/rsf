@@ -24,6 +24,7 @@ struct Dump {
 
 #[derive(Deserialize)]
 struct Rec {
+    key: String,
     #[serde(rename = "prefabID")]
     prefab_id: u32,
     pos: [f32; 3],
@@ -52,6 +53,8 @@ pub fn spawn(world: &mut World, boot_only: bool) -> u64 {
         return base;
     }
     let recs = dump.entities;
+    // still the scene's GameObjects (ClearMapEntities keeps them): their scene names stay
+    let go_paths = super::map_spawn::go_paths(world);
     let place = |world: &mut World| {
         let mut placed = 0;
         for (k, r) in recs.iter().enumerate() {
@@ -64,7 +67,8 @@ pub fn spawn(world: &mut World, boot_only: bool) -> u64 {
             let pos = Vec3::new(r.pos[0], r.pos[1], r.pos[2]);
             // kept map entities are the `DisableSave` ones (ClearMapEntities): never in the save list
             let unsaved = crate::persist::save_list::Unsaved;
-            if super::spawn::create_prefab_with(world, id, r.prefab_id, pos, rot.into(), Vec3::new(1.0, 1.0, 1.0), unsaved).is_some() {
+            let scene = super::map_spawn::SceneFields { go_path: go_paths.get(&r.key).cloned(), ..Default::default() };
+            if super::spawn::create_prefab_with(world, id, r.prefab_id, pos, rot.into(), Vec3::new(1.0, 1.0, 1.0), (unsaved, scene)).is_some() {
                 placed += 1;
             }
         }

@@ -8,6 +8,7 @@
 use bevy_ecs::prelude::*;
 
 use super::PhysicsClock;
+use crate::entity::invoke_handler::InvokeHandler;
 use crate::entity::network::{send_position_at, try_schedule_group_update};
 use crate::clocks::pins::InvokeAt;
 use crate::sim::SimTime;
@@ -125,7 +126,7 @@ pub fn run_late(world: &mut World) {
 fn run_due<F: bevy_ecs::query::QueryFilter + 'static>(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), F, _>(world, |q, world| {
-        q.iter(world).filter(|(_, _, t)| t.next <= now).map(|(e, n, _)| (n.id.0, e)).collect()
+        q.iter(world).filter(|(e, _, t)| t.next <= now && !on_handler(world, *e)).map(|(e, n, _)| (n.id.0, e)).collect()
     });
     due.sort_by_key(|&(id, _)| id);
     for (_, e) in due {
@@ -137,6 +138,31 @@ fn run_due<F: bevy_ecs::query::QueryFilter + 'static>(world: &mut World) {
             transform_changed(world, e, fixed, group);
         }
     }
+}
+
+/// Lockstep's handler drives bodies' ticks. TODO: a free-clock world's handler too (vanilla's),
+/// judged on its own live A/B (research/invorder-handover.md § Open).
+fn handler_runs(world: &World) -> bool {
+    crate::determinism::lockstep_on(world) && world.contains_resource::<InvokeHandler>()
+}
+
+/// Lockstep's handler runs `e`'s `NetworkPositionTick` invoke ([`handler_tick`]), not this clock.
+fn on_handler(world: &World, e: Entity) -> bool {
+    handler_runs(world) && world.resource::<InvokeHandler>().is_invoking(e, crate::npc::poses::NPT)
+}
+
+/// The handler's `NetworkPositionTick` run for a body's [`PositionTick`] (not a [`LateTick`]
+/// animal's) under lockstep; false otherwise.
+pub fn handler_tick(world: &mut World, e: Entity) -> bool {
+    if !handler_runs(world) || world.get::<LateTick>(e).is_some() {
+        return false;
+    }
+    let Some(mut t) = world.get_mut::<PositionTick>(e) else { return false };
+    let (fixed, group) = (t.fixed_time, t.group);
+    if tick(&mut t) {
+        transform_changed(world, e, fixed, group);
+    }
+    true
 }
 
 /// port: BaseEntity.NetworkPositionTick — whether `TransformChanged` runs.
@@ -161,7 +187,9 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool, group: bool
         return;
     }
     let now = world.resource::<SimTime>().seconds();
-    if group {
+    if group && handler_runs(world) {
+        crate::entity::position_net::try_schedule_update_network_group(world, e);
+    } else if group {
         try_schedule_group_update(&mut world.entity_mut(e), now);
     }
     let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(now, |c| c.0) } else { now };
