@@ -13,8 +13,11 @@ use crate::vector::FromValue;
 #[path = "vector_sense.rs"]
 mod sense;
 
+#[path = "vector_fields.rs"]
+pub(crate) mod fields;
+
 /// Components whose recorded fields live on the brain.
-pub const PARTS: [&str; 3] = ["SenseComponent", "RustNavMeshAgent", "NPCNetworking"];
+pub const PARTS: [&str; 4] = ["SenseComponent", "RustNavMeshAgent", "NPCNetworking", "NPCEncounterTimer"];
 
 /// `RustNavMeshAgent.Speeds.Sprint`, the index of `sprintSpeed` in the agent's speeds.
 const SPRINT: usize = 4;
@@ -46,6 +49,18 @@ pub fn set(world: &mut World, e: Entity, ty: &str, field: &str, v: &Value) -> Op
     if ty == "SenseComponent" && sense::is_key(field) {
         let r = with_gen2(world, e, |_, _, mut p| sense::set(&mut p, field, v));
         return Some(r.unwrap_or_else(|| Err(NO_HOST.into())));
+    }
+    if let Some(r) = fields::row(fields::LIVESTOCK, field).filter(|_| ty == "LivestockAnimal") {
+        return Some(super::livestock::with_owner(world, e, |l| (r.2)(l, v)).unwrap_or_else(|| Err("no livestock FSM host".into())));
+    }
+    if let Some(r) = fields::parts_row(ty, field) {
+        return Some(super::with_parts(world, e, |_, _, p| (r.2)(p, v)).unwrap_or_else(|| Err(NO_HOST.into())));
+    }
+    if let Some(r) = fields::row(fields::AGENT, field).filter(|_| ty == "RustNavMeshAgent") {
+        return Some(with_gen2(world, e, |_, _, mut p| agent(&mut p).and_then(|a| (r.2)(a, v))).unwrap_or_else(|| Err(NO_HOST.into())));
+    }
+    if let Some(r) = fields::row(fields::SENSES, field).filter(|_| ty == "SenseComponent") {
+        return Some(with_gen2(world, e, |_, _, p| (r.2)(p.senses, v)).unwrap_or_else(|| Err(NO_HOST.into())));
     }
     read_one(None, ty, field)?;
     let (ty, field) = (ty.to_owned(), field.to_owned());
@@ -86,16 +101,28 @@ fn read_one(p: Option<&Gen2>, ty: &str, field: &str) -> Option<V> {
         ("NPCNetworking", "_agent.desiredSwimDepth.currentValue") => f(agent.map(|a| a.ext.desired_swim_depth)),
         // SenseComponent's `_agent` is a lazy cache of the same agent (`agent_cached`)
         ("SenseComponent", "_agent.desiredSwimDepth.currentValue") => f(agent.filter(|_| p.is_some_and(|p| p.senses.agent_cached)).map(|a| a.ext.desired_swim_depth)),
+        ("RustNavMeshAgent", _) => fields::row(fields::AGENT, field).map(|r| agent.map_or(V::Null, |a| (r.1)(a)))?,
+        ("SenseComponent", _) => fields::row(fields::SENSES, field).map(|r| p.map_or(V::Null, |p| (r.1)(p.senses)))?,
         _ => return None,
     })
 }
 
 /// The brain fields among `fields` of `e`'s component `ty`, as the bench observes them.
-pub fn read(world: &mut World, e: Entity, ty: &str, fields: &[&str]) -> serde_json::Map<String, Value> {
+pub fn read(world: &mut World, e: Entity, ty: &str, keys: &[&str]) -> serde_json::Map<String, Value> {
+    if ty == "LivestockAnimal" {
+        let rows: Vec<_> = keys.iter().filter_map(|k| Some((*k, fields::row(fields::LIVESTOCK, k)?))).collect();
+        return super::livestock::with_owner(world, e, |l| rows.iter().map(|(k, r)| ((*k).to_owned(), (r.1)(l).json())).collect()).unwrap_or_default();
+    }
     let own = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
     let one = |p: &Gen2, k: &str| match ty == "SenseComponent" && sense::is_key(k) {
         true => Some(sense::read(p, k, own)),
         false => read_one(Some(p), ty, k).map(|v| v.json()),
     };
-    with_gen2(world, e, |_, _, p| fields.iter().filter_map(|k| Some(((*k).to_owned(), one(&p, k)?))).collect()).unwrap_or_default()
+    let mut out: serde_json::Map<String, Value> = with_gen2(world, e, |_, _, p| keys.iter().filter_map(|k| Some(((*k).to_owned(), one(&p, k)?))).collect()).unwrap_or_default();
+    let parts: Vec<_> = keys.iter().filter_map(|k| Some((*k, fields::parts_row(ty, k)?))).collect();
+    if !parts.is_empty() {
+        let got: Vec<(String, Value)> = super::with_parts(world, e, |_, _, p| parts.iter().map(|(k, r)| ((*k).to_owned(), (r.1)(p).json())).collect()).unwrap_or_default();
+        out.extend(got);
+    }
+    out
 }
