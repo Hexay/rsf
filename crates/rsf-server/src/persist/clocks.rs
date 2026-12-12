@@ -21,7 +21,7 @@ pub struct LoadedAt {
 const DUNG_TIMER: i32 = 4;
 
 /// `Time.fixedTime` at `time`: the last whole `fixedDeltaTime` step.
-fn fixed_time(time: f32) -> f32 {
+pub(crate) fn fixed_time(time: f32) -> f32 {
     let dt = crate::weapons::flight::FIXED_DT;
     ((f64::from(time) / f64::from(dt)).floor() * f64::from(dt)) as f32
 }
