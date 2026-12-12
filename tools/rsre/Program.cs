@@ -87,7 +87,7 @@ internal sealed class Options
     }
 
     private static bool IsValued(string name) =>
-        name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo" or "--systems" or "--census" or "--top" or "--report" or "--crate" or "--to" or "--bind" or "--bind-type" or "--depth";
+        name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo" or "--systems" or "--census" or "--top" or "--report" or "--crate" or "--to" or "--bind" or "--bind-type" or "--depth" or "--keys";
 
     public string Positional(int i) => PositionalOrNull(i) ?? throw new ArgumentException("missing argument " + (i + 1));
     public string? PositionalOrNull(int i) => i < _positional.Count ? _positional[i] : null;

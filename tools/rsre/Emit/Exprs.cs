@@ -160,6 +160,8 @@ internal sealed partial class Translator
     private bool IsBool(ILInstruction inst)
     {
         if (inst is Comp || inst.MatchLogicNot(out _)) return true;
+        // IfExpr's answer for a logic shape; probing a deep `a || b || …` chain by translation is exponential
+        if (inst is IfInstruction ifi && (ifi.MatchLogicAnd(out _, out var r) || ifi.MatchLogicOr(out _, out r))) return IsBool(r);
         try
         {
             var e = Expr(inst);

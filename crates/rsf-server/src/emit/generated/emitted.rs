@@ -352,7 +352,7 @@ pub fn emit_AutoTurret__ObjectVisible<C: Cx>(cx: &mut C, this: C::R, mut obj: C:
                         }
                         1 => {
                             entity = { let t5 = cx.Generic_List_UnityEngine_RaycastHit__get_Item(obj2, j); cx.RaycastHitEx__GetEntity(t5) };
-                            if ((!cx.UnityEngine_Object__op_Inequality(entity, C::null()) || !cx.BaseNetworkable__get_isClient(entity)) && ((!cx.UnityEngine_Object__op_Inequality(entity, C::null()) || (!{ let t12 = cx.BaseEntity__ToPlayer(entity); let t13 = C::null(); cx.UnityEngine_Object__op_Inequality(t12, t13) } || cx.BaseNetworkable__EqualNetID__BaseNetworkable(entity, obj))) && (!cx.UnityEngine_Object__op_Inequality(entity, C::null()) || !cx.BaseNetworkable__EqualNetID__BaseNetworkable(entity, this)))) {
+                            if ((!cx.UnityEngine_Object__op_Inequality(entity, C::null()) || !cx.BaseNetworkable__get_isClient(entity)) && ((!cx.UnityEngine_Object__op_Inequality(entity, C::null()) || (!{ let t6 = cx.BaseEntity__ToPlayer(entity); let t7 = C::null(); cx.UnityEngine_Object__op_Inequality(t6, t7) } || cx.BaseNetworkable__EqualNetID__BaseNetworkable(entity, obj))) && (!cx.UnityEngine_Object__op_Inequality(entity, C::null()) || !cx.BaseNetworkable__EqualNetID__BaseNetworkable(entity, this)))) {
                                 if (cx.UnityEngine_Object__op_Inequality(entity, C::null()) && (cx.UnityEngine_Object__op_Equality(entity, obj) || cx.BaseNetworkable__EqualNetID__BaseNetworkable(entity, obj))) {
                                     cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_UnityEngine_RaycastHit__UnityEngine_RaycastHit(&mut obj2);
                                     cx.set_AutoTurret__peekIndex(this, i);
@@ -483,18 +483,18 @@ pub fn emit_AutoTurret__ServerThink<C: Cx>(cx: &mut C, this: C::R) {
 pub fn emit_AutoTurret__SetTarget<C: Cx>(cx: &mut C, this: C::R, mut targ: C::R) {
     if ({ let t0 = cx.AutoTurret__target(this); cx.UnityEngine_Object__op_Inequality(targ, t0) } || (cx.BaseNetworkableEx__IsRealNull(targ) != { let t1 = cx.AutoTurret__target(this); cx.BaseNetworkableEx__IsRealNull(t1) })) {
         { let t5 = (if cx.UnityEngine_Object__op_Equality(targ, C::null()) { { let t2 = cx.AutoTurret__targetLostEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t2) } } else { { let t3 = cx.AutoTurret__targetAcquiredEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t3) } }); let t6 = { let t4 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t4) }; let t7 = rsf_unity::unity::up(); let t8 = C::null(); let t9 = false; let t10 = C::null(); let t11 = 0i32; let t12 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t5, t6, t7, t8, t9, t10, t11, t12) };
-        if ((cx.IOEntity__outputs(this) != C::null()) && (({ let t32 = cx.IOEntity__outputs(this); cx.len(t32) } != 0) && { let t37 = { let t35 = { let t34 = { let t33 = cx.IOEntity__outputs(this); cx.Arr_IOEntity_IOSlot__get(t33, 0i32) }; cx.IOEntity_IOSlot__connectedTo(t34) }; let t36 = true; cx.IOEntity_IORef__Get(t35, t36) }; let t38 = C::null(); cx.UnityEngine_Object__op_Inequality(t37, t38) })) {
+        if ((cx.IOEntity__outputs(this) != C::null()) && (({ let t25 = cx.IOEntity__outputs(this); cx.len(t25) } != 0) && { let t30 = { let t28 = { let t27 = { let t26 = cx.IOEntity__outputs(this); cx.Arr_IOEntity_IOSlot__get(t26, 0i32) }; cx.IOEntity_IOSlot__connectedTo(t27) }; let t29 = true; cx.IOEntity_IORef__Get(t28, t29) }; let t31 = C::null(); cx.UnityEngine_Object__op_Inequality(t30, t31) })) {
             cx.IOEntity__MarkDirtyForceUpdateOutputs(this);
         }
-        let _ = { let t39 = cx.AutoTurret__get_nextShotTime(this); let t40 = (t39 + 0.10000000149011612f64); cx.AutoTurret__set_nextShotTime(this, t40); t40 };
+        let _ = { let t32 = cx.AutoTurret__get_nextShotTime(this); let t33 = (t32 + 0.10000000149011612f64); cx.AutoTurret__set_nextShotTime(this, t33); t33 };
         cx.set_AutoTurret__authDirty(this, true);
     }
     cx.set_AutoTurret__target(this, targ);
-    if { let t41 = cx.AutoTurret__target(this); cx.BaseNetworkableEx__IsRealNull(t41) } {
+    if { let t34 = cx.AutoTurret__target(this); cx.BaseNetworkableEx__IsRealNull(t34) } {
         cx.set_AutoTurret__targetVisible(this, false);
         cx.set_AutoTurret__nextVisCheck(this, 0.0f64);
     } else {
-        { let t42 = cx.AutoTurret__target(this); let t43 = cx.UnityEngine_Time__get_realtimeSinceStartupAsDouble(); cx.AutoTurret__OnTargetSeen(this, t42, t43) };
+        { let t35 = cx.AutoTurret__target(this); let t36 = cx.UnityEngine_Time__get_realtimeSinceStartupAsDouble(); cx.AutoTurret__OnTargetSeen(this, t35, t36) };
     }
     return;
 }
@@ -518,7 +518,7 @@ pub fn emit_AutoTurret__TargetScan<C: Cx>(cx: &mut C, this: C::R) {
     if !{ let t0 = cx.AutoTurret__target(this); cx.BaseNetworkableEx__IsRealNull(t0) } {
         num = (realtimeSinceStartupAsDouble - cx.AutoTurret__lastTargetSeenTime(this));
         num2 = (realtimeSinceStartupAsDouble - cx.AutoTurret__lastDamageEventTime(this));
-        if ({ let t22 = cx.AutoTurret__target(this); let t23 = C::null(); cx.UnityEngine_Object__op_Equality(t22, t23) } || ({ let t34 = cx.AutoTurret__target(this); cx.BaseCombatEntity__IsDead(t34) } || (((num > 3.0f64) && (num2 > 3.0f64)) || (((rsf_unity::unity::distance_v({ let t41 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t41) }, { let t43 = { let t42 = cx.AutoTurret__target(this); cx.UnityEngine_Component__get_transform(t42) }; cx.UnityEngine_Transform__get_position(t43) }) as f64) > (cx.AutoTurret__sightRange(this) as f64)) || (cx.AutoTurret__PeacekeeperMode(this) && !{ let t44 = cx.AutoTurret__target(this); cx.AutoTurret__IsEntityHostile(this, t44) }))))) {
+        if ({ let t1 = cx.AutoTurret__target(this); let t2 = C::null(); cx.UnityEngine_Object__op_Equality(t1, t2) } || ({ let t3 = cx.AutoTurret__target(this); cx.BaseCombatEntity__IsDead(t3) } || (((num > 3.0f64) && (num2 > 3.0f64)) || (((rsf_unity::unity::distance_v({ let t4 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t4) }, { let t6 = { let t5 = cx.AutoTurret__target(this); cx.UnityEngine_Component__get_transform(t5) }; cx.UnityEngine_Transform__get_position(t6) }) as f64) > (cx.AutoTurret__sightRange(this) as f64)) || (cx.AutoTurret__PeacekeeperMode(this) && !{ let t7 = cx.AutoTurret__target(this); cx.AutoTurret__IsEntityHostile(this, t7) }))))) {
             cx.AutoTurret__SetTarget(this, C::null());
         }
     }
@@ -530,14 +530,14 @@ pub fn emit_AutoTurret__TargetScan<C: Cx>(cx: &mut C, this: C::R) {
         if (cx.AutoTurret__HasTarget(this) || (cx.AutoTurret__IsOffline(this) || (cx.AutoTurret__get_IsBeingControlled(this) || rsf_unity::unity::eq_v(cx.AutoTurret__aimDir(this), rsf_unity::unity::up())))) {
             return;
         }
-        flag = (({ let t48 = cx.AutoTurret__targetTrigger(this); let t49 = C::null(); cx.UnityEngine_Object__op_Inequality(t48, t49) } && (({ let t50 = cx.AutoTurret__targetTrigger(this); cx.TriggerBase__entityContents(t50) } != C::null()) && !{ let t52 = { let t51 = cx.AutoTurret__targetTrigger(this); cx.TriggerBase__entityContents(t51) }; cx.CollectionEx__IsEmpty__BaseEntity(t52) })) && ((realtimeSinceStartupAsDouble - cx.AutoTurret__lastScanTime(this)) >= (cx.ConVar_Sentry__scantimer() as f64)));
+        flag = (({ let t8 = cx.AutoTurret__targetTrigger(this); let t9 = C::null(); cx.UnityEngine_Object__op_Inequality(t8, t9) } && (({ let t10 = cx.AutoTurret__targetTrigger(this); cx.TriggerBase__entityContents(t10) } != C::null()) && !{ let t12 = { let t11 = cx.AutoTurret__targetTrigger(this); cx.TriggerBase__entityContents(t11) }; cx.CollectionEx__IsEmpty__BaseEntity(t12) })) && ((realtimeSinceStartupAsDouble - cx.AutoTurret__lastScanTime(this)) >= (cx.ConVar_Sentry__scantimer() as f64)));
         if (!cx.AutoTurret__authDirty(this) && !flag) {
             return;
         }
         cx.set_AutoTurret__authDirty(this, false);
         cx.set_AutoTurret__lastScanTime(this, realtimeSinceStartupAsDouble);
-        if ({ let t53 = cx.AutoTurret__targetTrigger(this); let t54 = C::null(); cx.UnityEngine_Object__op_Inequality(t53, t54) } && ({ let t55 = cx.AutoTurret__targetTrigger(this); cx.TriggerBase__entityContents(t55) } != C::null())) {
-            enumerator = { let t57 = { let t56 = cx.AutoTurret__targetTrigger(this); cx.TriggerBase__entityContents(t56) }; cx.Generic_HashSet_BaseEntity__GetEnumerator(t57) };
+        if ({ let t13 = cx.AutoTurret__targetTrigger(this); let t14 = C::null(); cx.UnityEngine_Object__op_Inequality(t13, t14) } && ({ let t15 = cx.AutoTurret__targetTrigger(this); cx.TriggerBase__entityContents(t15) } != C::null())) {
+            enumerator = { let t17 = { let t16 = cx.AutoTurret__targetTrigger(this); cx.TriggerBase__entityContents(t16) }; cx.Generic_HashSet_BaseEntity__GetEnumerator(t17) };
             'c1: {
                 let mut c2_bb: u32 = 0;
                 'c2: loop {
@@ -550,7 +550,7 @@ pub fn emit_AutoTurret__TargetScan<C: Cx>(cx: &mut C, this: C::R) {
                             }
                         }
                         1 => {
-                            baseCombatEntity = { let t58 = cx.Generic_HashSet_Enumerator_BaseEntity__get_Current(enumerator); let t59 = "BaseCombatEntity"; cx.isinst(t58, t59) };
+                            baseCombatEntity = { let t18 = cx.Generic_HashSet_Enumerator_BaseEntity__get_Current(enumerator); let t19 = "BaseCombatEntity"; cx.isinst(t18, t19) };
                             if cx.UnityEngine_Object__op_Equality(baseCombatEntity, C::null()) {
                                 { c2_bb = 0; continue 'c2; }
                             }
@@ -572,8 +572,8 @@ pub fn emit_AutoTurret__TargetScan<C: Cx>(cx: &mut C, this: C::R) {
                 break 'c1;
             }
         }
-        if (cx.AutoTurret__PeacekeeperMode(this) && { let t62 = cx.AutoTurret__target(this); let t63 = C::null(); cx.UnityEngine_Object__op_Equality(t62, t63) }) {
-            { let t64 = (cx.UnityEngine_Time__get_timeAsDouble() + 1.0f64); cx.AutoTurret__set_nextShotTime(this, t64) };
+        if (cx.AutoTurret__PeacekeeperMode(this) && { let t22 = cx.AutoTurret__target(this); let t23 = C::null(); cx.UnityEngine_Object__op_Equality(t22, t23) }) {
+            { let t24 = (cx.UnityEngine_Time__get_timeAsDouble() + 1.0f64); cx.AutoTurret__set_nextShotTime(this, t24) };
         }
     }
     return;
@@ -616,7 +616,7 @@ pub fn emit_AutoTurret__TargetTick<C: Cx>(cx: &mut C, this: C::R) {
             flag = cx.AutoTurret__TryGetAttachedWeapon(this, &mut baseProjectile);
             flag2 = (flag && cx.AutoTurret__IsBursting(this, baseProjectile));
             let _ = cx.AutoTurret__EnsureReloaded(this, true);
-            if (!(timeAsDouble >= cx.AutoTurret__get_nextShotTime(this)) || (!(cx.AutoTurret__targetVisible(this) | flag2) || (!flag2 && !((rsf_unity::mathf::abs({ let t12 = cx.AutoTurret__target(this); let t13 = ((cx.AutoTurret__currentAmmoGravity(this) as f64) != (0.0f32 as f64)); cx.AutoTurret__AngleToTarget__BaseCombatEntity_System_Boolean(this, t12, t13) }) as f64) < (cx.AutoTurret__GetMaxAngleForEngagement(this) as f64))))) {
+            if (!(timeAsDouble >= cx.AutoTurret__get_nextShotTime(this)) || (!(cx.AutoTurret__targetVisible(this) | flag2) || (!flag2 && !((rsf_unity::mathf::abs({ let t6 = cx.AutoTurret__target(this); let t7 = ((cx.AutoTurret__currentAmmoGravity(this) as f64) != (0.0f32 as f64)); cx.AutoTurret__AngleToTarget__BaseCombatEntity_System_Boolean(this, t6, t7) }) as f64) < (cx.AutoTurret__GetMaxAngleForEngagement(this) as f64))))) {
                 { exit0 = 1; break 's0; }
             }
             if flag {
@@ -625,31 +625,31 @@ pub fn emit_AutoTurret__TargetTick<C: Cx>(cx: &mut C, this: C::R) {
                 }
                 damageModifier = 1.0f32;
                 speedModifier = 1.0f32;
-                ammoType = { let t14 = cx.BaseProjectile__primaryMagazine(baseProjectile); cx.BaseProjectile_Magazine__ammoType(t14) };
+                ammoType = { let t8 = cx.BaseProjectile__primaryMagazine(baseProjectile); cx.BaseProjectile_Magazine__ammoType(t8) };
                 if cx.UnityEngine_Object__op_Implicit(ammoType) {
                     component = cx.UnityEngine_Component__GetComponent__0__ItemModProjectile(ammoType);
                     if (cx.UnityEngine_Object__op_Implicit(component) && ((cx.ItemModProjectile__projectileVelocity(component) as f64) < (100.0f32 as f64))) {
                         speedModifier = 2.0f32;
                     }
                 }
-                if ({ let t15 = cx.BaseProjectile__primaryMagazine(baseProjectile); cx.BaseProjectile_Magazine__contents(t15) } > 0i32) {
-                    if (!{ let t19 = cx.AutoTurret__target(this); cx.BaseNetworkableEx__IsRealNull(t19) } && { trainCar = { let t21 = { let t20 = cx.AutoTurret__target(this); cx.BaseNetworkable__GetParentEntity(t20) }; let t22 = "TrainCar"; cx.isinst(t21, t22) }; trainCar != C::null() }) {
-                        magnitude = rsf_unity::unity::magnitude({ let mut t23 = cx.BaseEntity__GetWorldVelocity(trainCar); t23 });
+                if ({ let t9 = cx.BaseProjectile__primaryMagazine(baseProjectile); cx.BaseProjectile_Magazine__contents(t9) } > 0i32) {
+                    if (!{ let t13 = cx.AutoTurret__target(this); cx.BaseNetworkableEx__IsRealNull(t13) } && { trainCar = { let t15 = { let t14 = cx.AutoTurret__target(this); cx.BaseNetworkable__GetParentEntity(t14) }; let t16 = "TrainCar"; cx.isinst(t15, t16) }; trainCar != C::null() }) {
+                        magnitude = rsf_unity::unity::magnitude({ let mut t17 = cx.BaseEntity__GetWorldVelocity(trainCar); t17 });
                         num = rsf_unity::mathf::pow((((1.0f32 as f64) - (cx.TrainCar__TrainTurretInaccuratePerVelocity() as f64)) as f32), magnitude);
                         if ((cx.UnityEngine_Random__Range__System_Single_System_Single(0.0f32, 1.0f32) as f64) > (num as f64)) {
                             damageModifier = 0.0f32;
                         }
                     }
-                    if !{ let t24 = cx.AutoTurret__target(this); cx.BaseNetworkableEx__IsRealNull(t24) } {
-                        { let t26 = this; let t27 = { let t25 = cx.AutoTurret__target(this); cx.AutoTurret__AimOffset(this, t25) }; cx.set_AutoTurret__lastTargetAimOffset(t26, t27) };
+                    if !{ let t18 = cx.AutoTurret__target(this); cx.BaseNetworkableEx__IsRealNull(t18) } {
+                        { let t20 = this; let t21 = { let t19 = cx.AutoTurret__target(this); cx.AutoTurret__AimOffset(this, t19) }; cx.set_AutoTurret__lastTargetAimOffset(t20, t21) };
                     }
-                    { let t28 = cx.AutoTurret__lastTargetAimOffset(this); let t29 = cx.AutoTurret__aimCone(this); let t30 = (if cx.AutoTurret__PeacekeeperMode(this) { cx.AutoTurret__target(this) } else { C::null() }); cx.AutoTurret__FireAttachedGun(this, t28, t29, t30, damageModifier, speedModifier) };
+                    { let t22 = cx.AutoTurret__lastTargetAimOffset(this); let t23 = cx.AutoTurret__aimCone(this); let t24 = (if cx.AutoTurret__PeacekeeperMode(this) { cx.AutoTurret__target(this) } else { C::null() }); cx.AutoTurret__FireAttachedGun(this, t22, t23, t24, damageModifier, speedModifier) };
                     num23 = 0.0f32;
                     if cx.AutoTurret__IsUsingBurstFireWeapon__BaseProjectile(this, baseProjectile) {
                         burstModeCount = cx.BaseProjectile__GetBurstModeCount(baseProjectile);
-                        let _ = { let t31 = cx.AutoTurret__currentBurstShotsFired(this); let t32 = t31.wrapping_add(1i32); cx.set_AutoTurret__currentBurstShotsFired(this, t32); t32 };
-                        if ((cx.AutoTurret__currentBurstShotsFired(this) < burstModeCount) && ({ let t33 = cx.BaseProjectile__primaryMagazine(baseProjectile); cx.BaseProjectile_Magazine__contents(t33) } > 0i32)) {
-                            num2 = rsf_unity::mathf::max({ let t34 = cx.AttackEntity__repeatDelay(baseProjectile); cx.BaseProjectile__ScaleRepeatDelay(baseProjectile, t34) }, (((cx.AttackEntity__get_NextAttackTime(baseProjectile) as f64) - ((timeAsDouble as f32) as f64)) as f32));
+                        let _ = { let t25 = cx.AutoTurret__currentBurstShotsFired(this); let t26 = t25.wrapping_add(1i32); cx.set_AutoTurret__currentBurstShotsFired(this, t26); t26 };
+                        if ((cx.AutoTurret__currentBurstShotsFired(this) < burstModeCount) && ({ let t27 = cx.BaseProjectile__primaryMagazine(baseProjectile); cx.BaseProjectile_Magazine__contents(t27) } > 0i32)) {
+                            num2 = rsf_unity::mathf::max({ let t28 = cx.AttackEntity__repeatDelay(baseProjectile); cx.BaseProjectile__ScaleRepeatDelay(baseProjectile, t28) }, (((cx.AttackEntity__get_NextAttackTime(baseProjectile) as f64) - ((timeAsDouble as f32) as f64)) as f32));
                         } else {
                             cx.AutoTurret__ResetBurstFireState(this);
                             num2 = rsf_unity::mathf::max(cx.BaseProjectile__TimeBetweenBursts(baseProjectile), 0.4f32);
@@ -661,7 +661,7 @@ pub fn emit_AutoTurret__TargetTick<C: Cx>(cx: &mut C, this: C::R) {
                     }
                     cx.AutoTurret__set_nextShotTime(this, (timeAsDouble + (num2 as f64)));
                     if ((((cx.AutoTurret__get_nextShotTime(this) as f32) as f64) < (cx.AttackEntity__get_NextAttackTime(baseProjectile) as f64)) && !rsf_unity::mathf::approximately((cx.AutoTurret__get_nextShotTime(this) as f32), cx.AttackEntity__get_NextAttackTime(baseProjectile))) {
-                        { let t45 = { let t43 = cx.str("Turret {0} next shot scheduled in {1}s will be skipped due to it being less than attached {2} attack cooldown ({3}s)."); let t44 = { I_0 = cx.new_arr("System.Object", 4i32); { let t35 = cx.UnityEngine_Object__get_name(this); cx.Arr_System_Object__set(I_0, 0i32, t35) }; { let t36 = cx.box_("System.Single", num2); cx.Arr_System_Object__set(I_0, 1i32, t36) }; { let t37 = cx.UnityEngine_Object__get_name(baseProjectile); cx.Arr_System_Object__set(I_0, 2i32, t37) }; { let t40 = I_0; let t41 = 3i32; let t42 = { let t38 = "System.Single"; let t39 = (((cx.AttackEntity__get_NextAttackTime(baseProjectile) as f64) - ((timeAsDouble as f32) as f64)) as f32); cx.box_(t38, t39) }; cx.Arr_System_Object__set(t40, t41, t42) }; I_0 }; cx.System_String__Format__System_String_Arr_System_Object(t43, t44) }; let t46 = this; cx.UnityEngine_Debug__LogWarning__System_Object_UnityEngine_Object(t45, t46) };
+                        { let t39 = { let t37 = cx.str("Turret {0} next shot scheduled in {1}s will be skipped due to it being less than attached {2} attack cooldown ({3}s)."); let t38 = { I_0 = cx.new_arr("System.Object", 4i32); { let t29 = cx.UnityEngine_Object__get_name(this); cx.Arr_System_Object__set(I_0, 0i32, t29) }; { let t30 = cx.box_("System.Single", num2); cx.Arr_System_Object__set(I_0, 1i32, t30) }; { let t31 = cx.UnityEngine_Object__get_name(baseProjectile); cx.Arr_System_Object__set(I_0, 2i32, t31) }; { let t34 = I_0; let t35 = 3i32; let t36 = { let t32 = "System.Single"; let t33 = (((cx.AttackEntity__get_NextAttackTime(baseProjectile) as f64) - ((timeAsDouble as f32) as f64)) as f32); cx.box_(t32, t33) }; cx.Arr_System_Object__set(t34, t35, t36) }; I_0 }; cx.System_String__Format__System_String_Arr_System_Object(t37, t38) }; let t40 = this; cx.UnityEngine_Debug__LogWarning__System_Object_UnityEngine_Object(t39, t40) };
                     }
                     cx.set_AutoTurret__shouldUpdateOnOutOfAmmo(this, true);
                     cx.AutoTurret__set_lastShotTime(this, timeAsDouble);
@@ -675,12 +675,12 @@ pub fn emit_AutoTurret__TargetTick<C: Cx>(cx: &mut C, this: C::R) {
                 }
             } else {
                 if cx.AutoTurret__HasFallbackWeapon(this) {
-                    { let t48 = this; let t49 = { let t47 = cx.AutoTurret__target(this); cx.AutoTurret__AimOffset(this, t47) }; let t50 = cx.AutoTurret__aimCone(this); let t51 = C::null(); let t52 = cx.AutoTurret__target(this); cx.AutoTurret__FireGun(t48, t49, t50, t51, t52) };
+                    { let t42 = this; let t43 = { let t41 = cx.AutoTurret__target(this); cx.AutoTurret__AimOffset(this, t41) }; let t44 = cx.AutoTurret__aimCone(this); let t45 = C::null(); let t46 = cx.AutoTurret__target(this); cx.AutoTurret__FireGun(t42, t43, t44, t45, t46) };
                     cx.AutoTurret__set_nextShotTime(this, (timeAsDouble + 0.11500000208616257f64));
                     cx.AutoTurret__set_lastShotTime(this, timeAsDouble);
                 } else {
                     if cx.AutoTurret__HasGenericFireable(this) {
-                        { let t53 = cx.AutoTurret__AttachedWeapon(this); cx.HeldEntity__ServerUse__0(t53) };
+                        { let t47 = cx.AutoTurret__AttachedWeapon(this); cx.HeldEntity__ServerUse__0(t47) };
                         cx.AutoTurret__set_lastShotTime(this, timeAsDouble);
                         cx.AutoTurret__set_nextShotTime(this, (timeAsDouble + 0.11500000208616257f64));
                     } else {
@@ -1040,12 +1040,12 @@ pub fn emit_BaseCombatEntity__DoHitNotify<C: Cx>(cx: &mut C, this: C::R, mut inf
     let mut exit0: u32 = 0;
     's0: {
         'c1: {
-            if (cx.BaseCombatEntity__sendsHitNotification(this) && (!{ let t111 = cx.HitInfo__Initiator(info); let t112 = C::null(); cx.UnityEngine_Object__op_Equality(t111, t112) } && (({ let t130 = cx.HitInfo__Initiator(info); let t131 = "BasePlayer"; cx.isinst(t130, t131) } != C::null()) && (!{ let t140 = cx.HitInfo__Initiator(info); cx.UnityEngine_Object__op_Equality(this, t140) } && ((!cx.HitInfo__get_isHeadshot(info) || (({ let t145 = cx.HitInfo__HitEntity(info); let t146 = "BasePlayer"; cx.isinst(t145, t146) } == C::null()) && !{ scientistNPC = { let t147 = cx.HitInfo__HitEntity(info); let t148 = "Rust.Ai.Gen2.ScientistNPC2"; cx.isinst(t147, t148) }; scientistNPC != C::null() && cx.Gen2_ScientistNPC2__canBeHeadshot(scientistNPC) })) && (cx.UnityEngine_Time__get_frameCount() != cx.BaseCombatEntity__lastNotifyFrame(this))))))) {
-                { let t149 = cx.UnityEngine_Time__get_frameCount(); cx.set_BaseCombatEntity__lastNotifyFrame(this, t149) };
-                flag = ({ let t150 = cx.HitInfo__Weapon(info); let t151 = "BaseMelee"; cx.isinst(t150, t151) } != C::null());
+            if (cx.BaseCombatEntity__sendsHitNotification(this) && (!{ let t1 = cx.HitInfo__Initiator(info); let t2 = C::null(); cx.UnityEngine_Object__op_Equality(t1, t2) } && (({ let t3 = cx.HitInfo__Initiator(info); let t4 = "BasePlayer"; cx.isinst(t3, t4) } != C::null()) && (!{ let t5 = cx.HitInfo__Initiator(info); cx.UnityEngine_Object__op_Equality(this, t5) } && ((!cx.HitInfo__get_isHeadshot(info) || (({ let t6 = cx.HitInfo__HitEntity(info); let t7 = "BasePlayer"; cx.isinst(t6, t7) } == C::null()) && !{ scientistNPC = { let t8 = cx.HitInfo__HitEntity(info); let t9 = "Rust.Ai.Gen2.ScientistNPC2"; cx.isinst(t8, t9) }; scientistNPC != C::null() && cx.Gen2_ScientistNPC2__canBeHeadshot(scientistNPC) })) && (cx.UnityEngine_Time__get_frameCount() != cx.BaseCombatEntity__lastNotifyFrame(this))))))) {
+                { let t10 = cx.UnityEngine_Time__get_frameCount(); cx.set_BaseCombatEntity__lastNotifyFrame(this, t10) };
+                flag = ({ let t11 = cx.HitInfo__Weapon(info); let t12 = "BaseMelee"; cx.isinst(t11, t12) } != C::null());
                 if (cx.BaseNetworkable__get_isServer(this) && (!flag || cx.BaseCombatEntity__sendsMeleeHitNotification(this))) {
-                    arg = ({ let t153 = { let t152 = cx.HitInfo__Initiator(info); cx.BaseNetworkable__net(t152) }; cx.Network_Networkable__get_connection(t153) } == cx.HitInfo__Predicted(info));
-                    { let t158 = this; let t159 = { let t156 = cx.str("HitNotify"); let t157 = { let t154 = cx.HitInfo__Initiator(info); let t155 = "BasePlayer"; cx.isinst(t154, t155) }; cx.RpcTarget__PlayerAndSpectators(t156, t157) }; let t160 = arg; cx.BaseEntity__ClientRPC__RpcTarget_System_Boolean(t158, t159, t160) };
+                    arg = ({ let t14 = { let t13 = cx.HitInfo__Initiator(info); cx.BaseNetworkable__net(t13) }; cx.Network_Networkable__get_connection(t14) } == cx.HitInfo__Predicted(info));
+                    { let t19 = this; let t20 = { let t17 = cx.str("HitNotify"); let t18 = { let t15 = cx.HitInfo__Initiator(info); let t16 = "BasePlayer"; cx.isinst(t15, t16) }; cx.RpcTarget__PlayerAndSpectators(t17, t18) }; let t21 = arg; cx.BaseEntity__ClientRPC__RpcTarget_System_Boolean(t19, t20, t21) };
                 }
             }
             break 'c1;
@@ -1203,9 +1203,9 @@ pub fn emit_BaseCorpse__OnAttacked<C: Cx>(cx: &mut C, this: C::R, mut info: C::R
         return;
     }
     cx.BaseCorpse__ResetRemovalTime__0(this);
-    if (!cx.BaseCorpse__blockDamageIfNotGather(this) || (!{ baseMelee = { let t3 = cx.HitInfo__Weapon(info); let t4 = "BaseMelee"; cx.isinst(t3, t4) }; baseMelee != C::null() } || (({ let t5 = cx.BaseMelee__GetGatherInfoFromIndex(baseMelee, 2i32); cx.ResourceDispenser_GatherPropertyEntry__gatherDamage(t5) } as f64) != (0.0f32 as f64)))) {
-        if { let t6 = cx.BaseCorpse__resourceDispenser(this); cx.UnityEngine_Object__op_Implicit(t6) } {
-            { let t7 = cx.BaseCorpse__resourceDispenser(this); cx.ResourceDispenser__DoGather(t7, info, this) };
+    if (!cx.BaseCorpse__blockDamageIfNotGather(this) || (!{ baseMelee = { let t0 = cx.HitInfo__Weapon(info); let t1 = "BaseMelee"; cx.isinst(t0, t1) }; baseMelee != C::null() } || (({ let t2 = cx.BaseMelee__GetGatherInfoFromIndex(baseMelee, 2i32); cx.ResourceDispenser_GatherPropertyEntry__gatherDamage(t2) } as f64) != (0.0f32 as f64)))) {
+        if { let t3 = cx.BaseCorpse__resourceDispenser(this); cx.UnityEngine_Object__op_Implicit(t3) } {
+            { let t4 = cx.BaseCorpse__resourceDispenser(this); cx.ResourceDispenser__DoGather(t4, info, this) };
         }
         if !cx.HitInfo__DidGather(info) {
             cx.BaseCombatEntity__OnAttacked__HitInfo__nv(this, info);
@@ -1825,10 +1825,10 @@ pub fn emit_BaseEntity__SV_PackedSyncVarSendQueue<C: Cx>(cx: &mut C, this: C::R)
     let mut b: u8 = 0u8;
     let mut netWrite: C::R = C::null();
     let mut timeWarning: C::R = C::null();
-    if (((cx.BaseEntity___serverSyncVarQueue(this) as i32) == 0i32) || ((cx.Network_Net__sv() == C::null()) || (!{ let t3 = cx.Network_Net__sv(); cx.Network_BaseNetwork__IsConnected(t3) } || (cx.BaseNetworkable__net(this) == C::null())))) {
+    if (((cx.BaseEntity___serverSyncVarQueue(this) as i32) == 0i32) || ((cx.Network_Net__sv() == C::null()) || (!{ let t0 = cx.Network_Net__sv(); cx.Network_BaseNetwork__IsConnected(t0) } || (cx.BaseNetworkable__net(this) == C::null())))) {
         return;
     }
-    timeWarning = { let t4 = cx.str("PackedSyncVarQueue"); cx.TimeWarning__New(t4, 0i32) };
+    timeWarning = { let t1 = cx.str("PackedSyncVarQueue"); cx.TimeWarning__New(t1, 0i32) };
     let mut exit0: u32 = 0;
     's0: {
         'c1: {
@@ -1856,7 +1856,7 @@ pub fn emit_BaseEntity__SV_PackedSyncVarSendQueue<C: Cx>(cx: &mut C, this: C::R)
                 }
             }
             cx.set_BaseEntity___serverSyncVarQueue(this, 0u32);
-            { let t8 = this; let t9 = netWrite; let t10 = { let t7 = { let t6 = { let t5 = cx.BaseNetworkable__net(this); cx.Network_Networkable__group(t5) }; cx.Visibility_Group__subscribers(t6) }; cx.Network_SendInfo__new__Generic_List_Network_Connection(t7) }; cx.BaseEntity__SyncVarNetSend(t8, t9, t10) };
+            { let t5 = this; let t6 = netWrite; let t7 = { let t4 = { let t3 = { let t2 = cx.BaseNetworkable__net(this); cx.Network_Networkable__group(t2) }; cx.Visibility_Group__subscribers(t3) }; cx.Network_SendInfo__new__Generic_List_Network_Connection(t4) }; cx.BaseEntity__SyncVarNetSend(t5, t6, t7) };
             break 'c1;
         }
     }
@@ -1896,47 +1896,47 @@ pub fn emit_BaseEntity__UpdateNetworkGroup<C: Cx>(cx: &mut C, this: C::R) {
     let mut timeWarning: C::R = C::null();
     { let t0 = cx.BaseNetworkable__get_isServer(this); let t1 = cx.str("UpdateNetworkGroup called on clientside entity!"); cx.Assertions_Assert__IsTrue__System_Boolean_System_String(t0, t1) };
     cx.set_BaseEntity__isCallingUpdateNetworkGroup(this, false);
-    if ((cx.BaseNetworkable__net(this) == C::null()) || ((cx.Network_Net__sv() == C::null()) || ({ let t3 = cx.Network_Net__sv(); cx.Network_Server__visibility(t3) } == C::null()))) {
+    if ((cx.BaseNetworkable__net(this) == C::null()) || ((cx.Network_Net__sv() == C::null()) || ({ let t2 = cx.Network_Net__sv(); cx.Network_Server__visibility(t2) } == C::null()))) {
         return;
     }
-    timeWarning = { let t4 = cx.str("UpdateNetworkGroup"); cx.TimeWarning__New(t4, 0i32) };
+    timeWarning = { let t3 = cx.str("UpdateNetworkGroup"); cx.TimeWarning__New(t3, 0i32) };
     let mut exit0: u32 = 0;
     's0: {
         'c1: {
             if cx.BaseNetworkable__globalBroadcast(this) {
-                globalNetworkGroup = { let t5 = cx.BaseNetworkable__globalNetworkBehavior(this); cx.BaseNetworkable__GetGlobalNetworkGroup(t5) };
-                if { let t6 = cx.BaseNetworkable__net(this); cx.Network_Networkable__SwitchGroup(t6, globalNetworkGroup) } {
+                globalNetworkGroup = { let t4 = cx.BaseNetworkable__globalNetworkBehavior(this); cx.BaseNetworkable__GetGlobalNetworkGroup(t4) };
+                if { let t5 = cx.BaseNetworkable__net(this); cx.Network_Networkable__SwitchGroup(t5, globalNetworkGroup) } {
                     cx.BaseNetworkable__SendNetworkGroupChange(this);
                 }
                 { exit0 = 1; break 's0; }
             }
             baseEntity = cx.BaseNetworkable__GetParentEntity(this);
-            if ({ let t7 = cx.BaseNetworkable__parentEntity(this); cx.EntityRef__IsSet(t7) } && (!cx.BaseNetworkableEx__IsValid(baseEntity) && cx.BaseEntity__ShouldInheritNetworkGroup(this))) {
+            if ({ let t6 = cx.BaseNetworkable__parentEntity(this); cx.EntityRef__IsSet(t6) } && (!cx.BaseNetworkableEx__IsValid(baseEntity) && cx.BaseEntity__ShouldInheritNetworkGroup(this))) {
                 if !cx.Rust_Application__isLoadingSave() {
-                    { let t13 = { let t11 = cx.str("UpdateNetworkGroup: Missing parent entity "); let t12 = { let t10 = { let mut t9 = { let t8 = cx.BaseNetworkable__parentEntity(this); cx.EntityRef__get_uid(t8) }; t9 }; cx.NetworkableId__ToString(t10) }; cx.System_String__Concat__System_String_System_String(t11, t12) }; cx.UnityEngine_Debug__LogWarning__System_Object(t13) };
+                    { let t12 = { let t10 = cx.str("UpdateNetworkGroup: Missing parent entity "); let t11 = { let t9 = { let mut t8 = { let t7 = cx.BaseNetworkable__parentEntity(this); cx.EntityRef__get_uid(t7) }; t8 }; cx.NetworkableId__ToString(t9) }; cx.System_String__Concat__System_String_System_String(t10, t11) }; cx.UnityEngine_Debug__LogWarning__System_Object(t12) };
                     if (cx.BaseEntity___updateNetworkGroupCallback(this) == C::null()) {
-                        { let t14 = cx.delegate(this, "BaseNetworkable.UpdateNetworkGroup"); cx.set_BaseEntity___updateNetworkGroupCallback(this, t14) };
+                        { let t13 = cx.delegate(this, "BaseNetworkable.UpdateNetworkGroup"); cx.set_BaseEntity___updateNetworkGroupCallback(this, t13) };
                     }
-                    { let t15 = cx.BaseEntity___updateNetworkGroupCallback(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t15, 2.0f32) };
+                    { let t14 = cx.BaseEntity___updateNetworkGroupCallback(this); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t14, 2.0f32) };
                     cx.set_BaseEntity__isCallingUpdateNetworkGroup(this, true);
                 }
             } else {
-                if (cx.BaseEntity__ShouldInheritNetworkGroup(this) && ({ let t17 = cx.BaseNetworkable__parentEntity(this); cx.EntityRef__IsSet(t17) } && (cx.BaseNetworkableEx__IsValid(baseEntity) && cx.BaseNetworkable__ShouldChildrenInheritNetworkGroup(baseEntity)))) {
+                if (cx.BaseEntity__ShouldInheritNetworkGroup(this) && ({ let t15 = cx.BaseNetworkable__parentEntity(this); cx.EntityRef__IsSet(t15) } && (cx.BaseNetworkableEx__IsValid(baseEntity) && cx.BaseNetworkable__ShouldChildrenInheritNetworkGroup(baseEntity)))) {
                     if cx.UnityEngine_Object__op_Inequality(baseEntity, C::null()) {
-                        if { let t19 = cx.BaseNetworkable__net(this); let t20 = { let t18 = cx.BaseNetworkable__net(baseEntity); cx.Network_Networkable__group(t18) }; cx.Network_Networkable__SwitchGroup(t19, t20) } {
+                        if { let t17 = cx.BaseNetworkable__net(this); let t18 = { let t16 = cx.BaseNetworkable__net(baseEntity); cx.Network_Networkable__group(t16) }; cx.Network_Networkable__SwitchGroup(t17, t18) } {
                             cx.BaseNetworkable__SendNetworkGroupChange(this);
                         }
                     } else {
-                        { let t29 = { let t26 = ('n2: { { let t22 = { let t21 = cx.UnityEngine_Component__get_gameObject(this); if t21 == C::null() { break 'n2 C::null(); } t21 }; cx.System_Object__ToString(t22) } }); let t27 = cx.str(": has parent id - but couldn't find parent! "); let t28 = { let t25 = { let t23 = "EntityRef"; let t24 = cx.BaseNetworkable__parentEntity(this); cx.box_(t23, t24) }; cx.System_Object__ToString(t25) }; cx.System_String__Concat__System_String_System_String_System_String(t26, t27, t28) }; cx.UnityEngine_Debug__LogWarning__System_Object(t29) };
+                        { let t27 = { let t24 = ('n2: { { let t20 = { let t19 = cx.UnityEngine_Component__get_gameObject(this); if t19 == C::null() { break 'n2 C::null(); } t19 }; cx.System_Object__ToString(t20) } }); let t25 = cx.str(": has parent id - but couldn't find parent! "); let t26 = { let t23 = { let t21 = "EntityRef"; let t22 = cx.BaseNetworkable__parentEntity(this); cx.box_(t21, t22) }; cx.System_Object__ToString(t23) }; cx.System_String__Concat__System_String_System_String_System_String(t24, t25, t26) }; cx.UnityEngine_Debug__LogWarning__System_Object(t27) };
                     }
                 } else {
                     if cx.BaseNetworkable__get_limitNetworking(this) {
-                        if { let t30 = cx.BaseNetworkable__net(this); let t31 = cx.BaseNetworkable__get_LimboNetworkGroup(); cx.Network_Networkable__SwitchGroup(t30, t31) } {
+                        if { let t28 = cx.BaseNetworkable__net(this); let t29 = cx.BaseNetworkable__get_LimboNetworkGroup(); cx.Network_Networkable__SwitchGroup(t28, t29) } {
                             cx.BaseNetworkable__SendNetworkGroupChange(this);
                         }
                     } else {
                         if cx.RoomOcclusionDelivery__TryGetRoomGroup(this, &mut group) {
-                            if { let t32 = cx.BaseNetworkable__net(this); cx.Network_Networkable__SwitchGroup(t32, group) } {
+                            if { let t30 = cx.BaseNetworkable__net(this); cx.Network_Networkable__SwitchGroup(t30, group) } {
                                 cx.BaseNetworkable__SendNetworkGroupChange(this);
                             }
                         } else {
@@ -2278,7 +2278,7 @@ pub fn emit_BaseMountable__ResetState<C: Cx>(cx: &mut C, this: C::R) {
 
 /// emit: BaseMountable.ShouldRepositionPerFrame — `BaseMountable::ShouldRepositionPerFrame()` (IL hash 1ceca83e3243258309562bb8f61148f3)
 pub fn emit_BaseMountable__ShouldRepositionPerFrame<C: Cx>(cx: &mut C, this: C::R) -> bool {
-    return ((cx.BaseMountable__mountSyncType(this) != 1i32) && ((cx.BaseMountable__mountSyncType(this) != 2i32) || ({ let t2 = cx.BaseMountable___mounted(this); let t3 = "HumanNPC"; cx.isinst(t2, t3) } == C::null())));
+    return ((cx.BaseMountable__mountSyncType(this) != 1i32) && ((cx.BaseMountable__mountSyncType(this) != 2i32) || ({ let t0 = cx.BaseMountable___mounted(this); let t1 = "HumanNPC"; cx.isinst(t0, t1) } == C::null())));
     unreachable!()
 }
 
@@ -2596,8 +2596,8 @@ pub fn emit_BasePlayer__ApplyFallDamageFromVelocity<C: Cx>(cx: &mut C, this: C::
         num3 = (((num as f64) * (500.0f32 as f64)) as f32);
         cx.Rust_Analytics_Azure__OnFallDamage(this, velocity, num3);
         cx.BaseCombatEntity__Hurt__System_Single_Rust_DamageType_BaseEntity_System_Boolean(this, num3, 12i32, C::null(), true);
-        if (((num3 as f64) > (20.0f32 as f64)) && ({ let t7 = cx.BasePlayer__fallDamageEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t7) } && !cx.BasePlayer__isInvisible(this))) {
-            { let t10 = { let t8 = cx.BasePlayer__fallDamageEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t8) }; let t11 = { let t9 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t9) }; let t12 = rsf_unity::unity::zero(); let t13 = C::null(); let t14 = false; let t15 = C::null(); let t16 = 0i32; let t17 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t10, t11, t12, t13, t14, t15, t16, t17) };
+        if (((num3 as f64) > (20.0f32 as f64)) && ({ let t6 = cx.BasePlayer__fallDamageEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t6) } && !cx.BasePlayer__isInvisible(this))) {
+            { let t9 = { let t7 = cx.BasePlayer__fallDamageEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t7) }; let t10 = { let t8 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t8) }; let t11 = rsf_unity::unity::zero(); let t12 = C::null(); let t13 = false; let t14 = C::null(); let t15 = 0i32; let t16 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t9, t10, t11, t12, t13, t14, t15, t16) };
         }
     }
     return;
@@ -2633,7 +2633,7 @@ pub fn emit_BasePlayer__CanMountMountablesNow<C: Cx>(cx: &mut C, this: C::R) -> 
 /// emit: BasePlayer.CheckDeathCondition — `BasePlayer::CheckDeathCondition(HitInfo)` (IL hash a7125112d08e65e2278cfa5ee5e40ed4)
 pub fn emit_BasePlayer__CheckDeathCondition<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     { let t0 = cx.BaseNetworkable__get_isServer(this); let t1 = cx.str("CheckDeathCondition called on client!"); cx.Assertions_Assert__IsTrue__System_Boolean_System_String(t0, t1) };
-    if (!cx.BasePlayer__IsSpectating(this) && (!cx.BaseCombatEntity__IsDead(this) && { let t5 = cx.BasePlayer__metabolism(this); cx.BaseMetabolism_BasePlayer__ShouldDie(t5) })) {
+    if (!cx.BasePlayer__IsSpectating(this) && (!cx.BaseCombatEntity__IsDead(this) && { let t4 = cx.BasePlayer__metabolism(this); cx.BaseMetabolism_BasePlayer__ShouldDie(t4) })) {
         cx.BaseCombatEntity__Die(this, info);
     }
     return;
@@ -3083,7 +3083,7 @@ pub fn emit_BasePlayer__InSafeZone<C: Cx>(cx: &mut C, this: C::R) -> bool {
 
 /// emit: BasePlayer.IsGod — `BasePlayer::IsGod()` (IL hash 61ce1258797544aa0458f62fe74b85e4)
 pub fn emit_BasePlayer__IsGod<C: Cx>(cx: &mut C, this: C::R) -> bool {
-    if (cx.BaseNetworkable__get_isServer(this) && ((cx.BasePlayer__get_IsAdmin(this) || cx.BasePlayer__get_IsDeveloper(this)) && (cx.BasePlayer__get_IsConnected(this) && (({ let t82 = cx.BaseNetworkable__net(this); cx.Network_Networkable__get_connection(t82) } != C::null()) && { let t85 = { let t84 = { let t83 = cx.BaseNetworkable__net(this); cx.Network_Networkable__get_connection(t83) }; cx.Network_Connection__info(t84) }; let t86 = cx.str("global.god"); let t87 = false; cx.Network_Connection_ClientInfo__GetBool(t85, t86, t87) })))) {
+    if (cx.BaseNetworkable__get_isServer(this) && ((cx.BasePlayer__get_IsAdmin(this) || cx.BasePlayer__get_IsDeveloper(this)) && (cx.BasePlayer__get_IsConnected(this) && (({ let t20 = cx.BaseNetworkable__net(this); cx.Network_Networkable__get_connection(t20) } != C::null()) && { let t23 = { let t22 = { let t21 = cx.BaseNetworkable__net(this); cx.Network_Networkable__get_connection(t21) }; cx.Network_Connection__info(t22) }; let t24 = cx.str("global.god"); let t25 = false; cx.Network_Connection_ClientInfo__GetBool(t23, t24, t25) })))) {
         return true;
     }
     return false;
@@ -3356,12 +3356,12 @@ pub fn emit_BasePlayer__ScaleDamage<C: Cx>(cx: &mut C, this: C::R, mut info: C::
     if { let t27 = cx.HitInfo__damageProperties(info); cx.UnityEngine_Object__op_Implicit(t27) } {
         { let t28 = cx.HitInfo__damageProperties(info); cx.DamageProperties__ScaleDamage(t28, info) };
     }
-    if (!cx.BaseEntity__get_IsNpc(this) && ({ let t32 = cx.HitInfo__get_InitiatorPlayer(info); let t33 = C::null(); cx.UnityEngine_Object__op_Inequality(t32, t33) } && !{ let t34 = cx.HitInfo__get_InitiatorPlayer(info); cx.BaseEntity__get_IsNpc(t34) })) {
-        { let t35 = cx.HitInfo__damageTypes(info); let t36 = cx.ConVar_Server__pvpBulletDamageMultiplier(); cx.Rust_DamageTypeList__Scale(t35, 9i32, t36) };
+    if (!cx.BaseEntity__get_IsNpc(this) && ({ let t29 = cx.HitInfo__get_InitiatorPlayer(info); let t30 = C::null(); cx.UnityEngine_Object__op_Inequality(t29, t30) } && !{ let t31 = cx.HitInfo__get_InitiatorPlayer(info); cx.BaseEntity__get_IsNpc(t31) })) {
+        { let t32 = cx.HitInfo__damageTypes(info); let t33 = cx.ConVar_Server__pvpBulletDamageMultiplier(); cx.Rust_DamageTypeList__Scale(t32, 9i32, t33) };
     }
-    if (cx.BaseEntity__get_IsNpc(this) && ({ let t40 = cx.HitInfo__get_InitiatorPlayer(info); let t41 = C::null(); cx.UnityEngine_Object__op_Inequality(t40, t41) } && !{ let t42 = cx.HitInfo__get_InitiatorPlayer(info); cx.BaseEntity__get_IsNpc(t42) })) {
-        let _ = { let t43 = cx.HitInfo__damageTypes(info); cx.Rust_DamageTypeList__Total(t43) };
-        { let t44 = cx.HitInfo__damageTypes(info); let t45 = cx.ConVar_Server__pveBulletDamageMultiplier(); cx.Rust_DamageTypeList__Scale(t44, 9i32, t45) };
+    if (cx.BaseEntity__get_IsNpc(this) && ({ let t34 = cx.HitInfo__get_InitiatorPlayer(info); let t35 = C::null(); cx.UnityEngine_Object__op_Inequality(t34, t35) } && !{ let t36 = cx.HitInfo__get_InitiatorPlayer(info); cx.BaseEntity__get_IsNpc(t36) })) {
+        let _ = { let t37 = cx.HitInfo__damageTypes(info); cx.Rust_DamageTypeList__Total(t37) };
+        { let t38 = cx.HitInfo__damageTypes(info); let t39 = cx.ConVar_Server__pveBulletDamageMultiplier(); cx.Rust_DamageTypeList__Scale(t38, 9i32, t39) };
     }
     return;
 }
@@ -4131,19 +4131,19 @@ pub fn emit_BasePlayer__get_currentCraftLevel<C: Cx>(cx: &mut C, this: C::R) -> 
             }
             1 => {
                 triggerWorkbench = { let t3 = { let t2 = cx.BaseEntity__triggers(this); cx.Generic_List_TriggerBase__get_Item(t2, i) }; let t4 = "TriggerWorkbench"; cx.isinst(t3, t4) };
-                if (cx.UnityEngine_Object__op_Equality(triggerWorkbench, C::null()) || ({ let t22 = cx.TriggerWorkbench__parentBench(triggerWorkbench); let t23 = C::null(); cx.UnityEngine_Object__op_Equality(t22, t23) } || ({ let t24 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.BaseNetworkable__get_isClient(t24) } || !{ let t26 = cx.TriggerWorkbench__parentBench(triggerWorkbench); let t27 = { let t25 = cx.BasePlayer__get_eyes(this); cx.PlayerEyes__get_position(t25) }; let t28 = f32::from_bits(0x7f800000); cx.BaseEntity__IsVisible__UnityEngine_Vector3_System_Single(t26, t27, t28) }))) {
+                if (cx.UnityEngine_Object__op_Equality(triggerWorkbench, C::null()) || ({ let t5 = cx.TriggerWorkbench__parentBench(triggerWorkbench); let t6 = C::null(); cx.UnityEngine_Object__op_Equality(t5, t6) } || ({ let t7 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.BaseNetworkable__get_isClient(t7) } || !{ let t9 = cx.TriggerWorkbench__parentBench(triggerWorkbench); let t10 = { let t8 = cx.BasePlayer__get_eyes(this); cx.PlayerEyes__get_position(t8) }; let t11 = f32::from_bits(0x7f800000); cx.BaseEntity__IsVisible__UnityEngine_Vector3_System_Single(t9, t10, t11) }))) {
                     { c1_bb = 2; continue 'c1; }
                 }
                 num3 = cx.TriggerWorkbench__WorkbenchLevel(triggerWorkbench);
                 if ((num3 as f64) > (num as f64)) {
                     num = num3;
-                    { let t29 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.set_BasePlayer___cachedWorkbench(this, t29) };
-                    num2 = { let t30 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.Workbench__get_InstalledUpgradeCount(t30) };
+                    { let t12 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.set_BasePlayer___cachedWorkbench(this, t12) };
+                    num2 = { let t13 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.Workbench__get_InstalledUpgradeCount(t13) };
                 } else {
                     if ((num3 as f64) == (num as f64)) {
-                        installedUpgradeCount = { let t31 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.Workbench__get_InstalledUpgradeCount(t31) };
+                        installedUpgradeCount = { let t14 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.Workbench__get_InstalledUpgradeCount(t14) };
                         if (installedUpgradeCount > num2) {
-                            { let t32 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.set_BasePlayer___cachedWorkbench(this, t32) };
+                            { let t15 = cx.TriggerWorkbench__parentBench(triggerWorkbench); cx.set_BasePlayer___cachedWorkbench(this, t15) };
                             num2 = installedUpgradeCount;
                         }
                     }
@@ -4324,8 +4324,8 @@ pub fn emit_BaseProjectile__OnReloadStarted<C: Cx>(cx: &mut C, this: C::R) {
 pub fn emit_BaseProjectile__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     cx.HeldEntity__Save__nv(this, info);
     { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_BaseProjectile(); cx.set_ProtoBuf_Entity__baseProjectile(t0, t1) } };
-    if (cx.BaseNetworkable_SaveInfo__forDisk(info) || ({ let t3 = cx.HeldEntity__GetOwnerConnection(this); cx.BaseNetworkable_SaveInfo__SendingTo(info, t3) } || cx.BaseProjectile__ForceSendMagazine(this, info))) {
-        { let t5 = { let t4 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__baseProjectile(t4) }; { let t7 = t5; let t8 = { let t6 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__Save(t6) }; cx.set_ProtoBuf_BaseProjectile__primaryMagazine(t7, t8) } };
+    if (cx.BaseNetworkable_SaveInfo__forDisk(info) || ({ let t2 = cx.HeldEntity__GetOwnerConnection(this); cx.BaseNetworkable_SaveInfo__SendingTo(info, t2) } || cx.BaseProjectile__ForceSendMagazine(this, info))) {
+        { let t4 = { let t3 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__baseProjectile(t3) }; { let t6 = t4; let t7 = { let t5 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__Save(t5) }; cx.set_ProtoBuf_BaseProjectile__primaryMagazine(t6, t7) } };
     }
     return;
 }
@@ -4595,8 +4595,8 @@ pub fn emit_BaseVehicle__GetDriver<C: Cx>(cx: &mut C, this: C::R) -> C::R {
                         }
                         1 => {
                             current = cx.BaseVehicle_Enumerator__get_Current(enumerator);
-                            if ((current != C::null()) && ({ let t4 = cx.BaseVehicle_MountPointInfo__mountable(current); let t5 = C::null(); cx.UnityEngine_Object__op_Inequality(t4, t5) } && cx.BaseVehicle_MountPointInfo__isDriver(current))) {
-                                mounted = { let t6 = cx.BaseVehicle_MountPointInfo__mountable(current); cx.BaseMountable__GetMounted(t6) };
+                            if ((current != C::null()) && ({ let t2 = cx.BaseVehicle_MountPointInfo__mountable(current); let t3 = C::null(); cx.UnityEngine_Object__op_Inequality(t2, t3) } && cx.BaseVehicle_MountPointInfo__isDriver(current))) {
+                                mounted = { let t4 = cx.BaseVehicle_MountPointInfo__mountable(current); cx.BaseMountable__GetMounted(t4) };
                                 if cx.UnityEngine_Object__op_Inequality(mounted, C::null()) {
                                     { rv0 = mounted; exit0 = 1; break 's0; }
                                 }
@@ -4711,9 +4711,9 @@ pub fn emit_BaseVehicle__IsStationary<C: Cx>(cx: &mut C, this: C::R) -> bool {
 pub fn emit_BaseVehicle__MountEligable<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
     let mut basePlayer: C::R = C::null();
     let mut baseVehicle: C::R = C::null();
-    if (cx.BaseVehicle__OnlyOwnerAccessible(this) && ({ let t5 = cx.BaseEntity__creatorEntity(this); let t6 = C::null(); cx.UnityEngine_Object__op_Inequality(t5, t6) } && { let t7 = cx.BaseEntity__creatorEntity(this); cx.UnityEngine_Object__op_Inequality(player, t7) })) {
-        basePlayer = { let t8 = cx.BaseEntity__creatorEntity(this); let t9 = "BasePlayer"; cx.isinst(t8, t9) };
-        if (cx.UnityEngine_Object__op_Inequality(basePlayer, C::null()) && ((cx.BasePlayer__get_Team(basePlayer) == C::null()) || ((cx.BasePlayer__get_Team(basePlayer) != C::null()) && !{ let t24 = { let t22 = cx.BasePlayer__get_Team(basePlayer); cx.RelationshipManager_PlayerTeam__members(t22) }; let t25 = { let t23 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t23) }; cx.Generic_List_System_UInt64__Contains(t24, t25) }))) {
+    if (cx.BaseVehicle__OnlyOwnerAccessible(this) && ({ let t2 = cx.BaseEntity__creatorEntity(this); let t3 = C::null(); cx.UnityEngine_Object__op_Inequality(t2, t3) } && { let t4 = cx.BaseEntity__creatorEntity(this); cx.UnityEngine_Object__op_Inequality(player, t4) })) {
+        basePlayer = { let t5 = cx.BaseEntity__creatorEntity(this); let t6 = "BasePlayer"; cx.isinst(t5, t6) };
+        if (cx.UnityEngine_Object__op_Inequality(basePlayer, C::null()) && ((cx.BasePlayer__get_Team(basePlayer) == C::null()) || ((cx.BasePlayer__get_Team(basePlayer) != C::null()) && !{ let t9 = { let t7 = cx.BasePlayer__get_Team(basePlayer); cx.RelationshipManager_PlayerTeam__members(t7) }; let t10 = { let t8 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t8) }; cx.Generic_List_System_UInt64__Contains(t9, t10) }))) {
             return false;
         }
     }
@@ -5505,10 +5505,10 @@ pub fn emit_CH47AIBrain_DropCrate__GetWeight<C: Cx>(cx: &mut C, this: C::R) -> f
     if cx.CH47AIBrain_DropCrate__ActiveAirfieldCall(this) {
         return 10000.0f32;
     }
-    if (({ let t4 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t4) } != C::null()) && (({ let t6 = { let t5 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t5) }; cx.BaseAIBrain_BasicAIState__get_StateType(t6) } == 9i32) && (({ let t8 = { let t7 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t7) }; cx.BaseAIBrain_BasicAIState__get_TimeInState(t8) } as f64) > (60.0f32 as f64)))) {
-        closest = { let t10 = { let t9 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__mainInterestPoint(t9) }; cx.CH47DropZone__GetClosest(t10) };
-        if (cx.UnityEngine_Object__op_Implicit(closest) && ((rsf_unity::unity::vec::distance_2d({ let t11 = cx.UnityEngine_Component__get_transform(closest); cx.UnityEngine_Transform__get_position(t11) }, { let t12 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__mainInterestPoint(t12) }) as f64) < (200.0f32 as f64))) {
-            component = { let t13 = cx.BaseAIBrain_BasicAIState__brain(this); cx.UnityEngine_Component__GetComponent__0__CH47AIBrain(t13) };
+    if (({ let t0 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t0) } != C::null()) && (({ let t2 = { let t1 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t1) }; cx.BaseAIBrain_BasicAIState__get_StateType(t2) } == 9i32) && (({ let t4 = { let t3 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t3) }; cx.BaseAIBrain_BasicAIState__get_TimeInState(t4) } as f64) > (60.0f32 as f64)))) {
+        closest = { let t6 = { let t5 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__mainInterestPoint(t5) }; cx.CH47DropZone__GetClosest(t6) };
+        if (cx.UnityEngine_Object__op_Implicit(closest) && ((rsf_unity::unity::vec::distance_2d({ let t7 = cx.UnityEngine_Component__get_transform(closest); cx.UnityEngine_Transform__get_position(t7) }, { let t8 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__mainInterestPoint(t8) }) as f64) < (200.0f32 as f64))) {
+            component = { let t9 = cx.BaseAIBrain_BasicAIState__brain(this); cx.UnityEngine_Component__GetComponent__0__CH47AIBrain(t9) };
             if cx.UnityEngine_Object__op_Inequality(component, C::null()) {
                 num = rsf_unity::mathf::inverse_lerp(300.0f32, 600.0f32, cx.BaseAIBrain__get_Age(component));
                 return (((1000.0f32 as f64) * (num as f64)) as f32);
@@ -5575,7 +5575,7 @@ pub fn emit_CH47AIBrain_OrbitState__GetWeight<C: Cx>(cx: &mut C, this: C::R) -> 
         num = (((1.0f32 as f64) - (rsf_unity::mathf::inverse_lerp(120.0f32, 180.0f32, cx.BaseAIBrain_BasicAIState__get_TimeInState(this)) as f64)) as f32);
         return (((5.0f32 as f64) * (num as f64)) as f32);
     }
-    if (({ let t8 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t8) } != C::null()) && (({ let t13 = { let t12 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t12) }; cx.BaseAIBrain_BasicAIState__get_StateType(t13) } == 8i32) && ({ patrolState = { let t15 = { let t14 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t14) }; let t16 = "CH47AIBrain+PatrolState"; cx.isinst(t15, t16) }; patrolState != C::null() } && cx.CH47AIBrain_PatrolState__AtPatrolDestination(patrolState)))) {
+    if (({ let t0 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t0) } != C::null()) && (({ let t2 = { let t1 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t1) }; cx.BaseAIBrain_BasicAIState__get_StateType(t2) } == 8i32) && ({ patrolState = { let t4 = { let t3 = cx.BaseAIBrain_BasicAIState__brain(this); cx.BaseAIBrain__get_CurrentState(t3) }; let t5 = "CH47AIBrain+PatrolState"; cx.isinst(t4, t5) }; patrolState != C::null() } && cx.CH47AIBrain_PatrolState__AtPatrolDestination(patrolState)))) {
         return 5.0f32;
     }
     return 0.0f32;
@@ -5643,8 +5643,8 @@ pub fn emit_CH47HelicopterAIController__CheckSpawnScientists<C: Cx>(cx: &mut C, 
 
 /// emit: CH47HelicopterAIController.OnSpawnedHuman — `CH47HelicopterAIController::OnSpawnedHuman(HumanNPC)` (IL hash fdf2f36fb737e00d07519e3ab7e34679)
 pub fn emit_CH47HelicopterAIController__OnSpawnedHuman<C: Cx>(cx: &mut C, this: C::R, mut human: C::R) {
-    if (!cx.UnityEngine_Object__op_Equality(human, C::null()) && ({ let t3 = cx.HumanNPC__get_Brain(human); let t4 = C::null(); cx.UnityEngine_Object__op_Inequality(t3, t4) } && ({ let t5 = cx.HumanNPC__get_Brain(human); cx.BaseAIBrain__get_Senses(t5) } != C::null()))) {
-        { let t7 = { let t6 = cx.HumanNPC__get_Brain(human); cx.BaseAIBrain__get_Senses(t6) }; cx.set_AIBrainSenses__ignoreTutorialPlayers(t7, true) };
+    if (!cx.UnityEngine_Object__op_Equality(human, C::null()) && ({ let t0 = cx.HumanNPC__get_Brain(human); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } && ({ let t2 = cx.HumanNPC__get_Brain(human); cx.BaseAIBrain__get_Senses(t2) } != C::null()))) {
+        { let t4 = { let t3 = cx.HumanNPC__get_Brain(human); cx.BaseAIBrain__get_Senses(t3) }; cx.set_AIBrainSenses__ignoreTutorialPlayers(t4, true) };
     }
     return;
 }
@@ -5878,7 +5878,7 @@ pub fn emit_CargoShip__StartHarborApproach<C: Cx>(cx: &mut C, this: C::R, mut cn
                     }
                     1 => {
                         current = cx.ListHashSet_Enumerator_HarborCraneContainerPickup__get_Current(enumerator);
-                        if (!cx.UnityEngine_Object__op_Equality(current, C::null()) && (!cx.BaseNetworkable__get_isClient(current) && !(({ let t20 = current; let t21 = { let t19 = { let t17 = { let t14 = cx.CargoShip__harborApproachPath(this); cx.BasePath__nodes(t14) }; let t18 = ({ let t16 = { let t15 = cx.CargoShip__harborApproachPath(this); cx.BasePath__nodes(t15) }; cx.Generic_List_BasePathNode__get_Count(t16) } / 2i32); cx.Generic_List_BasePathNode__get_Item(t17, t18) }; cx.BasePathNode__get_Position(t19) }; cx.BaseEntity__Distance2D__UnityEngine_Vector3(t20, t21) } as f64) > (150.0f32 as f64)))) {
+                        if (!cx.UnityEngine_Object__op_Equality(current, C::null()) && (!cx.BaseNetworkable__get_isClient(current) && !(({ let t12 = current; let t13 = { let t11 = { let t9 = { let t6 = cx.CargoShip__harborApproachPath(this); cx.BasePath__nodes(t6) }; let t10 = ({ let t8 = { let t7 = cx.CargoShip__harborApproachPath(this); cx.BasePath__nodes(t7) }; cx.Generic_List_BasePathNode__get_Count(t8) } / 2i32); cx.Generic_List_BasePathNode__get_Item(t9, t10) }; cx.BasePathNode__get_Position(t11) }; cx.BaseEntity__Distance2D__UnityEngine_Vector3(t12, t13) } as f64) > (150.0f32 as f64)))) {
                             cx.HarborCraneContainerPickup__ReplenishContainers__0(current);
                         }
                         { c2_bb = 0; continue 'c2; }
@@ -6123,8 +6123,8 @@ pub fn emit_Climate__CheckRainGracePeriod<C: Cx>(cx: &mut C, this: C::R) {
 
 /// emit: CodeLock.TryUnlock — `CodeLock::TryUnlock(BaseEntity/RPCMessage)` (IL hash af59266642e30a4edad9a1af890cdf29)
 pub fn emit_CodeLock__TryUnlock<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
-    if ({ let t16 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__CanInteract__0(t16) } && (cx.BaseEntity__IsLocked(this) && (!cx.CodeLock__IsCodeEntryBlocked(this) && { let t31 = cx.CodeLock__whitelistPlayers(this); let t32 = { let t30 = { let t29 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__userID(t29) }; cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t30) }; cx.Generic_List_System_UInt64__Contains(t31, t32) }))) {
-        { let t34 = this; let t35 = { let t33 = cx.CodeLock__effectUnlocked(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t33) }; cx.CodeLock__DoEffect(t34, t35) };
+    if ({ let t4 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__CanInteract__0(t4) } && (cx.BaseEntity__IsLocked(this) && (!cx.CodeLock__IsCodeEntryBlocked(this) && { let t15 = cx.CodeLock__whitelistPlayers(this); let t16 = { let t14 = { let t13 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__userID(t13) }; cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t14) }; cx.Generic_List_System_UInt64__Contains(t15, t16) }))) {
+        { let t18 = this; let t19 = { let t17 = cx.CodeLock__effectUnlocked(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t17) }; cx.CodeLock__DoEffect(t18, t19) };
         cx.BaseEntity__SetFlagLocal(this, 16i32, false, false);
         cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
     }
@@ -6840,16 +6840,16 @@ pub fn emit_DeepSeaManager__ProcessWipeSteps<C: Cx>(cx: &mut C, this: C::R) {
         'c1: loop {
             match c1_bb {
                 0 => {
-                    if ((cx.DeepSeaManager__nextWipeStepIndex(this) < { let t5 = cx.DeepSeaManager__wipeSteps(this); cx.len(t5) }) && (((cx.DeepSeaManager__get_TimeToWipe(this) as f64) > (0.0f32 as f64)) && ((cx.DeepSeaManager__get_TimeToWipe(this) as f64) <= ({ let t6 = cx.DeepSeaManager__wipeSteps(this);let t7 = cx.DeepSeaManager__nextWipeStepIndex(this); { let t8 = cx.Arr_DeepSeaManager_WipeStep__get(t6, t7); cx.DeepSeaManager_WipeStep__timeLeft(t8) } } as f64)))) {
+                    if ((cx.DeepSeaManager__nextWipeStepIndex(this) < { let t2 = cx.DeepSeaManager__wipeSteps(this); cx.len(t2) }) && (((cx.DeepSeaManager__get_TimeToWipe(this) as f64) > (0.0f32 as f64)) && ((cx.DeepSeaManager__get_TimeToWipe(this) as f64) <= ({ let t3 = cx.DeepSeaManager__wipeSteps(this);let t4 = cx.DeepSeaManager__nextWipeStepIndex(this); { let t5 = cx.Arr_DeepSeaManager_WipeStep__get(t3, t4); cx.DeepSeaManager_WipeStep__timeLeft(t5) } } as f64)))) {
                         { c1_bb = 1; continue 'c1; }
                     } else {
                         break 'c1;
                     }
                 }
                 1 => {
-                    step = { let t9 = cx.DeepSeaManager__wipeSteps(this);let t10 = cx.DeepSeaManager__nextWipeStepIndex(this); cx.Arr_DeepSeaManager_WipeStep__get(t9, t10) };
+                    step = { let t6 = cx.DeepSeaManager__wipeSteps(this);let t7 = cx.DeepSeaManager__nextWipeStepIndex(this); cx.Arr_DeepSeaManager_WipeStep__get(t6, t7) };
                     cx.DeepSeaManager__OnWipeStepReached(this, step);
-                    let _ = { let t11 = cx.DeepSeaManager__nextWipeStepIndex(this); let t12 = t11.wrapping_add(1i32); cx.set_DeepSeaManager__nextWipeStepIndex(this, t12); t12 };
+                    let _ = { let t8 = cx.DeepSeaManager__nextWipeStepIndex(this); let t9 = t8.wrapping_add(1i32); cx.set_DeepSeaManager__nextWipeStepIndex(this, t9); t9 };
                     { c1_bb = 0; continue 'c1; }
                 }
                 _ => unreachable!(),
@@ -7690,12 +7690,12 @@ pub fn emit_HarborCraneContainerPickup__AssignDestination<C: Cx>(cx: &mut C, thi
 /// emit: HarborCraneContainerPickup.CheckMoveQueue — `HarborCraneContainerPickup::CheckMoveQueue()` (IL hash 0039b03d7486981d026db2cc9f09da0c)
 pub fn emit_HarborCraneContainerPickup__CheckMoveQueue<C: Cx>(cx: &mut C, this: C::R) {
     let mut flagsUpdateScope: C::R = C::null();
-    if (((cx.HarborCraneContainerPickup__moveDelay(this) as f64) > (0.0f32 as f64)) && (({ let t2 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__get_Count(t2) } > 0i32) && !{ let t3 = cx.delegate(this, "HarborCraneContainerPickup.CountdownDelay"); cx.FacepunchBehaviour__IsInvoking(this, t3) })) {
-        { let t4 = cx.delegate(this, "HarborCraneContainerPickup.CountdownDelay"); cx.FacepunchBehaviour__InvokeRepeating(this, t4, 0.0f32, 0.0f32) };
+    if (((cx.HarborCraneContainerPickup__moveDelay(this) as f64) > (0.0f32 as f64)) && (({ let t0 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__get_Count(t0) } > 0i32) && !{ let t1 = cx.delegate(this, "HarborCraneContainerPickup.CountdownDelay"); cx.FacepunchBehaviour__IsInvoking(this, t1) })) {
+        { let t2 = cx.delegate(this, "HarborCraneContainerPickup.CountdownDelay"); cx.FacepunchBehaviour__InvokeRepeating(this, t2, 0.0f32, 0.0f32) };
     } else {
-        if (({ let t9 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__get_Count(t9) } > 0i32) && (!cx.BaseEntity__IsBusy(this) && { let mut t13 = { let t12 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__get_Item(t12, 0i32) }; cx.HarborCraneContainerPickup_QueuedMove__HasTarget(t13) })) {
-            { let t15 = this; let t16 = Some({ let t14 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__get_Item(t14, 0i32) }); cx.set_HarborCraneContainerPickup__moveInProcess(t15, t16) };
-            { let t17 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__RemoveAt(t17, 0i32) };
+        if (({ let t5 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__get_Count(t5) } > 0i32) && (!cx.BaseEntity__IsBusy(this) && { let mut t9 = { let t8 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__get_Item(t8, 0i32) }; cx.HarborCraneContainerPickup_QueuedMove__HasTarget(t9) })) {
+            { let t11 = this; let t12 = Some({ let t10 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__get_Item(t10, 0i32) }); cx.set_HarborCraneContainerPickup__moveInProcess(t11, t12) };
+            { let t13 = cx.HarborCraneContainerPickup__movesToMake(this); cx.Generic_List_HarborCraneContainerPickup_QueuedMove__RemoveAt(t13, 0i32) };
             cx.set_HarborCraneContainerPickup__currentPickupState(this, 0i32);
             cx.set_HarborCraneContainerPickup__lockOnTime(this, 0.0f32);
             flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
@@ -7707,7 +7707,7 @@ pub fn emit_HarborCraneContainerPickup__CheckMoveQueue<C: Cx>(cx: &mut C, this: 
                 }
             }
             cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
-            { let t18 = cx.delegate(this, "HarborCraneContainerPickup.ProcessCraneMovement"); cx.FacepunchBehaviour__InvokeRepeating(this, t18, 0.0f32, 0.0f32) };
+            { let t14 = cx.delegate(this, "HarborCraneContainerPickup.ProcessCraneMovement"); cx.FacepunchBehaviour__InvokeRepeating(this, t14, 0.0f32, 0.0f32) };
         }
     }
     return;
@@ -8220,8 +8220,8 @@ pub fn emit_HelicopterTurret__TurretThink<C: Cx>(cx: &mut C, this: C::R) {
         if ((((cx.UnityEngine_Time__get_time() as f64) - (cx.HelicopterTurret__lastBurstTime(this) as f64)) > ((cx.HelicopterTurret__burstLength(this) as f64) + (cx.HelicopterTurret__timeBetweenBursts(this) as f64))) && cx.HelicopterTurret__TargetVisible(this)) {
             { let t0 = cx.UnityEngine_Time__get_time(); cx.set_HelicopterTurret__lastBurstTime(this, t0) };
         }
-        if (((cx.UnityEngine_Time__get_time() as f64) < ((cx.HelicopterTurret__lastBurstTime(this) as f64) + (cx.HelicopterTurret__burstLength(this) as f64))) && ((((cx.UnityEngine_Time__get_time() as f64) - (cx.HelicopterTurret__lastFireTime(this) as f64)) >= (cx.HelicopterTurret__fireRate(this) as f64)) && { let t4 = cx.HelicopterTurret___target(this); cx.HelicopterTurret__InFiringArc(this, t4) })) {
-            { let t5 = cx.UnityEngine_Time__get_time(); cx.set_HelicopterTurret__lastFireTime(this, t5) };
+        if (((cx.UnityEngine_Time__get_time() as f64) < ((cx.HelicopterTurret__lastBurstTime(this) as f64) + (cx.HelicopterTurret__burstLength(this) as f64))) && ((((cx.UnityEngine_Time__get_time() as f64) - (cx.HelicopterTurret__lastFireTime(this) as f64)) >= (cx.HelicopterTurret__fireRate(this) as f64)) && { let t3 = cx.HelicopterTurret___target(this); cx.HelicopterTurret__InFiringArc(this, t3) })) {
+            { let t4 = cx.UnityEngine_Time__get_time(); cx.set_HelicopterTurret__lastFireTime(this, t4) };
             cx.HelicopterTurret__FireGun(this);
         }
     }
@@ -8648,8 +8648,8 @@ pub fn emit_ItemBasedFlowRestrictor__Save<C: Cx>(cx: &mut C, this: C::R, mut inf
 
 /// emit: ItemBasedFlowRestrictor.TickPassthroughItemDecay — `ItemBasedFlowRestrictor::TickPassthroughItemDecay()` (IL hash 3a1d92a2c0aff111056b892c96c2d741)
 pub fn emit_ItemBasedFlowRestrictor__TickPassthroughItemDecay<C: Cx>(cx: &mut C, this: C::R) {
-    if ((cx.ItemBasedFlowRestrictor__inventory(this) != C::null()) && (({ let t3 = { let t2 = cx.ItemBasedFlowRestrictor__inventory(this); cx.ItemContainer__itemList(t2) }; cx.Generic_List_Item__get_Count(t3) } > 0i32) && (cx.ItemBasedFlowRestrictor__ShouldDestroyOrDecayItem(this) && cx.BaseEntity__HasFlag(this, 2i32)))) {
-        { let t4 = cx.ItemBasedFlowRestrictor__passthroughItemConditionLossPerSec(this); cx.ItemBasedFlowRestrictor__DecayPassthroughItem(this, t4) };
+    if ((cx.ItemBasedFlowRestrictor__inventory(this) != C::null()) && (({ let t1 = { let t0 = cx.ItemBasedFlowRestrictor__inventory(this); cx.ItemContainer__itemList(t0) }; cx.Generic_List_Item__get_Count(t1) } > 0i32) && (cx.ItemBasedFlowRestrictor__ShouldDestroyOrDecayItem(this) && cx.BaseEntity__HasFlag(this, 2i32)))) {
+        { let t2 = cx.ItemBasedFlowRestrictor__passthroughItemConditionLossPerSec(this); cx.ItemBasedFlowRestrictor__DecayPassthroughItem(this, t2) };
     }
     return;
 }
@@ -9493,7 +9493,7 @@ pub fn emit_ModularCar__MountEligable<C: Cx>(cx: &mut C, this: C::R, mut player:
         return false;
     }
     modularCarSeat = { let t0 = cx.BaseVehicle__GetIdealMountPointFor(this, player); let t1 = "ModularCarSeat"; cx.isinst(t0, t1) };
-    if (cx.UnityEngine_Object__op_Inequality(modularCarSeat, C::null()) && ({ let t5 = cx.ModularCarSeat__associatedSeatingModule(modularCarSeat); let t6 = C::null(); cx.UnityEngine_Object__op_Inequality(t5, t6) } && !{ let t7 = cx.ModularCarSeat__associatedSeatingModule(modularCarSeat); cx.VehicleModuleSeating__get_DoorsAreLockable(t7) })) {
+    if (cx.UnityEngine_Object__op_Inequality(modularCarSeat, C::null()) && ({ let t2 = cx.ModularCarSeat__associatedSeatingModule(modularCarSeat); let t3 = C::null(); cx.UnityEngine_Object__op_Inequality(t2, t3) } && !{ let t4 = cx.ModularCarSeat__associatedSeatingModule(modularCarSeat); cx.VehicleModuleSeating__get_DoorsAreLockable(t4) })) {
         return true;
     }
     return cx.BaseModularVehicle__PlayerCanUseThis(this, player, 0i32);
@@ -9856,9 +9856,9 @@ pub fn emit_NPCNetworking__Tick<C: Cx>(cx: &mut C, this: C::R) {
     { let t3 = this; let t4 = rsf_unity::unity::rotate(rsf_unity::unity::matrix::rotation(&{ let mut t2 = { let t1 = cx.NPCNetworking__get_Senses(this); cx.Gen2_SenseComponent__GetEyeTransform(t1) }; t2 }), rsf_unity::unity::builtins::forward()); cx.NPCNetworking__set_LookDirection(t3, t4) };
     { let t7 = this; let t8 = { let t6 = { let t5 = cx.NPCNetworking__get_Agent(this); cx.Gen2_RustNavMeshAgent__desiredSwimDepth(t5) }; cx.ResettableFloat__get_Value(t6) }; cx.NPCNetworking__set_DesiredSwimDepth(t7, t8) };
     flag2 = { let t9 = cx.NPCNetworking__get_Senses(this); let t10 = &mut target; cx.Gen2_SenseComponent__FindTarget(t9, t10) };
-    if (({ let t35 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__net(t35) } != C::null()) && (({ let t48 = { let t47 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__net(t47) }; cx.Network_Networkable__group(t48) } != C::null()) && (({ let t55 = { let t54 = { let t53 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__net(t53) }; cx.Network_Networkable__group(t54) }; cx.Visibility_Group__subscribers(t55) } != C::null()) && (({ let t59 = { let t58 = { let t57 = { let t56 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__net(t56) }; cx.Network_Networkable__group(t57) }; cx.Visibility_Group__subscribers(t58) }; cx.Generic_List_Network_Connection__get_Count(t59) } > 0i32) && (rsf_unity::unity::builtins::ne_v(lookDirection, cx.NPCNetworking__get_LookDirection(this)) || (((desiredSwimDepth as f64) != (cx.NPCNetworking__get_DesiredSwimDepth(this) as f64)) || (flag != flag2))))))) {
-        { let t60 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseEntity__SetFlagLocal(t60, 16384i32, flag2, false) };
-        { let t61 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__SendNetworkUpdate(t61, 0i32) };
+    if (({ let t11 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__net(t11) } != C::null()) && (({ let t13 = { let t12 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__net(t12) }; cx.Network_Networkable__group(t13) } != C::null()) && (({ let t16 = { let t15 = { let t14 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__net(t14) }; cx.Network_Networkable__group(t15) }; cx.Visibility_Group__subscribers(t16) } != C::null()) && (({ let t20 = { let t19 = { let t18 = { let t17 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__net(t17) }; cx.Network_Networkable__group(t18) }; cx.Visibility_Group__subscribers(t19) }; cx.Generic_List_Network_Connection__get_Count(t20) } > 0i32) && (rsf_unity::unity::builtins::ne_v(lookDirection, cx.NPCNetworking__get_LookDirection(this)) || (((desiredSwimDepth as f64) != (cx.NPCNetworking__get_DesiredSwimDepth(this) as f64)) || (flag != flag2))))))) {
+        { let t21 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseEntity__SetFlagLocal(t21, 16384i32, flag2, false) };
+        { let t22 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.BaseNetworkable__SendNetworkUpdate(t22, 0i32) };
     }
     return;
 }
@@ -11202,7 +11202,7 @@ pub fn emit_PlanterBoxStatic__CreateStaticPlants<C: Cx>(cx: &mut C, this: C::R) 
     randomStaticPlant = cx.PlanterBoxStatic__GetRandomStaticPlant(this);
     array = { let t1 = cx.PrefabAttribute__server(); let t2 = cx.BaseNetworkable__prefabID(this); cx.PrefabAttribute_Library__FindAll__Socket_Base(t1, t2) };
     deepSeaMode = cx.PlanterBoxStatic__get_DeepSeaMode(this);
-    if ((deepSeaMode && (({ let t17 = cx.PlanterBoxStatic__lastDeepSeaSpawn(this); cx.TimeSince__op_Implicit__TimeSince(t17) } as f64) < (cx.PlanterBoxStatic__DeepSeaRespawnCheckTimer() as f64))) || (deepSeaMode && ({ let t28 = { let t27 = cx.BaseNetworkable__get_isServer(this); cx.DeepSeaManager__Get(t27) }; let t29 = C::null(); cx.UnityEngine_Object__op_Inequality(t28, t29) } && { let t31 = { let t30 = cx.BaseNetworkable__get_isServer(this); cx.DeepSeaManager__Get(t30) }; cx.BaseEntity__IsBusy(t31) }))) {
+    if ((deepSeaMode && (({ let t5 = cx.PlanterBoxStatic__lastDeepSeaSpawn(this); cx.TimeSince__op_Implicit__TimeSince(t5) } as f64) < (cx.PlanterBoxStatic__DeepSeaRespawnCheckTimer() as f64))) || (deepSeaMode && ({ let t11 = { let t10 = cx.BaseNetworkable__get_isServer(this); cx.DeepSeaManager__Get(t10) }; let t12 = C::null(); cx.UnityEngine_Object__op_Inequality(t11, t12) } && { let t14 = { let t13 = cx.BaseNetworkable__get_isServer(this); cx.DeepSeaManager__Get(t13) }; cx.BaseEntity__IsBusy(t14) }))) {
         return;
     }
     i = 0i32;
@@ -11218,14 +11218,14 @@ pub fn emit_PlanterBoxStatic__CreateStaticPlants<C: Cx>(cx: &mut C, this: C::R) 
             }
             1 => {
                 socket_Base = cx.Arr_Socket_Base__get(array, i);
-                if ((cx.isinst(socket_Base, "Socket_Specific_Female") == C::null()) || !{ let t32 = cx.PrefabAttribute__localPosition(socket_Base); cx.PlanterBoxStatic__IsSpawnPointFreeSearch(this, t32) }) {
+                if ((cx.isinst(socket_Base, "Socket_Specific_Female") == C::null()) || !{ let t15 = cx.PrefabAttribute__localPosition(socket_Base); cx.PlanterBoxStatic__IsSpawnPointFreeSearch(this, t15) }) {
                     { c1_bb = 2; continue 'c1; }
                 }
                 if cx.PlanterBoxStatic__randomPerSlot(this) {
                     randomStaticPlant = cx.PlanterBoxStatic__GetRandomStaticPlant(this);
                 }
-                pos = { let t33 = cx.UnityEngine_Component__get_transform(this); let t34 = cx.PrefabAttribute__localPosition(socket_Base); cx.UnityEngine_Transform__TransformPoint__UnityEngine_Vector3(t33, t34) };
-                baseEntity = { let t35 = cx.GameManager__server(); let t36 = cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(randomStaticPlant); let t37 = rsf_unity::unity::builtins::identity(); cx.GameManager__CreateEntity(t35, t36, pos, t37, true) };
+                pos = { let t16 = cx.UnityEngine_Component__get_transform(this); let t17 = cx.PrefabAttribute__localPosition(socket_Base); cx.UnityEngine_Transform__TransformPoint__UnityEngine_Vector3(t16, t17) };
+                baseEntity = { let t18 = cx.GameManager__server(); let t19 = cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(randomStaticPlant); let t20 = rsf_unity::unity::builtins::identity(); cx.GameManager__CreateEntity(t18, t19, pos, t20, true) };
                 cx.BaseEntity__SetParent__BaseEntity_System_Boolean_System_Boolean(baseEntity, this, true, false);
                 cx.BaseNetworkable__Spawn(baseEntity);
                 growableEntity = cx.isinst(baseEntity, "GrowableEntity");
@@ -11233,13 +11233,13 @@ pub fn emit_PlanterBoxStatic__CreateStaticPlants<C: Cx>(cx: &mut C, this: C::R) 
                     cx.GrowableEntity__Fertilize(growableEntity);
                     cx.GrowableEntity__SetGodQuality(growableEntity, true);
                     cx.GrowableEntity__SetMaxGrowingConditions(growableEntity);
-                    { let t38 = cx.GrowableEntity__Genes(growableEntity); let t39 = -1.0f32; cx.GrowableGenes__GenerateFavourableGenes(t38, growableEntity, t39) };
+                    { let t21 = cx.GrowableEntity__Genes(growableEntity); let t22 = -1.0f32; cx.GrowableGenes__GenerateFavourableGenes(t21, growableEntity, t22) };
                     if deepSeaMode {
                         cx.GrowableEntity__ChangeState(growableEntity, 6i32, false, false);
                     }
                     cx.BaseNetworkable__SendNetworkUpdate(growableEntity, 0i32);
                     cx.PlanterBox__OnPlantInserted(this, growableEntity, C::null());
-                    { let t40 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_PlanterBoxStatic__lastDeepSeaSpawn(this, t40) };
+                    { let t23 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_PlanterBoxStatic__lastDeepSeaSpawn(this, t23) };
                 }
                 { c1_bb = 2; continue 'c1; }
             }
@@ -11520,7 +11520,7 @@ pub fn emit_PlayerInventory__UpdatedVisibleHolsteredItems<C: Cx>(cx: &mut C, thi
                     current = cx.Generic_List_Enumerator_Item__get_Current(enumerator);
                     if ({ let t0 = cx.Item__info(current); cx.ItemDefinition__get_isHoldable(t0) } && !{ let t1 = cx.Item__GetHeldEntity(current); let t2 = C::null(); cx.UnityEngine_Object__op_Equality(t1, t2) }) {
                         component = { let t3 = cx.Item__GetHeldEntity(current); cx.UnityEngine_Component__GetComponent__0__HeldEntity(t3) };
-                        if (!cx.UnityEngine_Object__op_Equality(component, C::null()) && (!cx.HeldEntity__get_IsShield(component) || { let t14 = { let t13 = cx.PlayerInventory__containerWear(this); cx.ItemContainer__itemList(t13) }; let t15 = current; cx.Generic_List_Item__Contains(t14, t15) })) {
+                        if (!cx.UnityEngine_Object__op_Equality(component, C::null()) && (!cx.HeldEntity__get_IsShield(component) || { let t11 = { let t10 = cx.PlayerInventory__containerWear(this); cx.ItemContainer__itemList(t10) }; let t12 = current; cx.Generic_List_Item__Contains(t11, t12) })) {
                             cx.Generic_List_HeldEntity__Add(obj, component);
                         }
                     }
@@ -11532,14 +11532,14 @@ pub fn emit_PlayerInventory__UpdatedVisibleHolsteredItems<C: Cx>(cx: &mut C, thi
         break 'c1;
     }
     cx.Facepunch_Pool__Free__Ref_Generic_List_Item_System_Boolean__Item(&mut obj2, false);
-    timeWarning = { let t16 = cx.str("Sort"); cx.TimeWarning__New(t16, 0i32) };
+    timeWarning = { let t13 = cx.str("Sort"); cx.TimeWarning__New(t13, 0i32) };
     let mut exit0: u32 = 0;
     's0: {
         'c3: {
             if (cx.PlayerInventory__hostileComparer() == C::null()) {
-                { let t17 = cx.delegate(C::null(), "PlayerInventory.CompareHostility"); cx.set_PlayerInventory__hostileComparer(t17) };
+                { let t14 = cx.delegate(C::null(), "PlayerInventory.CompareHostility"); cx.set_PlayerInventory__hostileComparer(t14) };
             }
-            { let t18 = cx.PlayerInventory__hostileComparer(); cx.Generic_List_HeldEntity__Sort__System_Comparison_HeldEntity(obj, t18) };
+            { let t15 = cx.PlayerInventory__hostileComparer(); cx.Generic_List_HeldEntity__Sort__System_Comparison_HeldEntity(obj, t15) };
             break 'c3;
         }
     }
@@ -11562,20 +11562,20 @@ pub fn emit_PlayerInventory__UpdatedVisibleHolsteredItems<C: Cx>(cx: &mut C, thi
                 }
                 1 => {
                     current2 = cx.Generic_List_Enumerator_HeldEntity__get_Current(enumerator2);
-                    if (!cx.UnityEngine_Object__op_Equality(current2, C::null()) && { let t20 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__displayWhenHolstered(t20) }) {
-                        if (flag4 && (!cx.HeldEntity__IsDeployed(current2) && ({ let t22 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__slot(t22) } == 3i32))) {
+                    if (!cx.UnityEngine_Object__op_Equality(current2, C::null()) && { let t17 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__displayWhenHolstered(t17) }) {
+                        if (flag4 && (!cx.HeldEntity__IsDeployed(current2) && ({ let t18 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__slot(t18) } == 3i32))) {
                             cx.HeldEntity__SetVisibleWhileHolstered(current2, true);
                             flag4 = false;
                         } else {
-                            if (flag3 && (!cx.HeldEntity__IsDeployed(current2) && ({ let t24 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__slot(t24) } == 0i32))) {
+                            if (flag3 && (!cx.HeldEntity__IsDeployed(current2) && ({ let t19 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__slot(t19) } == 0i32))) {
                                 cx.HeldEntity__SetVisibleWhileHolstered(current2, true);
                                 flag3 = false;
                             } else {
-                                if (flag2 && (!cx.HeldEntity__IsDeployed(current2) && ({ let t26 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__slot(t26) } == 1i32))) {
+                                if (flag2 && (!cx.HeldEntity__IsDeployed(current2) && ({ let t20 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__slot(t20) } == 1i32))) {
                                     cx.HeldEntity__SetVisibleWhileHolstered(current2, true);
                                     flag2 = false;
                                 } else {
-                                    if (flag && (!cx.HeldEntity__IsDeployed(current2) && ({ let t28 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__slot(t28) } == 2i32))) {
+                                    if (flag && (!cx.HeldEntity__IsDeployed(current2) && ({ let t21 = cx.HeldEntity__holsterInfo(current2); cx.HeldEntity_HolsterInfo__slot(t21) } == 2i32))) {
                                         cx.HeldEntity__SetVisibleWhileHolstered(current2, true);
                                         flag = false;
                                     } else {
@@ -11593,8 +11593,8 @@ pub fn emit_PlayerInventory__UpdatedVisibleHolsteredItems<C: Cx>(cx: &mut C, thi
         break 'c4;
     }
     cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_HeldEntity__HeldEntity(&mut obj);
-    if { let t30 = { let t29 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__GetHeldEntity(t29) }; let t31 = C::null(); cx.UnityEngine_Object__op_Inequality(t30, t31) } {
-        { let t33 = { let t32 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__GetHeldEntity(t32) }; let t34 = true; cx.HeldEntity__UpdateShieldState(t33, t34) };
+    if { let t23 = { let t22 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__GetHeldEntity(t22) }; let t24 = C::null(); cx.UnityEngine_Object__op_Inequality(t23, t24) } {
+        { let t26 = { let t25 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.BasePlayer__GetHeldEntity(t25) }; let t27 = true; cx.HeldEntity__UpdateShieldState(t26, t27) };
     }
     return;
 }
@@ -12225,7 +12225,7 @@ pub fn emit_RespawnableLootFridge__CloseAllLooters<C: Cx>(cx: &mut C, this: C::R
             }
             1 => {
                 basePlayer = { let t1 = cx.BasePlayer__activePlayerList(); cx.ListHashSet_BasePlayer__get_Item(t1, i) };
-                if (cx.UnityEngine_Object__op_Inequality(basePlayer, C::null()) && ({ let t37 = cx.BasePlayer__get_inventory(basePlayer); let t38 = C::null(); cx.UnityEngine_Object__op_Inequality(t37, t38) } && ({ let t44 = { let t43 = cx.BasePlayer__get_inventory(basePlayer); cx.PlayerInventory__loot(t43) }; let t45 = C::null(); cx.UnityEngine_Object__op_Inequality(t44, t45) } && { let t48 = { let t47 = { let t46 = cx.BasePlayer__get_inventory(basePlayer); cx.PlayerInventory__loot(t46) }; cx.PlayerLoot__entitySource(t47) }; let t49 = this; cx.UnityEngine_Object__op_Equality(t48, t49) }))) {
+                if (cx.UnityEngine_Object__op_Inequality(basePlayer, C::null()) && ({ let t10 = cx.BasePlayer__get_inventory(basePlayer); let t11 = C::null(); cx.UnityEngine_Object__op_Inequality(t10, t11) } && ({ let t17 = { let t16 = cx.BasePlayer__get_inventory(basePlayer); cx.PlayerInventory__loot(t16) }; let t18 = C::null(); cx.UnityEngine_Object__op_Inequality(t17, t18) } && { let t21 = { let t20 = { let t19 = cx.BasePlayer__get_inventory(basePlayer); cx.PlayerInventory__loot(t19) }; cx.PlayerLoot__entitySource(t20) }; let t22 = this; cx.UnityEngine_Object__op_Equality(t21, t22) }))) {
                     cx.BasePlayer__EndLooting(basePlayer);
                 }
                 { c1_bb = 2; continue 'c1; }
@@ -12543,16 +12543,16 @@ pub fn emit_RidableHorse__SERVER_OpenLoot<C: Cx>(cx: &mut C, this: C::R, mut rpc
     }
     player = cx.BaseEntity_RPCMessage__player(rpc);
     text = { let t0 = cx.BaseEntity_RPCMessage__read(rpc); cx.Network_NetRead__String(t0, 256i32, false) };
-    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && (cx.BasePlayer__CanInteract__0(player) && (cx.RidableHorse__CanOpenStorage(this, player) && ((!cx.RidableHorse__needsBuildingPrivilegeToUse(this) || cx.BasePlayer__CanBuild__0(player)) && { let t62 = { let t61 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t61) }; let t63 = this; let t64 = true; cx.PlayerLoot__StartLootingEntity(t62, t63, t64) })))) {
+    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && (cx.BasePlayer__CanInteract__0(player) && (cx.RidableHorse__CanOpenStorage(this, player) && ((!cx.RidableHorse__needsBuildingPrivilegeToUse(this) || cx.BasePlayer__CanBuild__0(player)) && { let t18 = { let t17 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t17) }; let t19 = this; let t20 = true; cx.PlayerLoot__StartLootingEntity(t18, t19, t20) })))) {
         container = cx.RidableHorse__equipmentInventory(this);
         arg = cx.RidableHorse__lootPanelName(this);
-        if { let t65 = cx.str("storage"); cx.System_String__op_Equality(text, t65) } {
+        if { let t21 = cx.str("storage"); cx.System_String__op_Equality(text, t21) } {
             arg = cx.RidableHorse__storagePanelName(this);
             container = cx.RidableHorse__storageInventory(this);
         }
-        { let t67 = { let t66 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t66) }; let t68 = container; cx.PlayerLoot__AddContainer(t67, t68) };
-        { let t70 = { let t69 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t69) }; cx.PlayerLoot__SendImmediate(t70) };
-        { let t72 = player; let t73 = { let t71 = cx.str("RPC_OpenLootPanel"); cx.RpcTarget__Player__System_String_BasePlayer(t71, player) }; let t74 = arg; cx.BaseEntity__ClientRPC__RpcTarget_System_String(t72, t73, t74) };
+        { let t23 = { let t22 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t22) }; let t24 = container; cx.PlayerLoot__AddContainer(t23, t24) };
+        { let t26 = { let t25 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t25) }; cx.PlayerLoot__SendImmediate(t26) };
+        { let t28 = player; let t29 = { let t27 = cx.str("RPC_OpenLootPanel"); cx.RpcTarget__Player__System_String_BasePlayer(t27, player) }; let t30 = arg; cx.BaseEntity__ClientRPC__RpcTarget_System_String(t28, t29, t30) };
         cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
     }
     return;
@@ -13576,13 +13576,13 @@ pub fn emit_Gen2_SenseComponent__GetEyeTransform<C: Cx>(cx: &mut C, this: C::R) 
         'c1: {
             eyePosition = cx.Gen2_SenseComponent__get_EyePosition(this);
             q2 = { let t2 = { let t1 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t1) }; cx.UnityEngine_Transform__get_rotation(t2) };
-            if (cx.Gen2_SenseComponent__FindTargetLKP(this, &mut lkp, true, false, false) && (!{ let t13 = cx.Gen2_SenseComponent__get_Agent(this); cx.Gen2_RustNavMeshAgent__overrideDirectionWS(t13) }.is_some() && (!{ let t14 = cx.EntityComponent_BaseEntity__get_baseEntity(this); let t15 = &mut castedUnityObject; cx.BaseNetworkableEx__Is__Gen2_ScientistNPC2(t14, t15) } || !{ let t16 = cx.Gen2_SenseComponent__get_Agent(this); cx.Gen2_RustNavMeshAgent__get_IsSprinting(t16) }))) {
+            if (cx.Gen2_SenseComponent__FindTargetLKP(this, &mut lkp, true, false, false) && (!{ let t3 = cx.Gen2_SenseComponent__get_Agent(this); cx.Gen2_RustNavMeshAgent__overrideDirectionWS(t3) }.is_some() && (!{ let t4 = cx.EntityComponent_BaseEntity__get_baseEntity(this); let t5 = &mut castedUnityObject; cx.BaseNetworkableEx__Is__Gen2_ScientistNPC2(t4, t5) } || !{ let t6 = cx.Gen2_SenseComponent__get_Agent(this); cx.Gen2_RustNavMeshAgent__get_IsSprinting(t6) }))) {
                 q = rsf_unity::unity::native::look_rotation(rsf_unity::unity::sub_v(lkp, eyePosition), rsf_unity::unity::up());
                 maxAngle = 90.0f32;
-                if ((rsf_unity::unity::dot_v(rsf_unity::unity::rotate(q, rsf_unity::unity::builtins::forward()), { let t18 = { let t17 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t17) }; cx.UnityEngine_Transform__get_forward(t18) }) as f64) < ((0.0f32 as f64) - (cx.Gen2_SenseComponent__lookBehindDotThreshold() as f64))) {
-                    maxAngle = ((if !((rsf_unity::unity::sqr_magnitude({ let mut t21 = rsf_unity::unity::sub_v(lkp, { let t20 = { let t19 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t19) }; cx.UnityEngine_Transform__get_position(t20) }); t21 }) as f64) > (cx.Gen2_SenseComponent__lookDistanceThresholdSq() as f64)) { (70.0f32 as f64) } else { (0.0f32 as f64) }) as f32);
+                if ((rsf_unity::unity::dot_v(rsf_unity::unity::rotate(q, rsf_unity::unity::builtins::forward()), { let t8 = { let t7 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t7) }; cx.UnityEngine_Transform__get_forward(t8) }) as f64) < ((0.0f32 as f64) - (cx.Gen2_SenseComponent__lookBehindDotThreshold() as f64))) {
+                    maxAngle = ((if !((rsf_unity::unity::sqr_magnitude({ let mut t11 = rsf_unity::unity::sub_v(lkp, { let t10 = { let t9 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t9) }; cx.UnityEngine_Transform__get_position(t10) }); t11 }) as f64) > (cx.Gen2_SenseComponent__lookDistanceThresholdSq() as f64)) { (70.0f32 as f64) } else { (0.0f32 as f64) }) as f32);
                 }
-                q2 = { let t24 = { let t23 = { let t22 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t22) }; cx.UnityEngine_Transform__get_rotation(t23) }; let t25 = q; let t26 = maxAngle; cx.Gen2_SenseComponent__Clamp(t24, t25, t26) };
+                q2 = { let t14 = { let t13 = { let t12 = cx.EntityComponent_BaseEntity__get_baseEntity(this); cx.UnityEngine_Component__get_transform(t12) }; cx.UnityEngine_Transform__get_rotation(t13) }; let t15 = q; let t16 = maxAngle; cx.Gen2_SenseComponent__Clamp(t14, t15, t16) };
             }
             { rv0 = rsf_unity::unity::matrix::trs(eyePosition, q2, rsf_unity::unity::builtins::one()); exit0 = 1; break 's0; }
         }
@@ -14039,7 +14039,7 @@ pub fn emit_SamSite__TargetScan<C: Cx>(cx: &mut C, this: C::R) {
                 }
                 1 => {
                     current = cx.Generic_List_Enumerator_SamSite_ISamSiteTarget__get_Current(enumerator);
-                    if (!cx.SamSite_ISamSiteTarget__get_isClient(current) && (!(({ let mut t39 = cx.SamSite_ISamSiteTarget__CenterPoint(current); t39.y } as f64) < ({ let mut t42 = { let t41 = { let t40 = cx.SamSite__eyePoint(this); cx.UnityEngine_Component__get_transform(t40) }; cx.UnityEngine_Transform__get_position(t41) }; t42.y } as f64)) && ({ let t47 = current; let t48 = { let t45 = { let t44 = cx.SamSite__eyePoint(this); cx.UnityEngine_Component__get_transform(t44) }; cx.UnityEngine_Transform__get_position(t45) }; let t49 = ((({ let t46 = cx.SamSite_ISamSiteTarget__get_SAMTargetType(current); cx.SamSite_SamTargetType__scanRadius(t46) } as f64) * (2.0f32 as f64)) as f32); cx.SamSite_ISamSiteTarget__IsVisible(t47, t48, t49) } && { let t50 = cx.SamSite__staticRespawn(this); cx.SamSite_ISamSiteTarget__IsValidSAMTarget(current, t50) }))) {
+                    if (!cx.SamSite_ISamSiteTarget__get_isClient(current) && (!(({ let mut t13 = cx.SamSite_ISamSiteTarget__CenterPoint(current); t13.y } as f64) < ({ let mut t16 = { let t15 = { let t14 = cx.SamSite__eyePoint(this); cx.UnityEngine_Component__get_transform(t14) }; cx.UnityEngine_Transform__get_position(t15) }; t16.y } as f64)) && ({ let t21 = current; let t22 = { let t19 = { let t18 = cx.SamSite__eyePoint(this); cx.UnityEngine_Component__get_transform(t18) }; cx.UnityEngine_Transform__get_position(t19) }; let t23 = ((({ let t20 = cx.SamSite_ISamSiteTarget__get_SAMTargetType(current); cx.SamSite_SamTargetType__scanRadius(t20) } as f64) * (2.0f32 as f64)) as f32); cx.SamSite_ISamSiteTarget__IsVisible(t21, t22, t23) } && { let t24 = cx.SamSite__staticRespawn(this); cx.SamSite_ISamSiteTarget__IsValidSAMTarget(current, t24) }))) {
                         samSiteTarget = current;
                         break 'c2;
                     }
@@ -14051,20 +14051,20 @@ pub fn emit_SamSite__TargetScan<C: Cx>(cx: &mut C, this: C::R) {
         break 'c1;
     }
     if (!cx.ObjectEx__IsUnityNull__SamSite_ISamSiteTarget(samSiteTarget) && (cx.SamSite__currentTarget(this) != samSiteTarget)) {
-        { let t51 = (((cx.UnityEngine_Time__get_time() as f64) + (0.5f32 as f64)) as f32); cx.set_SamSite__lockOnTime(this, t51) };
+        { let t25 = (((cx.UnityEngine_Time__get_time() as f64) + (0.5f32 as f64)) as f32); cx.set_SamSite__lockOnTime(this, t25) };
     }
     cx.SamSite__SetTarget(this, samSiteTarget);
-    if !{ let t52 = cx.SamSite__currentTarget(this); cx.ObjectEx__IsUnityNull__SamSite_ISamSiteTarget(t52) } {
-        { let t53 = cx.UnityEngine_Time__get_time(); cx.set_SamSite__lastTargetVisibleTime(this, t53) };
+    if !{ let t26 = cx.SamSite__currentTarget(this); cx.ObjectEx__IsUnityNull__SamSite_ISamSiteTarget(t26) } {
+        { let t27 = cx.UnityEngine_Time__get_time(); cx.set_SamSite__lastTargetVisibleTime(this, t27) };
     }
     cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_SamSite_ISamSiteTarget__SamSite_ISamSiteTarget(&mut obj);
     if (cx.SamSite__WeaponTickCB(this) == C::null()) {
-        { let t54 = cx.delegate(this, "SamSite.WeaponTick"); cx.set_SamSite__WeaponTickCB(this, t54) };
+        { let t28 = cx.delegate(this, "SamSite.WeaponTick"); cx.set_SamSite__WeaponTickCB(this, t28) };
     }
-    if { let t55 = cx.SamSite__currentTarget(this); cx.ObjectEx__IsUnityNull__SamSite_ISamSiteTarget(t55) } {
-        { let t56 = cx.SamSite__WeaponTickCB(this); cx.FacepunchBehaviour__CancelInvoke(this, t56) };
+    if { let t29 = cx.SamSite__currentTarget(this); cx.ObjectEx__IsUnityNull__SamSite_ISamSiteTarget(t29) } {
+        { let t30 = cx.SamSite__WeaponTickCB(this); cx.FacepunchBehaviour__CancelInvoke(this, t30) };
     } else {
-        { let t57 = cx.SamSite__WeaponTickCB(this); cx.FacepunchBehaviour__InvokeRandomized(this, t57, 0.0f32, 0.5f32, 0.2f32) };
+        { let t31 = cx.SamSite__WeaponTickCB(this); cx.FacepunchBehaviour__InvokeRandomized(this, t31, 0.0f32, 0.5f32, 0.2f32) };
     }
     return;
 }
@@ -14393,11 +14393,11 @@ pub fn emit_Signage__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_Sign(); cx.set_ProtoBuf_Entity__sign(t0, t1) } };
     { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__sign(t2) }; cx.set_ProtoBuf_Sign__imageid(t3, 0u32) };
     { let t5 = { let t4 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__sign(t4) }; cx.set_ProtoBuf_Sign__imageIds(t5, list) };
-    if ((cx.Signage__editHistory(this) == C::null()) || (({ let t7 = cx.Signage__editHistory(this); cx.Generic_List_System_UInt64__get_Count(t7) } <= 0i32) || !cx.BaseNetworkable_SaveInfo__forDisk(info))) {
+    if ((cx.Signage__editHistory(this) == C::null()) || (({ let t6 = cx.Signage__editHistory(this); cx.Generic_List_System_UInt64__get_Count(t6) } <= 0i32) || !cx.BaseNetworkable_SaveInfo__forDisk(info))) {
         return;
     }
-    { let t9 = { let t8 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__sign(t8) }; { let t10 = cx.Facepunch_Pool__Get__Generic_List_System_UInt64(); cx.set_ProtoBuf_Sign__editHistory(t9, t10) } };
-    enumerator = { let t11 = cx.Signage__editHistory(this); cx.Generic_List_System_UInt64__GetEnumerator(t11) };
+    { let t8 = { let t7 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__sign(t7) }; { let t9 = cx.Facepunch_Pool__Get__Generic_List_System_UInt64(); cx.set_ProtoBuf_Sign__editHistory(t8, t9) } };
+    enumerator = { let t10 = cx.Signage__editHistory(this); cx.Generic_List_System_UInt64__GetEnumerator(t10) };
     'c2: {
         let mut c3_bb: u32 = 0;
         'c3: loop {
@@ -14411,7 +14411,7 @@ pub fn emit_Signage__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
                 }
                 1 => {
                     current = cx.Generic_List_Enumerator_System_UInt64__get_Current(enumerator);
-                    { let t14 = { let t13 = { let t12 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__sign(t12) }; cx.ProtoBuf_Sign__editHistory(t13) }; let t15 = current; cx.Generic_List_System_UInt64__Add(t14, t15) };
+                    { let t13 = { let t12 = { let t11 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__sign(t11) }; cx.ProtoBuf_Sign__editHistory(t12) }; let t14 = current; cx.Generic_List_System_UInt64__Add(t13, t14) };
                     { c3_bb = 0; continue 'c3; }
                 }
                 _ => unreachable!(),
@@ -15268,7 +15268,7 @@ pub fn emit_TrainSignal__ProcessSplineSection<C: Cx>(cx: &mut C, this: C::R, mut
 /// emit: TrainSignal.RefreshLightState — `TrainSignal::RefreshLightState()` (IL hash 6367e2d4553b5c349a473c676b143bfd)
 pub fn emit_TrainSignal__RefreshLightState<C: Cx>(cx: &mut C, this: C::R) {
     let mut lightState: i32 = 0i32;
-    lightState = (if cx.TrainSignal__HasOccupant(this) { 3i32 } else { (if !cx.TrainSignal__get_HasNextSignal(this) { 1i32 } else { (if ({ let t1 = cx.TrainSignal__nextSignal(this); cx.TrainSignal__lightState(t1) } != 3i32) { 1i32 } else { 2i32 }) }) });
+    lightState = (if cx.TrainSignal__HasOccupant(this) { 3i32 } else { (if !cx.TrainSignal__get_HasNextSignal(this) { 1i32 } else { (if ({ let t0 = cx.TrainSignal__nextSignal(this); cx.TrainSignal__lightState(t0) } != 3i32) { 1i32 } else { 2i32 }) }) });
     if (lightState == 1i32) {
         if (cx.TrainSignal__prevTargetLightState(this) == 1i32) {
             cx.TrainSignal__SetLightState(this, lightState);
@@ -15339,28 +15339,28 @@ pub fn emit_TrainSignal__SetUpSignal<C: Cx>(cx: &mut C, this: C::R) {
 /// emit: TreeEntity.DoBirds — `TreeEntity::DoBirds()` (IL hash 63544af9ffa7180a923748d0c2755c77)
 pub fn emit_TreeEntity__DoBirds<C: Cx>(cx: &mut C, this: C::R) {
     let mut seed: u32 = 0u32;
-    if (!cx.BaseNetworkable__get_isClient(this) && (!((cx.UnityEngine_Time__get_realtimeSinceStartup() as f64) < (cx.TreeEntity__nextBirdTime(this) as f64)) && !(({ let mut t1 = rsf_unity::unity::structs::bounds_extents(cx.BaseEntity__bounds(this)); t1.y } as f64) < (6.0f32 as f64)))) {
-        seed = (((({ let t2 = cx.BaseNetworkable__net(this); { let t3 = cx.Network_Networkable__ID(t2); cx.NetworkableId__Value(t3) } } as i64) as u32) as i32).wrapping_add((cx.TreeEntity__birdCycleIndex(this) as i32)) as u32);
+    if (!cx.BaseNetworkable__get_isClient(this) && (!((cx.UnityEngine_Time__get_realtimeSinceStartup() as f64) < (cx.TreeEntity__nextBirdTime(this) as f64)) && !(({ let mut t0 = rsf_unity::unity::structs::bounds_extents(cx.BaseEntity__bounds(this)); t0.y } as f64) < (6.0f32 as f64)))) {
+        seed = (((({ let t1 = cx.BaseNetworkable__net(this); { let t2 = cx.Network_Networkable__ID(t1); cx.NetworkableId__Value(t2) } } as i64) as u32) as i32).wrapping_add((cx.TreeEntity__birdCycleIndex(this) as i32)) as u32);
         if (cx.SeedRandom__Range__Ref_System_UInt32_System_Int32_System_Int32(&mut seed, 0i32, 2i32) == 0i32) {
-            { let t9 = cx.str("assets/prefabs/npc/birds/birdemission.prefab"); let t10 = rsf_unity::unity::add_v({ let t4 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t4) }, rsf_unity::unity::scale_v(rsf_unity::unity::up(), { let t7 = ((({ let mut t5 = rsf_unity::unity::structs::bounds_extents(cx.BaseEntity__bounds(this)); t5.y } as f64) * (0.65f32 as f64)) as f32); let t8 = ((({ let mut t6 = rsf_unity::unity::structs::bounds_extents(cx.BaseEntity__bounds(this)); t6.y } as f64) * (0.9f32 as f64)) as f32); cx.UnityEngine_Random__Range__System_Single_System_Single(t7, t8) })); let t11 = rsf_unity::unity::up(); let t12 = C::null(); let t13 = false; let t14 = C::null(); let t15 = 0i32; let t16 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t9, t10, t11, t12, t13, t14, t15, t16) };
+            { let t8 = cx.str("assets/prefabs/npc/birds/birdemission.prefab"); let t9 = rsf_unity::unity::add_v({ let t3 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t3) }, rsf_unity::unity::scale_v(rsf_unity::unity::up(), { let t6 = ((({ let mut t4 = rsf_unity::unity::structs::bounds_extents(cx.BaseEntity__bounds(this)); t4.y } as f64) * (0.65f32 as f64)) as f32); let t7 = ((({ let mut t5 = rsf_unity::unity::structs::bounds_extents(cx.BaseEntity__bounds(this)); t5.y } as f64) * (0.9f32 as f64)) as f32); cx.UnityEngine_Random__Range__System_Single_System_Single(t6, t7) })); let t10 = rsf_unity::unity::up(); let t11 = C::null(); let t12 = false; let t13 = C::null(); let t14 = 0i32; let t15 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t8, t9, t10, t11, t12, t13, t14, t15) };
         }
-        let _ = { let t17 = cx.TreeEntity__birdCycleIndex(this); let t18 = ((t17 as i32).wrapping_add(1i32) as u32); cx.set_TreeEntity__birdCycleIndex(this, t18); t18 };
-        { let t19 = (((cx.UnityEngine_Time__get_realtimeSinceStartup() as f64) + (90.0f32 as f64)) as f32); cx.set_TreeEntity__nextBirdTime(this, t19) };
+        let _ = { let t16 = cx.TreeEntity__birdCycleIndex(this); let t17 = ((t16 as i32).wrapping_add(1i32) as u32); cx.set_TreeEntity__birdCycleIndex(this, t17); t17 };
+        { let t18 = (((cx.UnityEngine_Time__get_realtimeSinceStartup() as f64) + (90.0f32 as f64)) as f32); cx.set_TreeEntity__nextBirdTime(this, t18) };
     }
     return;
 }
 
 /// emit: TreeEntity.TryAddTreeAddition — `TreeEntity::TryAddTreeAddition()` (IL hash 60b0c74013a04cd10690869c2269b655)
 pub fn emit_TreeEntity__TryAddTreeAddition<C: Cx>(cx: &mut C, this: C::R) {
-    if (cx.TreeEntity__spawnTreeAddition(this) && ({ let t7 = cx.TreeEntity__treeAdditionPrefab(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t7) } && (((cx.UnityEngine_Random__get_value() as f64) <= (cx.TreeEntity__treeAdditionSpawnChance(this) as f64)) && !{ let t8 = cx.TreeEntity__treeAdditionRef(this); let t9 = C::null(); cx.UnityEngine_Object__op_Inequality(t8, t9) }))) {
-        { let t16 = this; let t17 = { let t11 = cx.GameManager__server(); let t12 = { let t10 = cx.TreeEntity__treeAdditionPrefab(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t10) }; let t13 = rsf_unity::unity::zero(); let t14 = rsf_unity::unity::builtins::identity(); let t15 = true; cx.GameManager__CreateEntity(t11, t12, t13, t14, t15) }; cx.set_TreeEntity__treeAdditionRef(t16, t17) };
-        { let t21 = { let t18 = cx.TreeEntity__treeAdditionRef(this); cx.UnityEngine_Component__get_transform(t18) }; let t22 = { let t19 = cx.UnityEngine_Component__get_transform(this); let t20 = cx.TreeEntity__treeAdditionSpawnPosition(this); cx.UnityEngine_Transform__TransformPoint__UnityEngine_Vector3(t19, t20) }; cx.UnityEngine_Transform__set_position(t21, t22) };
-        { let t25 = { let t23 = cx.TreeEntity__treeAdditionRef(this); cx.UnityEngine_Component__get_transform(t23) }; let t26 = rsf_unity::unity::mul({ let t24 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t24) }, rsf_unity::unity::euler(cx.TreeEntity__treeAdditionSpawnRotation(this))); cx.UnityEngine_Transform__set_rotation(t25, t26) };
-        if { let t28 = { let t27 = cx.TreeEntity__treeAdditionRef(this); cx.UnityEngine_Component__GetComponent__0__Poolable(t27) }; let t29 = C::null(); cx.UnityEngine_Object__op_Inequality(t28, t29) } {
-            { let t31 = { let t30 = cx.TreeEntity__treeAdditionRef(this); cx.UnityEngine_Component__get_gameObject(t30) }; cx.PoolableEx__AwakeFromInstantiate(t31) };
+    if (cx.TreeEntity__spawnTreeAddition(this) && ({ let t0 = cx.TreeEntity__treeAdditionPrefab(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t0) } && (((cx.UnityEngine_Random__get_value() as f64) <= (cx.TreeEntity__treeAdditionSpawnChance(this) as f64)) && !{ let t1 = cx.TreeEntity__treeAdditionRef(this); let t2 = C::null(); cx.UnityEngine_Object__op_Inequality(t1, t2) }))) {
+        { let t9 = this; let t10 = { let t4 = cx.GameManager__server(); let t5 = { let t3 = cx.TreeEntity__treeAdditionPrefab(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t3) }; let t6 = rsf_unity::unity::zero(); let t7 = rsf_unity::unity::builtins::identity(); let t8 = true; cx.GameManager__CreateEntity(t4, t5, t6, t7, t8) }; cx.set_TreeEntity__treeAdditionRef(t9, t10) };
+        { let t14 = { let t11 = cx.TreeEntity__treeAdditionRef(this); cx.UnityEngine_Component__get_transform(t11) }; let t15 = { let t12 = cx.UnityEngine_Component__get_transform(this); let t13 = cx.TreeEntity__treeAdditionSpawnPosition(this); cx.UnityEngine_Transform__TransformPoint__UnityEngine_Vector3(t12, t13) }; cx.UnityEngine_Transform__set_position(t14, t15) };
+        { let t18 = { let t16 = cx.TreeEntity__treeAdditionRef(this); cx.UnityEngine_Component__get_transform(t16) }; let t19 = rsf_unity::unity::mul({ let t17 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t17) }, rsf_unity::unity::euler(cx.TreeEntity__treeAdditionSpawnRotation(this))); cx.UnityEngine_Transform__set_rotation(t18, t19) };
+        if { let t21 = { let t20 = cx.TreeEntity__treeAdditionRef(this); cx.UnityEngine_Component__GetComponent__0__Poolable(t20) }; let t22 = C::null(); cx.UnityEngine_Object__op_Inequality(t21, t22) } {
+            { let t24 = { let t23 = cx.TreeEntity__treeAdditionRef(this); cx.UnityEngine_Component__get_gameObject(t23) }; cx.PoolableEx__AwakeFromInstantiate(t24) };
         }
-        { let t32 = cx.TreeEntity__treeAdditionRef(this); cx.BaseNetworkable__Spawn(t32) };
-        { let t33 = cx.TreeEntity__treeAdditionRef(this); cx.BaseNetworkable__SendNetworkUpdate(t33, 0i32) };
+        { let t25 = cx.TreeEntity__treeAdditionRef(this); cx.BaseNetworkable__Spawn(t25) };
+        { let t26 = cx.TreeEntity__treeAdditionRef(this); cx.BaseNetworkable__SendNetworkUpdate(t26, 0i32) };
     }
     return;
 }
@@ -15514,28 +15514,28 @@ pub fn emit_VehicleModuleStorage__TrySpawnExplosion<C: Cx>(cx: &mut C, this: C::
     let mut component2: C::R = C::null();
     let mut liquidContainer: C::R = C::null();
     let mut liquidItem: C::R = C::null();
-    if (!(({ let t4 = cx.VehicleModuleStorage__lastExplosionSpawned(this); cx.TimeSince__op_Implicit__TimeSince(t4) } as f64) > (cx.VehicleModuleStorage__minimumTimeBetweenExplosions(this) as f64)) || (!(({ let t5 = cx.HitInfo__damageTypes(info); cx.Rust_DamageTypeList__Get(t5, 16i32) } as f64) > (cx.VehicleModuleStorage__explosionThreshold(this) as f64)) || !{ liquidContainer = { let t7 = { let t6 = cx.VehicleModuleStorage__storageUnitInstance(this); cx.EntityRef__Get(t6, true) }; let t8 = "LiquidContainer"; cx.isinst(t7, t8) }; liquidContainer != C::null() })) {
+    if (!(({ let t0 = cx.VehicleModuleStorage__lastExplosionSpawned(this); cx.TimeSince__op_Implicit__TimeSince(t0) } as f64) > (cx.VehicleModuleStorage__minimumTimeBetweenExplosions(this) as f64)) || (!(({ let t1 = cx.HitInfo__damageTypes(info); cx.Rust_DamageTypeList__Get(t1, 16i32) } as f64) > (cx.VehicleModuleStorage__explosionThreshold(this) as f64)) || !{ liquidContainer = { let t3 = { let t2 = cx.VehicleModuleStorage__storageUnitInstance(this); cx.EntityRef__Get(t2, true) }; let t4 = "LiquidContainer"; cx.isinst(t3, t4) }; liquidContainer != C::null() })) {
         return;
     }
     liquidItem = cx.LiquidContainer__GetLiquidItem(liquidContainer);
-    if ((liquidItem == C::null()) || (!{ let t13 = { let t12 = cx.Item__info(liquidItem); cx.ItemDefinition__shortname(t12) }; let t14 = cx.str("crude.oil"); cx.System_String__op_Equality(t13, t14) } || (cx.Item__amount(liquidItem) < cx.VehicleModuleStorage__oilToConsumePerExplosion(this)))) {
+    if ((liquidItem == C::null()) || (!{ let t6 = { let t5 = cx.Item__info(liquidItem); cx.ItemDefinition__shortname(t5) }; let t7 = cx.str("crude.oil"); cx.System_String__op_Equality(t6, t7) } || (cx.Item__amount(liquidItem) < cx.VehicleModuleStorage__oilToConsumePerExplosion(this)))) {
         return;
     }
-    { let t15 = cx.VehicleModuleStorage__oilToConsumePerExplosion(this); cx.Item__UseItem(liquidItem, t15) };
-    { let t16 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_VehicleModuleStorage__lastExplosionSpawned(this, t16) };
-    if !{ let t17 = cx.VehicleModuleStorage__crudeExplosionEntity(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t17) } {
+    { let t8 = cx.VehicleModuleStorage__oilToConsumePerExplosion(this); cx.Item__UseItem(liquidItem, t8) };
+    { let t9 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_VehicleModuleStorage__lastExplosionSpawned(this, t9) };
+    if !{ let t10 = cx.VehicleModuleStorage__crudeExplosionEntity(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t10) } {
         return;
     }
-    baseEntity = { let t21 = cx.GameManager__server(); let t22 = { let t18 = cx.VehicleModuleStorage__crudeExplosionEntity(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t18) }; let t23 = { let t19 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t19) }; let t24 = { let t20 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t20) }; let t25 = true; cx.GameManager__CreateEntity(t21, t22, t23, t24, t25) };
+    baseEntity = { let t14 = cx.GameManager__server(); let t15 = { let t11 = cx.VehicleModuleStorage__crudeExplosionEntity(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t11) }; let t16 = { let t12 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t12) }; let t17 = { let t13 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t13) }; let t18 = true; cx.GameManager__CreateEntity(t14, t15, t16, t17, t18) };
     if !cx.UnityEngine_Object__op_Equality(baseEntity, C::null()) {
         component = cx.UnityEngine_Component__GetComponent__0__ServerProjectile(baseEntity);
         cx.BaseNetworkable__Spawn(baseEntity);
         if (cx.UnityEngine_Object__op_Inequality(component, C::null()) && cx.UnityEngine_Component__TryGetComponent__Ref_TimedExplosive__TimedExplosive(component, &mut component2)) {
-            { let t26 = cx.BaseEntity__creatorEntity(this); cx.set_BaseEntity__creatorEntity(component2, t26) };
+            { let t19 = cx.BaseEntity__creatorEntity(this); cx.set_BaseEntity__creatorEntity(component2, t19) };
             cx.TimedExplosive__Explode__0(component2);
         }
-        if { let t27 = cx.VehicleModuleStorage__crudeExplosionEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t27) } {
-            { let t30 = { let t28 = cx.VehicleModuleStorage__crudeExplosionEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t28) }; let t31 = { let t29 = cx.UnityEngine_Component__get_transform(baseEntity); cx.UnityEngine_Transform__get_position(t29) }; let t32 = Vec3::ZERO; let t33 = C::null(); let t34 = false; let t35 = C::null(); let t36 = 0i32; let t37 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t30, t31, t32, t33, t34, t35, t36, t37) };
+        if { let t20 = cx.VehicleModuleStorage__crudeExplosionEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_isValid(t20) } {
+            { let t23 = { let t21 = cx.VehicleModuleStorage__crudeExplosionEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t21) }; let t24 = { let t22 = cx.UnityEngine_Component__get_transform(baseEntity); cx.UnityEngine_Transform__get_position(t22) }; let t25 = Vec3::ZERO; let t26 = C::null(); let t27 = false; let t28 = C::null(); let t29 = 0i32; let t30 = 0u32; cx.Effect_server__Run__System_String_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t23, t24, t25, t26, t27, t28, t29, t30) };
         }
     }
     return;
