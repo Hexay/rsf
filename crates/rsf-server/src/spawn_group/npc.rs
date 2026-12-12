@@ -32,13 +32,22 @@ pub fn server_init_spawned(world: &mut World, e: Entity) {
 }
 
 #[crate::probe::hit]
-/// port: a Gen2 NPC's components at spawn: BlackboardComponent.InitShared's `Random.value`
-/// (TODO: its CleanExpiredFacts repeat, drawless), then NpcShootingComponent's gun.
-pub fn gen2_init(world: &mut World, e: Entity, prefab: u32) {
-    let Some(def) = world.get_resource::<loadout::NpcDefs>().and_then(|d| d.0.get(&prefab)).cloned() else { return };
-    if def.blackboard {
+/// port: BlackboardComponent.InitShared — its `Random.value` (TODO: the CleanExpiredFacts repeat,
+/// drawless). BaseEntity.Spawn runs InitShared before ServerInit: callers draw it first.
+pub fn init_shared(world: &mut World, e: Entity) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    if !world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("BaseNPC2")) {
+        return;
+    }
+    if world.get_resource::<loadout::NpcDefs>().and_then(|d| d.0.get(&prefab)).is_some_and(|d| d.blackboard) {
         rand::value(world, "BlackboardComponent.InitShared");
     }
+}
+
+#[crate::probe::hit]
+/// port: NpcShootingComponent.ServerInitPostNetworkGroupAssign of a Gen2 NPC: its gun.
+pub fn gen2_init(world: &mut World, e: Entity, prefab: u32) {
+    let Some(def) = world.get_resource::<loadout::NpcDefs>().and_then(|d| d.0.get(&prefab)).cloned() else { return };
     if let Some(gun) = &def.weapon {
         crate::npc::weapon::shooting_init(world, e, gun);
     }

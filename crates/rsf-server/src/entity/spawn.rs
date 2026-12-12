@@ -152,6 +152,7 @@ pub fn create_entity_scaled(world: &mut World, prefab: u32, position: Vec3, rota
 pub fn finish_entity(world: &mut World, e: Entity) {
     crate::npc::entity_zones::on_spawn(world, e);
     crate::building::unplanned::before_server_init(world, e);
+    crate::spawn_group::npc_init_shared(world, e);
     crate::lifecycle::server_init(world, e);
     crate::spawn_group::npc_server_init(world, e);
     crate::children::spawn_with_first_update(world, e, |w| {

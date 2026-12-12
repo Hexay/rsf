@@ -42,6 +42,7 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
         world.entity_mut(e).insert(crate::entity::spawn::Spawnable { population, prefab, position: pos });
     }
     crate::npc::brain::agent::on_enable(world, e);
+    npc::init_shared(world, e);
     npc::position_tick(world, e, &info);
     crate::lifecycle::server_init(world, e);
     if info.is("NPCPlayer") {
