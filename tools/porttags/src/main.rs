@@ -32,6 +32,9 @@
 //!                                                data/census/unobservable.txt, by calls (census.rs)
 //! porttags unvectored [--rev REV] [--coverage …] wired (coverage-hit) covered census methods with no
 //!                                                vector file, by calls: passive capture's fn list
+//! porttags unverified --status FILE [--rev REV] [--emit-args]  covered census methods not
+//!                                                vector-passing in a tests/vectors.rs status
+//!                                                (unverified.rs): the emit set
 //! porttags fnlocal [--base REV] [--status F [--baseline B]]  fn-local diff? changed port tags (+ proof), or STOPs
 //!                                                (fnlocal.rs, fnproof.rs; ship --vector)
 //! porttags covered                               covered census methods: name, tag, site, calls, systems (covered.rs)
@@ -77,6 +80,7 @@ mod verified;
 #[cfg(test)]
 mod tests;
 mod unity;
+mod unverified;
 
 use std::process::ExitCode;
 
@@ -109,6 +113,10 @@ fn main() -> ExitCode {
         Some("fnlocal") => fnlocal::fnlocal(base, val("--status"), val("--baseline")),
         Some("covered") => covered::covered(),
         Some("unvectored") => census::unvectored(val("--rev").unwrap_or("origin/master"), val("--coverage")),
+        Some("unverified") => match val("--status") {
+            Some(s) => unverified::unverified(val("--rev").unwrap_or("origin/master"), s, has("--emit-args")),
+            None => Err("porttags unverified: --status <tests/vectors.rs status json> required".into()),
+        },
         Some("progress") => progress::progress(&progress::Opts {
             rev: val("--rev").unwrap_or("origin/master"),
             since: val("--since").unwrap_or("14 days ago"),
@@ -118,7 +126,7 @@ fn main() -> ExitCode {
             systems: has("--systems"),
             coverage: val("--coverage"),
         }),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR] [--targeted] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN]".into()),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR] [--targeted] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN] | unverified --status FILE [--rev REV] [--emit-args]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),

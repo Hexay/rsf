@@ -95,6 +95,22 @@ pub struct TimeCategory {
     presence_applied: usize,
 }
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "<currentTimeCategory>k__BackingField",
+        read: |w, e| w.get::<Player>(e).map(|_| crate::probe::V::Int(w.get::<TimeCategory>(e).map_or(0, |c| c.current).into())),
+        set: Some(|w, e, v| {
+            let x = v.as_i64().and_then(|x| i32::try_from(x).ok()).ok_or_else(|| format!("not an int: {v}"))?;
+            match w.get_mut::<TimeCategory>(e) {
+                Some(mut c) => c.current = x,
+                None if x == 0 => {}
+                None => _ = w.entity_mut(e).insert(TimeCategory { current: x, ..Default::default() }),
+            }
+            Ok(())
+        }),
+    }
+}
+
 /// port: PlayerStatistics.Add's `Stats.Life` part → BasePlayer.LifeStoryGenericStat — adds to
 /// `key`'s count, appended on first use; nothing without a life story.
 #[crate::probe::hit]

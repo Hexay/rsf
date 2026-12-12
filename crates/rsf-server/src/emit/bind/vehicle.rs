@@ -38,6 +38,7 @@ impl EcsCx<'_> {
 }
 
 impl T_BaseModularVehicle for EcsCx<'_> {
+    T_BaseModularVehicle_generated!();
     /// Virtual: ModularCar's override (BaseModularVehicle's own is not ported).
     fn BaseModularVehicle__ModuleHurt(&mut self, this: H, hurt_module: H, info: H) {
         let (car, module) = (self.e(this), self.e(hurt_module));
@@ -49,6 +50,7 @@ impl T_BaseModularVehicle for EcsCx<'_> {
 }
 
 impl T_BaseVehicle for EcsCx<'_> {
+    T_BaseVehicle_generated!();
     /// The port's `Health() <= 0` is for its own callers' `Die`; vanilla's `Hurt` returns nothing.
     fn BaseVehicle__Hurt__nv(&mut self, this: H, info: H) {
         let e = self.e(this);
@@ -83,6 +85,7 @@ impl T_BaseVehicle for EcsCx<'_> {
 }
 
 impl T_BaseVehicleModule for EcsCx<'_> {
+    T_BaseVehicleModule_generated!();
     fn BaseVehicleModule__Hurt__nv(&mut self, this: H, info: H) {
         let e = self.e(this);
         self.with_hit(info, |w, h| car_damage::vehicle_module_hurt(w, e, h));
@@ -98,6 +101,7 @@ impl T_BaseVehicleModule for EcsCx<'_> {
 }
 
 impl T_VehicleModuleStorage for EcsCx<'_> {
+    T_VehicleModuleStorage_generated!();
     fn VehicleModuleStorage__Hurt__nv(&mut self, this: H, info: H) {
         let e = self.e(this);
         self.with_hit(info, |w, h| car_damage::storage_module_hurt(w, e, h));

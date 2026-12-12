@@ -15,6 +15,7 @@ impl EcsCx<'_> {
 }
 
 impl T_BasePlayer for EcsCx<'_> {
+    T_BasePlayer_generated!();
     fn BasePlayer__playerFlags(&mut self, this: H) -> i32 {
         self.player(this).flags
     }
@@ -103,12 +104,14 @@ impl T_BasePlayer for EcsCx<'_> {
         estimated::store(&mut self.world, e, |s| s.speed = v);
     }
 
-    /// Not stored: derived from the velocity (`estimated::speed_2d_of`), as every vanilla store keeps it.
     fn BasePlayer___estimatedSpeed2D_k__BackingField(&mut self, this: H) -> f32 {
-        estimated::speed_2d_of(estimated::stored(&self.world, self.e(this)).velocity)
+        estimated::stored(&self.world, self.e(this)).speed_2d
     }
 
-    fn set_BasePlayer___estimatedSpeed2D_k__BackingField(&mut self, _: H, _: f32) {}
+    fn set_BasePlayer___estimatedSpeed2D_k__BackingField(&mut self, this: H, v: f32) {
+        let e = self.e(this);
+        estimated::store(&mut self.world, e, |s| s.speed_2d = v);
+    }
 
     fn BasePlayer__get_currentCraftLevel(&mut self, this: H) -> f32 {
         let e = self.e(this);

@@ -21,6 +21,7 @@ fn no_brain<T>() -> T {
 }
 
 impl T_Gen2_SenseComponent for EcsCx<'_> {
+    T_Gen2_SenseComponent_generated!();
     fn Gen2_SenseComponent__CanTarget(&mut self, this: H, entity: H) -> bool {
         let e = self.brain_host(this);
         let t = match entity {

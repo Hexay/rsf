@@ -32,6 +32,8 @@ struct Row {
     /// The emitted body passes where the hand port skips: coverage, not a disagreement.
     emit_covers: usize,
     neither: usize,
+    /// The emitted body's own pass/fail/skip, whatever the hand port did.
+    emit: [usize; 3],
     first_emit_fail: Option<String>,
     first_hand_fail: Option<String>,
     first_hand_skip: Option<String>,
@@ -103,6 +105,14 @@ fn emit_vs_hand() {
         }
         let r = rows.entry(f).or_default();
         let v = via.contains(key);
+        r.emit[match kind(e) {
+            Some(true) => 0,
+            Some(false) => 1,
+            None => 2,
+        }] += 1;
+        if kind(h) != Some(true) && kind(e) == Some(false) {
+            r.first_emit_fail.get_or_insert_with(|| format!("{key}: {}", fail_why(e).unwrap_or_default()));
+        }
         match (kind(h), kind(e)) {
             (Some(true), Some(true)) if v => r.both_via += 1,
             (Some(true), Some(true)) => r.both += 1,
@@ -135,8 +145,8 @@ fn emit_vs_hand() {
     let mut artefacts = 0;
     for (f, r) in &rows {
         println!(
-            "{f}: both {} (+{} via registry) hand-only {} emit-only {} (+{} via registry) emit-covers {} neither {}",
-            r.both, r.both_via, r.hand_only, r.emit_only, r.emit_only_via, r.emit_covers, r.neither
+            "{f}: both {} (+{} via registry) hand-only {} emit-only {} (+{} via registry) emit-covers {} neither {}; emit pass/fail/skip {:?}",
+            r.both, r.both_via, r.hand_only, r.emit_only, r.emit_only_via, r.emit_covers, r.neither, r.emit
         );
         t.emit_covers += r.emit_covers;
         t.both += r.both;

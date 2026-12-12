@@ -6,6 +6,7 @@ use crate::deployable::electric::{Camera, cctv_tick, cctv_view::Viewers};
 use crate::emit::traits::*;
 
 impl T_PoweredRemoteControlEntity for EcsCx<'_> {
+    T_PoweredRemoteControlEntity_generated!();
     fn PoweredRemoteControlEntity__Save__nv(&mut self, this: H, _: H) {
         self.base_save(this)
     }

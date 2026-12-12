@@ -154,7 +154,7 @@ mod tests {
 
     #[test]
     fn summary_splits_listed_names() -> Result<(), String> {
-        let c = |n: u64| Called { calls: n, systems: BTreeSet::new() };
+        let c = |n: u64| Called { calls: n, ..Default::default() };
         let census: BTreeMap<String, Called> = [("A.a", c(5)), ("A.b", c(7))].into_iter().map(|(n, c)| (n.to_owned(), c)).collect();
         let list = parse("A.a # x\nA.b # y\nA.gone # z\n")?;
         let b = "A.b".to_owned();
