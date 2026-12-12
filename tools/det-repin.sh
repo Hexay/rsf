@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The day's combined det re-pin in one command (throughput audit 2026-12-11, item 13): fix-repin-<tag> from
 # origin/master + the listed shas, built, every det entry pinned into out/det/repin-<tag> (private out/physics there
-# with any listed physics files), local regress all PASS, shipped plain, out/det/repin-<tag>/entries.txt written.
+# with any listed physics files), local regress all PASS (ERROR entries rerun once, alone), shipped plain,
+# out/det/repin-<tag>/entries.txt written; build log in the stage.
 # List (out/coord/repin-next.txt): `<branch> <sha> [note]`, `ppth|physics <file under …/<build>/>`,
 # `record <entry> <det run dir>` (a source for an entry with no installed store), `new <entry> <det run dir> <area>
 # <map>` (an entry not on the branch yet, e.g. `new det-q-items out/det/items/a/q-items loot proceduralmap.1000.12345.289`);
@@ -72,14 +73,14 @@ done
 [ ${#miss[@]} -eq 0 ] || end REPIN-STOP "no recording or world for: ${miss[*]} (add 'record <entry> <dir>' lines)"
 say "${#entries[@]} det entries, every recording found"
 
-(cd "$wt" && tools/locked.sh build cargo build -q --profile sim -p replay -j 4) >"$wt/repin-build.txt" 2>&1 ||
-  end REPIN-STOP "build failed ($wt/repin-build.txt)"
-(cd "$wt" && tools/det-build.sh "$wt" "$wt/target/sim/replay") >>"$wt/repin-build.txt" 2>&1 ||
-  end REPIN-STOP "det child build failed ($wt/repin-build.txt)"
+mkdir -p "$stage/out/regress" "$stage/old" || end REPIN-STOP "mkdir $stage"
+(cd "$wt" && tools/locked.sh build cargo build -q --profile sim -p replay -j 4) >"$stage/build.txt" 2>&1 ||
+  end REPIN-STOP "build failed ($stage/build.txt)"
+(cd "$wt" && tools/det-build.sh "$wt" "$wt/target/sim/replay") >>"$stage/build.txt" 2>&1 ||
+  end REPIN-STOP "det child build failed ($stage/build.txt)"
 say built
 
 # the stage: data/tools from the branch, out/* shared but regress (and physics when files are listed)
-mkdir -p "$stage/out/regress" "$stage/old" || end REPIN-STOP "mkdir $stage"
 ln -s "$wt/data" "$stage/data" && ln -s "$wt/tools" "$stage/tools"
 sidecar=
 if [ ${#physics[@]} -gt 0 ]; then
@@ -116,9 +117,19 @@ done
 git -C "$wt" add data/regress && git -C "$wt" commit -q -m "regress: det re-pin $tag (${merges[*]:-master only})" ||
   end REPIN-STOP "commit failed"
 
-sum=$( (cd "$stage" && "$replay" regress run "${entries[@]}") 2>&1 | tee "$stage/regress.txt" | grep '^regress:' | tail -n 1)
+regress() { # regress <log> <entry>…: 0 when every entry passes
+  local log=$1 sum; shift
+  sum=$( (cd "$stage" && "$replay" regress run "$@") 2>&1 | tee "$log" | grep '^regress:' | tail -n 1)
+  [[ $sum == "regress: $# pass, 0 fail, 0 missing/changed, 0 error of $#"* ]]
+}
 n=${#entries[@]}
-[[ $sum == "regress: $n pass, 0 fail, 0 missing/changed, 0 error of $n"* ]] || end REPIN-STOP "local regress: ${sum:-no summary} ($stage/regress.txt)"
+if ! regress "$stage/regress.txt" "${entries[@]}"; then
+  # gotcha: a box under memory pressure times entries out (ERROR) with nothing wrong; FAILs aren't retried
+  mapfile -t errs < <(awk '$1 == "ERROR" {print $2}' "$stage/regress.txt")
+  grep -q '^FAIL' "$stage/regress.txt" || [ ${#errs[@]} -eq 0 ] && end REPIN-STOP "local regress: $(grep '^regress:' "$stage/regress.txt" | tail -n 1) ($stage/regress.txt)"
+  say "local regress: retrying ${#errs[@]} errored: ${errs[*]}"
+  regress "$stage/regress-retry.txt" "${errs[@]}" || end REPIN-STOP "local regress retry: $(grep '^regress:' "$stage/regress-retry.txt" | tail -n 1) ($stage/regress-retry.txt)"
+fi
 printf '%s\n' "${entries[@]}" >"$stage/entries.txt"
 say "local regress: $n pass"
 
