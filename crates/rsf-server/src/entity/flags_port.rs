@@ -116,15 +116,23 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, next: i32) {
 /// `flags = value` with no callbacks, where the entity keeps them (`base::flags::get`'s order).
 /// TODO(exact): an entity with none of those parts keeps no flags (no insert: an archetype move).
 pub(crate) fn write_raw(world: &mut World, e: Entity, value: i32) {
+    let mut held = true;
     if let Some(mut p) = world.get_mut::<Placed>(e) {
         p.flags = value;
     } else if let Some(mut f) = world.get_mut::<flags::BaseFlags>(e) {
         f.0 = value;
+    } else {
+        held = false;
     }
     if let Some(mut r) = world.get_mut::<Restored>(e)
         && let Some(b) = r.0.base_entity.as_mut()
     {
         b.flags = value;
+        held = true;
+    }
+    // an entity spawned with no flag holder (a held BaseMelee) keeps them from its first write
+    if !held && let Ok(mut ent) = world.get_entity_mut(e) {
+        ent.insert(flags::BaseFlags(value));
     }
     crate::io::mirror_flags(world, e, value);
 }

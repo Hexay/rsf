@@ -42,6 +42,8 @@ struct Before {
     pins: Option<crate::gather::pins::SpawnPins>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
+    /// `World.Size`, which a vector's TerrainMeta statics set (emit/fields/other_world.rs).
+    world_size: Option<u32>,
     parked: Vec<super::park::Parked>,
 }
 
@@ -64,6 +66,7 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         undo: Vec::new(),
+        world_size: world.get_resource::<crate::world::WorldInfo>().map(|w| w.size),
         parked: Vec::new(),
     };
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build_call_observe(world, v, call, &cfg, &mut before)));
@@ -328,6 +331,9 @@ fn restore(world: &mut World, before: Before) {
     super::gen2::release(world);
     for (name, old) in &before.undo {
         crate::conn::convars::get_or_set(world, name, Some(old));
+    }
+    if let (Some(n), Some(mut w)) = (before.world_size, world.get_resource_mut::<crate::world::WorldInfo>()) {
+        w.size = n;
     }
     if !before.shared {
         world.remove_resource::<Shared>();

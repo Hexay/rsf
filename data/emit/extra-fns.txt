@@ -28,6 +28,7 @@ BaseCombatEntity.IsDead
 BaseCombatEntity.MarkHostileFor
 BaseCombatEntity.MaxHealth
 BaseCombatEntity.SetMaxHealth
+BaseCombatEntity.StartHealth
 BaseCombatEntity.StartMaxHealth
 BaseCorpse.ShouldInheritNetworkGroup
 BaseEntity.EnableGlobalBroadcast
@@ -68,6 +69,8 @@ BaseNetworkable.OnChildRemoved
 BaseNetworkable.OnKilled
 BaseNetworkable.PostInitShared
 BaseNetworkable.ResetSyncVars
+BaseNpc.get_IsNpc
+BasePet.StartHealth
 BasePlayer.BotColliderWorkQueue.OnRemoved
 BasePlayer.BotColliderWorkQueue.RunJob
 BasePlayer.EnsureDismounted
@@ -114,6 +117,7 @@ BaseVehicle.SpawnSubEntities
 BaseVehicle.UpdateMountFlags
 BaseVehicle.VehicleParent
 BaseVehicle.get_IsMovingOrOn
+BaseVehicleModule.StartHealth
 BaseVehicleModule.TryGetAdjacentModuleBehind
 BaseVehicleModule.TryGetAdjacentModuleInFront
 BaseVehicleModule.get_PropagateDamage
@@ -231,6 +235,7 @@ HumanNPC.EquipWeapon
 HumanNPC.IsLoadBalanced
 HumanNPC.IsTarget
 HumanNPC.IsThreat
+HumanNPC.StartHealth
 IOEntity.TouchIOState
 IceFence.ServerInit
 IceFence.UpdatePillars
@@ -291,6 +296,7 @@ MapMarkerExplosion.DelayedDestroy
 MetabolismAttribute.get_greatFraction
 MissionObjective.IsObjectiveValid
 ModularCar.GetMaxForwardSpeed
+ModularCar.StartHealth
 ModularCarGarage.get_HasOccupant
 ModularCarGarage.get_PlayerObstructingLift
 MonumentInfo.TierToMask
@@ -361,6 +367,7 @@ RidableHorse.IsStopped
 RidableHorse.OnFlagsChanged
 RidableHorse.get_HasDoubleSaddle
 RidableHorse.get_IsLeading
+RidableHorse.get_IsNpc
 RidableHorse.get_IsSwimming
 RockingChair.ServerInit
 RoomOcclusionManager.OnEntitySpawned
@@ -494,12 +501,14 @@ ScarecrowNPC.IsFriendly
 ScarecrowNPC.IsOnCooldown
 ScarecrowNPC.IsTarget
 ScarecrowNPC.IsThreat
+ScarecrowNPC.StartHealth
 ServerProjectile.get_mask
 ShutterFrame.ShouldInvalidateCache
 SimpleLight.ResetIOState
 SimpleShark.GetCurrentSpeed
 SimpleShark.IdleState.State_Weight
 SimpleShark.UpdateSpeed
+SimpleShark.get_IsNpc
 SkyLantern.SelfDestroy
 SleepingBag.CanUseNetworkCache
 SmartSwitch.ServerInit
@@ -554,6 +563,7 @@ WaterInflatable.OnCollision
 WaterPump.UpdateOutputs
 WaterSystem.get_SuspendProcessing
 WaterTreatmentWaterTank.ShouldInvalidateCache
+WildlifeHazard.get_IsNpc
 Workbench.get_RequiredInventorySlots
 World.get_Procedural
 World.get_Seed
