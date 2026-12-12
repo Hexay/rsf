@@ -21,11 +21,13 @@ use crate::emit::live::getters::{elevator_is_top, io_is_powered as is_powered};
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 pub use links::{Dir, broadcast, in_direction};
 
-/// `Elevator.Floor` and `liftEntity` (an `EntityRef`: resolved by net id).
+/// `Elevator.Floor` and `liftEntity` (an `EntityRef`: resolved by net id); whether
+/// `FloorBlockerVolume` is inactive (`colliders`; active in the prefab).
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
 pub struct Elevator {
     pub floor: i32,
     pub lift: Option<NetId>,
+    pub blocker_off: bool,
 }
 
 /// `ElevatorLift.ownerElevator`.
@@ -190,10 +192,10 @@ pub fn call_elevator(world: &mut World, e: Entity) {
 /// lift; the lift's CanMove follows IsPowered.
 #[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
+    colliders::on_flags_changed(world, e, old, new);
     if !is(world, e) {
         return;
     }
-    colliders::on_flags_changed(world, e, old, new);
     if (old ^ new) & RESERVED1 != 0 && !world.contains_resource::<crate::stability::LoadingSave>() {
         update_child_entities(world, e, new & RESERVED1 != 0);
         ctx::update(world, e);
@@ -238,7 +240,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     let statik = static_load::is(world, e);
     if let Some(m) = r.as_ref().and_then(|r| r.elevator.as_ref()).filter(|_| statik || is(world, e)) {
         let lift = (m.spawned_lift.0 != 0).then_some(NetId(m.spawned_lift.0));
-        world.entity_mut(e).insert(Elevator { floor: m.floor, lift });
+        world.entity_mut(e).insert(Elevator { floor: m.floor, lift, ..Default::default() });
+        colliders::on_load(world, e);
         crate::base::flags::set_local(world, e, BUSY, false);
         if statik {
             static_load::load(world, e, m);

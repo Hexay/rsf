@@ -3,6 +3,7 @@
 
 pub mod attached_modules;
 pub mod ballista;
+pub mod balloon_colliders;
 pub mod balloon_equip;
 pub mod balloon_ground;
 pub mod base_vehicle;
