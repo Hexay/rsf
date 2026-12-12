@@ -523,7 +523,7 @@ pub trait T_AutoTurret: Core {
 
 pub trait T_Ballistics: Core {
     /// call `Ballistics.ProjectileDistToGravity(Single, Single, Single, Single)`
-    fn Ballistics__ProjectileDistToGravity(&mut self, x_: f32, y_: f32, θ_: f32, v_: f32) -> f32 { unbound("Ballistics.ProjectileDistToGravity(Single, Single, Single, Single)") }
+    fn Ballistics__ProjectileDistToGravity(&mut self, x_: f32, y_: f32, u3b8_: f32, v_: f32) -> f32 { unbound("Ballistics.ProjectileDistToGravity(Single, Single, Single, Single)") }
 }
 
 pub trait T_BaseAIBrain: Core {
