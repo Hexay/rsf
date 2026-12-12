@@ -19,4 +19,10 @@ Line: generated vector probes for unprobed fns (emit-ready, emit-near, vector-qu
   pass 128, fail 16, fail-unmodelled 9, skip 1134 (568 "not ported": emit candidates have no rsf-server port).
   Installed data/vectors/server/auto-emit-ready/ (39 fns with a pass or fail; known.txt for the 16 fails).
   The skip-only vectors stay in out/autoprobe/vec-er for fix-emit's emitted ports.
-- Clone /srv/agents/work/rust-builds/26139947-autoprobe (port 29380) kept for emit-near.
+- Emit-near (2026-12-12, MINUTES=200, 61 windows, 33 of them < 60 s): 322/406 fns recorded, vectors in
+  out/autoprobe/vec-near (54 MB). Bench: pass 11, fail 2, skip 1400 (716 not ported, 191 no invoker).
+  Installed data/vectors/server/auto-emit-near/ (5 fns).
+- Next capture arms every chunk still missing vectors in one pass (main, 2026-12-12):
+  `tools/autoprobe-arm.py <arm.toml> data/vector-probes/server/auto-*.toml --have out/autoprobe/vec-er --have …`.
+- Uncalled emit-ready fns by census system: out/autoprobe/er-uncalled-by-system.tsv.
+- Clone /srv/agents/work/rust-builds/26139947-autoprobe (port 29380) kept for the next capture.
