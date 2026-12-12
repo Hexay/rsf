@@ -8,10 +8,12 @@ use rsf_io::graph::Node;
 use rsf_io::kind::Kind;
 use serde_json::Value;
 
+use crate::autoturret::Brain;
 use crate::deployable::ctx;
 use crate::entity::sync_vars;
 use crate::io::IoState;
 use crate::probe::{V, inventory};
+use crate::spawn_group::puzzle_io::{last_reset, set_last_reset};
 use crate::vector::FromValue;
 use crate::vector::fields::UNMODELLED;
 use crate::watch::{Field, Static};
@@ -28,6 +30,20 @@ fn edit(w: &mut World, e: Entity, f: impl FnOnce(&mut Node) -> Option<()>) -> Re
     let id = crate::io::node_id(w, e).filter(|_| ctx::is(w, e, "IOEntity")).ok_or(UNMODELLED)?;
     let n = w.resource_mut::<IoState>().into_inner().io.nodes.get_mut(&id).ok_or(UNMODELLED)?;
     f(n).ok_or_else(|| UNMODELLED.to_string())
+}
+
+/// `changedCount`/`lastChangeTime`: the graph node's, else a nodeless turret's (`NPCAutoTurret`).
+fn change<T>(w: &World, e: Entity, n: fn(&Node) -> T, b: fn(&Brain) -> T) -> Option<T> {
+    node(w, e).map(n).or_else(|| w.get::<Brain>(e).filter(|_| ctx::is(w, e, "IOEntity")).map(b))
+}
+
+fn set_change(w: &mut World, e: Entity, n: impl FnOnce(&mut Node), b: impl FnOnce(&mut Brain)) -> Result<(), String> {
+    if node(w, e).is_some() {
+        return edit(w, e, |x| Some(n(x)));
+    }
+    ctx::is(w, e, "IOEntity").then_some(()).ok_or(UNMODELLED)?;
+    b(&mut *w.get_mut::<Brain>(e).ok_or(UNMODELLED)?);
+    Ok(())
 }
 
 fn kind<T>(w: &World, e: Entity, f: impl FnOnce(&Kind) -> Option<T>) -> Option<T> {
@@ -81,6 +97,16 @@ inventory::submit! { Field { path: "currentEnergy", read: |w, e| node(w, e).map(
 /// field: IOEntity.cachedOutputsUsed
 inventory::submit! { Field { path: "cachedOutputsUsed", read: |w, e| node(w, e).map(|n| V::Int(n.cached_outputs_used.into())),
     set: Some(|w, e, v| { let x = arg(v)?; edit(w, e, |n| Some(n.cached_outputs_used = x)) }) } }
+/// field: IOEntity.changedCount
+inventory::submit! { Field { path: "changedCount", read: |w, e| change(w, e, |n| n.changed_count, |b| b.io_changed_count).map(|x| V::Int(x.into())),
+    set: Some(|w, e, v| { let x: i32 = arg(v)?; set_change(w, e, |n| n.changed_count = x, |b| b.io_changed_count = x) }) } }
+/// field: IOEntity.lastChangeTime
+inventory::submit! { Field { path: "lastChangeTime", read: |w, e| change(w, e, |n| n.last_change_time, |b| b.io_last_change_time).map(V::F32),
+    set: Some(|w, e, v| { let x: f32 = arg(v)?; set_change(w, e, |n| n.last_change_time = x, |b| b.io_last_change_time = x) }) } }
+/// field: IOEntity.lastResetIndex
+inventory::submit! { Field { path: "lastResetIndex",
+    read: |w, e| ctx::is(w, e, "IOEntity").then(|| V::Int(i64::try_from(last_reset(w, ctx::net_id(w, e))).unwrap_or(i64::MAX))),
+    set: Some(|w, e, v| { let x = arg(v)?; ctx::is(w, e, "IOEntity").then_some(()).ok_or(UNMODELLED)?; Ok(set_last_reset(w, ctx::net_id(w, e), x)) }) } }
 /// field: IOEntity.lastUpdateBlockedFrame
 inventory::submit! { Field { path: "lastUpdateBlockedFrame", read: |w, e| node(w, e).map(|n| V::Int(n.last_update_blocked_frame.into())),
     set: Some(|w, e, v| { let x = arg(v)?; edit(w, e, |n| Some(n.last_update_blocked_frame = x)) }) } }
@@ -165,6 +191,15 @@ inventory::submit! { Field { path: "activeDrain", read: |w, e| kind(w, e, |k| ma
 /// field: ElectricBattery.lastChargeIn
 inventory::submit! { Field { path: "lastChargeIn", read: |w, e| kind(w, e, |k| match k { Kind::Battery(b) => Some(V::F32(b.last_charge_in)), _ => None }),
     set: Some(|w, e, v| { let x = arg(v)?; kind_mut(w, e, |k| match k { Kind::Battery(b) => Some(b.last_charge_in = x), _ => None }) }) } }
+/// field: ElectricBattery.lastDischargeCheck
+inventory::submit! { Field { path: "lastDischargeCheck", read: |w, e| kind(w, e, |k| match k { Kind::Battery(b) => Some(V::F32(b.last_discharge_check)), _ => None }),
+    set: Some(|w, e, v| { let x = arg(v)?; kind_mut(w, e, |k| match k { Kind::Battery(b) => Some(b.last_discharge_check = x), _ => None }) }) } }
+/// field: ElectricBattery.inputHistory
+inventory::submit! { Field { path: "inputHistory", read: |w, e| kind(w, e, |k| match k { Kind::Battery(b) => Some(V::Json(b.input_history.clone().into())), _ => None }),
+    set: Some(|w, e, v| {
+        let x = v.as_array().and_then(|a| a.iter().map(i32::from_value).collect::<Option<Vec<_>>>()).ok_or_else(|| format!("can't decode {v}"))?;
+        kind_mut(w, e, |k| match k { Kind::Battery(b) => Some(b.input_history = x), _ => None })
+    }) } }
 /// field: ElectricGenerator.currentPowergridStage
 inventory::submit! { Field { path: "currentPowergridStage", read: |w, e| kind(w, e, |k| match k { Kind::Generator(g) => Some(V::Int(g.current_powergrid_stage.into())), _ => None }),
     set: Some(|w, e, v| { let x = arg(v)?; kind_mut(w, e, |k| match k { Kind::Generator(g) => Some(g.current_powergrid_stage = x), _ => None }) }) } }

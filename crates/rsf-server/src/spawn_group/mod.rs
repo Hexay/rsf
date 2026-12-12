@@ -28,7 +28,7 @@ pub mod members;
 mod npc;
 pub mod pinned;
 mod puzzle;
-mod puzzle_io;
+pub(crate) mod puzzle_io;
 pub mod puzzle_port;
 pub mod puzzle_rad;
 pub mod puzzle_scenario;
