@@ -1,7 +1,7 @@
 //! The `electricity` group's hand field entries: out/emit/fields/electricity/ (research/emit/FIELDS.md).
 //! IO state is rsf-io's graph node (`IoState`), keyed by the entity's net id; each read is None off its class.
-// `/// field:` markers sit on macro invocations (FIELDS.md format)
-#![allow(unused_doc_comments)]
+// `/// field:` markers sit on macro invocations (FIELDS.md format); setters store as `Some(x.f = v)`
+#![allow(unused_doc_comments, clippy::unit_arg)]
 
 use bevy_ecs::prelude::{Entity, World};
 use rsf_io::graph::Node;
