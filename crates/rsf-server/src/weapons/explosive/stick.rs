@@ -178,19 +178,10 @@ pub fn server_init_loaded(world: &mut World, e: Entity) {
     super::server_init(world, e);
     let Some((uid, bone)) = parent else { return };
     let Some(&p) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(uid)) else { return };
-    let Some(t) = world.get::<Transform>(e).copied() else { return };
-    let r = t.rotation;
-    let local_rot = crate::math::unity::transform::store(crate::math::unity::builtins::euler3(r.x, r.y, r.z));
     let (bone, at) = crate::children::parenting::bone_pose(world, p, bone);
-    world.entity_mut(e).insert(Parented { parent: p, bone, local_pos: t.position.into(), local_rot });
-    if bone != 0 {
-        world.entity_mut(e).insert(crate::children::parenting::BonePose(at));
-    }
+    crate::children::parenting::attach_restored(world, e, p, bone, at);
     if let Some(mut b) = world.get_mut::<Body>(e) {
         b.stop();
-    }
-    if let Some((at, q)) = crate::children::parenting::world_pose(world, e) {
-        world.entity_mut(e).insert(Transform { position: at.into(), rotation: euler_of(q).into() });
     }
 }
 

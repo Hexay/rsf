@@ -186,6 +186,21 @@ pub fn world_pose(world: &World, e: Entity) -> Option<(PVec3, Quat)> {
     Some((world_position(&chain), world_rotation(&chain)))
 }
 
+/// BaseEntity.Load's parenting of a restored child: its loaded `Transform` is its pose local to
+/// `parent`'s `bone` (`at` from [`bone_pose`]); `Transform` then takes the world pose.
+pub fn attach_restored(world: &mut World, e: Entity, parent: Entity, bone: u32, at: Pose) {
+    let Some(t) = world.get::<Transform>(e).copied() else { return };
+    let r = t.rotation;
+    let local_rot = crate::math::unity::transform::store(crate::math::unity::builtins::euler3(r.x, r.y, r.z));
+    world.entity_mut(e).insert(Parented { parent, bone, local_pos: t.position.into(), local_rot });
+    if bone != 0 {
+        world.entity_mut(e).insert(BonePose(at));
+    }
+    if let Some((pos, q)) = world_pose(world, e) {
+        world.entity_mut(e).insert(Transform { position: pos.into(), rotation: crate::weapons::world_object::euler_of(q).into() });
+    }
+}
+
 fn parent_frame(world: &World, e: Entity) -> Option<(Parented, [Local; 2])> {
     let par = *world.get::<Parented>(e)?;
     let (ppos, prot) = pose(world, par.parent)?;

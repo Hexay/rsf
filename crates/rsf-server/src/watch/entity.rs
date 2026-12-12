@@ -65,7 +65,24 @@ inventory::submit! {
 
 fn parent_bone(w: &World, e: Entity) -> Option<V> {
     w.get::<Networkable>(e)?;
-    Some(V::from(w.get::<Parented>(e).map_or(0, |p| u64::from(p.bone))))
+    Some(V::from(w.get::<Parented>(e).map(|p| p.bone).or_else(|| held_bone(w, e)).map_or(0, u64::from)))
+}
+
+/// The bone a slot or restored child holds before PostServerLoad parents it (`children::parent_bone_of`).
+fn held_bone(w: &World, e: Entity) -> Option<u32> {
+    crate::children::parent_bone_of(w, e).map(|(_, b)| b)
+}
+
+/// A restored child still waiting on PostServerLoad: parent it for real, as a load does. A parent
+/// whose prefab has no bones.json entry can't place it, so the vector is unmodelled, not passed on paper.
+fn attach_restored(w: &mut World, e: Entity, parent: Entity, bone: u32) -> Result<(), String> {
+    let prefab = w.get::<Networkable>(parent).map(|n| n.prefab_id);
+    if !prefab.is_some_and(|p| crate::truth::bones::get(w).0.contains_key(&p)) {
+        return Err(crate::vector::fields::UNMODELLED.into());
+    }
+    let (kept, at) = crate::children::parenting::bone_pose(w, parent, bone);
+    crate::children::parenting::attach_restored(w, e, parent, kept, at);
+    Ok(())
 }
 
 inventory::submit! {
@@ -74,13 +91,20 @@ inventory::submit! {
         read: parent_bone,
         set: Some(|w, e, v| {
             let bone = u32::try_from(int(v)?).map_err(|_| format!("bone {v}"))?;
-            match w.get_mut::<Parented>(e) {
-                Some(mut p) => p.bone = bone,
-                // unparented: vanilla's SetParent(null) leaves 0
-                None if bone == 0 => {}
-                None => return Err(format!("parentBone {bone} on an unparented entity")),
+            if let Some(mut p) = w.get_mut::<Parented>(e) {
+                p.bone = bone;
+                return Ok(());
             }
-            Ok(())
+            // unparented: vanilla's SetParent(null) leaves 0
+            if bone == 0 {
+                return Ok(());
+            }
+            match crate::children::parent_bone_of(w, e) {
+                // a template slot child is already parented in ours (`slots::Child`)
+                Some((_, b)) if b == bone && w.get::<crate::base::slots::Child>(e).is_some() => Ok(()),
+                Some((p, b)) if b == bone => attach_restored(w, e, p, bone),
+                _ => Err(format!("parentBone {bone} on an unparented entity")),
+            }
         }),
     }
 }
