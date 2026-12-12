@@ -33,6 +33,7 @@ impl EcsCx<'_> {
 }
 
 impl T_HitInfo for EcsCx<'_> {
+    T_HitInfo_generated!();
     fn HitInfo__Initiator(&mut self, this: H) -> H {
         H::of(self.hit(this).initiator)
     }

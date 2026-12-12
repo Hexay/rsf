@@ -15,6 +15,7 @@ impl EcsCx<'_> {
 }
 
 impl T_BasePlayer for EcsCx<'_> {
+    T_BasePlayer_generated!();
     fn BasePlayer__playerFlags(&mut self, this: H) -> i32 {
         self.player(this).flags
     }

@@ -52,6 +52,7 @@ impl EcsCx<'_> {
 }
 
 impl T_BaseNetworkable_SaveInfo for EcsCx<'_> {
+    T_BaseNetworkable_SaveInfo_generated!();
     fn BaseNetworkable_SaveInfo__msg(&mut self, _: H) -> H {
         self.info().1
     }
@@ -75,8 +76,9 @@ impl T_BaseNetworkable_SaveInfo for EcsCx<'_> {
 
 // written `impl T_X for f` so `rsre emit --bind`'s scan sees each trait as bound
 macro_rules! base_saves {
-    ($(impl $t:ident for $f:ident),*) => {$(
+    ($(impl $t:ident for $f:ident with $g:ident),*) => {$(
         impl $t for EcsCx<'_> {
+            $g!();
             fn $f(&mut self, this: H, _: H) {
                 self.base_save(this)
             }
@@ -84,12 +86,12 @@ macro_rules! base_saves {
     )*};
 }
 base_saves!(
-    impl T_BaseMelee for BaseMelee__Save__nv,
-    impl T_BaseMountable for BaseMountable__Save__nv,
-    impl T_ContainerIOEntity for ContainerIOEntity__Save__nv,
-    impl T_DecayEntity for DecayEntity__Save__nv,
-    impl T_HeldEntity for HeldEntity__Save__nv,
-    impl T_IOEntity for IOEntity__Save__nv,
-    impl T_StabilityEntity for StabilityEntity__Save__nv,
-    impl T_StorageContainer for StorageContainer__Save__nv
+    impl T_BaseMelee for BaseMelee__Save__nv with T_BaseMelee_generated,
+    impl T_BaseMountable for BaseMountable__Save__nv with T_BaseMountable_generated,
+    impl T_ContainerIOEntity for ContainerIOEntity__Save__nv with T_ContainerIOEntity_generated,
+    impl T_DecayEntity for DecayEntity__Save__nv with T_DecayEntity_generated,
+    impl T_HeldEntity for HeldEntity__Save__nv with T_HeldEntity_generated,
+    impl T_IOEntity for IOEntity__Save__nv with T_IOEntity_generated,
+    impl T_StabilityEntity for StabilityEntity__Save__nv with T_StabilityEntity_generated,
+    impl T_StorageContainer for StorageContainer__Save__nv with T_StorageContainer_generated
 );

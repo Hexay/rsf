@@ -25,12 +25,12 @@ pub trait Core {
     fn null() -> Self::R;
 
     /// A call member's default body: the callee's emitted body `f`, run as vanilla method `tag`
-    /// (a binding records it as the hand port's `#[hit]` would).
-    fn routed<T>(&mut self, tag: &'static str, f: impl FnOnce(&mut Self) -> T) -> T
+    /// (a binding records it as the hand port's `#[hit]` would); `this` is its receiver, if an instance member.
+    fn routed<T>(&mut self, tag: &'static str, this: Option<Self::R>, f: impl FnOnce(&mut Self) -> T) -> T
     where
         Self: Sized,
     {
-        let _ = tag;
+        let _ = (tag, this);
         f(self)
     }
 

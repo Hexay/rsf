@@ -4,10 +4,10 @@ impl T_AIBrainSenses for crate::emit::bind::EcsCx<'_> {
     fn set_AIBrainSenses__ignoreTutorialPlayers(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "AIBrainSenses", "ignoreTutorialPlayers", v) }
 }
 impl T_AIHelicopterAnimation for crate::emit::bind::EcsCx<'_> {
-    fn AIHelicopterAnimation__GetCurrentMoveDirection(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "AIHelicopterAnimation.GetCurrentMoveDirection", |cx| crate::emit::emitted::emit_AIHelicopterAnimation__GetCurrentMoveDirection(cx, this)) }
-    fn AIHelicopterAnimation__ModifyHelicopterAngles(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "AIHelicopterAnimation.ModifyHelicopterAngles", |cx| crate::emit::emitted::emit_AIHelicopterAnimation__ModifyHelicopterAngles(cx, this)) }
-    fn AIHelicopterAnimation__UpdateForwardBackTilting(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "AIHelicopterAnimation.UpdateForwardBackTilting", |cx| crate::emit::emitted::emit_AIHelicopterAnimation__UpdateForwardBackTilting(cx, this)) }
-    fn AIHelicopterAnimation__UpdateStrafeTilting(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "AIHelicopterAnimation.UpdateStrafeTilting", |cx| crate::emit::emitted::emit_AIHelicopterAnimation__UpdateStrafeTilting(cx, this)) }
+    fn AIHelicopterAnimation__GetCurrentMoveDirection(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "AIHelicopterAnimation.GetCurrentMoveDirection", Some(this), |cx| crate::emit::emitted::emit_AIHelicopterAnimation__GetCurrentMoveDirection(cx, this)) }
+    fn AIHelicopterAnimation__ModifyHelicopterAngles(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "AIHelicopterAnimation.ModifyHelicopterAngles", Some(this), |cx| crate::emit::emitted::emit_AIHelicopterAnimation__ModifyHelicopterAngles(cx, this)) }
+    fn AIHelicopterAnimation__UpdateForwardBackTilting(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "AIHelicopterAnimation.UpdateForwardBackTilting", Some(this), |cx| crate::emit::emitted::emit_AIHelicopterAnimation__UpdateForwardBackTilting(cx, this)) }
+    fn AIHelicopterAnimation__UpdateStrafeTilting(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "AIHelicopterAnimation.UpdateStrafeTilting", Some(this), |cx| crate::emit::emitted::emit_AIHelicopterAnimation__UpdateStrafeTilting(cx, this)) }
     fn AIHelicopterAnimation___ai(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "AIHelicopterAnimation", "_ai") }
     fn AIHelicopterAnimation__degreeMax(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "AIHelicopterAnimation", "degreeMax") }
     fn AIHelicopterAnimation__impactSwayAmount(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "AIHelicopterAnimation", "impactSwayAmount") }
@@ -76,7 +76,7 @@ impl T_BaseAIBrain_BasicAIState for crate::emit::bind::EcsCx<'_> {
     fn set_BaseAIBrain_BasicAIState__brain(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseAIBrain+BasicAIState", "brain", v) }
 }
 impl T_BaseBoat for crate::emit::bind::EcsCx<'_> {
-    fn BaseBoat__WaterVehicleDecay(&mut self, entity_: Self::R, decayTickRate_: f32, timeSinceLastUsed_: f32, outsideDecayMinutes_: f32, deepWaterDecayMinutes_: f32, decayStartDelayMinutes_: f32, preventDecayIndoors_: bool) { rsf_emit::Core::routed(self, "BaseBoat.WaterVehicleDecay", |cx| crate::emit::emitted::emit_BaseBoat__WaterVehicleDecay(cx, entity_, decayTickRate_, timeSinceLastUsed_, outsideDecayMinutes_, deepWaterDecayMinutes_, decayStartDelayMinutes_, preventDecayIndoors_)) }
+    fn BaseBoat__WaterVehicleDecay(&mut self, entity_: Self::R, decayTickRate_: f32, timeSinceLastUsed_: f32, outsideDecayMinutes_: f32, deepWaterDecayMinutes_: f32, decayStartDelayMinutes_: f32, preventDecayIndoors_: bool) { rsf_emit::Core::routed(self, "BaseBoat.WaterVehicleDecay", None, |cx| crate::emit::emitted::emit_BaseBoat__WaterVehicleDecay(cx, entity_, decayTickRate_, timeSinceLastUsed_, outsideDecayMinutes_, deepWaterDecayMinutes_, decayStartDelayMinutes_, preventDecayIndoors_)) }
     fn BaseBoat__do_shore_drift(&mut self) -> bool { self.static_get_or("BaseBoat.do_shore_drift", true) }
     fn BaseBoat__drift_speed(&mut self) -> f32 { self.static_get_or("BaseBoat.drift_speed", f32::from_bits(0x3f800000)) }
     fn BaseBoat__lastDriftCheckStatus(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseBoat", "lastDriftCheckStatus") }
@@ -117,8 +117,8 @@ impl T_BaseGameMode for crate::emit::bind::EcsCx<'_> {
     fn set_BaseGameMode__safeZone(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseGameMode", "safeZone", v) }
 }
 impl T_BaseLiquidVessel for crate::emit::bind::EcsCx<'_> {
-    fn BaseLiquidVessel__DoThrow(&mut self, this: Self::R, pos_: Vec3, velocity_: Vec3) { rsf_emit::Core::routed(self, "BaseLiquidVessel.DoThrow", |cx| crate::emit::emitted::emit_BaseLiquidVessel__DoThrow(cx, this, pos_, velocity_)) }
-    fn BaseLiquidVessel__StopFilling(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseLiquidVessel.StopFilling", |cx| crate::emit::emitted::emit_BaseLiquidVessel__StopFilling(cx, this)) }
+    fn BaseLiquidVessel__DoThrow(&mut self, this: Self::R, pos_: Vec3, velocity_: Vec3) { rsf_emit::Core::routed(self, "BaseLiquidVessel.DoThrow", Some(this), |cx| crate::emit::emitted::emit_BaseLiquidVessel__DoThrow(cx, this, pos_, velocity_)) }
+    fn BaseLiquidVessel__StopFilling(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseLiquidVessel.StopFilling", Some(this), |cx| crate::emit::emitted::emit_BaseLiquidVessel__StopFilling(cx, this)) }
     fn BaseLiquidVessel__hasLid(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseLiquidVessel", "hasLid") }
     fn BaseLiquidVessel__thrownWaterObject(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseLiquidVessel", "thrownWaterObject") }
     fn set_BaseLiquidVessel__hasLid(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseLiquidVessel", "hasLid", v) }
@@ -188,8 +188,8 @@ impl T_BasePlayer_PlayerServerStates_ReadOnly for crate::emit::bind::EcsCx<'_> {
     fn BasePlayer_PlayerServerStates_ReadOnly__PlayerPos(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer+PlayerServerStates+ReadOnly", "PlayerPos") }
 }
 impl T_BaseProjectile for crate::emit::bind::EcsCx<'_> {
-    fn BaseProjectile__ShouldLightsBeOn(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseProjectile.ShouldLightsBeOn", |cx| crate::emit::emitted::emit_BaseProjectile__ShouldLightsBeOn(cx, this)) }
-    fn BaseProjectile__UpdateAttachmentsState(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseProjectile.UpdateAttachmentsState", |cx| crate::emit::emitted::emit_BaseProjectile__UpdateAttachmentsState(cx, this)) }
+    fn BaseProjectile__ShouldLightsBeOn(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseProjectile.ShouldLightsBeOn", Some(this), |cx| crate::emit::emitted::emit_BaseProjectile__ShouldLightsBeOn(cx, this)) }
+    fn BaseProjectile__UpdateAttachmentsState(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseProjectile.UpdateAttachmentsState", Some(this), |cx| crate::emit::emitted::emit_BaseProjectile__UpdateAttachmentsState(cx, this)) }
     fn BaseProjectile__damageScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "damageScale") }
     fn BaseProjectile__distanceScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "distanceScale") }
     fn BaseProjectile__farDamageScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "farDamageScale") }
@@ -280,8 +280,8 @@ impl T_CCTV_RC for crate::emit::bind::EcsCx<'_> {
     fn set_CCTV_RC__yawClamp(&mut self, this: Self::R, v: Vec2) { self.part_set_of(this, "CCTV_RC", "yawClamp", v) }
 }
 impl T_CH47AIBrain_DropCrate for crate::emit::bind::EcsCx<'_> {
-    fn CH47AIBrain_DropCrate__ActiveAirfieldCall(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "CH47AIBrain.DropCrate.ActiveAirfieldCall", |cx| crate::emit::emitted::emit_CH47AIBrain_DropCrate__ActiveAirfieldCall(cx, this)) }
-    fn CH47AIBrain_DropCrate__CanDrop(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "CH47AIBrain.DropCrate.CanDrop", |cx| crate::emit::emitted::emit_CH47AIBrain_DropCrate__CanDrop(cx, this)) }
+    fn CH47AIBrain_DropCrate__ActiveAirfieldCall(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "CH47AIBrain.DropCrate.ActiveAirfieldCall", Some(this), |cx| crate::emit::emitted::emit_CH47AIBrain_DropCrate__ActiveAirfieldCall(cx, this)) }
+    fn CH47AIBrain_DropCrate__CanDrop(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "CH47AIBrain.DropCrate.CanDrop", Some(this), |cx| crate::emit::emitted::emit_CH47AIBrain_DropCrate__CanDrop(cx, this)) }
     fn CH47AIBrain_DropCrate__nextDropTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CH47AIBrain+DropCrate", "nextDropTime") }
     fn set_CH47AIBrain_DropCrate__nextDropTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CH47AIBrain+DropCrate", "nextDropTime", v) }
 }
@@ -292,8 +292,8 @@ impl T_CH47AIBrain_LandState for crate::emit::bind::EcsCx<'_> {
     fn set_CH47AIBrain_LandState__lastLandtime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CH47AIBrain+LandState", "lastLandtime", v) }
 }
 impl T_CH47AIBrain_PatrolState for crate::emit::bind::EcsCx<'_> {
-    fn CH47AIBrain_PatrolState__ActiveAirfieldCall(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "CH47AIBrain.PatrolState.ActiveAirfieldCall", |cx| crate::emit::emitted::emit_CH47AIBrain_PatrolState__ActiveAirfieldCall(cx, this)) }
-    fn CH47AIBrain_PatrolState__AtPatrolDestination(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "CH47AIBrain.PatrolState.AtPatrolDestination", |cx| crate::emit::emitted::emit_CH47AIBrain_PatrolState__AtPatrolDestination(cx, this)) }
+    fn CH47AIBrain_PatrolState__ActiveAirfieldCall(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "CH47AIBrain.PatrolState.ActiveAirfieldCall", Some(this), |cx| crate::emit::emitted::emit_CH47AIBrain_PatrolState__ActiveAirfieldCall(cx, this)) }
+    fn CH47AIBrain_PatrolState__AtPatrolDestination(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "CH47AIBrain.PatrolState.AtPatrolDestination", Some(this), |cx| crate::emit::emitted::emit_CH47AIBrain_PatrolState__AtPatrolDestination(cx, this)) }
     fn CH47AIBrain_PatrolState__patrolApproachDist(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CH47AIBrain+PatrolState", "patrolApproachDist") }
     fn set_CH47AIBrain_PatrolState__patrolApproachDist(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CH47AIBrain+PatrolState", "patrolApproachDist", v) }
 }
@@ -306,7 +306,7 @@ impl T_CargoPlane for crate::emit::bind::EcsCx<'_> {
     fn set_CargoPlane__dropPosition(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "CargoPlane", "dropPosition", v) }
 }
 impl T_CargoShip for crate::emit::bind::EcsCx<'_> {
-    fn CargoShip__ClearAllHarborEntitiesOnShip(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "CargoShip.ClearAllHarborEntitiesOnShip", |cx| crate::emit::emitted::emit_CargoShip__ClearAllHarborEntitiesOnShip(cx, this)) }
+    fn CargoShip__ClearAllHarborEntitiesOnShip(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "CargoShip.ClearAllHarborEntitiesOnShip", Some(this), |cx| crate::emit::emitted::emit_CargoShip__ClearAllHarborEntitiesOnShip(cx, this)) }
     fn CargoShip__containerDestinations(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CargoShip", "containerDestinations") }
     fn CargoShip__dockCount(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "CargoShip", "dockCount") }
     fn CargoShip__dock_time(&mut self) -> f32 { self.static_get_or("CargoShip.dock_time", f32::from_bits(0x43f00000)) }
@@ -331,8 +331,8 @@ impl T_CargoShip for crate::emit::bind::EcsCx<'_> {
     fn set_CargoShip__should_dock(&mut self, v: bool) { self.static_set("CargoShip.should_dock", v) }
 }
 impl T_CargoShipContainer for crate::emit::bind::EcsCx<'_> {
-    fn CargoShipContainer__SetTargeted(&mut self, this: Self::R, state_: bool) { rsf_emit::Core::routed(self, "CargoShipContainer.SetTargeted", |cx| crate::emit::emitted::emit_CargoShipContainer__SetTargeted(cx, this, state_)) }
-    fn CargoShipContainer__ToggleHurtCollider(&mut self, this: Self::R, state_: bool) { rsf_emit::Core::routed(self, "CargoShipContainer.ToggleHurtCollider", |cx| crate::emit::emitted::emit_CargoShipContainer__ToggleHurtCollider(cx, this, state_)) }
+    fn CargoShipContainer__SetTargeted(&mut self, this: Self::R, state_: bool) { rsf_emit::Core::routed(self, "CargoShipContainer.SetTargeted", Some(this), |cx| crate::emit::emitted::emit_CargoShipContainer__SetTargeted(cx, this, state_)) }
+    fn CargoShipContainer__ToggleHurtCollider(&mut self, this: Self::R, state_: bool) { rsf_emit::Core::routed(self, "CargoShipContainer.ToggleHurtCollider", Some(this), |cx| crate::emit::emitted::emit_CargoShipContainer__ToggleHurtCollider(cx, this, state_)) }
 }
 impl T_Chainsaw for crate::emit::bind::EcsCx<'_> {
     fn Chainsaw__ammo(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Chainsaw", "ammo") }
@@ -579,7 +579,7 @@ impl T_ElectricWindmill for crate::emit::bind::EcsCx<'_> {
     fn set_ElectricWindmill__serverWindSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ElectricWindmill", "serverWindSpeed", v) }
 }
 impl T_Elevator for crate::emit::bind::EcsCx<'_> {
-    fn Elevator__get_IsTop(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Elevator.get_IsTop", |cx| crate::emit::emitted::emit_Elevator__get_IsTop(cx, this)) }
+    fn Elevator__get_IsTop(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Elevator.get_IsTop", Some(this), |cx| crate::emit::emitted::emit_Elevator__get_IsTop(cx, this)) }
     fn Elevator__liftEntity(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Elevator", "liftEntity") }
     fn set_Elevator__liftEntity(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Elevator", "liftEntity", v) }
 }
@@ -620,7 +620,7 @@ impl T_HarborCrane for crate::emit::bind::EcsCx<'_> {
     fn HarborCrane__ArmSupportLower(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HarborCrane", "ArmSupportLower") }
     fn HarborCrane__ArmSupportUpper(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HarborCrane", "ArmSupportUpper") }
     fn HarborCrane__CraneGrab(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HarborCrane", "CraneGrab") }
-    fn HarborCrane__UpdateArmSupports(&mut self, this: Self::R, fwd_: Vec3) { rsf_emit::Core::routed(self, "HarborCrane.UpdateArmSupports", |cx| crate::emit::emitted::emit_HarborCrane__UpdateArmSupports(cx, this, fwd_)) }
+    fn HarborCrane__UpdateArmSupports(&mut self, this: Self::R, fwd_: Vec3) { rsf_emit::Core::routed(self, "HarborCrane.UpdateArmSupports", Some(this), |cx| crate::emit::emitted::emit_HarborCrane__UpdateArmSupports(cx, this, fwd_)) }
     fn set_HarborCrane__ArmRoot(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HarborCrane", "ArmRoot", v) }
     fn set_HarborCrane__ArmSupportLower(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HarborCrane", "ArmSupportLower", v) }
     fn set_HarborCrane__ArmSupportUpper(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HarborCrane", "ArmSupportUpper", v) }
@@ -628,8 +628,8 @@ impl T_HarborCrane for crate::emit::bind::EcsCx<'_> {
 }
 impl T_HarborCraneContainerPickup for crate::emit::bind::EcsCx<'_> {
     fn HarborCraneContainerPickup__AllCranes(&mut self) -> Self::R { self.static_get("HarborCraneContainerPickup.AllCranes") }
-    fn HarborCraneContainerPickup__AssignDestination(&mut self, this: Self::R, destinations_: Self::R, targetShip_: Self::R, delay_: f32) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.AssignDestination", |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__AssignDestination(cx, this, destinations_, targetShip_, delay_)) }
-    fn HarborCraneContainerPickup__CheckMoveQueue(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.CheckMoveQueue", |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__CheckMoveQueue(cx, this)) }
+    fn HarborCraneContainerPickup__AssignDestination(&mut self, this: Self::R, destinations_: Self::R, targetShip_: Self::R, delay_: f32) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.AssignDestination", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__AssignDestination(cx, this, destinations_, targetShip_, delay_)) }
+    fn HarborCraneContainerPickup__CheckMoveQueue(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.CheckMoveQueue", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__CheckMoveQueue(cx, this)) }
     fn HarborCraneContainerPickup__LockTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "LockTime") }
     fn HarborCraneContainerPickup__MaxMoveDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "MaxMoveDistance") }
     fn HarborCraneContainerPickup__PickedUpObjectRotationSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "PickedUpObjectRotationSpeed") }
@@ -675,15 +675,15 @@ impl T_HeldEntity_HolsterInfo for crate::emit::bind::EcsCx<'_> {
     fn set_HeldEntity_HolsterInfo__slot(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "HeldEntity+HolsterInfo", "slot", v) }
 }
 impl T_HelicopterFlares for crate::emit::bind::EcsCx<'_> {
-    fn HelicopterFlares__FindFlareAmmo(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "HelicopterFlares.FindFlareAmmo", |cx| crate::emit::emitted::emit_HelicopterFlares__FindFlareAmmo(cx, this)) }
+    fn HelicopterFlares__FindFlareAmmo(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "HelicopterFlares.FindFlareAmmo", Some(this), |cx| crate::emit::emitted::emit_HelicopterFlares__FindFlareAmmo(cx, this)) }
     fn HelicopterFlares__flareItemDef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HelicopterFlares", "flareItemDef") }
     fn HelicopterFlares__owner(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HelicopterFlares", "owner") }
     fn set_HelicopterFlares__flareItemDef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HelicopterFlares", "flareItemDef", v) }
     fn set_HelicopterFlares__owner(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HelicopterFlares", "owner", v) }
 }
 impl T_HelicopterTurret for crate::emit::bind::EcsCx<'_> {
-    fn HelicopterTurret__HasTarget(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "HelicopterTurret.HasTarget", |cx| crate::emit::emitted::emit_HelicopterTurret__HasTarget(cx, this)) }
-    fn HelicopterTurret__TurretThink(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "HelicopterTurret.TurretThink", |cx| crate::emit::emitted::emit_HelicopterTurret__TurretThink(cx, this)) }
+    fn HelicopterTurret__HasTarget(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "HelicopterTurret.HasTarget", Some(this), |cx| crate::emit::emitted::emit_HelicopterTurret__HasTarget(cx, this)) }
+    fn HelicopterTurret__TurretThink(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "HelicopterTurret.TurretThink", Some(this), |cx| crate::emit::emitted::emit_HelicopterTurret__TurretThink(cx, this)) }
     fn HelicopterTurret___target(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HelicopterTurret", "_target") }
     fn HelicopterTurret__burstLength(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HelicopterTurret", "burstLength") }
     fn HelicopterTurret__fireRate(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HelicopterTurret", "fireRate") }
@@ -773,7 +773,7 @@ impl T_ItemBasedFlowRestrictor for crate::emit::bind::EcsCx<'_> {
     fn set_ItemBasedFlowRestrictor__passthroughItemConditionLossPerSec(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemBasedFlowRestrictor", "passthroughItemConditionLossPerSec", v) }
 }
 impl T_ItemContainer for crate::emit::bind::EcsCx<'_> {
-    fn ItemContainer__AddItem(&mut self, this: Self::R, itemToCreate_: Self::R, amount_: i32, skin_: u64, limitStack_: i32) { rsf_emit::Core::routed(self, "ItemContainer.AddItem", |cx| crate::emit::emitted::emit_ItemContainer__AddItem(cx, this, itemToCreate_, amount_, skin_, limitStack_)) }
+    fn ItemContainer__AddItem(&mut self, this: Self::R, itemToCreate_: Self::R, amount_: i32, skin_: u64, limitStack_: i32) { rsf_emit::Core::routed(self, "ItemContainer.AddItem", Some(this), |cx| crate::emit::emitted::emit_ItemContainer__AddItem(cx, this, itemToCreate_, amount_, skin_, limitStack_)) }
     fn ItemContainer__allowItemsToIncreaseToMaxStackSize(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemContainer", "allowItemsToIncreaseToMaxStackSize") }
     fn ItemContainer__capacity(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemContainer", "capacity") }
     fn ItemContainer__dirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemContainer", "dirty") }
@@ -818,7 +818,7 @@ impl T_ItemDefinition for crate::emit::bind::EcsCx<'_> {
     fn set_ItemDefinition__stackable(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "stackable", v) }
 }
 impl T_ItemManager for crate::emit::bind::EcsCx<'_> {
-    fn ItemManager__DoRemoves(&mut self, force_: bool) { rsf_emit::Core::routed(self, "ItemManager.DoRemoves", |cx| crate::emit::emitted::emit_ItemManager__DoRemoves(cx, force_)) }
+    fn ItemManager__DoRemoves(&mut self, force_: bool) { rsf_emit::Core::routed(self, "ItemManager.DoRemoves", None, |cx| crate::emit::emitted::emit_ItemManager__DoRemoves(cx, force_)) }
     fn ItemManager__EnablePooling(&mut self) -> bool { self.static_get_or("ItemManager.EnablePooling", true) }
     fn ItemManager__ItemRemoves(&mut self) -> Self::R { self.static_get("ItemManager.ItemRemoves") }
     fn set_ItemManager__EnablePooling(&mut self, v: bool) { self.static_set("ItemManager.EnablePooling", v) }
@@ -905,7 +905,7 @@ impl T_MetabolismAttribute for crate::emit::bind::EcsCx<'_> {
 impl T_MetalDetectorSource for crate::emit::bind::EcsCx<'_> {
     fn MetalDetectorSource__MaxSources(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "MetalDetectorSource", "MaxSources") }
     fn MetalDetectorSource__MinSources(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "MetalDetectorSource", "MinSources") }
-    fn MetalDetectorSource__ResetTimeout(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "MetalDetectorSource.ResetTimeout", |cx| crate::emit::emitted::emit_MetalDetectorSource__ResetTimeout(cx, this)) }
+    fn MetalDetectorSource__ResetTimeout(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "MetalDetectorSource.ResetTimeout", Some(this), |cx| crate::emit::emitted::emit_MetalDetectorSource__ResetTimeout(cx, this)) }
     fn MetalDetectorSource__ServerCount(&mut self) -> i32 { self.static_get("MetalDetectorSource.ServerCount") }
     fn MetalDetectorSource__SpawnRadiusMax(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetalDetectorSource", "SpawnRadiusMax") }
     fn MetalDetectorSource__SpawnRadiusMin(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetalDetectorSource", "SpawnRadiusMin") }
@@ -934,7 +934,7 @@ impl T_ModelState for crate::emit::bind::EcsCx<'_> {
     fn set_ModelState__waterLevel(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ModelState", "waterLevel", v) }
 }
 impl T_ModularCar for crate::emit::bind::EcsCx<'_> {
-    fn ModularCar__PropagateDamageToModules(&mut self, this: Self::R, info_: Self::R, minPropagationPercent_: f32, maxPropagationPercent_: f32, ignoreModule_: Self::R) { rsf_emit::Core::routed(self, "ModularCar.PropagateDamageToModules", |cx| crate::emit::emitted::emit_ModularCar__PropagateDamageToModules(cx, this, info_, minPropagationPercent_, maxPropagationPercent_, ignoreModule_)) }
+    fn ModularCar__PropagateDamageToModules(&mut self, this: Self::R, info_: Self::R, minPropagationPercent_: f32, maxPropagationPercent_: f32, ignoreModule_: Self::R) { rsf_emit::Core::routed(self, "ModularCar.PropagateDamageToModules", Some(this), |cx| crate::emit::emitted::emit_ModularCar__PropagateDamageToModules(cx, this, info_, minPropagationPercent_, maxPropagationPercent_, ignoreModule_)) }
     fn ModularCar__deathDamageCounter(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ModularCar", "deathDamageCounter") }
     fn ModularCar__timeSinceDeath(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCar", "timeSinceDeath") }
     fn set_ModularCar__deathDamageCounter(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ModularCar", "deathDamageCounter", v) }
@@ -945,7 +945,7 @@ impl T_ModularCarSeat for crate::emit::bind::EcsCx<'_> {
     fn set_ModularCarSeat__associatedSeatingModule(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarSeat", "associatedSeatingModule", v) }
 }
 impl T_Modular_EngineStorage for crate::emit::bind::EcsCx<'_> {
-    fn Modular_EngineStorage__OnModuleDamaged(&mut self, this: Self::R, damageTaken_: f32) { rsf_emit::Core::routed(self, "Rust.Modular.EngineStorage.OnModuleDamaged", |cx| crate::emit::emitted::emit_Modular_EngineStorage__OnModuleDamaged(cx, this, damageTaken_)) }
+    fn Modular_EngineStorage__OnModuleDamaged(&mut self, this: Self::R, damageTaken_: f32) { rsf_emit::Core::routed(self, "Rust.Modular.EngineStorage.OnModuleDamaged", Some(this), |cx| crate::emit::emitted::emit_Modular_EngineStorage__OnModuleDamaged(cx, this, damageTaken_)) }
     fn Modular_EngineStorage__internalDamageMultiplier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "EngineStorage", "internalDamageMultiplier") }
     fn set_Modular_EngineStorage__internalDamageMultiplier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "EngineStorage", "internalDamageMultiplier", v) }
 }
@@ -986,14 +986,14 @@ impl T_NPCAutoTurret for crate::emit::bind::EcsCx<'_> {
     fn set_NPCAutoTurret__useSleeperHostile(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "NPCAutoTurret", "useSleeperHostile", v) }
 }
 impl T_NPCShopKeeper for crate::emit::bind::EcsCx<'_> {
-    fn NPCShopKeeper__GetVendingMachine(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "NPCShopKeeper.GetVendingMachine", |cx| crate::emit::emitted::emit_NPCShopKeeper__GetVendingMachine(cx, this)) }
+    fn NPCShopKeeper__GetVendingMachine(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "NPCShopKeeper.GetVendingMachine", Some(this), |cx| crate::emit::emitted::emit_NPCShopKeeper__GetVendingMachine(cx, this)) }
     fn NPCShopKeeper__invisibleVendingMachineRef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "NPCShopKeeper", "invisibleVendingMachineRef") }
     fn set_NPCShopKeeper__invisibleVendingMachineRef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "NPCShopKeeper", "invisibleVendingMachineRef", v) }
 }
 impl T_NPCTalking for crate::emit::bind::EcsCx<'_> {
-    fn NPCTalking__CleanupConversingPlayers(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "NPCTalking.CleanupConversingPlayers", |cx| crate::emit::emitted::emit_NPCTalking__CleanupConversingPlayers(cx, this)) }
-    fn NPCTalking__ForceEndConversation(&mut self, this: Self::R, player_: Self::R) { rsf_emit::Core::routed(self, "NPCTalking.ForceEndConversation", |cx| crate::emit::emitted::emit_NPCTalking__ForceEndConversation(cx, this, player_)) }
-    fn NPCTalking__ForceSpeechNode(&mut self, this: Self::R, player_: Self::R, data_: Self::R, speechNodeIndex_: i32) { rsf_emit::Core::routed(self, "NPCTalking.ForceSpeechNode", |cx| crate::emit::emitted::emit_NPCTalking__ForceSpeechNode(cx, this, player_, data_, speechNodeIndex_)) }
+    fn NPCTalking__CleanupConversingPlayers(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "NPCTalking.CleanupConversingPlayers", Some(this), |cx| crate::emit::emitted::emit_NPCTalking__CleanupConversingPlayers(cx, this)) }
+    fn NPCTalking__ForceEndConversation(&mut self, this: Self::R, player_: Self::R) { rsf_emit::Core::routed(self, "NPCTalking.ForceEndConversation", Some(this), |cx| crate::emit::emitted::emit_NPCTalking__ForceEndConversation(cx, this, player_)) }
+    fn NPCTalking__ForceSpeechNode(&mut self, this: Self::R, player_: Self::R, data_: Self::R, speechNodeIndex_: i32) { rsf_emit::Core::routed(self, "NPCTalking.ForceSpeechNode", Some(this), |cx| crate::emit::emitted::emit_NPCTalking__ForceSpeechNode(cx, this, player_, data_, speechNodeIndex_)) }
     fn NPCTalking__conversationResultActions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "NPCTalking", "conversationResultActions") }
     fn NPCTalking__conversingPlayers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "NPCTalking", "conversingPlayers") }
     fn NPCTalking__lastActionPlayer(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "NPCTalking", "lastActionPlayer") }
@@ -1065,20 +1065,20 @@ impl T_PatrolHelicopter for crate::emit::bind::EcsCx<'_> {
     fn set_PatrolHelicopter__spotlightTarget(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "PatrolHelicopter", "spotlightTarget", v) }
 }
 impl T_PatrolHelicopterAI for crate::emit::bind::EcsCx<'_> {
-    fn PatrolHelicopterAI__AtDestination(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "PatrolHelicopterAI.AtDestination", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__AtDestination(cx, this)) }
-    fn PatrolHelicopterAI__ClearAimTarget(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.ClearAimTarget", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__ClearAimTarget(cx, this)) }
-    fn PatrolHelicopterAI__GetAppropriatePosition(&mut self, this: Self::R, origin_: Vec3, minHeight_: f32, maxHeight_: f32) -> Vec3 { rsf_emit::Core::routed(self, "PatrolHelicopterAI.GetAppropriatePosition", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__GetAppropriatePosition(cx, this, origin_, minHeight_, maxHeight_)) }
-    fn PatrolHelicopterAI__GetThrottleForDistance(&mut self, this: Self::R, distToTarget_: f32) -> f32 { rsf_emit::Core::routed(self, "PatrolHelicopterAI.GetThrottleForDistance", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__GetThrottleForDistance(cx, this, distToTarget_)) }
-    fn PatrolHelicopterAI__GetYawRotationTo(&mut self, this: Self::R, targetDest_: Vec3) -> Quat { rsf_emit::Core::routed(self, "PatrolHelicopterAI.GetYawRotationTo", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__GetYawRotationTo(cx, this, targetDest_)) }
-    fn PatrolHelicopterAI__SetIdealRotation(&mut self, this: Self::R, newTargetRot_: Quat, rotationSpeedOverride_: f32) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.SetIdealRotation", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__SetIdealRotation(cx, this, newTargetRot_, rotationSpeedOverride_)) }
-    fn PatrolHelicopterAI__SetTargetDestination(&mut self, this: Self::R, targetDest_: Vec3, minDist_: f32, minDistForFacingRotation_: f32) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.SetTargetDestination", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__SetTargetDestination(cx, this, targetDest_, minDist_, minDistForFacingRotation_)) }
-    fn PatrolHelicopterAI__State_Idle_Enter(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Idle_Enter", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Idle_Enter(cx, this)) }
-    fn PatrolHelicopterAI__State_Idle_Leave(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Idle_Leave", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Idle_Leave(cx, this)) }
-    fn PatrolHelicopterAI__State_Orbit_Leave(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Orbit_Leave", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Orbit_Leave(cx, this)) }
-    fn PatrolHelicopterAI__State_Patrol_Enter(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Patrol_Enter", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Patrol_Enter(cx, this)) }
-    fn PatrolHelicopterAI__State_Patrol_Leave(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Patrol_Leave", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Patrol_Leave(cx, this)) }
-    fn PatrolHelicopterAI__TerrainPushback(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.TerrainPushback", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__TerrainPushback(cx, this)) }
-    fn PatrolHelicopterAI__UpdateMove(&mut self, this: Self::R, timePassed_: f32) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.UpdateMove", |cx| crate::emit::emitted::emit_PatrolHelicopterAI__UpdateMove(cx, this, timePassed_)) }
+    fn PatrolHelicopterAI__AtDestination(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "PatrolHelicopterAI.AtDestination", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__AtDestination(cx, this)) }
+    fn PatrolHelicopterAI__ClearAimTarget(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.ClearAimTarget", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__ClearAimTarget(cx, this)) }
+    fn PatrolHelicopterAI__GetAppropriatePosition(&mut self, this: Self::R, origin_: Vec3, minHeight_: f32, maxHeight_: f32) -> Vec3 { rsf_emit::Core::routed(self, "PatrolHelicopterAI.GetAppropriatePosition", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__GetAppropriatePosition(cx, this, origin_, minHeight_, maxHeight_)) }
+    fn PatrolHelicopterAI__GetThrottleForDistance(&mut self, this: Self::R, distToTarget_: f32) -> f32 { rsf_emit::Core::routed(self, "PatrolHelicopterAI.GetThrottleForDistance", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__GetThrottleForDistance(cx, this, distToTarget_)) }
+    fn PatrolHelicopterAI__GetYawRotationTo(&mut self, this: Self::R, targetDest_: Vec3) -> Quat { rsf_emit::Core::routed(self, "PatrolHelicopterAI.GetYawRotationTo", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__GetYawRotationTo(cx, this, targetDest_)) }
+    fn PatrolHelicopterAI__SetIdealRotation(&mut self, this: Self::R, newTargetRot_: Quat, rotationSpeedOverride_: f32) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.SetIdealRotation", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__SetIdealRotation(cx, this, newTargetRot_, rotationSpeedOverride_)) }
+    fn PatrolHelicopterAI__SetTargetDestination(&mut self, this: Self::R, targetDest_: Vec3, minDist_: f32, minDistForFacingRotation_: f32) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.SetTargetDestination", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__SetTargetDestination(cx, this, targetDest_, minDist_, minDistForFacingRotation_)) }
+    fn PatrolHelicopterAI__State_Idle_Enter(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Idle_Enter", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Idle_Enter(cx, this)) }
+    fn PatrolHelicopterAI__State_Idle_Leave(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Idle_Leave", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Idle_Leave(cx, this)) }
+    fn PatrolHelicopterAI__State_Orbit_Leave(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Orbit_Leave", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Orbit_Leave(cx, this)) }
+    fn PatrolHelicopterAI__State_Patrol_Enter(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Patrol_Enter", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Patrol_Enter(cx, this)) }
+    fn PatrolHelicopterAI__State_Patrol_Leave(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.State_Patrol_Leave", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__State_Patrol_Leave(cx, this)) }
+    fn PatrolHelicopterAI__TerrainPushback(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.TerrainPushback", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__TerrainPushback(cx, this)) }
+    fn PatrolHelicopterAI__UpdateMove(&mut self, this: Self::R, timePassed_: f32) { rsf_emit::Core::routed(self, "PatrolHelicopterAI.UpdateMove", Some(this), |cx| crate::emit::emitted::emit_PatrolHelicopterAI__UpdateMove(cx, this, timePassed_)) }
     fn PatrolHelicopterAI___aimTarget(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "PatrolHelicopterAI", "_aimTarget") }
     fn PatrolHelicopterAI___currentState(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "PatrolHelicopterAI", "_currentState") }
     fn PatrolHelicopterAI___lastMoveDir(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "PatrolHelicopterAI", "_lastMoveDir") }
@@ -1176,9 +1176,9 @@ impl T_PlanterBox for crate::emit::bind::EcsCx<'_> {
 }
 impl T_PlanterBoxStatic for crate::emit::bind::EcsCx<'_> {
     fn PlanterBoxStatic__AllStaticPlanters(&mut self) -> Self::R { self.static_get("PlanterBoxStatic.AllStaticPlanters") }
-    fn PlanterBoxStatic__CreateStaticPlants(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlanterBoxStatic.CreateStaticPlants", |cx| crate::emit::emitted::emit_PlanterBoxStatic__CreateStaticPlants(cx, this)) }
+    fn PlanterBoxStatic__CreateStaticPlants(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlanterBoxStatic.CreateStaticPlants", Some(this), |cx| crate::emit::emitted::emit_PlanterBoxStatic__CreateStaticPlants(cx, this)) }
     fn PlanterBoxStatic__DeepSeaRespawnCheckTimer(&mut self) -> f32 { self.static_get_or("PlanterBoxStatic.DeepSeaRespawnCheckTimer", f32::from_bits(0x44160000)) }
-    fn PlanterBoxStatic__get_DeepSeaMode(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "PlanterBoxStatic.get_DeepSeaMode", |cx| crate::emit::emitted::emit_PlanterBoxStatic__get_DeepSeaMode(cx, this)) }
+    fn PlanterBoxStatic__get_DeepSeaMode(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "PlanterBoxStatic.get_DeepSeaMode", Some(this), |cx| crate::emit::emitted::emit_PlanterBoxStatic__get_DeepSeaMode(cx, this)) }
     fn PlanterBoxStatic__lastDeepSeaSpawn(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlanterBoxStatic", "lastDeepSeaSpawn") }
     fn PlanterBoxStatic__randomPerSlot(&mut self, this: Self::R) -> bool { self.part_get_of(this, "PlanterBoxStatic", "randomPerSlot") }
     fn set_PlanterBoxStatic__AllStaticPlanters(&mut self, v: Self::R) { self.static_set("PlanterBoxStatic.AllStaticPlanters", v) }
@@ -1187,18 +1187,18 @@ impl T_PlanterBoxStatic for crate::emit::bind::EcsCx<'_> {
     fn set_PlanterBoxStatic__randomPerSlot(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "PlanterBoxStatic", "randomPerSlot", v) }
 }
 impl T_PlayerEyes for crate::emit::bind::EcsCx<'_> {
-    fn PlayerEyes__BodyForward(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "PlayerEyes.BodyForward", |cx| crate::emit::emitted::emit_PlayerEyes__BodyForward(cx, this)) }
+    fn PlayerEyes__BodyForward(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "PlayerEyes.BodyForward", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__BodyForward(cx, this)) }
     fn PlayerEyes__CrawlOffset(&mut self) -> Vec3 { self.static_get("PlayerEyes.CrawlOffset") }
     fn PlayerEyes__EyeOffset(&mut self) -> Vec3 { self.static_get("PlayerEyes.EyeOffset") }
-    fn PlayerEyes__GetLookRotation(&mut self, this: Self::R) -> Quat { rsf_emit::Core::routed(self, "PlayerEyes.GetLookRotation", |cx| crate::emit::emitted::emit_PlayerEyes__GetLookRotation(cx, this)) }
-    fn PlayerEyes__HeadForward(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "PlayerEyes.HeadForward", |cx| crate::emit::emitted::emit_PlayerEyes__HeadForward(cx, this)) }
+    fn PlayerEyes__GetLookRotation(&mut self, this: Self::R) -> Quat { rsf_emit::Core::routed(self, "PlayerEyes.GetLookRotation", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__GetLookRotation(cx, this)) }
+    fn PlayerEyes__HeadForward(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "PlayerEyes.HeadForward", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__HeadForward(cx, this)) }
     fn PlayerEyes___bodyRotation_k__BackingField(&mut self, this: Self::R) -> Quat { self.part_get_of(this, "PlayerEyes", "<bodyRotation>k__BackingField") }
-    fn PlayerEyes__get_bodyRotation(&mut self, this: Self::R) -> Quat { rsf_emit::Core::routed(self, "PlayerEyes.get_bodyRotation", |cx| crate::emit::emitted::emit_PlayerEyes__get_bodyRotation(cx, this)) }
-    fn PlayerEyes__get_parentRotation(&mut self, this: Self::R) -> Quat { rsf_emit::Core::routed(self, "PlayerEyes.get_parentRotation", |cx| crate::emit::emitted::emit_PlayerEyes__get_parentRotation(cx, this)) }
-    fn PlayerEyes__get_position(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "PlayerEyes.get_position", |cx| crate::emit::emitted::emit_PlayerEyes__get_position(cx, this)) }
-    fn PlayerEyes__get_rotation(&mut self, this: Self::R) -> Quat { rsf_emit::Core::routed(self, "PlayerEyes.get_rotation", |cx| crate::emit::emitted::emit_PlayerEyes__get_rotation(cx, this)) }
-    fn PlayerEyes__get_worldStandingPosition(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "PlayerEyes.get_worldStandingPosition", |cx| crate::emit::emitted::emit_PlayerEyes__get_worldStandingPosition(cx, this)) }
-    fn PlayerEyes__set_bodyRotation(&mut self, this: Self::R, value_: Quat) { rsf_emit::Core::routed(self, "PlayerEyes.set_bodyRotation", |cx| crate::emit::emitted::emit_PlayerEyes__set_bodyRotation(cx, this, value_)) }
+    fn PlayerEyes__get_bodyRotation(&mut self, this: Self::R) -> Quat { rsf_emit::Core::routed(self, "PlayerEyes.get_bodyRotation", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__get_bodyRotation(cx, this)) }
+    fn PlayerEyes__get_parentRotation(&mut self, this: Self::R) -> Quat { rsf_emit::Core::routed(self, "PlayerEyes.get_parentRotation", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__get_parentRotation(cx, this)) }
+    fn PlayerEyes__get_position(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "PlayerEyes.get_position", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__get_position(cx, this)) }
+    fn PlayerEyes__get_rotation(&mut self, this: Self::R) -> Quat { rsf_emit::Core::routed(self, "PlayerEyes.get_rotation", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__get_rotation(cx, this)) }
+    fn PlayerEyes__get_worldStandingPosition(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "PlayerEyes.get_worldStandingPosition", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__get_worldStandingPosition(cx, this)) }
+    fn PlayerEyes__set_bodyRotation(&mut self, this: Self::R, value_: Quat) { rsf_emit::Core::routed(self, "PlayerEyes.set_bodyRotation", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__set_bodyRotation(cx, this, value_)) }
     fn set_PlayerEyes__CrawlOffset(&mut self, v: Vec3) { self.static_set("PlayerEyes.CrawlOffset", v) }
     fn set_PlayerEyes__EyeOffset(&mut self, v: Vec3) { self.static_set("PlayerEyes.EyeOffset", v) }
     fn set_PlayerEyes___bodyRotation_k__BackingField(&mut self, this: Self::R, v: Quat) { self.part_set_of(this, "PlayerEyes", "<bodyRotation>k__BackingField", v) }
@@ -1222,7 +1222,7 @@ impl T_PlayerInventory for crate::emit::bind::EcsCx<'_> {
     fn set_PlayerInventory__loot(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlayerInventory", "loot", v) }
 }
 impl T_PlayerLoot for crate::emit::bind::EcsCx<'_> {
-    fn PlayerLoot__Clear(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerLoot.Clear", |cx| crate::emit::emitted::emit_PlayerLoot__Clear(cx, this)) }
+    fn PlayerLoot__Clear(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerLoot.Clear", Some(this), |cx| crate::emit::emitted::emit_PlayerLoot__Clear(cx, this)) }
     fn PlayerLoot___markDirtyCallback(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerLoot", "_markDirtyCallback") }
     fn PlayerLoot__containers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerLoot", "containers") }
     fn PlayerLoot__entitySource(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerLoot", "entitySource") }
@@ -1233,7 +1233,7 @@ impl T_PlayerLoot for crate::emit::bind::EcsCx<'_> {
     fn set_PlayerLoot__itemSource(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlayerLoot", "itemSource", v) }
 }
 impl T_PlayerMetabolism for crate::emit::bind::EcsCx<'_> {
-    fn PlayerMetabolism__Save(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PlayerMetabolism.Save", |cx| crate::emit::emitted::emit_PlayerMetabolism__Save(cx, this)) }
+    fn PlayerMetabolism__Save(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PlayerMetabolism.Save", Some(this), |cx| crate::emit::emitted::emit_PlayerMetabolism__Save(cx, this)) }
     fn PlayerMetabolism___needsFullSnapshot(&mut self, this: Self::R) -> bool { self.part_get_of(this, "PlayerMetabolism", "_needsFullSnapshot") }
     fn PlayerMetabolism__bleeding(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerMetabolism", "bleeding") }
     fn PlayerMetabolism__comfort(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerMetabolism", "comfort") }
@@ -1289,7 +1289,7 @@ impl T_ProtectionProperties for crate::emit::bind::EcsCx<'_> {
     fn set_ProtectionProperties__amounts(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ProtectionProperties", "amounts", v) }
 }
 impl T_RHIB for crate::emit::bind::EcsCx<'_> {
-    fn RHIB__AdminKillNoLoot(&mut self, this: Self::R, killMountedNPCs_: bool) { rsf_emit::Core::routed(self, "RHIB.AdminKillNoLoot", |cx| crate::emit::emitted::emit_RHIB__AdminKillNoLoot(cx, this, killMountedNPCs_)) }
+    fn RHIB__AdminKillNoLoot(&mut self, this: Self::R, killMountedNPCs_: bool) { rsf_emit::Core::routed(self, "RHIB.AdminKillNoLoot", Some(this), |cx| crate::emit::emitted::emit_RHIB__AdminKillNoLoot(cx, this, killMountedNPCs_)) }
 }
 impl T_RelationshipManager for crate::emit::bind::EcsCx<'_> {
     fn RelationshipManager___dirtyRelationshipPlayers(&mut self) -> Self::R { self.static_get("RelationshipManager._dirtyRelationshipPlayers") }
@@ -1302,7 +1302,7 @@ impl T_RelationshipManager_PlayerTeam for crate::emit::bind::EcsCx<'_> {
     fn set_RelationshipManager_PlayerTeam__members(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RelationshipManager+PlayerTeam", "members", v) }
 }
 impl T_ResourceDispenser for crate::emit::bind::EcsCx<'_> {
-    fn ResourceDispenser__DoGather(&mut self, this: Self::R, info_: Self::R, corpse_: Self::R) { rsf_emit::Core::routed(self, "ResourceDispenser.DoGather", |cx| crate::emit::emitted::emit_ResourceDispenser__DoGather(cx, this, info_, corpse_)) }
+    fn ResourceDispenser__DoGather(&mut self, this: Self::R, info_: Self::R, corpse_: Self::R) { rsf_emit::Core::routed(self, "ResourceDispenser.DoGather", Some(this), |cx| crate::emit::emitted::emit_ResourceDispenser__DoGather(cx, this, info_, corpse_)) }
     fn ResourceDispenser__fractionRemaining(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ResourceDispenser", "fractionRemaining") }
     fn ResourceDispenser__gatherType(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ResourceDispenser", "gatherType") }
     fn ResourceDispenser__maxDestroyFractionForFinishBonus(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ResourceDispenser", "maxDestroyFractionForFinishBonus") }
@@ -1325,8 +1325,8 @@ impl T_ResourceEntity for crate::emit::bind::EcsCx<'_> {
     fn set_ResourceEntity__startHealth(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ResourceEntity", "startHealth", v) }
 }
 impl T_RidableHorse for crate::emit::bind::EcsCx<'_> {
-    fn RidableHorse__CanOpenStorage(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "RidableHorse.CanOpenStorage", |cx| crate::emit::emitted::emit_RidableHorse__CanOpenStorage(cx, this, player_)) }
-    fn RidableHorse__EquipmentUpdate(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "RidableHorse.EquipmentUpdate", |cx| crate::emit::emitted::emit_RidableHorse__EquipmentUpdate(cx, this)) }
+    fn RidableHorse__CanOpenStorage(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "RidableHorse.CanOpenStorage", Some(this), |cx| crate::emit::emitted::emit_RidableHorse__CanOpenStorage(cx, this, player_)) }
+    fn RidableHorse__EquipmentUpdate(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "RidableHorse.EquipmentUpdate", Some(this), |cx| crate::emit::emitted::emit_RidableHorse__EquipmentUpdate(cx, this)) }
     fn RidableHorse__avoidanceSteeringInput(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "RidableHorse", "avoidanceSteeringInput") }
     fn RidableHorse__currentGait(&mut self, this: Self::R) -> u8 { self.part_get_of(this, "RidableHorse", "currentGait") }
     fn RidableHorse__currentMaxStamina(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "RidableHorse", "currentMaxStamina") }
@@ -1334,8 +1334,8 @@ impl T_RidableHorse for crate::emit::bind::EcsCx<'_> {
     fn RidableHorse__duckInputDown(&mut self, this: Self::R) -> bool { self.part_get_of(this, "RidableHorse", "duckInputDown") }
     fn RidableHorse__equipmentInventory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RidableHorse", "equipmentInventory") }
     fn RidableHorse__equipmentSpeedMod(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "RidableHorse", "equipmentSpeedMod") }
-    fn RidableHorse__get_IsForSale(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "RidableHorse.get_IsForSale", |cx| crate::emit::emitted::emit_RidableHorse__get_IsForSale(cx, this)) }
-    fn RidableHorse__get_IsLeading(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "RidableHorse.get_IsLeading", |cx| crate::emit::emitted::emit_RidableHorse__get_IsLeading(cx, this)) }
+    fn RidableHorse__get_IsForSale(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "RidableHorse.get_IsForSale", Some(this), |cx| crate::emit::emitted::emit_RidableHorse__get_IsForSale(cx, this)) }
+    fn RidableHorse__get_IsLeading(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "RidableHorse.get_IsLeading", Some(this), |cx| crate::emit::emitted::emit_RidableHorse__get_IsLeading(cx, this)) }
     fn RidableHorse__lootPanelName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RidableHorse", "lootPanelName") }
     fn RidableHorse__needsBuildingPrivilegeToUse(&mut self, this: Self::R) -> bool { self.part_get_of(this, "RidableHorse", "needsBuildingPrivilegeToUse") }
     fn RidableHorse__normalVariation(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "RidableHorse", "normalVariation") }
@@ -1377,10 +1377,10 @@ impl T_Rust_DamageTypeList for crate::emit::bind::EcsCx<'_> {
     fn set_Rust_DamageTypeList__types(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DamageTypeList", "types", v) }
 }
 impl T_SamSite for crate::emit::bind::EcsCx<'_> {
-    fn SamSite__ClearTarget(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "SamSite.ClearTarget", |cx| crate::emit::emitted::emit_SamSite__ClearTarget(cx, this)) }
-    fn SamSite__FireProjectile(&mut self, this: Self::R, origin_: Vec3, direction_: Vec3, speedMultiplier_: f32) { rsf_emit::Core::routed(self, "SamSite.FireProjectile", |cx| crate::emit::emitted::emit_SamSite__FireProjectile(cx, this, origin_, direction_, speedMultiplier_)) }
-    fn SamSite__ReloadVolley(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "SamSite.ReloadVolley", |cx| crate::emit::emitted::emit_SamSite__ReloadVolley(cx, this)) }
-    fn SamSite__SetTarget(&mut self, this: Self::R, target_: Self::R) { rsf_emit::Core::routed(self, "SamSite.SetTarget", |cx| crate::emit::emitted::emit_SamSite__SetTarget(cx, this, target_)) }
+    fn SamSite__ClearTarget(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "SamSite.ClearTarget", Some(this), |cx| crate::emit::emitted::emit_SamSite__ClearTarget(cx, this)) }
+    fn SamSite__FireProjectile(&mut self, this: Self::R, origin_: Vec3, direction_: Vec3, speedMultiplier_: f32) { rsf_emit::Core::routed(self, "SamSite.FireProjectile", Some(this), |cx| crate::emit::emitted::emit_SamSite__FireProjectile(cx, this, origin_, direction_, speedMultiplier_)) }
+    fn SamSite__ReloadVolley(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "SamSite.ReloadVolley", Some(this), |cx| crate::emit::emitted::emit_SamSite__ReloadVolley(cx, this)) }
+    fn SamSite__SetTarget(&mut self, this: Self::R, target_: Self::R) { rsf_emit::Core::routed(self, "SamSite.SetTarget", Some(this), |cx| crate::emit::emitted::emit_SamSite__SetTarget(cx, this, target_)) }
     fn SamSite__WeaponTickCB(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SamSite", "WeaponTickCB") }
     fn SamSite__ammoItem(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SamSite", "ammoItem") }
     fn SamSite__autoreloaddelay(&mut self) -> f32 { self.static_get_or("SamSite.autoreloaddelay", f32::from_bits(0x42340000)) }
@@ -1489,7 +1489,7 @@ impl T_SleepingBag for crate::emit::bind::EcsCx<'_> {
     fn set_SleepingBag__niceName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "SleepingBag", "niceName", v) }
 }
 impl T_SmokeGrenade for crate::emit::bind::EcsCx<'_> {
-    fn SmokeGrenade__FinishUp(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "SmokeGrenade.FinishUp", |cx| crate::emit::emitted::emit_SmokeGrenade__FinishUp(cx, this)) }
+    fn SmokeGrenade__FinishUp(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "SmokeGrenade.FinishUp", Some(this), |cx| crate::emit::emitted::emit_SmokeGrenade__FinishUp(cx, this)) }
     fn SmokeGrenade__activeGrenades(&mut self) -> Self::R { self.static_get("SmokeGrenade.activeGrenades") }
     fn SmokeGrenade__killing(&mut self, this: Self::R) -> bool { self.part_get_of(this, "SmokeGrenade", "killing") }
     fn SmokeGrenade__smokeDuration(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "SmokeGrenade", "smokeDuration") }
@@ -1512,7 +1512,7 @@ impl T_StringPool for crate::emit::bind::EcsCx<'_> {
     fn set_StringPool__closest(&mut self, v: u32) { self.static_set("StringPool.closest", v) }
 }
 impl T_SwimmingNPC for crate::emit::bind::EcsCx<'_> {
-    fn SwimmingNPC__WaterClamp(&mut self, this: Self::R, point_: Vec3) -> Vec3 { rsf_emit::Core::routed(self, "SwimmingNPC.WaterClamp", |cx| crate::emit::emitted::emit_SwimmingNPC__WaterClamp(cx, this, point_)) }
+    fn SwimmingNPC__WaterClamp(&mut self, this: Self::R, point_: Vec3) -> Vec3 { rsf_emit::Core::routed(self, "SwimmingNPC.WaterClamp", Some(this), |cx| crate::emit::emitted::emit_SwimmingNPC__WaterClamp(cx, this, point_)) }
     fn SwimmingNPC__destination(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "SwimmingNPC", "destination") }
     fn SwimmingNPC__lastSwimTick(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SwimmingNPC", "lastSwimTick") }
     fn SwimmingNPC__minFloorDist(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "SwimmingNPC", "minFloorDist") }
@@ -1551,7 +1551,7 @@ impl T_TerrainPath for crate::emit::bind::EcsCx<'_> {
     fn set_TerrainPath__OceanPatrolFar(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TerrainPath", "OceanPatrolFar", v) }
 }
 impl T_TimedExplosive for crate::emit::bind::EcsCx<'_> {
-    fn TimedExplosive__DoStick(&mut self, this: Self::R, position_: Vec3, normal_: Vec3, ent_: Self::R, collider_: Self::R) { rsf_emit::Core::routed(self, "TimedExplosive.DoStick", |cx| crate::emit::emitted::emit_TimedExplosive__DoStick(cx, this, position_, normal_, ent_, collider_)) }
+    fn TimedExplosive__DoStick(&mut self, this: Self::R, position_: Vec3, normal_: Vec3, ent_: Self::R, collider_: Self::R) { rsf_emit::Core::routed(self, "TimedExplosive.DoStick", Some(this), |cx| crate::emit::emitted::emit_TimedExplosive__DoStick(cx, this, position_, normal_, ent_, collider_)) }
     fn TimedExplosive__stickEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TimedExplosive", "stickEffect") }
     fn set_TimedExplosive__stickEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TimedExplosive", "stickEffect", v) }
 }
@@ -1560,10 +1560,10 @@ impl T_TrainCar for crate::emit::bind::EcsCx<'_> {
     fn set_TrainCar__TrainTurretInaccuratePerVelocity(&mut self, v: f32) { self.static_set("TrainCar.TrainTurretInaccuratePerVelocity", v) }
 }
 impl T_TrainSignal for crate::emit::bind::EcsCx<'_> {
-    fn TrainSignal__HasOccupant(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "TrainSignal.HasOccupant", |cx| crate::emit::emitted::emit_TrainSignal__HasOccupant(cx, this)) }
-    fn TrainSignal__IsForward(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "TrainSignal.IsForward", |cx| crate::emit::emitted::emit_TrainSignal__IsForward(cx, this)) }
-    fn TrainSignal__RefreshLightState(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "TrainSignal.RefreshLightState", |cx| crate::emit::emitted::emit_TrainSignal__RefreshLightState(cx, this)) }
-    fn TrainSignal__SetLightState(&mut self, this: Self::R, newState_: i32) { rsf_emit::Core::routed(self, "TrainSignal.SetLightState", |cx| crate::emit::emitted::emit_TrainSignal__SetLightState(cx, this, newState_)) }
+    fn TrainSignal__HasOccupant(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "TrainSignal.HasOccupant", Some(this), |cx| crate::emit::emitted::emit_TrainSignal__HasOccupant(cx, this)) }
+    fn TrainSignal__IsForward(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "TrainSignal.IsForward", Some(this), |cx| crate::emit::emitted::emit_TrainSignal__IsForward(cx, this)) }
+    fn TrainSignal__RefreshLightState(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "TrainSignal.RefreshLightState", Some(this), |cx| crate::emit::emitted::emit_TrainSignal__RefreshLightState(cx, this)) }
+    fn TrainSignal__SetLightState(&mut self, this: Self::R, newState_: i32) { rsf_emit::Core::routed(self, "TrainSignal.SetLightState", Some(this), |cx| crate::emit::emitted::emit_TrainSignal__SetLightState(cx, this, newState_)) }
     fn TrainSignal__lightState(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "TrainSignal", "lightState") }
     fn TrainSignal__nextSignal(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainSignal", "nextSignal") }
     fn TrainSignal__ourSpline(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainSignal", "ourSpline") }
@@ -1635,8 +1635,8 @@ impl T_UnityEngine_Vector4 for crate::emit::bind::EcsCx<'_> {
     fn UnityEngine_Vector4__w(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Vector4", "w") }
 }
 impl T_VehicleSpawner for crate::emit::bind::EcsCx<'_> {
-    fn VehicleSpawner__IsPadOccupied(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleSpawner.IsPadOccupied", |cx| crate::emit::emitted::emit_VehicleSpawner__IsPadOccupied(cx, this)) }
-    fn VehicleSpawner__SpawnVehicle(&mut self, this: Self::R, prefabToSpawn_: Self::R, newOwner_: Self::R) -> Self::R { rsf_emit::Core::routed(self, "VehicleSpawner.SpawnVehicle", |cx| crate::emit::emitted::emit_VehicleSpawner__SpawnVehicle(cx, this, prefabToSpawn_, newOwner_)) }
+    fn VehicleSpawner__IsPadOccupied(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleSpawner.IsPadOccupied", Some(this), |cx| crate::emit::emitted::emit_VehicleSpawner__IsPadOccupied(cx, this)) }
+    fn VehicleSpawner__SpawnVehicle(&mut self, this: Self::R, prefabToSpawn_: Self::R, newOwner_: Self::R) -> Self::R { rsf_emit::Core::routed(self, "VehicleSpawner.SpawnVehicle", Some(this), |cx| crate::emit::emitted::emit_VehicleSpawner__SpawnVehicle(cx, this, prefabToSpawn_, newOwner_)) }
     fn VehicleSpawner__cleanupRadius(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "VehicleSpawner", "cleanupRadius") }
     fn VehicleSpawner__objectsToSpawn(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VehicleSpawner", "objectsToSpawn") }
     fn VehicleSpawner__occupyRadius(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "VehicleSpawner", "occupyRadius") }
@@ -1693,7 +1693,7 @@ impl T_WaterBall for crate::emit::bind::EcsCx<'_> {
     fn set_WaterBall__waterAmount(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "WaterBall", "waterAmount", v) }
 }
 impl T_WaterLevel for crate::emit::bind::EcsCx<'_> {
-    fn WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity(&mut self, pos_: Vec3, waves_: bool, volumes_: bool, forEntity_: Self::R) -> bool { rsf_emit::Core::routed(self, "WaterLevel.Test", |cx| crate::emit::emitted::emit_WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity(cx, pos_, waves_, volumes_, forEntity_)) }
+    fn WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity(&mut self, pos_: Vec3, waves_: bool, volumes_: bool, forEntity_: Self::R) -> bool { rsf_emit::Core::routed(self, "WaterLevel.Test", None, |cx| crate::emit::emitted::emit_WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity(cx, pos_, waves_, volumes_, forEntity_)) }
 }
 impl T_WaterLevel_WaterInfo for crate::emit::bind::EcsCx<'_> {
     fn WaterLevel_WaterInfo__isValid(&mut self, this: Self::R) -> bool { self.part_get_of(this, "WaterLevel+WaterInfo", "isValid") }
@@ -1702,7 +1702,7 @@ impl T_WaterTreatmentWaterTank for crate::emit::bind::EcsCx<'_> {
     fn WaterTreatmentWaterTank__FlowRatePerMinute(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "WaterTreatmentWaterTank", "FlowRatePerMinute") }
     fn WaterTreatmentWaterTank____sync_Pressure(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "WaterTreatmentWaterTank", "__sync_Pressure") }
     fn WaterTreatmentWaterTank__broadcaster(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "WaterTreatmentWaterTank", "broadcaster") }
-    fn WaterTreatmentWaterTank__set_Pressure(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "WaterTreatmentWaterTank.set_Pressure", |cx| crate::emit::emitted::emit_WaterTreatmentWaterTank__set_Pressure(cx, this, value_)) }
+    fn WaterTreatmentWaterTank__set_Pressure(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "WaterTreatmentWaterTank.set_Pressure", Some(this), |cx| crate::emit::emitted::emit_WaterTreatmentWaterTank__set_Pressure(cx, this, value_)) }
     fn set_WaterTreatmentWaterTank__FlowRatePerMinute(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "WaterTreatmentWaterTank", "FlowRatePerMinute", v) }
     fn set_WaterTreatmentWaterTank____sync_Pressure(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "WaterTreatmentWaterTank", "__sync_Pressure", v) }
     fn set_WaterTreatmentWaterTank__broadcaster(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WaterTreatmentWaterTank", "broadcaster", v) }
