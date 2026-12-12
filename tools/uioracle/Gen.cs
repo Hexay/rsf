@@ -9,19 +9,26 @@ internal static class Gen
     {
         ulong seed = ulong.Parse(args.Value("--seed") ?? "1");
         int count = int.Parse(args.Value("--count") ?? "1000");
-        Func<Rng, string, JsonObject> scenario = (args.Value("--kind") ?? "flex") switch
+        string kind = args.Value("--kind") ?? "flex";
+        Func<Rng, string, JsonObject> scenario = kind switch
         {
             "flex" => FlexGen.Scenario,
             "ugui" => UguiGen.Scenario,
             "rustui" => UguiGen.RustScenario,
             "scaler" => ScalerGen.Scenario,
+            "grid" => UguiGen.GridScenario,
+            "rustpad" => UguiGen.RustPadScenario,
+            "hier" => UguiGen.HierScenario,
+            "order" => UguiGen.OrderScenario,
             var k => throw new ArgumentException("no generator for kind " + k),
         };
+        // The first four kinds predate the prefix: their tracked `src` values stay as they are.
+        string prefix = kind is "flex" or "ugui" or "rustui" or "scaler" ? "gen" : "gen-" + kind;
         using var o = args.Value("--out") is { } path ? new StreamWriter(path) { NewLine = "\n" } : new StreamWriter(Console.OpenStandardOutput()) { NewLine = "\n" };
         for (int i = 0; i < count; i++)
         {
             var r = new Rng(seed * 1_000_003UL + (ulong)i);
-            o.WriteLine(scenario(r, $"gen:{seed}:{i}").ToJsonString());
+            o.WriteLine(scenario(r, $"{prefix}:{seed}:{i}").ToJsonString());
         }
         return 0;
     }

@@ -1,0 +1,9 @@
+# Equivalent, not listed: `< grid.constraint_count` -> `<=` (the one extra cell it moves lands on the cell it already had).
+rsf-ugui	crates/rsf-ugui/src/grid.rs	num8 += mathf::floor_to_int(num8 as f32 / (num5 as f32 - 1.0));	num8 += mathf::floor_to_int(num8 as f32 / num5 as f32);
+rsf-ugui	crates/rsf-ugui/src/grid.rs	if rem(count, num5)? == 1 {	if rem(count, num5)? == 0 {
+rsf-ugui	crates/rsf-ugui/src/grid.rs	Constraint::FixedRowCount && count - j <= num8 {	Constraint::FixedRowCount && count - j < num8 {
+rsf-ugui	crates/rsf-ugui/src/grid.rs	num10 = grid.constraint_count - (count - j);	num10 = grid.constraint_count - (count - j) - 1;
+rsf-ugui	crates/rsf-ugui/src/grid.rs	Constraint::FixedColumnCount && count - j <= num8 {	Constraint::FixedColumnCount && count - j < num8 {
+rsf-ugui	crates/rsf-ugui/src/grid.rs	num9 = grid.constraint_count - (count - j);	num9 = grid.constraint_count - (count - j) + 1;
+rsf-ugui	crates/rsf-ugui/src/grid.rs	num8 = grid.constraint_count - mathf::ceil_to_int(count as f32 / num5 as f32);	num8 = grid.constraint_count - mathf::ceil_to_int(count as f32 / num5 as f32) + 1;
+rsf-ugui	crates/rsf-ugui/src/grid.rs	num6 as f32 * cell_size[0] + (num6 - 1) as f32 * spacing[0]	(num6 as f32 * cell_size[0] + num6 as f32 * spacing[0]) - spacing[0]

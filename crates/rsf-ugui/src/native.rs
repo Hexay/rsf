@@ -14,7 +14,7 @@ impl Ui {
     }
 
     /// Inside every rect-affecting setter: own components, then the parent that asked, then the children.
-    fn update_rect(&mut self, id: NodeId) {
+    pub(crate) fn update_rect(&mut self, id: NodeId) {
         let rect = self.compute_rect(id);
         let old = self.nodes[id].rt.rect;
         // Bit compare: see RectModel.Update.
@@ -75,7 +75,7 @@ impl Ui {
         self.activate_object(root);
     }
 
-    fn activate_object(&mut self, id: NodeId) {
+    pub(crate) fn activate_object(&mut self, id: NodeId) {
         if !self.active_in_hierarchy(id) {
             return;
         }
@@ -113,7 +113,7 @@ impl Ui {
         self.on_disable(c);
     }
 
-    fn deactivate_object(&mut self, id: NodeId) {
+    pub(crate) fn deactivate_object(&mut self, id: NodeId) {
         for index in 0..self.nodes[id].components.len() {
             self.disable(CompId { node: id, index });
         }
@@ -178,7 +178,8 @@ impl Ui {
             // Unity logs what a message throws and goes on.
             Kind::RustLayout(_) => self.logged_exceptions += u32::from(self.rust_layout_do_layout(c).is_err()),
             Kind::ContentSizeFitter(_) => self.fitter_set_dirty(c),
-            Kind::AspectRatioFitter(_) => self.aspect_on_enable(c),
+            Kind::AspectRatioFitter(_) => self.aspect_note_parent_and_update_rect(c),
+            Kind::RustLayoutOrder(_) => self.rust_layout_order_on_enable(c),
         }
     }
 
@@ -188,7 +189,7 @@ impl Ui {
         match self.comp(c).kind {
             Kind::LayoutElement(_) => self.element_set_dirty(c),
             Kind::Group(_) => self.group_on_disable(c),
-            Kind::RustLayout(_) => {}
+            Kind::RustLayout(_) | Kind::RustLayoutOrder(_) => {}
             Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) => self.mark_layout_for_rebuild(c.node),
         }
     }
@@ -203,7 +204,7 @@ impl Ui {
     /// port: AspectRatioFitter.OnRectTransformDimensionsChange
     fn on_rect_transform_dimensions_change(&mut self, c: CompId) {
         match self.comp(c).kind {
-            Kind::LayoutElement(_) => {}
+            Kind::LayoutElement(_) | Kind::RustLayoutOrder(_) => {}
             Kind::Group(_) => self.group_on_rect_transform_dimensions_change(c),
             Kind::RustLayout(_) => self.rust_layout_set_dirty(c),
             Kind::ContentSizeFitter(_) => self.fitter_set_dirty(c),

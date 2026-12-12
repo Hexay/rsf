@@ -40,6 +40,7 @@ internal static class Cover
             "LayoutRebuilder.Rebuild" => ("UnityEngine.UI", t => Ugui.Contains(t.Name)),
             "CanvasScaler.Handle" => ("UnityEngine.UI", t => t.Name == "CanvasScaler"),
             "RustLayout.DoLayout" => ("Rust.UI", t => t.Name == "RustLayout"),
+            "RustLayoutOrder.ApplyOrder" => ("Rust.UI", t => t.Name is "RustLayout" or "RustLayoutOrder"),
             _ => throw new ArgumentException("no cover rule for fn " + fn),
         };
         var resolver = new DefaultAssemblyResolver();

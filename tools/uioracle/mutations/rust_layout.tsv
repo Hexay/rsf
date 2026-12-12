@@ -1,0 +1,8 @@
+rsf-ugui	crates/rsf-ugui/src/rust_layout.rs	padding.top as f32 + num + padding.bottom as f32	padding.top as f32 + (num + padding.bottom as f32)
+rsf-ugui	crates/rsf-ugui/src/rust_layout.rs	padding.left as f32 + num + padding.right as f32	padding.left as f32 + (num + padding.right as f32)
+rsf-ugui	crates/rsf-ugui/src/rust_layout.rs	size[1] - padding.vertical() as f32	size[1] - padding.top as f32 - padding.bottom as f32
+rsf-ugui	crates/rsf-ugui/src/rust_layout.rs	size[0] - padding.horizontal() as f32	size[0] - padding.left as f32 - padding.right as f32
+rsf-ugui	crates/rsf-ugui/src/rust_layout.rs	num2 += size2[0] + layout.spacing;	num2 += size2[0]; num2 += layout.spacing;
+rsf-ugui	crates/rsf-ugui/src/rust_layout.rs	num2 += size2[1] + layout.spacing;	num2 += size2[1]; num2 += layout.spacing;
+rsf-ugui	crates/rsf-ugui/src/rust_layout.rs	num2 = mathf::min(layout.max_height as f32, num2);	num2 = mathf::max(layout.max_height as f32, num2);
+rsf-ugui	crates/rsf-ugui/src/rust_layout.rs	&& !layout.children_fill && size[1] != num {	&& !layout.children_fill && size[1] != padding.top as f32 + num + padding.bottom as f32 {

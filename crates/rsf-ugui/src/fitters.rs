@@ -110,7 +110,8 @@ impl Ui {
     }
 
     /// port: AspectRatioFitter.OnEnable
-    pub(crate) fn aspect_on_enable(&mut self, c: CompId) {
+    /// port: AspectRatioFitter.OnTransformParentChanged
+    pub(crate) fn aspect_note_parent_and_update_rect(&mut self, c: CompId) {
         let does_parent_exist = self.nodes[c.node].parent.is_some();
         if let Kind::AspectRatioFitter(a) = &mut self.comp_mut(c).kind {
             a.does_parent_exist = does_parent_exist;

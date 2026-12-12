@@ -3,6 +3,7 @@
 use crate::fitters::{AspectRatioFitter, ContentSizeFitter, LayoutElement};
 use crate::group::LayoutGroup;
 use crate::rust_layout::RustLayout;
+use crate::rust_layout_order::RustLayoutOrder;
 
 pub type NodeId = usize;
 
@@ -58,6 +59,7 @@ pub enum Kind {
     AspectRatioFitter(AspectRatioFitter),
     /// Rust.UI's, here because the rebuild dispatches over this enum.
     RustLayout(RustLayout),
+    RustLayoutOrder(RustLayoutOrder),
 }
 
 impl Kind {
@@ -68,7 +70,7 @@ impl Kind {
 
     /// `ILayoutController`
     pub(crate) fn is_layout_controller(&self) -> bool {
-        !matches!(self, Kind::LayoutElement(_))
+        matches!(self, Kind::Group(_) | Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) | Kind::RustLayout(_))
     }
 
     /// `ILayoutGroup`

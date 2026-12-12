@@ -22,28 +22,29 @@ internal sealed class UguiKind : IKind
         var post = new JsonArray { Pass(scene) };
         foreach (var step in scenario.GetProperty("steps").EnumerateArray())
         {
-            if (step.TryGetProperty("rt", out var rects))
-            {
-                foreach (var r in rects.EnumerateArray()) Scene.SetRect(scene.Rect(r[0].GetInt32()), r[1]);
-            }
-            if (step.TryGetProperty("active", out var active))
-            {
-                foreach (var a in active.EnumerateArray()) scene.Objects[a[0].GetInt32()].SetActive(a[1].GetInt32() != 0);
-            }
-            if (step.TryGetProperty("enabled", out var enabled))
-            {
-                foreach (var e in enabled.EnumerateArray()) ((Behaviour)scene.Components[e[0].GetInt32()][e[1].GetInt32()]).enabled = e[2].GetInt32() != 0;
-            }
-            if (step.TryGetProperty("dirty", out var dirty))
-            {
-                foreach (var i in dirty.EnumerateArray()) LayoutRebuilder.MarkLayoutForRebuild(scene.Rect(i.GetInt32()));
-            }
+            Apply(scene, step);
             post.Add(Pass(scene));
         }
         return post;
     }
 
-    static JsonArray Pass(Scene scene)
+    /// A step's hierarchy half, in this fixed order: rt, active, enabled, sibling, parent, dirty.
+    public static void Apply(Scene scene, JsonElement step)
+    {
+        void Each(string key, Action<JsonElement> apply)
+        {
+            if (!step.TryGetProperty(key, out var list)) return;
+            foreach (var e in list.EnumerateArray()) apply(e);
+        }
+        Each("rt", r => Scene.SetRect(scene.Rect(r[0].GetInt32()), r[1]));
+        Each("active", a => scene.Objects[a[0].GetInt32()].SetActive(a[1].GetInt32() != 0));
+        Each("enabled", e => ((Behaviour)scene.Components[e[0].GetInt32()][e[1].GetInt32()]).enabled = e[2].GetInt32() != 0);
+        Each("sibling", s => scene.Rect(s[0].GetInt32()).SetSiblingIndex(s[1].GetInt32()));
+        Each("parent", p => scene.Rect(p[0].GetInt32()).SetParent(p[1].GetInt32() is var to && to >= 0 ? scene.Rect(to) : null, false));
+        Each("dirty", i => LayoutRebuilder.MarkLayoutForRebuild(scene.Rect(i.GetInt32())));
+    }
+
+    public static JsonArray Pass(Scene scene)
     {
         World.Frame();
         var nodes = new JsonArray();
@@ -52,7 +53,7 @@ internal sealed class UguiKind : IKind
     }
 
     /// 18 floats (anchoredPosition, sizeDelta, anchorMin, anchorMax, rect, LayoutUtility min / preferred / flexible) + one enabled flag per component.
-    static string Snapshot(RectTransform rt, List<Component> components)
+    public static string Snapshot(RectTransform rt, List<Component> components)
     {
         var s = new StringBuilder(150);
         void V(Vector2 v) => s.Append(Floats.Hex(v.x)).Append(Floats.Hex(v.y));

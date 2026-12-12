@@ -64,7 +64,9 @@ fn check(cap: Option<u32>) -> u32 {
             fails.push(format!("{src}: {difference}"));
         }
     }
-    eprintln!("flexbox vectors (cap {cap:?}): {scenarios} scenarios, {rects} node rects, {} differ, most grow/shrink passes {most}", fails.len());
+    // The gate reads `<suite> vectors: N scenarios, … D differ` (CLIENT-AGENT-BRIEF § Queue).
+    let suite = if cap.is_some() { "flexbox capped" } else { "flexbox" };
+    eprintln!("{suite} vectors: {scenarios} scenarios, {rects} node rects, {} differ, most grow/shrink passes {most}", fails.len());
     for fail in fails.iter().take(12) {
         eprintln!("  {fail}");
     }

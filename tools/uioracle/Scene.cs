@@ -101,9 +101,12 @@ internal sealed class Scene
         }
     }
 
-    static object Value(Type type, JsonElement e, Scene? scene)
+    public static object Value(Type type, JsonElement e, Scene? scene)
     {
-        if (type == typeof(RectTransform[])) return e.EnumerateArray().Select(i => scene!.Rect(i.GetInt32())).ToArray();
+        if (type == typeof(RectTransform[])) return e.EnumerateArray().Select(i => i.GetInt32() is var node && node >= 0 ? scene!.Rect(node) : null).ToArray();
+        if (type == typeof(RectTransform)) return e.GetInt32() is var at && at >= 0 ? scene!.Rect(at) : null!;
+        // A reference to a component: [node, index in the node's declared components], or -1.
+        if (typeof(Component).IsAssignableFrom(type)) return e.ValueKind == JsonValueKind.Array ? scene!.Components[e[0].GetInt32()][e[1].GetInt32()] : null!;
         if (type == typeof(float)) return Floats.Decode(e);
         if (type == typeof(int)) return e.GetInt32();
         if (type == typeof(bool)) return e.GetBoolean();

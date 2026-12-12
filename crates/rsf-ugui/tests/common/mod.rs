@@ -123,6 +123,16 @@ fn component(c: &Value) -> Component {
             }
             Kind::RustLayout(l)
         }
+        "RustLayoutOrder" => {
+            let mut o = RustLayoutOrder::default();
+            for (name, v) in fields(c) {
+                match name.as_str() {
+                    "Order" => o.order = v.as_array().unwrap().iter().map(|i| usize::try_from(i.as_i64().unwrap()).ok()).collect(),
+                    _ => panic!("{t} has no field {name}"),
+                }
+            }
+            Kind::RustLayoutOrder(o)
+        }
         other => panic!("component {other}"),
     };
     let mut component = Component::new(kind);
@@ -199,6 +209,12 @@ pub fn replay(scenario: &Value) -> (Vec<Vec<String>>, Ui) {
         }
         for e in list(step, "enabled") {
             ui.set_enabled(CompId { node: e[0].as_u64().unwrap() as usize, index: e[1].as_u64().unwrap() as usize }, int(&e[2]) != 0);
+        }
+        for s in list(step, "sibling") {
+            ui.set_sibling_index(s[0].as_u64().unwrap() as usize, int(&s[1]));
+        }
+        for p in list(step, "parent") {
+            ui.set_parent(p[0].as_u64().unwrap() as usize, usize::try_from(p[1].as_i64().unwrap()).ok());
         }
         for i in list(step, "dirty") {
             ui.mark_layout_for_rebuild(i.as_u64().unwrap() as usize);

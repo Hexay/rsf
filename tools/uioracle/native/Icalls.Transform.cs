@@ -10,13 +10,17 @@ public static unsafe partial class Icalls
 
     public static void UnityEngine_Transform__SetParent_Injected(IntPtr self, IntPtr parent, bool worldPositionStays)
     {
-        var t = T(self);
-        if (t.Go.Live) throw Missing("Transform.SetParent on a live hierarchy");
-        t.Parent?.Children.Remove(t);
-        t.Parent = parent == IntPtr.Zero ? null : T(parent);
-        t.Parent?.Children.Add(t);
-        RectModel.Update(t);
+        if (worldPositionStays) throw Missing("Transform.SetParent(worldPositionStays: true)");
+        Hierarchy.SetParent(T(self), parent == IntPtr.Zero ? null : T(parent));
     }
+
+    public static void UnityEngine_Transform__SetSiblingIndex_Injected(IntPtr self, int index) => Hierarchy.SetSiblingIndex(T(self), index);
+
+    public static void UnityEngine_Transform__SetAsFirstSibling_Injected(IntPtr self) => Hierarchy.SetSiblingIndex(T(self), 0);
+
+    public static void UnityEngine_Transform__SetAsLastSibling_Injected(IntPtr self) => Hierarchy.SetSiblingIndex(T(self), int.MaxValue);
+
+    public static int UnityEngine_Transform__GetSiblingIndex_Injected(IntPtr self) => T(self).Parent is { } p ? p.Children.IndexOf(T(self)) : 0;
 
     public static int UnityEngine_Transform__get_childCount_Injected(IntPtr self) => T(self).Children.Count;
 

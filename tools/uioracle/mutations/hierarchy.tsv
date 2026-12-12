@@ -1,0 +1,9 @@
+rsf-ugui	crates/rsf-ugui/src/hierarchy.rs	(Message::TransformChildrenChanged, Kind::Group(_)) => self.group_set_dirty(c),	(Message::TransformChildrenChanged, Kind::Group(_)) => {}
+rsf-ugui	crates/rsf-ugui/src/hierarchy.rs	(Message::TransformChildrenChanged, Kind::RustLayout(_)) => self.rust_layout_set_dirty(c),	(Message::TransformChildrenChanged, Kind::RustLayout(_)) => {}
+rsf-ugui	crates/rsf-ugui/src/hierarchy.rs	(Message::TransformParentChanged, Kind::RustLayout(_)) => self.rust_layout_awake(c),	(Message::TransformParentChanged, Kind::RustLayout(_)) => {}
+rsf-ugui	crates/rsf-ugui/src/hierarchy.rs	(Message::TransformParentChanged, Kind::AspectRatioFitter(_)) => self.aspect_note_parent_and_update_rect(c),	(Message::TransformParentChanged, Kind::AspectRatioFitter(_)) => {}
+rsf-ugui	crates/rsf-ugui/src/hierarchy.rs	(Message::BeforeTransformParentChanged | Message::TransformParentChanged, Kind::LayoutElement(_))	(Message::TransformParentChanged, Kind::LayoutElement(_))
+rsf-ugui	crates/rsf-ugui/src/hierarchy.rs	(Message::BeforeTransformParentChanged | Message::TransformParentChanged, Kind::LayoutElement(_))	(Message::BeforeTransformParentChanged, Kind::LayoutElement(_))
+rsf-ugui	crates/rsf-ugui/src/rust_layout_order.rs	self.set_sibling_index(rect_transform, i as i32);	self.set_sibling_index(rect_transform, i as i32 + 1);
+rsf-ugui	crates/rsf-ugui/src/rust_layout_order.rs	.filter(|&r| self.nodes[r].parent == Some(c.node))	.filter(|_| true)
+rsf-ugui	crates/rsf-ugui/src/rust_layout_order.rs	if let Some(rust_layout) = rust_layout {	if let Some(rust_layout) = rust_layout.filter(|_| false) {

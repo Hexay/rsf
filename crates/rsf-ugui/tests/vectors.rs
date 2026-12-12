@@ -61,6 +61,11 @@ fn rust_layout_vectors() {
     layout("Rust.UI layout", "RSF_UI_RUST_VECTORS", "rustui/RustLayout.DoLayout.jsonl");
 }
 
+#[test]
+fn rust_layout_order_vectors() {
+    layout("Rust.UI layout order", "RSF_UI_ORDER_VECTORS", "rustui/RustLayoutOrder.ApplyOrder.jsonl");
+}
+
 fn layout(what: &str, var: &str, name: &str) {
     let all = scenarios(var, name);
     let (mut records, mut fails) = (0, Vec::new());
