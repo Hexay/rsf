@@ -25,7 +25,8 @@ use crate::world::spawn::find_spawn_point;
 
 /// port: BasePlayer.StartHealth — `Random.Range(50, 60)`, or the recording's (`combat::pins`).
 #[crate::probe::hit]
-fn start_health(world: &mut World, userid: u64) -> f32 {
+fn start_health(world: &mut World, player: Entity) -> f32 {
+    let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     crate::combat::pins::take_start_health(world, userid)
         .unwrap_or_else(|| crate::rand::range(world, "BasePlayer.StartHealth", 50.0, 60.0))
 }
@@ -219,7 +220,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
         p.lifestate = life::ALIVE;
     }
     crate::combat::respawn::on_respawn_at(world, e);
-    let health = start_health(world, userid);
+    let health = start_health(world, e);
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.health = health;
     }

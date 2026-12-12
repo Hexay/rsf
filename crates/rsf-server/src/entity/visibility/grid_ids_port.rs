@@ -14,8 +14,8 @@ pub fn encode_coord(x: i32, y: i32, layer: i32) -> u32 {
 
 /// port: NetworkVisibilityGrid.IsRoomGroupId
 #[crate::probe::hit]
-pub fn is_room_group_id(id: u32) -> bool {
-    id >= ROOM_GROUP_START
+pub fn is_room_group_id(group_id: u32) -> bool {
+    group_id >= ROOM_GROUP_START
 }
 
 /// port: NetworkVisibilityGrid.RoomGroupId
