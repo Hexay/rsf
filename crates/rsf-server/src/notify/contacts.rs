@@ -200,8 +200,7 @@ pub fn frame(world: &mut World) {
         world.insert_resource(Contacts::default());
     }
     super::contacts_seen::update_queue(world);
-    // lockstep's InvokeHandler runs both invokes (`server_init`)
-    if world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
+    if on_handler(world) {
         return;
     }
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
@@ -244,10 +243,15 @@ pub const SEND_RELATIONSHIPS: &str = "RelationshipManager.SendRelationships";
 /// 0, 0.05)` and `InvokeRepeating(SendRelationships, 0, 5)` (lockstep's handler; else [`frame`]).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if super::relationship_port::CONTACTS && world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == RELATIONSHIP_MANAGER_PREFAB) {
+    if super::relationship_port::CONTACTS && on_handler(world) && world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == RELATIONSHIP_MANAGER_PREFAB) {
         crate::entity::invoke_handler::invoke_randomized(world, e, UPDATE_REPUTATIONS, 0.0, 0.05, 0.0);
         crate::entity::invoke_handler::invoke_randomized(world, e, SEND_RELATIONSHIPS, 0.0, SEND_PERIOD as f32, 0.0);
     }
+}
+
+/// Whether lockstep's handler runs both invokes; free-clock worlds have a handler too.
+fn on_handler(world: &World) -> bool {
+    crate::determinism::lockstep_on(world) && world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>()
 }
 
 /// An invoke [`server_init`] registered, run by lockstep's handler.

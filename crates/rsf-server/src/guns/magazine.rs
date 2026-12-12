@@ -53,7 +53,7 @@ pub fn invoke_delayed_mod_setup(world: &mut World, weapon: Entity) {
         .get::<Networkable>(weapon)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
         .is_some_and(|i| i.is("BaseProjectile"));
-    if is_projectile {
+    if is_projectile && crate::determinism::lockstep_on(world) {
         crate::entity::invoke_handler::invoke_randomized(world, weapon, "BaseProjectile.DelayedModSetup", 0.1, -1.0, 0.0);
     }
 }

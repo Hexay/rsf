@@ -65,6 +65,11 @@ start-list gap vs vanilla, in slices.
   a handler invoke. Vanilla appends ElevatorLiftStatic/crane-container UpdateNetworkGroup at
   frame 1; without it the frame-2 sync-var holes took the wrong tail rows (frame-8 parting).
 - det-q-mount and det-q-presence: prefix 4 -> 32; frames 1-12 match vanilla on every shared row.
+- Live-only movers are gated on `determinism::lockstep_on`: contacts' handler invokes,
+  DelayedModSetup, elevator timers (`lift::schedule`/`cancel`), junk start invokes. Kept ungated
+  because vanilla does it on every server: slice 3's vending FullUpdate after Load
+  (ItemContainer.Load → Insert → MarkDirty → onDirty → VendingMachine.OnInventoryDirty). It moves
+  the vending_mapmarker snapshots in live entries (ai12-hunt ours.jsonl line 33).
 
 ## Open, det-q-mount frame-0 rows still missing (by (method, id))
 
