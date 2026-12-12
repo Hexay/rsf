@@ -2,32 +2,39 @@
 
 Line: data/tracked/ items, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
 
-## exact-items-1 (this push)
-- fix-vecport2 (ballista StoredRotation spawn, its AB-Moves trailer) and fix-vecport3 (TrainCar/MagnetCrane save time =
-  BaseVehicle.GetNetworkTime = fixedTime; PlayerInventory.Strip ends with ItemManager.DoRemoves) merged in.
-  Conflict: item_physics/net_position.rs keeps master's `handler_tick`, which now calls vecport2's `tick_now`.
-- spawn_group/npc.rs `init_shared`: BlackboardComponent.InitShared's `Random.value` before ServerInit
-  (BaseNetworkable.Spawn: PreInitShared, InitShared, ServerInit). Callers: spawn_group/create.rs `create_in_as`,
-  entity/spawn.rs `finish_entity`. Closes livestock-spawninit (state≠ 79 → 71; base before crocwater was 73).
-  Cause: the draw came after LivestockAnimal.ServerInit's pinned draws, and the cursor resync put it on vanilla's next
-  sample's first draw (sheep #1 drew 16 of 17, #9 sampled another node). Check: scratch align.py (below), all 24 sheep
-  now end at vanilla's ServerInit s0. det-ai-livestock/-animals/-hunt, det-critters: PASS, prefix unchanged.
-- tools/det-repin-test.sh: the 3 fillcheck cases reused tags t11/t12 (det-repin refuses an existing tag), and a fill
-  stop keeps its stage (build.txt), like t6's regress stop.
+## exact-decayload-1 (this push)
+- privilege/decay_load.rs `install` (called in determinism/start.rs after `junk::install`, lockstep only):
+  DecayEntity.ServerInit's load-time `decayVariance` draws, pinned. Order: the kept map entities first (SaveRestore.Load
+  `SpawnAsMapEntity`s them before the records; ours: `SceneFields` without `DiskOnly`, by net id), then the restored
+  records in file order (`DiskOnly`, entity index).
+- det-q-mount: all 391 of vanilla's load draws now pinned (were 0). The 391 = 30 map sirens/alarms (vanilla's first
+  30 records, t 0–0.016 s, before the records'; vanilla det-spawns: 28 sirenlightorange + 2 alarmsound IOEntity at f -1)
+  + world.sav's 361 records with a `decayEntity` (out/exactness/savdecay.py). No missing entity: ours spawns the map
+  entities (entity/map_entities.rs). Prefix 32/3201 and state≠ unchanged; det-loot-keycard, det-vehicle-horse,
+  det-build-ballista PASS, unchanged.
+- The boot pins already stop at the start frame's InitState (tools/replay det/boot.rs `pins`): the load pass never
+  reads runtime records. The "3 misplaced draws" (334/349/357) were an analysis artefact: 7 runtime records repeat a
+  load-phase state, and a state→index map took the later one. Ours' pins are exactly vanilla's load records 0..390.
+
+## exact-horselive-1 (landed separately): clans-roles-s18 unquarantined, differ 50 → 47
+Pinned horse skips the forced mount send; Reserved7 clears at the fixed step after the mount frame; send_rounds opens a
+new send on a stepped later delivery; horse containers are disk-only. Details: that commit's message.
+ForceViewAnglesTo evidence: clans-roles-s18 tap, 7 of 8 distinct non-identity payloads bit-exact with the native rotate
+(run 2300300), 1 of 8 with sin/cos (2051753); the 8th differs on both from its input angle.
 
 ## Open
-- clans-roles-s18 (quarantine, wire: differ 50 > 48; base fails too, ceiling from c705216d2 2026-11-23): bisect next,
-  `tools/regress-bisect.sh clans-roles-s18 c705216d2 origin/master` (archived binaries).
-- Load-time draws (research/loadstream-handover.md): DecayEntity.ServerInit's decayVariance is skipped for a restored
-  entity (privilege/decay.rs `draw_variance`, `Disk` gate). Vanilla draws it per DecayEntity in load order. Port it as
-  junk.rs `install` does (lockstep only, `crate::rand::range`, pinned), then prove on one det entry. Same shape:
-  MetabolismAttribute.Reset (metabolism/attribute.rs: midpoint), PuzzleReset.ResetTimer, IOEntity.Init,
-  BuoyancyPoint.Start (buoyancy_defs.rs `isolated_range`), BasePlayer.RefreshColliderSize (entity/colliders.rs: unpinned).
-- Re-pin fix-repin-20261212b: never landed (wave 20261212-075928: livestock state≠, now accepted at 79; and its
-  replay-physx was a stale commit). 5 of its 7 listed branches are still unlanded. Redo with tools/det-repin.sh on
-  out/coord/repin-next.txt under a new tag.
+- Wire: client_horseupdate's last byte (normalVariation) is 0 on ours, 2 on vanilla (clans #73). Ours takes it from
+  scenario horse pins (vehicle/engine/horse.rs `body`); without them it is 0. Port RidableHorse.UpdateGroundNormal's
+  sample rays (RidableHorse.cs ~2085–2135: `groundSampleOffsets`, GamePhysics.Trace 1.2 m, mask 1503731969, mean angle
+  to the averaged normal) through rsf-physics.
+- Other load draw sites, same shape: MetabolismAttribute.Reset 52, PuzzleReset.ResetTimer 50 (vanilla's come at
+  -2.6 s, before the map entities), IOEntity.Init 21, BasePlayer.RefreshColliderSize 8, BuoyancyPoint.Start 6,
+  NPCPlayer.ServerInit 4, load-time ticks (JunkPileWater 8, ServerFall 4).
+- Re-pin fix-repin-20261212b: redo with tools/det-repin.sh on out/coord/repin-next.txt under a new tag, gate queue quiet.
 - Ballista ClampPitch 1-ulp lift step (vecport2's AB-Evidence): not traced.
 
 ## Scripts (out/exactness/, untracked; usage in each docstring)
-- sheep.py: per-sheep SubFill draw counts between LivestockAnimal.ServerInit records, vanilla vs ours, with ours' sites.
-- align.py: per sheep, whether ours' SubFill stream ends at vanilla's ServerInit s0.
+- sheep.py, align.py: livestock SubFill draws vs vanilla.
+- differ-bisect.sh / differ-bisect2.sh: bisect by differ count over archived / replay-at binaries.
+- horse73.py, upd.py, pbfields.py, pbdiff.py: per-viewer snapshots around an action, generic protobuf field diff.
+- savdecay.py: a .sav's records in file order (uid, prefab, parent, has decayEntity).
