@@ -105,6 +105,13 @@ namespace EmitFixtures
             return n;
         }
 
+        public static bool DeepOr(string s) =>
+            s.StartsWith("a") || s.StartsWith("b") || s.StartsWith("c") || s.StartsWith("d") || s.StartsWith("e") || s.StartsWith("f")
+            || s.StartsWith("g") || s.StartsWith("h") || s.StartsWith("i") || s.StartsWith("j") || s.StartsWith("k") || s.StartsWith("l")
+            || s.StartsWith("m") || s.StartsWith("n") || s.StartsWith("o") || s.StartsWith("p") || s.StartsWith("q") || s.StartsWith("r")
+            || s.StartsWith("s") || s.StartsWith("t") || s.StartsWith("u") || s.StartsWith("v") || s.StartsWith("w") || s.StartsWith("x")
+            || s.StartsWith("y") || s.StartsWith("z") || s.Contains("0") || s.Contains("1") || s.Contains("2") || s.Contains("3");
+
         public static int ByRefLocal(Dictionary<int, int> d)
         {
             d.TryGetValue(1, out var v);

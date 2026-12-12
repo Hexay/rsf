@@ -151,6 +151,14 @@ public class EmitTests(ITestOutputHelper log)
         Assert.Matches(@"\{ let (t\d+) = \(\(\(x as f64\) \* \(2(\.0)?f32 as f64\)\) as f32\); cx\.set_EmitFixtures_Item__health\(i, \1\); \1 \}", chain);
     }
 
+    [Fact(Timeout = 20000)]
+    public async Task A_deep_or_chain_translates_in_linear_time()
+    {
+        await Task.Yield();
+        var code = Clean("DeepOr").Code;
+        Assert.Equal(29, code.Split(" || ").Length - 1);
+    }
+
     [Fact]
     public void Out_local_is_a_mut_borrow()
     {
