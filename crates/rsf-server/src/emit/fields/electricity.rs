@@ -13,6 +13,7 @@ use crate::entity::sync_vars;
 use crate::io::IoState;
 use crate::probe::{V, inventory};
 use crate::vector::FromValue;
+use crate::vector::fields::UNMODELLED;
 use crate::watch::{Field, Static};
 
 /// Gotcha: the graph also holds non-IOEntity hosts (a BoxStorage an adaptor sits on).
@@ -21,10 +22,12 @@ fn node(w: &World, e: Entity) -> Option<&Node> {
     w.get_resource::<IoState>()?.io.nodes.get(&crate::io::node_id(w, e)?)
 }
 
+/// Gotcha: a state ours doesn't hold (no node, another class) must answer exactly `UNMODELLED`, which the
+/// vector scope tolerates as it does an unregistered path; any other error skips the vector.
 fn edit(w: &mut World, e: Entity, f: impl FnOnce(&mut Node) -> Option<()>) -> Result<(), String> {
-    let id = crate::io::node_id(w, e).ok_or("no IO node")?;
-    let n = w.resource_mut::<IoState>().into_inner().io.nodes.get_mut(&id).ok_or("no IO node")?;
-    f(n).ok_or_else(|| format!("IO node {id} is another class"))
+    let id = crate::io::node_id(w, e).filter(|_| ctx::is(w, e, "IOEntity")).ok_or(UNMODELLED)?;
+    let n = w.resource_mut::<IoState>().into_inner().io.nodes.get_mut(&id).ok_or(UNMODELLED)?;
+    f(n).ok_or_else(|| UNMODELLED.to_string())
 }
 
 fn kind<T>(w: &World, e: Entity, f: impl FnOnce(&Kind) -> Option<T>) -> Option<T> {
@@ -58,9 +61,10 @@ fn sync<const N: usize>(w: &World, e: Entity, class: &str, at: usize) -> Option<
     sync_vars::bytes(w, e)?.get(at..at + N)?.try_into().ok()
 }
 
-fn set_sync<const N: usize>(w: &mut World, e: Entity, at: usize, b: [u8; N]) -> Result<(), String> {
-    let v = sync_vars::bytes_mut(w, e).ok_or("no sync vars")?;
-    v.get_mut(at..at + N).ok_or("sync vars run short")?.copy_from_slice(&b);
+fn set_sync<const N: usize>(w: &mut World, e: Entity, class: &str, at: usize, b: [u8; N]) -> Result<(), String> {
+    ctx::is(w, e, class).then_some(()).ok_or(UNMODELLED)?;
+    let v = sync_vars::bytes_mut(w, e).ok_or(UNMODELLED)?;
+    v.get_mut(at..at + N).ok_or(UNMODELLED)?.copy_from_slice(&b);
     Ok(())
 }
 
@@ -77,9 +81,6 @@ inventory::submit! { Field { path: "currentEnergy", read: |w, e| node(w, e).map(
 /// field: IOEntity.cachedOutputsUsed
 inventory::submit! { Field { path: "cachedOutputsUsed", read: |w, e| node(w, e).map(|n| V::Int(n.cached_outputs_used.into())),
     set: Some(|w, e, v| { let x = arg(v)?; edit(w, e, |n| Some(n.cached_outputs_used = x)) }) } }
-/// field: IOEntity.changedCount
-inventory::submit! { Field { path: "changedCount", read: |w, e| node(w, e).map(|n| V::Int(n.changed_count.into())),
-    set: Some(|w, e, v| { let x = arg(v)?; edit(w, e, |n| Some(n.changed_count = x)) }) } }
 /// field: IOEntity.lastChangeTime
 inventory::submit! { Field { path: "lastChangeTime", read: |w, e| node(w, e).map(|n| V::F32(n.last_change_time)),
     set: Some(|w, e, v| { let x = arg(v)?; edit(w, e, |n| Some(n.last_change_time = x)) }) } }
@@ -167,9 +168,6 @@ inventory::submit! { Field { path: "activeDrain", read: |w, e| kind(w, e, |k| ma
 /// field: ElectricBattery.lastChargeIn
 inventory::submit! { Field { path: "lastChargeIn", read: |w, e| kind(w, e, |k| match k { Kind::Battery(b) => Some(V::F32(b.last_charge_in)), _ => None }),
     set: Some(|w, e, v| { let x = arg(v)?; kind_mut(w, e, |k| match k { Kind::Battery(b) => Some(b.last_charge_in = x), _ => None }) }) } }
-/// field: ElectricBattery.wasLoaded
-inventory::submit! { Field { path: "wasLoaded", read: |w, e| kind(w, e, |k| match k { Kind::Battery(b) => Some(V::Bool(b.was_loaded)), _ => None }),
-    set: Some(|w, e, v| { let x = arg(v)?; kind_mut(w, e, |k| match k { Kind::Battery(b) => Some(b.was_loaded = x), _ => None }) }) } }
 /// field: ElectricGenerator.currentPowergridStage
 inventory::submit! { Field { path: "currentPowergridStage", read: |w, e| kind(w, e, |k| match k { Kind::Generator(g) => Some(V::Int(g.current_powergrid_stage.into())), _ => None }),
     set: Some(|w, e, v| { let x = arg(v)?; kind_mut(w, e, |k| match k { Kind::Generator(g) => Some(g.current_powergrid_stage = x), _ => None }) }) } }
@@ -238,7 +236,7 @@ inventory::submit! { Field { path: "purifiedWaterStorage", read: |w, e| kind(w, 
     set: Some(|w, e, v| { let a = ent_arg(v)?; kind_mut(w, e, |k| match k { Kind::Liquid(l) => Some(l.purifier.as_mut()?.storage = a), _ => None }) }) } }
 /// field: LiquidContainer.__sync_WaterLevel
 inventory::submit! { Field { path: "__sync_WaterLevel", read: |w, e| sync::<1>(w, e, "LiquidContainer", 0).map(|b| V::Int(b[0].into())),
-    set: Some(|w, e, v| { let a: u8 = arg(v)?; set_sync(w, e, 0, [a]) }) } }
+    set: Some(|w, e, v| { let a: u8 = arg(v)?; set_sync(w, e, "LiquidContainer", 0, [a]) }) } }
 
 /// field: ItemBasedFlowRestrictor.__sync_PassthroughItemId
 inventory::submit! { Field { path: "__sync_PassthroughItemId",
@@ -251,7 +249,7 @@ inventory::submit! { Field { path: "__sync_PassthroughItemId",
         let a: i32 = arg(v)?;
         match kind_mut(w, e, |k| Some(restrictor_gear(k)?.passthrough_item_id = a)) {
             Ok(()) => Ok(()),
-            Err(_) => set_sync(w, e, 0, a.to_le_bytes()),
+            Err(_) => set_sync(w, e, "ItemBasedFlowRestrictor", 0, a.to_le_bytes()),
         }
     }) } }
 /// field: ItemBasedFlowRestrictor.lastDestroyedItemTimer
@@ -259,7 +257,7 @@ inventory::submit! { Field { path: "lastDestroyedItemTimer", read: |w, e| kind(w
     set: Some(|w, e, v| { let a = arg(v)?; kind_mut(w, e, |k| Some(restrictor_gear(k)?.last_destroyed_item_timer = a)) }) } }
 /// field: Chandelier.__sync_ChandelierLength
 inventory::submit! { Field { path: "__sync_ChandelierLength", read: |w, e| sync::<4>(w, e, "Chandelier", 0).map(|b| V::F32(f32::from_le_bytes(b))),
-    set: Some(|w, e, v| { let a: f32 = arg(v)?; set_sync(w, e, 0, a.to_le_bytes()) }) } }
+    set: Some(|w, e, v| { let a: f32 = arg(v)?; set_sync(w, e, "Chandelier", 0, a.to_le_bytes()) }) } }
 
 /// field: WaterTreatmentFlowRateBroadcast.receivers
 inventory::submit! { Static { path: "WaterTreatmentFlowRateBroadcast.receivers", read: |w| w.get_resource::<IoState>().map_or(V::Null, |s| V::Int(s.io.world.treatment_receivers.into())),
