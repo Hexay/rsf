@@ -1,7 +1,5 @@
 //! A Gen1 brain's `BaseAIBrain` and `BaseNavigator` fields by vanilla name, for the emit bind's
 //! brain-part fallback; the twin of animal/brain/vector.rs (research/emit/FIELDS.md § Entry).
-// TODO(emit): called from emit/bind/part.rs `brain_part` once fix-emitscale lands it
-#![allow(dead_code)]
 
 use bevy_ecs::prelude::*;
 use rsf_npc::brain::Core;
