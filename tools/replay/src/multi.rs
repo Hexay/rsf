@@ -280,13 +280,14 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
     let grouped = causes::group(&rows);
     let mut clean = true;
     let mut conns_json = Vec::new();
-    let (mut actions, mut differ, mut unmapped) = (0, 0, 0);
+    let (mut actions, mut differ, mut unmapped, mut payload) = (0, 0, 0, 0);
     for ((m, r), p) in g.members.iter().zip(&reports).zip(&prefabs) {
         let first_cause = r.actions.iter().find(|a| a.differs()).map(|a| causes::key(a, p));
         clean &= r.first_divergence.is_none() && r.kicked.is_none();
         actions += r.actions.len();
         differ += r.actions.iter().filter(|a| a.differs()).count();
         unmapped += r.actions.iter().filter(|a| a.unmapped.is_some()).count();
+        payload += r.actions.iter().filter(|a| a.unmapped.is_none() && a.payload.is_some()).count();
         _ = writeln!(text, "\n#### conn {} (user {}, ours {})", m.plan.session.conn, m.plan.session.userid, m.guid);
         text.push_str(&report::text(r));
         conns_json.push(json!({
@@ -301,7 +302,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         }));
     }
     let kicked = reports.iter().filter(|r| r.kicked.is_some()).count();
-    _ = writeln!(text, "\n== totals: {} connections, {actions} actions, {differ} differ, {unmapped} unmapped, {kicked} kicked", reports.len());
+    _ = writeln!(text, "\n== totals: {} connections, {actions} actions, {differ} differ, {payload} payload≠, {unmapped} unmapped, {kicked} kicked", reports.len());
     for c in grouped.iter().take(20) {
         let why = match (c.key.reason.as_str(), c.upstream.first()) {
             (r, None) => r.to_owned(),
@@ -314,7 +315,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         "mode": "multi",
         "window": { "start": window.0, "end": window.1, "from_mark": sel.from, "to_mark": sel.to,
                     "origin": g.origin(), "ours_origin": outcome.origin },
-        "totals": { "connections": reports.len(), "actions": actions, "differ": differ, "unmapped": unmapped, "kicked": kicked },
+        "totals": { "connections": reports.len(), "actions": actions, "differ": differ, "payload": payload, "unmapped": unmapped, "kicked": kicked },
         "connections": conns_json,
         "causes": grouped,
     });

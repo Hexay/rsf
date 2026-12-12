@@ -104,10 +104,10 @@ fn mutant(v: &Vector, i: u64) -> Option<Vector> {
             None => &mut m.args,
             Some(n) => &mut m.pre.nodes[n].v,
         };
-        if let Some(val) = map.get_mut(&k) {
-            if mutate(&mut r, &k, val) {
-                changed.push(k);
-            }
+        if let Some(val) = map.get_mut(&k)
+            && mutate(&mut r, &k, val)
+        {
+            changed.push(k);
         }
     }
     // the mutated keys ride in `src` for the DIFF line (probe sets key on the part before `#`)

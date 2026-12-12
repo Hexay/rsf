@@ -28,7 +28,7 @@ max_differ = 37
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 40
+max_state_diffs = 39
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy tool_camera @ -: -",

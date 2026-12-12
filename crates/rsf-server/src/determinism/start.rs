@@ -96,6 +96,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     } else {
         // the piles' Awake draws are load-time: before the shared stream, and before tick::install
         crate::spawn_group::junk::install(world);
+        crate::privilege::decay_load::install(world);
         world.insert_resource(Shared::new(seed, frame, draws));
         if let Some(o) = order {
             world.insert_resource(o);
