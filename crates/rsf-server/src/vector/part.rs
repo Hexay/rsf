@@ -125,7 +125,13 @@ macro_rules! default_fields {
                     Some($crate::vector::Leaf::to_v(&$place, w))
                 },
                 set: Some(|w, e, v| {
-                    w.get::<$host>(e).ok_or(concat!("no ", stringify!($host)))?;
+                    // a type ours models without the host (a player-type NPC) holds the default
+                    if w.get::<$host>(e).is_none() {
+                        let c = <$comp>::default();
+                        let $h = &c;
+                        let held = $crate::vector::Leaf::to_v(&$place, w).json() == *v;
+                        return if held { Ok(()) } else { Err(concat!("no ", stringify!($host)).into()) };
+                    }
                     let x = $crate::vector::Leaf::from_json(v, w)?;
                     let mut c = w.get::<$comp>(e).cloned().unwrap_or_default();
                     {
