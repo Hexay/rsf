@@ -4,5 +4,6 @@ mod ai;
 mod doors_vending_signs;
 mod electricity;
 mod shared;
+mod shared_claims;
 mod turrets_traps;
 mod vehicles;
