@@ -22,7 +22,9 @@ CanvasScaler, Rust.UI's RustLayout). Both depend on rsf-unity only; no Bevy.
 ## Oracle
 `sh tools/uioracle/run.sh <command>` (C#, .NET 9 + Cecil; install via `--managed`, `RUST_SERVER_DIR`
 or `--build`; DLLs are loaded from the install, never copied). `uioracle` alone prints the commands:
-`refs`, `il`, `gen --kind flex|ugui|rustui|scaler`, `run`, `cover`, `overlay`, `ported`.
+`refs`, `il`, `gen --kind <kind>`, `run`, `cover`, `overlay`, `icalls <Type>` (the stand-in signature
+each InternalCall of a Unity type needs), `ported`. `sh tools/uioracle/vectors.sh <kind> <seed> <count>
+[stem]` = gen + run into `out/uioracle/<stem>-v.jsonl`.
 
 ### Overlay
 UnityEngine's modules are managed shells around native calls. `uioracle` rewrites the install's
@@ -54,8 +56,13 @@ before it is called parity.
 - Canvas: `isRootCanvas` = no Canvas on an ancestor; `renderingDisplaySize`, `Screen.dpi` are scenario
   inputs; `scaleFactor` / `referencePixelsPerUnit` are plain stores. `RectOffset` = four ints.
 - A logged message or exception drops the scenario (Unity would log and go on).
-- Not modelled: re-parenting or sibling reordering of a live hierarchy (`OnTransformParentChanged`,
-  `OnTransformChildrenChanged`), `Display.displays`, destroying one object.
+- `SetSiblingIndex` (clamped; nothing if unchanged): `OnTransformChildrenChanged` to the parent's awake
+  components when the parent is active.
+- `SetParent(p, false)` (a cycle is refused): `OnBeforeTransformParentChanged` down the subtree, relink
+  as last child, activation or deactivation if activeInHierarchy changed, `OnTransformParentChanged`
+  down the subtree, `OnTransformChildrenChanged` to the old then the new parent, then the rect update.
+- Not modelled: `worldPositionStays`, position / scale / world matrices, `Update` / `LateUpdate`,
+  `Time`, `Display.displays`, destroying one object, CanvasRenderer / Mesh / Material / Sprite.
 
 ## Oracle kinds
 A kind = a generator, a runner hook and a snapshot encoder; the field-by-name loader, float encoding
@@ -64,23 +71,33 @@ and watchdog are shared. The scenario's `fn` selects it.
 | `fn` | DLL entry | steps | record |
 |---|---|---|---|
 | `FlexElementBase.PerformLayout` | `PerformLayout` on every layout root per pass | root `size`, `dirty` nodes | per node: anchoredPosition, sizeDelta, preferred size (6 floats) + dirty + set-up flag |
-| `LayoutRebuilder.Rebuild` | one frame per pass (`CanvasUpdateRegistry.PerformUpdate`) | `rt`, `active`, `enabled`, `dirty` (`MarkLayoutForRebuild`) | per node: anchoredPosition, sizeDelta, anchorMin, anchorMax, rect, `LayoutUtility` min / preferred / flexible (18 floats) + one enabled flag per component |
+| `LayoutRebuilder.Rebuild` | one frame per pass (`CanvasUpdateRegistry.PerformUpdate`) | `rt`, `active`, `enabled`, `sibling`, `parent`, `dirty` (`MarkLayoutForRebuild`) | per node: anchoredPosition, sizeDelta, anchorMin, anchorMax, rect, `LayoutUtility` min / preferred / flexible (18 floats) + one enabled flag per component |
 | `RustLayout.DoLayout` | as above, with Rust.UI's RustLayout among the uGUI components | as above | as above |
 | `CanvasScaler.Handle` | OnEnable, then one frame per step | `screen`, `dpi`, fields, `enabled` | scaleFactor, referencePixelsPerUnit after enable and after each frame |
+| `RustLayoutOrder.ApplyOrder` | as above, RustLayoutOrder beside a RustLayout (`Order` = node indices, -1 = empty slot) | as above | as above |
+| `Slider.Set` | Slider / Scrollbar / Toggle / ToggleGroup among the uGUI components | as above + `ops` `[node, component, member, arg]`: a property write or a call | the node records, one state per control (Slider: m_Value, value, normalizedValue; Scrollbar: m_Value, value, size, steps; Toggle: isOn; ToggleGroup: AnyTogglesOn, registered count), then the `onValueChanged` calls since the last pass, in order |
+| `ScrollRect.InternalCalculateOffset` | static methods called directly: `pre.calls` `{m, a, i}` (`offset`, `adjust`, `bounds`, `rubber`, `damp`) | none | per call: the result and every ref argument written |
 
-Planned kinds (none built): `mesh` (Graphic.OnPopulateMesh → vertex streams), `text` (TMP), `writes`
-(property-write trace for style and control logic), `events` (scripted pointer events).
+Generator kinds: `flex`, `ugui`, `grid` (constrained grids), `hier` (sibling / parent steps), `rustui`,
+`rustpad` (padding + fractional sizes), `order`, `scaler`, `control`, `call`; `src` = `gen-<kind>:<seed>:<i>`
+(`gen:` for the first four built).
+
+Planned kinds (none built): `mesh` (`OnPopulateMesh(VertexHelper)` / `ModifyMesh` called directly, the
+helper's streams read back; needs a Sprite stand-in), `text` (TMP), `writes` (property-write trace for
+style and control logic; needs CanvasRenderer colour and `Time`), `events` (scripted pointer events).
 
 ## Vectors
-`data/vectors/ui/<family>/<fn>.jsonl`, one JSON object per line: `fn`, `src` (`gen:<seed>:<i>`),
+`data/vectors/ui/<family>/<fn>.jsonl`, one JSON object per line: `fn`, `src`,
 `pre.nodes` (pre-order: `p` parent index, `rt` RectTransform values, `active`, and one component
 inline or a list under `c`: `t` class, `f` serialized fields by C# name, omitted = the field
-initializer, `enabled`, `text` for the TMP stand-in; a `RectTransform[]` field holds node indices),
+initializer, `enabled`, `text` for the TMP stand-in; a RectTransform reference = a node index, -1 =
+none; a component reference = `[node, component index]`),
 `steps`, `post` (per pass, per node: floats as 8 hex digits each, then flags). Floats in `pre`: an
 integral value as a number, else `"0x<bits>"`. Numbers and names only.
 
 Tests: `cargo test -p rsf-flexbox --test vectors`, `cargo test -p rsf-ugui --test vectors` (0 differ
-required; `RSF_UI_VECTORS` / `RSF_UI_RUST_VECTORS` / `RSF_UI_SCALER_VECTORS=<file>` replay another file,
+required; `RSF_UI_VECTORS` / `RSF_UI_RUST_VECTORS` / `RSF_UI_ORDER_VECTORS` / `RSF_UI_SCALER_VECTORS` /
+`RSF_UI_CONTROL_VECTORS` / `RSF_UI_CALL_VECTORS=<file>` replay another file,
 `RSF_VECTORS=<src>` one scenario). Tracked files are the ratchets; soak sets are regenerated into
 `out/uioracle/` (`gen --seed 7 --count 5000`). A ratchet may grow, never lose a `src`. Per new game
 build: rerun `run` on the stored scenarios (`pre` is build-independent), diff `post`, re-port what moved.
@@ -90,7 +107,11 @@ build: rerun `run` on the stored scenarios (`pre` is build-independent), diff `p
 - **float → int on NaN / overflow**: CoreCLR saturates, IL2CPP gives INT_MIN. The generators keep out
   of it (`[Min]` fields honoured; grid `m_ConstraintCount` ≥ 1, |cell + spacing| ≥ 0.5): unjudged there.
 - **Float width**: the oracle is CoreCLR, strict f32 like IL2CPP. Ports use plain f32;
-  `rsf_unity::mathf::lerp` is Mono-wide and wrong here.
+  `rsf_unity::mathf::lerp` / `inverse_lerp` / `smooth_damp` are Mono-wide and wrong here.
+- **`Mathf.Round`** rounds halves to even (through double). **`SetPropertyUtility.SetStruct`** compares
+  with `Equals`: NaN equals NaN.
+- **Control values are stored unclamped** (Slider `m_Value` from a scene, Scrollbar `m_Value` always);
+  the getters clamp. A ToggleGroup that is disabled registers toggles but enforces nothing.
 - **`Math.Log` / `Math.Pow`** (CanvasScaler, match mode) come from the C runtime: bit-equal here
   (NaN results included) but not judged against IL2CPP's libm.
 - **`List.Sort`** is unstable and differs between BCLs past 16 elements: the layout rebuild queue is
@@ -111,10 +132,14 @@ changed nothing (provably infinite, so no layout vanilla finishes is altered) or
 holds layouts vanilla finishes after 13,133,445 passes. Tests use cap 2^26.
 
 ## Gate
-- Mutations (textual, one at a time; ratchet / soak kills): Flexbox 8 → 5 / 6; uGUI + scaler 15 →
-  10 / 11; RustLayout 15 → 11 / 11. Survivors are equivalent on the reachable domain except two
-  weak spots: grid cell-offset distribution (3 of 5,000 soak scenarios, 0 of the ratchet) and
-  RustLayout's `padding + size + padding` association (no scenario separates it).
+- Mutations: `py -3 tools/uioracle/mutate.py tools/uioracle/mutations/<list>.tsv [--test <filter>]
+  [--show] [ENV=value…]` applies each line (crate, file, old, new; old must occur once) alone and
+  counts it killed when the vector tests fail; `--show` prints the scenarios that kill. Every listed
+  mutation is killed by the tracked vectors (`grid`, `rust_layout`, `hierarchy`, `controls`, `calls`);
+  a mutation proven equivalent is a `#` line with the reason. A survivor is closed with generator
+  weight first, then with the soak scenarios `--show` names, appended to the ratchet.
+- Older, untracked runs (ratchet / soak kills): Flexbox 8 → 5 / 6; uGUI + scaler 15 → 10 / 11;
+  survivors equivalent on the reachable domain.
 - `uioracle cover <vectors>`: every serialized leaf set, every bool and enum value used.
 
 ## Coverage
@@ -124,19 +149,48 @@ Vector counts: the tests print them.
 | DLL | methods with a body | ported (`/// port:` tags) | share |
 |---|---|---|---|
 | Facepunch.Flexbox | 181 | 35 | 19.3% |
-| Rust.UI | 611 | 14 | 2.3% |
-| UnityEngine.UI | 1906 | 76 | 4.0% |
+| Rust.UI | 611 | 17 | 2.8% |
+| UnityEngine.UI | 1906 | 138 | 7.2% |
 | Unity.TextMeshPro | 1693 | 0 | 0.0% |
-| UnityEngine.CoreModule | 11531 | 10 | 0.1% |
+| UnityEngine.CoreModule | 11531 | 19 | 0.2% |
 
 Ported: Flexbox FlexElementBase / FlexElement / FlexColumnsElement / FlexAspectRatio / FlexText's
 IFlexNode half / FlexLayoutManager's queue (unjudged: dead in the server DLL); uGUI LayoutUtility,
 LayoutRebuilder, the layout queue of CanvasUpdateRegistry, LayoutGroup, Horizontal / Vertical /
-GridLayoutGroup, LayoutElement, ContentSizeFitter, AspectRatioFitter, CanvasScaler; Rust.UI RustLayout
-and RectTransformEx.SetSize / SetWidth / SetHeight; CoreModule's managed RectTransform helpers.
+GridLayoutGroup, LayoutElement, ContentSizeFitter, AspectRatioFitter, CanvasScaler, Slider, Scrollbar,
+Toggle, ToggleGroup (value, visuals' anchors, event order; no pointer input, no graphic), ScrollRect's
+statics (`InternalCalculateOffset`, `AdjustBounds`, `InternalGetBounds`, `RubberDelta`); Rust.UI
+RustLayout, RustLayoutOrder and RectTransformEx.SetSize / SetWidth / SetHeight; CoreModule's managed
+RectTransform helpers, Bounds, `Mathf.SmoothDamp`.
 Ported without a vector: `CanvasScaler.set_referenceResolution` (scenarios set the field), the
 `targetDisplay > 0` branch, AspectRatioFitter on a root canvas object.
 
-Next: RustLayoutOrder (needs sibling reordering in the native model), ScrollRect / Slider / Scrollbar
-value math, LayoutGroup under ScrollRect, the `writes` kind for RustButton / RustToggle / RustText
-style state, Flexbox FlexTransition / FlexGraphicTransform, TMP.
+## TextMeshPro scope
+Unity.TextMeshPro has no InternalCall of its own; layout is managed end to end, so it is portable and
+judgeable with static atlases. Size (decompiled lines): `GenerateTextMesh` ≈ 1,800, `ValidateHtmlTag`
+≈ 1,200 (88 tags, hashed inline), `CalculatePreferredValues` ≈ 600 (a second copy of the layout loop),
+`SetArraySizes` ≈ 370, `PopulateTextProcessingArray` ≈ 280; ≈ 8,500 lines for the whole text path.
+
+- Inputs per scenario: TMP_FontAsset (face info, glyph / character / feature tables, weight table,
+  atlas size and padding), TMP_Settings (line-breaking leading / following tables), the material's
+  `_GradientScale` / `_ScaleRatioA` family. rsf-assets reads these generically through type trees;
+  gaps: TMP_Settings sits in tree-less `resources.assets`, material keywords are dropped, no typed
+  FontAsset reader.
+- Oracle needs: the overlay extended to the TextCore / TextRendering modules, stand-ins for the
+  Material property bag, `Shader.PropertyToID`, `Resources.Load("TMP Settings")`, `TextAsset.text`,
+  Mesh and CanvasRenderer stores, `lossyScale`; a fresh process per scenario (statics leak).
+- Unjudgeable from the server DLL: `<sprite>` and `<style>` (stripped there). Dynamic atlases
+  (`FontEngine.*`) stay native. ~22 sites use the BCL's Unicode tables.
+- Order, smallest first: tag hash + char utils, the stacks, text → processing array, padding / ratios,
+  font-asset tables, tag parser, preferred size, layout, vertices; RTL last. RustText, RustIcon and
+  FlexText subclass TextMeshProUGUI, so every text-bearing Rust.UI control waits on preferred size.
+
+## Next
+1. ScrollRect's instance half: positions and translation-only world matrices in the native model,
+   `LateUpdate` with `Time.unscaledDeltaTime` as a step input, ScrollRect as a canvas element in the
+   layout queue; then LayoutGroup under ScrollRect.
+2. Graphic foundation (CanvasRenderer colour / material / mesh stores, `Time`, coroutine steps with
+   dt): Selectable's transition state machine and ColorTween, then the `writes` kind and RustButton /
+   RustToggle / RustText style state, FlexTransition / FlexGraphicTransform.
+3. `mesh` kind: Image simple / sliced / tiled / filled, RawImage, RectMask2D rect math, Outline / Shadow.
+4. TMP, in the order above.

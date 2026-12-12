@@ -1,0 +1,22 @@
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	if num2 < -0.001 {	if num2 <= -0.001 {
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	} else if num > 0.001 {	} else if num >= 0.001 {
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	if num3 > 0.001 {	if num3 >= 0.001 {
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	} else if num4 < -0.001 {	} else if num4 <= -0.001 {
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	if num3 > 0.001 {	if num4 < -0.001 { zero[1] = num4; } else if num3 > 0.001 {
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	if num2 < -0.001 {	if num > 0.001 { zero[0] = num; } else if num2 < -0.001 {
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	if vector[axis] > 0.0 {	if vector[axis] >= 0.0 {
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	content_pos[axis] -= vector[axis] * (content_pivot[axis] - 0.5);	content_pos[axis] -= vector[axis] * content_pivot[axis] - vector[axis] * 0.5;
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	self.extents = zip(max, min, |a, b| (a - b) * 0.5);	self.extents = zip(max, min, |a, b| a * 0.5 - b * 0.5);
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	self.center = zip(min, self.extents, |m, e| m + e);	self.center = zip(min, max, |a, b| (a + b) * 0.5);
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	vector = zip(lhs, vector, mathf::min);	vector = zip(vector, lhs, mathf::min);
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	vector2 = zip(lhs, vector2, mathf::max);	vector2 = zip(vector2, lhs, mathf::max);
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	m[row] * point[0] + m[4 + row] * point[1] + m[8 + row] * point[2] + m[12 + row])	m[row] * point[0] + (m[4 + row] * point[1] + m[8 + row] * point[2]) + m[12 + row])
+# Equivalent, not listed: RubberDelta's last product re-associated (a factor of ±1), SmoothDamp's `to - current > 0` as `to > current`, its Clamp as max-then-min (a NaN change ends in the same overshoot branch).
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	* view_size * mathf::sign(over_stretching)	* view_size * over_stretching.signum()
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	(mathf::abs(over_stretching) * 0.55 / view_size + 1.0)	(mathf::abs(over_stretching) * (0.55 / view_size) + 1.0)
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	let smooth_time = mathf::max(0.0001, smooth_time);	let smooth_time = mathf::max(smooth_time, 0.0001);
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	1.0 + num2 + 0.48 * num2 * num2 + 0.235 * num2 * num2 * num2	1.0 + num2 + 0.48 * (num2 * num2) + 0.235 * num2 * num2 * num2
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	if (num5 - current > 0.0) == (num9 > num5) {	if (num5 - current > 0.0) == (num9 >= num5) {
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	if delta_time != 0.0 { (num9 - num5) / delta_time } else { num8 }	(num9 - num5) / delta_time
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	let num7 = (*current_velocity + num * num4) * delta_time;	let num7 = *current_velocity * delta_time + num * num4 * delta_time;
+rsf-ugui	crates/rsf-ugui/src/scroll_math.rs	let num4 = mathf::clamp(num4, -num6, num6);	let num4 = mathf::clamp(num4, -num6, -num6);

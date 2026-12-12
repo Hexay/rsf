@@ -20,6 +20,7 @@ mod hierarchy;
 mod messages;
 mod rust_layout;
 mod rust_layout_order;
+pub mod scroll_math;
 mod scrollbar;
 mod slider;
 mod toggle;

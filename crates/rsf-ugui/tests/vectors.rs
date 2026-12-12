@@ -101,6 +101,22 @@ fn check(what: &str, var: &str, name: &str, replay: fn(&Value) -> (Vec<Vec<Strin
 }
 
 #[test]
+fn call_vectors() {
+    let all = scenarios("RSF_UI_CALL_VECTORS", "ugui/ScrollRect.InternalCalculateOffset.jsonl");
+    let (mut records, mut fails) = (0, Vec::new());
+    for scenario in &all {
+        let got = common::calls::replay(scenario);
+        records += got.len();
+        let want = scenario["post"][0].as_array().unwrap();
+        assert_eq!(want.len(), got.len());
+        if let Some((n, (w, g))) = want.iter().zip(&got).enumerate().find(|(_, (w, g))| w.as_str() != Some(g.as_str())) {
+            fails.push(format!("{}: call {n} {}: vanilla {}, ours {g}", scenario["src"].as_str().unwrap(), scenario["pre"]["calls"][n]["m"], w.as_str().unwrap()));
+        }
+    }
+    report("ugui static call", all.len(), records, &fails);
+}
+
+#[test]
 fn scaler_vectors() {
     let all = scenarios("RSF_UI_SCALER_VECTORS", "ugui/CanvasScaler.Handle.jsonl");
     let (mut records, mut fails) = (0, Vec::new());

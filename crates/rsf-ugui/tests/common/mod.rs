@@ -1,5 +1,6 @@
 //! uioracle's `ugui` and `scaler` scenarios built on rsf-ugui and run the way `UguiKind` / `ScalerKind` run them.
 
+pub mod calls;
 pub mod controls;
 
 use rsf_ugui::*;

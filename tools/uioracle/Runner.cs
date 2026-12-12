@@ -75,6 +75,7 @@ internal static class Runner
         "LayoutRebuilder.Rebuild" or "RustLayout.DoLayout" or "RustLayoutOrder.ApplyOrder" => new UguiKind(),
         "CanvasScaler.Handle" => new ScalerKind(),
         "Slider.Set" => new ControlKind(),
+        "ScrollRect.InternalCalculateOffset" => new CallKind(),
         _ => throw new ArgumentException("no scenario kind for fn " + fn),
     };
 }
