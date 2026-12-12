@@ -2,40 +2,39 @@
 
 Line: data/tracked/ items, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
 
-## exact-horselive-1 (this push): clans-roles-s18 unquarantined, differ 50 → 47 (ceiling 48)
-Bisect (out/exactness/differ-bisect*.sh, by differ count): fix-horse-known (merge 6a518e22a) inserts the Engine model on a
-live-save horse; its `RidableHorse.PlayerMounted` forced UpdateClients then rode on top of the replay's pinned runs
-(track::UpdatePins already holds that send): 3× extra client_horseupdate on rpc_wantsmount. Fixes, each checked on #73's
-horse 11761 against the tap (out/exactness/horse73.py: per-viewer horse snapshots, flags, length):
-- vehicle/engine/mod.rs `on_player_mounted`: a pinned horse (UpdatePins) skips the forced send.
-- vehicle/track_pins.rs `fixed_mounted`: Reserved7's `!AnyMounted` reads the mounts as of the frame before the fixed
-  step (vanilla's FixedUpdate precedes the frame's messages, ours follows them). Vanilla's observer drained in the mount
-  frame still saw Reserved7 set; ours had it clear.
-- tools/replay send_rounds.rs `stepped`: a stepped later delivery of an unstepped send opens its own send, so the next
-  viewer's delivery of it is a copy (#73: the rider drained mount + clear in one update, the observer the clear alone;
-  ours resent it to the rider at +0.197).
-- entity/saved.rs `network_form`: a horse's equipment/storage containers are disk-only (RidableHorse.SaveContainer);
-  ours networked them (snapshot 138 bytes vs vanilla's 104).
-Result: #73 horse snapshots match vanilla in count, viewer, flags and length. 15 vehicle/mount entries PASS (clans,
-helispawn-s27, phase-terrainslice-s1, horseupdate, combat5-rad-s9, mount-dpvshallow, ramupdate, ramleave, deepsea,
-carshove, deaths-helispawn-s21, itemact-throw-s31, mount-staletick, turret-hostile-s7, samdip2), several better.
+## exact-decayload-1 (this push)
+- privilege/decay_load.rs `install` (called in determinism/start.rs after `junk::install`, lockstep only):
+  DecayEntity.ServerInit's load-time `decayVariance` draws, pinned. Order: the kept map entities first (SaveRestore.Load
+  `SpawnAsMapEntity`s them before the records; ours: `SceneFields` without `DiskOnly`, by net id), then the restored
+  records in file order (`DiskOnly`, entity index).
+- det-q-mount: all 391 of vanilla's load draws now pinned (were 0). The 391 = 30 map sirens/alarms (vanilla's first
+  30 records, t 0–0.016 s, before the records'; vanilla det-spawns: 28 sirenlightorange + 2 alarmsound IOEntity at f -1)
+  + world.sav's 361 records with a `decayEntity` (out/exactness/savdecay.py). No missing entity: ours spawns the map
+  entities (entity/map_entities.rs). Prefix 32/3201 and state≠ unchanged; det-loot-keycard, det-vehicle-horse,
+  det-build-ballista PASS, unchanged.
+- The boot pins already stop at the start frame's InitState (tools/replay det/boot.rs `pins`): the load pass never
+  reads runtime records. The "3 misplaced draws" (334/349/357) were an analysis artefact: 7 runtime records repeat a
+  load-phase state, and a state→index map took the later one. Ours' pins are exactly vanilla's load records 0..390.
 
-## ForceViewAnglesTo evidence (exact-items-1's join test change)
-clans-roles-s18 tap, RPC 2929370717 payloads, distinct non-identity forwards: ours with vecport2's native quaternion
-rotate (run last-rf-slot-exactness-2300300) matches vanilla bit for bit on 7 of 8; sin/cos (2051753) on 1 of 8. The 8th
-differs on both from its input angle, not the math.
+## exact-horselive-1 (landed separately): clans-roles-s18 unquarantined, differ 50 → 47
+Pinned horse skips the forced mount send; Reserved7 clears at the fixed step after the mount frame; send_rounds opens a
+new send on a stepped later delivery; horse containers are disk-only. Details: that commit's message.
+ForceViewAnglesTo evidence: clans-roles-s18 tap, 7 of 8 distinct non-identity payloads bit-exact with the native rotate
+(run 2300300), 1 of 8 with sin/cos (2051753); the 8th differs on both from its input angle.
 
 ## Open
-- Wire: client_horseupdate's last byte (normalVariation) is 0 on ours, 2 on vanilla at clans #73: RidableHorse's
-  ground-normal sampling (RidableHorse.cs ~2124) is not ported for the pinned horse. The judge's differ doesn't count it.
-- Load-time draws (research/loadstream-handover.md): DecayEntity.ServerInit's decayVariance per restored decay entity in
-  load order, lockstep, pinned (junk.rs `install`'s shape). WIP parked in out/exactness/decay-wip/ (decay_load.rs + start.rs
-  hook patch), unbuilt: prove on det-q-mount (391 draws). Then MetabolismAttribute.Reset, PuzzleReset.ResetTimer,
-  IOEntity.Init, BuoyancyPoint.Start, BasePlayer.RefreshColliderSize.
+- Wire: client_horseupdate's last byte (normalVariation) is 0 on ours, 2 on vanilla (clans #73). Ours takes it from
+  scenario horse pins (vehicle/engine/horse.rs `body`); without them it is 0. Port RidableHorse.UpdateGroundNormal's
+  sample rays (RidableHorse.cs ~2085–2135: `groundSampleOffsets`, GamePhysics.Trace 1.2 m, mask 1503731969, mean angle
+  to the averaged normal) through rsf-physics.
+- Other load draw sites, same shape: MetabolismAttribute.Reset 52, PuzzleReset.ResetTimer 50 (vanilla's come at
+  -2.6 s, before the map entities), IOEntity.Init 21, BasePlayer.RefreshColliderSize 8, BuoyancyPoint.Start 6,
+  NPCPlayer.ServerInit 4, load-time ticks (JunkPileWater 8, ServerFall 4).
 - Re-pin fix-repin-20261212b: redo with tools/det-repin.sh on out/coord/repin-next.txt under a new tag, gate queue quiet.
 - Ballista ClampPitch 1-ulp lift step (vecport2's AB-Evidence): not traced.
 
 ## Scripts (out/exactness/, untracked; usage in each docstring)
-- sheep.py, align.py: livestock SubFill draws vs vanilla (exact-items-1).
+- sheep.py, align.py: livestock SubFill draws vs vanilla.
 - differ-bisect.sh / differ-bisect2.sh: bisect by differ count over archived / replay-at binaries.
 - horse73.py, upd.py, pbfields.py, pbdiff.py: per-viewer snapshots around an action, generic protobuf field diff.
+- savdecay.py: a .sav's records in file order (uid, prefab, parent, has decayEntity).
