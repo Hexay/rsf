@@ -37,8 +37,13 @@ and type-guarded.
 - `gen`: covered by field_paths.rs.
 - `core`: covered by the Core binding.
 - `bound`: an `emit/bind` fn answers it.
-- `hand`: a registry path of that name exists already. Check that it reads this type.
-- `todo`: no entry yet.
+- `hand`: a registry entry for it exists already: a Field path of that name or
+  `_components.<i>.<field>` (a `concat!` path), or a Static's full `Type.field`. Check that it reads
+  this type.
+- `obj`: an instance field of a plain class (not a `UnityEngine.Component` subclass). Its `this` is
+  `H::Obj`, so reads come from the vector's `pre` (`bind/obj.rs`) and no registry entry serves it.
+  Writes to it are Core's (`bind/obj.rs`), not a group's.
+- `todo`: no entry yet. The sheet's `entry` column says where it goes (§ Entry).
 
 ## Owner group: who writes a hand entry
 
@@ -51,7 +56,19 @@ and type-guarded.
 
 Each group writes only `crates/rsf-server/src/emit/fields/<group>.rs`.
 
-## Entry format
+## Entry
+
+The `entry` column picks the home:
+
+- `watch::Field`: an entity's or component's instance field, in the format below.
+- `watch::Static`: a static, keyed by its full `Type.field`.
+- `brain::vector`: state of a Gen2 brain part (Gen2 components, plus vector.rs `PARTS`). It lives
+  behind `Excl`, which is `&mut`-only, so a `fn(&World)` reader can't reach it. Extend the owners'
+  accessors instead: `animal/brain/vector.rs` `read`/`set` (a new part type goes in `PARTS`), and a
+  same-shaped `npc/brain` accessor for sci2. The emit bind's `part_get`/`part_set` fall back to
+  them by part type.
+
+The `watch::Field` format:
 
 ```rust
 /// field: <Type>.<field>
