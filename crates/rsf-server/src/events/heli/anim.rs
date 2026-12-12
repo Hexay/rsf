@@ -56,20 +56,20 @@ fn move_direction(h: &PatrolHeli) -> PVec3 {
 }
 
 /// port: AIHelicopterAnimation.UpdateForwardBackTilting
-#[crate::probe::hit]
-fn update_forward_back_tilting(p: &AnimParams, h: &mut PatrolHeli, dt: f32) {
+#[crate::probe::hit(vector = super::vector::update_forward_back_tilting)]
+pub(super) fn update_forward_back_tilting(p: &AnimParams, h: &mut PatrolHeli, dt: f32) {
     h.anim.forward_back = tilt(p, move_direction(h), unity::rotate(h.rot, unity::FORWARD), h.anim.forward_back, dt);
 }
 
 /// port: AIHelicopterAnimation.UpdateStrafeTilting
-#[crate::probe::hit]
-fn update_strafe_tilting(p: &AnimParams, h: &mut PatrolHeli, dt: f32) {
+#[crate::probe::hit(vector = super::vector::update_strafe_tilting)]
+pub(super) fn update_strafe_tilting(p: &AnimParams, h: &mut PatrolHeli, dt: f32) {
     h.anim.strafe = tilt(p, move_direction(h), unity::rotate(h.rot, v3(1.0, 0.0, 0.0)), h.anim.strafe, dt);
 }
 
 /// port: AIHelicopterAnimation.ModifyHelicopterAngles
-#[crate::probe::hit]
-fn modify_helicopter_angles(p: &AnimParams, a: &mut Anim) {
+#[crate::probe::hit(vector = super::vector::modify_helicopter_angles)]
+pub(super) fn modify_helicopter_angles(p: &AnimParams, a: &mut Anim) {
     let (s, c) = (f64::from(a.smoothed_time).sin() as f32, f64::from(a.smoothed_time).cos() as f32);
     let sway = f64::from(p.sway_amount);
     let x = (f64::from(a.forward_back * p.impact_sway_amount) + f64::from(s) * sway) as f32;
