@@ -35,6 +35,7 @@ mod predator_guards;
 mod predator_hunt;
 mod predator_invoke;
 mod predator_kinds;
+mod predator_swim;
 mod predator_tick;
 pub mod queue;
 mod restore;
@@ -218,6 +219,12 @@ impl Brain {
     fn is_critter(&self) -> bool {
         self.parts.as_ref().is_some_and(|p| p.0.prefab.critter.is_some())
     }
+
+    /// port: FSMComponent.get_workQueue (overridden by CritterAnimalFSM and SwimmingNPCFSM).
+    #[crate::probe::hit]
+    fn on_critter_queue(&self) -> bool {
+        self.parts.as_ref().is_some_and(|p| p.0.prefab.critter.is_some() || p.0.prefab.sea.is_some())
+    }
 }
 
 /// Startup: `rsf.ai`'s prefab data and `rsf.navmesh` + `rsf.rustnative`'s navmesh.
@@ -276,12 +283,17 @@ fn live_class(world: &World, p: &Prefab) -> bool {
     brained(world, p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
-/// Whether class `p` gets ours' brain: every non-predator; Wolf2 unless `rsf.wolf.live 0`, the
-/// crocodile under `rsf.croc.live`.
-/// TODO(exact): the sea predators' (Jellyfish, SeaTurtle) bodies on the host
+/// Whether class `p` gets ours' brain: every non-predator; a sea predator outside a pinned replay
+/// window; Wolf2 unless `rsf.wolf.live 0`, the crocodile under `rsf.croc.live`.
 fn brained(world: &World, p: &Prefab) -> bool {
     let ai = &world.resource::<crate::config::ServerConfig>().ai;
-    !predator::is_predator(p) || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
+    !predator::is_predator(p) || (p.sea.is_some() && sea_live(world)) || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
+}
+
+// TODO(exact): a pinned window's sea predators stay brainless (unpinned, they sit put) until their
+// live wake and surface clamp are exact; RSF_LIVE_CRITTERS trials them
+fn sea_live(world: &World) -> bool {
+    crate::determinism::det(world) || world.resource::<crate::config::ServerConfig>().pins.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some()
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -363,7 +375,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
             let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };
             (map((fsm, handles)), Some(part))
         }
-        None => match predator::build(&prefab) {
+        None => match predator::build(&prefab, now as f32) {
             Some(g) => {
                 // TODO(exact): TigerFSM's EncounterEndTrans (no tiger graph on the server)
                 let encounter_end = g.wolf.map(|w| w.encounter_end).or(g.croc.map(|c| c.encounter_end));
@@ -377,7 +389,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     sight.allies.init_shared(now);
     let parts = Parts { senses: prefab.senses.clone(), detect: prefab.detect.clone(), encounter: Default::default(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None, entry_pins: Default::default() };
     let brain = Brain { fsm, handles, parts: Some(Excl(parts)) };
-    let critter = brain.is_critter();
+    let critter = brain.on_critter_queue();
     match crate::item_physics::net_position::animal_tick(world, e) {
         Some(t) => _ = world.entity_mut(e).insert((brain, t, crate::item_physics::net_position::LateTick)),
         None => _ = world.entity_mut(e).insert(brain),

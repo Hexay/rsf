@@ -14,8 +14,30 @@ pub struct SeaHandles {
     pub debug: DebugMove,
 }
 
+/// `JellyfishFSM`'s state fields (field, class): their `InitShared` record splits by these.
+pub const JELLYFISH_STATES: [(&str, &str); 4] =
+    [("drift", "State_Drift"), ("roamWater", "State_RoamWater"), ("deactivate", "State_Deactivate"), ("dead", "State_Dead")];
+
+/// `SeaTurtleFSM`'s state fields (field, class).
+pub const SEA_TURTLE_STATES: [(&str, &str); 5] = [
+    ("randomIdle", "State_PlayRandomAnimation"),
+    ("roamWater", "State_RoamWater"),
+    ("flee", "State_Flee"),
+    ("deactivate", "State_Deactivate"),
+    ("dead", "State_Dead"),
+];
+
 fn no_players() -> Leaf {
     Leaf::NoPlayerConnectionsInRange(crate::animal::critter_fsm::NoPlayerConnections::new(10.0))
+}
+
+/// The `Init(owner)` pass of `InitShared` over the graph's `Trans_NoPlayerConnectionsInRange`s.
+pub fn init_no_players<H: Host<Leaf = Leaf>>(fsm: &mut Fsm<H>, now: f32) {
+    for t in &mut fsm.trans {
+        if let crate::fsm::TransKind::Leaf(Leaf::NoPlayerConnectionsInRange(n)) = &mut t.kind {
+            n.init(now);
+        }
+    }
 }
 
 /// port: Rust.Ai.Gen2.JellyfishFSM.InitShared

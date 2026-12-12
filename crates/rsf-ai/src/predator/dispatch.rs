@@ -3,6 +3,8 @@
 
 use super::Kind;
 use super::bodies::{Bodies, Body};
+use crate::animal::sea_turtle::TurtleFleeEnv;
+use crate::animal::swimming_fsm::{SwimToPoint, deactivate_enter, deactivate_exit, deactivate_update};
 use crate::fsm::Status;
 use crate::fsm::states::attack::DO_DAMAGE;
 use crate::fsm::states::circle::{END_BURST, UPDATE_ANGLE, UPDATE_BURST};
@@ -13,11 +15,11 @@ use crate::fsm::states::movers::take_payload;
 use crate::fsm::states::predator::{PredatorEnv, bark_enter, howl_enter, wolf_hurt_enter};
 use crate::fsm::states::react::Hit;
 use crate::fsm::states::AnimEnv;
-use crate::fsm::states::generic::{HEALS_WHEN_UNDISTURBED, HealEnv, roam_heal};
+use crate::fsm::states::generic::{DriftEnv, HEALS_WHEN_UNDISTURBED, HealEnv, roam_heal};
 use crate::fsm::states::unreachable::UnreachableEnv;
 
 /// The leaves a predator body reads, plus the owner's blackboard and health writes no leaf trait has.
-pub trait BodyEnv: PredatorEnv + HuntEnv + AnimEnv + UnreachableEnv + HealEnv {
+pub trait BodyEnv: PredatorEnv + HuntEnv + AnimEnv + UnreachableEnv + HealEnv + DriftEnv + TurtleFleeEnv {
     /// `Blackboard.Clear()` (`State_Roam.Reset`).
     fn blackboard_clear(&mut self);
     /// `Blackboard.Increment(key)` (duration 30).
@@ -67,6 +69,10 @@ impl Bodies {
             (_, Body::Charge(c)) => c.enter(e, entity),
             (_, Body::Intimidate(i)) => i.enter(e),
             (_, Body::Turn(t)) => t.enter(e),
+            (_, Body::Drift(d)) => d.enter(e),
+            (_, Body::RoamWater(r)) => r.enter(e),
+            (_, Body::Deactivate) => deactivate_enter(e),
+            (_, Body::TurtleFlee(t)) => t.enter(e),
             (k, Body::None) => unported(k),
         }
     }
@@ -98,6 +104,10 @@ impl Bodies {
             Body::Charge(c) => c.update(e, dt),
             Body::Intimidate(i) => i.update(dt),
             Body::Turn(t) => t.play.base.update(e, name),
+            Body::Drift(d) => d.update(e),
+            Body::RoamWater(r) => r.update(e),
+            Body::Deactivate => deactivate_update(),
+            Body::TurtleFlee(t) => t.update(e),
             Body::None => unported(kind),
         }
     }
@@ -127,6 +137,10 @@ impl Bodies {
             (_, Body::Charge(c)) => c.exit(e),
             (_, Body::Intimidate(_)) => {}
             (_, Body::Turn(t)) => t.play.base.exit(e),
+            (_, Body::Drift(_)) => {}
+            (_, Body::RoamWater(r)) => SwimToPoint::exit(r, e),
+            (_, Body::Deactivate) => deactivate_exit(e),
+            (_, Body::TurtleFlee(t)) => t.exit(e),
             (k, Body::None) => {
                 unported(k);
             }
@@ -156,9 +170,7 @@ impl Bodies {
 fn unported(k: &Kind) -> Status {
     match k {
         Kind::Nothing => Status::NONE,
-        // TODO(exact): the sea states (Drift, RoamWater, Deactivate,
-        // TurtleFlee: SwimmingNPCFSM's env on the predator host) and DebugMoveTo; the tiger/croc
-        // kinds have no server graph yet
+        // TODO(exact): DebugMoveTo; the tiger/croc kinds have no server graph yet
         _ => Status::NONE,
     }
 }

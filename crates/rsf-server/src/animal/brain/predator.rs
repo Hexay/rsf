@@ -1,7 +1,6 @@
 //! The rsf-ai `predator` graphs on an animal brain (`Wolf2FSM`, `CrocodileFSM`, `JellyfishFSM`, `SeaTurtleFSM`)
-//! over [`Predator`], the animal host seen through the predator kinds, and their outside
-//! triggers. Bench brains only until the state bodies are wired: `super::prefab_of` keeps these
-//! classes on their pins.
+//! over [`Predator`], the animal host seen through the predator kinds (the sea ones' swimmer:
+//! predator_swim.rs), and their outside triggers.
 
 use rsf_ai::fsm::states::react::Hit;
 use rsf_ai::fsm::{self, Fsm, StateId, Status, TransId};
@@ -120,7 +119,7 @@ pub(super) fn is_predator(p: &Prefab) -> bool {
 
 /// The class's `InitShared` graph, if it is a predator's; its `SetState`/`SetFsmActive` run at the
 /// first tick, as the animal graphs' do (predator_tick.rs).
-pub(super) fn build(p: &Prefab) -> Option<Graph> {
+pub(super) fn build(p: &Prefab, now: f32) -> Option<Graph> {
     let graph = |fsm: Fsm<Predator>, bodies, death, dead, first| Graph { fsm, death, dead, first, wolf: None, croc: None, blackboard: Default::default(), bodies, pending: Vec::new(), state_pause: false };
     if let Some(w) = &p.wolf {
         let (fsm, h) = wolf::build::<Predator>(w);
@@ -132,10 +131,11 @@ pub(super) fn build(p: &Prefab) -> Option<Graph> {
         let bodies = bodies_of(&fsm, |n| p.states.get(n));
         return Some(Graph { croc: Some(h), ..graph(fsm, bodies, h.death, h.dead, h.wait) });
     }
-    let (fsm, h) = match p.sea? {
+    let (mut fsm, h) = match p.sea? {
         Sea::Jellyfish => sea::build_jellyfish::<Predator>(),
         Sea::SeaTurtle => sea::build_sea_turtle::<Predator>(),
     };
+    sea::init_no_players(&mut fsm, now);
     let bodies = bodies_of(&fsm, |n| p.states.get(n));
     Some(graph(fsm, bodies, h.death, h.dead, h.spawning))
 }
@@ -217,6 +217,9 @@ impl fsm::Host for Predator {
     }
 
     fn eval(&mut self, leaf: &mut Leaf, _p: &mut Payload) -> bool {
+        if let Leaf::NoPlayerConnectionsInRange(n) = leaf {
+            return self.no_players_in_range(n);
+        }
         match animal_leaf(leaf) {
             Some(mut a) => self.host.guard(&mut a),
             None => self.predator_guard(leaf),
