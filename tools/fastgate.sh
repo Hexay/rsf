@@ -3,7 +3,8 @@
 # usage: tools/fastgate.sh [--dry] <branch> [<sha>]   (FG_ROOT: the gate checkout, default the main checkout)
 # Under out/coord/.wave.lock (never beside a merge wave or another gate), on a detached HEAD: origin/master, merge
 # <sha> (default origin/<branch>), trailer check, prepush (the touched packages: seconds when the branch's own prepush
-# passed this tree), replay build, the diff's wire-replay sample (tools/ab-needed.sh: select's picks + 10 tripwire),
+# passed this tree), replay build, the diff's wire-replay sample (tools/ab-needed.sh: select's picks, capped to
+# FG_SAMPLE_S=600 s of wall by directness (tools/sample-cap.py), + 10 tripwire; capped ones in out/fastgate/capped.log),
 # Regress-Accept trailers, tools/wave-judge.sh; then the ratchet commit, binary archive, push to master.
 # --dry: all of that but the commit, archive and push; no wave lock, priority or marks (a private FG_ROOT only).
 # Last line, also in out/fastgate/log: `FASTGATE PASS|FAIL|DRY <branch> <sha> [<s>s] <detail>`; exit 0 on PASS/DRY.
@@ -73,12 +74,17 @@ else
   mark pending; rm -f "out/regress/.merge-building.$$"
   tb=$(date +%s)
   all() { ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##'; }
-  mapfile -t sample < <(tools/ab-needed.sh --tripwire 10 "$base" HEAD 2>"$log/select.txt")
+  # per-entry seconds for the cap: the newest full regress (a wave's or the nightly's)
+  times=$(ls -t out/merge-wave/2*/regress.txt out/nightly/2*/regress.txt 2>/dev/null |
+    while read -r f; do [ "$(grep -cE '^(PASS|FAIL)' "$f")" -ge 250 ] && { echo "$f"; break; }; done)
+  mapfile -t sample < <(tools/ab-needed.sh --tripwire 10 --cap "${FG_SAMPLE_S:-600}" "${times:-/dev/null}" "$base" HEAD 2>"$log/select.txt")
   # nothing covered: a tripwire alone
   [ ${#sample[@]} = 1 ] && [[ ${sample[0]} == skip:* ]] && mapfile -t sample < <(all | tools/ab-needed.sh --draw 5 HEAD)
   [ ${#sample[@]} -gt 0 ] || end FAIL "sample selection failed ($log/select.txt)"
   n=${#sample[@]}
-  say "sample: $n entries ($(grep -m1 -oE 'ALL[^)]*' "$log/select.txt" || echo 'select picks + tripwire'))"
+  # picks past the budget: the nightly replays them, and its bisect names this merge as their suspect
+  sed -n 's/^ab-needed: capped: \([^ ]*\) .*/\1/p' "$log/select.txt" >"$log/capped.txt"
+  say "sample: $n entries, $(wc -l <"$log/capped.txt") capped ($(grep -m1 -oE 'sample-cap: .*' "$log/select.txt" || echo 'select picks + tripwire'))"
   tools/locked.sh gate "$bin" regress run --update -j "$jobs" "${sample[@]}" >"$log/regress.txt" 2>&1
   say "$(tail -n 1 "$log/regress.txt")"
   # Gotcha: timeouts come in bursts under memory thrash (merge-wave.sh); one quiet rerun
@@ -98,7 +104,7 @@ else
   say "judged in $(($(date +%s) - tb))s after the build: $(tail -n 1 "$log/judge.txt")"
 fi
 tracked=$(grep -cE '^(INTERNAL|UNATTRIBUTED) ' "$log/judge.txt" 2>/dev/null)
-[ -z "$dry" ] || end DRY "would land: sample ${n:-0}, ${tracked:-0} tracked item(s) ($log)"
+[ -z "$dry" ] || end DRY "would land: sample ${n:-0}, $(wc -l <"$log/capped.txt" 2>/dev/null || echo 0) capped, ${tracked:-0} tracked item(s) ($log)"
 
 git add data/regress
 [ -d data/tracked ] && git add data/tracked
@@ -108,8 +114,10 @@ h=$(git rev-parse HEAD)
 git push -q origin HEAD:master 2>"$log/push.txt" || end FAIL "push: master moved or refused ($log/push.txt); re-queue"
 done_=1
 echo "$h" >"$log/head"
+# `<landed sha> <branch> <entry,…>`: tools/nightly.sh's suspects for a failure in an entry the gate skipped
+[ -s "$log/capped.txt" ] && echo "$h $br $(paste -sd, "$log/capped.txt")" >>out/fastgate/capped.log
 # as out/coord/merge-batch.sh: ballista follows master
 git push -q origin HEAD:ballista 2>>"$log/push.txt" || say "ballista push refused ($log/push.txt)"
 # the branch is gone once landed, unless the agent pushed again meanwhile (its new sha queues on)
 [ "$(git ls-remote origin "refs/heads/$br" | cut -f1)" = "$sha" ] && git push -q origin --delete "$br" 2>/dev/null
-end PASS "landed ${h:0:9}; sample ${n:-0}, ${tracked:-0} tracked item(s)"
+end PASS "landed ${h:0:9}; sample ${n:-0}, $(wc -l <"$log/capped.txt" 2>/dev/null || echo 0) capped, ${tracked:-0} tracked item(s)"
