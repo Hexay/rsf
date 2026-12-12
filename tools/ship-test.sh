@@ -33,9 +33,10 @@ echo "porttags $*" >>"$SHIP_REC"
 [ "$2" = --status ] && [ -n "$FL_BAD" ] && { echo "fnlocal: STOP $FL_BAD: doesn't pass its vectors"; exit 1; }
 [ "${FL_RC:-0}" = 1 ] && { echo "fnlocal: STOP $FL_STOP"; exit 1; }
 [ "${FL_RC:-0}" = 3 ] && { echo "fnlocal: no port fn changed"; exit 3; }
+[ "$2" = --status ] && [ -n "$FL_PROOF" ] && { echo "$FL_PROOF"; echo "fnlocal: fn-local, 1 port fn(s)"; exit 0; }
 echo A.B; echo C.D; echo "fnlocal: fn-local, 2 port fn(s)"
 EOF
-printf '#!/bin/sh\necho "vector-check $*" >>"$SHIP_REC"\n[ -z "$VC_FAIL" ] || { echo "vector-check: rsf-io vectors FAIL (x.log)" >&2; exit 1; }\necho "$1/status.json"\n' >"$s/w/tools/vector-check.sh"
+printf '#!/bin/sh\necho "vector-check $*" >>"$SHIP_REC"\n[ -z "$VC_FAIL" ] || { echo "vector-check: rsf-io vectors FAIL (x.log)" >&2; exit 1; }\nmkdir -p "$1" && rm -f "$1/baseline.json" && { [ -z "$VC_BASE" ] || : >"$1/baseline.json"; }\necho "$1/status.json"\n' >"$s/w/tools/vector-check.sh"
 chmod +x "$s/w/tools/"*.sh "$s/w/tools/porttags"
 echo out/ >"$s/w/.gitignore" && echo base >"$s/w/f.txt"
 sg add -A && sg commit -q -m base && sg branch -M master && sg push -q origin master
@@ -96,6 +97,11 @@ check "ship --vector: a failing vector test stops it, unpushed" 0 \
 ship FL_BAD=C.D -- --vector
 check "ship --vector: a changed fn short of its vectors stops it, named" 0 \
   bash -c "grep -q \"SHIP-STOP .*--vector: C.D: doesn't pass its vectors\" '$s/last' && ! grep -qx prepush '$SHIP_REC'"
+ship VC_BASE=1 FL_PROOF="A.B (improved 0->3)" -- --vector
+check "ship --vector: the wave baseline vector-check used reaches fnlocal --status; the SHIP line carries each proof" 0 \
+  bash -c "grep -q '^porttags fnlocal --status out/ship/fix-a/vectors/status.json --baseline out/ship/fix-a/vectors/baseline.json$' '$SHIP_REC' && grep -q ' SHIP fix-a .* pushed; vectors pass: A.B (improved 0->3)$' '$s/last'"
+ship X=1 -- --vector
+check "ship --vector: ... and no --baseline when vector-check found none" 0 grep -q '^porttags fnlocal --status out/ship/fix-a/vectors/status.json$' "$SHIP_REC"
 ship QC_FAIL=1 -- --vector
 check "ship --vector: a quickcheck FAIL stops it before fnlocal" 0 bash -c "grep -q 'SHIP-STOP .*quickcheck' '$s/last' && [ ! -s '$SHIP_REC' ]"
 ship X=1 -- --vector --dry
