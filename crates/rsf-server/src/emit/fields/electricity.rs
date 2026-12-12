@@ -15,7 +15,9 @@ use crate::probe::{V, inventory};
 use crate::vector::FromValue;
 use crate::watch::{Field, Static};
 
+/// Gotcha: the graph also holds non-IOEntity hosts (a BoxStorage an adaptor sits on).
 fn node(w: &World, e: Entity) -> Option<&Node> {
+    ctx::is(w, e, "IOEntity").then_some(())?;
     w.get_resource::<IoState>()?.io.nodes.get(&crate::io::node_id(w, e)?)
 }
 
