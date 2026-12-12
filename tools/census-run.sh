@@ -3,7 +3,8 @@
 # with RSF_TAP_CENSUS=1, cycling every bot template, data/repro scripts and data/census scripts
 # (events, all deployables) for MINUTES, then census.json -> out/census/<build>.raw.json.
 # Prints the server's CPU seconds per window: CENSUS=0 runs the same windows without the counter.
-# usage (env, all optional): SERVER_DIR=<install clone> PORT=29240 MINUTES=60 BOTS=2 CENSUS=1
+# PROBES=<toml>: vector probes armed in the first window (docs/net/PASSIVE-CAPTURE.md § Queue probes).
+# usage (env, all optional): SERVER_DIR=<install clone> PORT=29240 MINUTES=60 BOTS=2 CENSUS=1 PROBES=
 #   BIN=target/sim (botfarm, replay, rsf-client) CENSUS_RUN=census
 # Run from the checkout root, in the background, under `tools/locked.sh vanilla`.
 set -u
@@ -39,7 +40,8 @@ while [ "$(date +%s)" -lt "$end" ]; do
   [ $i -ge ${#list[@]} ] && [ $((i % 4)) = 0 ] && s=data/census/events.txt
   echo "census: run $i $s"
   c0=$(cpu) t0=$(date +%s)
-  "$bin/botfarm" repro run "$s" --reset --duration 300 2>&1 | tail -n 3
+  # PROBES: armed after load (never at boot: docs/net/PASSIVE-CAPTURE.md § Gotchas), kept by later runs
+  "$bin/botfarm" repro run "$s" --reset --duration 300 ${PROBES:+$([ $i = 0 ] && echo --probes "$PROBES")} 2>&1 | tail -n 3
   echo "census: cpu $i $(awk -v a="$c0" -v b="$(cpu)" 'BEGIN {printf "%.1f", b - a}') s over $(($(date +%s) - t0)) s"
   i=$((i + 1))
 done

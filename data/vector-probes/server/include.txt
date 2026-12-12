@@ -115,3 +115,57 @@ BaseEntity.GetLocalVelocity state rigidBody.linearVelocity
 
 # GrowIntoAdult → ReplaceWith: CreateEntity takes the next net id, which its return names.
 Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult statics Network.Net.sv.lastValueGiven
+
+# Held non-entity classes reached through a property, which no packet field and no `@BaseEntity` shows
+# (tools/autoprobe-check.py on the hand probes' vectors: the misses left under --wide). The vehicle's
+# VehicleEngineController (declared on GroundVehicle, BaseSubmarine, PlayerHelicopter, DiverPropulsionVehicle,
+# TrainEngine) holds the EntityFuelSystem whose fuel check the engine ticks write.
+GroundVehicle.* state engineController.FuelSystem.nextFuelCheckTime
+GroundVehicle.* state engineController.FuelSystem.cachedHasFuel
+GroundVehicle.* state engineController.FuelSystem.pendingFuel
+GroundVehicle.* state engineController.engineStartupTime
+Bike.* state engineController.FuelSystem.nextFuelCheckTime
+Bike.* state engineController.FuelSystem.cachedHasFuel
+Bike.* state engineController.FuelSystem.pendingFuel
+Bike.* state engineController.engineStartupTime
+Snowmobile.* state engineController.FuelSystem.nextFuelCheckTime
+Snowmobile.* state engineController.FuelSystem.cachedHasFuel
+Snowmobile.* state engineController.FuelSystem.pendingFuel
+Snowmobile.* state engineController.engineStartupTime
+*Modular*.* state engineController.FuelSystem.nextFuelCheckTime
+*Modular*.* state engineController.FuelSystem.cachedHasFuel
+*Modular*.* state engineController.FuelSystem.pendingFuel
+*Modular*.* state engineController.engineStartupTime
+*Helicopter*.* state engineController.FuelSystem.nextFuelCheckTime
+*Helicopter*.* state engineController.FuelSystem.cachedHasFuel
+*Helicopter*.* state engineController.FuelSystem.pendingFuel
+*Helicopter*.* state engineController.engineStartupTime
+Minicopter.* state engineController.FuelSystem.nextFuelCheckTime
+Minicopter.* state engineController.FuelSystem.cachedHasFuel
+Minicopter.* state engineController.FuelSystem.pendingFuel
+Minicopter.* state engineController.engineStartupTime
+*Submarine*.* state engineController.FuelSystem.nextFuelCheckTime
+*Submarine*.* state engineController.FuelSystem.cachedHasFuel
+*Submarine*.* state engineController.FuelSystem.pendingFuel
+*Submarine*.* state engineController.engineStartupTime
+DiverPropulsionVehicle.* state engineController.FuelSystem.nextFuelCheckTime
+DiverPropulsionVehicle.* state engineController.FuelSystem.cachedHasFuel
+DiverPropulsionVehicle.* state engineController.FuelSystem.pendingFuel
+DiverPropulsionVehicle.* state engineController.engineStartupTime
+TrainEngine.* state engineController.FuelSystem.nextFuelCheckTime
+TrainEngine.* state engineController.FuelSystem.cachedHasFuel
+TrainEngine.* state engineController.FuelSystem.pendingFuel
+TrainEngine.* state engineController.engineStartupTime
+# A fuel system `this` (AddFuel, GetFuelAmount): its own fuel fields go by value on the part node.
+*FuelSystem.* state nextFuelCheckTime
+*FuelSystem.* state cachedHasFuel
+*FuelSystem.* state pendingFuel
+# AIBrainSenses' SimpleAIMemory (a plain class under `Memory`): the lists the sense updates write.
+AIBrainSenses.* state Memory.LOS.*
+AIBrainSenses.* state Memory.Players.*
+AIBrainSenses.* state Memory.Targets.*
+AIBrainSenses.* state Memory.Threats.*
+AIBrainSenses.* state Memory.Friendlies.*
+AIBrainSenses.* state Memory.All.*.Entity
+AIBrainSenses.* state Memory.All.*.Position
+AIBrainSenses.* state Memory.All.*.Timestamp

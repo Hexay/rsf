@@ -19,7 +19,7 @@ fn method(name: &str, rng: bool) -> Method {
     if rng {
         r.insert("UnityEngine.Random.Range".into(), 1);
     }
-    Method { key: format!("{name}()"), name: name.into(), status: "ported".into(), rng: r, convars: vec!["decay.upkeep".into()], writes: Vec::new(), externals: Vec::new() }
+    Method { key: format!("{name}()"), name: name.into(), status: "ported".into(), rng: r, convars: vec!["decay.upkeep".into()], writes: Vec::new(), externals: Vec::new(), stop: None }
 }
 
 #[test]
@@ -67,8 +67,9 @@ fn held_class_fields_read_through_a_base_are_state() {
 #[test]
 fn regen_args_reproduce_the_call() {
     let fns = vec!["A.B".to_string(), "C.D".to_string()];
-    assert_eq!(regen_args(&fns, 200, None, None), "--fns A.B,C.D");
-    assert_eq!(regen_args(&fns, 50, Some(3), Some("{ prefab = \"p\" }")), "--fns A.B,C.D --cap 50 --max 3 --when '{ prefab = \"p\" }'");
+    assert_eq!(regen_args(&fns, 200, None, None, false), "--fns A.B,C.D");
+    assert_eq!(regen_args(&fns, 50, Some(3), Some("{ prefab = \"p\" }"), false), "--fns A.B,C.D --cap 50 --max 3 --when '{ prefab = \"p\" }'");
+    assert_eq!(regen_args(&fns, 4, Some(24), None, true), "--fns A.B,C.D --wide --cap 4 --max 24");
 }
 
 #[test]
