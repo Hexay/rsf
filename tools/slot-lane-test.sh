@@ -4,7 +4,7 @@
 # (needs its $wt, $d, check). ~1.5 min.
 k=$d-slots
 rm -rf "${k:?}" && mkdir -p "$k/tools" "$k/out" || exit 2
-cp "$wt"/tools/{locked.sh,out-check.sh,rustc-wrap.sh,lock-class.sh,disk-guard.sh,out-prune.sh,rm-out.sh,out-census.sh} "$k/tools/"
+cp "$wt"/tools/{locked.sh,lock-lib.sh,out-check.sh,rustc-wrap.sh,lock-class.sh,disk-guard.sh,out-prune.sh,rm-out.sh,out-census.sh} "$k/tools/"
 printf '#!/bin/sh\n[ "$1" = --probe ] && exit 0\nexec "$@"\n' >"$k/tools/remote-build.sh"
 chmod +x "$k"/tools/*.sh
 

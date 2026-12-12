@@ -3,7 +3,7 @@
 # tools/wave-tools-test.sh (needs its $wt, $d, check). No real lock taken.
 k=$d-lockorder
 rm -rf "${k:?}" && mkdir -p "$k/tools" "$k/out" || exit 2
-cp "$wt/tools/locked.sh" "$wt/tools/out-check.sh" "$k/tools/"
+cp "$wt/tools/locked.sh" "$wt/tools/lock-lib.sh" "$wt/tools/out-check.sh" "$k/tools/"
 printf '#!/bin/sh\nexit 0\n' >"$k/tools/disk-guard.sh"
 chmod +x "$k/tools/disk-guard.sh"
 lk() { (cd "$k" && env -u RSF_HELD_LOCKS LOCK_REPORT_S=600 "$k/tools/locked.sh" "$@"); }

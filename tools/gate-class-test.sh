@@ -3,7 +3,7 @@
 # sourced by tools/wave-tools-test.sh (needs its $wt, $d, check). No real lock taken (~20 s).
 q=$d-gateclass
 rm -rf "${q:?}" && mkdir -p "$q/tools" "$q/out" || exit 2
-cp "$wt/tools/locked.sh" "$wt/tools/lock-class.sh" "$wt/tools/out-check.sh" "$q/tools/"
+cp "$wt/tools/locked.sh" "$wt/tools/lock-lib.sh" "$wt/tools/lock-class.sh" "$wt/tools/out-check.sh" "$q/tools/"
 printf '#!/bin/sh\nexit 0\n' >"$q/tools/disk-guard.sh"
 chmod +x "$q/tools/disk-guard.sh"
 # AB_HELD=1 as ab-bytes' own call into the gate (`AB_HELD= gk …` for a wrapped one)

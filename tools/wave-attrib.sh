@@ -89,7 +89,7 @@ binary() {
   [ -x "out/bin/$sha/replay" ] && { echo "out/bin/$sha/replay"; return 0; }
   t=$(date +%s)
   git -C "$wt" reset -q --hard && git -C "$wt" checkout -q --detach "$sha" || return 1
-  (cd "$wt" && "$top/tools/locked.sh" build nice -n 10 cargo build -q -j 4 --profile sim -p replay) >"$work/build-${sha:0:10}.log" 2>&1 ||
+  (cd "$wt" && RBUILD_PREFER=remote-only "$top/tools/locked.sh" build nice -n 10 cargo build -q -j 4 --profile sim -p replay) >"$work/build-${sha:0:10}.log" 2>&1 ||
     { log "  build ${sha:0:10} FAILED ($work/build-${sha:0:10}.log)"; return 1; }
   [ "$(git -C "$wt" rev-parse HEAD)" = "$sha" ] && git -C "$wt" diff --quiet HEAD ||
     { log "  build ${sha:0:10}: worktree moved during the build, not cached"; return 1; }
