@@ -11,11 +11,12 @@
 set -uo pipefail
 host=${RGATE_HOST:-buildbox}
 here=$(cd "$(dirname "$0")" && pwd)
-cm=${XDG_RUNTIME_DIR:-/tmp}/rgate-%C
-r() { ssh -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPath="$cm" -o ControlPersist=120 "$host" "$@"; }
+# per checkout, master started from / (tools/rbuild-close.sh)
+cm=${XDG_RUNTIME_DIR:-/tmp}/rgate-$(basename "$(dirname "$here")")-%C
+r() { (cd / && exec ssh -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPath="$cm" -o ControlPersist=120 "$host" "$@"); }
 # rsync 24 (a source file vanished: another run's ab-cache temp, renamed away) isn't a failed sync; the key
 # re-check after the sync catches an input that changed meanwhile
-rs() { rsync -z --compress-choice=zstd --compress-level=1 -e "ssh -o ConnectTimeout=5 -o BatchMode=yes -o ControlPath=$cm" "$@"; local rc=$?; [ $rc = 24 ] && rc=0; return $rc; }
+rs() { rsync --timeout=120 -z --compress-choice=zstd --compress-level=1 -e "ssh -o ConnectTimeout=5 -o BatchMode=yes -o ControlPath=$cm" "$@"; local rc=$?; [ $rc = 24 ] && rc=0; return $rc; }
 top=$(git -C "$here" rev-parse --show-toplevel) || exit 2
 ll=$(realpath -m "$top/out/.locks.log")
 # unavailable <reason>: logged as `rgate-down <epoch> <tree> <reason>`

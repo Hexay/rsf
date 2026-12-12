@@ -63,7 +63,9 @@ if [ "$1" = --slot ]; then
   gd=$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null) || refuse "is not a git worktree"
   if [ -e "$gd/MERGE_HEAD" ] || [ -d "$gd/rebase-merge" ] || [ -d "$gd/rebase-apply" ]; then refuse "is mid merge or rebase"; fi
   [ -z "$(git -C "$wt" status --porcelain)" ] || refuse "has uncommitted or untracked changes (git -C $wt status)"
-  if pid=$(live_in "$wt"); then refuse "has a live process in it (pid $pid)"; fi
+  # the slot's own buildbox ssh masters (tools/rbuild-close.sh); others' sockets are never touched
+  live_in "$wt" >/dev/null && [ -x "$wt/tools/rbuild-close.sh" ] && (cd "$wt" && tools/rbuild-close.sh >/dev/null)
+  if pid=$(live_in "$wt"); then refuse "has a live process in it (pid $pid; an ssh mux: tell main, never kill it)"; fi
   old=$(git -C "$wt" branch --show-current)
   old=${old:-detached $(git -C "$wt" rev-parse --short HEAD)}
   n=$(git -C "$wt" rev-list --count HEAD --not --remotes=origin)

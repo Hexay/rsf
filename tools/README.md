@@ -8,6 +8,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | Script | Use |
 |---|---|
 | `ship.sh` | finished fix → pushed branch in one backgrounded chain; its last line is the message for main (its header) |
+| `rbuild-close.sh` | close this checkout's buildbox ssh masters; never kill an ssh mux by pid |
 | `prepush.sh` | once before pushing, backgrounded (its header) |
 | `ab-needed.sh <base> <head>` | which entries a change reaches (a diagnostic; no pre-push A/B) |
 | `ab-bytes.sh <A> <B> <entry>…` | byte A/B of two replay binaries (docs/net/replay/REGRESS.md § Perf-only changes); `--trial-truth` for staged truth |
